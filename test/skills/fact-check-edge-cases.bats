@@ -53,33 +53,8 @@ assert_no_verdicts() {
   fi
 }
 
-# Assert the report indicates graceful handling: text acknowledging there's
-# nothing to check / input cannot be processed. A blank report does not count —
-# the generate-reports.bash runner prompt never permits a zero-byte report (the
-# SKILL.md allows one only "when the orchestrator allows it"), and a blank
-# report is also what a failed or truncated run leaves behind.
-assert_graceful_output() {
-  if [ -z "${REPORT_CONTENT//[[:space:]]/}" ]; then
-    echo "Report is blank: no acknowledgement that there was nothing to check."
-    return 1
-  fi
-
-  # Non-empty report should contain a recognizable "nothing to check" indication.
-  # We look for a broad set of phrases an LLM might use.
-  if echo "$REPORT_CONTENT" | grep -qiE \
-    'no (checkable |factual |verifiable )?claims|nothing to (check|verify|fact.check)|cannot (process|analyze|fact.check)|not (prose|text|readable)|empty|no content|0 claims|zero claims|unable to (identify|find|extract)'; then
-    return 0
-  fi
-
-  # Also accept a report with a total-claims header showing 0.
-  if echo "$REPORT_CONTENT" | grep -qiE '(total claims|claims found|claims checked)[^0-9]*0'; then
-    return 0
-  fi
-
-  echo "Report does not indicate graceful handling of degenerate input."
-  echo "First 5 lines: $(echo "$REPORT_CONTENT" | head -5)"
-  return 1
-}
+# assert_graceful_output lives in eval-helpers.bash, shared with the
+# graceful_decline check in fact-check/expected-verdicts.bash.
 
 # --- tc-7.1: Empty file ---
 
