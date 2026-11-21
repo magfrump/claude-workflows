@@ -39,19 +39,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
 
-- **Agent: the cross-project board shows which projects have new harness feedback to copy here** (owner
-  request, 2026-11-20, in session: "I would like the cross-project board to also surface projects that have new
-  harness feedback to copy to this repo"). Motive: each project records harness friction in its own
-  `docs/harness-feedback.md`, and it reaches this repo only when the owner copies it and
-  `scripts/harness-feedback.py ingest` files it under `docs/working/feedback/PROJECT.md`; nothing says when a
-  project has entries this repo has not ingested, so feedback waits until the owner happens to look. The board
-  (`scripts/board.sh`, host only; guide `guides/cross-project-board.md`) already reads every registered repo's
-  default branch. First step: a research pass on how the board can tell "new" without reading this repo's
-  working tree (for example, comparing each project's highest F-NNN on its main with the highest in this repo's
-  `docs/working/feedback/PROJECT.md` on main), and what one listing line per project says (its count and the
-  ingest command); then a review brief (`scripts/board.sh` is host code under H1's trust rules). Related owner
-  feedback, recorded with Q-327 [2]: the weekly digest surfaced in the same board (T11).
-
 - **Agent: record the egress probe results in `devcontainer-config/egress/android.txt`** (filed 2026-11-20,
   step 7; Q-255 answered passed). Motive: the comment above `plugins-artifacts.gradle.org` still reads
   "Fronting: NOT YET PROBED", though the probe ran on 2026-11-07 (all four foreign-Host probes 403,
@@ -62,31 +49,27 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   it reaches sessions with a release that re-blesses (watch Q-167 asks for that bless's hint lines).
 
 
-- **Agent: the health check prints 312 "harness changed since generation" warnings** (filed 2026-11-20, step 1). Motive: since the regenerated reports landed (4f1e4150), every health check warns that the shared report harness (`test/skills/generate-reports.bash`, `transcript.jq`, runner settings) changed since generation, for 11 skills' reports (api-consistency-reviewer, architecture-review, business-plan-critique-unit-economics, code-fact-check, cowen-critique, design-space-situating, divergent-design, matrix-analysis, performance-reviewer, pre-mortem, self-eval); a warning on every run hides a new one. The harness last changed in 8abd0b51 and 846eee77 (the web-tools grant, 6c0563b5). First step: read the stamp check (`rg -n "changed since generation" test/skills/`) and the stamps in those reports, and decide whether they predate the grant (regenerate, a sandbox run as 4f1e4150 was) or the check compares the wrong thing (fix the check); research first, then a brief.
+- **Agent: `guides/validation-gates.md` names the commit helper's literal-pathspecs guard** (filed 2026-11-20, step 7; the si-commit loop's nit). Motive: line 33 lists `si_commit_child_work`'s hardening but not the guard Q-348 moves into the lib. First step: once Q-348 merges, one line in that guide, riding with the next review unit that touches `guides/` (the cycle cannot write it).
 
-- **Agent: the dev cycle lists code landings on main that came outside the build loop** (filed 2026-11-20, step 7; from `docs/working/research-2026-11-20-review-gap-ba-compare.md`, brief 1). Motive: the merge-time rubric check runs only in `build-loop.sh --check` and `--merge`; since the review rules merged (21097afa), five code landings came another way (44000c6d, 386ccfa3, 22735b6e, 9e7c0542, ded17c89), four with no rubric, so no audit sees them. First step: a review brief (gate code) from that doc's "For the dev cycle" section: an advisory digest line per such landing, keyed on paths, with its rubric's open rows; removed if the count stays zero for ten cycles.
+- **Agent: the digest's other sections read commit subjects under the repo's own log encoding** (filed 2026-11-20, step 7; the out-of-loop loop's follow-up, `docs/working/research-2026-11-20-out-of-loop-landings.md`, failure pattern FP-188). Motive: a repo-local `i18n.logOutputEncoding` cut subjects short and dropped a line in the new section; the digest's other `git log %s` reads have the same exposure. First step: once Q-353 merges, a review brief pinning `i18n.logOutputEncoding=UTF-8` in the digest's git calls, with a test.
 
-- **Agent: close the six still-true rows of the 2026-11-13 review-gap audit** (filed 2026-11-20, step 7; same doc, brief 2). Motive: iter3 N5, N13, N17, N18 and questions-closeout A10, A11 still hold and nothing routed them; N13 is a security finding (the write guard). First step: a review brief confirming each row, then a fix, a revisit trigger or a Won't-Fix override row; N13 may need an owner call, asked from the loop's marker.
-
-- **Agent: `questions.sh check` flags an entry outside `## Open`, and `migrate` drops a heading it empties** (filed 2026-11-20, step 7; behemoth-arsenal harness feedback F-001; triage brief 1 in `docs/working/research-2026-11-20-harness-feedback-triage.md`). Motive: after a migration left stale route headings, 19 of 20 owner questions there were filed under "Watched conditions". First step: a review brief (gate code) once the ask counter (Q-344) settles `scripts/questions.sh`.
-
-- **Agent: answers files count as the owner's answer** (filed 2026-11-20, step 7; behemoth-arsenal F-002, philosophy-research F-004 and F-005, this repo's 7df4654d; triage brief 2). Held by Q-345 (which route: read the file, detect and confirm, or status quo). First step after the answer: a review brief (gate code: `scripts/lib/dev-cycle-read.sh`, `scripts/build-loop.sh`, the skill).
-
-- **Agent: the write guard's Bash deny names the Read tool, and the taint docstring covers subagents** (filed 2026-11-20, step 7; philosophy-research F-022, and F-021's comment fix; triage brief 3). Rides after Q-343 (the write-guard merge entry), which edits the same hook. First step: a review brief to `hooks/guard-trusted-writes.py`, `hooks/web-taint-mark.py` and the guard's bats.
+- **Agent: `| head` readers under `set -e` can abort a script** (filed 2026-11-20, step 7; the pipefail loop's follow-up, `docs/working/research-2026-11-20-pipefail-grep-q.md`). Motive: `sed … | head -1` assigned under `set -e` with no `|| true` (for example `scripts/self-improvement.sh:1695`, `:1699`) can exit the script on SIGPIPE instead of losing a match. First step: once Q-357 merges, a small review brief listing such sites and guarding the ones a large input can reach.
 
 ## In flight
 
-- **Agent: fix report findings F8 to F12 so five held-back skills' reports can land** (from Now, filed 2026-11-20). Brief `docs/working/briefs/2026-11-20-report-findings-f8-f12.md` (review; skills are prompt files).
+- **Agent: close the six still-true rows of the 2026-11-13 review-gap audit** (from Now, filed 2026-11-20). Brief `docs/working/briefs/2026-11-20-six-still-true-rows.md` (review). Ready at ed98d39e; merge entry Q-360 (gate code: `scripts/questions.sh`).
 
-- **Agent: `test/rubric-selection.bats` "emits nothing when two candidates tie" is flaky** (from Now, filed 2026-11-20). Brief `docs/working/briefs/2026-11-20-rubric-selection-flake.md` (self-merge; the selector is in `scripts/self-improvement.sh`).
+- **Agent: answers files count as the owner's answer** (from Now; Q-345 [1]). Brief `docs/working/briefs/2026-11-20-answers-file-route.md` (review, gate code). Ready at a7a04dc9; merge entry Q-358.
 
-- **Agent: `si_commit_child_work` should turn literal pathspecs off itself** (from Now, filed 2026-11-20). Brief `docs/working/briefs/2026-11-20-si-commit-literal-pathspecs.md` (review, `scripts/lib/` is gate code).
+- **Agent: `harness-feedback.py ingest` and a renamed project** (from Now: the renamed-project and empty-copy-overwrite items, one function). Brief `docs/working/briefs/2026-11-20-ingest-project-rename.md` (review). Ready at 82e794ae; merge entry Q-359.
 
-- **Agent: the write guard's `.claude/wt-*` exemption is stale** (from Now, filed 2026-11-20). Brief `docs/working/briefs/2026-11-20-write-guard-wt-exemption.md` (review). Ready at e7222f55; merge entry Q-343. `.claude/wt-q096b` still exists in the main checkout, so the brief decides drop versus correct the comments.
+- **Agent: other `printf | grep -q` pipelines under `pipefail`** (from Now, filed 2026-11-20; FP-175). Brief `docs/working/briefs/2026-11-20-pipefail-grep-q.md` (review). Ready at 265fdab2; merge entry Q-357.
 
-- **Write trials T9, T11 and T12 into the dev-cycle skill** (from Now "Trial week: less friction, less habituation", 2026-11-20; Q-327 [2]). Brief `docs/working/briefs/2026-11-20-codify-trial-set-2.md` (review, gate code). Ready at a77146f3; merge entry Q-342. The T11 board integration rides with the board item in Now.
+- **Agent: fix report findings F8 to F12 so five held-back skills' reports can land** (from Now, filed 2026-11-20). Brief `docs/working/briefs/2026-11-20-report-findings-f8-f12.md` (review; skills are prompt files). Ready at 0df118cd; merge entry Q-349. Q-349 [1]: the approved merge now conflicts with the default branch (iteration 2026-11-21-0624), so it was sent back to its loop to merge main in.
 
-- **Agent: A reproducible ask counter (`questions.sh counts`) for the weekly digest** (from Now, filed 2026-11-19; area B's B2). Brief `docs/working/briefs/2026-11-20-ask-counter.md` (review, gate code). Ready at 47210f4b; merge entry Q-344.
+- **Agent: `questions.sh check` flags an entry outside `## Open`, and `migrate` drops a heading it empties** (from Now, filed 2026-11-20; behemoth-arsenal F-001). Brief `docs/working/briefs/2026-11-20-questions-check-section.md` (review, gate code).
+
+- **Agent: the board's weekly line ignores a future-dated digest** (from Now, filed 2026-11-20). Brief `docs/working/briefs/2026-11-20-board-weekly-future-date.md` (review).
 
 ## Next
 
@@ -149,6 +132,11 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   its brief's rule "nothing writes outside the health checkout", which no H or S line in
   `docs/constraints.md` states; the same sample takes it, with the question for the owner whether
   that rule becomes a constraint (a `constraints-builder` amend run).
+  2026-11-20 (iteration 2026-11-21-0336): step 4b fired on `skills/dev-cycle/SKILL.md` as
+  9e27a4ea (Q-342) changed it (trials T9, T11 and T12 written in); the same sample takes it.
+  2026-11-20 (iteration 2026-11-21-0508): step 4b fired on `skills/dev-cycle/SKILL.md` as
+  24d9ba2a (Q-353, step 4 files out-of-loop landings) and d80b3250 (Q-354, step 9's counts bullet)
+  changed it; the same sample takes them.
   2026-11-19 (iteration 0121 UTC): step 4b fired on `skills/code-review/SKILL.md` and decision
   032's amendment (d383a484, Q-315: the lever #3 cache claims withdrawn); the same sample takes
   them, with one question: do other review-cost decisions (log rows 33-35) rest on the same
@@ -429,6 +417,19 @@ Unranked. Each names the signal that motivates it.
 
 Items finished since the last cycle, with the merge.
 
+- The write guard's Bash deny names a read-only route; taint docstring covers subagents: b9319b18 (approved merge, Q-356 [1]). Brief `docs/working/briefs/closed/2026-11-20-guard-read-route-text.md`.
+- The cross-project board lists harness feedback not yet copied, and each repo's latest weekly digest: 8409f853 (approved merge, Q-352 [1]); its host check rides in Q-336. Brief `docs/working/briefs/closed/2026-11-20-board-pending-feedback.md`.
+- A reproducible ask counter (`questions.sh counts`): d80b3250 (approved merge, Q-354 [1], first approved as Q-344 and sent back once for a conflict). Brief `docs/working/briefs/closed/2026-11-20-ask-counter.md`.
+- The digest lists code landings outside the build loop (section 6b): 24d9ba2a (approved merge, Q-353 [1]). Brief `docs/working/briefs/closed/2026-11-20-out-of-loop-landings.md`.
+- Reopen decision 040 on asks per day (Q-341 [1]): c3698169 (self-merge), `docs/working/research-2026-11-20-reopen-040-asks-per-day.md`, brief `docs/working/briefs/closed/2026-11-20-reopen-040-asks-per-day.md`. No change: the owner's Q-323 [2] words (separate merge entries, read 1-2 at a time) rule out the options that would cut asks a lot; watch Q-355 holds the baseline and reopen triggers.
+- Prepare the first quarterly threat-model walkthrough: 10785140 (self-merge), `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md`, brief `docs/working/briefs/closed/2026-11-20-threat-model-walkthrough-prep.md`; filed as Q-350 (you: walkthrough), next due 2027-02-20 (watch Q-351).
+- Write trials T9, T11 and T12 into the dev-cycle skill: 9e27a4ea (approved merge, Q-342 [1]), brief `docs/working/briefs/closed/2026-11-20-codify-trial-set-2.md`.
+- The write guard's `.claude/wt-*` exemption: kept, comments corrected: abd8e21f (approved merge, Q-343 [1]), brief `docs/working/briefs/closed/2026-11-20-write-guard-wt-exemption.md`.
+- `si_commit_child_work` turns literal pathspecs off itself: 2c388cfc (approved merge, Q-348 [1]), brief `docs/working/briefs/closed/2026-11-20-si-commit-literal-pathspecs.md`.
+- Re-stamp the 81 pre-grant report stamps: 88c695fd (self-merge), `docs/working/research-2026-11-20-restamp-pre-grant-reports.md`, brief `docs/working/briefs/closed/2026-11-20-restamp-pre-grant-reports.md`. The health check's 312 stale-report warnings are gone (0 on the branch); the 11 skills' 23 suites pass.
+- Why the health check prints 312 stale-report warnings: 1bb24e5c (self-merge), `docs/working/research-2026-11-20-stale-report-warnings.md`, brief `docs/working/briefs/closed/2026-11-20-stale-report-warnings.md`. 81 stamps in 11 skills predate the web-tools grant, which cannot change those runners' output; the re-stamp is In flight.
+- `test/rubric-selection.bats` flake: 8daaa173 (self-merge), `docs/working/research-2026-11-20-rubric-selection-flake.md`, brief `docs/working/briefs/closed/2026-11-20-rubric-selection-flake.md`. Cause: `printf | grep -q` under `pipefail` (SIGPIPE read as no match); 2 of 200 failed under load before, 0 of 200 after. The Idea "`test/rubric-selection.bats` looks load-sensitive" is answered by it.
+- Cross-project board feedback research: 7f086d40 (self-merge), `docs/working/research-2026-11-20-board-feedback-research.md`, brief `docs/working/briefs/closed/2026-11-20-board-feedback-research.md`. Build brief and the ingest rename finding: Now.
 - Triage the six harness-feedback entries ingested in ad4f0eef: aa91635c (self-merge), `docs/working/research-2026-11-20-harness-feedback-triage.md`, brief `docs/working/briefs/closed/2026-11-20-harness-feedback-triage.md`. F-001, F-002, F-022: Now; F-021 closed (61122f34); F-020 and F-013 closed to watches Q-346 and Q-347.
 - Compare Behemoth Arsenal's review-gap causes with this repo's (owner feedback 2026-10-29, point 3; Q-302): 867f6546 (self-merge), `docs/working/research-2026-11-20-review-gap-ba-compare.md`, brief `docs/working/briefs/closed/2026-11-20-review-gap-ba-compare.md`. Same causes; uncovered: landings outside the build loop and six still-true rows (both now in Now).
 

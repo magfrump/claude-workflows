@@ -40,9 +40,13 @@ Two tiers of policy path:
           The ask lists the session's last few fetches from the marker's log
           (fetch_summary(); web-taint-mark.py writes it) and names the marker path.
           Worktrees (file tools only): a path inside a linked git worktree under a
-          `.claude/` dir (`.claude/wt-*/`, `.claude/worktrees/<name>/`) is judged by
-          its path RELATIVE to the worktree root, so an ordinary file there gets no
-          opinion, as in the main checkout. The worktree's own policy files stay SOFT:
+          `.claude/` dir (`.claude/worktrees/<name>/`, Claude Code's own; and
+          `.claude/wt-*/`, which this harness no longer creates: its loops put
+          worktrees under `.worktrees/` since 7b46a90e and b3e25cf1, and the shape
+          is kept for any such worktree, such as one left from before in this or
+          another repo) is judged by its path RELATIVE to the worktree root, so an
+          ordinary file there gets no opinion, as in the main checkout. The
+          worktree's own policy files stay SOFT:
           everything the SOFT name rules above match, judged on the relative path
           (_is_soft_parts: its `.claude/`, `.md`/`.txt`/extensionless files under
           skills/agents/commands/memories, CLAUDE.md, CLAUDE.local.md, AGENTS.md,
@@ -70,10 +74,12 @@ one many ways. The global tier is therefore decided by CO-OCCURRENCE in the text
           in the command (`~`, `$HOME`, `${HOME…`, the literal home path, `.claude`,
           `global-instructions`, `CLAUDE_CONFIG_DIR`, the literal config dir); OR a
           settings*.json / hooks mention together with `.claude` / the config dir.
-          Conservative: a heredoc that names ~/.claude/CLAUDE.md in prose is denied.
+          Conservative: a heredoc that names ~/.claude/CLAUDE.md in prose is denied,
+          and so is a read-only command with a quoted `>` or a `python3 -c` (F-022);
+          the deny text names the Read tool and a script run by path for reads.
           No worktree exemption for Bash (the file tools have one, above, because
-          their path can be resolved): Q-048 [2]'s exemption for agent worktrees
-          (`.claude/wt-*`, `.claude/worktrees/*`) was tried and withdrawn after
+          their path can be resolved): Q-048 [2]'s exemption for worktrees under
+          `.claude/` (`.claude/wt-*`, `.claude/worktrees/*`) was tried and withdrawn after
           three review passes each found bypasses (quote-split `..`, `cd ..`/`../`,
           same-command swaps, `-t..`, brace expansion, `env -C`, link-creating
           tools; docs/reviews/code-review-rubric-2026-09-23-ans-guard-q048-q050.md),
@@ -246,10 +252,15 @@ def _is_hard(cand: Path, dirs) -> bool:
     return False
 
 # ── linked worktrees under a `.claude/` dir (file tools only) ───────────────
-# `.claude/worktrees/<name>/` (Claude Code's own) and `.claude/wt-*/` (this
-# harness's) hold whole checkouts. Without this, the blanket `.claude` SOFT rule
-# makes every edit there ask once a session is web-tainted. A path inside one is
-# classified by its path RELATIVE to the worktree root, but only when the root is
+# `.claude/worktrees/<name>/` (Claude Code's own) and `.claude/wt-*/` hold whole
+# checkouts. This harness no longer makes `.claude/wt-*/` (the self-improvement
+# loop moved to `.worktrees/si-wt-*` in 7b46a90e, the dev cycle's build loops use
+# `.worktrees/` since b3e25cf1); the case stays for any such worktree, such as
+# one left from before in this repo or another, so a write there is judged as it
+# was when it was made (docs/working/research-2026-11-20-write-guard-wt-exemption.md).
+# Without this, the blanket `.claude` SOFT rule makes every edit there ask once
+# a session is web-tainted. A path inside one is classified by its path
+# RELATIVE to the worktree root, but only when the root is
 # a verified linked worktree; anything unverifiable keeps today's SOFT (H2).
 _SOFT_SEGS = {"skills", "memories", "commands", "agents"}
 
@@ -268,7 +279,8 @@ def _is_soft_parts(parts) -> bool:
     return ".claude" in low
 
 def _worktree_root(cand: Path):
-    """The innermost `.claude/wt-*` or `.claude/worktrees/<name>` prefix of `cand`
+    """The innermost `.claude/wt-*` (e.g. a harness worktree from before
+    `.worktrees/`) or `.claude/worktrees/<name>` (Claude Code's) prefix of `cand`
     (exact case: a case variant is not a worktree root and stays SOFT), or None.
     None too when a skills/agents/commands/memories segment (any case) sits above
     the root: a worktree nested in a policy folder keeps that folder's ask."""
@@ -498,12 +510,19 @@ def main():
             # "deny" wins over any auto-approve hook's "allow" (deny > ... > allow).
             # One text for every target (A1): command text can't tell a project's
             # own .claude/ from the global one, so the reason must be true for both.
-            # A2: the only file it suggests writing is prose passed as data.
+            # A2: the only file it suggests writing is prose passed as data. A script
+            # appears only as a READ route (F-022: read-only commands with a quoted `>`
+            # or `python3 -c` are denied too), with the caveat that a writing script
+            # breaks the rule: the A8 gap stays a breach, never a suggested route.
             emit("deny", "Bash write that names a protected policy file (.claude hooks or settings, "
                          "or a CLAUDE.md next to a home or .claude reference). Bash can't write these. "
                          "For a project's or worktree's own .claude/ files or CLAUDE.md, use the Edit "
                          "or Write tool. For global ones (~/.claude, ~/CLAUDE.md), make the change "
                          "outside Claude, in your own editor or shell, and review it there. If the "
+                         "command only reads or tests these files, read them with the Read tool, or "
+                         "write the check to a script file with the Write tool and run it by path; that "
+                         "route is for reads only, and a script that writes these files breaks the same "
+                         "rule. If the "
                          "path only appears in prose, such as a commit message or PR body, put that "
                          "prose in a file with the Write tool and pass it with `git commit -F <file>` "
                          "or `--body-file <file>`.")
