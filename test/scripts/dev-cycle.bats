@@ -2083,3 +2083,23 @@ MD
     section=$(echo "$output" | sed -n '/## 5/,/## 6/p')
     [[ "$section" == *"Ideas carrying reported friction were not listed either."* && "$section" != *"Reported"\"* && "$section" != *"Ideas 2 "* ]] || { echo "$section"; return 1; }
 }
+
+@test "section 5 reads an open list over 64 KiB without dying of SIGPIPE (FP-175)" {
+    # awk exits at the first open entry that matches; it read the list from
+    # `printf | awk`, so a list past one pipe buffer killed printf (141) and,
+    # under pipefail and set -e, ended the digest. Q-010 comes first, then
+    # about 150 KB of other open entries.
+    mkdir -p docs/working
+    {
+        printf '# Running questions\n\n## Open\n\n'
+        for n in $(seq 1000 2499); do
+            [[ "$n" != 1000 ]] || printf '### Q-010 · ask-it\n**Needs:** you: judgment · **Opened:** 2026-11-01 · **Status:** OPEN\n\nAbout it.\n\n'
+            printf '### Q-%d · a-long-slug-that-pads-each-open-line-out-past-a-hundred-bytes-%d\n**Needs:** you: judgment · **Opened:** 2026-11-01 · **Status:** OPEN\n\nAbout it.\n\n' "$n" "$n"
+        done
+    } > docs/working/questions.md
+    : > docs/working/questions-archive.md
+    printf '# Roadmap\n\n## Now\n\n- **Held work**: waits on Q-010.\n\n## Next\n' > docs/roadmap.md
+    run --separate-stderr bash "$DC"
+    [ "$status" -eq 0 ] || { echo "status $status"; echo "$stderr" | tail -5; return 1; }
+    [[ "$output" == *"- Now 1 · open: Q-010 (you: judgment) · \"Held work\""* ]] || { echo "$output" | sed -n '/## 5/,/## 6/p'; return 1; }
+}
