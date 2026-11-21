@@ -76,8 +76,12 @@ cost_disease_body() {
   local kw required=()
   for kw in "${YGLESIAS_DIMENSION_KEYWORDS[@]}"; do
     if [ "$kw" = "cost disease" ]; then
-      # Checked against the section body by the case above, or not required.
-      has_cost_disease_section && { cost_disease_body | grep -qi "cost disease" || required+=("$kw"); }
+      # Read from the section body, since the heading holds the words; not
+      # required when the section is omitted.
+      if has_cost_disease_section && ! cost_disease_body | grep -qi "cost disease"; then
+        echo "Missing dimension keywords: cost disease (in The Cost Disease Check body)" >&2
+        return 1
+      fi
       continue
     fi
     required+=("$kw")

@@ -52,6 +52,8 @@ Every other report is restored unchanged from 577930d5^ (b4f458c9 for fact-check
 
 One review round (a fresh subagent, given the diff): nothing blocking. Fixed: the cost-disease case now checks the section body, not the heading (it could not fail); tc-td2's EOL alternative now accepts only a runway near the pinned 87 days; `graceful_decline`'s bare "empty" now has to refer to the input; `\b` before `(is|are)` in the moat pattern; a shadowing note in code-fact-check-edge-cases.bats; the tc-ts6 CLAIM_ACCURACY comment; this doc's round counts.
 
+Re-review of those fixes: nothing blocking; the aggregate dimensions case had the same heading hole and now fails on a missing body phrase directly; the tc-td2 comment no longer overstates the narrowing. Rubric: docs/reviews/code-review-rubric-2026-11-20-report-findings-f8-f12.md.
+
 ## Tests
 
 All five skills' report suites pass on the restored and regenerated reports: moat 7+18, test-strategy 6+19, yglesias 7+9 and dimensions 8 (+3 offline), tech-debt 6+16, fact-check 23+20+22. New `test/skills/eval-helpers-graceful-decline.bats` (5 cases: positive check, decline passes, header passes, blank fails, analysis without a decline fails); the other eval-helpers suites still pass. `scripts/hermeticity-lint --root .` passes (151 files). `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the run relies on `scripts/run-tests.sh` (inside the health check) plus the lint. `scripts/health-check.sh` passes ("All checks passed."); its only NOT RUN report suites are code-review's and draft-review's, which have no generator.
