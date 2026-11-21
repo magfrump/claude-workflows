@@ -9,6 +9,7 @@ from dataclasses import dataclass
 _UNITS = {"d": 86_400, "h": 3_600, "m": 60, "s": 1}
 _TOKEN = re.compile(r"([0-9]+)([a-z]+)")
 MAX_SECONDS = 30 * 86_400
+MAX_LENGTH = 64
 
 
 class DurationError(ValueError):
@@ -33,6 +34,8 @@ def parse_duration(text: str) -> Duration:
     s = text.strip().lower()
     if not s:
         raise DurationError("empty duration")
+    if len(s) > MAX_LENGTH:
+        raise DurationError(f"duration too long: {len(s)} characters, max {MAX_LENGTH}")
 
     pos = 0
     total = 0
@@ -76,12 +79,16 @@ import pytest
         ("2d", 172_800),
         ("1d2h3m4s", 93_784),
         ("  90M  ", 5_400),
+        ("\t1h30m\r\n", 5_400),
+        ("\u00a045s\n", 45),
         ("30d", 2_592_000),
         ("2592000s", 2_592_000),
         ("0h30m", 1_800),
         ("01h", 3_600),
         ("30m1h", 5_400),
         ("0000000000001h", 3_600),
+        ("0" * 62 + "1s", 1),
+        (" " * 10 + "0" * 62 + "1s" + " " * 10, 1),
     ],
 )
 def test_parses_valid_durations(text, seconds):
@@ -97,13 +104,19 @@ def test_minutes_property():
     [
         ("", "empty"),
         ("   ", "empty"),
+        ("\n\t", "empty"),
         ("10", "unexpected text"),
         ("h10", "unexpected text"),
         ("-5m", "unexpected text at 0"),
         ("x1h", "unexpected text at 0"),
         ("1h30", "unexpected text at 2: '30'"),
         ("１h", "unexpected text"),
-        ("9" * 5_000 + "s", "amount too long"),
+        ("1\u212a", "unknown unit 'k'"),
+        ("9" * 5_000 + "s", "duration too long: 5001 characters, max 64"),
+        ("0" * 63 + "1s", "duration too long: 65 characters, max 64"),
+        ("1" * 65, "duration too long: 65 characters, max 64"),
+        ("1" + "a" * 64, "duration too long: 65 characters, max 64"),
+        ("9" * 63 + "s", "amount too long"),
         ("9" * 13 + "s", "amount too long"),
         ("9" * 12 + "s", "exceeds"),
         ("10x", "unknown unit 'x'"),
@@ -138,3 +151,8 @@ def test_rejects_invalid_durations(text, message):
 def test_rejects_non_string_input(value):
     with pytest.raises(DurationError, match="must be a string"):
         parse_duration(value)
+
+
+def test_duration_error_is_a_value_error():
+    with pytest.raises(ValueError, match=re.escape("unknown unit 'x'")):
+        parse_duration("10x")
