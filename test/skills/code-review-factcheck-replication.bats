@@ -123,8 +123,9 @@ stage1_flat() {
   # comment, so renaming the field inside the sed parse stayed green.
   local code
   code=$(grep -vE '^[[:space:]]*#' "$gate")
-  local rep_parse='s/^\*\*Replication:\*\* *//p'
-  local commit_parse='s/^\*\*Commit:\*\* *//p'
+  # sed stops at the first match itself (`;q`), not via `| head -1` (FP-175).
+  local rep_parse='/^\*\*Replication:\*\* */{s///p;q;}'
+  local commit_parse='/^\*\*Commit:\*\* */{s///p;q;}'
   echo "$code" | grep -F "$rep_parse" | grep -q 'CR_REPLICATION=$(sed' \
     || fail "Gate 1h does not sed-parse the **Replication:** field into CR_REPLICATION"
   echo "$code" | grep -F "$commit_parse" | grep -q 'CR_FC_COMMIT=$(sed' \
