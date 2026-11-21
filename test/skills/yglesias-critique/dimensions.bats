@@ -47,7 +47,16 @@ setup() {
   echo "$REPORT_CONTENT" | grep -qi "adoption"
 }
 
-@test "report contains cost-disease language (The Cost Disease Check)" {
+# SKILL.md makes The Cost Disease Check conditional ("If relevant: is this in
+# a cost-diseased sector"), and the library-fines draft is not one, so the
+# phrase is required only when the report has that section. The other six
+# sections carry no such condition.
+has_cost_disease_section() {
+  echo "$REPORT_CONTENT" | grep -qiE '^## (The )?Cost Disease Check'
+}
+
+@test "report contains cost-disease language when it has The Cost Disease Check" {
+  has_cost_disease_section || skip "The Cost Disease Check omitted, as SKILL.md allows outside a cost-diseased sector"
   echo "$REPORT_CONTENT" | grep -qi "cost disease"
 }
 
@@ -58,5 +67,12 @@ setup() {
 # --- Aggregate check ---
 
 @test "report covers all Yglesias semantic dimensions" {
-  assert_dimension_keywords_present "$REPORT_CONTENT" "${YGLESIAS_DIMENSION_KEYWORDS[@]}"
+  local kw required=()
+  for kw in "${YGLESIAS_DIMENSION_KEYWORDS[@]}"; do
+    if [ "$kw" = "cost disease" ] && ! has_cost_disease_section; then
+      continue
+    fi
+    required+=("$kw")
+  done
+  assert_dimension_keywords_present "$REPORT_CONTENT" "${required[@]}"
 }
