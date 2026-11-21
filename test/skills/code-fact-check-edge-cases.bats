@@ -68,7 +68,8 @@ assert_no_cross_skill_verdicts() {
 }
 
 # Assert the report indicates graceful handling: text acknowledging there's
-# nothing to check / input cannot be processed. A blank report does not count —
+# nothing to check / input cannot be processed. Deliberately shadows the
+# fact-check-worded assert_graceful_output in eval-helpers.bash. A blank report does not count —
 # the generate-reports.bash runner prompt never permits a zero-byte report (the
 # SKILL.md allows one only "when the orchestrator allows it"), and a blank
 # report is also what a failed or truncated run leaves behind.

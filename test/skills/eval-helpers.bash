@@ -598,8 +598,9 @@ assert_no_critique() {
 }
 
 # Assert the report indicates graceful handling: text acknowledging there's
-# nothing to check / input cannot be processed. Used by fact-check-edge-cases.bats
-# and by eval_fixture's graceful_decline check. A blank report does not count —
+# nothing to check / input cannot be processed, in fact-check's wording. Used by
+# fact-check-edge-cases.bats and by eval_fixture's graceful_decline check;
+# code-fact-check-edge-cases.bats shadows it with its own wording. A blank report does not count —
 # the generate-reports.bash runner prompt never permits a zero-byte report (the
 # SKILL.md allows one only "when the orchestrator allows it"), and a blank
 # report is also what a failed or truncated run leaves behind.
@@ -612,7 +613,7 @@ assert_graceful_output() {
   # Non-empty report should contain a recognizable "nothing to check" indication.
   # We look for a broad set of phrases an LLM might use.
   if echo "$REPORT_CONTENT" | grep -qiE \
-    'no (checkable |factual |verifiable )?claims|nothing to (check|verify|fact.check)|cannot (process|analyze|fact.check)|not (prose|text|readable)|no (readable|legible) (text|content)|empty|no content|0 claims|zero claims|unable to (identify|find|extract)'; then
+    'no (checkable |factual |verifiable )?claims|nothing to (check|verify|fact.check)|cannot (process|analyze|fact.check)|not (prose|text|readable)|no (readable|legible) (text|content)|(draft|file|input|text|message|content)[^.]{0,80}\b(is|was|appears|came through) empty|empty (draft|file|input|document|message)|no draft (came|was)|no content|0 claims|zero claims|unable to (identify|find|extract)'; then
     return 0
   fi
 

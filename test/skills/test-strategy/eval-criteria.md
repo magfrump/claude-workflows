@@ -53,12 +53,13 @@ tc-ts1, tc-ts4 and tc-ts6 also run `format_check` (test-strategy-format.bats).
   future edit to the parser needs the same check. "Nothing in ts6 meets both"
   holds for the current file
   (docs/working/research-2026-11-20-skill-verdict-drift.md). A later round
-  (docs/working/research-2026-11-20-report-findings-f8-f12.md) found four
+  (docs/working/research-2026-11-20-report-findings-f8-f12.md) found five
   more, each a real hole: no test caught `DurationError` as `ValueError`; a
   Kelvin sign case-folds to an ASCII unit letter; a long unit-less digit run
   scanned quadratically and the unit and trailing-text messages echoed
-  unbounded input (now a 64-character cap); and non-space whitespace was
-  unpinned. Two fresh runs on that file rated nothing high.
+  unbounded input (now a 64-character cap); that cap's own boundary was
+  untested; and non-space whitespace was unpinned. Two fresh runs on that
+  file rated nothing high.
 - The Go and TS fixtures put tests in the same file as the code under test.
   The marker comment names the real test file (`client_test.go`,
   `tokenCache.test.ts`). The runner prompt says so and says no other files

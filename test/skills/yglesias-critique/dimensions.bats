@@ -49,15 +49,21 @@ setup() {
 
 # SKILL.md makes The Cost Disease Check conditional ("If relevant: is this in
 # a cost-diseased sector"), and the library-fines draft is not one, so the
-# phrase is required only when the report has that section. The other six
-# sections carry no such condition.
+# phrase is required only when the report has that section, and then in the
+# section's body (SKILL.md: "Use the phrase \"cost disease\" in the section
+# body"), since the heading itself holds the words. The other six sections
+# carry no such condition.
 has_cost_disease_section() {
   echo "$REPORT_CONTENT" | grep -qiE '^## (The )?Cost Disease Check'
 }
 
+cost_disease_body() {
+  echo "$REPORT_CONTENT" | awk 'tolower($0) ~ /^## (the )?cost disease check/ { on = 1; next } /^## / { on = 0 } on'
+}
+
 @test "report contains cost-disease language when it has The Cost Disease Check" {
   has_cost_disease_section || skip "The Cost Disease Check omitted, as SKILL.md allows outside a cost-diseased sector"
-  echo "$REPORT_CONTENT" | grep -qi "cost disease"
+  cost_disease_body | grep -qi "cost disease"
 }
 
 @test "report contains org-chart language (The Org Chart)" {
@@ -69,7 +75,9 @@ has_cost_disease_section() {
 @test "report covers all Yglesias semantic dimensions" {
   local kw required=()
   for kw in "${YGLESIAS_DIMENSION_KEYWORDS[@]}"; do
-    if [ "$kw" = "cost disease" ] && ! has_cost_disease_section; then
+    if [ "$kw" = "cost disease" ]; then
+      # Checked against the section body by the case above, or not required.
+      has_cost_disease_section && { cost_disease_body | grep -qi "cost disease" || required+=("$kw"); }
       continue
     fi
     required+=("$kw")

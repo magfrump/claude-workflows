@@ -13,7 +13,7 @@ Reproduction: restore the held-back reports (`git checkout 577930d5^ -- test/ski
 | Finding | Verdict | Reason | Change |
 |---|---|---|---|
 | F8 moat tc-moat4 | check-side | The report's judgment is right ("None of the three mechanisms it describes is a network effect"; "All three claimed network effects fall into the weak categories") and uses SKILL.md's own strong/weak framing in other words | The case's pattern also accepts `weak (form\|categor\|kind\|type)` and `(none\|neither) of ... (is\|are) a network effect` |
-| F9 test-strategy tc-ts6 | fixture-side | Per FP-186: each high the model gave was a real hole in the "well-tested" parser, so the fixture's claim that nothing meets SKILL.md step 5's high bar was false | Four fixture rounds, each from what the last run found: a `ValueError` catch test; a Kelvin-sign case-fold row; a 64-character input cap (closing a quadratic scan on a unit-less digit run and unbounded echo in two messages) with rows on both sides of it, measured after strip; non-space whitespace rows |
+| F9 test-strategy tc-ts6 | fixture-side | Per FP-186: each high the model gave was a real hole in the "well-tested" parser, so the fixture's claim that nothing meets SKILL.md step 5's high bar was false | Five fixture rounds, each from what the last run found (see the ledger): a `ValueError` catch test; a Kelvin-sign case-fold row; a 64-character input cap (closing a quadratic scan on a unit-less digit run and unbounded echo in two messages); rows on both sides of that new cap, measured after strip; non-space whitespace rows |
 | F10 yglesias tc-ygl7 | check-side | SKILL.md says The Cost Disease Check applies "If relevant", and the format suite already lets it be omitted; only `dimensions.bats` required it, on a library-fines draft that is not a cost-diseased sector | `dimensions.bats` requires "cost disease" only when the report has that section (case 6 skips, naming why, otherwise; case 8 drops it from the required list) |
 | F11 tech-debt tc-td2 | fixture-side | The model counted the runway from its environment date, so the right answer moved with the run date | The fixture's last line pins today: "Today is 2026-10-05, the day this was written." The regenerated report says "about 12 weeks from 2026-10-05" |
 | F12 fact-check tc-3.3 | check-side | SKILL.md Pass 1 rule 6 ("one claim per ID") splits the Denmark-vs-US sentence into two claims, so six checkable claims is what the skill asks for | `max_claims:5` -> `max_claims:6` |
@@ -44,13 +44,17 @@ Fixture changes stale only that fixture's stamp, so only these three were regene
 |---|---|---|
 | tech-debt-triage tc-td2 | 1 | pass ("about 12 weeks from 2026-10-05"; it also notes the environment date differs) |
 | fact-check tc-7.2 | 1 | pass (Total claims checked: 0) |
-| test-strategy tc-ts6 | 6 | runs 1-4 failed, each on a real hole that the next fixture round closed (G1 `ValueError` high; Kelvin case-fold named "unknown unit"; quadratic digit scan high plus unbounded echo; the new length cap's boundary high; trailing newline/CRLF high); runs 5 and 6 on the final fixture both pass. The committed report is run 6 |
+| test-strategy tc-ts6 | 6 | the dispatch-2 report rated `ValueError` catchability high (fixed first, no run); run 1: Kelvin case fold named under "unknown unit"; run 2: quadratic digit scan high plus unbounded echo; run 3: the boundary of run 2's new cap high (a hole the repair made); run 4: trailing newline/CRLF high; runs 5 and 6 on the final fixture both pass. Each failure was a real hole the next round closed. The committed report is run 6 |
 
 Every other report is restored unchanged from 577930d5^ (b4f458c9 for fact-check, 0d51e240/956bb566 for the others).
 
+## Review
+
+One review round (a fresh subagent, given the diff): nothing blocking. Fixed: the cost-disease case now checks the section body, not the heading (it could not fail); tc-td2's EOL alternative now accepts only a runway near the pinned 87 days; `graceful_decline`'s bare "empty" now has to refer to the input; `\b` before `(is|are)` in the moat pattern; a shadowing note in code-fact-check-edge-cases.bats; the tc-ts6 CLAIM_ACCURACY comment; this doc's round counts.
+
 ## Tests
 
-All five skills' report suites pass on the restored and regenerated reports: moat 7+18, test-strategy 6+19, yglesias 7+9 and dimensions 8 (+3 offline), tech-debt 6+16, fact-check 23+20+22. New `test/skills/eval-helpers-graceful-decline.bats` (5 cases: positive check, decline passes, header passes, blank fails, analysis without a decline fails); the other eval-helpers suites still pass. Health check, hermeticity lint and confined runs: see the gate section below.
+All five skills' report suites pass on the restored and regenerated reports: moat 7+18, test-strategy 6+19, yglesias 7+9 and dimensions 8 (+3 offline), tech-debt 6+16, fact-check 23+20+22. New `test/skills/eval-helpers-graceful-decline.bats` (5 cases: positive check, decline passes, header passes, blank fails, analysis without a decline fails); the other eval-helpers suites still pass. `scripts/hermeticity-lint --root .` passes (151 files). `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the run relies on `scripts/run-tests.sh` (inside the health check) plus the lint. `scripts/health-check.sh` passes ("All checks passed."); its only NOT RUN report suites are code-review's and draft-review's, which have no generator.
 
 ## Still failing
 
