@@ -1696,7 +1696,7 @@ The bracketed token is a per-run identifier — reproduce it exactly. Count only
                         # `sed … | head -1`: under pipefail, many matching lines
                         # made sed die of SIGPIPE when head exited, so the
                         # assignment failed (141) and `set -e` ended the whole run
-                        # (FP-175's mechanism). An unreadable report still fails.
+                        # (FP-175's mechanism). A sed read error still fails the run.
                         CR_REPLICATION=$(sed -n '/^\*\*Replication:\*\* */{s///p;q;}' "$CR_FC_REPORT")
                         # Accept both `Commit:` and `**Commit:**` (the merged-report
                         # header bolds its fields); strip any trailing bold marker.
