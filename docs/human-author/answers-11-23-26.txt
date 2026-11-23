@@ -1,0 +1,8 @@
+Q-332: drop
+
+Q-336: done
+
+Q-365: [2]
+I'm confused about why this causes a refusal. The "task-workspace-designer" is a deprecated name from early work in the repo that should be retired, but managing project naming (a) is not a priority and (b) has no clear interface.
+
+Q-366: [1]
