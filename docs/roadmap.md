@@ -48,15 +48,11 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   brief (an egress list is an enforcement file: `Live-verified:` trailer) replacing the line with both results;
   it reaches sessions with a release that re-blesses (watch Q-167 asks for that bless's hint lines).
 
-
-- **Agent: `guides/validation-gates.md` names the commit helper's literal-pathspecs guard** (filed 2026-11-20, step 7; the si-commit loop's nit). Motive: line 33 lists `si_commit_child_work`'s hardening but not the guard Q-348 moves into the lib. First step: once Q-348 merges, one line in that guide, riding with the next review unit that touches `guides/` (the cycle cannot write it).
-
 ## In flight
 
-- **Agent: fix report findings F8 to F12 so five held-back skills' reports can land** (from Now, filed 2026-11-20). Brief `docs/working/briefs/2026-11-20-report-findings-f8-f12.md` (review; skills are prompt files). Q-349 [1] approved tip 0df118cd, which then conflicted with main and was sent back (iteration 2026-11-21-0624); the loop merged main in, ready at 82c11016; merge entry Q-361 [1] approved, but the merge was refused (iteration 2026-11-21-0749): the main checkout holds untracked `test/skills/fact-check/output/` reports at paths the merge adds (your Q-332 host run); retried each iteration.
+- **Agent: `guides/validation-gates.md` names the commit helper's literal-pathspecs guard** (from Now, filed 2026-11-20, step 7; the si-commit loop's nit). Q-348 merged (2c388cfc); no other review unit touched `guides/` in two cycles, so it goes alone. Brief `docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md` (review).
 
-- **Agent: `| head` readers under `set -e` can abort a script** (from Now, filed 2026-11-20; FP-175). Brief `docs/working/briefs/2026-11-20-head-readers-set-e.md` (review, gate code if it touches `scripts/lib/`). Ready at 5a016447; merge entry Q-366.
-
+- **Agent: fix report findings F8 to F12 so five held-back skills' reports can land** (from Now, filed 2026-11-20). Brief `docs/working/briefs/2026-11-20-report-findings-f8-f12.md` (review; skills are prompt files). Q-349 [1] approved tip 0df118cd, which then conflicted with main and was sent back (iteration 2026-11-21-0624); the loop merged main in, ready at 82c11016; merge entry Q-361 [1] approved, but the merge was refused (iteration 2026-11-21-0749): the main checkout holds untracked `test/skills/fact-check/output/` reports at paths the merge adds (your Q-332 host run); retried each iteration. 2026-11-23: refused again; Q-368 asks you to move that folder aside.
 ## Next
 
 1. **Agent first-pass playtest before each `you: walkthrough`** (owner request, 2026-11-12;
@@ -409,6 +405,8 @@ Unranked. Each names the signal that motivates it.
 ## Done
 
 Items finished since the last cycle, with the merge.
+
+- `| head` readers under `set -e` no longer abort the digest or the self-improvement loop (FP-175): merged b62a25c2 (approved merge, Q-366 [1]); brief closed in 7095f4c6. Brief `docs/working/briefs/closed/2026-11-20-head-readers-set-e.md`.
 
 - Six still-true review-gap rows closed, including the write guard's `..` deny: 9080c90e (approved merge, Q-360 [1]). Brief `docs/working/briefs/closed/2026-11-20-six-still-true-rows.md`.
 - A committed `docs/human-author/answers-*` file counts as the owner's answer: 3422221b (approved merge, Q-358 [1]). Brief `docs/working/briefs/closed/2026-11-20-answers-file-route.md`.
