@@ -1,8 +1,8 @@
 #!/bin/bash
 # board-collect.sh: the cross-project board's reading half. It reads each
 # registered repo's main into records, which a renderer turns into output
-# (board.sh's render_text for the listing), so every view of the board renders
-# from one read (S3). Split out of board.sh (brief 2026-11-23-board-split,
+# (board.sh's render_text for the listing, lib/board-html.py for the page), so
+# every view of the board renders from one read (S3). Split out of board.sh (brief 2026-11-23-board-split,
 # docs/working/research-2026-11-23-board-split.md); the design and trust notes
 # are board.sh's header.
 #
@@ -17,7 +17,8 @@
 #   unreadable TEXT            why the project could not be read (the record before it is the last)
 #   main DAY WATCHES           main's last-commit date and the open watch count
 #   feedback TEXT / weekly TEXT  that line, as the listing shows it
-#   entry ID ROUTE SLUG        one open entry shown
+#   entry ID ROUTE OPENED SLUG one open entry shown; OPENED is its Opened:
+#                              date (YYYY-MM-DD), empty when it has none
 #   end SHOWN                  the read finished, with SHOWN entries shown
 
 # One record onto $REC (see above).
@@ -60,6 +61,18 @@ read_main() {
 
 # open's lines as ID, route and slug, tab-separated.
 open_rows() { printf '%s\n' "$QOPEN" | awk -F'  +' 'NF { print $1 "\t" $2 "\t" $3 }'; }
+
+# The Opened: date of entry $1 in questions file $2 (main's copy), read by the
+# dev cycle's own entry parser (ANSWER_AWK's third line), so the grammar is
+# read in one place (S3); empty for an entry not in that file (a watch) or with
+# no YYYY-MM-DD date. An awk failure stops the read (errexit), never a silent "".
+opened_of() {
+  local r
+  r="$(env LC_ALL=C awk -v id="$1" "$FENCE_AWK$ANSWER_AWK" "$2")"
+  [[ "$r" == *$'\n'*$'\n'* ]] || return 0
+  r="${r#*$'\n'*$'\n'}"
+  [[ "$r" =~ ^[0123456789]{4}-[0123456789]{2}-[0123456789]{2}$ ]] && printf '%s' "$r" || :
+}
 
 # Directory $1 on main: main_entry's checks for it and its parents, then its
 # mode; prints "absent", or "dir" with the names directly under it in file $2
@@ -156,7 +169,7 @@ collect_repo() {
         esac ;;
     esac
     # Any other route (agent, say) is shown as printed rather than hidden.
-    rows+=("$id"$'\t'"$route"$'\t'"$slug")
+    rows+=("$id"$'\t'"$route"$'\t'"$(opened_of "$id" "$d/questions.md")"$'\t'"$slug")
     shown=$((shown + 1))
   done < <(open_rows)
   if ! day="$(git log -1 --format=%cd --date=short "$MAIN_SHA")" || [[ -z "$day" ]]; then
