@@ -913,8 +913,7 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     [ "$status" -eq 3 ] || { echo "$output"; false; }
     [[ "$output" == *"NOT WRITTEN to alpha: the board stopped (exit 7) before moving alpha's main"* && "$output" == *"1 written, 1 not written, 0 ignored lines; exit 3" ]] || { echo "$output"; false; }
     moved alpha; git -C "$R" checkout HEAD -- docs/working/questions.md
-    printf '%s\n' "== alpha" '   Q-002  you: terminal     run-the-paste: done' '   Q-001  you: judgment     pick-a-name: [2]' > "$f"
-    sed -i 's/^   Q-001.*/   Q-005  you: judgment     later: x/' "$f"
+    printf '%s\n' "== alpha" '   Q-002  you: terminal     run-the-paste: done' '   Q-005  you: judgment     later: x' > "$f"
     entry Q-005 later 'you: judgment' OPEN >> "$R/docs/working/questions.md"; ( cd "$R" && bash "$QS" index >/dev/null ); commit "$R"
     A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"; board "$c/board.sh" answer-file "$f"
     [ "$status" -eq 1 ] || { echo "$output"; false; }

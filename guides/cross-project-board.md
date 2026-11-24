@@ -122,6 +122,6 @@ A footer counts the lines: `W written, N not written, I ignored lines; exit X` (
 **Exit code**, the most severe that holds: `3` > `1` > `0`.
 
 - `3`: at least one answer is on main while its checkout could not be brought level (the repair printed, as for `answer`), whatever else happened.
-- `1`: otherwise, at least one line was not written or ignored, or the file holds no answered line. A line on which the board stops unexpectedly is not written, and the lines after it still run.
+- `1`: otherwise, at least one line was not written or ignored, or the file holds no answered line. A line on which the board stops unexpectedly before moving main is not written (one that stops after moving it counts as written, with `main has the answer, but the board stopped after writing it`), and the lines after it still run.
 - `0`: every answered line was written (on a dry run: would be).
 - `2`: the run refused before reading any repo, as for the listing.
