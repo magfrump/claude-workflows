@@ -1011,9 +1011,9 @@ happens to share an address with an allowlisted one (a Cloudflare neighbour of
     (`www.google.com`, `www.python.org`, `www.cloudflare.com`, `github.com`) and
     got 403 for each.
 
-  The 2026-09-23 test covered only the `android` and `lean` names; `base`'s names were not
-  tested. Closing the residual needs TLS interception, which the design rules
-  out.
+  The 2026-09-23 test covered only the `android` and `lean` names; `base`'s
+  names were not tested. Closing the residual needs TLS interception, which the
+  design rules out.
 - Root inside the container. The firewall script's own fetch and its two general
   reachability probes run as root and bypass the steering; its two SNI probes are
   run as `node` on purpose so they do not. The agent runs as `node` and is always

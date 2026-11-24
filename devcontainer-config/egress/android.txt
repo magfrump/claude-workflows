@@ -57,8 +57,9 @@ services.gradle.org
 # with Host www.google.com, www.python.org, www.cloudflare.com and github.com, and
 # all four got 403 Forbidden (questions-archive Q-255, first half; full record in
 # docs/working/history-terminal-entries-2026-11-18.md). plugins.gradle.org refused
-# the same test (403, 2026-09-23). Herald's check of 2026-11-20 (Q-255, answered
-# "passed") found the 2026-10-28 fix holding: 0 rejected addresses, 0
-# `FAIL sni=dl.google.com`, and a debug build that finished BUILD SUCCESSFUL.
+# the same test (403, 2026-09-23). Herald's check of 2026-11-20 (Q-255, recorded
+# as passed) found the 2026-10-28 resolver-pin fix that added this name (decision
+# 039, ROTATION above) holding: 0 rejected addresses, 0 `FAIL sni=dl.google.com`,
+# and a debug build that finished BUILD SUCCESSFUL.
 plugins.gradle.org
 plugins-artifacts.gradle.org
