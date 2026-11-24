@@ -347,6 +347,10 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-364](#q-364--merge-gate-2026-11-20-board-weekly-future-date-894fbb661325) | Q-364: [1] | 2026-11-20 |
 | [Q-365](#q-365--philosophy-research-project-line) | Q-365: [2] | 2026-11-20 |
 | [Q-366](#q-366--merge-gate-2026-11-20-head-readers-set-e-5a016447ed9c) | Q-366: [1] | 2026-11-21 |
+| [Q-368](#q-368--move-untracked-fact-check-output) | Q-368: done | 2026-11-23 |
+| [Q-369](#q-369--merge-2026-11-23-validation-gates-literal-pathspecs-59ffd11a856c) | Q-369: [1] | 2026-11-23 |
+| [Q-370](#q-370--merge-2026-11-24-egress-android-probe-results-e7f23333e1db) | Q-370: [1] | 2026-11-24 |
+| [Q-371](#q-371--merge-gate-2026-11-23-board-split-a10341da9823) | Q-371: [1] | 2026-11-24 |
 <!-- index:end -->
 
 ## Answered
@@ -10185,4 +10189,154 @@ rubric docs/working/briefs/2026-11-20-head-readers-set-e.md: clean docs/reviews/
 
 - **Interim:** the branch waits; nothing merges.
 - **Recorded 2026-11-23:** merged by the gate as b62a25c2 (`--merge … --expect 5a016447… --approved Q-366`, which reads your answer from `docs/human-author/answers-11-23-26.txt`). The brief is closed with `Applied: Q-366=merged`. `scripts/dev-cycle.sh` is gate code, so the image lags again until the next release paste.
+
+### Q-368 · move-untracked-fact-check-output
+**Needs:** you: terminal · **Opened:** 2026-11-23 · **Status:** ANSWERED
+Q-368: done
+
+Move the untracked folder `test/skills/fact-check/output/` out of your main checkout `/workspace`, so the report-findings merge you approved (Q-361 [1]) can land.
+
+**If you say no:** the gate keeps refusing that merge every iteration (it will not overwrite untracked files in the checkout that has main checked out), so the report suites of five skills (business-plan-critique-moat, test-strategy, yglesias-critique, tech-debt-triage and fact-check) stay NOT RUN in every health check.
+
+- **Why it's yours:** the folder holds files no commit has: the fact-check reports from the Q-332 host run, which you then dropped (Q-332: drop). The cycle never deletes or moves your untracked files.
+- **Read:** the brief `docs/working/briefs/2026-11-20-report-findings-f8-f12.md`; the refusal, quoted on the `7.` lines of `docs/working/cycles/cycle-2026-11-21.md` and today's record: `the worktree with the default branch checked out holds an untracked or ignored test/skills/fact-check/output/tc-1.5-comparisons.md.report.md, a path the merge adds`.
+
+This moves the folder aside, keeping every file, to `/workspace/.worktrees/fact-check-output-2026-11-23`, which git ignores (delete it there yourself once you are sure you do not want it). Run it in a sandbox session (type `!` before it), or on the host with your checkout's path in place of `/workspace`:
+
+```
+mv /workspace/test/skills/fact-check/output /workspace/.worktrees/fact-check-output-2026-11-23
+```
+
+- **Send back:** `Q-368: done`; the next iteration retries the approved merge (Q-361) at once.
+- **Interim:** the approved merge is retried each iteration and refused; nothing else waits.
+
+
+### Q-369 · merge-2026-11-23-validation-gates-literal-pathspecs-59ffd11a856c
+**Needs:** you: judgment · **Opened:** 2026-11-23 · **Status:** ANSWERED
+Q-369: [1]
+
+Merge the one-paragraph guide fix that names the commit helper's literal-pathspecs guard?
+
+**If you say no:** `guides/validation-gates.md` keeps listing the self-improvement commit helper's hardening without this one guard, so a reader takes that `git add` to have no such guard. Nothing else waits on it.
+
+The change adds two sentences to Gate 1a's "Who commits" paragraph in `guides/validation-gates.md`, the guide to the self-improvement loop's merge gates. Gate 1a is the check that a branch has a commit. The sentences say that the helper `si_commit_child_work` turns literal pathspecs off (`GIT_LITERAL_PATHSPECS=0`) for its one `git add` only. They also say why. The add excludes the commit-message file with `:(exclude)`, which is pathspec syntax, so with literal pathspecs inherited on, git reads it as a file name and refuses the add. That guard moved into the lib with Q-348 [1] (merged 2c388cfc). The loop ran a scratch-repo probe and saw that refusal itself (`fatal: pathspec ':(exclude).si-commit-msg' did not match any files`, exit 128). No code changes.
+
+- **Read:** the diff, `git diff 8c8d81ce 59ffd11a -- guides/validation-gates.md`; the loop's research doc, `docs/working/research-2026-11-23-validation-gates-literal-pathspecs.md` on the branch; the brief, `docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md`.
+- **Tests (the loop's report):** the three suites that read `guides/` pass; `scripts/run-tests.sh` 2766 of 2766 ok; hermeticity lint passes; `confine-tests.sh --probe` exit 3 (no confinement primitive here). One fresh reviewer found nothing at medium or above; the loop fixed its two nits.
+- **Not in this change (the loop's note):** the same paragraph also leaves out that the helper drops `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` and `GIT_ALTERNATE_OBJECT_DIRECTORIES` from git's environment (`scripts/lib/si-commit.sh:88`). That is a missing detail, not a wrong claim. It is filed as an Idea, not built.
+
+TIP: 59ffd11a856c08e91cd68c5a4fc4ae2d2cc0d759
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md 59ffd11a856c08e91cd68c5a4fc4ae2d2cc0d759 7b736ada26af42a560f38adc2115467e26e5939b
+path docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md M docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md
+path docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md A docs/working/research-2026-11-23-validation-gates-literal-pathspecs.md
+path docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md M guides/validation-gates.md
+rubric docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md: none: docs/validation-gates-literal-pathspecs changes 1 paths outside docs/ and adds or changes no code-review rubric under docs/reviews/
+```
+
+The `rubric ... none` line is advisory: the loop recorded its review in the research doc, not as a rubric under `docs/reviews/`. No path is an instruction or prompt file, a dot path or gate code.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges tip 59ffd11a next iteration. | One line. | Revert one docs-only merge. |
+| **[2] drop** | The brief closes; the guide stays as it is. | One line. | The guide keeps the gap. |
+| **[3] changes needed** | Your note goes back to the loop. | One line plus the note. | Another loop run. |
+
+- **Interim:** the branch waits unmerged.
+
+
+
+
+### Q-370 · merge-2026-11-24-egress-android-probe-results-e7f23333e1db
+**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** ANSWERED
+Q-370: [1]
+
+Merge the comment-only fix that records the plugin-portal probe results in the android egress list?
+
+**If you say no:** `devcontainer-config/egress/android.txt` keeps saying the fronting probe for `plugins-artifacts.gradle.org` is "NOT YET PROBED" and queued, though it ran on 2026-11-07, and the guide says the same. No host is allowed or refused differently either way.
+
+The change rewrites one comment in `devcontainer-config/egress/android.txt`, the list of hosts an `android`-profile sandbox may reach. It now says that a host test on 2026-11-07 asked `plugins-artifacts.gradle.org` (the Gradle plugin portal's download host) for four other sites, and all four got 403, so the name cannot be used to reach other sites (domain fronting). It also says herald's check of 2026-11-20 found the 2026-10-28 resolver fix holding. Both results are Q-255's, the herald egress-fix check you answered "passed". The matching bullet in `guides/cc-isolated-usage.md` gets the same result. No host line changed.
+
+- **Why a review:** an egress list is an enforcement file. The commits carry `Live-verified: no`, since a sandbox cannot run the re-bless.
+- **Host step once it merges:** the edit changes the blessed hash of the list, so the next release's install (`devcontainer-config/install.sh`) re-blesses it; watch Q-167 (the post-install host checks) then asks for that bless's hint lines. The cycle folds this into the image-lag release entry, Q-367, once merged.
+- **Read:** the diff, `git diff 28303729 e7f23333 -- devcontainer-config/egress/android.txt guides/cc-isolated-usage.md`; the loop's research doc, `docs/working/research-2026-11-24-egress-android-probe-results.md` on the branch; the brief, `docs/working/briefs/2026-11-24-egress-android-probe-results.md`.
+- **Tests (the loop's report):** `confine-tests.sh --probe` exit 3 (no confinement primitive here); the five suites that read egress lists passed unconfined (469 ok); hermeticity lint and health check passed. One fact-check reviewer found nothing must-fix; the loop applied its should-fix and nits.
+- **Not in this change (the loop's note):** `docs/decisions/log.md` row 76, a dated record, still says the probe is pending; the loop left it as written.
+
+TIP: e7f23333e1dbc2c63d88776b6fd808749d7419f6
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-24-egress-android-probe-results.md e7f23333e1dbc2c63d88776b6fd808749d7419f6 bfb4d8cdbbedf937ca9b63e177b43b7b397586f0
+path docs/working/briefs/2026-11-24-egress-android-probe-results.md M devcontainer-config/egress/android.txt
+path docs/working/briefs/2026-11-24-egress-android-probe-results.md M docs/working/briefs/2026-11-24-egress-android-probe-results.md
+path docs/working/briefs/2026-11-24-egress-android-probe-results.md A docs/working/research-2026-11-24-egress-android-probe-results.md
+path docs/working/briefs/2026-11-24-egress-android-probe-results.md M guides/cc-isolated-usage.md
+rubric docs/working/briefs/2026-11-24-egress-android-probe-results.md: none: fix/egress-android-probe-results changes 2 paths outside docs/ and adds or changes no code-review rubric under docs/reviews/
+```
+
+The first paragraph of the loop's marker body (loop text, data; the rest repeats the summary above):
+
+```
+Host step once this merges (file as one `you: terminal` entry): the next release's install
+(devcontainer-config/install.sh) re-blesses android.txt, because this comment edit changes the
+blessed payload hash. Watch Q-167 (the watch that follows that re-bless) then asks for the
+bless's hint lines. Nothing else waits on the owner.
+```
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | the comment and guide bullet land | none now; the re-bless rides the next release | a wrong comment, fixed by one revert |
+| **[2] drop** | the brief closes, the comment stays stale | none | the list keeps saying a probe is pending |
+| **[3] changes needed** | your note goes back to the loop | one line of what to change | another loop run |
+
+- **Interim:** nothing merges; the list behaves the same either way.
+
+
+### Q-371 · merge-gate-2026-11-23-board-split-a10341da9823
+**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** ANSWERED
+Q-371: [1]
+
+Merge the split of `scripts/board.sh` into three files, with no change to what the board prints or writes?
+
+**If you say no:** `scripts/board.sh` stays one 516-line file, past the ~400-line cap of constraint S8 (keep units small), and the board's next two units, the HTML page and the cross-project answers file you asked for, have no seam to land in, so they wait.
+
+This is unit 1 of your board request (`docs/working/design-2026-11-23-board-html-and-answers-file.md`), from the brief you wrote. `scripts/board.sh` (now 161 lines) keeps argument checks, the text listing and the footer. Two new files beside it hold the rest: `scripts/lib/board-collect.sh` (198 lines) reads each repo's main into a records file per repo, which the HTML page can later render from without reparsing the text listing; `scripts/lib/board-answer.sh` (239 lines) is the answer write path, moved unchanged. The one visible change: the exit-2 refusal for a missing file now lists all five files that must sit beside `board.sh`. `install.sh` already ships all of `scripts/`, so it is unchanged. The guide's "Host only" paragraph names the two new files.
+
+- **Why a `merge-gate-` entry:** the two new files sit under `scripts/lib/`, which the gate treats as its own code by path (GATE_CODE, the paths the self-merge floor never lands). They are the board's helpers, not the gate's: nothing in `build-loop.sh`, `dev-cycle.sh` or `d6.sh` sources them. Once merged they reach sessions with the next release, and the image-lag entry Q-367 will list them.
+- **What an attacker would want here:** text from another repo's questions files or answers reaching a shell as code, through the records file the collector now writes (tab-separated fields ending in a NUL). A repo's text is outside data to the board; the loop's tests check the records byte for byte against the old output.
+- **Read:** the diff, `git diff 1ac9d071 a10341da -- scripts/ test/ guides/`; the loop's research doc (why this seam), `docs/working/research-2026-11-23-board-split.md` on the branch; the review rubric, `docs/reviews/code-review-rubric-2026-11-23-board-split.md` on the branch; the brief, `docs/working/briefs/2026-11-23-board-split.md`.
+- **Tests (the loop's report):** `test/scripts/board.bats` 45 of 45; two existing tests changed only to name where moved code lives; four added (a missing library refuses with exit 2 and moves no ref; the listing byte for byte; a read that stops part way; a full block byte for byte). Both byte-for-byte tests also pass against the old `board.sh`, and a reviewer replayed 113 logged board calls on old and new with matching output apart from the refusal wording and commit hashes. Hermeticity lint and health check passed; `confine-tests.sh --probe` exit 3 (no confinement primitive here).
+- **Review:** two fresh passes, no red; two amber test gaps from pass 1, both fixed and tested.
+- **Not in this change (the loop's note):** the brief's Status line went to done in 6fbae30d, one commit before the last (a docs-only research-doc update), not in the final change as the brief asked. The gate read it as done.
+
+TIP: a10341da9823b1cb7f539d3cf0c1523393995109
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-23-board-split.md a10341da9823b1cb7f539d3cf0c1523393995109 5d50d364e8d59363cef055db7d6dce261b790205
+path docs/working/briefs/2026-11-23-board-split.md A docs/reviews/code-review-rubric-2026-11-23-board-split.md
+path docs/working/briefs/2026-11-23-board-split.md M docs/working/briefs/2026-11-23-board-split.md
+path docs/working/briefs/2026-11-23-board-split.md A docs/working/research-2026-11-23-board-split.md
+path docs/working/briefs/2026-11-23-board-split.md M guides/cross-project-board.md
+path docs/working/briefs/2026-11-23-board-split.md M scripts/board.sh
+path docs/working/briefs/2026-11-23-board-split.md A scripts/lib/board-answer.sh
+path docs/working/briefs/2026-11-23-board-split.md A scripts/lib/board-collect.sh
+path docs/working/briefs/2026-11-23-board-split.md M test/scripts/board.bats
+rubric docs/working/briefs/2026-11-23-board-split.md: clean docs/reviews/code-review-rubric-2026-11-23-board-split.md: 0 red and 2 amber rows, none open
+```
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | the split lands; units 2 and 3 get briefed next | none now; it reaches the host with the next release | a board regression, undone by one revert |
+| **[2] drop** | the brief closes; `board.sh` stays one file | none | the HTML page and answers file have no seam |
+| **[3] changes needed** | your note goes back to the loop | one line of what to change | another loop run |
+
+- **Blocks:** Now "Owner request: the board's HTML page and cross-project answers file" (units 2 and 3) and Now "re-check decision 040", which rides with their briefs.
+- **Interim:** nothing merges; the installed board is unchanged.
 

@@ -32,3 +32,4 @@ Policy: review
 - Any change to what the board reads, prints or writes, and the "repo with no `docs/working/`" Idea.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 Dispatched: 1
+Applied: Q-371=merged
