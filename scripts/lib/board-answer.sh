@@ -164,21 +164,24 @@ project_line() {
   return 0  # the loop's status is its last test's, which a caller under set -e must not see
 }
 
+# The line an answer writes, and the one a refusal prints to paste: LINE.
+answer_line() { LINE="$QID: $TEXT (owner, board $(date +%Y-%m-%d))"; export LINE; }
+
 # One answer (PROJ, QID, TEXT; WANT_SLUG and DRY from answer-file) in a
 # subshell, its exit mapped: 0 written (or, on a dry run, would be), 1 not
 # written, 3 written with the checkout behind. Never under if or ||, which
 # would switch errexit off inside answer's subshell; the caller runs it under
-# set +e (local - gives the options back on return, so a 1 never trips its
-# errexit).
+# set +e (local - gives the options back on return). errexit is on again
+# here, so a status here that is not the return goes under || (nope exits 1).
 run_answer() {
   local - rc
-  LINE="$QID: $TEXT (owner, board $(date +%Y-%m-%d))"; export LINE
+  answer_line
   set +e; ( set -e; answer ); rc=$?; set -e
   if [[ -e "$TMP/moved" && $rc -ne 0 && $rc -ne 3 ]]; then
     echo "board: $PROJ's main has the answer, but the board stopped after writing it (exit $rc)" >&2; return 0
   fi
   if [[ $rc -gt 1 && ! ( $rc -eq 3 && -e "$TMP/moved" ) ]]; then
-    ( nope "the board stopped (exit $rc) before moving $PROJ's main" ); return 1
+    ( nope "the board stopped (exit $rc) before moving $PROJ's main" ) || :; return 1
   fi
   return "$rc"
 }

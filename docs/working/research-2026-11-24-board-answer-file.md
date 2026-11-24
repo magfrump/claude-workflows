@@ -5,6 +5,8 @@
 
 Failure-pattern grep: errexit|set -e|silently (dropped|skipp)|answers file|parse in docs/failure-patterns.md; FP-118 and FP-159 (errexit surprises around status and read) are the relevant family, and shaped run_answer (`local -`, a plain call under set +e) and project_line (`return 0`).
 
+Failure-pattern skip: the one fix commit repairs code this branch introduced before it reached main (run_answer's `( nope ) ; return 1` under errexit re-enabled), already covered by FP-118's errexit family; no new pattern.
+
 ## What is there (context)
 
 - `scripts/board.sh` (161 lines at base) validates arguments, sources the libs, reads the owner identity, hardens git, then either runs one `answer` in a subshell (mapping its exit) or prints the listing.
@@ -39,6 +41,10 @@ One-line notes on the other choices:
 3. `board-answer-file.sh`: parse, duplicates, loop, footer, exit 3 > 1 > 0, run-log line.
 4. Tests in `test/scripts/board.bats`: skipped board lines and header switching across two projects; IGNORED lines; stale slug; duplicate; dry run writes nothing; exit 3 over 1; exit 2 for bad arguments and a missing file; the missing-lib refusal for the new file.
 5. Guide section; this doc.
+
+## Review rounds
+
+- Round 1 (one reviewer subagent over the scripts, tests and guide). Major: in `run_answer`, errexit (re-enabled after the subshell) made `( nope … ); return 1` exit the whole run, so an unexpected stop on one line dropped the lines after it, the footer, and an earlier exit 3. Fixed with `|| :`, and a test covers both orders. Minor, fixed: a duplicate's NOT WRITTEN now carries the paste line (through a shared `answer_line`, so the line format has one source); board.sh's exit comment names answer-file; the guide says an empty `:` is refused and that a run-log failure leaves the exit alone, as for `answer`. Added: a test that an inherited `DRY` or `WANT_SLUG` never reaches a single answer. Left: the skip patterns `feedback…`/`weekly…`/`UNREADABLE…` are prefix matches, wider than the board prints; no answer line can start with them (answers start `Q-`), so nothing answerable is dropped. A dry run's refusal still says "Paste this", as `answer` does.
 
 ## Verification
 

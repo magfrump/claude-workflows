@@ -858,7 +858,7 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
         '   Q-001  you: judgment     pick-a-name: [2]' '   Q-002  you: terminal     run-the-paste: done' > "$f"
     af "$f"
     [ "$status" -eq 1 ] || { echo "$output"; false; }
-    [[ "$output" == *"NOT WRITTEN to alpha: Q-001 is answered more than once in this file (lines 2 and 4), so none of them is written"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: Q-001 is answered more than once in this file (lines 2 and 4), so none of them is written"$'\n'"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "* ]] || { echo "$output"; false; }
     [[ "$output" == *"NOT WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-001 is answered more than once"* ]] || { echo "$output"; false; }
     [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-002 · run-the-paste"* && "$output" == *"1 written, 2 not written, 0 ignored lines; exit 1" ]] || { echo "$output"; false; }
     moved alpha
@@ -898,4 +898,32 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     done
     board "$BOARD" answer-file "$BATS_TEST_TMPDIR/none.txt"
     [ "$status" -eq 2 ] && [[ "$output" == *"refusing to run: $BATS_TEST_TMPDIR/none.txt is not a readable file"* ]] || { echo "$output"; false; }
+}
+
+@test "answer-file: a line the board stops on unexpectedly is not written, the lines after it still run, and an earlier 3 still wins" {
+    onmain alpha; f="$BATS_TEST_TMPDIR/answers.txt"; c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
+    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read,board-collect,board-answer,board-answer-file}.sh "$c/lib/"
+    # check_answer failing in an unmodelled way for Q-002 only: answer stops (exit 7) before moving main.
+    printf '%s\n' 'eval "orig_$(declare -f check_answer)"; check_answer() { [ "$1" != Q-002 ] || return 7; orig_check_answer "$@"; }' >> "$c/lib/dev-cycle-read.sh"
+    m="$BATS_TEST_TMPDIR/mvshim"; mkdir "$m"
+    printf '#!/bin/sh\ncase "$*" in *docs/working/questions.md) exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v mv)" > "$m/mv"; chmod +x "$m/mv"
+    # Q-001 first (written, checkout behind: 3), then the stop on Q-002; in the other order the stop comes first.
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' '   Q-002  you: terminal     run-the-paste: done' > "$f"
+    A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"; PATH="$m:$PATH" board "$c/board.sh" answer-file "$f"
+    [ "$status" -eq 3 ] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: the board stopped (exit 7) before moving alpha's main"* && "$output" == *"1 written, 1 not written, 0 ignored lines; exit 3" ]] || { echo "$output"; false; }
+    moved alpha; git -C "$R" checkout HEAD -- docs/working/questions.md
+    printf '%s\n' "== alpha" '   Q-002  you: terminal     run-the-paste: done' '   Q-001  you: judgment     pick-a-name: [2]' > "$f"
+    sed -i 's/^   Q-001.*/   Q-005  you: judgment     later: x/' "$f"
+    entry Q-005 later 'you: judgment' OPEN >> "$R/docs/working/questions.md"; ( cd "$R" && bash "$QS" index >/dev/null ); commit "$R"
+    A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"; board "$c/board.sh" answer-file "$f"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"the board stopped (exit 7)"*"WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-005 · later"* && "$output" == *"1 written, 1 not written, 0 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    moved alpha
+}
+
+@test "answer-file: DRY or WANT_SLUG in the environment never reaches a single answer" {
+    offmain alpha; a="$BATS_TEST_TMPDIR/alpha"; BEFORE="$(git -C "$a" rev-parse main)"
+    DRY=1 WANT_SLUG=other board "$BOARD" answer alpha Q-001 '[1]'
+    [ "$status" -eq 0 ] && [[ "$output" == *"WRITTEN to $a: Q-001"* ]] && [ "$(git -C "$a" rev-parse main~1)" = "$BEFORE" ] || { echo "$output"; false; }
 }

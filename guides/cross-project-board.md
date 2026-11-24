@@ -109,7 +109,7 @@ Add `: TEXT` after the slug on each entry you want to answer, and leave the rest
 ```
 
 - A `== PATH` header sets the project for the lines below it, matched against the registry as `answer`'s `PROJECT` is (the line, or its last part).
-- An entry line is `Q-NNN`, two or more blanks, the route, two or more blanks, the slug, then `: TEXT`. One line is one answer.
+- An entry line is `Q-NNN`, two or more blanks, the route, two or more blanks, the slug, then `: TEXT`. One line is one answer; a colon with nothing after it is refused as an empty answer, not skipped.
 - Skipped, with nothing printed: blank lines, an entry with no `: TEXT`, and every other line the board prints (the `main` line, `feedback`, `weekly`, `nothing open for you`, `UNREADABLE …`, `REGISTRY LINE …` and the footer).
 - Anything else prints `IGNORED LINE N: …`, so a typo (a missing colon, single blanks between the columns, an answer above any header) is never dropped silently.
 - Each answer goes through `answer` itself, with every check above, and prints its `WRITTEN` or `NOT WRITTEN` lines (a `NOT WRITTEN` with the line to paste).
@@ -117,11 +117,11 @@ Add `: TEXT` after the slug on each entry you want to answer, and leave the rest
 - **Twice:** the same project (by its registry line) and ID answered on two lines refuses both; the other lines still run.
 - `--dry-run` runs every check and prints `WOULD WRITE to …` for each line that would be written: no commit, no git object and no run-log line.
 
-A footer counts the lines: `W written, N not written, I ignored lines; exit X` (`--dry-run, nothing written: …` on a dry run). The run log gets one `answer-file` line beside each answer's own.
+A footer counts the lines: `W written, N not written, I ignored lines; exit X` (`--dry-run, nothing written: …` on a dry run). The run log gets one `answer-file` line beside each answer's own; as for `answer`, a run log that cannot be written is reported but leaves the exit code alone.
 
 **Exit code**, the most severe that holds: `3` > `1` > `0`.
 
 - `3`: at least one answer is on main while its checkout could not be brought level (the repair printed, as for `answer`), whatever else happened.
-- `1`: otherwise, at least one line was not written or ignored, or the file holds no answered line.
+- `1`: otherwise, at least one line was not written or ignored, or the file holds no answered line. A line on which the board stops unexpectedly is not written, and the lines after it still run.
 - `0`: every answered line was written (on a dry run: would be).
 - `2`: the run refused before reading any repo, as for the listing.

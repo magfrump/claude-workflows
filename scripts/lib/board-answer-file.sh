@@ -7,7 +7,7 @@
 # with all of answer's checks, so the board keeps one write path (S3).
 #
 # Sourced, never run, by board.sh from its own directory, after
-# lib/board-answer.sh (run_answer, project_line, log_run) and
+# lib/board-answer.sh (run_answer, answer_line, project_line, log_run) and
 # lib/board-collect.sh (trim). board.sh sets AFILE (the file's real path) and
 # DRY (non-empty for --dry-run).
 #
@@ -67,7 +67,9 @@ answer_file() {
     PROJ="${projs[i]}" QID="${ids[i]}" TEXT="${texts[i]}" WANT_SLUG="${slugs[i]}"
     lines="${seen["${keys[i]}"]}"
     if [[ "$lines" == *" and "* ]]; then
-      printf 'NOT WRITTEN to %s: %s is answered more than once in this file (lines %s), so none of them is written\n' "$PROJ" "$QID" "$lines"
+      answer_line
+      printf 'NOT WRITTEN to %s: %s is answered more than once in this file (lines %s), so none of them is written\nPaste this into that repo'"'"'s session instead:\n%s\n' \
+        "$PROJ" "$QID" "$lines" "$LINE"
       nw=$((nw + 1)); continue
     fi
     TMP="$base/f${lns[i]}"; mkdir -- "$TMP"

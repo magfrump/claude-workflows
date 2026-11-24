@@ -24,7 +24,7 @@
 # Exit: 0 every project read (answer: written, even if the run log then
 # fails); 1 a bad registry line, an unreadable project, no project listed or
 # the run log not written (answer: not written, and the line to paste printed
-# with the reason); 3 (answer only) written to main, but the checkout with
+# with the reason); 3 (answer and answer-file) written to main, but the checkout with
 # main checked out is behind it, and the repair is printed; 2 the run refused
 # before reading any repo (a missing file beside this script, no perl or
 # python3, no registry, bad arguments, a today that is not a real date).
