@@ -47,8 +47,23 @@ setup() {
   echo "$REPORT_CONTENT" | grep -qi "adoption"
 }
 
-@test "report contains cost-disease language (The Cost Disease Check)" {
-  echo "$REPORT_CONTENT" | grep -qi "cost disease"
+# SKILL.md makes The Cost Disease Check conditional ("If relevant: is this in
+# a cost-diseased sector"), and the library-fines draft is not one, so the
+# phrase is required only when the report has that section, and then in the
+# section's body (SKILL.md: "Use the phrase \"cost disease\" in the section
+# body"), since the heading itself holds the words. The other six sections
+# carry no such condition.
+has_cost_disease_section() {
+  echo "$REPORT_CONTENT" | grep -qiE '^## (The )?Cost Disease Check'
+}
+
+cost_disease_body() {
+  echo "$REPORT_CONTENT" | awk 'tolower($0) ~ /^## (the )?cost disease check/ { on = 1; next } /^## / { on = 0 } on'
+}
+
+@test "report contains cost-disease language when it has The Cost Disease Check" {
+  has_cost_disease_section || skip "The Cost Disease Check omitted, as SKILL.md allows outside a cost-diseased sector"
+  cost_disease_body | grep -qi "cost disease"
 }
 
 @test "report contains org-chart language (The Org Chart)" {
@@ -58,5 +73,18 @@ setup() {
 # --- Aggregate check ---
 
 @test "report covers all Yglesias semantic dimensions" {
-  assert_dimension_keywords_present "$REPORT_CONTENT" "${YGLESIAS_DIMENSION_KEYWORDS[@]}"
+  local kw required=()
+  for kw in "${YGLESIAS_DIMENSION_KEYWORDS[@]}"; do
+    if [ "$kw" = "cost disease" ]; then
+      # Read from the section body, since the heading holds the words; not
+      # required when the section is omitted.
+      if has_cost_disease_section && ! cost_disease_body | grep -qi "cost disease"; then
+        echo "Missing dimension keywords: cost disease (in The Cost Disease Check body)" >&2
+        return 1
+      fi
+      continue
+    fi
+    required+=("$kw")
+  done
+  assert_dimension_keywords_present "$REPORT_CONTENT" "${required[@]}"
 }

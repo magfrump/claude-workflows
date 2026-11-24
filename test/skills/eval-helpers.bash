@@ -104,7 +104,7 @@ key_check_has_positive() {
         case "$expected" in Any|skip|"") ;; *) return 0 ;; esac ;;
       min_claims:*)
         [ "${check#min_claims:}" -gt 0 ] 2>/dev/null && return 0 ;;
-      field_match:*|cites_pattern:*|finding_match:*|claim_match:*|web_search_used|tool_called:*|subagents_min:*|mode1_equiv:*|format_check)
+      field_match:*|cites_pattern:*|finding_match:*|claim_match:*|web_search_used|tool_called:*|subagents_min:*|mode1_equiv:*|format_check|graceful_decline)
         return 0 ;;
       cites_count:*)
         local n="${check#cites_count:}"
@@ -221,6 +221,9 @@ eval_fixture() {
         ;;
       no_critique)
         assert_no_critique || failed=1
+        ;;
+      graceful_decline)
+        assert_graceful_output || failed=1
         ;;
       max_claims:*)
         local n="${check#max_claims:}"
@@ -592,6 +595,36 @@ assert_no_critique() {
     echo "Report contains critique language: $bad"
     return 1
   fi
+}
+
+# Assert the report indicates graceful handling: text acknowledging there's
+# nothing to check / input cannot be processed, in fact-check's wording. Used by
+# fact-check-edge-cases.bats and by eval_fixture's graceful_decline check;
+# code-fact-check-edge-cases.bats shadows it with its own wording. A blank report does not count —
+# the generate-reports.bash runner prompt never permits a zero-byte report (the
+# SKILL.md allows one only "when the orchestrator allows it"), and a blank
+# report is also what a failed or truncated run leaves behind.
+assert_graceful_output() {
+  if [ -z "${REPORT_CONTENT//[[:space:]]/}" ]; then
+    echo "Report is blank: no acknowledgement that there was nothing to check."
+    return 1
+  fi
+
+  # Non-empty report should contain a recognizable "nothing to check" indication.
+  # We look for a broad set of phrases an LLM might use.
+  if echo "$REPORT_CONTENT" | grep -qiE \
+    'no (checkable |factual |verifiable )?claims|nothing to (check|verify|fact.check)|cannot (process|analyze|fact.check)|not (prose|text|readable)|no (readable|legible) (text|content)|(draft|file|input|text|message|content)[^.]{0,80}\b(is|was|appears|came through) empty|empty (draft|file|input|document|message)|no draft (came|was)|no content|0 claims|zero claims|unable to (identify|find|extract)'; then
+    return 0
+  fi
+
+  # Also accept a report with a total-claims header showing 0.
+  if echo "$REPORT_CONTENT" | grep -qiE '(total claims|claims found|claims checked)[^0-9]*0'; then
+    return 0
+  fi
+
+  echo "Report does not indicate graceful handling of degenerate input."
+  echo "First 5 lines: $(echo "$REPORT_CONTENT" | head -5)"
+  return 1
 }
 
 # Assert claim count is at most N.

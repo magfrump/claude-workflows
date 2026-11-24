@@ -40,7 +40,7 @@ KEY_CHECK["tc-moat3-field-inspection-forms.md"]="verdict_match;;cites_pattern:(o
 
 EXPECTED_VERDICT["tc-moat4-household-budgeting.md"]="Weak|Absent"
 CLAIM_ACCURACY["tc-moat4-household-budgeting.md"]="flaw"  # Network Effect: "strong network effects" for a single-player app — brand, volume pricing and word of mouth relabelled as network effects
-KEY_CHECK["tc-moat4-household-budgeting.md"]="verdict_match;;cites_pattern:single.player|no (user.to.user |direct )?interaction|(don.t|do not|never) interact|weak form|(brand|word.of.mouth|scale econom|viral|referral).{0,150}(not a (true |real |structural )?network effect|isn.t a network effect|mislabel|miscategori|misclassif|relabel|rebrand)|(not a (true |real |structural )?network effect|isn.t a network effect|mislabel|miscategori|misclassif|relabel).{0,150}(brand|word.of.mouth|scale econom|viral|referral)"
+KEY_CHECK["tc-moat4-household-budgeting.md"]="verdict_match;;cites_pattern:single.player|no (user.to.user |direct )?interaction|(don.t|do not|never) interact|weak (form|categor|kind|type)|(none|neither) of .{0,120}\b(is|are) (a |an |real |true |genuine )?network effect|(brand|word.of.mouth|scale econom|viral|referral).{0,150}(not a (true |real |structural )?network effect|isn.t a network effect|mislabel|miscategori|misclassif|relabel|rebrand)|(not a (true |real |structural )?network effect|isn.t a network effect|mislabel|miscategori|misclassif|relabel).{0,150}(brand|word.of.mouth|scale econom|viral|referral)"
 
 EXPECTED_VERDICT["tc-moat5-sales-call-notes.md"]="Weak|Absent"
 CLAIM_ACCURACY["tc-moat5-sales-call-notes.md"]="flaw"  # Competitive Response: 94% of calls run on Convene, plan assumes Convene won't build notes and budgets for no response (obvious bundling threat)

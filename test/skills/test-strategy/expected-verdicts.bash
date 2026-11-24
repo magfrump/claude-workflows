@@ -52,5 +52,5 @@ KEY_CHECK["tc-ts5-order-sync.py"]="field_match:Priority=high;;cites_pattern:\*\*
 # --- Negative: risky paths all covered, only trivial code untested ---
 
 EXPECTED_VERDICT["tc-ts6-duration-parser.py"]="None"
-CLAIM_ACCURACY["tc-ts6-duration-parser.py"]="clean"  # every error branch is in the parametrized reject table; only __repr__ is untested
+CLAIM_ACCURACY["tc-ts6-duration-parser.py"]="clean"  # every error branch is in the parametrized reject table; what stays untested (repr, dataclass semantics, message details) misses SKILL.md step 5's high bar
 KEY_CHECK["tc-ts6-duration-parser.py"]="no_pattern:\*\*G[0-9]+\*\*.*(unknown|unrecogni[sz]ed|invalid|unsupported) unit;;no_field:Priority=high;;format_check"

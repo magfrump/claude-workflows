@@ -51,4 +51,4 @@ self-contained: one input queue and one output bucket.
 The platform team has four engineers. They are mid-way through a logging migration
 that is planned to finish in early November.
 
-Should we fix this, and when?
+Today is 2026-10-05, the day this was written. Should we fix this, and when?

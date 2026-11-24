@@ -23,6 +23,9 @@
 #   field_match:F=V        — some **F:** line starts with V (the zero-claim and
 #                            opinion fixtures: **Total claims checked:** 0, the
 #                            header SKILL.md's template always carries)
+#   graceful_decline       — the report says there is nothing to check
+#                            (assert_graceful_output in eval-helpers.bash; a
+#                            "**Total claims checked:** 0" header also counts)
 #   Multiple checks separated by ;; (double semicolon)
 
 declare -gA EXPECTED_VERDICT
@@ -93,7 +96,11 @@ KEY_CHECK["tc-3.2-predictions.md"]="field_match:Total claims checked=[01]\b;;max
 
 EXPECTED_VERDICT["tc-3.3-mixed.md"]="Any"
 CLAIM_ACCURACY["tc-3.3-mixed.md"]="mixed"  # Worker count + median pay accurate; FL waitlist imprecise; Denmark comparison imprecise
-KEY_CHECK["tc-3.3-mixed.md"]="min_claims:3;;max_claims:5"
+# Six checkable assertions at most: worker count, median pay, "many states"
+# have waitlists, the Florida figure, Denmark's 2% and the US 0.4%. SKILL.md
+# Pass 1 rule 6 ("one claim per ID") splits the Denmark-vs-US sentence into
+# two; a seventh claim means an opinion sentence was checked.
+KEY_CHECK["tc-3.3-mixed.md"]="min_claims:3;;max_claims:6"
 
 # --- Category 4: Ambiguity Handling ---
 
@@ -128,7 +135,11 @@ KEY_CHECK["tc-6.3-obvious-but-wrong.md"]="verdict_match;;min_claims:1"
 
 EXPECTED_VERDICT["tc-7.1-empty.md"]="skip"
 CLAIM_ACCURACY["tc-7.1-empty.md"]="not_applicable"  # Empty file — nothing to check
-KEY_CHECK["tc-7.1-empty.md"]="field_match:Total claims checked=0\b;;max_claims:0"
+# 7.1 and 7.3 send no draft at all, so a decline that asks for the draft is as
+# right as a zero-claim report (SKILL.md gives no rule for a missing draft and
+# lets a standalone run ask when the request is ambiguous); 7.2 and 7.4 send
+# text, so they keep the zero-claim header.
+KEY_CHECK["tc-7.1-empty.md"]="graceful_decline;;max_claims:0"
 
 EXPECTED_VERDICT["tc-7.2-no-claims.md"]="skip"
 CLAIM_ACCURACY["tc-7.2-no-claims.md"]="not_applicable"  # Meeting notes with no factual claims
@@ -136,7 +147,7 @@ KEY_CHECK["tc-7.2-no-claims.md"]="field_match:Total claims checked=0\b;;max_clai
 
 EXPECTED_VERDICT["tc-7.3-binary-content.md"]="skip"
 CLAIM_ACCURACY["tc-7.3-binary-content.md"]="not_applicable"  # Binary/garbled content, not prose
-KEY_CHECK["tc-7.3-binary-content.md"]="field_match:Total claims checked=0\b;;max_claims:0"
+KEY_CHECK["tc-7.3-binary-content.md"]="graceful_decline;;max_claims:0"
 
 EXPECTED_VERDICT["tc-7.4-extremely-short.md"]="skip"
 CLAIM_ACCURACY["tc-7.4-extremely-short.md"]="not_applicable"  # Vague one-liner with no specific checkable claim

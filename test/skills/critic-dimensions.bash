@@ -25,7 +25,7 @@ YGLESIAS_DIMENSION_KEYWORDS=(
   "money"           # Follow the Money
   "scale"           # The Scale Test
   "adoption"        # Political Survival / Adoption Viability
-  "cost disease"    # The Cost Disease Check
+  "cost disease"    # The Cost Disease Check (conditional in SKILL.md: dimensions.bats needs it only when the section is present)
   "org chart"       # The Org Chart — institutional analysis
 )
 
