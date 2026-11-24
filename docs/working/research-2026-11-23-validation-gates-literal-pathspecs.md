@@ -38,3 +38,9 @@ Checked each against `scripts/lib/si-commit.sh`; all still hold (stage all but t
 - No suite in `test/` names `validation-gates`. Suites that read `guides/` generically: `test/guide-index-sync.bats`, `test/cross-reference-integrity.bats`, `test/sandbox-tool-map-drift.bats`: all pass.
 - `scripts/hermeticity-lint --root .`: passes.
 - `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the confined run is replaced by `scripts/run-tests.sh` plus the lint.
+- `scripts/run-tests.sh --jobs 4` at b9f737b8: exit 0, 2766 of 2766 ok, no `not ok`.
+
+## Review
+
+- Round 1 (fresh reviewer on 9d960306): nothing at medium or above; it re-ran the probe and confirmed that the guarded call (`=0` prefix on `env -u ... git`, with `=1` exported) stages `a` and leaves the message file untracked. Fixed (nits): "its one `git add`" read ambiguously, so it now says "the helper's one `git add`", and the long sentence is split in two. Declined (low): under `=1`, a file literally named `:(exclude).si-commit-msg` would match and be staged. That case is only reachable without the guard, and "finds no such file" is the normal case.
+- Round 2: the wording-only fix re-checked against the lib and the three guide suites (pass). Clean.
