@@ -65,10 +65,11 @@ open_rows() { printf '%s\n' "$QOPEN" | awk -F'  +' 'NF { print $1 "\t" $2 "\t" $
 # The Opened: date of entry $1 in questions file $2 (main's copy), read by the
 # dev cycle's own entry parser (ANSWER_AWK's third line), so the grammar is
 # read in one place (S3); empty for an entry not in that file (a watch) or with
-# no YYYY-MM-DD date. An awk failure stops the read (errexit), never a silent "".
+# no YYYY-MM-DD date. An awk failure returns 1, which fails the caller's
+# rows+= assignment and so stops the read (errexit), never a silent "".
 opened_of() {
   local r
-  r="$(env LC_ALL=C awk -v id="$1" "$FENCE_AWK$ANSWER_AWK" "$2")"
+  r="$(env LC_ALL=C awk -v id="$1" "$FENCE_AWK$ANSWER_AWK" "$2")" || return 1
   [[ "$r" == *$'\n'*$'\n'* ]] || return 0
   r="${r#*$'\n'*$'\n'}"
   [[ "$r" =~ ^[0123456789]{4}-[0123456789]{2}-[0123456789]{2}$ ]] && printf '%s' "$r" || :

@@ -791,11 +791,10 @@ wk() { local a="$1"; shift; mkdir -p "$a/docs/working/weekly"; for d in "$@"; do
 
 # ---- the HTML page, board.sh html (docs/working/research-2026-11-24-board-html.md) ----
 
-# static PAGE: no script, no external resource, no URL but file:// ones.
-static() {
-    ! grep -qi -e '<script' -e 'src=' -e 'url(' -e '@import' -e '<link' -e '<iframe' -e 'https\?://' -e ' on[a-z]*=' -- "$1" \
-        || { echo "not static:"; grep -ni -e '<script' -e 'src=' -e 'url(' -e '@import' -e '<link' -e '<iframe' -e 'https\?://' -e ' on[a-z]*=' -- "$1"; return 1; }
-}
+# static PAGE: no script, no external resource or embed, no link but file:// ones.
+STATIC_BAD=(-e '<script' -e 'src=' -e 'url(' -e '@import' -e '<link' -e '<iframe' -e '<img' -e '<object' -e '<embed'
+    -e '<form' -e '<base' -e 'http-equiv' -e 'https\?://' -e 'javascript:' -e 'data:' -e ' on[a-z]*=' -e 'href="[^f]' -e 'href="f[^i]')
+static() { ! grep -qi "${STATIC_BAD[@]}" -- "$1" || { echo "not static:"; grep -ni "${STATIC_BAD[@]}" -- "$1"; return 1; }; }
 # colof NAME PAGE: the column id holding NAME's card ("" for none).
 colof() { awk -v h="<h3>$1</h3>" '/^<section class="col" id="/ { c = $0; sub(/^<section class="col" id="col-/, "", c); sub(/">$/, "", c) } $0 == h { print c }' "$2"; }
 # quiet NAME: answer NAME's two open entries, so nothing is open for the owner.
@@ -825,6 +824,17 @@ addentry() {
     [ "$(colof act "$p")" = active ] && [ "$(colof park "$p")" = parked ] || { cat "$p"; false; }
     grep -q '<footer><p>Each project sits in the first column it matches: Waiting on you, any open you: judgment or you: terminal entry' "$p"
     static "$p"
+    # The listing html prints is the plain listing, plus the one line naming the page.
+    html_out="$(printf '%s\n' "$output" | grep -vxF "board: wrote the page $p")"; board
+    [ "$html_out" = "$output" ] || { diff <(echo "$html_out") <(echo "$output"); false; }
+    # The page is mode 0600; a symlink at OUT is replaced, never written through.
+    [ "$(stat -c %a "$p")" = 600 ]
+    echo keep > "$BATS_TEST_TMPDIR/target"; ln -s "$BATS_TEST_TMPDIR/target" "$BATS_TEST_TMPDIR/link.html"
+    board "$BOARD" html "$BATS_TEST_TMPDIR/link.html"
+    [ "$status" -eq 0 ] && [ ! -L "$BATS_TEST_TMPDIR/link.html" ] && [ "$(cat "$BATS_TEST_TMPDIR/target")" = keep ] || { echo "$output"; false; }
+    # A symlink to a directory is a directory: refused.
+    ln -s "$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR/dirlink"; board "$BOARD" html "$BATS_TEST_TMPDIR/dirlink"
+    [ "$status" -eq 2 ] || { echo "$output"; false; }
 }
 
 @test "html: a card's entries oldest first within each route, with ages, the watch count and a file:// weekly link; the template is the listing's lines" {

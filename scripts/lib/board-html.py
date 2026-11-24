@@ -30,9 +30,9 @@ import urllib.parse
 # The characters dev-cycle-read.sh's scrub drops: C0 controls but tab and
 # newline, DEL, C1 controls, the bidi and line/paragraph separators, and the
 # tag characters. Keep the two sets in step.
-DROP = re.compile("[\x00-\x08\x0b-\x1f\x7f\x80-\x9f‎‏ -‮"
-                  "⁦-⁩\U000e0000-\U000e007f]")
-CUT = 4096  # the scrub's line cut
+DROP = re.compile("[\x00-\x08\x0b-\x1f\x7f\x80-\x9f\u200e\u200f\u2028-\u202e"
+                  "\u2066-\u2069\U000e0000-\U000e007f]")
+CUT = 4096  # the scrub's line cut, in UTF-8 bytes before the drop
 
 COLUMNS = [
     ("waiting", "Waiting on you"),
@@ -54,11 +54,13 @@ class Refused(Exception):
     pass
 
 
+def cut(s):
+    b = s.encode("utf-8", "surrogateescape")
+    return s if len(b) <= CUT else b[:CUT].decode("utf-8", "ignore") + " [line cut at 4096 bytes]"
+
+
 def esc(s):
-    s = DROP.sub("", s)
-    if len(s) > CUT:
-        s = s[:CUT] + " [line cut at 4096 bytes]"
-    return html.escape(s, quote=True)
+    return html.escape(DROP.sub("", cut(s)), quote=True)
 
 
 def records(path):
@@ -106,7 +108,8 @@ def project(path, today):
             p["main"], p["watches"] = day(f[0]), f[1]
             p["mainraw"] = f[0]
         elif t in ("feedback", "weekly"):
-            bad = "UNREADABLE" in f[0] or "NOT COMPARED" in f[0]
+            # The collector's alarm lines start so (feedback() and weekly()).
+            bad = f[0].startswith(("feedback UNREADABLE", "feedback NOT COMPARED", "weekly UNREADABLE"))
             (p["alarms"] if bad else p["lines"]).append(f[0])
         elif t == "entry":
             p["entries"].append(f)
@@ -125,7 +128,7 @@ def project(path, today):
 
 
 def line_html(s):
-    s = DROP.sub("", s)
+    s = DROP.sub("", cut(s))
     m = WEEKLY.match(s)
     if not m:
         return esc(s)
@@ -138,9 +141,9 @@ def card(p, today):
     h = ['<article class="card">', f"<h3>{esc(name)}</h3>", f'<p class="path">{esc(p["path"])}</p>']
     for a in p["alarms"]:
         h.append(f'<p class="alarm">{esc(a)}</p>')
-    if p["main"] is not None or p.get("mainraw"):
-        w = p["watches"]
-        h.append(f'<p>main {esc(p.get("mainraw", ""))} ({esc(age(p["main"], today))}) · '
+    if "mainraw" in p:
+        w, a = p["watches"], age(p["main"], today)
+        h.append(f'<p>main {esc(p["mainraw"])}{f" ({esc(a)})" if a else ""} · '
                  f'{esc(w)} open watch{"" if w == "1" else "es"}</p>')
     for s in p["lines"]:
         h.append(f'<p class="line">{line_html(s)}</p>')
@@ -231,6 +234,8 @@ def write(out, text):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, out)
         tmp = None
     finally:
