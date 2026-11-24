@@ -31,3 +31,4 @@ Policy: review
 - The answers file itself (unit 2, briefed beside this one as `docs/working/briefs/2026-11-24-board-answer-file.md`). Its loop runs in parallel and edits `scripts/board.sh`'s dispatch too: keep your change there small, and merge the default branch in if it lands first. The page's template block uses unit 2's format as the design note describes it.
 - A server or any listening socket, editing priorities from the page, and the "repo with no `docs/working/`" Idea.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or any decision record: the dev cycle and the owner own those.
+Dispatched: 1
