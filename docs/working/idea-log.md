@@ -316,3 +316,11 @@ Trigger: roadmap Now holds no item ready for a brief (all three are held), and N
 - An approval carries to a new tip whose change against main is byte-identical to the approved tip's (a pure merge of main), so a send-back after an approved merge does not cost a second ask; flag for divergent design, since it touches what an answer approves (signal: Q-361 re-asked for 82c11016 after Q-349 [1] approved 0df118cd, with the loop reporting the delta unchanged)
 - Do nothing about merge-entry volume today: the owner answered eight at once with one line (signal: "Q-357..364: [1]" in session; watch Q-262 already holds the reopen triggers)
 - Gate 1a's guide paragraph should name the git environment variables si-commit drops (signal: the validation-gates loop's note at 59ffd11a, si-commit.sh:88)
+
+## Brainstorm 2026-11-24 (iteration 2026-11-24-0805)
+
+Trigger: roadmap Now holds no item ready for a new brief (confine-tests waits on watch Q-301, egress on watch Q-167, the board's units 2 and 3 on unit 1, whose brief the owner wrote), and Now changed since 6c719cdd (the owner's board item, effb8587). Signals read: effb8587, the held merges Q-361 and Q-369, and the image lag Q-367.
+
+- A brief the owner writes by hand gets a line in `guides/` saying the next iteration picks it up (adds its In flight line and dispatches it), so an owner session knows it need not edit In flight itself (signal: effb8587 added `docs/working/briefs/2026-11-23-board-split.md` with a Now line and no In flight line; this iteration added it)
+- Ask the owner once whether a docs-only hand commit on main should skip the next health run, now that it has cost two full runs (signal: effb8587 touched only `docs/` and forced a full run; the roadmap Idea "Skip the health rerun for docs-only `other` commits" already holds adb22f4d's)
+- Do nothing about Q-368's hold today: its terminal entry already names the one `mv` that clears it (signal: report-findings refused for the same untracked folder since 2026-11-20)
