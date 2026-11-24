@@ -48,6 +48,18 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   brief (an egress list is an enforcement file: `Live-verified:` trailer) replacing the line with both results;
   it reaches sessions with a release that re-blesses (watch Q-167 asks for that bless's hint lines).
 
+- **Owner request: the board's HTML page and cross-project answers file** (filed 2026-11-23,
+  owner session). Motive: the owner asked for more frontend for the board and one parser for
+  answering questions across all projects, and chose a static read-only HTML page and an
+  answers file that uses the board's own output as its template. Design and order:
+  `docs/working/design-2026-11-23-board-html-and-answers-file.md`. Units, in order:
+  1. Split `scripts/board.sh` under the S8 cap, no behaviour change (promoted from Ideas).
+     Brief `docs/working/briefs/2026-11-23-board-split.md` (review), written in the owner
+     session, ready to dispatch.
+  2. `board.sh answer-file FILE`: brief after unit 1 merges.
+  3. `board.sh html [OUT]`: brief after unit 1 merges. It may run in parallel with unit 2 if
+     their seams don't overlap.
+
 ## In flight
 
 - **Agent: `guides/validation-gates.md` names the commit helper's literal-pathspecs guard** (from Now, filed 2026-11-20, step 7; the si-commit loop's nit). Q-348 merged (2c388cfc); no other review unit touched `guides/` in two cycles, so it goes alone. Brief `docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md` (review). Ready at 59ffd11a; merge entry Q-369.
@@ -75,7 +87,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 - **Gate 1a's "Who commits" paragraph names the dropped git environment variables.** Signal: the validation-gates loop's note (59ffd11a): `scripts/lib/si-commit.sh:88` drops `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` and `GIT_ALTERNATE_OBJECT_DIRECTORIES`, which `guides/validation-gates.md` does not say. Would change: one more sentence, riding with the next review unit that touches `guides/`.
 
-- **Split `scripts/board.sh` under the S8 line cap.** Signal: the board-weekly loop (f68df711, Q-364) grew it from 499 to 513 lines, past the ~400-line cap in constraint S8. Would change: a smaller unit the next board feature can land in.
 - **`--check` flags a code-touching review brief with no committed rubric.** Signal: Q-362 merged 40e34124 with rubric `none` although its loop reported two review rounds. Would change: the merge entry carries a required line, so the owner is not the first to notice the missing record.
 - **An approved merge refused for the main checkout's state files one terminal entry.** Signal: Q-361 [1] refused at iteration 0749, as Q-349 was on 2026-11-20, for the owner's untracked `test/skills/fact-check/output/` reports. Would change: one paste naming the paths, instead of a quiet retry each iteration.
 - **Step 6 stages a closed brief after its `Applied:` edit.** Signal: iteration 2026-11-21-0749 needed a third land because `git mv` staged the briefs without their `Applied:` lines. Would change: one sentence in `skills/dev-cycle/SKILL.md` step 6 (gate code, a review unit).
