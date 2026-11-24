@@ -26,8 +26,8 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-372](#q-372--merge-gate-2026-11-24-board-html-caeebb892cf4) | you: judgment | Merge `board.sh html [OUT]`, the board's static read-only HTML page? | 2026-11-24 |
-| [Q-373](#q-373--merge-gate-2026-11-24-board-answer-file-fcc19d63ad21) | you: judgment | Merge `board.sh answer-file FILE [--dry-run]`, which answers questions across all projects from one saved b... | 2026-11-24 |
+| [Q-372](#q-372--merge-gate-2026-11-24-board-html-caeebb892cf4) | you: judgment | Q-372: [1] | 2026-11-24 |
+| [Q-373](#q-373--merge-gate-2026-11-24-board-answer-file-fcc19d63ad21) | you: judgment | Q-373: [1] | 2026-11-24 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-367](#q-367--image-lag) | you: terminal | Install the release that carries the five changes you approved since the last one (Q-361, Q-366, Q-369, Q-3... | 2026-11-23 |
 <!-- index:end -->
@@ -86,7 +86,8 @@ sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git r
 
 
 ### Q-372 · merge-gate-2026-11-24-board-html-caeebb892cf4
-**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** ANSWERED
+Q-372: [1]
 
 Merge `board.sh html [OUT]`, the board's static read-only HTML page?
 
@@ -129,7 +130,8 @@ rubric docs/working/briefs/2026-11-24-board-html.md: clean docs/reviews/code-rev
 - **Interim:** nothing merges; the installed board is unchanged.
 
 ### Q-373 · merge-gate-2026-11-24-board-answer-file-fcc19d63ad21
-**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** ANSWERED
+Q-373: [1]
 
 Merge `board.sh answer-file FILE [--dry-run]`, which answers questions across all projects from one saved board listing?
 
