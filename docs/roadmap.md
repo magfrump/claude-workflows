@@ -39,45 +39,11 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
 
-- **Agent: re-check decision 040 against the board's HTML page and answers file** (filed 2026-11-24,
-  step 2). Motive: decision 040 (`docs/decisions/040-questions-doc-owner-only.md`, the
-  questions doc holds owner routes only) lists "the cross-project phase starts" as a revisit
-  trigger, and deferred its option [6], a hosted page, to that phase. The board already
-  aggregates open entries across repos (d6d64d62, released and installed under Q-336), and
-  effb8587 plans a static HTML page and a cross-project answers file, though its design note
-  calls cross-project aggregation "later". First step: a short research pass, folded into
-  the briefs for units 2 and 3 below, that reads 040 against
-  `docs/working/design-2026-11-23-board-html-and-answers-file.md` and says whether 040's
-  choices (the questions grammar the board parses, owner routes only, [6]) still hold, or
-  what changes; a change to 040 itself would then be your call.
-
-- **Owner request: the board's HTML page and cross-project answers file** (filed 2026-11-23,
-  owner session). Motive: the owner asked for more frontend for the board and one parser for
-  answering questions across all projects, and chose a static read-only HTML page and an
-  answers file that uses the board's own output as its template. Design and order:
-  `docs/working/design-2026-11-23-board-html-and-answers-file.md`. Units, in order:
-  1. Split `scripts/board.sh` under the S8 cap, no behaviour change (promoted from Ideas).
-     Written in the owner session; 2026-11-24: In flight (dispatched at iteration
-     2026-11-24-0805).
-  2. `board.sh answer-file FILE`: brief after unit 1 merges.
-  3. `board.sh html [OUT]`: brief after unit 1 merges. It may run in parallel with unit 2 if
-     their seams don't overlap.
-
 ## In flight
 
-- **Agent: record the egress probe results in `devcontainer-config/egress/android.txt`** (filed 2026-11-20,
-  step 7; Q-255 answered passed). Motive: the comment above `plugins-artifacts.gradle.org` still reads
-  "Fronting: NOT YET PROBED", though the probe ran on 2026-11-07 (all four foreign-Host probes 403,
-  `docs/working/history-terminal-entries-2026-11-18.md`), and the herald check of 2026-11-20 (Q-255) showed the
-  2026-10-28 fix holding: 0 rejected addresses, 0 `FAIL sni=dl.google.com`, a successful build. Q-255's entry
-  held the edit for this result because it changes the blessed hash and forces a re-bless. First step: a review
-  brief (an egress list is an enforcement file: `Live-verified:` trailer) replacing the line with both results;
-  it reaches sessions with a release that re-blesses (watch Q-167 asks for that bless's hint lines).
-  2026-11-24: briefed (iteration 2026-11-24-0805). Brief `docs/working/briefs/2026-11-24-egress-android-probe-results.md` (review). Earlier records held it on watch Q-167, which is the step after this edit's re-bless, not a hold on it. Ready at e7f23333; merge entry Q-370.
+- **Owner request, unit 2: `board.sh answer-file FILE`** (from Now, filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`). Brief `docs/working/briefs/2026-11-24-board-answer-file.md` (review).
 
-- **Owner request, unit 1: split `scripts/board.sh` under the S8 line cap, no behaviour change** (from Now, the owner's board item; brief written in the owner session, effb8587). Brief `docs/working/briefs/2026-11-23-board-split.md` (review). Units 2 and 3 stay in Now until it merges. Ready at a10341da; merge entry Q-371.
-
-- **Agent: `guides/validation-gates.md` names the commit helper's literal-pathspecs guard** (from Now, filed 2026-11-20, step 7; the si-commit loop's nit). Q-348 merged (2c388cfc); no other review unit touched `guides/` in two cycles, so it goes alone. Brief `docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md` (review). Ready at 59ffd11a; merge entry Q-369.
+- **Owner request, unit 3: `board.sh html [OUT]`, with the decision 040 re-check** (from Now: the board item, filed 2026-11-23, and "re-check decision 040", filed 2026-11-24 at step 2, which rides in this brief's acceptance criteria). Brief `docs/working/briefs/2026-11-24-board-html.md` (review).
 
 ## Next
 
@@ -435,6 +401,9 @@ Unranked. Each names the signal that motivates it.
 
 Items finished since the last cycle, with the merge.
 
+- **Owner request, unit 1: split `scripts/board.sh` under the S8 line cap** (filed 2026-11-23): merged 7df8055c (Q-371 [1]). Brief `docs/working/briefs/closed/2026-11-23-board-split.md`.
+- **Agent: record the egress probe results in `devcontainer-config/egress/android.txt`** (filed 2026-11-20): merged 65c65bc5 (Q-370 [1]); its re-bless rides the release, Q-367. Brief `docs/working/briefs/closed/2026-11-24-egress-android-probe-results.md`.
+- **Agent: `guides/validation-gates.md` names the commit helper's literal-pathspecs guard** (filed 2026-11-20): merged f96bdadd (Q-369 [1]). Brief `docs/working/briefs/closed/2026-11-23-validation-gates-literal-pathspecs.md`.
 - **Agent: fix report findings F8 to F12 so five held-back skills' reports can land** (filed 2026-11-20): merged 58efb632 (Q-361 [1], once you moved `test/skills/fact-check/output/` aside, Q-368). Brief `docs/working/briefs/closed/2026-11-20-report-findings-f8-f12.md`.
 - `| head` readers under `set -e` no longer abort the digest or the self-improvement loop (FP-175): merged b62a25c2 (approved merge, Q-366 [1]); brief closed in 7095f4c6. Brief `docs/working/briefs/closed/2026-11-20-head-readers-set-e.md`.
 
