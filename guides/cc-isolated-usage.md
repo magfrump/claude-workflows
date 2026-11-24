@@ -1005,11 +1005,13 @@ happens to share an address with an allowlisted one (a Cloudflare neighbour of
     for any Host.
   - **Refuses a different account:** `lakecache.blob.core.windows.net` returned
     `AccountNotFound` for another storage account's Host (Q-053).
-  - **Not yet probed:** `plugins-artifacts.gradle.org`, added to `android` on
-    2026-10-20 as the plugin portal's redirect target. The probe is queued with
-    that release.
+  - **Refuses (403), probed later:** `plugins-artifacts.gradle.org`, added to
+    `android` on 2026-10-20 as the plugin portal's redirect target. A host test
+    on 2026-11-07 (questions-archive Q-255) sent it four foreign Hosts
+    (`www.google.com`, `www.python.org`, `www.cloudflare.com`, `github.com`) and
+    got 403 for each.
 
-  The test covered only the `android` and `lean` names; `base`'s names were not
+  The 2026-09-23 test covered only the `android` and `lean` names; `base`'s names were not
   tested. Closing the residual needs TLS interception, which the design rules
   out.
 - Root inside the container. The firewall script's own fetch and its two general
