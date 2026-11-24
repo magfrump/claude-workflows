@@ -1,6 +1,6 @@
 # Harness feedback
 
-Project: task-workspace-designer
+Project: philosophy-research
 
 ### F-001 · digest-misses-watching-file
 **Feature:** dev-cycle digest (questions.sh open) · **Date:** 2026-10-29 · **Verdict:** fails
