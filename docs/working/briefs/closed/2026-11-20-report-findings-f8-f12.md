@@ -32,4 +32,4 @@ Policy: review
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 
 Dispatched: 2
-Applied: Q-349=redispatch
+Applied: Q-349=redispatch, Q-361=merged
