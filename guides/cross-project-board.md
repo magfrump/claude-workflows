@@ -2,7 +2,7 @@
 
 `scripts/board.sh` shows which of your projects is waiting on you, and takes a one-line answer back to the right repo. It reads a list of repos and prints the open `you:` questions each one holds, as that repo's default branch has them. It calls no LLM and no network tool.
 
-**Host only.** Run it in your own terminal on the host, never inside a `cc-isolated` session. It reaches the host as `~/.claude/scripts/board.sh` at the next release, through `install.sh`'s existing `scripts` payload (the reviewed diff and y/N you already approve), together with the `questions.sh`, `harness-feedback.py`, `lib/dev-cycle-read.sh`, `lib/board-collect.sh` (reading each repo) and `lib/board-answer.sh` (writing an answer) it needs beside it; with any of them missing it refuses to run (exit 2) (`harness-feedback.py` runs under `python3 -I`, on file contents read out of git). Nothing from a registered repo runs: every git call is hardened (the lib's `git_harden`), only git objects are read and written (the one exception: an answer written in place, below, replaces one file and its index entry in the checkout that has `main` out), and output is scrubbed of control characters.
+**Host only.** Run it in your own terminal on the host, never inside a `cc-isolated` session. It reaches the host as `~/.claude/scripts/board.sh` at the next release, through `install.sh`'s existing `scripts` payload (the reviewed diff and y/N you already approve), together with the `questions.sh`, `harness-feedback.py`, `lib/dev-cycle-read.sh`, `lib/board-collect.sh` (reading each repo), `lib/board-answer.sh` (writing an answer) and `lib/board-answer-file.sh` (reading an answers file) it needs beside it; with any of them missing it refuses to run (exit 2) (`harness-feedback.py` runs under `python3 -I`, on file contents read out of git). Nothing from a registered repo runs: every git call is hardened (the lib's `git_harden`), only git objects are read and written (the one exception: an answer written in place, below, replaces one file and its index entry in the checkout that has `main` out), and output is scrubbed of control characters.
 
 ## The registry
 
@@ -59,8 +59,8 @@ A footer counts projects, open entries and unreadable ones. Each run appends one
 
 - `0`: every listed project was read.
 - `1`: a bad registry line, an unreadable project (a `feedback` or `weekly` line marked `UNREADABLE` or `NOT COMPARED` included), an empty registry, or the run log could not be written. The other projects still print.
-- `2`: the run refused before reading any repo: no registry, `questions.sh`, `harness-feedback.py` or the lib missing beside the script, no `perl` (the scrub needs it) or `python3` (`questions.sh check` needs it), arguments other than the `answer` form below, or a today's date that is not a real `YYYY-MM-DD` date (only a test's `BOARD_TODAY` can set one; the board needs GNU `date`, as the digest does).
-- `3` (`answer` only): the answer is on main, but the checkout that has `main` out could not be brought level with it; the repair is printed (see "In place" below).
+- `2`: the run refused before reading any repo: no registry, `questions.sh`, `harness-feedback.py` or the lib missing beside the script, no `perl` (the scrub needs it) or `python3` (`questions.sh check` needs it), arguments other than the `answer` and `answer-file` forms below (or an answers file that is not a readable file), or a today's date that is not a real `YYYY-MM-DD` date (only a test's `BOARD_TODAY` can set one; the board needs GNU `date`, as the digest does).
+- `3` (`answer` and `answer-file` only): the answer is on main, but the checkout that has `main` out could not be brought level with it; the repair is printed (see "In place" below).
 
 ## Answering
 
@@ -90,3 +90,38 @@ The confirmation names the entry's slug, so a mistyped project or ID shows, and 
 - git knows no identity for you, the project is not one registry line, or the repo cannot be read (another user's repo included).
 
 Each answer run appends `answer Q-NNN written` (`written in place`, or `written, checkout behind`) or `answer Q-NNN printed` to the run log. The design is `docs/working/research-2026-11-12-host-board-answer-route.md`; the units' records are `docs/working/research-2026-11-12-host-board-answer-commit.md` (the commit) and `docs/working/research-2026-11-12-host-board-answer-in-place.md` (in place).
+
+## Answering several at once: `answer-file`
+
+```
+~/.claude/scripts/board.sh > ~/answers.txt      # save the listing, then edit it
+~/.claude/scripts/board.sh answer-file ~/answers.txt --dry-run
+~/.claude/scripts/board.sh answer-file ~/answers.txt; echo "board exit $?"
+```
+
+Add `: TEXT` after the slug on each entry you want to answer, and leave the rest of the file as the board printed it:
+
+```
+== /home/me/code/other-project
+   main 2026-11-12 · 3 open watches
+   Q-012  you: judgment     pick-a-name: [1]
+   Q-013  you: terminal     run-the-paste
+```
+
+- A `== PATH` header sets the project for the lines below it, matched against the registry as `answer`'s `PROJECT` is (the line, or its last part).
+- An entry line is `Q-NNN`, two or more blanks, the route, two or more blanks, the slug, then `: TEXT`. One line is one answer.
+- Skipped, with nothing printed: blank lines, an entry with no `: TEXT`, and every other line the board prints (the `main` line, `feedback`, `weekly`, `nothing open for you`, `UNREADABLE …`, `REGISTRY LINE …` and the footer).
+- Anything else prints `IGNORED LINE N: …`, so a typo (a missing colon, single blanks between the columns, an answer above any header) is never dropped silently.
+- Each answer goes through `answer` itself, with every check above, and prints its `WRITTEN` or `NOT WRITTEN` lines (a `NOT WRITTEN` with the line to paste).
+- **Stale file:** the slug on the line must be the entry's slug on main, or the line is refused (`NOT WRITTEN … slug differs`). That catches a file saved before the IDs moved.
+- **Twice:** the same project (by its registry line) and ID answered on two lines refuses both; the other lines still run.
+- `--dry-run` runs every check and prints `WOULD WRITE to …` for each line that would be written: no commit, no git object and no run-log line.
+
+A footer counts the lines: `W written, N not written, I ignored lines; exit X` (`--dry-run, nothing written: …` on a dry run). The run log gets one `answer-file` line beside each answer's own.
+
+**Exit code**, the most severe that holds: `3` > `1` > `0`.
+
+- `3`: at least one answer is on main while its checkout could not be brought level (the repair printed, as for `answer`), whatever else happened.
+- `1`: otherwise, at least one line was not written or ignored, or the file holds no answered line.
+- `0`: every answered line was written (on a dry run: would be).
+- `2`: the run refused before reading any repo, as for the listing.
