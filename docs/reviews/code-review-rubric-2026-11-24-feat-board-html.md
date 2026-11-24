@@ -21,7 +21,7 @@ Two passes by a fresh general-purpose reviewer (correctness, escaping and inject
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A1 | `opened_of` ran inside `$(...)`, which does not inherit errexit, so an awk failure gave a silent empty date while the comment said the read stops (H2) | Correctness | Medium | reviewer round 1 | for-author | — | ✅ Fixed in 51316881 (`|| return 1`; FP-190) | — |
+| A1 | `opened_of` ran inside `$(...)`, which does not inherit errexit, so an awk failure gave a silent empty date while the comment said the read stops (H2) | Correctness | Medium | reviewer round 1 | for-author | — | ✅ Fixed in 51316881 (a failed awk returns 1; FP-190) | — |
 | A2 | The drop set held literal bidi and separator characters in the Python source (Trojan Source shape; unreadable by eye) | Security | Medium | reviewer round 1 | for-author | — | ✅ Fixed in 51316881 (`\u` escapes) | — |
 
 ---
