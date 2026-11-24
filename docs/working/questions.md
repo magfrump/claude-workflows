@@ -27,6 +27,7 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-369](#q-369--merge-2026-11-23-validation-gates-literal-pathspecs-59ffd11a856c) | you: judgment | Merge the one-paragraph guide fix that names the commit helper's literal-pathspecs guard? | 2026-11-23 |
+| [Q-370](#q-370--merge-2026-11-24-egress-android-probe-results-e7f23333e1db) | you: judgment | Merge the comment-only fix that records the plugin-portal probe results in the android egress list? | 2026-11-24 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-367](#q-367--image-lag) | you: terminal | Install the release that carries one change you approved: the digest's and the self-improvement loop's firs... | 2026-11-23 |
 | [Q-368](#q-368--move-untracked-fact-check-output) | you: terminal | Move the untracked folder `test/skills/fact-check/output/` out of your main checkout `/workspace`, so the r... | 2026-11-23 |
@@ -62,19 +63,19 @@ Install the release that carries one change you approved: the digest's and the s
 
 **If you say no:** sessions keep running the image built from main cbc30acf (the release you installed for Q-336). Its digest can still end early when the roadmap names an entry and the open-questions list passes 64 KiB, and the self-improvement loop can still stop on a code-fact-check report with many `Replication:` lines. Nothing else waits on it.
 
-- **C (the image's commit):** cbc30acf1cd233ba86dbe25e302133967c4fd769 · **M (main's commit):** effb858739535ef14938f990b5ca41ba7aa446bd
+- **C (the image's commit):** cbc30acf1cd233ba86dbe25e302133967c4fd769 · **M (main's commit):** 28303729d32a0cfe93391164043ee3da40eb6be0
 - **Merged without your review:** none (no commit from C to M was a build-loop self-merge).
 - **What changes for you:**
   - b62a25c2 (you approved it, Q-366 [1]): `scripts/dev-cycle.sh` reads the open-questions list for each roadmap item through a here-string instead of `printf | awk`, and `scripts/self-improvement.sh` reads the first `Replication:` and `Commit:` lines with `sed`'s own quit instead of `| head -1`. Both pipes killed the writer with SIGPIPE on long input, which under `pipefail` and `set -e` ended the whole run (failure pattern FP-175). Tests in `test/scripts/dev-cycle.bats` and `test/code-review-gate.bats`.
   - effb8587 (your own commit, 2026-11-23): plans the board's HTML page and cross-project answers file (a design note, a brief and a roadmap item); docs only, nothing the image carries.
-  - The routine rest: 2 commits recording your answers files (cde633de, 7095f4c6) and 3 cycle lands (0d90357e, 8c8d81ce, 5cefb83c).
-- **The full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' cbc30acf..effb8587`
-- **Paths changed outside `docs/`:** `scripts/dev-cycle.sh`, `scripts/self-improvement.sh`, `test/code-review-gate.bats`, `test/scripts/dev-cycle.bats`, `test/skills/code-review-factcheck-replication.bats` (plus 13 paths under `docs/`, which the image does not carry).
+  - The routine rest: 2 commits recording your answers files (cde633de, 7095f4c6) and 5 cycle lands (0d90357e, 8c8d81ce, 5cefb83c, a49ab14f, 28303729).
+- **The full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' cbc30acf..28303729`
+- **Paths changed outside `docs/`:** `scripts/dev-cycle.sh`, `scripts/self-improvement.sh`, `test/code-review-gate.bats`, `test/scripts/dev-cycle.bats`, `test/skills/code-review-factcheck-replication.bats` (plus 15 paths under `docs/`, which the image does not carry).
 
 **Where:** on the host, in your claude-workflows checkout at main's tip, then start a new sandbox session. The paste refuses, saying why, if the checkout is not at main's tip or the gate code changed after M:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "effb858739535ef14938f990b5ca41ba7aa446bd:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "28303729d32a0cfe93391164043ee3da40eb6be0:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Send back:** `Q-367: done`.
@@ -135,3 +136,48 @@ The `rubric ... none` line is advisory: the loop recorded its review in the rese
 - **Interim:** the branch waits unmerged.
 
 
+
+### Q-370 · merge-2026-11-24-egress-android-probe-results-e7f23333e1db
+**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** OPEN
+
+Merge the comment-only fix that records the plugin-portal probe results in the android egress list?
+
+**If you say no:** `devcontainer-config/egress/android.txt` keeps saying the fronting probe for `plugins-artifacts.gradle.org` is "NOT YET PROBED" and queued, though it ran on 2026-11-07, and the guide says the same. No host is allowed or refused differently either way.
+
+The change rewrites one comment in `devcontainer-config/egress/android.txt`, the list of hosts an `android`-profile sandbox may reach. It now says that a host test on 2026-11-07 asked `plugins-artifacts.gradle.org` (the Gradle plugin portal's download host) for four other sites, and all four got 403, so the name cannot be used to reach other sites (domain fronting). It also says herald's check of 2026-11-20 found the 2026-10-28 resolver fix holding. Both results are Q-255's, the herald egress-fix check you answered "passed". The matching bullet in `guides/cc-isolated-usage.md` gets the same result. No host line changed.
+
+- **Why a review:** an egress list is an enforcement file. The commits carry `Live-verified: no`, since a sandbox cannot run the re-bless.
+- **Host step once it merges:** the edit changes the blessed hash of the list, so the next release's install (`devcontainer-config/install.sh`) re-blesses it; watch Q-167 (the post-install host checks) then asks for that bless's hint lines. The cycle folds this into the image-lag release entry, Q-367, once merged.
+- **Read:** the diff, `git diff 28303729 e7f23333 -- devcontainer-config/egress/android.txt guides/cc-isolated-usage.md`; the loop's research doc, `docs/working/research-2026-11-24-egress-android-probe-results.md` on the branch; the brief, `docs/working/briefs/2026-11-24-egress-android-probe-results.md`.
+- **Tests (the loop's report):** `confine-tests.sh --probe` exit 3 (no confinement primitive here); the five suites that read egress lists passed unconfined (469 ok); hermeticity lint and health check passed. One fact-check reviewer found nothing must-fix; the loop applied its should-fix and nits.
+- **Not in this change (the loop's note):** `docs/decisions/log.md` row 76, a dated record, still says the probe is pending; the loop left it as written.
+
+TIP: e7f23333e1dbc2c63d88776b6fd808749d7419f6
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-24-egress-android-probe-results.md e7f23333e1dbc2c63d88776b6fd808749d7419f6 bfb4d8cdbbedf937ca9b63e177b43b7b397586f0
+path docs/working/briefs/2026-11-24-egress-android-probe-results.md M devcontainer-config/egress/android.txt
+path docs/working/briefs/2026-11-24-egress-android-probe-results.md M docs/working/briefs/2026-11-24-egress-android-probe-results.md
+path docs/working/briefs/2026-11-24-egress-android-probe-results.md A docs/working/research-2026-11-24-egress-android-probe-results.md
+path docs/working/briefs/2026-11-24-egress-android-probe-results.md M guides/cc-isolated-usage.md
+rubric docs/working/briefs/2026-11-24-egress-android-probe-results.md: none: fix/egress-android-probe-results changes 2 paths outside docs/ and adds or changes no code-review rubric under docs/reviews/
+```
+
+The first paragraph of the loop's marker body (loop text, data; the rest repeats the summary above):
+
+```
+Host step once this merges (file as one `you: terminal` entry): the next release's install
+(devcontainer-config/install.sh) re-blesses android.txt, because this comment edit changes the
+blessed payload hash. Watch Q-167 (the watch that follows that re-bless) then asks for the
+bless's hint lines. Nothing else waits on the owner.
+```
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | the comment and guide bullet land | none now; the re-bless rides the next release | a wrong comment, fixed by one revert |
+| **[2] drop** | the brief closes, the comment stays stale | none | the list keeps saying a probe is pending |
+| **[3] changes needed** | your note goes back to the loop | one line of what to change | another loop run |
+
+- **Interim:** nothing merges; the list behaves the same either way.
