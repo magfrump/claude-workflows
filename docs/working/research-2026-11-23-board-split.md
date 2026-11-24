@@ -65,4 +65,5 @@ Round 1 (one fresh code-review subagent, given the diff, not this doc): no red. 
 - `bats test/scripts/board.bats`: 45/45 ok after round 1 (43 before it). `scripts/run-tests.sh test/scripts/board.bats test/scripts/dev-cycle.bats`: exit 0 (board alone again after round 1: exit 0).
 - `scripts/hermeticity-lint --root .`: exit 0 (152 files, no unstubbed network spawns).
 - `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`, so the suites ran unconfined through `scripts/run-tests.sh` plus the lint, as the brief allows.
-- `shellcheck -x -e SC1091 -s bash -S warning` on the three files: clean. `scripts/health-check.sh` on the first commit: "All checks passed."
+- `shellcheck -x -e SC1091 -s bash -S warning` on the three files: clean. `scripts/health-check.sh` on the first commit: "All checks passed." Again on 15b6e69d, after the review-fix rounds: "All checks passed." (exit 0).
+- Review pass 2 (on the round-1 fixes): no red or amber; rubric at `docs/reviews/code-review-rubric-2026-11-23-board-split.md`.
