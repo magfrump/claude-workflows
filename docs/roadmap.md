@@ -41,7 +41,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Owner request, unit 2: `board.sh answer-file FILE`** (from Now, filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`). Brief `docs/working/briefs/2026-11-24-board-answer-file.md` (review).
+- **Owner request, unit 2: `board.sh answer-file FILE`** (from Now, filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`). Brief `docs/working/briefs/2026-11-24-board-answer-file.md` (review). Ready at fcc19d63; merge entry Q-373. Conflicts with unit 3's branch in `scripts/board.sh`, its tests and the guide: the second to merge goes back to its loop.
 
 - **Owner request, unit 3: `board.sh html [OUT]`, with the decision 040 re-check** (from Now: the board item, filed 2026-11-23, and "re-check decision 040", filed 2026-11-24 at step 2, which rides in this brief's acceptance criteria). Brief `docs/working/briefs/2026-11-24-board-html.md` (review). Ready at caeebb89; merge entry Q-372. The 040 re-check found 040's choices still hold.
 
@@ -68,6 +68,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 - **Say in `guides/` that the cycle picks up a brief the owner writes by hand.** Signal: effb8587 added `docs/working/briefs/2026-11-23-board-split.md` with a Now line and no In flight line; iteration 2026-11-24-0805 added that line and dispatched it. Would change: an owner session knows it need not edit In flight itself. Rides with the next review unit that touches `guides/`.
 - **Gate 1a's "Who commits" paragraph names the dropped git environment variables.** Signal: the validation-gates loop's note (59ffd11a): `scripts/lib/si-commit.sh:88` drops `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` and `GIT_ALTERNATE_OBJECT_DIRECTORIES`, which `guides/validation-gates.md` does not say. Would change: one more sentence, riding with the next review unit that touches `guides/`.
 
+- **`answer` prints the paste line when it stops on an unexpected status 1.** Signal: the answer-file loop's note (fcc19d63): a failed `cd` or `mkdir` inside `answer` counts the line as not written but prints no `NOT WRITTEN` line with the text to paste, for `answer` and `answer-file` alike. Would change: `scripts/lib/board-answer.sh`'s exit mapping, a review unit.
 - **`--check` flags a code-touching review brief with no committed rubric.** Signal: Q-362 merged 40e34124 with rubric `none` although its loop reported two review rounds. Would change: the merge entry carries a required line, so the owner is not the first to notice the missing record.
 - **An approved merge refused for the main checkout's state files one terminal entry.** Signal: Q-361 [1] refused at iteration 0749, as Q-349 was on 2026-11-20, for the owner's untracked `test/skills/fact-check/output/` reports. Would change: one paste naming the paths, instead of a quiet retry each iteration.
 - **Step 6 stages a closed brief after its `Applied:` edit.** Signal: iteration 2026-11-21-0749 needed a third land because `git mv` staged the briefs without their `Applied:` lines. Would change: one sentence in `skills/dev-cycle/SKILL.md` step 6 (gate code, a review unit).
