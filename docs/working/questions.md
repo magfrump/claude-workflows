@@ -28,6 +28,7 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-369](#q-369--merge-2026-11-23-validation-gates-literal-pathspecs-59ffd11a856c) | you: judgment | Merge the one-paragraph guide fix that names the commit helper's literal-pathspecs guard? | 2026-11-23 |
 | [Q-370](#q-370--merge-2026-11-24-egress-android-probe-results-e7f23333e1db) | you: judgment | Merge the comment-only fix that records the plugin-portal probe results in the android egress list? | 2026-11-24 |
+| [Q-371](#q-371--merge-gate-2026-11-23-board-split-a10341da9823) | you: judgment | Merge the split of `scripts/board.sh` into three files, with no change to what the board prints or writes? | 2026-11-24 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-367](#q-367--image-lag) | you: terminal | Install the release that carries one change you approved: the digest's and the self-improvement loop's firs... | 2026-11-23 |
 | [Q-368](#q-368--move-untracked-fact-check-output) | you: terminal | Move the untracked folder `test/skills/fact-check/output/` out of your main checkout `/workspace`, so the r... | 2026-11-23 |
@@ -63,19 +64,19 @@ Install the release that carries one change you approved: the digest's and the s
 
 **If you say no:** sessions keep running the image built from main cbc30acf (the release you installed for Q-336). Its digest can still end early when the roadmap names an entry and the open-questions list passes 64 KiB, and the self-improvement loop can still stop on a code-fact-check report with many `Replication:` lines. Nothing else waits on it.
 
-- **C (the image's commit):** cbc30acf1cd233ba86dbe25e302133967c4fd769 · **M (main's commit):** 28303729d32a0cfe93391164043ee3da40eb6be0
+- **C (the image's commit):** cbc30acf1cd233ba86dbe25e302133967c4fd769 · **M (main's commit):** 1ac9d071a0fd4807af5593c61c3fd5da063529eb
 - **Merged without your review:** none (no commit from C to M was a build-loop self-merge).
 - **What changes for you:**
   - b62a25c2 (you approved it, Q-366 [1]): `scripts/dev-cycle.sh` reads the open-questions list for each roadmap item through a here-string instead of `printf | awk`, and `scripts/self-improvement.sh` reads the first `Replication:` and `Commit:` lines with `sed`'s own quit instead of `| head -1`. Both pipes killed the writer with SIGPIPE on long input, which under `pipefail` and `set -e` ended the whole run (failure pattern FP-175). Tests in `test/scripts/dev-cycle.bats` and `test/code-review-gate.bats`.
   - effb8587 (your own commit, 2026-11-23): plans the board's HTML page and cross-project answers file (a design note, a brief and a roadmap item); docs only, nothing the image carries.
-  - The routine rest: 2 commits recording your answers files (cde633de, 7095f4c6) and 5 cycle lands (0d90357e, 8c8d81ce, 5cefb83c, a49ab14f, 28303729).
-- **The full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' cbc30acf..28303729`
+  - The routine rest: 2 commits recording your answers files (cde633de, 7095f4c6) and 6 cycle lands (0d90357e, 8c8d81ce, 5cefb83c, a49ab14f, 28303729, 1ac9d071).
+- **The full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' cbc30acf..1ac9d071`
 - **Paths changed outside `docs/`:** `scripts/dev-cycle.sh`, `scripts/self-improvement.sh`, `test/code-review-gate.bats`, `test/scripts/dev-cycle.bats`, `test/skills/code-review-factcheck-replication.bats` (plus 15 paths under `docs/`, which the image does not carry).
 
 **Where:** on the host, in your claude-workflows checkout at main's tip, then start a new sandbox session. The paste refuses, saying why, if the checkout is not at main's tip or the gate code changed after M:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "28303729d32a0cfe93391164043ee3da40eb6be0:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "1ac9d071a0fd4807af5593c61c3fd5da063529eb:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Send back:** `Q-367: done`.
@@ -181,3 +182,45 @@ bless's hint lines. Nothing else waits on the owner.
 | **[3] changes needed** | your note goes back to the loop | one line of what to change | another loop run |
 
 - **Interim:** nothing merges; the list behaves the same either way.
+
+### Q-371 · merge-gate-2026-11-23-board-split-a10341da9823
+**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** OPEN
+
+Merge the split of `scripts/board.sh` into three files, with no change to what the board prints or writes?
+
+**If you say no:** `scripts/board.sh` stays one 516-line file, past the ~400-line cap of constraint S8 (keep units small), and the board's next two units, the HTML page and the cross-project answers file you asked for, have no seam to land in, so they wait.
+
+This is unit 1 of your board request (`docs/working/design-2026-11-23-board-html-and-answers-file.md`), from the brief you wrote. `scripts/board.sh` (now 161 lines) keeps argument checks, the text listing and the footer. Two new files beside it hold the rest: `scripts/lib/board-collect.sh` (198 lines) reads each repo's main into a records file per repo, which the HTML page can later render from without reparsing the text listing; `scripts/lib/board-answer.sh` (239 lines) is the answer write path, moved unchanged. The one visible change: the exit-2 refusal for a missing file now lists all five files that must sit beside `board.sh`. `install.sh` already ships all of `scripts/`, so it is unchanged. The guide's "Host only" paragraph names the two new files.
+
+- **Why a `merge-gate-` entry:** the two new files sit under `scripts/lib/`, which the gate treats as its own code by path (GATE_CODE, the paths the self-merge floor never lands). They are the board's helpers, not the gate's: nothing in `build-loop.sh`, `dev-cycle.sh` or `d6.sh` sources them. Once merged they reach sessions with the next release, and the image-lag entry Q-367 will list them.
+- **What an attacker would want here:** text from another repo's questions files or answers reaching a shell as code, through the records file the collector now writes (tab-separated fields ending in a NUL). A repo's text is outside data to the board; the loop's tests check the records byte for byte against the old output.
+- **Read:** the diff, `git diff 1ac9d071 a10341da -- scripts/ test/ guides/`; the loop's research doc (why this seam), `docs/working/research-2026-11-23-board-split.md` on the branch; the review rubric, `docs/reviews/code-review-rubric-2026-11-23-board-split.md` on the branch; the brief, `docs/working/briefs/2026-11-23-board-split.md`.
+- **Tests (the loop's report):** `test/scripts/board.bats` 45 of 45; two existing tests changed only to name where moved code lives; four added (a missing library refuses with exit 2 and moves no ref; the listing byte for byte; a read that stops part way; a full block byte for byte). Both byte-for-byte tests also pass against the old `board.sh`, and a reviewer replayed 113 logged board calls on old and new with matching output apart from the refusal wording and commit hashes. Hermeticity lint and health check passed; `confine-tests.sh --probe` exit 3 (no confinement primitive here).
+- **Review:** two fresh passes, no red; two amber test gaps from pass 1, both fixed and tested.
+- **Not in this change (the loop's note):** the brief's Status line went to done in 6fbae30d, one commit before the last (a docs-only research-doc update), not in the final change as the brief asked. The gate read it as done.
+
+TIP: a10341da9823b1cb7f539d3cf0c1523393995109
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-23-board-split.md a10341da9823b1cb7f539d3cf0c1523393995109 5d50d364e8d59363cef055db7d6dce261b790205
+path docs/working/briefs/2026-11-23-board-split.md A docs/reviews/code-review-rubric-2026-11-23-board-split.md
+path docs/working/briefs/2026-11-23-board-split.md M docs/working/briefs/2026-11-23-board-split.md
+path docs/working/briefs/2026-11-23-board-split.md A docs/working/research-2026-11-23-board-split.md
+path docs/working/briefs/2026-11-23-board-split.md M guides/cross-project-board.md
+path docs/working/briefs/2026-11-23-board-split.md M scripts/board.sh
+path docs/working/briefs/2026-11-23-board-split.md A scripts/lib/board-answer.sh
+path docs/working/briefs/2026-11-23-board-split.md A scripts/lib/board-collect.sh
+path docs/working/briefs/2026-11-23-board-split.md M test/scripts/board.bats
+rubric docs/working/briefs/2026-11-23-board-split.md: clean docs/reviews/code-review-rubric-2026-11-23-board-split.md: 0 red and 2 amber rows, none open
+```
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | the split lands; units 2 and 3 get briefed next | none now; it reaches the host with the next release | a board regression, undone by one revert |
+| **[2] drop** | the brief closes; `board.sh` stays one file | none | the HTML page and answers file have no seam |
+| **[3] changes needed** | your note goes back to the loop | one line of what to change | another loop run |
+
+- **Blocks:** Now "Owner request: the board's HTML page and cross-project answers file" (units 2 and 3) and Now "re-check decision 040", which rides with their briefs.
+- **Interim:** nothing merges; the installed board is unchanged.

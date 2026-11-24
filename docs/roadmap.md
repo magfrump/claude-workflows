@@ -75,7 +75,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   it reaches sessions with a release that re-blesses (watch Q-167 asks for that bless's hint lines).
   2026-11-24: briefed (iteration 2026-11-24-0805). Brief `docs/working/briefs/2026-11-24-egress-android-probe-results.md` (review). Earlier records held it on watch Q-167, which is the step after this edit's re-bless, not a hold on it. Ready at e7f23333; merge entry Q-370.
 
-- **Owner request, unit 1: split `scripts/board.sh` under the S8 line cap, no behaviour change** (from Now, the owner's board item; brief written in the owner session, effb8587). Brief `docs/working/briefs/2026-11-23-board-split.md` (review). Units 2 and 3 stay in Now until it merges.
+- **Owner request, unit 1: split `scripts/board.sh` under the S8 line cap, no behaviour change** (from Now, the owner's board item; brief written in the owner session, effb8587). Brief `docs/working/briefs/2026-11-23-board-split.md` (review). Units 2 and 3 stay in Now until it merges. Ready at a10341da; merge entry Q-371.
 
 - **Agent: `guides/validation-gates.md` names the commit helper's literal-pathspecs guard** (from Now, filed 2026-11-20, step 7; the si-commit loop's nit). Q-348 merged (2c388cfc); no other review unit touched `guides/` in two cycles, so it goes alone. Brief `docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md` (review). Ready at 59ffd11a; merge entry Q-369.
 
