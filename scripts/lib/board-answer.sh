@@ -8,9 +8,10 @@
 # Sourced, never run, by board.sh from its own directory, after
 # lib/dev-cycle-read.sh and lib/board-collect.sh (read_main, open_rows, trim).
 
-# One run-log line, $1 after the time.
+# One run-log line, $1 after the time; none on a dry run (DRY, answer-file).
 log_run() {
   local d="$HOME/.local/state/claude-board"
+  [[ -z "${DRY:-}" ]] || return 0
   mkdir -p -- "$d" && printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" >> "$d/runs.log"
 }
 
@@ -151,8 +152,39 @@ END { if (nn != no + 1) exit 1; k = 1; while (k <= no && o[k] == n[k]) k++
   if (n[k] != e || n[k + 1] != ENVIRON["LINE"]) exit 1
   for (i = k + 1; i <= no; i++) if (o[i] != n[i + 1]) exit 1 }'
 
+# The registry line PROJ names (the line itself, or its last part): sets P to
+# it and M to the number of lines that match.
+project_line() {
+  local l x
+  P=""; M=0
+  while IFS= read -r l || [[ -n "$l" ]]; do
+    l="$(trim "$l")"; [[ -z "$l" || "$l" == \#* ]] && continue
+    x="${l%/}"; [[ "$l" == "$PROJ" || "${x##*/}" == "$PROJ" ]] && { P="$l"; M=$((M + 1)); }
+  done < "$REG"
+  return 0  # the loop's status is its last test's, which a caller under set -e must not see
+}
+
+# One answer (PROJ, QID, TEXT; WANT_SLUG and DRY from answer-file) in a
+# subshell, its exit mapped: 0 written (or, on a dry run, would be), 1 not
+# written, 3 written with the checkout behind. Never under if or ||, which
+# would switch errexit off inside answer's subshell; the caller runs it under
+# set +e (local - gives the options back on return, so a 1 never trips its
+# errexit).
+run_answer() {
+  local - rc
+  LINE="$QID: $TEXT (owner, board $(date +%Y-%m-%d))"; export LINE
+  set +e; ( set -e; answer ); rc=$?; set -e
+  if [[ -e "$TMP/moved" && $rc -ne 0 && $rc -ne 3 ]]; then
+    echo "board: $PROJ's main has the answer, but the board stopped after writing it (exit $rc)" >&2; return 0
+  fi
+  if [[ $rc -gt 1 && ! ( $rc -eq 3 && -e "$TMP/moved" ) ]]; then
+    ( nope "the board stopped (exit $rc) before moving $PROJ's main" ); return 1
+  fi
+  return "$rc"
+}
+
 answer() {
-  local p="" l m=0 x route="" r slug blob tree new f=docs/working/questions.md d="$TMP/a"
+  local p="" m=0 x route="" r slug oslug blob tree new f=docs/working/questions.md d="$TMP/a"
   [[ "$TEXT" != *[$'\n\r']* ]] || nope "the answer is more than one line; a session records multi-line answers"
   [[ "$TEXT" =~ [^[:space:]] ]] || nope "the answer is empty"
   # shellcheck disable=SC2016  # perl code, not shell
@@ -161,10 +193,7 @@ answer() {
     exit(defined $t && $t !~ /[\x00-\x1f\x7f-\x9f\x{200e}\x{200f}\x{2028}-\x{202e}\x{2066}-\x{2069}]/ ? 0 : 1)' \
     || nope "the answer is not plain UTF-8 text (it holds a control character or invalid bytes)"
   [[ -n "$IDENT" ]] || nope "git knows no identity for you (user.name and user.email in your global git config, or GIT_AUTHOR_NAME and the like)"
-  while IFS= read -r l || [[ -n "$l" ]]; do
-    l="$(trim "$l")"; [[ -z "$l" || "$l" == \#* ]] && continue
-    x="${l%/}"; [[ "$l" == "$PROJ" || "${x##*/}" == "$PROJ" ]] && { p="$l"; m=$((m + 1)); }
-  done < "$REG"
+  project_line; p="$P"; m="$M"
   [[ $m -eq 1 ]] || nope "$([[ $m -eq 0 ]] && echo "no registry line is" || echo "$m registry lines are") $PROJ or ends in it"
   [[ "$p" == /* && -d "$p" ]] || nope "the registry line $p is not an absolute path to a directory"
   # shellcheck disable=SC2164  # board.sh runs answer under set -e
@@ -173,6 +202,7 @@ answer() {
   resolve_main && main_by_name || nope "no branch named main or master (nor origin/HEAD's)"
   mkdir "$d"; read_main "$d" || nope "$WHY"
   while IFS=$'\t' read -r x route slug; do [[ "$x" == "$QID" ]] && break; route=""; done < <(open_rows)
+  oslug="$slug"
   case "$route" in deferred|trigger) nope "$QID is a watch in watching.md, not an owner question" ;; esac
   check_answer "$QID" > "$TMP/r"; r="$(cat -- "$TMP/r")"; slug="$ANSWER_HEADING"
   case "$r" in
@@ -184,6 +214,9 @@ answer() {
   esac
   [[ -n "$route" ]] || nope "$QID is not an open entry of $f (questions-archive.md holds it)"
   [[ "$route" == you:* ]] || nope "$QID's route is $route, not an owner (you:) route"
+  # answer-file's stale-file guard: the line's slug is the entry's on main.
+  [[ -z "${WANT_SLUG:-}" || "$WANT_SLUG" == "$oslug" ]] \
+    || nope "slug differs: the line says $WANT_SLUG, $QID on $MAIN is $oslug (a listing older than main?)"
   [[ "$(git ls-tree "$MAIN_SHA" -- "$f")" == "100644 blob "* ]] || nope "$f is not a plain 100644 file on $MAIN"
   ! grep -q $'\r' -- "$d/questions.md" || nope "$f holds a carriage return, which the board does not rewrite"
   wt_scan || nope "$WHY"
@@ -201,6 +234,9 @@ answer() {
     || nope "the entry's header line does not end in **Status:** OPEN"
   [[ $(wc -c < "$d/new") -eq $(($(wc -c < "$d/questions.md") + ${#LINE} + 5)) ]] \
     && awk "$ALLOW_AWK" "$d/questions.md" "$d/new" || nope "the rewritten file changes more than the answer line and Status"
+  if [[ -n "${DRY:-}" ]]; then  # every check passed; the first write is next
+    printf 'WOULD WRITE to %s: %s on %s%s\n%s\n' "$p" "$slug" "$MAIN" "${W:+, in place in $R}" "$LINE"; exit 0
+  fi
   # Plumbing only: no checkout, status or filter; a temporary index outside the repo.
   blob="$(git hash-object -w --no-filters --stdin < "$d/new")"
   tree="$(GIT_INDEX_FILE="$TMP/index" git read-tree "$MAIN_SHA" && GIT_INDEX_FILE="$TMP/index" git update-index --cacheinfo "100644,$blob,$f" \
