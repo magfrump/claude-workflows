@@ -43,7 +43,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 - **Owner request, unit 2: `board.sh answer-file FILE`** (from Now, filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`). Brief `docs/working/briefs/2026-11-24-board-answer-file.md` (review).
 
-- **Owner request, unit 3: `board.sh html [OUT]`, with the decision 040 re-check** (from Now: the board item, filed 2026-11-23, and "re-check decision 040", filed 2026-11-24 at step 2, which rides in this brief's acceptance criteria). Brief `docs/working/briefs/2026-11-24-board-html.md` (review).
+- **Owner request, unit 3: `board.sh html [OUT]`, with the decision 040 re-check** (from Now: the board item, filed 2026-11-23, and "re-check decision 040", filed 2026-11-24 at step 2, which rides in this brief's acceptance criteria). Brief `docs/working/briefs/2026-11-24-board-html.md` (review). Ready at caeebb89; merge entry Q-372. The 040 re-check found 040's choices still hold.
 
 ## Next
 
