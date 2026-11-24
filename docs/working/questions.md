@@ -26,6 +26,7 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
+| [Q-369](#q-369--merge-2026-11-23-validation-gates-literal-pathspecs-59ffd11a856c) | you: judgment | Merge the one-paragraph guide fix that names the commit helper's literal-pathspecs guard? | 2026-11-23 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-367](#q-367--image-lag) | you: terminal | Install the release that carries one change you approved: the digest's and the self-improvement loop's firs... | 2026-11-23 |
 | [Q-368](#q-368--move-untracked-fact-check-output) | you: terminal | Move the untracked folder `test/skills/fact-check/output/` out of your main checkout `/workspace`, so the r... | 2026-11-23 |
@@ -61,18 +62,18 @@ Install the release that carries one change you approved: the digest's and the s
 
 **If you say no:** sessions keep running the image built from main cbc30acf (the release you installed for Q-336). Its digest can still end early when the roadmap names an entry and the open-questions list passes 64 KiB, and the self-improvement loop can still stop on a code-fact-check report with many `Replication:` lines. Nothing else waits on it.
 
-- **C (the image's commit):** cbc30acf1cd233ba86dbe25e302133967c4fd769 · **M (main's commit):** 7095f4c6267d3d2c42d637fe91ca54c60c1fd9f5
+- **C (the image's commit):** cbc30acf1cd233ba86dbe25e302133967c4fd769 · **M (main's commit):** 8c8d81ce259c1c8fd09c55224b665417ac3e76ce
 - **Merged without your review:** none (no commit from C to M was a build-loop self-merge).
 - **What changes for you:**
   - b62a25c2 (you approved it, Q-366 [1]): `scripts/dev-cycle.sh` reads the open-questions list for each roadmap item through a here-string instead of `printf | awk`, and `scripts/self-improvement.sh` reads the first `Replication:` and `Commit:` lines with `sed`'s own quit instead of `| head -1`. Both pipes killed the writer with SIGPIPE on long input, which under `pipefail` and `set -e` ended the whole run (failure pattern FP-175). Tests in `test/scripts/dev-cycle.bats` and `test/code-review-gate.bats`.
-  - The routine rest: 2 commits recording your answers files (cde633de, 7095f4c6).
-- **The full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' cbc30acf..7095f4c6`
-- **Paths changed outside `docs/`:** `scripts/dev-cycle.sh`, `scripts/self-improvement.sh`, `test/code-review-gate.bats`, `test/scripts/dev-cycle.bats`, `test/skills/code-review-factcheck-replication.bats` (plus 7 paths under `docs/`, which the image does not carry).
+  - The routine rest: 2 commits recording your answers files (cde633de, 7095f4c6) and 2 cycle lands (0d90357e, 8c8d81ce).
+- **The full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' cbc30acf..8c8d81ce`
+- **Paths changed outside `docs/`:** `scripts/dev-cycle.sh`, `scripts/self-improvement.sh`, `test/code-review-gate.bats`, `test/scripts/dev-cycle.bats`, `test/skills/code-review-factcheck-replication.bats` (plus 10 paths under `docs/`, which the image does not carry).
 
 **Where:** on the host, in your claude-workflows checkout at main's tip, then start a new sandbox session. The paste refuses, saying why, if the checkout is not at main's tip or the gate code changed after M:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "7095f4c6267d3d2c42d637fe91ca54c60c1fd9f5:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "8c8d81ce259c1c8fd09c55224b665417ac3e76ce:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Send back:** `Q-367: done`.
@@ -96,5 +97,40 @@ mv /workspace/test/skills/fact-check/output /workspace/.worktrees/fact-check-out
 
 - **Send back:** `Q-368: done`; the next iteration retries the approved merge (Q-361) at once.
 - **Interim:** the approved merge is retried each iteration and refused; nothing else waits.
+
+### Q-369 · merge-2026-11-23-validation-gates-literal-pathspecs-59ffd11a856c
+**Needs:** you: judgment · **Opened:** 2026-11-23 · **Status:** OPEN
+
+Merge the one-paragraph guide fix that names the commit helper's literal-pathspecs guard?
+
+**If you say no:** `guides/validation-gates.md` keeps listing the self-improvement commit helper's hardening without this one guard, so a reader takes that `git add` to have no such guard. Nothing else waits on it.
+
+The change adds two sentences to Gate 1a's "Who commits" paragraph in `guides/validation-gates.md`, the guide to the self-improvement loop's merge gates. Gate 1a is the check that a branch has a commit. The sentences say that the helper `si_commit_child_work` turns literal pathspecs off (`GIT_LITERAL_PATHSPECS=0`) for its one `git add` only. They also say why. The add excludes the commit-message file with `:(exclude)`, which is pathspec syntax, so with literal pathspecs inherited on, git reads it as a file name and refuses the add. That guard moved into the lib with Q-348 [1] (merged 2c388cfc). The loop ran a scratch-repo probe and saw that refusal itself (`fatal: pathspec ':(exclude).si-commit-msg' did not match any files`, exit 128). No code changes.
+
+- **Read:** the diff, `git diff 8c8d81ce 59ffd11a -- guides/validation-gates.md`; the loop's research doc, `docs/working/research-2026-11-23-validation-gates-literal-pathspecs.md` on the branch; the brief, `docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md`.
+- **Tests (the loop's report):** the three suites that read `guides/` pass; `scripts/run-tests.sh` 2766 of 2766 ok; hermeticity lint passes; `confine-tests.sh --probe` exit 3 (no confinement primitive here). One fresh reviewer found nothing at medium or above; the loop fixed its two nits.
+- **Not in this change (the loop's note):** the same paragraph also leaves out that the helper drops `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` and `GIT_ALTERNATE_OBJECT_DIRECTORIES` from git's environment (`scripts/lib/si-commit.sh:88`). That is a missing detail, not a wrong claim. It is filed as an Idea, not built.
+
+TIP: 59ffd11a856c08e91cd68c5a4fc4ae2d2cc0d759
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md 59ffd11a856c08e91cd68c5a4fc4ae2d2cc0d759 7b736ada26af42a560f38adc2115467e26e5939b
+path docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md M docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md
+path docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md A docs/working/research-2026-11-23-validation-gates-literal-pathspecs.md
+path docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md M guides/validation-gates.md
+rubric docs/working/briefs/2026-11-23-validation-gates-literal-pathspecs.md: none: docs/validation-gates-literal-pathspecs changes 1 paths outside docs/ and adds or changes no code-review rubric under docs/reviews/
+```
+
+The `rubric ... none` line is advisory: the loop recorded its review in the research doc, not as a rubric under `docs/reviews/`. No path is an instruction or prompt file, a dot path or gate code.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges tip 59ffd11a next iteration. | One line. | Revert one docs-only merge. |
+| **[2] drop** | The brief closes; the guide stays as it is. | One line. | The guide keeps the gap. |
+| **[3] changes needed** | Your note goes back to the loop. | One line plus the note. | Another loop run. |
+
+- **Interim:** the branch waits unmerged.
 
 
