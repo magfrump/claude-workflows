@@ -49,4 +49,8 @@ One-line notes on the other choices:
 
 ## Verification
 
-See the commit log on this branch for the test runs (touched suite, hermeticity lint, health check, confinement probe).
+- `scripts/confine-tests.sh --probe` exited 3; its first line: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the touched suite ran through `scripts/run-tests.sh` plus the hermeticity lint.
+- `scripts/run-tests.sh test/scripts/board.bats`: 53 of 53 pass (8 new answer-file cases, the missing-lib and usage cases extended).
+- `scripts/hermeticity-lint --root .`: exit 0.
+- `scripts/health-check.sh` at 801a5ad7 (after merging main): "All checks passed."
+- `shellcheck -x -e SC1091 -s bash -S warning` on the three scripts and the suite: clean. Line counts: board.sh 174, board-answer.sh 280, board-answer-file.sh 96.
