@@ -128,12 +128,13 @@ def project(path, today):
 
 
 def line_html(s):
-    s = DROP.sub("", cut(s))
+    s = DROP.sub("", cut(s))  # cut and dropped once: escaped below, not esc()'d again
+    q = lambda x: html.escape(x, quote=True)
     m = WEEKLY.match(s)
     if not m:
-        return esc(s)
+        return q(s)
     href = "file://" + urllib.parse.quote(m.group(1))
-    return f'weekly: <a href="{esc(href)}">{esc(m.group(1))}</a>{esc(s[m.end(1):])}'
+    return f'weekly: <a href="{q(href)}">{q(m.group(1))}</a>{q(s[m.end(1):])}'
 
 
 def card(p, today):

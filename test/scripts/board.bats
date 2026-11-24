@@ -793,8 +793,11 @@ wk() { local a="$1"; shift; mkdir -p "$a/docs/working/weekly"; for d in "$@"; do
 
 # static PAGE: no script, no external resource or embed, no link but file:// ones.
 STATIC_BAD=(-e '<script' -e 'src=' -e 'url(' -e '@import' -e '<link' -e '<iframe' -e '<img' -e '<object' -e '<embed'
-    -e '<form' -e '<base' -e 'http-equiv' -e 'https\?://' -e 'javascript:' -e 'data:' -e ' on[a-z]*=' -e 'href="[^f]' -e 'href="f[^i]')
-static() { ! grep -qi "${STATIC_BAD[@]}" -- "$1" || { echo "not static:"; grep -ni "${STATIC_BAD[@]}" -- "$1"; return 1; }; }
+    -e '<form' -e '<base' -e 'http-equiv' -e 'https\?://' -e 'javascript:' -e 'data:' -e ' on[a-z]*=')
+static() {
+    ! grep -qi "${STATIC_BAD[@]}" -- "$1" || { echo "not static:"; grep -ni "${STATIC_BAD[@]}" -- "$1"; return 1; }
+    ! grep -o 'href="[^"]*"' -- "$1" | grep -qv '^href="file:///' || { echo "a link that is not file://:"; grep -o 'href="[^"]*"' -- "$1"; return 1; }
+}
 # colof NAME PAGE: the column id holding NAME's card ("" for none).
 colof() { awk -v h="<h3>$1</h3>" '/^<section class="col" id="/ { c = $0; sub(/^<section class="col" id="col-/, "", c); sub(/">$/, "", c) } $0 == h { print c }' "$2"; }
 # quiet NAME: answer NAME's two open entries, so nothing is open for the owner.
