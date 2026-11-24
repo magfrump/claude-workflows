@@ -27,9 +27,9 @@ Path A (one option dominates): **A**. B fails the brief's own AC2; C cannot carr
 
 **Picked:** three files.
 
-- `scripts/board.sh` (159 lines): preamble, argument and file checks, sources, `render_text` (the listing from one records file), the `answer` dispatch, the registry loop and the footer.
-- `scripts/lib/board-collect.sh` (199): `rec`, the shared readers, `feedback`, `weekly`, `collect_repo` (was `repo`), `trim`, `find_harness` (the top-level harness discovery, now a function).
-- `scripts/lib/board-answer.sh` (240): `log_run` and the answer path unchanged (`nope`, `gitdir_link`, `wt_scan`, `w_check`, `behind`, `state_is`, `EDIT_AWK`, `ALLOW_AWK`, `answer`).
+- `scripts/board.sh` (161 lines): preamble, argument and file checks, sources, `render_text` (the listing from one records file), the `answer` dispatch, the registry loop and the footer.
+- `scripts/lib/board-collect.sh` (198): `rec`, the shared readers, `feedback`, `weekly`, `collect_repo` (was `repo`), `trim`, `find_harness` (the top-level harness discovery, now a function).
+- `scripts/lib/board-answer.sh` (239): `log_run` and the answer path unchanged (`nope`, `gitdir_link`, `wt_scan`, `w_check`, `behind`, `state_is`, `EDIT_AWK`, `ALLOW_AWK`, `answer`).
 
 **Records format** (documented in `board-collect.sh`'s header): one record per NUL-ended string, fields tab-joined, type first; `head PATH`, `unreadable TEXT`, `main DAY WATCHES`, `feedback TEXT`, `weekly TEXT`, `entry ID ROUTE SLUG`, `end SHOWN`. Records are written in the order the listing shows them (entries buffered until after the weekly line, as `lines` was), so `render_text` is a straight map and a read that stops part way renders exactly what the old code had printed by then. NUL ends records because no bash string can hold one, so a slug or message holding a tab or newline cannot split a record; ID and route come from a tab split and hold no tab, so only the last field (slug, text) may hold one, and the renderer splits with parameter expansion, never `read` with an IFS (which would strip tabs). The loop appends the "stopped reading this repo" line as an `unreadable` record before rendering, so the HTML page sees it too.
 
@@ -50,9 +50,19 @@ Other choices, one line each:
   - "feedback: pending failing in an unmodelled way": its copy of the script directory now copies the two new libs; without them the copy refuses with exit 2 before reading anything.
 - **Tests added:** a board library missing beside the script refuses both the listing and `answer` with exit 2 and moves no ref (with a positive control: the complete copy lists); and the listing's blocks byte for byte (entry order and format, `1 open watch` / `2 open watches`, `nothing open for you`), which had no exact test and which `render_text` now produces. Both new cases pass against the original board.sh run from a copy (differential check, scratch only): the byte-for-byte case passed there, the missing-library case fails there as it must.
 
+## Review-fix loop
+
+Round 1 (one fresh code-review subagent, given the diff, not this doc): no red. It ran the suite against the old and new scripts with every `board` call logged, 113 calls matching except the refusal wording and commit SHAs, and injected a `check_answer` failure into both with the same bytes out. Fixed:
+- A1, the stopped-read path (the parent appends a record after the child's partial ones) had no test: added "a read that stops part way…" (an injected `check_answer` exit 7; exact block, exit 1, run-log `unreadable=1`).
+- A2, no exact test of main, feedback, weekly, entries in one block: added "a block's lines in order, byte for byte…"; it passes against the original script too.
+- G2, file-wide SC2154 disables in the libs that covered nothing: removed. G1 (two SC2034 disables said to be inert): one is needed (shellcheck flags `IDENT` without it), so it is now scoped to the one command that assigns it.
+- G4, an unknown record type would end the run before the footer and run-log line: `render_text` now names it, renders the rest, and the loop counts the project unreadable.
+- G5, an unquoted glob-shaped argument in the new test: now quoted.
+- Not taken: G6 (source the libs after `scrub_reexec`): moving them made shellcheck lose sight of `IDENT`'s use, and the files are the same trusted copies; G3 is the stated wording change.
+
 ## Verification
 
-- `bats test/scripts/board.bats`: 43/43 ok. `scripts/run-tests.sh test/scripts/board.bats test/scripts/dev-cycle.bats`: exit 0.
+- `bats test/scripts/board.bats`: 45/45 ok after round 1 (43 before it). `scripts/run-tests.sh test/scripts/board.bats test/scripts/dev-cycle.bats`: exit 0 (board alone again after round 1: exit 0).
 - `scripts/hermeticity-lint --root .`: exit 0 (152 files, no unstubbed network spawns).
 - `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`, so the suites ran unconfined through `scripts/run-tests.sh` plus the lint, as the brief allows.
-- `shellcheck -x -e SC1091 -s bash -S warning` on the three files: clean. `scripts/health-check.sh`: see the commit log.
+- `shellcheck -x -e SC1091 -s bash -S warning` on the three files: clean. `scripts/health-check.sh` on the first commit: "All checks passed."

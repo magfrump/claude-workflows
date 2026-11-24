@@ -1,5 +1,4 @@
 #!/bin/bash
-# shellcheck disable=SC2154  # TMP, TODAY, QS, HF, REG and REC are board.sh's
 # board-collect.sh: the cross-project board's reading half. It reads each
 # registered repo's main into records, which a renderer turns into output
 # (board.sh's render_text for the listing), so every view of the board renders

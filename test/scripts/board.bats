@@ -168,10 +168,9 @@ mkrepo() {
         board "$c/board.sh"
         [ "$status" -eq 0 ] && [[ "$output" == *Q-001* ]] || { echo "$output"; false; }
         rm "$c/$gone"
-        for args in "" "answer alpha Q-001 [1]"; do
-            # shellcheck disable=SC2086  # one argument per word
-            board "$c/board.sh" $args
-            [ "$status" -eq 2 ] && [[ "$output" == *"refusing to run: $c/$gone is missing"* ]] || { echo "[$gone/$args] $output"; false; }
+        for mode in list answer; do
+            if [ "$mode" = list ]; then board "$c/board.sh"; else board "$c/board.sh" answer alpha Q-001 '[1]'; fi
+            [ "$status" -eq 2 ] && [[ "$output" == *"refusing to run: $c/$gone is missing"* ]] || { echo "[$gone/$mode] $output"; false; }
         done
     done
     [ "$(git -C "$a" rev-parse main)" = "$before" ]
@@ -191,6 +190,18 @@ mkrepo() {
     want="$(printf '\n== %s\n   main %s · 1 open watch\n   Q-001  you: judgment     pick-a-name\n   Q-002  you: terminal     run-the-paste\n\n== %s\n   main %s · 2 open watches\n   nothing open for you\n\n2 projects, 2 open for you, 0 unreadable or refused; exit 0' \
         "$BATS_TEST_TMPDIR/alpha" "$da" "$q" "$dq")"
     [[ "$output" == "$want"$'\n'"To answer: "* ]] || { echo "$output"; false; }
+}
+
+@test "a read that stops part way shows the project's head and the stop, no partial entries, and counts it unreadable" {
+    mkrepo alpha; c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
+    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read,board-collect,board-answer}.sh "$c/lib/"
+    # check_answer failing in an unmodelled way on the second entry: errexit stops the read after Q-001 was taken.
+    printf '%s\n' 'check_answer() { [ "$1" != Q-002 ] || return 7; echo "open $1"; }' >> "$c/lib/dev-cycle-read.sh"
+    board "$c/board.sh"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == $'\n'"== $BATS_TEST_TMPDIR/alpha"$'\n'"   UNREADABLE: the board stopped reading this repo (exit 7)"$'\n\n'"1 project, 0 open for you, 1 unreadable or refused; exit 1"$'\n'* ]] || { echo "$output"; false; }
+    run cat "$HOME/.local/state/claude-board/runs.log"
+    [[ "$output" == *" projects=1 open=0 unreadable=1 exit=1" ]]
 }
 
 @test "board.sh calls no LLM and no network tool (the no-LLM guard is armed)" {
@@ -647,6 +658,17 @@ fbline() { printf '%s\n' "$output" | awk -v h="== $BATS_TEST_TMPDIR/$1" '$0 == h
     board
     [ "$status" -eq 1 ] && [[ "$(fbline beta)" == "feedback NOT COMPARED: 2 registered repos hold the harness"* ]] || { echo "$output"; false; }
     [[ "$(fbline cw2)" == "feedback NOT COMPARED: 2 registered repos"* ]] || { echo "$output"; false; }
+}
+
+@test "a block's lines in order, byte for byte: main, feedback, weekly, then the entries" {
+    mkcw; mkrepo beta; b="$BATS_TEST_TMPDIR/beta"
+    hfile "$b/docs/harness-feedback.md" beta F-001; mkdir -p "$b/docs/working/weekly"; echo w > "$b/docs/working/weekly/2026-11-13.md"; commit "$b"
+    BOARD_TODAY=2026-11-20 board
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    f="$(fbline beta)"; [[ "$f" == "feedback: 1 not copied (F-001)"* ]] || { echo "$output"; false; }
+    d="$(git -C "$b" log -1 --format=%cd --date=short main)"
+    want="$(printf '\n== %s\n   main %s · 1 open watch\n   %s\n   weekly: %s/docs/working/weekly/2026-11-13.md (2026-11-13)\n   Q-001  you: judgment     pick-a-name\n   Q-002  you: terminal     run-the-paste\n' "$b" "$d" "$f" "$b")"
+    [[ "$output" == *"$want"$'\n'* ]] || { echo "$output"; false; }
 }
 
 @test "weekly: the latest edition on main with its date; none without the directory; none yet when empty" {

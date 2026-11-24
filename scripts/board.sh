@@ -73,12 +73,11 @@ unset $(git rev-parse --local-env-vars)
 # system config), read here, outside any repo and before git_harden hides that
 # config, so commit-tree never falls back to a repo-local identity a container
 # can write (FP-177: an identity held in the environment counts too).
-# shellcheck disable=SC2034  # IDENT: read by answer (lib/board-answer.sh)
 IDENT=""
-# shellcheck disable=SC2034
 if [[ $# -eq 4 ]]; then
   IDENT=1
   for w in AUTHOR COMMITTER; do
+    # shellcheck disable=SC2034  # IDENT is read by answer (lib/board-answer.sh)
     x="$(git -c user.useConfigOnly=true var "GIT_${w}_IDENT" 2>/dev/null)" \
       && [[ "$x" =~ ^([^\<\>]+)\ \<([^\<\>]+)\>\ [0123456789]+\ [-+][0123456789]{4}$ ]] || { IDENT=""; break; }
     export "GIT_${w}_NAME=${BASH_REMATCH[1]}" "GIT_${w}_EMAIL=${BASH_REMATCH[2]}"
@@ -91,9 +90,10 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/claude-board.XXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT
 
 # The listing from one project's records ($1, lib/board-collect.sh's format);
-# a project whose read stopped before any record prints nothing.
+# a project whose read stopped before any record prints nothing. Returns 1
+# after naming a record it does not know, having printed the rest.
 render_text() {
-  local r t v id route
+  local r t v id route rc=0
   [[ -f "$1" ]] || return 0
   while IFS= read -r -d '' r; do
     t="${r%%$'\t'*}"; v="${r#*$'\t'}"
@@ -105,9 +105,10 @@ render_text() {
       entry) id="${v%%$'\t'*}"; v="${v#*$'\t'}"; route="${v%%$'\t'*}"
         printf '   %s  %-16s  %s\n' "$id" "$route" "${v#*$'\t'}" ;;
       end) [[ "$v" != 0 ]] || echo "   nothing open for you" ;;
-      *) echo "board: $1 holds a record of unknown type $t" >&2; return 1 ;;
+      *) echo "board: $1 holds a record of unknown type $t" >&2; rc=1 ;;
     esac
   done < "$1"
+  return "$rc"
 }
 
 if [[ $# -eq 4 ]]; then
@@ -137,7 +138,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   # Not under if or ||, which would switch errexit off inside the subshell.
   set +e; ( set -e; collect_repo "$n" "$line" ); rc=$?; set -e
   [[ $rc -eq 0 || $rc -eq 3 ]] || rec unreadable "UNREADABLE: the board stopped reading this repo (exit $rc)"
-  render_text "$REC"
+  render_text "$REC" || : > "$TMP/$n.bad"
   if [[ $rc -ne 0 ]]; then
     bad=$((bad + 1))
   else

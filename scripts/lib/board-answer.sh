@@ -1,5 +1,4 @@
 #!/bin/bash
-# shellcheck disable=SC2154  # TMP, REG, IDENT, PROJ, QID, TEXT and LINE are board.sh's
 # board-answer.sh: the cross-project board's write half, `board.sh answer
 # PROJECT Q-NNN TEXT`. Split out of board.sh (brief 2026-11-23-board-split,
 # docs/working/research-2026-11-23-board-split.md); the design and trust notes
