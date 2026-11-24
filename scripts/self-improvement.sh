@@ -1692,11 +1692,16 @@ The bracketed token is a per-run identifier — reproduce it exactly. Count only
                     CR_FC_REPORT="$CR_ARCHIVE/code-fact-check-report.md"
                     CR_REPLICATION=""
                     if [ -r "$CR_FC_REPORT" ]; then
-                        CR_REPLICATION=$(sed -n 's/^\*\*Replication:\*\* *//p' "$CR_FC_REPORT" | head -1)
+                        # First match only, read by sed itself (`q` ends it). Not
+                        # `sed … | head -1`: under pipefail, many matching lines
+                        # made sed die of SIGPIPE when head exited, so the
+                        # assignment failed (141) and `set -e` ended the whole run
+                        # (FP-175's mechanism). A sed read error still fails the run.
+                        CR_REPLICATION=$(sed -n '/^\*\*Replication:\*\* */{s///p;q;}' "$CR_FC_REPORT")
                         # Accept both `Commit:` and `**Commit:**` (the merged-report
                         # header bolds its fields); strip any trailing bold marker.
-                        CR_FC_COMMIT=$(sed -n -e 's/^\*\*Commit:\*\* *//p' -e 's/^Commit: *//p' "$CR_FC_REPORT" \
-                            | head -1 | tr -d '*' | tr -d ' ')
+                        CR_FC_COMMIT=$(sed -n -e '/^\*\*Commit:\*\* */{s///p;q;}' -e '/^Commit: */{s///p;q;}' "$CR_FC_REPORT" \
+                            | tr -d '*' | tr -d ' ')
                         if [ -z "$CR_FC_COMMIT" ]; then
                             # Fail closed, not silent: a report with no Commit line
                             # cannot be tied to the reviewed commit at all.

@@ -276,3 +276,33 @@ gate_1h_fixture() {
   [ -f "$WD/reviews/round-1/t1/code-review-rubric.md" ]
   [[ "$output" == *"review artifacts archived: $WD/reviews/round-1/t1"* ]]
 }
+
+# The replication check reads the first **Replication:** and Commit lines of
+# the archived fact-check report. It once piped sed into `head -1`: with many
+# matching lines sed died of SIGPIPE under pipefail and `set -e` ended the run
+# (FP-175's mechanism). Each case follows the first match with over 250 KB of
+# lines matching the same site, and fails on that old code.
+fc_report_stub() {  # $1: the line to repeat after the header; $2: its Commit value
+  install_recording_claude
+  cat >> "$BATS_TEST_TMPDIR/stub-bin/claude" <<'STUB'
+{ printf '**Replication:** k=2 (2/3)\n**Commit:** %s\n' "$FC_COMMIT"
+  for i in $(seq 1 6000); do printf '%s %s\n' "$FC_EXTRA" "$i"; done; } > docs/reviews/code-fact-check-report.md
+STUB
+  export FC_EXTRA="$1" FC_COMMIT="$2"
+}
+
+@test "Gate 1h reads the first Replication line of a report with 250 KB more of them" {
+  gate_1h_fixture
+  fc_report_stub '**Replication:** k=1 (1/3) padding-padding-padding' abcd1234
+  run run_gate_1h "$BATS_TEST_TMPDIR/no-such-payload"
+  [ "$status" -eq 0 ] || { echo "status $status"; echo "$output" | tail -5; false; }
+  [[ "$output" == *"fact-check ran degraded (Replication: k=2 (2/3))"* ]] || { echo "$output"; false; }
+}
+
+@test "Gate 1h reads the first Commit line of a report with 250 KB more of them" {
+  gate_1h_fixture
+  fc_report_stub 'Commit: 0123456789abcdef-padding-padding' zz
+  run run_gate_1h "$BATS_TEST_TMPDIR/no-such-payload"
+  [ "$status" -eq 0 ] || { echo "status $status"; echo "$output" | tail -5; false; }
+  [[ "$output" == *"Commit line too short (zz)"* ]] || { echo "$output"; false; }
+}

@@ -565,7 +565,10 @@ if inrepo docs/roadmap.md; then
         read -ra id_list <<< "$ids"
         for id in "${id_list[@]}"; do
           [[ "$id" =~ ^Q-[0-9]+$ && "$answered" != *" $id "* ]] || continue
-          r="$(printf '%s\n' "$open_q" | awk -v id="$id" '$1 == id { r = substr($0, index($0, "  ") + 2, 16); sub(/ +$/, "", r); print r; exit }')"
+          # A here-string, not `printf | awk`: awk exits at the match, and a
+          # long open list (over 64 KiB) killed printf with SIGPIPE, so under
+          # pipefail the assignment failed and `set -e` ended the digest (FP-175).
+          r="$(awk -v id="$id" '$1 == id { r = substr($0, index($0, "  ") + 2, 16); sub(/ +$/, "", r); print r; exit }' <<< "$open_q")"
           [[ -z "$r" ]] || held+="${held:+, }$id ($r)"
         done
         pre="- $sec $num · "; [[ "$sec" != Ideas ]] || pre+="$kind · "
