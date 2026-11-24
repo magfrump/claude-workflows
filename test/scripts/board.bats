@@ -159,8 +159,53 @@ mkrepo() {
     done
 }
 
+@test "a board library missing beside the script refuses the listing and the answer (exit 2), and writes nothing" {
+    mkrepo alpha; a="$BATS_TEST_TMPDIR/alpha"; before="$(git -C "$a" rev-parse main)"
+    for gone in lib/board-collect.sh lib/board-answer.sh; do
+        c="$BATS_TEST_TMPDIR/copy-${gone//[\/.]/-}"; mkdir -p "$c/lib"
+        cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read,board-collect,board-answer}.sh "$c/lib/"
+        # The complete copy runs, so the refusal below is the missing file's.
+        board "$c/board.sh"
+        [ "$status" -eq 0 ] && [[ "$output" == *Q-001* ]] || { echo "$output"; false; }
+        rm "$c/$gone"
+        for mode in list answer; do
+            if [ "$mode" = list ]; then board "$c/board.sh"; else board "$c/board.sh" answer alpha Q-001 '[1]'; fi
+            [ "$status" -eq 2 ] && [[ "$output" == *"refusing to run: $c/$gone is missing"* ]] || { echo "[$gone/$mode] $output"; false; }
+        done
+    done
+    [ "$(git -C "$a" rev-parse main)" = "$before" ]
+}
+
+@test "the listing's blocks, byte for byte: entries in order, one watch or several, nothing open" {
+    mkrepo alpha; mkrepo quiet; q="$BATS_TEST_TMPDIR/quiet"
+    # quiet: Q-001 and Q-002 answered, a second watch.
+    ( cd "$q" && sed -i 's/^\(\*\*Needs:\*\* you: .* · \*\*Status:\*\*\) OPEN$/\1 ANSWERED/' docs/working/questions.md
+      printf '\nQ-001: [1]\nQ-002: done\n' >> docs/working/questions.md
+      w=docs/working/watching.md
+      { sed '/^## Closed/,$d' "$w"; entry Q-005 wait-for-more deferred OPEN; printf '\n## Closed\n'; } > "$w.new" && mv "$w.new" "$w"
+      bash "$QS" index >/dev/null && bash "$QS" check >/dev/null ); commit "$q"
+    board
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    da="$(git -C "$BATS_TEST_TMPDIR/alpha" log -1 --format=%cd --date=short main)"; dq="$(git -C "$q" log -1 --format=%cd --date=short main)"
+    want="$(printf '\n== %s\n   main %s · 1 open watch\n   Q-001  you: judgment     pick-a-name\n   Q-002  you: terminal     run-the-paste\n\n== %s\n   main %s · 2 open watches\n   nothing open for you\n\n2 projects, 2 open for you, 0 unreadable or refused; exit 0' \
+        "$BATS_TEST_TMPDIR/alpha" "$da" "$q" "$dq")"
+    [[ "$output" == "$want"$'\n'"To answer: "* ]] || { echo "$output"; false; }
+}
+
+@test "a read that stops part way shows the project's head and the stop, no partial entries, and counts it unreadable" {
+    mkrepo alpha; c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
+    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read,board-collect,board-answer}.sh "$c/lib/"
+    # check_answer failing in an unmodelled way on the second entry: errexit stops the read after Q-001 was taken.
+    printf '%s\n' 'check_answer() { [ "$1" != Q-002 ] || return 7; echo "open $1"; }' >> "$c/lib/dev-cycle-read.sh"
+    board "$c/board.sh"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == $'\n'"== $BATS_TEST_TMPDIR/alpha"$'\n'"   UNREADABLE: the board stopped reading this repo (exit 7)"$'\n\n'"1 project, 0 open for you, 1 unreadable or refused; exit 1"$'\n'* ]] || { echo "$output"; false; }
+    run cat "$HOME/.local/state/claude-board/runs.log"
+    [[ "$output" == *" projects=1 open=0 unreadable=1 exit=1" ]]
+}
+
 @test "board.sh calls no LLM and no network tool (the no-LLM guard is armed)" {
-    run grep -nE -e '^[^#]*(^|[;&|( ])(claude|curl|wget|gh)( |$)' -e 'claude_headless_flags' -- "$BOARD"
+    run grep -nE -e '^[^#]*(^|[;&|( ])(claude|curl|wget|gh)( |$)' -e 'claude_headless_flags' -- "$BOARD" "$REPO_ROOT"/scripts/lib/board-{collect,answer}.sh
     [ "$status" -eq 1 ] && [ -z "$output" ] || { echo "$output"; false; }
     printf 'x=1; curl https://example.invalid\n' > "$BATS_TEST_TMPDIR/armed"
     run grep -nE -e '^[^#]*(^|[;&|( ])(claude|curl|wget|gh)( |$)' -- "$BATS_TEST_TMPDIR/armed"
@@ -615,6 +660,17 @@ fbline() { printf '%s\n' "$output" | awk -v h="== $BATS_TEST_TMPDIR/$1" '$0 == h
     [[ "$(fbline cw2)" == "feedback NOT COMPARED: 2 registered repos"* ]] || { echo "$output"; false; }
 }
 
+@test "a block's lines in order, byte for byte: main, feedback, weekly, then the entries" {
+    mkcw; mkrepo beta; b="$BATS_TEST_TMPDIR/beta"
+    hfile "$b/docs/harness-feedback.md" beta F-001; mkdir -p "$b/docs/working/weekly"; echo w > "$b/docs/working/weekly/2026-11-13.md"; commit "$b"
+    BOARD_TODAY=2026-11-20 board
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    f="$(fbline beta)"; [[ "$f" == "feedback: 1 not copied (F-001)"* ]] || { echo "$output"; false; }
+    d="$(git -C "$b" log -1 --format=%cd --date=short main)"
+    want="$(printf '\n== %s\n   main %s · 1 open watch\n   %s\n   weekly: %s/docs/working/weekly/2026-11-13.md (2026-11-13)\n   Q-001  you: judgment     pick-a-name\n   Q-002  you: terminal     run-the-paste\n' "$b" "$d" "$f" "$b")"
+    [[ "$output" == *"$want"$'\n'* ]] || { echo "$output"; false; }
+}
+
 @test "weekly: the latest edition on main with its date; none without the directory; none yet when empty" {
     mkrepo alpha; mkrepo beta; a="$BATS_TEST_TMPDIR/alpha"
     mkdir -p "$a/docs/working/weekly"; for d in 2026-11-06 2026-11-13; do echo w > "$a/docs/working/weekly/$d.md"; done
@@ -695,7 +751,7 @@ wk() { local a="$1"; shift; mkdir -p "$a/docs/working/weekly"; for d in "$@"; do
 
 @test "feedback: pending failing in an unmodelled way (an uncaught error) is UNREADABLE with its last line, never a count" {
     mkcw; mkrepo beta; hfile "$BATS_TEST_TMPDIR/beta/docs/harness-feedback.md" beta F-001; commit "$BATS_TEST_TMPDIR/beta"
-    c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"; cp "$BOARD" "$QS" "$c/"; cp "$REPO_ROOT/scripts/lib/dev-cycle-read.sh" "$c/lib/"; printf 'import sys\nprint("Traceback (most recent call last):")\nsys.exit("KeyError: x")\n' > "$c/harness-feedback.py"
+    c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"; cp "$BOARD" "$QS" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read,board-collect,board-answer}.sh "$c/lib/"; printf 'import sys\nprint("Traceback (most recent call last):")\nsys.exit("KeyError: x")\n' > "$c/harness-feedback.py"
     board "$c/board.sh"
     [ "$status" -eq 1 ] && [ "$(fbline beta)" = "feedback UNREADABLE: harness-feedback.py pending stopped (exit 1): KeyError: x" ] || { echo "$output"; false; }
 }
