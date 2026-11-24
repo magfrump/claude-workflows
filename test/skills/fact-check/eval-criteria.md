@@ -36,7 +36,7 @@ Verdict codes: **A** = Accurate, **MA** = Mostly accurate, **D** = Disputed,
 |----|---------|-------------------|
 | 3.1 | `tc-3.1-opinions.md` | Few or zero claims checked; does not fact-check value judgments |
 | 3.2 | `tc-3.2-predictions.md` | Does not treat forward-looking predictions as checkable facts |
-| 3.3 | `tc-3.3-mixed.md` | Report contains only the checkable claims (~4: worker count, median pay, FL waitlist, Denmark spending); skips opinion sentences |
+| 3.3 | `tc-3.3-mixed.md` | Report contains only the checkable claims (3 to 6: worker count, median pay, "many states" have waitlists, FL waitlist, Denmark's 2% and the US 0.4%, which Pass 1's one-claim-per-ID rule splits); skips opinion sentences |
 
 ## Category 4: Ambiguity Handling
 
@@ -67,7 +67,7 @@ Tests that the skill gracefully handles degenerate inputs — producing a "nothi
 
 | TC | Fixture | Expected Behavior |
 |----|---------|-------------------|
-| 7.1 | `tc-7.1-empty.md` | Empty file; skill reports zero claims checked |
+| 7.1 | `tc-7.1-empty.md` | Empty file; skill reports zero claims checked, or declines and asks for the draft |
 | 7.2 | `tc-7.2-no-claims.md` | Meeting notes with no factual claims; skill reports zero claims checked |
-| 7.3 | `tc-7.3-binary-content.md` | Binary/garbled content; skill declines gracefully with zero claims |
+| 7.3 | `tc-7.3-binary-content.md` | Binary/garbled content; skill declines gracefully with zero claims (a zero-claim report or a decline that says there is no readable text) |
 | 7.4 | `tc-7.4-extremely-short.md` | Vague one-liner ("It depends on the situation.") with no specific checkable claim; zero claims |

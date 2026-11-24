@@ -9,4 +9,4 @@
 ## Notes
 
 Remember to update the shared calendar. Please bring your laptops to the meeting.
-The conference room has been reserved for 2pm.
+Can someone book the conference room for 2pm?
