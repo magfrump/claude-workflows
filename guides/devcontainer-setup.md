@@ -43,11 +43,10 @@ committed in-repo and therefore agent-writable, gated only by the trust manifest
 
 ## Starting a session
 
-The first line opens the repo containing `$PWD`:
+A session for the repo containing `$PWD`, or an explicit repo:
 
 ```bash
 cd ~/any/project && cc-isolated
-# or an explicit repo
 cc-isolated ~/code/other-project
 ```
 
@@ -130,8 +129,8 @@ uv pip install pytest
 .venv/bin/pytest
 ```
 
-`uv venv` makes `.venv` on the image's python3.11. For the second line, use
-`uv pip install pytest`, or `uv sync` if the repo has a uv lockfile.
+`uv venv` makes `.venv` on the image's python3.11. Then `uv pip install pytest`,
+or `uv sync` if the repo has a uv lockfile.
 
 Two failure modes worth recognizing on sight:
 

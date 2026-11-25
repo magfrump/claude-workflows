@@ -46,7 +46,7 @@ Acceptance criteria:
 Do not modify any frontend components.
 ```
 
-In a repo that runs the dev cycle, the same prompt can be a build brief, and it needs no roadmap edit from you: once a brief you write by hand is on the default branch as `docs/working/briefs/YYYY-MM-DD-<slug>.md` with a `Status: open` line, the cycle's next iteration adds its In flight line to `docs/roadmap.md` and dispatches a build loop for it when a loop slot is free. `skills/dev-cycle/SKILL.md` (step 8) lists the lines a brief needs.
+In a repo that runs the dev cycle, the same prompt can be a build brief, and it needs no roadmap edit from you: once a brief you write by hand is on the default branch as `docs/working/briefs/YYYY-MM-DD-<slug>.md` (the slug in lowercase letters, digits and hyphens) with a `Status: open` line, the cycle's next iteration adds its In flight line to `docs/roadmap.md`, and dispatches a build loop for it when a loop slot is free and the brief has a `Branch: NAME` line that no other open brief uses. `skills/dev-cycle/SKILL.md` (step 8) lists every line a brief needs.
 
 ## How many sessions
 
