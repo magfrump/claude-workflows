@@ -17,6 +17,8 @@
 #        ~/.claude/scripts/board.sh answer PROJECT Q-NNN TEXT (one answer)
 #        ~/.claude/scripts/board.sh answer-file FILE [--dry-run] (a saved listing's
 #        answered lines, lib/board-answer-file.sh; exit 3 > 1 > 0 as answer's)
+#        ~/.claude/scripts/board.sh html [OUT]                (the listing, and
+#          the page: lib/board-html.py writes OUT, else BOARD_HTML, else ~/board.html)
 # PROJECT is a registry line, or the last part of exactly one.
 # Registry: BOARD_REGISTRY, else ~/.config/claude-board/repos: one absolute
 # repo path per line; blank lines and lines starting # are skipped.
@@ -27,7 +29,9 @@
 # with the reason); 3 (answer and answer-file) written to main, but the checkout with
 # main checked out is behind it, and the repair is printed; 2 the run refused
 # before reading any repo (a missing file beside this script, no perl or
-# python3, no registry, bad arguments, a today that is not a real date).
+# python3, no registry, bad arguments, a today that is not a real date, or
+# html's OUT a directory or in no directory); html: 1 also when the page was
+# not written (any old page is left as it was).
 #
 # Trust (H1): the repos are container-writable, so nothing from them runs here.
 # questions.sh, harness-feedback.py and the libs are the copies beside it (the installed,
@@ -49,13 +53,15 @@ HF="$HERE/harness-feedback.py"
 COLLECT="$HERE/lib/board-collect.sh"
 ANSWER="$HERE/lib/board-answer.sh"
 AFILE_LIB="$HERE/lib/board-answer-file.sh"
+HTMLR="$HERE/lib/board-html.py"
 die() { echo "board: $*" >&2; exit 2; }
-for f in "$QS" "$LIB" "$HF" "$COLLECT" "$ANSWER" "$AFILE_LIB"; do
-  [[ -f "$f" ]] || die "refusing to run: $f is missing (questions.sh, harness-feedback.py, lib/dev-cycle-read.sh, lib/board-collect.sh, lib/board-answer.sh and lib/board-answer-file.sh must sit beside board.sh)"
+for f in "$QS" "$LIB" "$HF" "$COLLECT" "$ANSWER" "$AFILE_LIB" "$HTMLR"; do
+  [[ -f "$f" ]] || die "refusing to run: $f is missing (questions.sh, harness-feedback.py, lib/dev-cycle-read.sh, lib/board-collect.sh, lib/board-answer.sh, lib/board-answer-file.sh and lib/board-html.py must sit beside board.sh)"
 done
-[[ $# -eq 0 || ( $# -eq 4 && "$1" == answer ) || ( "$1" == answer-file && ( $# -eq 2 || ( $# -eq 3 && "$3" == --dry-run ) ) ) ]] \
-  || die "usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, or board.sh answer-file FILE [--dry-run]"
-[[ $# -ne 4 || "$3" =~ ^Q-[0123456789]+$ ]] || die "not a question ID (Q- and digits): $3"
+[[ $# -eq 0 || ( $# -eq 4 && "$1" == answer ) || ( $# -le 2 && "$1" == html ) \
+   || ( "$1" == answer-file && ( $# -eq 2 || ( $# -eq 3 && "$3" == --dry-run ) ) ) ]] \
+  || die "usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, board.sh answer-file FILE [--dry-run], or board.sh html [OUT]"
+[[ "${1-}" != answer || "$3" =~ ^Q-[0123456789]+$ ]] || die "not a question ID (Q- and digits): $3"
 command -v perl >/dev/null 2>&1 || die "refusing to run: perl is missing, and the output scrub needs it"
 command -v python3 >/dev/null 2>&1 || die "refusing to run: python3 is missing, and questions.sh check needs it"
 # shellcheck source=lib/dev-cycle-read.sh
@@ -79,6 +85,13 @@ fi
 # Today, the local date as the digest takes it (BOARD_TODAY: tests pin it).
 TODAY="${BOARD_TODAY:-$(date +%F)}"
 realday "$TODAY" || die "refusing to run: today's date ($TODAY) is not a real YYYY-MM-DD date"
+# The page's path, made absolute while the caller's directory is current.
+OUT=""
+if [[ "${1-}" == html ]]; then
+  OUT="${2:-${BOARD_HTML:-$HOME/board.html}}"; [[ "$OUT" == /* ]] || OUT="$PWD/$OUT"
+  [[ ! -d "$OUT" ]] || die "refusing to run: the page's path $OUT is a directory"
+  [[ -d "${OUT%/*}/" ]] || die "refusing to run: the page's directory ${OUT%/*}/ does not exist"
+fi
 # Away from every repo before the first git call, so no repo's config is read
 # unhardened; then drop an inherited GIT_DIR and the like, and harden.
 cd /
@@ -103,6 +116,9 @@ REG="${BOARD_REGISTRY:-$HOME/.config/claude-board/repos}"
 [[ -f "$REG" ]] || die "no registry at $REG: write one absolute repo path per line (guides/cross-project-board.md)"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/claude-board.XXXXXX")"
 trap 'rm -rf -- "$TMP"' EXIT
+# A line the loop prints that is not a project's: printed, and kept for the page.
+RECS=(); : > "$TMP/notes"
+say() { printf '%s\n' "$1"; printf '%s\0' "$1" >> "$TMP/notes"; }
 
 # The listing from one project's records ($1, lib/board-collect.sh's format);
 # a project whose read stopped before any record prints nothing. Returns 1
@@ -117,7 +133,7 @@ render_text() {
       unreadable|feedback|weekly) printf '   %s\n' "$v" ;;
       main) id="${v%%$'\t'*}"; v="${v#*$'\t'}"
         printf '   main %s · %d open watch%s\n' "$id" "$v" "$([[ $v -eq 1 ]] || echo es)" ;;
-      entry) id="${v%%$'\t'*}"; v="${v#*$'\t'}"; route="${v%%$'\t'*}"
+      entry) id="${v%%$'\t'*}"; v="${v#*$'\t'}"; route="${v%%$'\t'*}"; v="${v#*$'\t'}"  # past OPENED (the page's)
         printf '   %s  %-16s  %s\n' "$id" "$route" "${v#*$'\t'}" ;;
       end) [[ "$v" != 0 ]] || echo "   nothing open for you" ;;
       *) echo "board: $1 holds a record of unknown type $t" >&2; rc=1 ;;
@@ -145,9 +161,9 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   elif [[ ! -d "$line" ]]; then why="not a directory"
   elif ! err="$(git -C "$line" rev-parse --git-dir 2>&1 >/dev/null)"; then why="not a git repository (git: ${err%%$'\n'*})"
   fi
-  if [[ -n "$why" ]]; then printf 'REGISTRY LINE %d: %s: %s\n' "$n" "$why" "$line"; bad=$((bad + 1)); continue; fi
+  if [[ -n "$why" ]]; then say "REGISTRY LINE $n: $why: $line"; bad=$((bad + 1)); continue; fi
   projects=$((projects + 1))
-  REC="$TMP/$n.rec"
+  REC="$TMP/$n.rec"; RECS+=("$REC")
   # Not under if or ||, which would switch errexit off inside the subshell.
   set +e; ( set -e; collect_repo "$n" "$line" ); rc=$?; set -e
   [[ $rc -eq 0 || $rc -eq 3 ]] || rec unreadable "UNREADABLE: the board stopped reading this repo (exit $rc)"
@@ -161,14 +177,23 @@ done < "$REG"
 
 status=0
 [[ $bad -eq 0 && $projects -gt 0 ]] || status=1
-[[ $projects -gt 0 ]] || echo "board: the registry $REG lists no project"
-[[ ! -e "$TMP/fb-uncompared" ]] || echo "feedback not compared: no registered repo holds the harness (guides/harness-feedback.md and scripts/harness-feedback.py on main)"
+[[ $projects -gt 0 ]] || say "board: the registry $REG lists no project"
+[[ ! -e "$TMP/fb-uncompared" ]] || say "feedback not compared: no registered repo holds the harness (guides/harness-feedback.md and scripts/harness-feedback.py on main)"
+COUNTS="$(printf '%d project%s, %d open for you, %d unreadable or refused' "$projects" \
+  "$([[ $projects -eq 1 ]] || echo s)" "$total" "$bad")"
+if [[ -n "$OUT" ]]; then
+  # -I: no PYTHON* variables, current directory or script directory on sys.path.
+  if err="$(python3 -I "$HTMLR" "$OUT" "$TODAY" "$COUNTS" "$TMP/notes" "${RECS[@]}" 2>&1)"; then
+    echo "board: wrote the page $OUT"
+  else
+    echo "board: the page was not written to $OUT: ${err##*$'\n'}" >&2; status=1
+  fi
+fi
 LOG_DIR="$HOME/.local/state/claude-board"
 if ! { mkdir -p -- "$LOG_DIR" && printf '%s projects=%d open=%d unreadable=%d exit=%d\n' \
          "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$projects" "$total" "$bad" "$status" >> "$LOG_DIR/runs.log"; }; then
   echo "board: could not append to $LOG_DIR/runs.log" >&2; status=1
 fi
-printf '\n%d project%s, %d open for you, %d unreadable or refused; exit %d\n' "$projects" \
-  "$([[ $projects -eq 1 ]] || echo s)" "$total" "$bad" "$status"
+printf '\n%s; exit %d\n' "$COUNTS" "$status"
 echo "To answer: board.sh answer PROJECT Q-NNN TEXT (PROJECT: the path above, or its last part)."
 exit "$status"
