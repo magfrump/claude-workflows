@@ -354,6 +354,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-371](#q-371--merge-gate-2026-11-23-board-split-a10341da9823) | Q-371: [1] | 2026-11-24 |
 | [Q-372](#q-372--merge-gate-2026-11-24-board-html-caeebb892cf4) | Q-372: [1] | 2026-11-24 |
 | [Q-373](#q-373--merge-gate-2026-11-24-board-answer-file-fcc19d63ad21) | Q-373: [1] | 2026-11-24 |
+| [Q-375](#q-375--merge-gate-2026-11-24-board-answer-file-2798b011e355) | Q-375: [1] | 2026-11-24 |
 <!-- index:end -->
 
 ## Answered
@@ -10461,4 +10462,55 @@ rubric docs/working/briefs/2026-11-24-board-answer-file.md: none: feat/board-ans
 | **[3] changes needed** | your note goes back to the loop | one line of what to change | another loop run |
 
 - **Interim:** nothing merges; the installed board is unchanged.
+
+### Q-375 · merge-gate-2026-11-24-board-answer-file-2798b011e355
+**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** ANSWERED
+Q-375: [1]
+
+Merge `board.sh answer-file FILE [--dry-run]` again, now that it has merged main's HTML page in?
+
+**If you say no:** you keep answering one question per `board.sh answer` run, and the HTML page now on main (merged from Q-372) tells you to run a command that does not exist yet.
+
+You approved this branch in Q-373 at its earlier tip, fcc19d63. Once the HTML page merged first, the gate refused it for conflicting with main and sent it back to its build loop on its own. This is its new tip. The feature is unchanged: you save the board listing, add `: TEXT` after the slug of each entry you want to answer, and one run sends every such line through the existing `answer` code, across all projects (design note `docs/working/design-2026-11-23-board-html-and-answers-file.md`).
+
+What changed since Q-373 (the loop's report, checked against the gate's lines below):
+- **The merge of main** (e3c0d605) keeps both features: `scripts/board.sh`'s usage text, missing-file refusal (now 7 files) and argument check cover `answer-file` and `html`; the guide and the tests name both libraries.
+- **One fix from the re-review** (498651b4, an amber row): `answer-file` did not skip the `board: wrote the page …` line that `html` prints, so a saved `html` run with answers filled in exited 1 with an `IGNORED LINE`. Now skipped, with a test and a guide line.
+- **A review rubric this time:** `docs/reviews/code-review-rubric-2026-11-24-feat-board-answer-file.md`, 0 red and 2 amber rows, both fixed (Q-373's tip had none).
+- **Left as is (the reviewer's green notes):** `board.sh html --dry-run` writes a page file named `--dry-run` (the HTML unit's argument handling, outside this brief); the page's "(nothing open)" line pasted into an answers file shows as an `IGNORED LINE` (cosmetic, same exit).
+
+- **Why a `merge-gate-` entry:** the parser `scripts/lib/board-answer-file.sh` and the changed `scripts/lib/board-answer.sh` sit under `scripts/lib/`, which the gate treats as its own code by path. No gate script uses them.
+- **What an attacker would want here:** an answer written into the wrong repo or the wrong entry, or text in another repo's questions file steering what gets written. The parser reads only your saved file; each line still passes `answer`'s own checks, and a stale slug (one that differs from the entry's slug on main) is refused.
+- **Tests (the loop's report):** `test/scripts/board.bats` 58 of 58; health check exit 0 at 498651b4; hermeticity lint and shellcheck clean; `confine-tests.sh --probe` exit 3 (no confinement primitive here, so tests ran unconfined).
+- **Read:** the diff, `git diff 1908bd3e 2798b011 -- scripts/ test/ guides/`; the rubric above; the research doc `docs/working/research-2026-11-24-board-answer-file.md` on the branch ("Dispatch 2" section); the brief `docs/working/briefs/2026-11-24-board-answer-file.md`.
+
+TIP: 2798b011e35582a6df78d3bcba8f1da36af0847b
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-24-board-answer-file.md 2798b011e35582a6df78d3bcba8f1da36af0847b c7873cf5b9337d59128a1fa53749ced618229c69
+path docs/working/briefs/2026-11-24-board-answer-file.md A docs/reviews/code-review-rubric-2026-11-24-feat-board-answer-file.md
+path docs/working/briefs/2026-11-24-board-answer-file.md M docs/working/briefs/2026-11-24-board-answer-file.md
+path docs/working/briefs/2026-11-24-board-answer-file.md A docs/working/research-2026-11-24-board-answer-file.md
+path docs/working/briefs/2026-11-24-board-answer-file.md M guides/cross-project-board.md
+path docs/working/briefs/2026-11-24-board-answer-file.md M scripts/board.sh
+path docs/working/briefs/2026-11-24-board-answer-file.md A scripts/lib/board-answer-file.sh
+path docs/working/briefs/2026-11-24-board-answer-file.md M scripts/lib/board-answer.sh
+path docs/working/briefs/2026-11-24-board-answer-file.md M test/scripts/board.bats
+rubric docs/working/briefs/2026-11-24-board-answer-file.md: clean docs/reviews/code-review-rubric-2026-11-24-feat-board-answer-file.md: 0 red and 2 amber rows, none open
+```
+
+Self-merge's floor would have refused `scripts/lib/board-answer-file.sh` and `scripts/lib/board-answer.sh` (gate code by path), which is why this brief is a review brief.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The answers file lands on main; it reaches the image with the next release. | One line now. | A defect in the parser reaches your cross-project answers; `git revert` of the merge undoes it. |
+| **[2] drop** | The brief closes; the branch is not merged. | One line. | The HTML page keeps naming a missing command until someone rebuilds this. |
+| **[3] changes needed** | Your note goes back to the loop (its 3rd of 4 runs). | One line plus the note. | Another round before it lands. |
+
+- **Blocks:** In flight "Owner request, unit 2: `board.sh answer-file FILE`".
+- **Interim:** nothing merges; the branch waits at 2798b011.
+- **If the answer differs:** [2] closes the brief and moves its roadmap line to Ideas; [3] re-dispatches the loop with your note.
+
 

@@ -41,8 +41,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Owner request, unit 2: `board.sh answer-file FILE`** (from Now, filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`). Brief `docs/working/briefs/2026-11-24-board-answer-file.md` (review). Ready at fcc19d63; merge entry Q-373, approved. 2026-11-25: unit 3 merged first (8d89a32b), and this branch then conflicted with main, so it went back to its loop (auto send-back) to merge main in; its new tip gets a new merge entry. Ready again at 2798b011 (main merged in, one amber fixed); merge entry Q-375.
-
 ## Next
 
 1. **Agent first-pass playtest before each `you: walkthrough`** (owner request, 2026-11-12;
@@ -406,6 +404,7 @@ Unranked. Each names the signal that motivates it.
 
 Items finished since the last cycle, with the merge.
 
+- **Owner request, unit 2: `board.sh answer-file FILE`** (filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`): merged 33abb585 (Q-375 [1], after an auto send-back from Q-373's tip for conflicting with unit 3); it reaches the image with the release, Q-374. Brief `docs/working/briefs/closed/2026-11-24-board-answer-file.md`.
 - **Owner request, unit 3: `board.sh html [OUT]`, with the decision 040 re-check** (filed 2026-11-23; the 040 re-check, filed 2026-11-24, rode in its acceptance criteria and found 040's choices still hold): merged 8d89a32b (Q-372 [1]); it reaches the image with the release, Q-374. Brief `docs/working/briefs/closed/2026-11-24-board-html.md`.
 
 - **Owner request, unit 1: split `scripts/board.sh` under the S8 line cap** (filed 2026-11-23): merged 7df8055c (Q-371 [1]). Brief `docs/working/briefs/closed/2026-11-23-board-split.md`.
