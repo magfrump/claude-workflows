@@ -41,7 +41,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Owner request, unit 2: `board.sh answer-file FILE`** (from Now, filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`). Brief `docs/working/briefs/2026-11-24-board-answer-file.md` (review). Ready at fcc19d63; merge entry Q-373, approved. 2026-11-25: unit 3 merged first (8d89a32b), and this branch then conflicted with main, so it went back to its loop (auto send-back) to merge main in; its new tip gets a new merge entry.
+- **Owner request, unit 2: `board.sh answer-file FILE`** (from Now, filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`). Brief `docs/working/briefs/2026-11-24-board-answer-file.md` (review). Ready at fcc19d63; merge entry Q-373, approved. 2026-11-25: unit 3 merged first (8d89a32b), and this branch then conflicted with main, so it went back to its loop (auto send-back) to merge main in; its new tip gets a new merge entry. Ready again at 2798b011 (main merged in, one amber fixed); merge entry Q-375.
 
 ## Next
 
@@ -125,6 +125,12 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   2026-11-19 (iteration 0455 UTC): step 4b fired on `skills/dev-cycle/SKILL.md` as 8ec5a900
   (`--steal --ended`) and 723fae67 (the auto send-back) changed steps 7 and 10; the same sample
   takes them.
+  2026-11-24 (iteration 2026-11-25-0452 UTC): step 4b fired on two drift findings in 58efb632's
+  research doc (`docs/working/research-2026-11-20-report-findings-f8-f12.md`, F12 tc-7.1/7.3):
+  soft constraint S3 helped prune option [3], and the pick turned mainly on Q-332's rule (keep
+  the full fact-check regeneration for the host), which no H or S line in `docs/constraints.md`
+  states; the same sample takes it, with the question for the owner whether that rule becomes a
+  constraint (a `constraints-builder` amend run).
 - **Record out-of-cycle session answers through `--answered`.** Signal: 4306aa88 (the owner's
   Q-281..284 answers, recorded on a hand branch) read as `other` in `--main-log`, making
   iteration 2026-11-13-2237 a full cycle with a health run.
