@@ -669,6 +669,12 @@ Review cost for pass 3: about 1.42 million tokens over eight agent runs (three f
 
 Verification on the final tree: `scripts/run-tests.sh test/scripts/build-loop-orchestrator.bats test/scripts/convention-migrations.bats test/questions-doc.bats` (127 ok); `scripts/hermeticity-lint --root .` (exit 0); `bash scripts/lib/migrations.sh check` (exit 0, no output); `scripts/confine-tests.sh --probe` exits 3, its first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the suites ran through `scripts/run-tests.sh` with the hermeticity lint, as the brief allows; `scripts/health-check.sh`: all checks passed (exit 0).
 
+After the fix commit (0cc0383c): the fix-drift check over `4b125397..0cc0383c` returned no finding; the gate's own advisory check of the branch (`scripts/build-loop.sh --check`) prints `ok` and reads the rubric as "0 red and 32 amber rows, none open".
+
+Loop outcome: cap reached at three iterations. 0 Must Fix in any pass. 32 Must Address rows: 29 fixed, 2 about commit messages that cannot be edited (A6, A28), 1 standing with a revisit trigger (A30). The last 12 of the fixes are in a commit no review pass has read.
+
+← carried from RPI: the three Path A decisions of the first dispatch (the release list is a line shape in `docs/working/watching.md`; the paste moves files aside under `.worktrees/` with every path in one argument; a rider is found and sized by its Idea's own words), a fourth from review pass 3 (the listing call asks the index what is tracked), and the invariants above: no fingerprinted shape changes, the cycle writes nothing in the main checkout, a path the gate printed is data.
+
 ## Rollback
 
 `git revert -m 1 <this branch's merge commit>` on main undoes all of it: the change is text in `skills/dev-cycle/SKILL.md` and three bats cases, with no schema, data or flag. The image carries the skill, so the revert is live at the next release (`devcontainer-config/install.sh`, through the release entry's paste), as the change itself is. If a `main-checkout-files` entry or an `**At the next release:**` line was written before the revert, each is plain text in the cycle's own files and stays valid: the entry is answered `done` by the owner, the line is ignored by the older skill.
