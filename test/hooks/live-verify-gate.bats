@@ -20,6 +20,11 @@
 #   2. Installed-ness. The tests exercising the script say nothing about
 #      whether it is wired into the live settings.json, which is how it can fall
 #      out again silently. One test reads (never writes) the live settings.
+#
+# The last section pins a KNOWN GAP instead of a promise: a commit made from
+# outside the repository (`git -C REPO commit`, `cd REPO && git commit`) is
+# judged against the directory the hook runs in, not against REPO. Its cases
+# assert what the hook does today, and say so in their names.
 
 load ../lib/hermetic-env
 
@@ -27,17 +32,22 @@ pin_hermetic_locale
 
 HOOK="$BATS_TEST_DIRNAME/../../hooks/live-verify-gate.sh"
 
+# make_repo DIR: a repository with one committed enforcement file and one other file.
+make_repo() {
+  mkdir -p "$1/devcontainer-config/egress" "$1/src"
+  git -C "$1" init -q
+  git -C "$1" config user.email t@example.com
+  git -C "$1" config user.name t
+  echo base > "$1/devcontainer-config/egress/base.txt"
+  echo code > "$1/src/a.txt"
+  git -C "$1" add -A
+  git -C "$1" -c commit.gpgsign=false commit -qm init
+}
+
 setup() {
   TEST_TMPDIR=$(mktemp -d)
   REPO="$TEST_TMPDIR/repo"
-  mkdir -p "$REPO/devcontainer-config/egress" "$REPO/src"
-  git -C "$REPO" init -q
-  git -C "$REPO" config user.email t@example.com
-  git -C "$REPO" config user.name t
-  echo base > "$REPO/devcontainer-config/egress/base.txt"
-  echo code > "$REPO/src/a.txt"
-  git -C "$REPO" add -A
-  git -C "$REPO" -c commit.gpgsign=false commit -qm init
+  make_repo "$REPO"
   cd "$REPO" || exit 1
 }
 
@@ -457,4 +467,151 @@ stage_host_tool() {
   git add devcontainer-config/devcontainer.json devcontainer-config/init-firewall.sh
   run bash "$HOOK" <<< "$(payload 'git commit -m "x"')"
   [ "$status" -eq 2 ]
+}
+
+# --- Commits made from outside the repository: a KNOWN GAP, pinned as it is today
+# (brief docs/working/briefs/2026-11-25-live-verify-gate-outside-repo-test.md;
+# record docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md;
+# finding 4 of docs/reviews/security-review-2026-10-14-q089b.md).
+#
+# The hook lists the commit's files with `git diff --cached` in its own working
+# directory. It never reads the directory the command names with `-C` or `cd`.
+# So when the hook runs somewhere other than the committing repository:
+#   - in a directory that is no repository, `git diff` fails and the hook exits 0;
+#   - in another repository, the hook judges that repository's index instead.
+# The dev cycle's orchestrator and its build loops commit this way, from a shell
+# that sits in another checkout.
+#
+# The header promises exit 2 for a gated file with no trailer. The suite has no
+# convention for a case that is expected to fail, and `bats` here has none, so
+# each KNOWN GAP case asserts what the hook does today. When the hook is changed
+# to see these commits, these cases fail: assert the promise then (the wanted
+# value is in each case's name and in the helper's message) and drop the mark.
+# Each gap case first runs the same command with the hook inside REPO, where it
+# must block: the command form is recognised, and only the directory differs.
+
+LV_TRAILER='-m "Live-verified: no — sandbox has no Docker"'
+
+# outside_dirs: NOREPO, a directory in no repository, and OTHER, a second
+# repository with nothing staged, both beside REPO.
+outside_dirs() {
+  NOREPO="$TEST_TMPDIR/norepo"
+  OTHER="$TEST_TMPDIR/other"
+  mkdir -p "$NOREPO"
+  make_repo "$OTHER"
+  if GIT_CEILING_DIRECTORIES="$TEST_TMPDIR" git -C "$NOREPO" rev-parse --git-dir >/dev/null 2>&1; then
+    echo "fixture: $NOREPO is inside a git repository"; return 1
+  fi
+  [ -z "$(git -C "$OTHER" status --porcelain)" ] || { echo "fixture: $OTHER is not clean"; return 1; }
+}
+
+# hook_from DIR COMMAND: run the hook with DIR as its working directory.
+# GIT_CEILING_DIRECTORIES stops git's upward search at the temp root, so NOREPO
+# stays outside any repository even when the temp root sits inside a checkout
+# (the same guard as test/hooks/log-usage.bats).
+hook_from() {
+  GIT_CEILING_DIRECTORIES="$TEST_TMPDIR" run bash -c 'cd -- "$1" && exec bash "$2"' _ "$1" "$HOOK" <<< "$(payload "$2")"
+}
+
+blocked_in_repo() {  # $1 = command: with the hook inside REPO, it blocks and names the file
+  hook_from "$REPO" "$1"
+  [ "$status" -eq 2 ] && [[ "$output" == *"devcontainer-config/egress/base.txt"* ]] \
+    || { echo "control: from inside REPO the hook gave status $status, wanted 2: $output"; return 1; }
+}
+
+unseen_today() {  # the gap: exit 0 and no output, where the header promises exit 2
+  [ "$status" -eq 0 ] && [ -z "$output" ] && return 0
+  echo "status $status, wanted today's 0 with no output. If the hook now sees this commit, the gap is closing:"
+  echo "assert exit 2 and the file's name here, and drop the KNOWN GAP mark. Output: $output"
+  return 1
+}
+
+passes_silently() {
+  [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "status $status, wanted 0 with no output: $output"; return 1; }
+}
+
+@test "KNOWN GAP: git -C REPO commit, hook run from a directory that is no repository: not seen (exit 0 today; the header promises 2)" {
+  outside_dirs
+  stage_enforcement
+  blocked_in_repo "git -C $REPO commit -m \"feat: widen egress\""
+  hook_from "$NOREPO" "git -C $REPO commit -m \"feat: widen egress\""
+  unseen_today
+}
+
+@test "KNOWN GAP: git -C REPO commit, hook run from a second clean repository: not seen (exit 0 today; the header promises 2)" {
+  outside_dirs
+  stage_enforcement
+  blocked_in_repo "git -C $REPO commit -m \"feat: widen egress\""
+  hook_from "$OTHER" "git -C $REPO commit -m \"feat: widen egress\""
+  unseen_today
+}
+
+@test "KNOWN GAP: cd REPO && git commit, hook run from a directory that is no repository: not seen (exit 0 today; the header promises 2)" {
+  outside_dirs
+  stage_enforcement
+  blocked_in_repo "cd $REPO && git commit -m \"feat: widen egress\""
+  hook_from "$NOREPO" "cd $REPO && git commit -m \"feat: widen egress\""
+  unseen_today
+}
+
+@test "KNOWN GAP: cd REPO && git commit, hook run from a second clean repository: not seen (exit 0 today; the header promises 2)" {
+  outside_dirs
+  stage_enforcement
+  blocked_in_repo "cd $REPO && git commit -m \"feat: widen egress\""
+  hook_from "$OTHER" "cd $REPO && git commit -m \"feat: widen egress\""
+  unseen_today
+}
+
+# Controls: the same four with the trailer present. Today they pass because the
+# hook sees no gated file at all, so they say nothing about the trailer yet. They
+# are here for the change that closes the gap: it must still let these through.
+
+@test "control: git -C REPO commit with the trailer, hook run from a directory that is no repository: passes" {
+  outside_dirs
+  stage_enforcement
+  hook_from "$NOREPO" "git -C $REPO commit -m \"feat: widen egress\" $LV_TRAILER"
+  passes_silently
+}
+
+@test "control: git -C REPO commit with the trailer, hook run from a second clean repository: passes" {
+  outside_dirs
+  stage_enforcement
+  hook_from "$OTHER" "git -C $REPO commit -m \"feat: widen egress\" $LV_TRAILER"
+  passes_silently
+}
+
+@test "control: cd REPO && git commit with the trailer, hook run from a directory that is no repository: passes" {
+  outside_dirs
+  stage_enforcement
+  hook_from "$NOREPO" "cd $REPO && git commit -m \"feat: widen egress\" $LV_TRAILER"
+  passes_silently
+}
+
+@test "control: cd REPO && git commit with the trailer, hook run from a second clean repository: passes" {
+  outside_dirs
+  stage_enforcement
+  hook_from "$OTHER" "cd $REPO && git commit -m \"feat: widen egress\" $LV_TRAILER"
+  passes_silently
+}
+
+@test "KNOWN GAP: the hook judges the index of the repository it runs in, so a commit of no gated file elsewhere is blocked (exit 2 today; the header promises 0)" {
+  # The other half of the same gap, and what tells "reads another index" from
+  # "reads none": OTHER has a gated file staged, REPO has only src/a.txt staged,
+  # and the command commits in REPO.
+  outside_dirs
+  echo more >> src/a.txt
+  git add src/a.txt
+  echo widened >> "$OTHER/devcontainer-config/egress/base.txt"
+  git -C "$OTHER" add devcontainer-config/egress/base.txt
+  local c
+  for c in "git -C $REPO commit -m \"docs: unrelated\"" "cd $REPO && git commit -m \"docs: unrelated\""; do
+    hook_from "$REPO" "$c"
+    passes_silently || { echo "control: from inside REPO, for: $c"; return 1; }
+    hook_from "$OTHER" "$c"
+    [ "$status" -eq 2 ] && [[ "$output" == *"devcontainer-config/egress/base.txt"* ]] || {
+      echo "status $status, wanted today's 2 naming OTHER's staged file, for: $c"
+      echo "If the hook now reads REPO's index, the gap is closing: assert exit 0 with no output, and drop the KNOWN GAP mark. Output: $output"
+      return 1
+    }
+  done
 }
