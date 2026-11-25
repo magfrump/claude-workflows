@@ -1,0 +1,536 @@
+# Research: four owner-facing fixes in the dev-cycle skill, with three one-sentence riders
+
+- **Goal**: Change `skills/dev-cycle/SKILL.md` in four small places so the owner stops learning four things late (a merge refused for files in the main checkout, how a unit was reviewed, what waits for a release, small Ideas passed over when their unit comes), and carry three one-sentence riders to the same file, with no new stop and no new judgment entry.
+- **Problem framing**: Each of the four things is already known to the cycle at the moment it happens, but the only place it is written is the final message or a record line, which the owner often does not read. Considered and discarded: the owner should read final messages (their feedback of 2026-11-20 says they often do not, and constraint S10 of `docs/constraints.md` rules out safety that depends on the owner remembering to look).
+- **Project state**: Adds about 50 lines to the skill and two bats cases · the fourth unit ranked by the Ideas audit (`docs/working/research-2026-11-25-roadmap-ideas-audit.md`, "For the dev cycle", list 3) · not blocked (cite: docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md)
+- **Task status**: in-progress (research and design written; tests, then the skill text, next)
+
+Brief: `docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md` at 4e006c48 · Branch: `feat/dev-cycle-owner-facing-fixes` (dispatched at 4e006c48) · Date: 2026-11-25
+
+## What exists
+
+- `skills/dev-cycle/SKILL.md` is 1154 lines of prose the orchestrator follows; it is gate code (`GATE_CODE` in `scripts/lib/dev-cycle-read.sh`), so this unit lands through a `merge-gate-` entry and is live at the next image release. [observed]
+- **Step 7 (Collect)** runs `build-loop.sh --merge` for a ready self-merge brief and `--merge --approved Q-NNN` for an answered merge entry. Both end in the gate's `land()` (`scripts/build-loop.sh:1783`), which refuses when the worktree that has the default branch checked out is in the way. Its refusal lines for that worktree's own files are exactly three [observed, `scripts/build-loop.sh:1834-1845`, pinned by `test/scripts/build-loop-merge.bats:131-136`]:
+  - `… has a tracked change, or git status failed or warned there` (names no path);
+  - `… holds an untracked or ignored PATH, a path the merge adds` (names **one** path: the loop returns at the first hit, in the unordered order of an associative array);
+  - `… holds PATH, where the merge adds a directory` (one path).
+  PATH is printed by `showpath`, which prints `?` for any path holding a character outside letters, digits and `. _ - /`. After a `--merge` refusal of an ok verdict the gate prints one `path BRIEF S PATH` line per changed path (S is `A`, `M`, `D` or `T`). [observed, header lines 411-420]
+- The skill's present rule for those refusals: self-merge, "Any other refusal (no identity, MAIN_WT's state, a moved main, a failed read) is the environment's, not the loop's: recorded, named in the final message, and tried again next iteration"; approved merge, "MAIN_WT's state, no identity or a moved main is retried next iteration and named in the final message, the ID left off `Applied:`". Nothing files an entry. [observed]
+- **`--land-cycle` uses the same `land()`** (`scripts/build-loop.sh:2770`, `land cycle`). So every state of that worktree that refuses a merge also refuses the iteration's own land, except the two `holds …` lines, which depend on the paths the merge adds (a cycle land adds a record or a brief, which the owner's untracked files do not sit on). Step 9.4 already says a land refused for tracked edits or a merge under way is a stop. [observed]
+- **Rubric lines**: `--check` and `--merge` print advisory `rubric BRIEF: WHAT` lines last (`scripts/lib/rubric-check.sh`): `clean PATH: R red and A amber rows, none open`, `open PATH ID TIER: STATUS`, `stale PATH: …`, `unread PATH[ line N]: WHY`, `superseded OLD by NEW (not read)`, or one `none: WHY`, whose three forms are "changes no path", "changes N paths outside docs/ and adds or changes no code-review rubric under docs/reviews/" and "changes only docs/, so no rubric is needed" (`rubric-check.sh:243-245`). The skill has a merge entry quote them and a self-merge's record quote them under the `merged` line; no line says in plain words what they amount to. [observed]
+- **Step 0.1's release entry** (`image-lag`, a `you: terminal` entry) is "written whole each iteration from C, M and THE LOG, never from the old entry's text", in a fixed order ending in the one paste. It is closed by the cycle when the image holds main's gate code, by exactly two lines (`**Status:** ANSWERED` and `Q-NNN: met — …`), which is all `--cycle-diff` takes on that slug. Nothing tells step 0.1 to read `docs/working/watching.md`. [observed]
+- **Watch Q-167** (`docs/working/watching.md:93`, route `deferred`) waits for "the next release whose install re-blesses" and says the release entry "then adds one line asking the owner to paste" three lines. Its own notes record installs on 2026-11-19 and 2026-11-20 that came back without them. [observed]
+- **`docs/working/watching.md`** holds watches in the questions grammar: open ones under `## Open`, closed ones under `## Closed`; `questions.sh check` refuses an OPEN watch below `## Closed` and an ANSWERED one above it (`scripts/questions.sh:460-464`), and `--cycle-diff` refuses a watch's heading dropped. An entry's body lines are free text. [observed]
+- **Step 8 (Build briefs)** writes a brief from a Now or Next item. A hold "that names another unit the item rides with" expires after two cycle records; that rule is about Now and Next items. No step reads Ideas for riders. [observed]
+- **Step 6** moves a done or dropped brief with `git mv` to `briefs/closed/`; step 7 later appends `Applied:` items to briefs; step 9.1 stages "by name only the cycle's own files". [observed]
+- **The Rules' value rule**: "Pass a value to any check only if it uses letters, digits, `.`, `_`, `-`, `/`, `*` and `?` and nothing else, in single quotes", and "Every mode takes many arguments: batch a step's values into one call per mode". No form is given for a long list. [observed]
+- **The Wait paragraph** names "a 1800 s fallback wakeup" when a loop is running and does not say what the iteration does when the wakeup fires and every loop still runs. [observed]
+
+## Invariants
+
+- **No fingerprinted shape changes.** `scripts/lib/migrations.sh` fingerprints, from the skill: step 6's first ```` ```markdown ```` block (the roadmap template), step 8 from the line starting ``For each, write `docs/working/briefs/`` through "line a loop's merge changes." (the brief's lines), and step 9's record template (`migrations.sh:97-105`). A change inside any of them fails `test/scripts/convention-migrations.bats` until a `mig` line is added; the brief forbids that. Every edit here sits outside those three regions. [observed]
+- **Pinned lines stay.** `test/scripts/build-loop-orchestrator.bats` pins about 150 phrases of the skill by section (`sect '### 7. Collect'` and others), among them "A `merged` line moved main. After this step's last one, run step 0.1's image check again", the release paste as the only line matching ``^   `sh -c '[^']*'`$``, the d6 line as the only whole line of its form, and exactly two occurrences of `--force`. `test/questions-doc.bats:868` pins "**Final message**, then wait. Gloss every reference in it". [observed]
+- **The cycle never writes in MAIN_WT.** Step 0.1: "the main worktree … which the cycle reads but never commits in"; Q-368's entry: "The cycle never deletes or moves your untracked files". [observed]
+- **Only the owner closes a `you:` entry** (`--cycle-diff`; the `image-lag` and `image-off-main-*` slugs are the one exception, `scripts/build-loop.sh:2363`). A new entry's body may be rewritten each iteration; its heading, `**Needs:**` and answer lines may not change. [observed]
+- **A brief's `Asked:` line** takes only IDs whose entry's slug is `WORDS-STEM-N` (`scripts/build-loop.sh:2650`). Item 1's entry is not a brief's question, so it goes on no `Asked:` line. [observed]
+- **Untrusted text is never re-parsed by a shell** (repo `CLAUDE.md`, Code). A path the gate printed is data.
+
+## Prior art
+
+- **Q-368** (`docs/working/questions-archive.md:10197`), the entry an iteration wrote by hand for this case on 2026-11-23: one `mv` of the folder to `/workspace/.worktrees/fact-check-output-2026-11-23`, "which git ignores", answered `done`. Its shape (question, `**If you say no:**`, what the paste does, one block, send-back, interim) is the model for item 1. Its paste named a path inside the command text, which the brief now rules out, and moved a whole folder, tracked files included had there been any.
+- **The release paste** (step 0.1) and its three failures (FP-179 below): one line, the whole of it one quoted word, tested under bash, sh and zsh and with a break before every word.
+- **`migrate-ID`** (step 1b): a `you: terminal` entry found by its slug, whose one paste collects every remedy, and "An open `migrate-ID` entry whose IDs a checked section 7b no longer lists has been run: the record and the final message say so, for the owner to answer it". Item 1's entry follows both habits.
+- **`image-lag`**: "an open one has its body rewritten". Same for item 1.
+- **Decision 040's three homes** (the Rules): a watch is "a condition or event the cycle waits on, route `trigger` or `deferred`". A thing waiting for the next release is that.
+
+## Design choice 1: where the list of things waiting for a release lives (divergent design)
+
+Prior pruning grep: no matches found for [release entry, watching, rides with, terminal entry, paste] in `docs/decisions/*.md` "Pruned candidates" sections.
+
+### Candidates
+
+1. Do nothing: the release entry carries whatever the iteration that writes it remembers.
+2. The release entry itself (`image-lag` in `questions.md`): asks are appended to it and kept across rewrites.
+3. `docs/working/watching.md`, by a line shape: each open watch that waits for a release carries one line `- **At the next release:** ASK`; the list is every such line above `## Closed`.
+4. `docs/working/watching.md`, one standing watch (slug `next-release`) whose body is the list.
+5. The roadmap: one Now item `Agent: carry at the next release`, its body the list.
+6. The roadmap: a new `## At the next release` section.
+7. A new file, `docs/working/next-release.md`.
+8. A fixed list in the skill's step 0.1.
+9. A `you: terminal` entry per ask, filed at once and left open until a release runs.
+10. The cycle record: a `### Waiting for a release` section each iteration copies forward.
+11. A digest section: `dev-cycle.sh` prints the watches whose condition names a release. (Ideal if effort were free.)
+12. A commit trailer `At-release: ASK` on the merge that needs it; step 0.1 reads the trailers in THE LOG.
+13. A line in `docs/dev-cycle.md`, kept by the owner.
+
+Health check: candidates 3 and 4 share a file but differ in who owns an ask's text; 5, 6 and 10 put it in other files the cycle owns; 9 and 13 move the work to the owner (naive on purpose); 11 and 12 move it into code. No lens is missing.
+
+### Constraints
+
+- **C1 (hard, the brief's motive).** The list exists while no release entry is open and outlives an entry's close. success: with no open `image-lag` entry, an ask added to the list is on main, and is still there after the next entry is filed and closed.
+- **C2 (hard, the brief).** No change to a shape a migration follows. success: `bash scripts/lib/migrations.sh check` passes with no new `mig` line.
+- **C3 (hard, the brief).** The skill's text alone. success: the branch's diff against main names no path under `scripts/`.
+- **C4 (hard, the brief's criterion 7).** No new stop, no new `you: judgment` entry, no new entry but item 1's. success: the text added for item 3 files no entry.
+- **C5 (hard).** The cycle can write and land the list. success: its file is one `--cycle-diff` lets the cycle change (the questions files, `watching.md`, the roadmap, a `.md` under `docs/`), and not one it refuses (`docs/dev-cycle.md`, gate code).
+- **repo S3 (soft).** Reuse the existing mechanism; one source of truth per ask; a new file last.
+- **repo S2 (soft).** Few lines of skill text; no new dispatch.
+- **repo S4 (soft).** Found mechanically, by a fixed string.
+- **repo S10 (soft).** No new chore for the owner.
+- **C6 (soft).** Steps 3 and 6 do not churn on it every iteration.
+- **C7 (soft).** Readable in a light pass, which skips step 3.
+
+### Match and prune
+
+| # | C1 | C2 | C3 | C4 | C5 | S3 | S2 | S4 | S10 | C6 | C7 | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | ⚠ | ✓ | ✓ | ✓ | ✓ | ~ | ✓ | ✗ | ✓ | ✓ | ✓ | pruned: C1 (the two signals) |
+| 2 | ⚠ | ✓ | ✓ | ✓ | ~ | ✓ | ✓ | ~ | ✓ | ✓ | ✓ | pruned: C1 (no entry is open between releases, and its close takes two lines only) |
+| 3 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | survives |
+| 4 | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | ✓ | ✓ | ✓ | ~ | ✓ | survives |
+| 5 | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | ✓ | ~ | ✓ | ✗ | ✓ | survives |
+| 6 | ✓ | ⚠ | ✓ | ✓ | ✓ | ~ | ✓ | ✓ | ✓ | ✓ | ✓ | pruned: C2 (the roadmap template is fingerprinted) |
+| 7 | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ~ | ✓ | ✓ | ✓ | ✓ | survives (last resort) |
+| 8 | ✓ | ✓ | ✓ | ✓ | ⚠ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | pruned: C5 (the skill is gate code the cycle cannot edit) |
+| 9 | ✓ | ✓ | ✓ | ⚠ | ✓ | ~ | ✓ | ✓ | ✗ | ✓ | ✓ | pruned: C4, and the owner moved Q-167 out of exactly this shape on 2026-11-18 |
+| 10 | ~ | ⚠ | ✓ | ✓ | ✓ | ✗ | ✓ | ~ | ✓ | ✗ | ✓ | pruned: C2 (the record template) |
+| 11 | ✓ | ✓ | ⚠ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | pruned: C3 |
+| 12 | ~ | ✓ | ⚠ | ✓ | ✓ | ~ | ~ | ✓ | ✓ | ✓ | ✓ | pruned: C3 (the loop prompt is in `scripts/build-loop.sh`), and Q-167 follows no commit in THE LOG |
+| 13 | ✓ | ✓ | ✓ | ✓ | ⚠ | ✗ | ✓ | ~ | ⚠ | ✓ | ✓ | pruned: C5 and S10 |
+
+### Tradeoff matrix
+
+| Approach | Effort | Risk | Coverage | Key downside |
+|---|---|---|---|---|
+| 3 line shape in each watch | 6 lines of skill text | low | 5/5 hard, 6/6 soft | The list is assembled by a string search, not read as one block in the file |
+| 4 one standing watch | 6 lines, plus an entry that never closes | low to medium | 5/5 hard, 4/6 soft | Q-167's ask is stated twice (its own watch and the list), or the list only points at it; a watch that never closes is a new kind of watch for step 3 to check every cycle |
+| 5 a Now agent item | 5 lines | medium | 5/5 hard, 3/6 soft | Step 3 treats an agent item older than the last record as stale and acts on it each cycle; section 5 lists it as an item no entry names |
+| 7 a new file | 8 lines | low | 5/5 hard, 4/6 soft | A fourth home beside decision 040's three |
+
+Falsifiable hypotheses:
+
+- 3: If chosen, the next two release entries each carry watch Q-167's ask under `**Also at this release:**`, and no ask is found later to have been dropped at a close; counter-evidence would be a release entry written with an open watch holding the line and no such heading, or a watch closed with its ask unanswered.
+- 4: If chosen, the standing watch's list matches the asks in the other watches at every release; counter-evidence would be the two disagreeing once.
+- 5: If chosen, the item is never moved or acted on by steps 3 and 6 between releases; counter-evidence would be one `6.` line naming it as unheld.
+- 7: If chosen, the file is read at every release and at no other time; counter-evidence would be a watch whose ask is in its entry and not in the file.
+
+Stress tests:
+
+- *Invert the thesis* (for 4): the Idea's title asks for "a list of their own", and one block is easier to read than a search. What survives: the owner reads the list in the release entry, where option 3 also writes it as one block under one heading; `watching.md` is the agents' file ("Watches the agents own and close"). The single block in the file helps only the cycle, for whom one `grep` is no harder.
+- *Boring alternative*: a sentence in step 0.1 saying "read the watches and carry what waits for a release", with no line shape. That is what Q-167's own Condition line already said, and three installs missed it: a rule the cycle applies by reading thirteen watches for intent is the judgment S4 asks to replace with a fixed string.
+- *Failure-driven* (for 3): a watch closed while its line still stands would keep asking. Guard: the list is the lines above `## Closed`, and `questions.sh check` already refuses a closed watch above that heading and an open one below it. An ask written in a watch without the line shape is missed as today: the rule says where to write it at the moment it is deferred, and step 0.1 names the shape.
+
+### Decision
+
+```
+┌─ DECISION: where the list of things waiting for the next release lives ─┐
+│ 4 candidates survived step-3 pruning · scored on the step-4 axes        │
+└──────────────────────────────────────────────────────────────────────────┘
+
+  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+
+   #    approach                    effort      risk     coverage      key downside
+  ───  ──────────────────────────  ──────────  ───────  ────────────  ─────────────────────────────
+   3 ★ line shape in each watch    ● 6 lines   ● low    ● 5/5 hard    ● found by search, not one block
+   4   one standing watch          ● 6 lines   ◐ med    ● 5/5 hard    ◐ an ask stated twice; never closes
+   7   a new file                  ◐ 8 lines   ● low    ● 5/5 hard    ◐ a fourth home (S3)
+   5   a Now agent item            ● 5 lines   ◐ med    ● 5/5 hard    ○ steps 3 and 6 act on it each cycle
+
+╭─ [3] line shape in each watch   ★ recommended ───────────────────────────╮
+│ effort    6 lines of skill text          risk   low                      │
+│ coverage  5/5 hard · 6/6 soft                                            │
+│ hypothesis  If chosen, the next two release entries each carry watch     │
+│             Q-167's ask under "Also at this release", and no ask is      │
+│             dropped at a close; counter-evidence = a release entry with  │
+│             an open watch holding the line and no such heading.          │
+│ stress-tests applied                                                     │
+│   · Invert the thesis → the owner's one block is the release entry      │
+│   · Boring alternative → a rule with no fixed string is Q-167 today     │
+│   · Failure-driven → a closed watch's line: guarded by "## Closed"      │
+│ key downside  the list in the file is a search result (mitig.: the      │
+│               release entry shows it as one block)                       │
+╰──────────────────────────────────────────────────────────────────────────╯
+
+▶ recommend [3] line shape in each watch · confidence 85% · runner-up [4], axis = one source of truth per ask vs one block in the file
+```
+
+**Path A.** The list lives in `docs/working/watching.md` as a line shape: `- **At the next release:** ASK` in an open watch. Why: it is the home decision 040 already gives to "an event the cycle waits on"; each ask stays in the watch that holds its closing criterion, so nothing is stated twice (S3); it exists whether or not a release entry is open (C1); and step 0.1 finds it with a fixed string (S4). The repo's stated preference on the axis of disagreement is S3's "one source of truth per rule or grammar, never restated".
+
+See alternatives considered → Pruned candidates below.
+
+**Pruned candidates and why.** Each entry is `[candidate]: reason`. `[1]`: the two dated signals. `[2]`: no entry is open between releases, and its close takes two lines only. `[4]`: restates an ask its own watch holds, and never closes. `[5]`: steps 3 and 6 act on a Now agent item every cycle. `[6]`: the roadmap template is fingerprinted. `[7]`: a fourth home, last resort under S3, not needed. `[8]`: the skill is gate code. `[9]`: new owner entries; the owner moved Q-167 out of that shape. `[10]`: the record template is fingerprinted. `[11]`, `[12]`: need script changes. `[13]`: the owner's file and the owner's chore. Prior pruning grep: no matches found.
+
+**Consequences.** Easier: adding an ask is one line in a watch, with an ID and a closing criterion. Harder: an ask with no watch needs one filed (a `deferred` watch: one `questions.sh next-id`).
+
+**Revisit triggers.** A release entry is written while an open watch holds the line and the entry lacks the heading. More than five asks ride one release entry (the list then wants an order). `watching.md` gains a second kind of standing line, so that a section would pay for a migration.
+
+## Design choice 2: what item 1's paste does, and how the paths reach it (divergent design)
+
+Prior pruning grep: no matches found (as above).
+
+### Candidates
+
+0. As Q-368 did by hand: one `mv FOLDER DEST` with the path written into the command.
+1. Do nothing: retry each iteration, named in the final message.
+2. A paste that only shows the files (`git status --short --ignored -- PATHS`); the owner then acts.
+3. Move each named file aside to a dated folder under `.worktrees/` (which git ignores), keeping its relative path; a static `sh -c` body, the paths as one argument.
+4. Rename each in place: `PATH` to `PATH.held-DATE`.
+5. `git stash push --include-untracked -- PATHS`.
+6. Compare each with the branch's copy, delete it when identical, else move it aside.
+7. `git add` and commit the owner's files on main, so the merge is an ordinary one.
+8. `git clean -f -- PATHS`. (Wrong on purpose.)
+9. Move them to a folder outside the repository (`$TMPDIR` or the home directory).
+10. Change the gate to move the branch without touching the checkout.
+11. The cycle moves the files itself.
+12. A paste that takes no path: it lists the added paths itself (`git diff --name-only -z --diff-filter=A M TIP`) and moves those that exist.
+13. As 3, with the paths one per line in a quoted heredoc.
+14. Send the branch back to its loop to rename the files it adds.
+
+Health check: 3, 4, 9 and 13 are one family (move it somewhere); 2 is the show-only reframe, 5 to 7 use git, 10, 11 and 14 change who acts. Covered.
+
+### Constraints
+
+- **P1 (hard, the brief).** Nothing destructive: no file's content is lost, overwritten or deleted. success: a bats case in which, after the paste, every fixture file's bytes are at their old path or under the holding folder, and a second run changes nothing.
+- **P2 (hard, the brief and the repo's code rule).** A path is data: its own argument or a quoted heredoc, never text a shell parses. success: a bats case whose list holds `$(…)`, a backtick, `;` and a quote, after which no marker file exists.
+- **P3 (hard, the brief).** One copy-pasteable block that names the paths the gate printed.
+- **P4 (hard, the brief and the skill's own rule).** The skill's text alone, and the cycle writes nothing in MAIN_WT. success: the diff names no path under `scripts/`, and the text has the cycle run only a read (`ls -d`) there.
+- **P5 (hard, repo H3).** The paste's behaviour is tested hermetically. success: a bats case extracts the paste from the skill and runs it under `sh`, `bash` and (where present) `zsh`.
+- **repo S10 (soft).** One paste clears the refusal; little left to clean up; nothing the owner must remember.
+- **FP-179 (soft).** A copy broken into lines fails closed: it moves nothing the entry did not name and runs no file it names.
+- **repo S3 (soft).** Reuse: `.worktrees/` is the folder `--worktree-base` already makes and checks that git ignores, and where Q-368's folder went.
+- **P6 (soft).** No git command in the paste that reads the index (the release paste's note on planted hooks and fsmonitor).
+- **P7 (soft).** Short: the entry stays readable with twenty files in the way.
+
+### Match and prune
+
+| # | P1 | P2 | P3 | P4 | P5 | S10 | FP-179 | S3 | P6 | P7 | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | ~ | ⚠ | ✓ | ✓ | ✗ | ✓ | ~ | ✓ | ✓ | ✓ | pruned: P2 (the path is command text, written anew each time, so untestable) |
+| 1 | ✓ | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | pruned: the two-day silence is the signal |
+| 2 | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ~ | ✗ | ✓ | survives (weak): the owner still has to move them by hand |
+| 3 | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | ✓ | ✓ | ✓ | ✓ | survives |
+| 4 | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ | ~ | ✓ | ✓ | survives: but the renamed files stay in the tree, where a test's glob or `git status` picks them up |
+| 5 | ~ | ✓ | ✓ | ✓ | ~ | ~ | ~ | ✗ | ✗ | ✓ | pruned: the stash stack is shared by every session and worktree, ignored files need `--all`, and popping after the merge fails on the files now tracked |
+| 6 | ⚠ | ✓ | ✓ | ✓ | ~ | ✓ | ✗ | ✗ | ✗ | ✗ | pruned: P1 (it deletes) |
+| 7 | ⚠ | ✓ | ~ | ✓ | ~ | ✗ | ✗ | ✗ | ✗ | ✓ | pruned: commits files the owner chose not to commit |
+| 8 | ⚠ | | | | | | | | | | pruned: P1 |
+| 9 | ~ | ✓ | ✓ | ✓ | ~ | ✗ | ✓ | ✗ | ✓ | ✓ | pruned: the host and the sandbox do not share `$TMPDIR` or a home, and a temp folder is cleared at reboot |
+| 10 | ✓ | ✓ | – | ⚠ | | | | | | | pruned: P4 |
+| 11 | ✓ | ✓ | – | ⚠ | | | | | | | pruned: P4 |
+| 12 | ✓ | ✓ | ~ | ✓ | ~ | ✓ | ~ | ~ | ✗ | ✓ | survives (weak): the paste no longer shows what it will move, its list is not the gate's, and it needs git |
+| 13 | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | ~ | ✓ | ✓ | ~ | survives |
+| 14 | ✓ | ✓ | – | ✓ | | ✗ | | ✗ | | | pruned: changes the work to step round the owner's files |
+
+### Tradeoff matrix
+
+| Approach | Effort | Risk | Coverage | Key downside |
+|---|---|---|---|---|
+| 3 move aside, one line, paths as one argument | 1 paste line, about 14 lines of prose, one bats case | low | 5/5 hard, 6/7 soft | The holding folder is left for the owner to delete |
+| 13 move aside, heredoc of paths | the same, several lines | low to medium | 5/5 hard, 5/7 soft | A hard-wrapped copy splits a long path into two lines, and a fragment can name a real file or folder; a path equal to the delimiter ends the list early |
+| 4 rename in place | less | medium | 5/5 hard, 4/7 soft | Leaves renamed files in the tree |
+| 2 show only | least | low | 5/5 hard, 3/7 soft | Does not clear the refusal |
+| 12 paste lists for itself | more | medium | 5/5 hard, 3/7 soft | The owner cannot read what it will move |
+
+Falsifiable hypotheses:
+
+- 3: If chosen, the next merge refused for files in the main checkout lands in the iteration after the owner runs the entry's paste once; counter-evidence would be a second entry for the same merge, or a file the owner reports lost or moved that the entry did not name.
+- 13: the same, and no copy of the block is ever reported to have moved a file it did not name.
+- 4: the same, and no health check or `git status` reads a renamed file.
+- 2: If chosen, the owner clears the files within a day of the entry; counter-evidence would be the entry open after two days, as the retry was.
+- 12: the same as 3, and the paste's own list always equals the gate's.
+
+Stress tests:
+
+- *Boring alternative*: candidate 0, the one-word `mv` Q-368 used. It worked once, written by hand for one folder. Written by rule it puts a gate-printed path into command text, which P2 forbids, and a per-case command cannot be tested. Candidate 3 is the smallest form that keeps the paths out of the command.
+- *Failure-driven* (FP-179: a one-line paste broken into lines ran what it should have refused, three shapes in a row). With one argument per path, a break between arguments leaves a line that is only `'some/path'`, which a shell runs as a command: if the owner's file is executable, it runs. Change to candidate 3: all the paths travel in **one** argument, joined by `:` after a leading `:` (a `:` is outside the characters a listed path may hold), so a line holding only that word names a command `:a/b:c`, which no file is; and the body does nothing unless it has exactly three arguments. A break inside the quoted body or the quoted list is still inside one word.
+- *Push to extreme*: a merge that adds 300 files. The gate names one file per run, so a paste built from its refusal alone would take 300 iterations and 300 entries; a paste given all 300 added paths is unreadable. Change: the cycle first lists, read-only, which of the added paths exist in the main checkout (`ls -d`), and the paste names only those.
+- *Invert the thesis* (for 2): showing the files and letting the owner decide respects that they are the owner's. What survives: the owner does decide, by running the paste or not, and the entry says where each file goes; nothing is deleted, so the decision about the files' fate stays open after the merge lands.
+
+### Decision
+
+```
+┌─ DECISION: what the paste for a merge refused for files in the main checkout does ─┐
+│ 5 candidates survived step-3 pruning · scored on the step-4 axes                   │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+
+  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+
+   #    approach                        effort         risk     coverage      key downside
+  ───  ──────────────────────────────  ─────────────  ───────  ────────────  ──────────────────────────────────
+   3 ★ move aside, one argument        ◐ paste+case   ● low    ● 5/5 hard    ◐ holding folder left (mitig.)
+   13  move aside, heredoc             ◐ paste+case   ◐ med    ● 5/5 hard    ◐ a wrapped path can name a file
+   4   rename in place                 ● less         ◐ med    ● 5/5 hard    ○ renamed files stay in the tree
+   2   show only                       ● least        ● low    ● 5/5 hard    ○ does not clear the refusal
+   12  paste lists for itself          ○ more         ◐ med    ● 5/5 hard    ○ cannot be read before it runs
+
+╭─ [3] move aside, one argument   ★ recommended ───────────────────────────╮
+│ effort    1 paste line, ~14 lines of prose, 1 bats case   risk   low     │
+│ coverage  5/5 hard · 6/7 soft                                            │
+│ hypothesis  If chosen, the next such merge lands in the iteration after  │
+│             the owner runs the paste once; counter-evidence = a second   │
+│             entry for the same merge, or a file lost or moved that the   │
+│             entry did not name.                                          │
+│ stress-tests applied                                                     │
+│   · Boring alternative → Q-368's bare mv puts a path in command text    │
+│   · Failure-driven → all paths in one ":"-joined argument; 3 args or no │
+│     move                                                                 │
+│   · Push to extreme → the cycle lists the files in the way first (ls -d)│
+│   · Invert the thesis → nothing is deleted; the owner still decides     │
+│ key downside  the holding folder stays until the owner deletes it       │
+│               (mitig.: the entry says so and where it is)                │
+╰──────────────────────────────────────────────────────────────────────────╯
+
+▶ recommend [3] move aside, one argument · confidence 85%
+```
+
+**Path A.** The paste is one line: a static `sh -c` body and three arguments (the main checkout, the iteration's DATE-HHMM, and the files joined by `:`). It moves each named file that is there to `.worktrees/held-DATE-HHMM/` under the same relative path, prints one line per file, leaves a file that is already held, and deletes and overwrites nothing. The cycle gets the list from the gate's own lines (the refusal's PATH and each added `path` line) and one read-only `ls -d` in the main checkout.
+
+See alternatives considered → Pruned candidates below.
+
+**Pruned candidates and why.** `[0]`: path in command text; untestable. `[1]`: the signal. `[2]`: does not clear the refusal. `[4]`: renamed files stay in the tree. `[5]`: shared stash stack; pop fails after the merge. `[6]`, `[8]`: delete. `[7]`: commits the owner's files. `[9]`: no folder shared by host and sandbox that survives a reboot. `[10]`, `[11]`: outside the skill's text, or the cycle writing in MAIN_WT. `[12]`: unreadable before it runs; needs git. `[13]`: a hard-wrapped path fragment can name a real file; delimiter collision. `[14]`: changes the work. Prior pruning grep: no matches found.
+
+**Stress-test mitigations.** How to read: *Failure-driven* mitigation — replaced one argument per path with one `:`-joined argument and an exact argument count, after the move showed a broken copy could run a named file. How to read: *Push to extreme* mitigation — added the cycle's read-only `ls -d` so the paste names only files in the way.
+
+**Consequences.** Easier: the owner clears every file in the way with one paste, and can read which. Harder: a folder under `.worktrees/` is left for them to delete or move back; a path the gate prints as `?` cannot be put in the paste, and the entry then says how to see it.
+
+**Revisit triggers.** A second entry is filed for one merge after its paste ran. The owner reports a held folder they did not expect, or three such folders left under `.worktrees/`. A copy of the paste is reported to have moved or run something the entry did not name.
+
+**What item 1 leaves out, and why** (the brief: "untracked or modified files there"). A merge refused for a **modified tracked file** (`has a tracked change, or git status failed or warned there`) gets no entry: `--land-cycle` runs the same `land()`, so the iteration's own land is refused for the same state and the iteration is a stop, which lands no record and no entry. Nothing the skill's text files could reach main while that state holds; the stop's final message is the only channel there is today. Reaching the owner in that case needs something outside the skill (a land that can run past a dirty checkout, or a notification), which is the gate's scripts and out of this brief's scope. The same holds for a checkout in the middle of a merge or rebase. This is said in the skill in one sentence, and under "For the dev cycle" below.
+
+## Design choice 3: what "a few lines" means for a rider (divergent design)
+
+Prior pruning grep: no matches found (as above).
+
+### Candidates
+
+1. No definition: the cycle judges.
+2. A number on the diff: at most ten changed lines.
+3. The Idea's own words: its text calls the change one sentence, clause, line, field or table row.
+4. A structural test: no new file, no choice to make, no host step, every path inside the brief's.
+5. A word count of the Idea.
+6. The marker alone: any Idea that says it rides is attached, whatever its size.
+7. A combination: found by its own words (6), sized by its own words (3), bounded by structure (4), and capped in the criterion the loop reads (2).
+8. A subagent estimates the diff.
+9. No riders: each small Idea gets its own brief.
+10. Everything in Ideas that touches the brief's paths rides.
+
+Health check: 2, 3 and 5 measure size by different rulers; 4 bounds kind; 6 and 10 drop the size test (naive); 8 and 9 change who decides or whether to ride at all. Covered.
+
+### Constraints
+
+- **R1 (hard, the brief).** The next cycle can apply it from text it has. success: the rule's tests are each a phrase quoted from the Idea or a comparison of paths, so two cycles reading the same Idea give the same answer.
+- **R2 (hard, the brief).** A rider is inside the brief's `Paths:` (a review brief: its stated scope). success: the rule compares the path the Idea names with the brief's.
+- **R3 (hard, criterion 7).** No owner call and no new entry.
+- **repo S2 (soft).** No new dispatch.
+- **repo S8 (soft).** The unit stays small.
+- **R4 (soft).** A rider that turns out larger than it said does not grow the unit.
+- **R5 (soft).** A rider left out is seen, not lost again.
+
+### Match and prune
+
+| # | R1 | R2 | R3 | S2 | S8 | R4 | R5 | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| 1 | ⚠ | ~ | ✓ | ✓ | ~ | ✗ | ✗ | pruned: R1 |
+| 2 | ⚠ | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | pruned alone: no diff exists when the brief is written; kept as the cap inside 7 |
+| 3 | ✓ | ~ | ✓ | ✓ | ✓ | ~ | ~ | survives |
+| 4 | ✓ | ✓ | ✓ | ✓ | ~ | ✗ | ~ | survives |
+| 5 | ✓ | ✗ | ✓ | ✓ | ✗ | ✗ | ✗ | pruned: an Idea's length says little about its change (the size-cap Idea is long and changes one sentence) |
+| 6 | ✓ | ~ | ✓ | ✓ | ✗ | ✗ | ✓ | survives (weak) |
+| 7 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | survives |
+| 8 | ~ | ✓ | ✓ | ⚠ | ✓ | ~ | ~ | pruned: a dispatch per brief (S2), and an estimate is a judgment |
+| 9 | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | pruned: a slot, a loop and a merge entry per sentence is the cost riders exist to avoid |
+| 10 | ~ | ✓ | ✓ | ✓ | ⚠ | ✗ | ✓ | pruned: S8 |
+
+### Tradeoff matrix
+
+| Approach | Effort | Risk | Coverage | Key downside |
+|---|---|---|---|---|
+| 7 words, structure and a cap | 7 lines of skill text | low | 3/3 hard, 4/4 soft | An Idea that rides but names no size is left until someone words it |
+| 3 the Idea's words alone | 4 lines | medium | 3/3 hard, 2/4 soft | Nothing stops a "one sentence" that needs a new test file |
+| 4 structure alone | 4 lines | medium | 3/3 hard, 1/4 soft | A large change in one file passes |
+| 6 the marker alone | 2 lines | high | 3/3 hard, 1/4 soft | A rider of any size joins the unit |
+
+Falsifiable hypotheses:
+
+- 7: If chosen, each of the next three briefs whose paths an Idea says it rides with either carries that Idea as a criterion or names it on its `8.` line with the reason; counter-evidence would be a rider found passed over, as the audit found five.
+- 3: the same, and no rider grows its unit past pr-prep's size line.
+- 4: the same, and no rider is larger than ten changed lines.
+- 6: the same, and no unit is split in review because of a rider.
+
+Stress tests:
+
+- *Revealed preferences*: the Ideas audit already sorted riders by hand, and its words were "one-sentence Ideas" and "a few lines per item"; the riders it attached to this unit each say "one sentence" or "one clause" in their own text, and the two it found passed over say "one more sentence" and "say in `guides/`…". The Ideas' own words are what was used in practice.
+- *Push to extreme* (for 7): a rider that says "one sentence" and turns out to need thirty lines. The admission test cannot see that. Change: the criterion written into the brief carries the cap itself ("if it needs more than about ten changed lines outside tests, leave it out and say so in the research doc"), so the loop, which can count, applies the number.
+- *Boring alternative*: candidate 6. It is two lines, and it would have caught all five. It fails when an Idea says "rides with the next unit on X" about a real feature; the size words cost two more lines.
+
+### Decision
+
+```
+┌─ DECISION: what "a few lines" means when step 8 attaches a rider ───────┐
+│ 4 candidates survived step-3 pruning · scored on the step-4 axes        │
+└──────────────────────────────────────────────────────────────────────────┘
+
+  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+
+   #    approach                      effort      risk     coverage      key downside
+  ───  ────────────────────────────  ──────────  ───────  ────────────  ───────────────────────────────
+   7 ★ words, structure and a cap    ◐ 7 lines   ● low    ● 3/3 hard    ◐ an unsized rider waits (mitig.)
+   3   the Idea's words alone        ● 4 lines   ◐ med    ● 3/3 hard    ◐ a sentence that needs a test file
+   4   structure alone               ● 4 lines   ◐ med    ● 3/3 hard    ○ a large one-file change passes
+   6   the marker alone              ● 2 lines   ○ high   ● 3/3 hard    ○ a rider of any size joins
+
+╭─ [7] words, structure and a cap   ★ recommended ─────────────────────────╮
+│ effort    7 lines of skill text          risk   low                      │
+│ coverage  3/3 hard · 4/4 soft                                            │
+│ hypothesis  If chosen, each of the next three briefs whose paths an Idea │
+│             says it rides with carries it as a criterion or names it on  │
+│             its 8. line with the reason; counter-evidence = a rider      │
+│             found passed over.                                           │
+│ stress-tests applied                                                     │
+│   · Revealed preferences → the audit sorted by the Ideas' own words     │
+│   · Push to extreme → the cap goes in the criterion, for the loop       │
+│   · Boring alternative → the marker alone admits a real feature         │
+│ key downside  an Idea that rides but names no size is left (mitig.: the │
+│               8. line names it, so it is seen each time)                 │
+╰──────────────────────────────────────────────────────────────────────────╯
+
+▶ recommend [7] words, structure and a cap · confidence 85%
+```
+
+**Path A.** A rider is an Idea whose own text (a) says it rides with, or waits for, a unit that touches a path the brief changes, (b) calls its change one sentence, clause, line, field or table row, or "a few lines", (c) names only paths inside the brief's `Paths:` (a review brief: the paths its criteria name), and (d) needs no owner call, host step or new file and is named by no open entry or watch. Its criterion in the brief carries the cap for the loop: more than about ten changed lines outside tests, and the loop leaves it out and says so. One that passes (a) and fails another test stays in Ideas and is named, with the test it failed, on the record's `8.` line.
+
+See alternatives considered → Pruned candidates below.
+
+**Pruned candidates and why.** `[1]`: not applicable from text. `[2]`: no diff exists yet; kept as the loop's cap. `[3]`: no bound on kind. `[4]`: no bound on size. `[5]`: length is not size. `[6]`: any size joins. `[8]`: a dispatch and a judgment. `[9]`: a loop and a merge entry per sentence. `[10]`: unbounded. Prior pruning grep: no matches found.
+
+**Stress-test mitigations.** How to read: *Push to extreme* mitigation — moved the numeric cap from the cycle's admission test into the criterion the loop reads, after the move showed the cycle cannot count a diff that does not exist.
+
+**Consequences.** Easier: a small Idea reaches the next unit on its file without anyone remembering it. Harder: an Idea must be worded with its size to ride.
+
+**Revisit triggers.** A rider is found passed over although its Idea passed all four tests. Two riders in a month are left out by their loops for the ten-line cap. A unit is split or sent back in review because of a rider.
+
+## Other choices (fewer than three viable options)
+
+- **Item 1, one entry or one per brief.** One entry, slug `main-checkout-files`, rewritten each iteration from that iteration's refusals: the global rule collects terminal entries into one paste, and `image-lag` and `migrate-ID` are found the same way. The alternative (one per brief) would file two entries for two briefs stopped by one folder.
+- **Item 1, where the paste's variable text goes.** The main checkout's path and the date are arguments too, so the body is written as it stands and the test can run the literal line. The alternative (substituting them into the body, as the release paste does with A and M) puts a path into shell text.
+- **Item 2, what the line is built from.** Only the gate's `rubric` lines and `path` lines, in plain words; the loop's marker and research doc are named as the loop's own report and never as the record. The alternative (reading the loop's report for who reviewed) would be a judgment about text the loop wrote (H4).
+- **Item 2, the line's label.** `**How it was reviewed:**`, the same in a merge entry and under a `merged` line, so one grep finds both.
+- **Item 3, where the asks go in the release entry.** Below the paste, under `**Also at this release:**`, the paste unchanged: its shape is pinned by a 100-line test after three failures (FP-179), and Q-167's own note (append `| tee`) is an ask the owner can follow by hand, which the watch's line can say.
+- **Item 3, what the close does with an unanswered ask.** It stays in its watch for the next release entry, and the record and final message name it; the brief forbids a new entry, and the closed entry takes two lines only.
+- **Rider, the portable list.** `xargs -r` in front of the d6 line, reading a file of names, with no restatement of the d6 path (S3). `xargs` exits 123 when the command exits 1 to 125, so the sentence says to read 123 as the check's own non-zero exit.
+- **Where the plan lives.** In this doc (the section below), as the last loops did; no separate plan or checkpoint file, since implementation follows in the same session.
+
+## Plan
+
+Approach: tests first (one behaviour case for the paste, one pin case for the new lines), then the skill text in one commit per item group, each edit outside the three fingerprinted regions, then the brief's Status line in the final change.
+
+Steps:
+
+1. `test:` add two cases to `test/scripts/build-loop-orchestrator.bats`: (a) the paste, extracted from the skill, run under `sh`, `bash` and `zsh`; (b) pins for each new sentence, by section. Both fail before step 2. (~110 lines)
+2. `feat:` step 7: the `**How it was reviewed:**` line in the merge entry and under a `merged` line (item 2); the `main-checkout-files` entry and its paste (item 1). (~30 lines)
+3. `feat:` step 0.1: the list of what waits for a release, read when the entry is written and before it is closed (item 3). (~12 lines)
+4. `feat:` step 8: riders (item 4). (~9 lines)
+5. `feat:` the three one-sentence riders: step 6 (stage a moved brief again), the Rules (a list through `xargs`), the Wait paragraph (a fallback wakeup). (~8 lines)
+6. Run the pinned suites, `scripts/hermeticity-lint --root .`, `scripts/confine-tests.sh --probe`, `scripts/health-check.sh` (output to a file).
+7. pr-prep step 0 (failure-pattern advisory) and the review-fix loop; then set the brief's `Status:` to done and write the marker.
+
+Implementation order: `1 → [2, 3, 4, 5] → 6 → 7`.
+
+Size estimate: the skill grows by about 55 lines (1154 to about 1210; it is one file of prose that already exceeds the 500-line guideline and is not split by this unit: every step refers to the others by number). The test file grows by about 110 lines.
+
+Estimated context cost: Research ~120k, Implementation ~40k, Review ~40k.
+Actual context cost (post-implementation): filled in under Tests and Review below.
+
+Test specification (no `docs/working/test-strategy-…` file exists; the gaps are listed here by hand, since the change is prose plus one shell line):
+
+| Test case | Expected behavior | Level | Diagnostic expectation |
+|---|---|---|---|
+| G1 the paste moves what is there | each named file, a nested one and a dangling link included, ends under `.worktrees/held-STAMP/` at its relative path with its bytes; one `moved` line each | integration | the paste's output and a listing of both trees |
+| G2 the paste overwrites and deletes nothing | a second run prints `left, already held` and changes no byte; an absent path prints `not there` | integration | a checksum list before and after |
+| G3 the paths are data | a list holding `$(touch X)`, a backtick form, `;touch X` and a quote creates no X | integration | which marker file exists |
+| G4 a broken copy fails closed | with a newline in place of each blank in turn, typed and piped, no file moves but a named one, no named file is run, and no file is lost | integration | the break position and the shell |
+| G5 the wrong number of arguments moves nothing | two or four arguments: one `nothing moved` line | integration | the output |
+| G6 the paste is alone on its line and the release paste is still the only line of its shape | one match each | unit | the matching lines |
+| G7 each new sentence is in its section | the phrases of items 1 to 4 and the three riders | unit | the missing phrase |
+| G8 no fingerprint moved | `convention-migrations.bats` passes unchanged | characterization | the fingerprint line it prints |
+
+Failure modes considered:
+
+| Failure mode | Guard |
+|---|---|
+| A broken copy of the paste runs the owner's untracked script, or moves a file the entry did not name | G4; one `:`-joined argument with a leading `:`; exactly three arguments |
+| The paste loses a file (overwrites a held copy, or moves onto an existing path) | G1, G2; it tests the destination before `mv` and never passes `-f` |
+| A new sentence lands inside a fingerprinted region and forces a migration | G8; each edit's place is named in the steps above |
+| A new line breaks a pinned phrase or adds a third `--force` or a second line shaped like the release paste | G6; the whole orchestrator suite |
+| The release entry's close loses an ask because the closed entry cannot carry it | Structural: the ask lives in its watch, which stays open until its own criterion is met |
+
+`/pre-mortem`: not triggered (no enforcement file by `hooks/live-verify-gate.sh`'s patterns, under 500 lines, no irreversible step). `/architecture-review`: not triggered (one module, `skills/dev-cycle/`, and its test file).
+
+Risks: the skill is prose an agent follows, so a sentence can be right and still be misapplied; the pins hold the words, not the behaviour, except for the paste. The `Also at this release` asks are written by the cycle from watch text: an ask that is itself a command is a second thing for the owner to run after the install, which the global rule on one paste per terminal entry tolerates only because the ask is a different task (a check after the install, not part of it).
+
+## Rollback
+
+`git revert -m 1 <this branch's merge commit>` on main undoes all of it: the change is text in `skills/dev-cycle/SKILL.md` and two bats cases, with no schema, data or flag. The image carries the skill, so the revert is live at the next release (`devcontainer-config/install.sh`, through the release entry's paste), as the change itself is. If a `main-checkout-files` entry or an `**At the next release:**` line was written before the revert, each is plain text in the cycle's own files and stays valid: the entry is answered `done` by the owner, the line is ignored by the older skill.
+
+## For the dev cycle
+
+- **Item 3's first line** (the cycle writes it; this loop does not edit `docs/working/watching.md`). Add to watch Q-167 (post-install host checks), as one list item in its body:
+  `- **At the next release:** right after the install and before any probe, send back three lines: the bless output's "Verified live:" and "Next:" lines, and the "Blessed config" line of "cc-isolated --list". To catch the first two, add " 2>&1 | tee install.log" after the paste's closing quote and then run "grep -E 'Verified live:|^Next:' install.log".`
+  [assumed: that the installer still prints those lines and runs unchanged with its output piped; Q-167's own note of 2026-11-19 proposed the `tee`. The cycle should word the ask from the watch as it stands when it writes the line.]
+- **`docs/dev-cycle.md`** (the owner's file; not edited). Its Policy bullet says "a conflict is filed as stopped, and an environment refusal is retried." After this change an environment refusal for untracked files in the main checkout is retried **and** filed as one terminal entry. Its Never-line bullet says "The release entry (`image-lag`) flags self-merged subjects, and reviewing it is the check on those"; that stays true, and the entry now also lists what watches ask for at the release.
+- **No guide restates a changed rule** (`rg` over `guides/`, `README.md` and `workflows/` for the release entry, merge entries, riders, the wakeup and list passing found only `guides/cross-project-board.md:90`, on how an answer is read, which is unchanged).
+- **Roadmap Ideas this unit builds**, for step 6 to remove once it merges: "Step 6 stages a closed brief after its `Applied:` edit"; "Give the skill a portable way to pass a list of names to a check"; and the wakeup half of "Say what a fallback wakeup does, and keep corrected trigger evidence" (its other half was built in 804bb02e, so the Idea is then finished).
+- **Left out of item 1**: a merge refused for a modified tracked file in the main checkout still gets no entry, because the iteration's own land is refused for the same state and nothing it files can land (see "What item 1 leaves out" above). If the owner wants that case to reach them outside the final message, it is a change to the gate's land, not to the skill.
+- **A leftover from Q-368**: `/workspace/.worktrees/fact-check-output-2026-11-23` is still there (seen in a directory listing on 2026-11-25). It is the owner's to delete; nothing reads it.
+
+## Gotchas
+
+- The gate names one file per refusal, in no fixed order, so a rule that "names the paths the gate printed" from the refusal line alone would clear one file per paste.
+- `xargs` hides the command's exit status behind 123.
+- `git mv` stages a file as the index holds it: an edit made to the working copy before or after the move is not staged by it.
+- The orchestrator suite counts `--force` in the skill (exactly two) and takes the release paste as the only line matching ``   `sh -c '…'` ``; item 1's paste ends in arguments after the quoted body, so it does not match.
+- A test that types into an interactive bash must unset `HISTFILE` (FP-180).
+
+Failure-pattern grep: FP-177, FP-178, FP-179, FP-180, FP-184 (see Prior failures section)
+
+## Prior failures
+
+Keywords: `dev-cycle|paste|untracked|xargs|mapfile|wakeup|rides-with|release-entry|rubric-none|terminal-entry|git-mv|staged-without|line-shape|watch`, case-insensitive, over `docs/failure-patterns.md`.
+
+- **FP-177** (identity check read git config only): not this area's mechanism; no bearing beyond "the skill's text decides what every run does".
+- **FP-178** (the release paste pinned a commit the cycle's own land moved main past): a paste must hold only values that are still true when the owner runs it. Item 1's paste holds paths, a date and a directory; a file gone by then prints `not there`.
+- **FP-179** (a one-line host paste broken into lines ran the installer after its own refusal, three shapes in a row): the reason for the single list argument, the argument count and test G4.
+- **FP-180** (a test that typed into an interactive bash overwrote the caller's history file): G4's typed runs unset `HISTFILE`.
+- **FP-184** (a missing questions file read as "nothing open" although `watching.md` held a watch): item 3 reads `watching.md` directly and treats a file it cannot read as "not read", never as an empty list.
+
+## Files read
+
+Last verified: 2026-11-25
+
+skills/dev-cycle/SKILL.md
+docs/constraints.md
+docs/dev-cycle.md
+docs/failure-patterns.md
+docs/roadmap.md
+docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md
+docs/working/research-2026-11-25-roadmap-ideas-audit.md
+docs/working/research-2026-11-25-guides-pasted-examples.md
+docs/working/watching.md
+docs/working/questions-archive.md
+docs/working/idea-log.md
+docs/working/cycles/cycle-2026-11-10.md
+guides/convention-changes.md
+workflows/research-plan-implement.md
+workflows/divergent-design.md
+scripts/build-loop.sh
+scripts/d6.sh
+scripts/questions.sh
+scripts/lib/migrations.sh
+scripts/lib/rubric-check.sh
+scripts/lib/dev-cycle-read.sh
+hooks/live-verify-gate.sh
+test/scripts/build-loop-orchestrator.bats
+test/scripts/build-loop-merge.bats
+test/scripts/build-loop-free.bats
+test/scripts/build-loop-health-prep.bats
+test/scripts/convention-migrations.bats
+test/questions-doc.bats
