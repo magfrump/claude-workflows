@@ -40,3 +40,5 @@ Paths: guides/
 - `cc-push`'s own guard against a `#` word (a host tool; it stays a roadmap Idea), and any change to a script, hook, skill or workflow.
 - Rewriting guide prose beyond the sentences named above.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
