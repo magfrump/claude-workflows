@@ -41,9 +41,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Owner request, unit 2: `board.sh answer-file FILE`** (from Now, filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`). Brief `docs/working/briefs/2026-11-24-board-answer-file.md` (review). Ready at fcc19d63; merge entry Q-373. Conflicts with unit 3's branch in `scripts/board.sh`, its tests and the guide: the second to merge goes back to its loop.
-
-- **Owner request, unit 3: `board.sh html [OUT]`, with the decision 040 re-check** (from Now: the board item, filed 2026-11-23, and "re-check decision 040", filed 2026-11-24 at step 2, which rides in this brief's acceptance criteria). Brief `docs/working/briefs/2026-11-24-board-html.md` (review). Ready at caeebb89; merge entry Q-372. The 040 re-check found 040's choices still hold.
+- **Owner request, unit 2: `board.sh answer-file FILE`** (from Now, filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`). Brief `docs/working/briefs/2026-11-24-board-answer-file.md` (review). Ready at fcc19d63; merge entry Q-373, approved. 2026-11-25: unit 3 merged first (8d89a32b), and this branch then conflicted with main, so it went back to its loop (auto send-back) to merge main in; its new tip gets a new merge entry.
 
 ## Next
 
@@ -401,6 +399,8 @@ Unranked. Each names the signal that motivates it.
 ## Done
 
 Items finished since the last cycle, with the merge.
+
+- **Owner request, unit 3: `board.sh html [OUT]`, with the decision 040 re-check** (filed 2026-11-23; the 040 re-check, filed 2026-11-24, rode in its acceptance criteria and found 040's choices still hold): merged 8d89a32b (Q-372 [1]); it reaches the image with the release, Q-374. Brief `docs/working/briefs/closed/2026-11-24-board-html.md`.
 
 - **Owner request, unit 1: split `scripts/board.sh` under the S8 line cap** (filed 2026-11-23): merged 7df8055c (Q-371 [1]). Brief `docs/working/briefs/closed/2026-11-23-board-split.md`.
 - **Agent: record the egress probe results in `devcontainer-config/egress/android.txt`** (filed 2026-11-20): merged 65c65bc5 (Q-370 [1]); its re-bless rides the release, Q-367. Brief `docs/working/briefs/closed/2026-11-24-egress-android-probe-results.md`.

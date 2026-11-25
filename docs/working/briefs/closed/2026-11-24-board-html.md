@@ -32,3 +32,4 @@ Policy: review
 - A server or any listening socket, editing priorities from the page, and the "repo with no `docs/working/`" Idea.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or any decision record: the dev cycle and the owner own those.
 Dispatched: 1
+Applied: Q-372=merged
