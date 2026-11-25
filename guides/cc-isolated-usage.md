@@ -45,10 +45,10 @@ starting with `#` or `-`. Copy the command, not a `# …` note after it or a `#`
 line above it: unless `setopt interactive_comments` is on, interactive zsh passes
 the note as arguments and tries to run a `#` line as a command. The launcher used
 to take the note's last word as the workspace; now a `cc-isolated` line that
-carries a note exits 2 and names the offending value. A directory whose name
-starts with `#` is `./#name` or `-- '#name'`. Both tools follow `install.sh`'s
-exit-status convention (decision log #58): 1 for an error, or for a prompt you
-declined; 2 for bad usage.
+carries a note exits 2 and names the offending value (after `--help` it prints
+the usage instead). A directory whose name starts with `#` is `./#name` or
+`-- '#name'`. Both tools follow `install.sh`'s exit-status convention (decision
+log #58): 1 for an error, or for a prompt you declined; 2 for bad usage.
 
 The target is always resolved to a **git toplevel**; pointing it at a non-repo
 directory is a hard error (it refuses rather than guessing another repo).
@@ -249,8 +249,9 @@ cc-push --branch feat/x ~/code/app
 ```
 
 `docker stop <container>` comes first: it stops the session's container.
-`cc-push ~/code/app` is for afterwards (or from inside it, the checkout on the
-host: `cc-push`), and `--branch` is for a branch other than HEAD's.
+`cc-push ~/code/app` is for afterwards (or from inside it: `cc-push` alone, on
+the host, takes the checkout holding `$PWD`), and `--branch` is for a branch
+other than HEAD's.
 
 `--remote` is **sticky**: it is stored in the clone, every later `cc-push` of
 that checkout uses it, and giving it again replaces it for all later runs (the
