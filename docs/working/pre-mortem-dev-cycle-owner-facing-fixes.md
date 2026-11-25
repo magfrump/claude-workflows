@@ -11,7 +11,7 @@
 
 Why this ran: pr-prep's step 1c fallback fired on the mechanical count (781 changed lines, of which 536 are the research doc and 245 are outside `docs/`), with no plan-time pre-mortem. Prior art: `docs/decisions/` holds no record on a held-files paste, a release list or riders (grep for `held-`, `main-checkout`, `At the next release`, `rides with`); the nearest prior consideration is FP-179 in `docs/failure-patterns.md` (a host paste broken into lines), which the design already carries.
 
-It is six months later. Each story below is a way this change was found to have failed. Five of them led to a change in the branch before review; the last section says which.
+It is six months later. Each story below is a way this change was found to have failed. Six of them led to a change in the branch before review; the last section says which.
 
 ## Failure narratives
 
