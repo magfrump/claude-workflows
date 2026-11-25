@@ -8,15 +8,28 @@ command becomes arguments, and a `#` line's words are parsed as shell) and on
 arguments, leave the same files, print the same output and get the same zsh
 errors, and the comments-on run has no zsh error and something to compare.
 
-No command from a guide runs: PATH is /nonexistent and read-only, so a command
-name reaches command_not_found_handler, which logs it; a builtin outside KEEP
-is disabled, so it is logged too; a relative path in the block is a stub file
-that logs; a literal absolute path is a function that logs. HOME, TMPDIR and
-the working directory are temp dirs. Not contained: a redirect to a literal
-absolute path (the block is refused, not run) and an absolute command path
-built from a variable (it would run).
+"The same zsh errors" means the stderr lines that hold `zsh: `; an error a
+function or a builtin prints under its own name is not compared.
 
-Exit: 0 every block passes, 1 a block fails or is not classed, 2 nothing was pasted.
+What keeps a guide's commands from running: PATH is /nonexistent and
+read-only, so a command name reaches command_not_found_handler, which logs it;
+a builtin outside KEEP is disabled, so it is logged too (the KEEP ones, echo,
+printf, read and the like, do run); a path written out plainly in the block
+gets a stand-in that logs, a stub file for a relative path and a function for
+an absolute one. HOME, TMPDIR and the working directory are temp dirs, and a
+variable that is not set is an error (nounset), not an empty word. A block is
+refused, not run, when it redirects to a literal absolute path, gives a
+variable one, holds an absolute path that is not written out plainly (a
+pattern, a brace list, a variable or `~user` in it), or names a `..` path that
+leaves the temp dirs.
+
+Not contained, so a guide must not hold it: a path that becomes absolute only
+inside zsh, such as one a `print` or a `read` in the block builds. A command or
+a redirect made from it would run, or write, for real. This guards against
+slips, it is not a sandbox.
+
+Exit: 0 every block passes; 1 a block fails or is not classed; 2 nothing was
+pasted (no zsh, no readable directory, no shell block), whatever else failed.
 """
 import argparse, collections, os, re, shutil, subprocess, sys, tempfile
 
@@ -45,7 +58,7 @@ NOT_PASTED = {
     ('skill-format-audit.md', 'skill-name/'): 'a directory tree',
     ('skill-format-audit.md', 'ui-visual-review/'): 'a directory tree',
     ('skill-trigger-guide.md', 'code-review ──orchestrates──►'): 'a diagram',
-    ('subtraction-checklist.md', 'After merge:'): 'a diagram',
+    ('subtraction-checklist.md', 'After merge:'): 'a checklist',
     ('test-hermeticity.md', 'setup() {'): 'a bats file excerpt: it defines a function and runs nothing',
     ('test-hermeticity.md', '# @network: allowed'): 'a file excerpt',
     ('validation-gates.md', 'REJECTED: files outside declared scope:'): 'sample output',
@@ -54,6 +67,7 @@ NOT_PASTED = {
 KEEP = ': [ break continue echo export false let local print printf pwd read return shift test true typeset unset'
 MARK = '___PASTE_BLOCK___'
 PREAMBLE = r'''emulate -R zsh
+setopt nounset
 unsetopt prompt_sp prompt_cr
 PS1= PS2= PS3= PS4= RPS1= RPS2=
 unalias -m '*'
@@ -70,9 +84,17 @@ unset _paste_keep
 print -u2 -r -- %s
 '''
 STUB = '#!/bin/sh\ns="CMD $0"\nfor a in "$@"; do s="$s [$a]"; done\nprintf \'%s\\n\' "$s" >> "$PASTE_LOG"\n'
-REL = re.compile(r'(?:(?<=[\s"\'=;|&(])|^)(~/[\w.*/+-]+|[\w.*+-]+/[\w.*/+-]*)', re.M)
-ABS = re.compile(r'(?:(?<=[\s"\'=;|&(])|^)(/[\w.+-]+(?:/[\w.+-]+)*)', re.M)
-REDIRECT = re.compile(r'>[>|!&]?\s*["\']?/(?!dev/null\b)\S*')
+# A path word: at the start of a line or after a blank, a quote or one of = ; | & ( { ` !
+REL = re.compile(r'(?:(?<=[\s"\'=;|&({`!])|^)(~/[\w.*/+-]+|[\w.*+-]+/[\w.*/+-]*)', re.M)
+ABS = re.compile(r'(?:(?<=[\s"\'=;|&({`!])|^)(/+[\w.+-]+(?:/+[\w.+-]+)*)', re.M)
+# What the stand-ins cannot contain, so a block that holds one is refused, not run.
+REFUSED = (
+    (re.compile(r'>[>|!&]?\s*["\']?/(?!dev/null\b)\S*'), 'it redirects to an absolute path, which the check cannot keep in its temp dirs'),
+    (re.compile(r'(?:(?:(?<=[\s;|&(])|^)\w+=|\$\{(?!(?:HOME|TMPDIR|PWD)\b)\w+:?[-=])["\']?/\S*', re.M),
+     'it gives a variable an absolute path, which the check cannot follow into a command or a redirect'),
+    (re.compile(r'(?:(?<=[\s"\'=;|&({`!])|^)(?:~[\w+-]|/+[\w.+-]+(?:/+[\w.+-]+)*/*[^\s"\';|&()<>}`:=\w.+/-])\S*', re.M),
+     'it holds an absolute path with a pattern, a variable or another character the check has no stand-in for'),
+)
 PLACEHOLDER = re.compile(r'<(\w[\w-]*(?: [\w-]+)*)>')
 
 
@@ -95,31 +117,38 @@ def fences(path):
     return found
 
 
-def snapshot(root):
+def snapshot(work):
     files = {}
-    for base in ('home', 'cwd', 'tmp'):
-        for dp, _, names in os.walk(os.path.join(root, base)):
-            for n in names:
-                with open(os.path.join(dp, n), 'rb') as f:
-                    files[os.path.relpath(os.path.join(dp, n), root)] = f.read()
+    for dp, _, names in os.walk(work):
+        for n in names:
+            with open(os.path.join(dp, n), 'rb') as f:
+                files[os.path.relpath(os.path.join(dp, n), work)] = f.read()
     return files
 
 
-def run(zsh, text, comments_on, root, timeout):
+def stand_ins(text, work):
+    """Return (stub paths, function names, None) for the path words REL and ABS find in
+    text, or (None, None, word) for a relative path that leaves work."""
+    paths = set()
+    for w in REL.findall(text):
+        p = os.path.join(work, 'home', w[2:]) if w.startswith('~/') else os.path.join(work, 'cwd', w)
+        p = os.path.normpath(p).replace('*', 'x')  # so a glob with `*` has a match
+        if p != work and not p.startswith(work + os.sep):
+            return None, None, w
+        paths.add((p, w.endswith('/')))
+    return sorted(paths, key=lambda e: len(e[0]), reverse=True), sorted(set(ABS.findall(text))), None  # deepest first
+
+
+def run(zsh, text, comments_on, root, stand, timeout):
     """Paste text into zsh under root; None on a timeout, else what it logged, wrote and printed."""
     shutil.rmtree(root, ignore_errors=True)
-    home, cwd, tmp, log = (os.path.join(root, d) for d in ('home', 'cwd', 'tmp', 'log'))
+    work, log = os.path.join(root, 'work'), os.path.join(root, 'log')
+    home, cwd, tmp = (os.path.join(work, d) for d in ('home', 'cwd', 'tmp'))
     for d in (home, cwd, tmp):
         os.makedirs(d)
     open(log, 'w').close()
-    # Every relative path of the block exists: a file that logs when it is run
-    # (`*` becomes `x`, so a glob has a match), or a directory for `name/`.
-    paths = set()
-    for w in REL.findall(text):
-        if '..' not in w.split('/'):
-            p = os.path.join(home, w[2:]) if w.startswith('~/') else os.path.join(cwd, w)
-            paths.add((os.path.normpath(p).replace('*', 'x'), w.endswith('/')))
-    for p, is_dir in sorted(paths, key=lambda e: len(e[0]), reverse=True):  # deepest first
+    # Each relative path word exists: a file that logs when it is run, or a directory for `name/`.
+    for p, is_dir in stand[0]:
         if is_dir:
             os.makedirs(p, exist_ok=True)
         elif not os.path.exists(p):
@@ -127,9 +156,8 @@ def run(zsh, text, comments_on, root, timeout):
             with open(p, 'w') as f:
                 f.write(STUB)
             os.chmod(p, 0o755)
-    before = snapshot(root)
-    absolute = sorted(set(ABS.findall(text)))
-    funcs = 'function %s { _paste_log "$0" "$@" }' % ' '.join(absolute) if absolute else ''
+    before = snapshot(work)
+    funcs = 'function %s { _paste_log "$0" "$@" }' % ' '.join(stand[1]) if stand[1] else ''
     script = PREAMBLE % (funcs, 'setopt' if comments_on else 'unsetopt', KEEP, MARK) + text + '\n'
     env = {'HOME': home, 'TMPDIR': tmp, 'PASTE_LOG': log, 'PATH': '/nonexistent', 'TERM': 'dumb', 'LC_ALL': 'C.UTF-8'}
     try:
@@ -140,7 +168,7 @@ def run(zsh, text, comments_on, root, timeout):
     err = r.stderr.decode(errors='replace').split(MARK, 1)[-1]
     with open(log, encoding='utf-8', errors='replace') as f:
         commands = collections.Counter(f.read().splitlines())
-    return {'commands': commands, 'before': before, 'files': snapshot(root), 'output': r.stdout.decode(errors='replace'),
+    return {'commands': commands, 'before': before, 'files': snapshot(work), 'output': r.stdout.decode(errors='replace'),
             'errors': collections.Counter(re.sub(r'^.*?zsh: ', 'zsh: ', l) for l in err.splitlines() if 'zsh: ' in l)}
 
 
@@ -148,12 +176,16 @@ def check(zsh, body, root, timeout):
     """Return the reasons a block fails, [] when it passes."""
     # A <placeholder> is a redirect to zsh; stand a plain word in for it, as a reader would.
     text = PLACEHOLDER.sub(lambda m: m.group(1).replace(' ', '-') + '-placeholder', '\n'.join(body))
-    refused = REDIRECT.search(text)
-    if refused:
-        return [f'not run: it redirects to an absolute path, which the check cannot keep in its temp dirs: {refused.group(0)}']
+    for pattern, reason in REFUSED:
+        if pattern.search(text):
+            return [f'not run: {reason}: {pattern.search(text).group(0)}']
+    work = os.path.join(root, 'work')
+    stand = stand_ins(text, work)
+    if stand[2]:
+        return [f'not run: the path {stand[2]} leaves the check\'s temp dirs, where it could name a real file']
     runs = {}
     for mode in ('on', 'off'):
-        runs[mode] = run(zsh, text, mode == 'on', root, timeout)
+        runs[mode] = run(zsh, text, mode == 'on', root, stand, timeout)
         if runs[mode] is None:
             return [f'did not finish in {timeout} s with comments {mode}: nothing was compared']
     on, off = runs['on'], runs['off']
@@ -170,22 +202,33 @@ def check(zsh, body, root, timeout):
     why += [f'file differs with comments off (absent, extra or other contents): {n}' for n in names]
     if on['output'] != off['output']:
         why.append(f'output differs: {on["output"]!r} with comments on, {off["output"]!r} off')
-    return [w.replace(root, 'ROOT') for w in why]
+    return [w.replace(work, 'ROOT') for w in why]
 
 
 def listed(table, name, first):
     return next((k for k in table if k[0] == name and first.startswith(k[1])), None)
 
 
+def seconds(text):
+    if not text.isdigit() or int(text) < 1:
+        raise argparse.ArgumentTypeError('a whole number of seconds, 1 or more')
+    return int(text)
+
+
 def main():
     ap = argparse.ArgumentParser(description='Paste every shell block of the guides in GUIDES into zsh.')
     ap.add_argument('guides')
-    ap.add_argument('--timeout', type=int, default=30, help='seconds one paste may take (default 30)')
+    ap.add_argument('--timeout', type=seconds, default=30, help='seconds one paste may take (default 30)')
     args = ap.parse_args()
     zsh = shutil.which('zsh')
-    counts, used = collections.Counter(), set()
+    counts, used, names = collections.Counter(), set(), []
+    nothing = f'no shell block under {args.guides}' if zsh else 'zsh is not on PATH'
+    try:
+        names = sorted(n for n in os.listdir(args.guides) if n.endswith('.md')) if zsh else []
+    except OSError as e:
+        nothing = f'cannot read {args.guides} ({e.strerror})'
     with tempfile.TemporaryDirectory(prefix='guides-paste-check.') as tmp:
-        for name in (sorted(n for n in os.listdir(args.guides) if n.endswith('.md')) if zsh else ()):
+        for name in names:
             try:
                 found = fences(os.path.join(args.guides, name))
             except ValueError as e:
@@ -212,8 +255,7 @@ def main():
                 counts[verdict] += 1
                 print(f'{verdict} guides/{name}:{start} ({first[:60]})' + ''.join(f'\n    {w}' for w in why))
     if not counts['pasted']:
-        why = f'no shell block under {args.guides}' if zsh else 'zsh is not on PATH'
-        print(f'guides-paste-check: {why}, so no block was pasted and nothing was checked', file=sys.stderr)
+        print(f'guides-paste-check: {nothing}, so no block was pasted and nothing was checked', file=sys.stderr)
         return 2
     for key in sorted((set(UNTAGGED_PASTED) | set(NOT_PASTED)) - used):
         counts['FAIL'] += 1

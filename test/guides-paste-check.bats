@@ -7,8 +7,9 @@
 # class each fence as pasted or left out, are in test/guides-paste-check.py.
 # Needs zsh and python3. Where one is missing the suite fails; it never skips:
 # a skip would pass a guide edit unchecked, and the health check runs in the
-# sandbox image, which has both. Hermetic: the helper starts only zsh, and zsh
-# runs the helper's logging stubs in place of a guide's commands (its header).
+# sandbox image, which has both. Hermetic: the helper starts only zsh, with a
+# logging stand-in for each command a block names; the helper's header says
+# what that contains, what it refuses to run and what it does not contain.
 
 setup_file() {
   export CHECK="$BATS_TEST_DIRNAME/guides-paste-check.py"
@@ -20,7 +21,7 @@ setup_file() {
   rm "$BATS_FILE_TMPDIR/guides/validation-gates.md"
   printf '```sh\nomega\n' > "$BATS_FILE_TMPDIR/guides/zz-open.md"
   cat > "$BATS_FILE_TMPDIR/guides/zz-fixture.md" <<'EOF'
-The opening fences are on lines 2, 5, 9, 13, 17, 20, 23, 26, 29, 32 and 36.
+The opening fences are on lines 2, 5, 9, 13, 17, 20, 23, 26, 29, 32, 36, 39, 42, 45, 48 and 51.
 ```sh
 alpha one   # a trailing note
 ```
@@ -55,8 +56,27 @@ while true; do :; done
 # a safe note
 lambda eleven
 ```
+```sh
+../../../mu/tool twelve
+```
+```sh
+$NOT_SET/bin/tool thirteen
+```
+```sh
+/opt/xi-*/bin/tool fourteen
+```
 EOF
-  printf '```sh\neta seven > %s/escaped\n```\n' "$BATS_FILE_TMPDIR" >> "$BATS_FILE_TMPDIR/guides/zz-fixture.md"
+  # Two blocks name the scripts real-0.sh to real-5.sh, one per form; script N
+  # leaves the file ran-N behind if anything ever runs it.
+  T="$BATS_FILE_TMPDIR"
+  for n in 0 1 2 3 4 5; do
+    printf '#!/bin/sh\necho ran >> %s/ran-%s\n' "$T" "$n" > "$T/real-$n.sh"
+    chmod +x "$T/real-$n.sh"
+  done
+  "$T/real-0.sh" && rm "$T/ran-0"
+  printf '```sh\neta seven > %s/escaped\n```\n```sh\nD=%s; $D/real-0.sh nu\n```\n' "$T" "$T" >> "$T/guides/zz-fixture.md"
+  printf '```sh\n%s/real-1.sh\necho `%s/real-2.sh` $(%s/real-3.sh)\n{%s/real-4.sh}\n! %s//real-5.sh\n```\n' \
+    "$T" "$T" "$T" "$T" "$T" >> "$T/guides/zz-fixture.md"
   python3 "$CHECK" "$BATS_FILE_TMPDIR/guides" --timeout 3 > "$OUT" 2>&1 || echo "exit $?" >> "$OUT"
 }
 
@@ -97,13 +117,30 @@ under() {
   grep -qF 'FAIL test/guides-paste-check.py lists a block no guide has: validation-gates.md: REJECTED' "$OUT"
 }
 
-@test "a block the check cannot model fails: a zsh error with comments on, nothing to compare, no end, an absolute redirect" {
+@test "a block the check cannot model fails: a zsh error with comments on, an unset variable, nothing to compare, no end" {
   cat "$OUT"
   [[ "$(under 23)" == FAIL*'the check cannot model the block: zsh: no matches found: [OUT]'* ]]
+  [[ "$(under 39)" == FAIL*'the check cannot model the block: zsh: NOT_SET: parameter not set'* ]]
   [[ "$(under 26)" == FAIL*'nothing to compare'* ]]
   [[ "$(under 29)" == FAIL*'did not finish in 3 s with comments on'* ]]
-  [[ "$(under 36)" == FAIL*'not run: it redirects to an absolute path'* ]]
+}
+
+@test "a block that could reach a real file is refused, not run: an absolute redirect, a .. path, a pattern in or a variable given an absolute path" {
+  cat "$OUT"
+  [[ "$(under 45)" == FAIL*'not run: it redirects to an absolute path'* ]]
   [ ! -e "$BATS_FILE_TMPDIR/escaped" ]
+  [[ "$(under 36)" == FAIL*"not run: the path ../../../mu/tool leaves the check's temp dirs"* ]]
+  [[ "$(under 42)" == FAIL*'not run: it holds an absolute path with a pattern'* ]]
+  [[ "$(under 48)" == FAIL*'not run: it gives a variable an absolute path'* ]]
+  [ ! -e "$BATS_FILE_TMPDIR/ran-0" ]
+}
+
+@test "an absolute command path is logged, not run: plain, in backticks, in \$( ), in braces, after !, with //" {
+  cat "$OUT"
+  [[ "$(under 51)" == PASS* ]]
+  [ -x "$BATS_FILE_TMPDIR/real-5.sh" ]
+  run find "$BATS_FILE_TMPDIR" -maxdepth 1 -name 'ran-*'
+  [ -z "$output" ]
 }
 
 @test "a block with a safe # line passes beside the failing ones" {
@@ -111,7 +148,7 @@ under() {
   [[ "$(under 32)" == 'PASS guides/zz-fixture.md:32 (# a safe note)' ]]
 }
 
-@test "nothing pasted is exit 2, never a pass: no zsh on PATH, no shell block, bad usage" {
+@test "nothing pasted is exit 2, never a pass: no zsh on PATH, no shell block, no such directory, bad usage" {
   mkdir "$BATS_TEST_TMPDIR/empty" "$BATS_TEST_TMPDIR/none"
   run env PATH="$BATS_TEST_TMPDIR/empty" "$(command -v python3)" "$CHECK" "$GUIDES"
   echo "$output"
@@ -122,6 +159,11 @@ under() {
   echo "$output"
   [ "$status" -eq 2 ]
   [[ "$output" == *'no shell block under'*'nothing was checked'* ]]
+  run python3 "$CHECK" "$BATS_TEST_TMPDIR/moved"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *'cannot read'*'nothing was checked'* ]]
   run python3 "$CHECK"
+  [ "$status" -eq 2 ]
+  run python3 "$CHECK" "$GUIDES" --timeout 0
   [ "$status" -eq 2 ]
 }
