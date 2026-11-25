@@ -480,8 +480,8 @@ stage_host_tool() {
 # So when the hook runs somewhere other than the committing repository:
 #   - in a directory that is no repository, `git diff` fails and the hook exits 0;
 #   - in another repository, the hook judges that repository's index instead.
-# The dev cycle's orchestrator and its build loops commit this way, from a shell
-# that sits in another checkout.
+# The dev cycle's orchestrator and its build loops commit this way, often from a
+# shell that sits in another checkout.
 #
 # The header promises exit 2 for a gated file with no trailer. The suite has no
 # convention for a case that is expected to fail, and `bats` here has none, so
@@ -491,12 +491,13 @@ stage_host_tool() {
 # Each gap case first runs the same command with the hook inside REPO, where it
 # must do what the header promises (block, in the four unseen cases; pass, in
 # the wrong-index case): only the hook's directory differs between the two runs.
+# Each control does the same, with and without the trailer.
 
 LV_TRAILER='-m "Live-verified: no — sandbox has no Docker"'
 
-# The commands below hold $REPO as one unquoted word, the only form the hook's
-# pattern reads after `-C`. A temp root with a blank in it cannot be written that
-# way, and the cases would then pass or fail for the wrong reason: fail here.
+# The commands below hold $REPO as one word. The hook's pattern reads the word
+# after `-C` up to the first blank, so with a blank in the temp root's path the
+# `-C` cases would pass or fail for the wrong reason: fail here, for all nine.
 one_word_tmp_root() {
   [[ "$TEST_TMPDIR" != *[[:space:]]* ]] \
     || { echo "fixture: the temp root '$TEST_TMPDIR' holds whitespace; these cases need a path that is one word"; return 1; }
@@ -545,6 +546,12 @@ passes_silently() {
   [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "status $status, wanted 0 with no output: $output"; return 1; }
 }
 
+trailer_passes_in_repo() {  # $1 = command with no trailer: inside REPO it blocks, and with the trailer it passes
+  blocked_in_repo "$1"
+  hook_from "$REPO" "$1 $LV_TRAILER"
+  passes_silently || { echo "control: from inside REPO, with the trailer"; return 1; }
+}
+
 @test "KNOWN GAP: git -C REPO commit, hook run from a directory that is no repository: not seen (exit 0 today; the header promises 2)" {
   norepo_dir
   stage_enforcement
@@ -578,13 +585,14 @@ passes_silently() {
 }
 
 # Controls: the same four with the trailer present. Today they pass because the
-# hook sees no gated file at all, so they say nothing about the trailer yet. They
-# are here for the change that closes the gap: it must still let these through
-# (and when it does, drop the bracket from their names).
+# hook sees no gated file at all, so from outside they say nothing about the
+# trailer yet. They are here for the change that closes the gap: it must still
+# let these through (and when it does, drop the bracket from their names).
 
 @test "control: git -C REPO commit with the trailer, hook run from a directory that is no repository: passes (today only because the hook sees no gated file)" {
   norepo_dir
   stage_enforcement
+  trailer_passes_in_repo "git -C $REPO commit -m \"feat: widen egress\""
   hook_from "$NOREPO" "git -C $REPO commit -m \"feat: widen egress\" $LV_TRAILER"
   passes_silently
 }
@@ -592,6 +600,7 @@ passes_silently() {
 @test "control: git -C REPO commit with the trailer, hook run from a second clean repository: passes (today only because the hook sees no gated file)" {
   other_repo
   stage_enforcement
+  trailer_passes_in_repo "git -C $REPO commit -m \"feat: widen egress\""
   hook_from "$OTHER" "git -C $REPO commit -m \"feat: widen egress\" $LV_TRAILER"
   passes_silently
 }
@@ -599,6 +608,7 @@ passes_silently() {
 @test "control: cd REPO && git commit with the trailer, hook run from a directory that is no repository: passes (today only because the hook sees no gated file)" {
   norepo_dir
   stage_enforcement
+  trailer_passes_in_repo "cd $REPO && git commit -m \"feat: widen egress\""
   hook_from "$NOREPO" "cd $REPO && git commit -m \"feat: widen egress\" $LV_TRAILER"
   passes_silently
 }
@@ -606,6 +616,7 @@ passes_silently() {
 @test "control: cd REPO && git commit with the trailer, hook run from a second clean repository: passes (today only because the hook sees no gated file)" {
   other_repo
   stage_enforcement
+  trailer_passes_in_repo "cd $REPO && git commit -m \"feat: widen egress\""
   hook_from "$OTHER" "cd $REPO && git commit -m \"feat: widen egress\" $LV_TRAILER"
   passes_silently
 }
@@ -626,8 +637,25 @@ passes_silently() {
     hook_from "$OTHER" "$c"
     [ "$status" -eq 2 ] && [[ "$output" == *"devcontainer-config/egress/base.txt"* ]] || {
       echo "status $status, wanted today's 2 naming OTHER's staged file, for: $c"
-      echo "If the hook now reads REPO's index, the gap is closing: assert exit 0 with no output, and drop the KNOWN GAP mark. Output: $output"
+      echo "If the hook now reads REPO's index, the four 'not seen' KNOWN GAP cases fail too and the gap is closing:"
+      echo "assert exit 0 with no output here, and drop the KNOWN GAP mark. If those four still pass, the hook has only"
+      echo "stopped looking at commits that name a directory: that is not a fix. Output: $output"
       return 1
     }
+  done
+}
+
+@test "not a gap: a commit made from a subdirectory of the repository the hook runs in is seen (cd SUBDIR && git commit, git -C SUBDIR commit)" {
+  # The hook ignores the directory the command names, and here that is right:
+  # SUBDIR is inside the repository the hook runs in, so the index is the same.
+  # Pinned so that a change which stops looking at any commit that names a
+  # directory (one cheap way to end the false refusal above) turns this red.
+  stage_enforcement
+  local c
+  for c in "cd devcontainer-config && git commit -m \"feat: widen egress\"" "git -C devcontainer-config commit -m \"feat: widen egress\""; do
+    run bash "$HOOK" <<< "$(payload "$c")"
+    [ "$status" -eq 2 ] && [[ "$output" == *"devcontainer-config/egress/base.txt"* ]] || { echo "status $status, wanted 2, for: $c: $output"; return 1; }
+    run bash "$HOOK" <<< "$(payload "$c $LV_TRAILER")"
+    [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "status $status, wanted 0 with the trailer, for: $c: $output"; return 1; }
   done
 }
