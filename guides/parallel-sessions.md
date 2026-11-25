@@ -46,6 +46,8 @@ Acceptance criteria:
 Do not modify any frontend components.
 ```
 
+In a repo that runs the dev cycle, the same prompt can be a build brief, and it needs no roadmap edit from you: once a brief you write by hand is on the default branch as `docs/working/briefs/YYYY-MM-DD-<slug>.md` with a `Status: open` line, the cycle's next iteration adds its In flight line to `docs/roadmap.md` and dispatches a build loop for it when a loop slot is free. `skills/dev-cycle/SKILL.md` (step 8) lists the lines a brief needs.
+
 ## How many sessions
 
 2-3 concurrent sessions is the practical sweet spot. More than that and your review quality drops — you become a bottleneck approving plans you haven't really read.
