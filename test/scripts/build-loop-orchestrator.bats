@@ -1313,6 +1313,8 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         mk "lost-$sh"; b="$(state)"; paste "$L" || return 1
         run --separate-stderr "$sh" -c "cd / && ${c% \'*}"
         [ "$output" = "nothing moved: the paste needs its four quoted words on one line" ] && [ "$(state)" = "$b" ] || { echo "under $sh, a word short"; show; return 1; }
+        d="$D"; D="$D/no-such-dir"; paste "$L" || return 1; D="$d"; run --separate-stderr "$sh" -c "cd / && $c"
+        [ "$output" = "nothing moved: this shell cannot enter $D/no-such-dir" ] && [ "$(state)" = "$b" ] || { echo "under $sh, a checkout that is not there"; show; return 1; }
         paste $':two.md\t' || return 1; run --separate-stderr "$sh" -c "cd / && $c"
         [ "$output" = "nothing moved: the paste was broken into lines" ] && [ "$(state)" = "$b" ] && [ ! -e "$X" ] || { echo "under $sh, a tab in the list"; show; return 1; }
     done
@@ -1359,10 +1361,11 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     # Item 1: the two refusals that name a file, one entry found by its slug, every file listed read-only, a paste
     # that deletes nothing, the retry kept, and no entry where the iteration's own land would refuse too.
     for f in "refuses with ${q}holds an untracked or ignored PATH, a path the merge adds$q or ${q}holds PATH, where the merge adds a directory$q, the retry each iteration stays" \
-        "gets one ${q}you: terminal$q entry, slug ${q}main-checkout-files$q (an open one has its body rewritten from this iteration's refusals, never a second one filed;" \
+        "gets one ${q}you: terminal$q entry, slug ${q}main-checkout-files$q (an open one is left as it is while its briefs and files are this iteration's, rewritten when they differ, and never joined by a second;" \
+        "MAIN_WT stands here for the worktree the refusal is about, the one with the default branch checked out" "each ${q}path$q line whose S is ${q}A$q (without a trailing ${q} (symlink)$q or ${q} (gitlink)$q)" \
         "The gate names one file per run, so list them all, read-only: ${q}cd MAIN_WT && ls -d -- 'P' ...$q" \
         "each passed only if it uses letters, digits, ${q}.$q, ${q}_$q, ${q}-$q and ${q}/$q and nothing else (a ${q}?$q or any other is left out and counted)" \
-        "alone on one line of a fenced block, written as it stands but for its last three words: MAIN_WT, this iteration's DATE-HHMM, and the files joined by ${q}:$q after a leading ${q}:$q" \
+        "alone on one line of a fenced block, written as it stands but for its last three words: MAIN_WT, the DATE-HHMM of the iteration that writes it, and the files joined by ${q}:$q after a leading ${q}:$q" \
         "moves each named file that is there, keeping it, to ${q}.worktrees/held-DATE-HHMM/$q under the same relative path in the main checkout" \
         "it deletes and overwrites nothing, and leaves a file already held where it is" \
         "Keep its shape: the files are one word that is only cut at ${q}:$q, never parsed" \
@@ -1386,7 +1389,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     a="$(sect '### 0. Start and digest')"
     for f in "**What waits for the next release** is one list: every line ${q}- **At the next release:** ASK$q in a watch above the ${q}## Closed$q heading of ${q}docs/working/watching.md$q" \
         "never only in a plan, a record or this entry, which is rewritten whole and then closed" \
-        "Each time the entry is written (here and in step 7's rerun), read WT's copy of the file and add, below the paste, which stays as it is, ${q}**Also at this release:**$q" \
+        "Each time the entry is written (here and in step 7's rerun), read WT's copy of the file and add, directly above the paste, which stays as it is and stays last, ${q}**Also at this release:**$q" \
         "${q}- ASK (for watch Q-NNN, with a few plain words on what it waits for)$q" "None found: no heading." "the entry and the record say so, never \"none\"" \
         "Before closing an ${q}image-lag$q entry, read the list again" "an ask nothing answers stays in its watch for the next release entry, and the record and the final message name it" \
         "The close adds nothing else to the entry, and no new entry asks again."; do want "$a" "$f" || return 1; done
@@ -1398,11 +1401,12 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "(b) calls its change one sentence, clause, line, field or table row, or a few lines" "(c) names only paths inside the brief's ${q}Paths:$q (a review brief: the paths its acceptance criteria name)" \
         "(d) asks for no owner call, host step or new file, and is named by no open entry or watch" \
         "\"if this needs more than about ten changed lines outside tests, leave it out and say so in the research doc\"" \
-        "delete it from Ideas in the same edit" "the ${q}8.$q line names it and the test it failed, so no rider is passed over unseen"; do want "$a" "$f" || return 1; done
+        "delete it from Ideas in the same edit" "the ${q}8.$q line names it and the test it failed, so no rider is passed over unseen" \
+        "When step 6 closes the brief, a rider its loop's research doc (${q}docs/working/research-STEM.md$q, through ${q}--check-path$q) says it left out goes back to Ideas with that reason."; do want "$a" "$f" || return 1; done
     # The three riders: step 6 stages a moved brief again, the Rules pass a list through xargs, a fallback wakeup runs an iteration.
     want "$(sect '### 6. Roadmap')" "${q}git mv$q stages the brief as the index held it: after any later edit to a moved brief this iteration (step 7's ${q}Applied:$q line), stage it again by name before step 9's commit." || return 1
     for f in "needs no shell array, which zsh's lack of ${q}mapfile$q makes unportable" "(${q}LC_ALL=C grep -x '[A-Za-z0-9._/*?-]*' LIST > FILE$q; the rest are skips)" \
-        "run the d6 line with ${q}xargs -r$q before ${q}bash$q and ${q}MODE < FILE$q in place of ${q}ARG...$q, reading xargs' exit 123 as the check's own non-zero exit" \
+        "run the d6 line with ${q}xargs -r$q before ${q}bash$q and ${q}MODE < FILE$q in place of ${q}ARG...$q. xargs' exit 123 stands for the call's own non-zero exit, and its lines say which (a ${q}refuse d6:$q line, or ${q}bash$q's line naming d6.sh, is still a stop)." \
         "A fallback wakeup that fires with every loop still running runs an ordinary iteration, light or full by step 0.5's rule, never a shortened one"; do want "$s" "$f" || return 1; done
     # The grep keeps exactly the values the Rules' own rule passes, and xargs hands each to the check as one argument.
     printf '%s\n' 'feat/a-b_1.x' 'docs/*.md' 'a?' 'two words' 'semi;colon' "quo'te" '$(x)' 'tab	bed' > "$BATS_TEST_TMPDIR/list"
