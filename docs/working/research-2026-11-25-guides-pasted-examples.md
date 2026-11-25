@@ -102,7 +102,7 @@ Hypotheses:
 Stress tests:
 
 - Boring alternative (on 4): is the simpler candidate 2 enough? No: the oracle's own log shows `# validates; exit 1 names each problem` running `exit 1`, and `the session's container` swallowing three commands. The character rule is what makes own-line comments safe; it is one line long.
-- Invert the thesis (for 3 against 4): prose is the only form with no `#` at all, so no "command not found" line. What survives: for a note with an active character, prose is right, and 4 already sends those there. For the other 21, the residue is a harmless error line, which the guides' existing `#` lines (15 of them in shell blocks) already produce, and the usage guide's sentence tells readers to copy the command lines.
+- Invert the thesis (for 3 against 4): prose is the only form with no `#` at all, so no "command not found" line. What survives: for a note with an active character, prose is right, and 4 already sends those there. For the other 21, the residue is a harmless error line, which the guides' existing `#` lines (26 of them in the 41 shell blocks at 914cec89) already produce, and the usage guide's sentence tells readers to copy the command lines.
 - Revealed preferences: the repo chose "note above the command" once (a54bb3b0) and the Idea asks for "own-line comments"; nothing in the guides uses one fence per command.
 - Push to extreme (on 4): a note whose words pass the character rule but still act? Words starting with `=` or `~` expand in zsh; none of the 21 notes has one, and the oracle checks the result, not the rule.
 
@@ -160,7 +160,7 @@ Constraints: D1 hard (brief criterion 5): one or two sentences, in one guide. su
 | 1 | no sentence | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ |
 | 2 | parallel-sessions.md | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | 3 | convention-changes.md | ✓ | ✓ | ✗ | ✓ | ~ | ✓ |
-| 4 | sub-agent-briefing.md | ✓ | ✓ | ~ | ✓ | ~ | ✓ |
+| 4 | sub-agent-briefing.md | ✓ | ✓ | ✓ | ✓ | ~ | ✓ |
 | 5 | workflow-selection.md | ✓ | ✓ | ~ | ✓ | ✗ | ✓ |
 | 6 | cross-project-board.md | ✓ | ✓ | ✗ | ✓ | ✗ | ✓ |
 | 7 | guides/README.md | ✓ | ✓ | ~ | ✓ | ✗ | ✓ |
@@ -174,12 +174,12 @@ Survivors: 2, 4, 3.
 | Approach | Effort | Risk | Hard constraints met | Key downside |
 |---|---|---|---|---|
 | 2 parallel-sessions.md | 2 lines | low | 2/2 | the guide calls itself human-facing; a session reaches it through the pointers below |
-| 4 sub-agent-briefing.md | 2 lines | low | 2/2 | it is about prompts to sub-agents, and no instruction file points a session at it |
+| 4 sub-agent-briefing.md | 2 lines | low | 2/2 | its subject is a prompt for a sub-agent inside one session; nothing in it is about branches, the roadmap or the cycle |
 | 3 convention-changes.md | 2 lines | low | 2/2 | its reader is changing the shape of a brief, not writing one |
 
-Hypotheses: 2: if chosen, the next owner-written brief lands without an In flight edit by the owner session, or with one made knowingly, by 2026-12-31; counter-evidence: an owner session reports it found no guidance and edited In flight to be safe. 4 and 3: the same outcome; counter-evidence: the same report, more likely because nothing leads a session there.
+Hypotheses: 2: if chosen, the next owner-written brief lands without an In flight edit by the owner session, or with one made knowingly, by 2026-12-31; counter-evidence: an owner session reports it found no guidance and edited In flight to be safe. 4 and 3: the same outcome; counter-evidence: the same report, more likely because the sentence would sit among advice on another subject.
 
-Stress tests: Revealed preferences: the always-loaded global instructions point at one guide for handing work to other sessions, `guides/parallel-sessions.md` (`global-instructions/CLAUDE.md:9`), and so does `workflows/parallel-worktrees.md:11`; `convention-changes.md` is reached only from the skill's migration step, and nothing but a test names `sub-agent-briefing.md`. Invert the thesis (for 4): a session that greps `guides/` for "brief" finds `sub-agent-briefing.md` first; true, and the new sentence makes `rg briefs/ guides/` find `parallel-sessions.md` too. Boring alternative: none simpler than two lines in an existing section.
+Stress tests: Revealed preferences: the always-loaded global instructions point at one guide for handing work to other sessions, `guides/parallel-sessions.md` (`global-instructions/CLAUDE.md:9`), and so does `workflows/parallel-worktrees.md:11`. The same workflow points at `sub-agent-briefing.md` (l. 34) for the prompt of a sub-agent it dispatches, which is why that guide meets D3 too; what separates the two is D5: `parallel-sessions.md` is about work handed to a session with its own worktree, branch and merge, as a build loop is, and has a section on writing that task down, while `sub-agent-briefing.md` is about the five parts of a prompt for a research or review sub-agent. `convention-changes.md` is reached from the skill's migration step and the migration registry's header (`skills/dev-cycle/SKILL.md:486`, `scripts/lib/migrations.sh:13`). Invert the thesis (for 4): a session that greps `guides/` for "brief" finds `sub-agent-briefing.md` first; true, and the new sentence makes `rg briefs/ guides/` find `parallel-sessions.md` too. Boring alternative: none simpler than two lines in an existing section.
 
 ```
 ┌─ DECISION: which guide says the cycle picks up a brief written by hand ─────┐
@@ -191,12 +191,12 @@ Stress tests: Revealed preferences: the always-loaded global instructions point 
    #    approach                  effort       risk     coverage     key downside
   ───  ────────────────────────  ───────────  ───────  ───────────  ──────────────────────────────
    2 ★ parallel-sessions.md      ● 2 lines    ● low    ● 2/2 hard   ◐ called human-facing (mitig.)
-   4    sub-agent-briefing.md     ● 2 lines    ● low    ● 2/2 hard   ○ nothing points a session there
+   4    sub-agent-briefing.md     ● 2 lines    ● low    ● 2/2 hard   ○ about sub-agent prompts
    3    convention-changes.md     ● 2 lines    ● low    ● 2/2 hard   ○ wrong reader
 
 ╭─ [2] parallel-sessions.md   ★ recommended ────────────────────────────────╮
 │ effort    2 lines                              risk   low                 │
-│ coverage  2/2 hard · 4/4 soft                                             │
+│ coverage  2/2 hard · 4/4 soft ([4]: 3/4, partial on D5)                   │
 │ hypothesis  If chosen, the next owner-written brief lands with no In      │
 │             flight edit made out of doubt by 2026-12-31; counter-evidence │
 │             = an owner session reports it found no guidance.              │
@@ -208,10 +208,10 @@ Stress tests: Revealed preferences: the always-loaded global instructions point 
 ╰───────────────────────────────────────────────────────────────────────────╯
   expand another card by naming its #
 
-▶ recommend [2] parallel-sessions.md · confidence 85%
+▶ recommend [2] parallel-sessions.md · confidence 80% · runner-up [4], axis = whose hand-off the guide is about
 ```
 
-Decision (Path A): `guides/parallel-sessions.md`, at the end of "Writing good task prompts". One-line reason: it is the one guide the always-loaded instructions and the parallel-worktrees workflow point at for handing independent work to another session, and a build brief is that section's task prompt kept as a file. Pruned: [1], [8], [10] fail D1; [5], [6], [7], [9], [11] have no section the sentence fits; [3], [4] survive and lose on D3. Revisit triggers: if a guide for the dev cycle or for build briefs is written, the sentence moves there; if `parallel-sessions.md` is retired.
+Decision (Path A): `guides/parallel-sessions.md`, at the end of "Writing good task prompts". One-line reason: it is the guide the always-loaded instructions and the parallel-worktrees workflow point at for handing independent work to another session, and a build brief is that section's task prompt kept as a file. The project states no preference between the two closest guides; the tiebreaker was topic fit (D5). Pruned: [1], [8], [10] fail D1; [5], [6], [7], [9], [11] have no section the sentence fits; [3] survives and loses on D3; [4] survives and loses on D5. Revisit triggers: if a guide for the dev cycle or for build briefs is written, the sentence moves there; if `parallel-sessions.md` is retired.
 
 ## Other choices (fewer than three viable options)
 
