@@ -36,7 +36,7 @@ Brief: `docs/working/briefs/2026-11-25-guides-paste-check-test.md` at 8bb91b9a �
   - With `PS1` to `RPS2` empty and `prompt_sp`/`prompt_cr` unset, stderr holds zsh's error lines and what stubs print; `time cmd` writes its timing there, so only lines holding `zsh: ` are compared.
 - `scripts/run-tests.sh` runs every `test/**/*.bats` that carries `# @category fast|slow` (a suite without the tag fails the run), and `scripts/health-check.sh` (check 5) runs it twice, `--fast` then `--slow`, so a new suite under `test/` needs no wiring. Check 6 runs `shellcheck -S warning` over every `.bats`. [observed: `scripts/run-tests.sh:215-302`, `scripts/health-check.sh:434-442,506-530`]
 - Twelve suites name `guides/` (`rg -l 'guides/' test/`). The ones that read a guide's text: `test/guide-index-sync.bats` (every guide linked from `guides/README.md`), `test/cross-reference-integrity.bats` (markdown links resolve), `test/scripts/harness-feedback.bats:62` (the ```` ```markdown ```` block of `guides/harness-feedback.md`), `test/sandbox-tool-map-drift.bats` (marker lines of `guides/sandbox-tool-map.md`), `test/install-host.bats:1041,1147` (three phrases in `guides/bare-host-hook-wiring.md`: `Q-058`, `cc-isolated container`, `decision 037, "Trust model"`). None reads a block this unit edits. [observed]
-- No guide tells authors how to write example blocks: `rg -n -i 'example block|fenced|code block' guides/` finds only `cc-isolated-usage.md:19` (why its command reference is a table) and `sandbox-tool-map.md:49` (its marker block). `cc-isolated-usage.md:44-48` tells readers what to copy. So the sentence of brief criterion 7 goes in `guides/README.md`. [observed]
+- No guide tells authors how to write example blocks: `rg -n -i 'example block|fenced|code block' guides/` finds three lines: `cc-isolated-usage.md:14` (a false hit, "Claude Code blocks AF_UNIX sockets"), `cc-isolated-usage.md:19` (why its command reference is a table) and `sandbox-tool-map.md:49` (its marker block). `cc-isolated-usage.md:44-48` tells readers what to copy. So the sentence of brief criterion 7 goes in `guides/README.md`. [observed]
 - zsh is in the sandbox image (`devcontainer-config/Dockerfile:28`) and here (`/usr/bin/zsh`, 5.9). `scripts/confine-tests.sh --probe` exits 3 here. [observed]
 
 ## Invariants
@@ -125,7 +125,7 @@ Stress tests:
 
 - Boring alternative (on 4): is candidate 2 enough? No: it fails C2 and C3 (a real `kill`, a `SKIP` that counts as nothing, a PASS with nothing compared). Is the text rule (3) enough? It never pastes anything (C1), and it encodes one author's list of unsafe characters where the oracle found what the list missed.
 - Invert the thesis (for 5 against 4): only a pty shows what a terminal paste does. What survives: the faults that differ in a buffer are a parse error (the whole buffer is dropped) and an unclosed quote (zsh waits), and both show on stdin as a zsh error line that the comments-on run does not have. So 4 gets the error comparison, and the pty probe's table above is the evidence that it covers them.
-- Push to extreme (on 4): a block that never ends (`while true`) is killed at the timeout and fails. A block whose arguments differ between two runs (`$$`, `$RANDOM`) fails with both argument lists printed; none exists today. A block that sets `PATH` fails as not modelled.
+- Push to extreme (on 4): a block that never ends (`while true`) is killed at the timeout and fails. A block whose arguments differ between two runs (`$$`, `$RANDOM`) fails with both argument lists printed; none exists today. A block that sets `PATH` at top level fails as not modelled; inside a function zsh prints the error under the function's name, which the check does not count, and `PATH` stays read-only either way.
 - Failure-driven (on 4): new failure categories it brings. (a) A false failure blocks a guide edit whose brief has `Paths: guides/` only: the message says how to pass without touching `test/` (tag the fence, or reword). (b) A command escapes the stubs: an absolute path built from a variable would run. The guides are this repo's reviewed files and the health check runs in the sandbox, so this is an honest-slip guard, not a sandbox (repo S1); the helper's header names the gap.
 
 ```
@@ -289,7 +289,7 @@ Prior pruning grep: no matches found for [helper, bats wrapper, unittest, test h
 
 Candidates: 1. a python helper `test/guides-paste-check.py` and a bats suite that runs it. 2. All bash inside the `.bats` file. 3. A zsh script and a bats suite. 4. Python in a heredoc inside the `.bats` file. 5. A python `unittest` file with a bats wrapper that asserts "OK", as `test/test_cc_sni_proxy.py` has. 6. A script under `scripts/` with its suite under `test/`. 7. A new check inside `scripts/health-check.sh`. 8. Do nothing (the appendix). 9. A git pre-commit hook. 10. A bats file that generates one test per block. 11. An awk and zsh pipeline in the `.bats` file. Health check: 1, 3, 5 put the logic in a helper file; 2, 4, 10, 11 put it in the suite; 6, 7, 9 put it outside `test/`; 8 is do-nothing. No gap added.
 
-Constraints: P1 hard (brief `Paths:`): every file is under `test/`. success: `git diff --stat` shows `test/guides-paste-check.bats` and `test/guides-paste-check.py` and nothing under `scripts/` or `hooks/`. P2 hard (brief criterion 6): `scripts/run-tests.sh` runs it. success: a `.bats` file with `# @category slow`, run by name through the runner. P3 hard (repo S8): python3 stdlib and bash. success: the helper imports `argparse, collections, os, re, shutil, subprocess, sys, tempfile`. P4 hard (repo H2's success line): each failure path has a bats case. success: seven `@test` cases, five of them on failure paths. Soft: P5 (repo S3) follow an existing pattern; P6 a reviewer can read it (shellcheck covers `.bats`); P7 size.
+Constraints: P1 hard (brief `Paths:`): every file is under `test/`. success: `git diff --stat` shows `test/guides-paste-check.bats` and `test/guides-paste-check.py` and nothing under `scripts/` or `hooks/`. P2 hard (brief criterion 6): `scripts/run-tests.sh` runs it. success: a `.bats` file with `# @category slow`, run by name through the runner. P3 hard (repo S8): python3 stdlib and bash. success: the helper imports `argparse, collections, os, re, shutil, subprocess, sys, tempfile`. P4 hard (repo H2's success line): each failure path has a bats case. success: nine `@test` cases, six of them on failure paths (seven and five when the unit entered review). Soft: P5 (repo S3) follow an existing pattern; P6 a reviewer can read it (shellcheck covers `.bats`); P7 size.
 
 | # | Candidate | P1 | P2 | P3 | P4 | P5 | P6 | P7 |
 |---|---|---|---|---|---|---|---|---|
@@ -347,6 +347,8 @@ Stress tests: Revealed preferences: the repo wraps a python file under `test/` i
 ▶ recommend [1] python helper + bats suite · confidence 90%
 ```
 
+The line counts in this section and in the plan are the unit's when it entered review (helper 227, suite 127); the fixes of review pass 1 took them to 269 and 169 (see "Review").
+
 Decision (Path A): candidate 1. Pruned: [6], [7], [9] are outside `Paths:` (P1), and 9 would put a check in a hook a session can edit (repo H1); [8] is the status quo the brief exists to end; [3] adds a second scripting language nobody lints; [4], [11] hide the logic in a heredoc or a pipeline; [10] needs bats' dynamic test registration, which no suite here uses; [5] and [2] survive and lose on P4/P5 and on P6. Revisit triggers: if a second suite needs the fence parser (then it moves to `test/lib/`); if the helper passes 300 lines.
 
 ## Other choices (fewer than three viable options)
@@ -376,7 +378,7 @@ Steps:
 
 Implementation order: `1 → [2, 3, 4] → 5 → 6 → 7`.
 
-Size: 399 changed lines outside `docs/` (354 under `test/`, 45 under `guides/`), against the cap of 400.
+Size at entry to review: 399 changed lines outside `docs/` (354 under `test/`, 45 under `guides/`), against the cap of 400. After review pass 1's fixes: 483, against the loop's limit of 800.
 
 Estimated context cost: Research ~120k, Implementation ~40k, Review ~60k in this session plus the reviewers' own.
 Actual context cost (post-implementation): __
@@ -391,21 +393,23 @@ Test specification (the `test-strategy` skill was not run: the unit's product is
 | a fence with no tag, an unknown tag, never closed; a stale entry | four FAILs naming each | fixture | same |
 | a block zsh refuses with comments on; nothing to compare; no end; an absolute redirect | four FAILs, and the redirect's target does not exist | fixture | same |
 | a block with a safe `#` line | `PASS`, beside the failing ones | fixture | same |
-| no zsh on `PATH`; no shell block; bad usage | exit 2 each, with "nothing was checked" | behaviour | the helper's message |
+| an absolute redirect; a `..` path that leaves the temp dirs; an absolute path with a pattern in it; a variable given an absolute path (added in review) | four FAILs, "not run: …", and neither the redirect's target nor the marker file exists | fixture | same |
+| an absolute command path, plain, in backticks, in `$( )`, in braces, after `!`, with `//` (added in review) | `PASS`, and none of five marker scripts ran | fixture | same |
+| no zsh on `PATH`; no shell block; no such directory; bad usage | exit 2 each; the first three say "nothing was checked", bad usage prints argparse's usage line | behaviour | the helper's message |
 
 Failure modes considered:
 
 | Failure mode | Guard |
 |---|---|
-| The suite passes having pasted nothing (a moved directory, a broken fence parser) | the helper exits 2 when no block was pasted; case 1 asserts `[1-9][0-9]* blocks pass` (FP-024) |
+| The suite passes having pasted nothing (a moved directory, a broken fence parser) | the helper exits 2 when no block was pasted, a directory it cannot read included (since review pass 1; before it, a missing directory was a traceback and exit 1); case 1 asserts `[1-9][0-9]* blocks pass` (FP-024) |
 | A fixture case passes because every fixture block fails by construction | the safe-`#`-line case asserts a `PASS` in the same run |
-| A guide's command runs for real during the test | `PATH=/nonexistent` read-only, builtins disabled, absolute paths shadowed, absolute redirects refused; the redirect case asserts the target file is absent |
+| A guide's command runs for real during the test | `PATH=/nonexistent` read-only; builtins outside the helper's `KEEP` list disabled; a stand-in for each path the block writes out plainly; `nounset`; a refusal for an absolute redirect, a `..` path that leaves the temp dirs, an absolute path not written out plainly (a pattern, a brace list, a variable or `~user` in it) and a variable given an absolute path. Two bats cases assert that marker scripts did not run and the redirect's target is absent. Still open, and named in the helper's header: a path that becomes absolute only inside zsh (one a `print` or a `read` in the block builds) |
 | A new untagged command block is never pasted | "not classed" fails it by name |
 | A flake fails the health check | 240 runs in six parallel workers, all exit 0 (see "Tests") |
 
 `/pre-mortem`: not triggered (no enforcement file: `hooks/live-verify-gate.sh`'s `enforcement` and `host_tools` patterns name `devcontainer-config/` files only; no trust boundary; under 500 lines). `/architecture-review`: not triggered (a test under `test/` and the prose it checks under `guides/`; no module structure, public API or data model changes).
 
-Risks: the check models a paste as lines on stdin (see design choice 1). The containment is a guard against slips, not a sandbox: an absolute command path built from a variable would run. The lists go stale as guides change, by design loudly. The suite depends on zsh's wording of two messages (`no matches found: [OUT]`, `unmatched '`) in its fixture assertions; a zsh upgrade that rewords them fails two cases, not the guides run.
+Risks: the check models a paste as lines on stdin (see design choice 1). The containment is a guard against slips, not a sandbox: a command or redirect made from a path that becomes absolute only inside zsh (one a `print` or a `read` in the block builds) would run or write for real (the helper's header lists what is contained, what is refused and what is neither). The refusals can also turn away a harmless block, for example one that passes `/var/log/*.log` as an argument: the check cannot tell an argument from a command, and such a block needs rewording or an entry in the left-out list. The lists go stale as guides change, by design loudly. The suite depends on zsh's wording of two messages (`no matches found: [OUT]`, `unmatched '`) in its fixture assertions; a zsh upgrade that rewords them fails two cases, not the guides run.
 
 Rollback: `git revert` of this branch's merge commit on main removes the suite and its helper and restores the three guide blocks and the README. Guides reach other repos through `install.sh` at the next release, so a revert before that release undoes everything and after it the next release carries the revert. Nothing else to undo: no schema, state or installed tool changes, and the test files are not installed anywhere.
 
@@ -467,15 +471,24 @@ All run in the worktree at d74be737 (plan steps 1 to 5), 2026-11-25.
 - `scripts/build-loop.sh --check` from this branch at d74be737 (advisory): the expected refusal for the checkout, 7 path lines (this doc, four guides, the two test files), and one gap line, the missing rubric, which the review adds.
 - Size: `git diff --numstat main...HEAD -- ':(top)' ':(top,exclude)docs/'` sums to 399.
 
+## Review
+
+Rubric: `docs/reviews/code-review-rubric-2026-11-25-guides-paste-check-test.md`. Reviewers return their reports as messages on a build-loop branch (their files would be reviews that are not this unit's own), so the rubric is the record.
+
+- pr-prep step 0: no `fix(...)` commit when the loop started. Step 1a: 399 lines at entry. Step 1c (the fallback pre-mortem trigger): by its literal count the branch is 930 lines, 531 of them this doc, so the trigger's size test fires; no pre-mortem was run, because the code and guides are 399 lines, none on an auth, crypto or migration path, and the plan's failure-mode table covers the same ground.
+- Failure-pattern skip: the fix(...) commits of this loop correct code and prose this branch itself adds, which never ran on main; each fault was found by review before merge and none has a root cause outside this unit.
+- Pass 1 (loop pass, whole branch at f7e5292e): one fact-check agent, 53 claims: 35 Verified, 9 Mostly accurate, 7 Incorrect, 2 Unverifiable (the 240-run flake check and the two long test runs, taken on record). One Incorrect is behavioural (the helper's exit contract: a missing directory was a traceback and exit 1, not 2), so the pass stopped there under the code-review skill's first-red rule and the critics moved to pass 2. The other six Incorrect verdicts are prose that said more than the code did: "no command from a guide runs" while a `..` path, an absolute path in backticks or braces or with `//`, a pattern or a brace list ran the real file (and the block passed), and the README's "the file's language" while only five tags are known.
+- Fixes after pass 1, in the helper: `nounset`; a wider rule for where a path word starts (after `{`, a backtick or `!` too) and `//` inside an absolute path; a `..` path gets a stub when it stays inside the temp dirs and the block is refused when it leaves; two more refusals (a variable given an absolute path; an absolute path with a pattern, a brace list, a variable or `~user` in it); exit 2 for a directory it cannot read and for `--timeout` below 1; the header rewritten to say what is contained, what is refused and what is neither. In the suite: one marker script per form of absolute command path, so the containment case fails when a form stops being covered (shown by two mutations of the helper: narrowing the rule for where a path word starts, and dropping `//`, each fail that case and no other). In the README: the tags the test knows, the left-out list and the three reasons a block fails.
+
 ## For the dev cycle
 
 Things this unit saw and did not do. None needs the owner.
 
 1. The check feeds lines on stdin. A terminal's one-buffer paste differs in two ways the error comparison covers (a parse error, an open quote) and one it does not: under `extendedglob` without `interactive_comments`, a whole-block paste stops at the first `#` line. The brief leaves that case to a unit of its own; when it is taken up, the 20 pasted blocks that hold a `#` line (34 such lines) are the ones at stake, and by the earlier unit's probe the form that pastes whole there is a block with no `#` line.
 2. `guides/cross-project-board.md` (`board.sh html [OUT]; echo "board exit $?"`) is in the helper's left-out list because zsh refuses the line: `[OUT]` reads as a pattern. A reader who pastes it gets "no matches found: [OUT]". Writing the command without the bracket and saying in the sentence above that `OUT` is optional would let the check paste it; that changes a command line, which this brief forbids.
-3. The suite reads `guides/` only. The root `README.md` (two shell fences) and the fenced blocks of `skills/` and `workflows/` are not pasted by anything. The helper takes a directory, so a second suite case could point it elsewhere once those blocks are classed.
+3. The suite reads `guides/` only. The root `README.md` (two shell fences) and the fenced blocks of `skills/` and `workflows/` are not pasted by anything. The helper takes a directory, but its two lists, its stale-entry rule and the `guides/` prefix it prints are for `guides/` alone: pointed at another directory today it fails on 22 stale entries. Covering another tree means scoping those three per directory.
 4. The 22 list entries in the helper class fences that have no tag. Each time one of them goes stale, tagging the fence in the guide (`sh` or `text`) is the fix that shrinks the lists.
-5. Three items of the earlier unit's "For the dev cycle" list are untouched and still stand: the `# inside: …` comments in `guides/devcontainer-setup.md` that hold the only copy of an in-container command (its item 4), `cc-push --help`'s examples (item 5), and the blocks that read as a sequence but are alternatives (item 6; this unit split one such block, the security-checkup sweep).
+5. Three items of the earlier unit's "For the dev cycle" list are untouched and still stand: the `# inside: …` comments in `guides/devcontainer-setup.md` that hold the only copy of an in-container command (its item 4), `cc-push --help`'s examples (item 5), and the blocks that read as a sequence but are alternatives (item 6; the security-checkup sweep this unit split is a block of the same kind, not one of the three that item lists).
 
 ## Gotchas
 
