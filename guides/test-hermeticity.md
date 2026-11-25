@@ -126,14 +126,20 @@ universal `@network: allowed — <reason>` remains the fallback.
 ## Running it
 
 ```bash
-scripts/hermeticity-lint --root .            # triage this repo
-scripts/hermeticity-lint --lang python       # one language
-scripts/hermeticity-lint --json              # machine-readable
+# triage this repo
+scripts/hermeticity-lint --root .
+# one language
+scripts/hermeticity-lint --lang python
+# machine-readable
+scripts/hermeticity-lint --json
 scripts/hermeticity-lint --list-adapters
 
-scripts/confine-tests.sh --probe             # is the primitive available?
-scripts/confine-tests.sh -- scripts/run-tests.sh --all      # ground truth
+scripts/confine-tests.sh --probe
+# ground truth
+scripts/confine-tests.sh -- scripts/run-tests.sh --all
 ```
+
+`scripts/confine-tests.sh --probe` answers one question: is the primitive available?
 
 Pre-warm dependency caches before a confined run (`go mod download`, `cargo fetch`, `npm ci`) — the denial
 applies to the whole process tree, so an unwarmed run fails on a download rather than on hermeticity.

@@ -22,11 +22,15 @@ In claude-workflows itself, do not use this file; seed `docs/working/idea-log.md
 ## How to file
 
 ```
-~/.claude/scripts/harness-feedback.py init      # creates docs/harness-feedback.md if absent
-~/.claude/scripts/harness-feedback.py next-id   # prints the next F-NNN
+# creates docs/harness-feedback.md if absent
+~/.claude/scripts/harness-feedback.py init
+# prints the next F-NNN
+~/.claude/scripts/harness-feedback.py next-id
 # append the entry at the end of the file, then:
-~/.claude/scripts/harness-feedback.py check     # validates; exit 1 names each problem
+~/.claude/scripts/harness-feedback.py check
 ```
+
+`check` validates; exit 1 names each problem.
 
 Each mode takes an optional FILE; the default is `docs/harness-feedback.md` in the git
 toplevel of the current directory (`init` writes only inside that toplevel). `init` names the
