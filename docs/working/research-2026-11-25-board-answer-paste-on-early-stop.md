@@ -250,6 +250,12 @@ Risks: the `chmod 000` case skips for root; the catch-all's reason is generic fo
 
 `git revert` of this branch's merge commit on main undoes it: the change is three scripts, one test file, the guide, one failure-pattern line and this doc, with no state, schema or flag. The board reaches the host through `install.sh` at a release, so a host that already installed it re-runs `install.sh` after the revert.
 
+## Review rounds
+
+pr-prep step 0 (the failure-pattern advisory): one `fix(...)` commit at that point (777d4e0e), no entry yet, so FP-191 was added (017f6fda): the cause is the library's `exit-code-overloaded`, the fix `rekey-the-guard`. Size gate: 153 code lines outside `docs/` (cap ~400). Fallback pre-mortem: not fired (431 changed lines in all, no auth, crypto or migration path).
+
+- Iteration 1 of 3 (code-review, a loop pass over the whole branch at 017f6fda): one fact-check agent, then the security and API-consistency critics in parallel; the performance critic was skipped (nothing in its domain). No red. Amber, all fixed in 62260f20: the marker handler's own message could fail under errexit when stderr cannot be written, turning a written answer into NOT WRITTEN (A1, security, Medium; now `|| :`, with a `/dev/full` sub-case that fails without it); two Incorrect, one Stale and five Mostly accurate statements in this doc, the guide, a test comment and two script comments (A2 to A9). Green: the guide now says a stop after the move exits 0 with no repair line and no run-log line (C1, C2); the exit-2 list's wording (C3); "cannot make" (C5); `TMP` reset first in answer-file's mkdir branch (C6); the `NOPE` comment (C7). Not changed: `project_line`'s `M=-1` (C4; override-log row, 2026-11-25). The fix-drift lite check over 017f6fda..62260f20 found nothing. Rubric: `docs/reviews/code-review-rubric-2026-11-25-fix-board-answer-paste-on-early-stop.md`.
+
 ## Left (not changed here)
 
 - An `rm` failure in `board.sh`'s EXIT trap turns any exit into 1 (see Gotchas); it comes after everything is printed.
