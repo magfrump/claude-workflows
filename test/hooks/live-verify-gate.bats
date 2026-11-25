@@ -23,8 +23,9 @@
 #
 # The last section pins a KNOWN GAP instead of a promise: a commit made from
 # outside the repository (`git -C REPO commit`, `cd REPO && git commit`) is
-# judged against the directory the hook runs in, not against REPO. Its cases
-# assert what the hook does today, and say so in their names.
+# judged against the directory the hook runs in, not against REPO. Its KNOWN GAP
+# cases assert what the hook does today, and say so in their names; its controls
+# pass today only because the hook sees no gated file, and say that too.
 
 load ../lib/hermetic-env
 
@@ -488,27 +489,41 @@ stage_host_tool() {
 # to see these commits, these cases fail: assert the promise then (the wanted
 # value is in each case's name and in the helper's message) and drop the mark.
 # Each gap case first runs the same command with the hook inside REPO, where it
-# must block: the command form is recognised, and only the directory differs.
+# must do what the header promises (block, in the four unseen cases; pass, in
+# the wrong-index case): only the hook's directory differs between the two runs.
 
 LV_TRAILER='-m "Live-verified: no — sandbox has no Docker"'
 
-# outside_dirs: NOREPO, a directory in no repository, and OTHER, a second
-# repository with nothing staged, both beside REPO.
-outside_dirs() {
+# The commands below hold $REPO as one unquoted word, the only form the hook's
+# pattern reads after `-C`. A temp root with a blank in it cannot be written that
+# way, and the cases would then pass or fail for the wrong reason: fail here.
+one_word_tmp_root() {
+  [[ "$TEST_TMPDIR" != *[[:space:]]* ]] \
+    || { echo "fixture: the temp root '$TEST_TMPDIR' holds whitespace; these cases need a path that is one word"; return 1; }
+}
+
+# norepo_dir: NOREPO, a directory in no repository, beside REPO.
+norepo_dir() {
+  one_word_tmp_root
   NOREPO="$TEST_TMPDIR/norepo"
-  OTHER="$TEST_TMPDIR/other"
   mkdir -p "$NOREPO"
-  make_repo "$OTHER"
   if GIT_CEILING_DIRECTORIES="$TEST_TMPDIR" git -C "$NOREPO" rev-parse --git-dir >/dev/null 2>&1; then
     echo "fixture: $NOREPO is inside a git repository"; return 1
   fi
+}
+
+# other_repo: OTHER, a second repository with nothing staged, beside REPO.
+other_repo() {
+  one_word_tmp_root
+  OTHER="$TEST_TMPDIR/other"
+  make_repo "$OTHER"
   [ -z "$(git -C "$OTHER" status --porcelain)" ] || { echo "fixture: $OTHER is not clean"; return 1; }
 }
 
 # hook_from DIR COMMAND: run the hook with DIR as its working directory.
 # GIT_CEILING_DIRECTORIES stops git's upward search at the temp root, so NOREPO
-# stays outside any repository even when the temp root sits inside a checkout
-# (the same guard as test/hooks/log-usage.bats).
+# stays outside any repository even when the temp root sits inside a checkout.
+# The assignment prefixes `run`, so it reaches the hook that `run` starts.
 hook_from() {
   GIT_CEILING_DIRECTORIES="$TEST_TMPDIR" run bash -c 'cd -- "$1" && exec bash "$2"' _ "$1" "$HOOK" <<< "$(payload "$2")"
 }
@@ -522,7 +537,7 @@ blocked_in_repo() {  # $1 = command: with the hook inside REPO, it blocks and na
 unseen_today() {  # the gap: exit 0 and no output, where the header promises exit 2
   [ "$status" -eq 0 ] && [ -z "$output" ] && return 0
   echo "status $status, wanted today's 0 with no output. If the hook now sees this commit, the gap is closing:"
-  echo "assert exit 2 and the file's name here, and drop the KNOWN GAP mark. Output: $output"
+  echo "assert the refusal here (exit 2, and the file's name if the hook can list it), and drop the KNOWN GAP mark. Output: $output"
   return 1
 }
 
@@ -531,7 +546,7 @@ passes_silently() {
 }
 
 @test "KNOWN GAP: git -C REPO commit, hook run from a directory that is no repository: not seen (exit 0 today; the header promises 2)" {
-  outside_dirs
+  norepo_dir
   stage_enforcement
   blocked_in_repo "git -C $REPO commit -m \"feat: widen egress\""
   hook_from "$NOREPO" "git -C $REPO commit -m \"feat: widen egress\""
@@ -539,7 +554,7 @@ passes_silently() {
 }
 
 @test "KNOWN GAP: git -C REPO commit, hook run from a second clean repository: not seen (exit 0 today; the header promises 2)" {
-  outside_dirs
+  other_repo
   stage_enforcement
   blocked_in_repo "git -C $REPO commit -m \"feat: widen egress\""
   hook_from "$OTHER" "git -C $REPO commit -m \"feat: widen egress\""
@@ -547,7 +562,7 @@ passes_silently() {
 }
 
 @test "KNOWN GAP: cd REPO && git commit, hook run from a directory that is no repository: not seen (exit 0 today; the header promises 2)" {
-  outside_dirs
+  norepo_dir
   stage_enforcement
   blocked_in_repo "cd $REPO && git commit -m \"feat: widen egress\""
   hook_from "$NOREPO" "cd $REPO && git commit -m \"feat: widen egress\""
@@ -555,7 +570,7 @@ passes_silently() {
 }
 
 @test "KNOWN GAP: cd REPO && git commit, hook run from a second clean repository: not seen (exit 0 today; the header promises 2)" {
-  outside_dirs
+  other_repo
   stage_enforcement
   blocked_in_repo "cd $REPO && git commit -m \"feat: widen egress\""
   hook_from "$OTHER" "cd $REPO && git commit -m \"feat: widen egress\""
@@ -564,31 +579,32 @@ passes_silently() {
 
 # Controls: the same four with the trailer present. Today they pass because the
 # hook sees no gated file at all, so they say nothing about the trailer yet. They
-# are here for the change that closes the gap: it must still let these through.
+# are here for the change that closes the gap: it must still let these through
+# (and when it does, drop the bracket from their names).
 
-@test "control: git -C REPO commit with the trailer, hook run from a directory that is no repository: passes" {
-  outside_dirs
+@test "control: git -C REPO commit with the trailer, hook run from a directory that is no repository: passes (today only because the hook sees no gated file)" {
+  norepo_dir
   stage_enforcement
   hook_from "$NOREPO" "git -C $REPO commit -m \"feat: widen egress\" $LV_TRAILER"
   passes_silently
 }
 
-@test "control: git -C REPO commit with the trailer, hook run from a second clean repository: passes" {
-  outside_dirs
+@test "control: git -C REPO commit with the trailer, hook run from a second clean repository: passes (today only because the hook sees no gated file)" {
+  other_repo
   stage_enforcement
   hook_from "$OTHER" "git -C $REPO commit -m \"feat: widen egress\" $LV_TRAILER"
   passes_silently
 }
 
-@test "control: cd REPO && git commit with the trailer, hook run from a directory that is no repository: passes" {
-  outside_dirs
+@test "control: cd REPO && git commit with the trailer, hook run from a directory that is no repository: passes (today only because the hook sees no gated file)" {
+  norepo_dir
   stage_enforcement
   hook_from "$NOREPO" "cd $REPO && git commit -m \"feat: widen egress\" $LV_TRAILER"
   passes_silently
 }
 
-@test "control: cd REPO && git commit with the trailer, hook run from a second clean repository: passes" {
-  outside_dirs
+@test "control: cd REPO && git commit with the trailer, hook run from a second clean repository: passes (today only because the hook sees no gated file)" {
+  other_repo
   stage_enforcement
   hook_from "$OTHER" "cd $REPO && git commit -m \"feat: widen egress\" $LV_TRAILER"
   passes_silently
@@ -598,7 +614,7 @@ passes_silently() {
   # The other half of the same gap, and what tells "reads another index" from
   # "reads none": OTHER has a gated file staged, REPO has only src/a.txt staged,
   # and the command commits in REPO.
-  outside_dirs
+  other_repo
   echo more >> src/a.txt
   git add src/a.txt
   echo widened >> "$OTHER/devcontainer-config/egress/base.txt"

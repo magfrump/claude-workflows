@@ -18,7 +18,7 @@ Words used here. The **hook** is `hooks/live-verify-gate.sh`, which Claude Code 
 
 Every build loop and the orchestrator commit this way, so for their commits the hook is not doing its job. No harm is on record: of 137 commits since 2026-09-19 that changed a gated path, none lacks the trailer the hook asked for at the time (section 4).
 
-Two more forms the hook does not see turned up while listing bypass families, with the hook in the right directory. They are outside this brief's tests and are reported in section 5: a command that stages and commits in one call (`git add FILE && git commit …`), and a commit spelled `git -c KEY=VALUE commit …`.
+Three more things the hook does not see turned up while listing bypass families, with the hook in the right directory. They are outside this brief's tests and are reported in section 5: a command that stages and commits in one call (`git add FILE && git commit …`), a commit spelled `git -c KEY=VALUE commit …`, and a message that merely mentions a trailer's name, which the hook takes for the trailer.
 
 ## 1. What the code does
 
@@ -53,12 +53,14 @@ All in `test/hooks/live-verify-gate.bats`, in the last section. REPO has a gated
 Notes on the table:
 
 - Cases 1 to 4 each first run the same command with the hook inside REPO and require exit 2 with the file named. That control passes in all four.
-- Cases 5 to 8 are the brief's controls. Today they pass because the hook sees no gated file at all, not because it read the trailer. They are worth keeping for the change that closes the gap, which must still let them through.
+- Cases 5 to 8 are the brief's controls. Today they pass because the hook sees no gated file at all, not because it read the trailer, and their names say so. They are worth keeping for the change that closes the gap, which must still let them through.
 - Case 9 is not among the eight the brief lists. I added it because cases 2 and 4 use a clean second repository and so cannot tell "reads another index" from "reads none". The brief's motive asks exactly that. It also shows the gap has a second face: a false refusal.
 
 **How the gap cases are written.** The suite has no convention for a case that is expected to fail (I searched `test/` for one), and bats 1.8.2 has none built in. So, as the brief says for that situation, the five gap cases assert what the hook does today. Each is named `KNOWN GAP: …` with both values in the name, and the section's comment names the gap, the brief and this doc. Their failure message says what to assert once the hook sees these commits. No case uses `skip`.
 
-**Check that the cases can fail.** I ran the suite against a copy of the hook with three lines added that move to the directory the command names. Cases 1 to 4 and 9 failed with the message above; cases 5 to 8 and the other 35 passed. I also ran the suite with its temp root inside a git repository: 44 of 44 passed, so the "no repository" directory stays one there (the cases set `GIT_CEILING_DIRECTORIES`, as `test/hooks/log-usage.bats` does).
+**Check that the cases can fail.** I ran the suite against a copy of the hook with three lines added that move to the directory the command names. Cases 1 to 4 and 9 failed with the message above; cases 5 to 8 and the other 35 passed. I also ran the suite with its temp root inside a git repository: 44 of 44 passed, and the fixture's own check that the "no repository" directory is in no repository held there (the cases set `GIT_CEILING_DIRECTORIES` on the hook's run).
+
+**One limit of the fixture.** The commands hold REPO's path as one unquoted word, the only form the hook's pattern reads after `-C`. With a temp root that has a blank in its path the cases cannot be written, so the fixture fails all nine with a message that says so (checked with such a temp root).
 
 ## 3. The same thing in the real harness
 
@@ -78,7 +80,7 @@ I listed every non-merge commit on main since the hook landed (2d679ce5, 2026-09
 - **Since 2026-09-19: 137 commits, none missing a trailer the hook asked for at the time.** The ones without today's trailer were all outside the rule then in force: host tools that carried `Live-verified:` before the host-tool trailer existed (decision log row 71, 2026-10-14), `install.sh` before it was gated (2026-09-26), `cc-verify.sh` before it was listed (2026-10-20), and comment-only changes.
 - **2026-09-12 to 2026-09-18: 7 commits** changed code lines in files gated at the time and carry no trailer (bd80e291, 10c4bf65, 3d7c91c9, 120dbd64, 7122ac2c, 48a8200b, 1cf9e2da). History does not say why: the hook may not have been installed yet in that container, or the commit may have had a form the hook does not see.
 
-So the trailers are being written. For build-loop commits that must be the instruction in `CLAUDE.md` at work, since the hook does not see them [inferred]. The run-time half of the same control, the launcher's verified-live receipt, does not depend on the hook.
+So the trailers are being written. For build-loop commits that must be the instruction in `CLAUDE.md` at work, since the hook does not see them [inferred]. The launcher's half of the same control does not depend on the hook: on a config that no live probe has passed, `cc-isolated` runs its self-probe before any session starts and refuses a config that fails it (`devcontainer-config/cc-isolated.sh`, the "BLESSED IS NOT VERIFIED" header and the `is_verified_live` note at launch). That half does not replace the trailer. A change that works as written, such as an egress list wider than intended, passes the probe, and nothing records that its commit skipped the question.
 
 ## 5. Other forms the hook does not see (probed, not tested here)
 
@@ -92,6 +94,7 @@ While listing bypass families I ran these once, with the hook **inside** the rep
 | `git -c commit.gpgsign=false commit -m x` | file staged | exit 0 | line 65's pattern takes `-c` as an option with no value, so `commit` is not found |
 | `git --no-pager commit -m x`, `git --git-dir=.git commit -m x` | file staged | exit 0 | the pattern accepts only single-dash options |
 | `/usr/bin/git commit -m x`, `bash -c "git commit -m x"`, `(git commit -m x)` | file staged | exit 0 | the pattern wants `git` at the start or after a blank, `;`, `&` or `|` |
+| `git commit -m "docs: explain the Live-verified: rule"`, `git commit -m "feat: widen" # Live-verified:` | file staged | exit 0 | the trailer's name anywhere in the command counts as the trailer (line 176); the 2026-10-14 review's finding 7 reported the same reader |
 | `git commit -m x`, `git -C . commit -m x`, `command git commit -m x`, `git commit -am x` (unstaged) | | exit 2 | seen, as intended |
 
 The first row matters most. Staging and committing in one call is the usual way an agent commits, and a fix for `-C` and `cd` alone would leave it unseen.
@@ -100,7 +103,7 @@ The first row matters most. Staging and committing in one call is the usual way 
 
 The brief asks for a fix brief if the hook does not see these commits. Sections 4 and 5 make "which fix, or none" a real choice with more than three options, so I ran the divergent-design steps on it. The constraint IDs are from `docs/constraints.md`.
 
-**Candidates.** (1) Leave the hook as it is. (2) Teach the hook to follow `-C DIR` and `cd DIR &&` only. (3) Teach the hook to read the whole command: directory, files the command itself stages, and the other spellings. (4) Check trailers where a build loop's branch lands: the merge gate (`scripts/build-loop.sh --check`) reads the branch's commits, not the commands that made them. (5) A check in `scripts/health-check.sh` that lists commits on main changing a gated file with no trailer. (6) The hook refuses any commit whose command names another directory or stages files. (7) A git-native `commit-msg` or `pre-commit` hook in the checkout. (8) A second Claude Code hook after the command (PostToolUse) that reads the commits it made. (9) Use the `cwd` field of the hook's JSON input. (10) A research-only brief that runs the pre-mortem and picks among 2 to 5.
+**Candidates.** (1) Leave the hook as it is. (2) Teach the hook to follow `-C DIR` and `cd DIR &&` only. (3) Teach the hook to read the whole command: directory, files the command itself stages, and the other spellings. (4) Check trailers where a build loop's branch lands: the merge gate (`scripts/build-loop.sh --check`) reads the branch's commits, not the commands that made them. (5) A check in `scripts/health-check.sh` that lists commits on main changing a gated file with no trailer. (6) The hook refuses any commit whose command names another directory or stages files. (7) A git-native `commit-msg` or `pre-commit` hook in the checkout. (8) A second Claude Code hook after the command (PostToolUse) that reads the commits it made. (9) Use the `cwd` field of the hook's JSON input. (10) A research-only brief that runs the pre-mortem and picks among 2 to 5. (11) The hook stays non-blocking for these commits but prints a note when the command names another directory or `git diff` fails, saying the trailer check was not applied.
 
 **Constraints that bear on it.**
 
@@ -114,9 +117,9 @@ The brief asks for a fix brief if the hook does not see these commits. Sections 
 - S10: spend the owner's attention last.
 - Repo rule (`CLAUDE.md`; decision log row 61): a plan that changes an enforcement file needs a pre-mortem that lists the bypass families.
 
-**Pruned.** [6]: every build-loop commit names another directory, so it would ask for a trailer on all of them or stop them (S1). [7]: logic in a checkout the session can write (H1). [8]: a second mechanism that still has to find the directory (S3, S8). [9]: the field holds the session's directory, which is the hook's own; it does not help with `-C` or `cd`. [10]: a third research step before anything is decided; its content is the pre-mortem of whichever option is chosen. [2]: pays the parsing cost and still misses the usual one-call `git add … && git commit` (section 5), so it covers few real commits. [5]: folded into [1] as its watch, below.
+**Pruned.** [6]: every build-loop commit names another directory, so it would ask for a trailer on all of them or stop them (S1). [7]: logic in a checkout the session can write (H1). [8]: a second mechanism that still has to find the directory (S3, S8). [9]: whatever the field holds (nothing in this repo reads it, so its content is unverified here [assumed: the session's directory]), it is set before the command runs and cannot follow a `-C` or `cd` inside the command. [11]: no constraint prunes it, but whether a non-blocking note from this kind of hook reaches the agent is the harness's behaviour and unverified here; it is set aside as a variant of [1] that the header brief could try, and it is not a refusal, so H2's gap stays. [10]: a third research step before anything is decided; its content is the pre-mortem of whichever option is chosen. [2]: pays the parsing cost and still misses the usual one-call `git add … && git commit` (section 5), so it covers few real commits. [5]: folded into [1] as its watch, below.
 
-**Survivors.**
+**Survivors.** The owner question in section 7 renumbers these three as its [1], [2] and [3]; the names are the same.
 
 | Option | Sees loop commits as they are made | Owner's attention | Size and risk | Key downside |
 |---|---|---|---|---|
@@ -124,13 +127,13 @@ The brief asks for a fix brief if the hook does not see these commits. Sections 
 | [4] Check at the merge gate | yes, by construction, for build-loop branches | one review merge (gate code is on the self-merge floor) | about 50 to 80 lines in `scripts/build-loop.sh` plus tests | a second place that knows the trailer rule; commits made straight on main are not covered |
 | [3] Hook reads the whole command | most static forms, never all (wrappers, scripts, `git merge`, `cherry-pick`) | none if self-merged | large: shell parsing in bash, run before every Bash call in every project | a parsing slip that refuses wrongly stops every loop's commits after the next release |
 
-**Decision: no clear winner (divergent design's Path C), tentative pick [1].** The axis of disagreement is how much mechanical enforcement the owner wants for a control whose instruction is holding. Tiebreaker for [1]: 137 of 137 gated commits since 2026-09-19 carry their trailer without the hook's help for loop commits, the run-time receipt does not depend on the hook, and an earlier measurement of this hook ended the same way (roadmap, "The live-verify hook and merges of main: measured, dropped"). If the owner wants the mechanical half, [4] is the one I would build: it reads commits, so sections 2 and 5 stop mattering.
+**Decision: no clear winner (divergent design's Path C), tentative pick [1].** The axis of disagreement is how much mechanical enforcement the owner wants for a control whose instruction is holding. Tiebreaker for [1]: 137 of 137 gated commits since 2026-09-19 carry their trailer without the hook's help for loop commits, the launcher's self-probe does not depend on the hook, and an earlier measurement of this hook ended the same way (roadmap, "The live-verify hook and merges of main: measured, dropped"). If the owner wants the mechanical half, [4] is the one I would build: it reads commits, so sections 2 and 5 stop mattering for build-loop branches.
 
 Smaller choices, one line each:
 
 - A gap case asserts today's behaviour and is marked, not left failing or skipped: the brief's rule when the suite has no convention, and it has none.
 - Eight separate cases plus one, not loops: each shows by name in the test output and maps to one table row.
-- The non-repository directory is kept one with `GIT_CEILING_DIRECTORIES`, the guard `test/hooks/log-usage.bats` already uses (S3).
+- The non-repository directory is kept one with `GIT_CEILING_DIRECTORIES`, the variable `test/hooks/log-usage.bats` already uses for this (S3), bound here to the hook's own run.
 - `setup()`'s repository steps moved into `make_repo` so the second repository reuses them; behaviour of the existing 35 cases is unchanged.
 - Policy for a hook-only change, if one is briefed: `hooks/live-verify-gate.sh` is off the self-merge floor, so by the cycle's rule it can self-merge; no self-merge brief has listed `hooks/` before, and this brief's out-of-scope line says "review brief". The cycle's rule decides.
 
@@ -140,7 +143,7 @@ The hook that asks for a `Live-verified:` trailer on commits changing sandbox en
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
-| **[1] Leave it, say so, watch** | The hook's header and the guides say which commits it sees; a watch reopens this if a gated commit lands with no trailer | none | a boundary change lands unasked once before the watch fires; the launcher's receipt still refuses it at run time |
+| **[1] Leave it, say so, watch** | The hook's header and the guides say which commits it sees; a watch reopens this if a gated commit lands with no trailer | none | a boundary change lands unasked once before the watch fires; the launcher still probes the new config before any session and refuses one that fails, but a change that works as written passes |
 | **[2] Check where a branch lands** | The merge gate refuses a build-loop branch holding a gated commit with no trailer | one review merge | about a day of loop work on a check that never fires |
 | **[3] Teach the hook to read the command** | The hook follows the directory, the files the command stages and the other spellings | none at merge; a large loop | a parsing slip refuses every loop's commits until the next release fixes it |
 
@@ -153,22 +156,32 @@ Tentative pick: [1]. Tiebreaker: no trailer has been missed in 137 gated commits
 **Proposed next step under the tentative pick [1].**
 
 - A small brief, `Policy: self-merge`, `Paths: hooks/live-verify-gate.sh guides/` if those guides are off the floor. Goal: the hook's header (lines 40 to 51) and the two guides that describe it (`guides/devcontainer-setup.md`, `guides/cc-isolated-usage.md`) say which commits the hook sees: a plain `git commit` whose files were staged by an earlier command, from a session whose directory is the repository. Comments and prose only, no behaviour change.
-- A watch in `docs/working/watching.md`: reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit on main changes a gated file and carries neither trailer. A check the cycle can run (it over-reports comment-only changes, which need a look):
+- A watch in `docs/working/watching.md`: reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit on main changes a gated file and lacks that file's trailer. A check the cycle can run from the repository root, with `CURSOR` the last commit already looked at (start it at 33237cf9, this brief's dispatch commit, and move it on in the watch entry once the commits it printed have been looked at, so none is printed twice):
 
 ```
-git log --no-merges --since=2026-11-25 --format=%H main -- devcontainer-config/Dockerfile devcontainer-config/devcontainer.json devcontainer-config/init-firewall.sh devcontainer-config/cc-sni-proxy.py devcontainer-config/link-claude-home.sh devcontainer-config/cc-isolated.sh devcontainer-config/install.sh devcontainer-config/egress devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/cc-push.sh devcontainer-config/cc-verify.sh | while read -r c; do git log -1 --format=%B "$c" | grep -qE '(Live-verified|Host-tool-tested):' || echo "$c"; done
+enf="$(sed -n "s/^enforcement='\(.*\)'$/\1/p" hooks/live-verify-gate.sh)"
+host="$(sed -n "s/^host_tools='\(.*\)'$/\1/p" hooks/live-verify-gate.sh)"
+[ -n "$enf" ] && [ -n "$host" ] || echo "patterns not read: the check did not run"
+git rev-list --no-merges CURSOR..main | while read -r c; do
+  f="$(git diff-tree --no-commit-id --name-only -r --no-renames "$c")"
+  m="$(git log -1 --format=%B "$c")"
+  if grep -Eq "$enf" <<< "$f" && ! grep -q '^Live-verified:' <<< "$m"; then echo "$c Live-verified"; fi
+  if grep -Eq "$host" <<< "$f" && ! grep -q '^Host-tool-tested:' <<< "$m"; then echo "$c Host-tool-tested"; fi
+done
 ```
+
+  It reads the two patterns from the hook, so it gates the same paths, and it asks each set for its own trailer at the start of a line. Run over d5fa26c1..33237cf9 (from the day `cc-verify.sh` was listed) it prints nothing. What it still gets wrong: it prints a comment-only change that has no trailer (the hook lets those through), it does not see a path git prints quoted (the hook has the same blind spot), and it skips merge commits. If the watch is kept for long, S4 says it belongs in a tested script, not in a doc.
 
 **The fix brief, if the owner picks [2] or [3].**
 
 - Goal: a commit that changes a gated file and carries no trailer is refused before it lands on main, however the commit was made, or the refusal names what could not be checked.
 - For [2]: `Policy: review` (the gate is on the self-merge floor). Paths `scripts/build-loop.sh`, `scripts/lib/`, `test/scripts/`. The two patterns must have one source (S3): today they live in the hook, pinned to `cc-isolated.sh`'s `enforcement_files()` and `host_tool_files()` by tests.
-- For [3]: paths `hooks/live-verify-gate.sh test/hooks/`, off the floor. On the change, flip the five `KNOWN GAP` cases to the promise, as their messages say.
+- For [3]: paths `hooks/live-verify-gate.sh test/hooks/`, off the floor. On the change, flip the five `KNOWN GAP` cases to the promise, as their messages say, and drop the bracket from the four controls' names. The cases here use `-m` only: the brief should also ask for `-F FILE` cases from both directories, with the file in DIR and a decoy of the same name in the hook's directory (family I).
 - Either way the plan needs the pre-mortem the repo's rule asks for, covering the families below.
 
-**Bypass families a plan must cover.** "Probed" means I ran it (sections 2, 3, 5); "known" means an earlier review ran it; the rest are read from the code or from git's behaviour. The last column says whether a check that reads commits where they land (option [2]) covers the family by construction.
+**Bypass families a plan must cover.** "Probed" means I ran it (sections 2, 3, 5); "known" means an earlier review ran it; the rest are read from the code or from git's behaviour. The last column says whether a check that reads commits where a build-loop branch lands (section 6's [4], the owner question's [2]) covers the family by construction. Every "yes" there is for build-loop branches only: a commit made straight on main, such as the orchestrator's records, passes no branch gate.
 
-| # | Family | Examples | Status | Covered by a landing check |
+| # | Family | Examples | Status | Covered by a landing check (build-loop branches) |
 |---|---|---|---|---|
 | A | Directory named by `-C` | `git -C DIR commit`; several `-C`; a relative, quoted or `~` DIR; a DIR from a variable or `$(…)` | probed (plain form) | yes |
 | B | Directory changed before the commit | `cd DIR &&`, `cd DIR;`, a newline, `pushd`, `(cd DIR && …)`, a chain of `cd`, `cd "$VAR"`, `env -C DIR` | probed (`cd DIR &&`) | yes |
@@ -184,10 +197,17 @@ git log --no-merges --since=2026-11-25 --format=%H main -- devcontainer-config/D
 | L | What the diff counts as a comment | a shebang edit | known (2026-10-14 review, finding 5) | same rule, same gap |
 | M | The exit-0 paths | `jq` or `git` missing, malformed input, `--amend --no-edit`, a failed `git diff` | the header's stated choice | a plan must say what a new failure path does (H2) |
 | N | A deliberately hostile loop | planted config, aliases or hooks; obfuscated commands | out of scope (S1), listed once | out of scope |
+| O | Trailer text that is not this commit's trailer | the trailer's name in the subject (`docs: explain the Live-verified: rule`), in another command of the chain, in a shell comment, or in the other commit of a two-commit command | probed (subject, shell comment, another command; the two-commit form is read from the code); known for the trailer's value (2026-10-14 review, finding 7) | only if it reads the commit's own message, line by line |
+| P | The hook is not running | a commit made on the host; a session whose settings lack the wiring; `CC_LIVE_VERIFY_GATE_DISABLE=1` in the session's environment | read from the code and the wiring; section 4's seven 2026-09 commits may be this | yes |
 
 Two things a hook-side plan must not get wrong: fail closed on J without stopping the ordinary `git worktree add W && cd W && … && git commit` (H2 asks that a refusal name a way forward), and do not let a wrong refusal reach every `-C` commit (S1: no restriction may stop all self-merges). The four controls and case 9 are the cases that guard the second.
 
-**One more thing seen, not acted on.** The suite's wiring case (`the gate is wired into the live settings.json`) calls `skip` when `hooks/wiring.json` is missing. That file is in this repo, and the repo's test rule says a missing repo file is a failure, not a skip. It predates this brief and I left it.
+**Seen, not acted on** (all predate this brief; none is in its scope):
+
+- `test/hooks/log-usage.bats` lines 162 and 183 put `GIT_CEILING_DIRECTORIES=…` in front of `skill_input`, the left side of a pipe, so the hook on the right side never receives it. Its two "outside a git repo" cases can then test the enclosing checkout when the temp root sits inside one. The review's fact-check found this (probe: `FOO=bar f | bash -c 'echo ${FOO-unset}'` prints `unset`).
+- This suite's wiring case (`the gate is wired into the live settings.json`) calls `skip` when `hooks/wiring.json` is missing. That file is in this repo, and the repo's test rule says a missing repo file is a failure, not a skip.
+- This suite never sets `GIT_CONFIG_GLOBAL=/dev/null`, so a developer's global git config (a hooks path, a signing setting) applies to its fixture commits; `test/lib/build-loop-fixtures.bash` does set it.
+- The file is tagged `# @category fast` (under about a second a case); one older case takes about 2.7 seconds, and the nine new ones take 0.2 to 0.6 seconds each.
 
 ## Research notes
 
@@ -205,8 +225,8 @@ Two things a hook-side plan must not get wrong: fail closed on J without stoppin
 
 ### Prior art
 
-- `test/hooks/log-usage.bats` lines 162 and 183 run a hook from a non-repository directory under `GIT_CEILING_DIRECTORIES`. The new cases do the same.
-- `docs/working/research-2026-11-19-live-verify-merge-head-count.md` measured another gap in this hook and ended "measured, dropped" with a watch (Q-313, the watch that reopens it if a loop is stopped by the hook while merging main).
+- `test/hooks/log-usage.bats` lines 162 and 183 run a hook from a non-repository directory and set `GIT_CEILING_DIRECTORIES` for it. The new cases use the same variable, bound so that it reaches the hook (in log-usage.bats it does not: see "Seen, not acted on").
+- `docs/working/research-2026-11-19-live-verify-merge-head-count.md` measured another gap in this hook and recommended dropping the roadmap item, with a watch (Q-313, the watch that reopens it if a loop is stopped by the hook while merging main); the roadmap records it as "measured, dropped".
 
 ### Gotchas
 
@@ -222,15 +242,15 @@ Failure-pattern grep: FP-062, FP-076
 ### Plan (as carried out)
 
 1. Reproduce by hand in a scratch directory: the four forms, the wrong-index case, a linked worktree (same result as a second repository). Done before any test was written.
-2. Add `make_repo`, `outside_dirs`, `hook_from` and three assertion helpers; add the nine cases. One commit (3318df5c).
+2. Add `make_repo`, the fixture helpers, `hook_from` and three assertion helpers; add the nine cases. One commit (3318df5c).
 3. Mutation check and the temp-root-inside-a-repository run (section 2).
-4. This doc; review; the brief's status line.
+4. This doc, then the review and its fixes. The brief's status line changes from open to done in the branch's last change, as the brief asks.
 
 Test specification: the brief's criterion 2 lists the cases, so the test-strategy skill was not run; the table in section 2 is the specification. Pre-mortem and architecture review: not triggered (no enforcement file or hook is changed, one directory, about 170 lines). Rollback: revert this branch's merge commit; nothing is installed, and no hook, script or config changes.
 
 ### Verification
 
-- `bats test/hooks/live-verify-gate.bats`: 44 of 44 pass.
+- `bats test/hooks/live-verify-gate.bats`: 44 of 44 pass. `scripts/run-tests.sh test/hooks/live-verify-gate.bats`: exit 0.
 - `scripts/hermeticity-lint --root .`: "153 test file(s) checked, no unstubbed network spawns."
 - `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So, as the brief says, the suite was run with `scripts/run-tests.sh` and the lint is the hermeticity check.
 
