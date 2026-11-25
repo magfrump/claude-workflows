@@ -34,3 +34,5 @@ Paths: guides/ test/
 - Blocks that stop at their first `#` line under zsh's `extendedglob` with `interactive_comments` off (the earlier loop's third note): a unit of its own.
 - `cc-push --help`'s examples (`devcontainer-config/cc-push.sh`, a host tool) and any script, hook, skill or workflow.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
