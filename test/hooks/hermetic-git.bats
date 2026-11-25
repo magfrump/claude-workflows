@@ -6,7 +6,7 @@
 # caller's settings passes exactly as one that does not. So the cases here run
 # a few cases of another suite under a caller environment made to break them,
 # and want them to pass; the first case is the control, which shows that each
-# of those settings does break a repository nothing has pinned (brief
+# of those settings, let through by itself, does break a plain repository (brief
 # docs/working/briefs/2026-11-25-hook-tests-that-cannot-fail.md; the probes
 # behind each setting are in
 # docs/working/research-2026-11-25-hook-tests-that-cannot-fail.md).
@@ -84,7 +84,7 @@ caller_untouched() {
   [ ! -e "$HOOK_LOG" ] || { echo "the caller's pre-commit hook ran $(wc -l < "$HOOK_LOG") time(s)"; return 1; }
 }
 
-@test "control: each hostile setting, alone, does break a repository that is not pinned" {
+@test "control: each hostile setting, let through alone, breaks a plain repository" {
   # The three cases after this one prove something only while these settings
   # still bite. Each is tried by itself on a plain repository; the rest of the
   # environment stays pinned.

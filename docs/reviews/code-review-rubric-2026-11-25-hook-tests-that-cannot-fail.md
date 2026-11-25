@@ -46,6 +46,7 @@ note with neither ("known, acceptable for now") is not qualifying; the row stays
 | A7 | "BATS_TEST_TMPDIR, which bats removes after the test": bats 1.8.2 removes it when the run ends (`test/hooks/hermetic-git.bash:29`) | Test comment | Mostly accurate | Iteration 1: fact-check claim 32 (executed) | for-author | — | ✅ Fixed in db8ec47e | — |
 | A8 | "The hook reads a -F path relative to its own directory": relative to its working directory; the script itself lives in `hooks/` (`test/hooks/live-verify-gate.bats:68`) | Test comment | Mostly accurate | Iteration 1: fact-check claim 41 (executed) | for-author | — | ✅ Fixed in db8ec47e | The research doc's matching phrase too. |
 | A9 | "GIT_CEILING_DIRECTORIES stops git's upward search at the temp root": the ceiling is the case's own `mktemp -d` directory (`test/hooks/log-usage.bats:164-165`) | Test comment | Mostly accurate | Iteration 1: fact-check claim 45 (executed) | for-author | — | ✅ Fixed in db8ec47e | — |
+| A10 | db8ec47e's commit message lists the advisory rows it fixed as "C2 to C5, C7, C8" and counts six. Six critic findings were fixed, but they are five rows here (C2 to C5 and C7: the performance critic's second finding is folded into C2), and C8 is acknowledged, not fixed | Commit message | Mostly accurate (a message only) | Author's own check while writing this file, before the full pass | for-orchestrator-synthesis | — | Accepted-immutable | [auto: code-review] commit db8ec47e's message cannot be edited by a new commit; the row IDs in it were written before the rubric's rows were numbered. This row is the record, since the override log cannot be edited from this branch. |
 
 ---
 
@@ -97,7 +98,7 @@ Every row carries `Evidence` and has passed the Confirmed-Good cross-check — s
 
 ## ⚠️ Unverified Findings
 
-All findings' evidence resolved. One note: the security report cited `test/hooks/hermetic-git.bats` and `test/hooks/hermetic-git.bash` by line numbers above 500, which are positions in the shared diff file it was given, not in those files (111 and 37 lines at 67cbfe8c). Each quote was found in the named file: the hook script's `printf` at `hermetic-git.bats:40`, the gitconfig `printf` at `:57`, the `inner` check at `:32`.
+All findings' evidence resolved. One note: the security report cited `test/hooks/hermetic-git.bats` and `test/hooks/hermetic-git.bash` by line numbers above 500, which are positions in the shared diff file it was given, not in those files (111 and 37 lines at 67cbfe8c). Each quote was found in the named file: the hook script's `printf` at `hermetic-git.bats:39`, the gitconfig `printf` at `:56`, the `inner` check at `:32`.
 
 ---
 

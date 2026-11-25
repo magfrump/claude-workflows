@@ -20,7 +20,7 @@ All three items are real, and each is fixed in the tests. No hook is changed, an
 
 The sweep of the other suites found the caller's-git-settings fault in two more: `guard-trusted-writes.bats` and `log-usage.bats`. Both are fixed with the same one call. With an inherited `GIT_DIR` the three suites together wrote 40 commits and two refs into the repository that variable named (section 3). No other suite under `test/hooks/` has either fault.
 
-A new suite, `test/hooks/hermetic-git.bats` (6 cases, 6 to 8 seconds here on a loaded machine), re-runs a few cases of the three suites under a hostile caller environment. It is there because a clean machine cannot tell a suite that reads the caller's settings from one that does not: without it, removing any of these fixes leaves every suite green. Its first case is a control: it shows that each hostile setting, by itself, does break a repository nothing has pinned, so the other cases cannot go quiet if a setting stops biting.
+A new suite, `test/hooks/hermetic-git.bats` (6 cases, 6 to 8 seconds here on a loaded machine), re-runs a few cases of the three suites under a hostile caller environment. It is there because a clean machine cannot tell a suite that reads the caller's settings from one that does not: without it, removing any of these fixes leaves every suite green. Its first case is a control: it shows that each hostile setting, let through by itself, does break a plain repository, so the other cases cannot go quiet if a setting stops biting.
 
 One thing is still true and is not a regression: with a blank in the temp root's path, nine cases of the live-verify suite fail by design. They are the "commit made from outside the repository" cases, whose fixture refuses a path that is not one word and says so. The brief asked for the `-F` cases only (section 4).
 
@@ -72,7 +72,7 @@ Three suites under `test/hooks/` build a repository or run a hook that calls git
 
 ### Probes, before and after
 
-Each probe ran every suite under `test/hooks/` (242 cases) with one hostile setting. "Before" is 7280404f; "after" is this branch.
+Each probe ran every suite under `test/hooks/` with one hostile setting. "Before" is 7280404f (242 cases); "after" is this branch (248 cases, re-run after the first review pass's fixes).
 
 | Probe | The caller's setting | Before: failed | After: failed |
 |---|---|---|---|
@@ -275,7 +275,7 @@ Each mutation was made in a scratch copy of `hooks/`, `test/hooks/` and what the
 | M3b-1 | input: the `-F` cases name the absolute path again | `hermetic-git.bats`, the blank-in-the-path case | `not ok 1 live-verify-gate.bats: the -F cases pass with a blank in the temp root's path`, inner `not ok 1 reads the trailer from a -F message file` |
 | M3b-2 | hook: the `-F` file is never read | the three `-F` cases, plain environment | all three fail: `not ok 1 reads the trailer from a -F message file`, `not ok 2 blocks when the -F message file lacks the trailer` (at its control, added in the review) and `not ok 3 a host-tool commit needs Host-tool-tested, …` |
 | M5 | input: one inner case the log-usage hostile-run case selects now calls `skip` | `hermetic-git.bats`, that case | `not ok 1 log-usage.bats: the project and branch cases pass under the same settings …` (bats counts a skipped case as passed; `inner` refuses it) |
-| M6a | input: the hostile ignore file no longer names `*.orig` | `hermetic-git.bats`, the control | `not ok 1 control: each hostile setting, alone, does break a repository that is not pinned` |
+| M6a | input: the hostile ignore file no longer names `*.orig` | `hermetic-git.bats`, the control | `not ok 1 control: each hostile setting, let through alone, breaks a plain repository` |
 | M6b | input: the hostile pre-commit hook exits 0 | `hermetic-git.bats`, the control | the same case fails |
 | M7 | input: the pin removed from `log-usage.bats`, the caller's `TMPDIR` an empty directory | `hermetic-git.bats`, the log-usage hostile-run case | the case fails, and nothing but bats' own run directory is left in that `TMPDIR` (before the review fix a failing inner case left its `mktemp -d` directory there) |
 
