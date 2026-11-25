@@ -2,8 +2,8 @@
 
 - **Goal**: Change `skills/dev-cycle/SKILL.md` in four small places so the owner stops learning four things late (a merge refused for files in the main checkout, how a unit was reviewed, what waits for a release, small Ideas passed over when their unit comes), and carry three one-sentence riders to the same file, with no new stop and no new judgment entry.
 - **Problem framing**: Each of the four things is already known to the cycle at the moment it happens, but the only place it is written is the final message or a record line, which the owner often does not read. Considered and discarded: the owner should read final messages (their feedback of 2026-11-20 says they often do not, and constraint S10 of `docs/constraints.md` rules out safety that depends on the owner remembering to look).
-- **Project state**: Adds about 50 lines to the skill and two bats cases · the fourth unit ranked by the Ideas audit (`docs/working/research-2026-11-25-roadmap-ideas-audit.md`, "For the dev cycle", list 3) · not blocked (cite: docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md)
-- **Task status**: in-progress (research and design written; tests, then the skill text, next)
+- **Project state**: Adds 85 lines to the skill (1154 to 1239 lines, 89.8 to 97.8 KB) and two bats cases · the fourth unit ranked by the Ideas audit (`docs/working/research-2026-11-25-roadmap-ideas-audit.md`, "For the dev cycle", list 3) · not blocked (cite: docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md)
+- **Task status**: in-progress (implemented and tested; a pre-mortem's six changes applied; review-fix loop next)
 
 Brief: `docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md` at 4e006c48 · Branch: `feat/dev-cycle-owner-facing-fixes` (dispatched at 4e006c48) · Date: 2026-11-25
 
@@ -242,6 +242,7 @@ Stress tests:
 
 - *Boring alternative*: candidate 0, the one-word `mv` Q-368 used. It worked once, written by hand for one folder. Written by rule it puts a gate-printed path into command text, which P2 forbids, and a per-case command cannot be tested. Candidate 3 is the smallest form that keeps the paths out of the command.
 - *Failure-driven* (FP-179: a one-line paste broken into lines ran what it should have refused, three shapes in a row). With one argument per path, a break between arguments leaves a line that is only `'some/path'`, which a shell runs as a command: if the owner's file is executable, it runs. Change to candidate 3: all the paths travel in **one** argument, joined by `:` after a leading `:` (a `:` is outside the characters a listed path may hold), so a line holding only that word names a command `:a/b:c`, which no file is; and the body does nothing unless it has exactly three arguments. A break inside the quoted body or the quoted list is still inside one word.
+- *Failure-driven*, second finding (made while writing the test, with the argument count already in place). A break **inside** the program, before a word that is a path (`mv --` then a new line then `"./$p" "$d/$p"`), makes the shell run that path as a command: with the count check alone, the test's break before the 67th word ran the fixture's script. No arrangement of an `sh` program keeps a path out of argument position, and `$LINENO` is empty in this image's `sh` (dash), so the program cannot notice the break itself. Change to candidate 3: the paste has **two** fixed words. The first is a guard that runs the second, the program, through `eval "$0"` only when exactly three words follow and none of the four holds a control character (a new line, a carriage return or a tab); the guard itself has no word that is a path. `eval` here runs the skill's own fixed text, never a path: the paths stay in `$3`, which the program only cuts at `:` with parameter expansion (no unquoted expansion, so nothing is split or globbed by the shell).
 - *Push to extreme*: a merge that adds 300 files. The gate names one file per run, so a paste built from its refusal alone would take 300 iterations and 300 entries; a paste given all 300 added paths is unreadable. Change: the cycle first lists, read-only, which of the added paths exist in the main checkout (`ls -d`), and the paste names only those.
 - *Invert the thesis* (for 2): showing the files and letting the owner decide respects that they are the owner's. What survives: the owner does decide, by running the paste or not, and the entry says where each file goes; nothing is deleted, so the decision about the files' fate stays open after the merge lands.
 
@@ -271,8 +272,8 @@ Stress tests:
 │             entry did not name.                                          │
 │ stress-tests applied                                                     │
 │   · Boring alternative → Q-368's bare mv puts a path in command text    │
-│   · Failure-driven → all paths in one ":"-joined argument; 3 args or no │
-│     move                                                                 │
+│   · Failure-driven → all paths in one ":"-joined argument; a guard word │
+│     runs the program only on 3 clean arguments                           │
 │   · Push to extreme → the cycle lists the files in the way first (ls -d)│
 │   · Invert the thesis → nothing is deleted; the owner still decides     │
 │ key downside  the holding folder stays until the owner deletes it       │
@@ -282,13 +283,13 @@ Stress tests:
 ▶ recommend [3] move aside, one argument · confidence 85%
 ```
 
-**Path A.** The paste is one line: a static `sh -c` body and three arguments (the main checkout, the iteration's DATE-HHMM, and the files joined by `:`). It moves each named file that is there to `.worktrees/held-DATE-HHMM/` under the same relative path, prints one line per file, leaves a file that is already held, and deletes and overwrites nothing. The cycle gets the list from the gate's own lines (the refusal's PATH and each added `path` line) and one read-only `ls -d` in the main checkout.
+**Path A.** The paste is one line: `sh -c`, two fixed words (a guard, then the program it runs) and three arguments (the main checkout, the iteration's DATE-HHMM, and the files joined by `:`). It moves each named file that is there to `.worktrees/held-DATE-HHMM/` under the same relative path, prints one line per file, leaves a file that is already held, and deletes and overwrites nothing. The cycle gets the list from the gate's own lines (the refusal's PATH and each added `path` line) and one read-only `ls -d` in the main checkout.
 
 See alternatives considered → Pruned candidates below.
 
 **Pruned candidates and why.** `[0]`: path in command text; untestable. `[1]`: the signal. `[2]`: does not clear the refusal. `[4]`: renamed files stay in the tree. `[5]`: shared stash stack; pop fails after the merge. `[6]`, `[8]`: delete. `[7]`: commits the owner's files. `[9]`: no folder shared by host and sandbox that survives a reboot. `[10]`, `[11]`: outside the skill's text, or the cycle writing in MAIN_WT. `[12]`: unreadable before it runs; needs git. `[13]`: a hard-wrapped path fragment can name a real file; delimiter collision. `[14]`: changes the work. Prior pruning grep: no matches found.
 
-**Stress-test mitigations.** How to read: *Failure-driven* mitigation — replaced one argument per path with one `:`-joined argument and an exact argument count, after the move showed a broken copy could run a named file. How to read: *Push to extreme* mitigation — added the cycle's read-only `ls -d` so the paste names only files in the way.
+**Stress-test mitigations.** How to read: *Failure-driven* mitigation — replaced one argument per path with one `:`-joined argument and an exact argument count, after the move showed a broken copy could run a named file; then put the program behind a guard word that refuses any control character, after the test showed a break inside the program still ran one. How to read: *Push to extreme* mitigation — added the cycle's read-only `ls -d` so the paste names only files in the way.
 
 **Consequences.** Easier: the owner clears every file in the way with one paste, and can read which. Harder: a folder under `.worktrees/` is left for them to delete or move back; a path the gate prints as `?` cannot be put in the paste, and the entry then says how to see it.
 
@@ -411,7 +412,7 @@ See alternatives considered → Pruned candidates below.
 ## Other choices (fewer than three viable options)
 
 - **Item 1, one entry or one per brief.** One entry, slug `main-checkout-files`, rewritten each iteration from that iteration's refusals: the global rule collects terminal entries into one paste, and `image-lag` and `migrate-ID` are found the same way. The alternative (one per brief) would file two entries for two briefs stopped by one folder.
-- **Item 1, where the paste's variable text goes.** The main checkout's path and the date are arguments too, so the body is written as it stands and the test can run the literal line. The alternative (substituting them into the body, as the release paste does with A and M) puts a path into shell text.
+- **Item 1, where the paste's variable text goes.** The main checkout's path and the date are arguments too, so both fixed words are written as they stand and the test can run the literal line. The alternative (substituting them into the body, as the release paste does with A and M) puts a path into shell text.
 - **Item 2, what the line is built from.** Only the gate's `rubric` lines and `path` lines, in plain words; the loop's marker and research doc are named as the loop's own report and never as the record. The alternative (reading the loop's report for who reviewed) would be a judgment about text the loop wrote (H4).
 - **Item 2, the line's label.** `**How it was reviewed:**`, the same in a merge entry and under a `merged` line, so one grep finds both.
 - **Item 3, where the asks go in the release entry.** Below the paste, under `**Also at this release:**`, the paste unchanged: its shape is pinned by a 100-line test after three failures (FP-179), and Q-167's own note (append `| tee`) is an ask the owner can follow by hand, which the watch's line can say.
@@ -435,10 +436,10 @@ Steps:
 
 Implementation order: `1 → [2, 3, 4, 5] → 6 → 7`.
 
-Size estimate: the skill grows by about 55 lines (1154 to about 1210; it is one file of prose that already exceeds the 500-line guideline and is not split by this unit: every step refers to the others by number). The test file grows by about 110 lines.
+Size estimate (before implementation): the skill grows by about 55 lines (1154 to about 1210; it is one file of prose that already exceeds the 500-line guideline and is not split by this unit: every step refers to the others by number). The test file grows by about 110 lines.
 
 Estimated context cost: Research ~120k, Implementation ~40k, Review ~40k.
-Actual context cost (post-implementation): filled in under Tests and Review below.
+Actual context cost (post-implementation): see "What was built" below.
 
 Test specification (no `docs/working/test-strategy-…` file exists; the gaps are listed here by hand, since the change is prose plus one shell line):
 
@@ -466,6 +467,16 @@ Failure modes considered:
 `/pre-mortem`: not triggered (no enforcement file by `hooks/live-verify-gate.sh`'s patterns, under 500 lines, no irreversible step). `/architecture-review`: not triggered (one module, `skills/dev-cycle/`, and its test file).
 
 Risks: the skill is prose an agent follows, so a sentence can be right and still be misapplied; the pins hold the words, not the behaviour, except for the paste. The `Also at this release` asks are written by the cycle from watch text: an ask that is itself a command is a second thing for the owner to run after the install, which the global rule on one paste per terminal entry tolerates only because the ask is a different task (a check after the install, not part of it).
+
+## What was built, and where it left the plan
+
+- Steps 2 to 5 landed as one commit (cb13bf67), not four: the edits were written together. Step 1's tests are their own commit (984a9830) and fail against the skill before it.
+- **Size (S2).** The skill grew by 85 lines, 1154 to 1239 (89.8 to 97.8 KB, 9%), against the 55 estimated; the paste alone is one 757-character line. By hunk (`git diff -U0 4e006c48 -- skills/dev-cycle/SKILL.md`): net lines added, step 7's two new paragraphs 43, the release list 17, riders 14, the Rules' list sentence 6, the wakeup 3, step 6's sentence 2. The skill is read once per iteration, not on every session (it is not always-loaded context), so the cost is about 2,000 tokens per iteration. Why it pays: each item replaces something the owner learned days late, and the two longest (the entry and its paste) replace a hand-written entry (Q-368) that took an iteration's judgment to produce.
+- **pr-prep's step 1a count**: 254 changed lines outside `docs/` against 4e006c48 at 996c2e93 (the cap is about 400).
+- **pr-prep's step 1c fallback fired** on the total line count (781 at the time, 536 of them this doc), so a pre-mortem ran on the diff: `docs/working/pre-mortem-dev-cycle-owner-facing-fixes.md`. Six of its seven stories changed the skill before review (commit 996c2e93): the paste says so when it cannot enter the checkout; a rider its loop left out returns to Ideas when the brief closes; the release entry's asks sit directly above the paste, not below; an open `main-checkout-files` entry is rewritten only when its briefs or files differ; MAIN_WT in that paragraph stands for whichever worktree has the default branch checked out; and `xargs`' exit 123 does not hide a d6 refusal.
+- **Test G4 changed its claim.** A break inside the guard word can leave a valid guard, which then does what the whole line does. So the invariant tested is: a broken copy does exactly the whole line's move or nothing, and never runs a named file; and a break anywhere after the guard word moves nothing.
+- **Mutation checks** (run outside the suite, in a throwaway tree holding the test case and a changed copy of the skill): a guard that never matches (a break before the 67th word ran the named script); no argument count (a word short moved files); the list passed through `eval` (shell text in it ran); the destination test removed. Each failed the paste case.
+- **Context cost (actual)**: Research ~150k, Implementation ~90k (the paste took three shapes), Review: see Review.
 
 ## Rollback
 
