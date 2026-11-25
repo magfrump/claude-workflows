@@ -8,8 +8,11 @@
 # Needs zsh and python3. Where one is missing the suite fails; it never skips:
 # a skip would pass a guide edit unchecked, and the health check runs in the
 # sandbox image, which has both. Hermetic: the helper starts only zsh, as a
-# restricted shell that can run no program and write no file (the helper's
-# header says how); the last two fixture cases below show it on marker scripts.
+# restricted shell that can run no program and write no file, in a session it
+# kills after each run (the helper's header says how); the fixture cases below
+# show each of those on marker scripts and on /proc.
+#
+# Usage: bats test/guides-paste-check.bats
 
 setup_file() {
   export CHECK="$BATS_TEST_DIRNAME/guides-paste-check.py"
@@ -21,7 +24,7 @@ setup_file() {
   rm "$BATS_FILE_TMPDIR/guides/validation-gates.md"
   printf '```sh\nomega\n' > "$BATS_FILE_TMPDIR/guides/zz-open.md"
   cat > "$BATS_FILE_TMPDIR/guides/zz-fixture.md" <<'EOF'
-The opening fences are on lines 2, 5, 9, 13, 17, 20, 23, 26, 29, 32, 36, 39, 42 and 46.
+The opening fences are on lines 2, 5, 9, 13, 17, 20, 23, 26, 29, 32, 36, 39, 42, 46, 50, 53, 57 and 60.
 ```sh
 alpha one   # a trailing note
 ```
@@ -50,7 +53,7 @@ theta [OUT]
 iota() { kappa; }
 ```
 ```sh
-while true; do :; done
+while true; do pi; done | rho
 ```
 ```sh
 # a safe note
@@ -70,13 +73,27 @@ xi fifteen
 cd elsewhere   # a note
 kill -0 0   # a note
 ```
+```sh
+export PATH="$HOME/bin:$PATH"; sigma sixteen   # a note
+```
+```sh
+tau seventeen > out.txt \
+  --flag   # a note
+```
+```sh
+while true; do echo upsilon; done
+```
+```sh
+phi start &
+chi ping
+```
 EOF
   # zz-real.md names the marker scripts real-1.sh to real-12.sh, one per line;
   # script N leaves the file ran-N behind if anything ever runs it. Its first
   # block (line 1) writes each path out plainly; its second (line 7) uses forms
   # the helper's path rules do not see, and four redirects to files.
   T="$BATS_FILE_TMPDIR"
-  mkdir "$T/a b"
+  mkdir "$T/a b" "$T/tmp"
   for n in 1 2 3 4 5 6 7 8 9 10 11 12; do
     script="$T/real-$n.sh"
     [ "$n" -ne 6 ] || script="$T/a b/real-6.sh"
@@ -105,7 +122,8 @@ echo hi >$'@T@/written-3'
 for f in @T@/written-4; do echo hi > $f; done
 ```
 EOF
-  python3 "$CHECK" "$T/guides" --timeout 3 > "$OUT" 2>&1 || echo "exit $?" >> "$OUT"
+  # TMPDIR: the helper's run directories go under it, where the /proc scan below looks.
+  TMPDIR="$T/tmp" python3 "$CHECK" "$T/guides" --timeout 3 > "$OUT" 2>&1 || echo "exit $?" >> "$OUT"
 }
 
 # under LINE [GUIDE]: what the run printed for the fixture block whose fence opens at LINE.
@@ -118,45 +136,57 @@ under() {
   echo "$output"
   [ "$status" -eq 0 ]
   # A run that pasted nothing is not a pass.
-  [[ "$output" =~ guides\ paste\ check:\ [1-9][0-9]*\ blocks\ pass,\ 0\ fail, ]]
+  [[ "$output" =~ guides-paste-check:\ [1-9][0-9]*\ blocks\ pass,\ 0\ fail, ]]
 }
 
-@test "a note after a command fails, naming the guide, the block and the extra arguments" {
+@test "a note after a command fails, naming the guide, the block, the extra arguments and the fix" {
   cat "$OUT"
   grep -qx 'exit 1' "$OUT"
   [[ "$(under 2)" == 'FAIL guides/zz-fixture.md:2 (alpha one   # a trailing note)'* ]]
   [[ "$(under 2)" == *'only with comments off: CMD alpha [one] [#] [a] [trailing] [note]'* ]]
-  [[ "$(under 2)" == *'only with comments on:  CMD alpha [one]'* ]]
+  [[ "$(under 2)" == *'only with comments on:  CMD alpha [one]'*'to fix: put the note on a `#` line of its own'* ]]
 }
 
 @test "a # line whose words zsh acts on fails: a quote, a redirect, a pattern" {
   cat "$OUT"
-  [[ "$(under 5)" == FAIL*"zsh error only with comments off: zsh: unmatched '"* ]]
+  [[ "$(under 5)" == FAIL*'with comments off its last line is never reached'*"stderr only with comments off: zsh: unmatched '"* ]]
   [[ "$(under 5)" == *'only with comments on:  CMD beta [two]'* ]]
-  [[ "$(under 9)" == FAIL*'zsh error only with comments off: zsh: writing redirection not allowed'* ]]
-  [[ "$(under 13)" == FAIL*'zsh error only with comments off: zsh: '* ]]
+  [[ "$(under 9)" == FAIL*'stderr only with comments off: zsh: writing redirection not allowed'* ]]
+  [[ "$(under 13)" == FAIL*'stderr only with comments off: zsh: '* ]]
 }
 
 @test "a fence the lists do not class fails: no tag, an unknown tag, never closed; so does a stale list entry" {
   cat "$OUT"
   [[ "$(under 17)" == FAIL*'not classed (tag: none)'* ]]
   [[ "$(under 20)" == FAIL*'not classed (tag: console)'* ]]
-  grep -qF 'FAIL guides/zz-open.md: the fence opened at line 1 is never closed' "$OUT"
+  [[ "$(under 1 zz-open.md)" == 'FAIL guides/zz-open.md:1 (omega)'*'the fence is never closed' ]]
   grep -qF 'FAIL test/guides-paste-check.py lists a block no guide has: validation-gates.md: REJECTED' "$OUT"
 }
 
-@test "a block the check cannot model fails: a zsh error with comments on, a path from a variable, nothing to compare, no end" {
+@test "a block the check cannot model fails: stderr with comments on (zsh's, a builtin's, a refused path), nothing to compare" {
   cat "$OUT"
-  [[ "$(under 23)" == FAIL*'the check cannot model the block: zsh: no matches found: [OUT]'* ]]
-  [[ "$(under 36)" == FAIL*'the check cannot model the block: zsh: /bin/tool: restricted'* ]]
+  [[ "$(under 23)" == FAIL*'the check cannot model the block'*'zsh: no matches found: [OUT]'* ]]
+  [[ "$(under 36)" == FAIL*'the check cannot model the block'*'zsh: /bin/tool: restricted'* ]]
+  [[ "$(under 50)" == FAIL*'the check cannot model the block'*'export: PATH: restricted'* ]]
   [[ "$(under 26)" == FAIL*'nothing to compare'* ]]
+}
+
+@test "a block that does not end fails, and nothing it forked outlives the run: a loop in a pipeline, a loop that prints" {
+  cat "$OUT"
   [[ "$(under 29)" == FAIL*'did not finish in 3 s with comments on'* ]]
+  [[ "$(under 57)" == FAIL*'bytes or more to its out with comments on'* ]]
+  [ -e /proc/self/cwd ]  # the scan needs Linux's /proc; without it this case fails, it does not pass unchecked
+  for p in /proc/[0-9]*; do
+    cwd="$(readlink "$p/cwd" 2>/dev/null)" || continue
+    [[ "$cwd" != "$BATS_FILE_TMPDIR/tmp"/* ]] || { echo "left running: $p in $cwd"; return 1; }
+  done
 }
 
 @test "a line that redirects to a file is not run and is counted; a # after the redirect fails the block" {
   cat "$OUT"
   [[ "$(under 42)" == 'PASS guides/zz-fixture.md:42 (nu fourteen > out.txt) [1 redirect line(s) not run]' ]]
   [[ "$(under 39)" == FAIL*'a `#` after a redirect on one line'*'mu thirteen > out.txt   # a note'* ]]
+  [[ "$(under 53)" == FAIL*'a `#` after a redirect on one line'*'--flag   # a note'* ]]
 }
 
 @test "a builtin outside the helper's KEEP list is logged like any command, not run" {
@@ -165,9 +195,10 @@ under() {
   [[ "$(under 46)" == *'only with comments on:  CMD kill [-0] [0]'* ]]
 }
 
-@test "a block with a safe # line passes beside the failing ones" {
+@test "a block with a safe # line passes beside the failing ones, and so does one with a background job" {
   cat "$OUT"
   [[ "$(under 32)" == 'PASS guides/zz-fixture.md:32 (# a safe note)' ]]
+  [[ "$(under 60)" == 'PASS guides/zz-fixture.md:60 (phi start &)' ]]
 }
 
 @test "a path written out plainly is logged, not run: bare, in backticks, in \$( ), in braces, with //" {
@@ -180,7 +211,7 @@ under() {
 
 @test "a path the helper's rules do not see is refused by zsh, and nothing runs or is written" {
   cat "$OUT"
-  [[ "$(under 7 zz-real.md)" == FAIL*'[4 redirect line(s) not run]'*'the check cannot model the block: zsh: '*'real-12.sh: restricted'* ]]
+  [[ "$(under 7 zz-real.md)" == FAIL*'the check cannot model the block'*'real-12.sh: restricted'* ]]
   [ -x "$BATS_FILE_TMPDIR/real-12.sh" ]
   run find "$BATS_FILE_TMPDIR" -maxdepth 1 \( -name 'ran-*' -o -name 'written-*' \)
   [ -z "$output" ]
