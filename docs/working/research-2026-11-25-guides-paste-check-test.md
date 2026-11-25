@@ -3,7 +3,7 @@
 - **Goal**: Commit a bats suite that pastes every fenced shell block of `guides/*.md` into an interactive zsh with every command stubbed, so a later edit cannot put a note back after a command, and fix the guide blocks that fail it.
 - **Problem framing**: The check that found 19 broken example blocks is a scratch script printed in a research doc, so nothing runs it and two blocks it still fails were left as they were. Considered and discarded: the fault is in the two blocks only, and fixing them by hand closes the matter (the earlier unit fixed 17 blocks by hand and the same fault was already back in view in two more; without a test the next guide edit reopens it).
 - **Project state**: Adds `test/guides-paste-check.bats` and its helper `test/guides-paste-check.py`, fixes three guide blocks and adds one sentence to `guides/README.md` · follows the guides unit merged at 41b33eba, whose research doc printed the scratch check · not blocked (cite: docs/working/briefs/2026-11-25-guides-paste-check-test.md)
-- **Task status**: in-progress (research, design and plan written; implementation next)
+- **Task status**: in-progress (implemented and tested; review-fix loop next)
 
 Brief: `docs/working/briefs/2026-11-25-guides-paste-check-test.md` at 8bb91b9a · Branch: `test/guides-paste-check` (dispatched at 7280404f, dispatch 2; dispatch 1 ended with no commit) · Date: 2026-11-25
 
@@ -411,11 +411,71 @@ Rollback: `git revert` of this branch's merge commit on main removes the suite a
 
 ## Tests
 
-(filled in after implementation)
+All run in the worktree at d74be737 (plan steps 1 to 5), 2026-11-25.
+
+- The helper on the guides, `python3 test/guides-paste-check.py guides`:
+
+  | Tree | Pasted | Pass | Fail | Left out | Not shell |
+  |---|---|---|---|---|---|
+  | 7280404f (`git archive` into a scratch dir) | 39 | 36 | 3: `bare-host-hook-wiring.md:138`, `claude-config-security-checkup.md:60`, `skill-trigger-guide.md:177` | 18 | 13 |
+  | d74be737 | 43 | 43 | 0 | 18 | 13 |
+
+  The two blocks the brief names became three fences each, which is why 39 became 43. The scratch oracle (the earlier appendix's copy) on the same two trees: `41 shell blocks, 2 fail` and `45 shell blocks, 0 fail`; it counts the two blocks the helper leaves out.
+- What the helper printed for the three failing blocks at 7280404f:
+
+  ```text
+  FAIL guides/bare-host-hook-wiring.md:138 (# Guard: inside a session, this must be denied before it run)
+      only with comments on:  CMD bash [ROOT/home/.claude/hooks/claude-config-audit.sh]
+      only with comments on:  CMD rm [ROOT/tmp/settings.json]
+      zsh error only with comments off: zsh: no matches found: (no file created):
+      zsh error only with comments off: zsh: no matches found: (simulated payload, outside a session):
+      zsh error only with comments off: zsh: unmatched '
+      file differs with comments off (absent, extra or other contents): cwd/permissionDecision
+      file differs with comments off (absent, extra or other contents): home/.claude/hooks/CANARY-delete-me.txt
+      file differs with comments off (absent, extra or other contents): tmp/settings.json
+      output differs: 'exit=0\n' with comments on, '' off
+  FAIL guides/claude-config-security-checkup.md:60 (# Default roots: ./.claude, ~/.claude, ./CLAUDE.md, ./global)
+      only with comments on:  CMD python3 [ROOT/home/.claude/scripts/claude_config_audit.py] [--summary] [ROOT/home/.claude]
+      only with comments on:  CMD python3 [ROOT/home/.claude/scripts/claude_config_audit.py] [ROOT/home/.claude] [ROOT/home/claude-workflows]
+      zsh error only with comments off: zsh: unknown file attribute: b
+      zsh error only with comments off: zsh: unmatched '
+  FAIL guides/skill-trigger-guide.md:177 (# Every skill in skills/ must appear in this guide)
+      zsh error only with comments off: zsh: parse error near `)'
+  ```
+- Brief criterion 5, the test can fail: in a scratch copy of `guides/` (under the session's scratch directory, removed afterwards), the note of `guides/devcontainer-setup.md`'s "who has what" line was put back after its command, as it was before 41b33eba:
+
+  ```text
+  $ diff guides/devcontainer-setup.md SCRATCH/guides/devcontainer-setup.md
+  85,86c85
+  < # who has what
+  < cc-isolated --list
+  ---
+  > cc-isolated --list                                     # who has what
+  $ python3 test/guides-paste-check.py SCRATCH/guides     (PASS and LEFT OUT lines omitted)
+  FAIL guides/devcontainer-setup.md:80 (# base + PyPI)
+      only with comments on:  CMD cc-isolated [--list]
+      only with comments off: CMD cc-isolated [--list] [#] [who] [has] [what]
+  guides paste check: 42 blocks pass, 1 fail, 18 left out, 13 not shell
+  exit=1
+  ```
+- `bats test/guides-paste-check.bats`: 7 of 7 ok; three runs took 4.9, 4.7 and 4.9 s, about 3 s of it the fixture block that waits out its timeout.
+- Flake check: 240 runs of the helper on `guides/`, in six parallel workers of 40 on a 16-core machine: 240 exit 0.
+- `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the suites ran through `scripts/run-tests.sh`, plus the hermeticity lint (brief criterion 6).
+- `scripts/run-tests.sh --all --jobs 4` on the new suite and the 12 suites `rg -l 'guides/' test/ -g '*.bats'` lists: exit 0, 671 `ok`, 0 `not ok`.
+- `scripts/hermeticity-lint --root .`: exit 0, `154 test file(s) checked, no unstubbed network spawns`.
+- `scripts/health-check.sh`: exit 0, "All checks passed", 2966 `ok`, 0 `not ok`, the two report-dependent suites NOT RUN as on main (`skills/code-review-format.bats`, `skills/draft-review-format.bats`), 783 s in all with the default `--jobs 8`. The new suite's share is its 5 s; `test/guides-paste-check.bats` also passes check 6 (shellcheck).
+- `scripts/build-loop.sh --check` from this branch at d74be737 (advisory): the expected refusal for the checkout, 7 path lines (this doc, four guides, the two test files), and one gap line, the missing rubric, which the review adds.
+- Size: `git diff --numstat main...HEAD -- ':(top)' ':(top,exclude)docs/'` sums to 399.
 
 ## For the dev cycle
 
-(filled in after implementation)
+Things this unit saw and did not do. None needs the owner.
+
+1. The check feeds lines on stdin. A terminal's one-buffer paste differs in two ways the error comparison covers (a parse error, an open quote) and one it does not: under `extendedglob` without `interactive_comments`, a whole-block paste stops at the first `#` line. The brief leaves that case to a unit of its own; when it is taken up, the 20 pasted blocks that hold a `#` line (34 such lines) are the ones at stake, and by the earlier unit's probe the form that pastes whole there is a block with no `#` line.
+2. `guides/cross-project-board.md` (`board.sh html [OUT]; echo "board exit $?"`) is in the helper's left-out list because zsh refuses the line: `[OUT]` reads as a pattern. A reader who pastes it gets "no matches found: [OUT]". Writing the command without the bracket and saying in the sentence above that `OUT` is optional would let the check paste it; that changes a command line, which this brief forbids.
+3. The suite reads `guides/` only. The root `README.md` (two shell fences) and the fenced blocks of `skills/` and `workflows/` are not pasted by anything. The helper takes a directory, so a second suite case could point it elsewhere once those blocks are classed.
+4. The 22 list entries in the helper class fences that have no tag. Each time one of them goes stale, tagging the fence in the guide (`sh` or `text`) is the fix that shrinks the lists.
+5. Three items of the earlier unit's "For the dev cycle" list are untouched and still stand: the `# inside: …` comments in `guides/devcontainer-setup.md` that hold the only copy of an in-container command (its item 4), `cc-push --help`'s examples (item 5), and the blocks that read as a sequence but are alternatives (item 6; this unit split one such block, the security-checkup sweep).
 
 ## Gotchas
 
