@@ -41,6 +41,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
+- **Agent: the health check prints 24 "harness changed since generation" warnings on test-strategy's reports** (filed 2026-11-25, step 1). Motive: the health check at d68d2076 passes but prints the warning 24 times on every run, and a warning on every run hides a new one; five of test-strategy's six report stamps (back on main with 58efb632) still carry the harness hash from before the web-tools grant, the case the 81-stamp re-stamp (88c695fd) left out because the skill was held back then. First step: check the earlier re-stamp's preconditions for this runner, then replace the hash in the five stamps. Brief `docs/working/briefs/2026-11-25-restamp-test-strategy-reports.md` (self-merge).
+- **Agent: audit the roadmap's Ideas against today's code** (filed 2026-11-25, step 5's brainstorm). Motive: Ideas holds 77 items and no step re-reads them; two of three sampled on 2026-11-25 are already built, while the build-loop slots sat empty in 7 of 12 iterations for want of a ready item. First step: one research-only loop marks each Idea built, stale or open, and proposes a Next of at most four that need no owner call; the cycle then applies its lists. Brief `docs/working/briefs/2026-11-25-roadmap-ideas-audit.md` (self-merge, research only).
+
 ## Next
 
 1. **Agent first-pass playtest before each `you: walkthrough`** (owner request, 2026-11-12;
@@ -61,6 +64,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## Ideas
 
+- **A brief carries the "rides with" Ideas its paths touch.** Signal: the two Ideas below wait for "the next review unit that touches `guides/`", and two units that changed `guides/cross-project-board.md` merged on 2026-11-24 (8d89a32b, 33abb585) without them, because no step attaches a rider to a brief. Would change: step 8 of `skills/dev-cycle/SKILL.md` (gate code, a review unit). The Ideas audit (In flight) lists every such rider first.
+- **The record's `1.` line gives the health check's warning count.** Signal: test-strategy's 24 "harness changed since generation" warnings came back with 58efb632, and the full runs at iterations 2026-11-24-2032, 2107 and 2026-11-25-0452 recorded "passed" without them; iteration 2026-11-25-0947 filed them. Would change: one field in the record template of `skills/dev-cycle/SKILL.md` (gate code, a review unit).
+- **Say whether generated output counts toward the unit size cap, and record the in-loop size re-check.** Signal: step 2 at iteration 2026-11-25-0947. By pr-prep step 1a's own count the board split (7df8055c) changed 928 lines outside `docs/`, with no `Size:` line, split or waiver, and earlier iterations recorded "no waiver" without counting it; four data-only units (report output, review-arm runs) pass 800 on the literal count. That is one code unit past 800 in 14 days; a second before 2026-12-08 fires decision-log row 62's trigger (two waivers in 14 days). Would change: `workflows/pr-prep.md` step 1a (a review unit: `workflows/` never self-merges).
 - **Say in `guides/` that the cycle picks up a brief the owner writes by hand.** Signal: effb8587 added `docs/working/briefs/2026-11-23-board-split.md` with a Now line and no In flight line; iteration 2026-11-24-0805 added that line and dispatched it. Would change: an owner session knows it need not edit In flight itself. Rides with the next review unit that touches `guides/`.
 - **Gate 1a's "Who commits" paragraph names the dropped git environment variables.** Signal: the validation-gates loop's note (59ffd11a): `scripts/lib/si-commit.sh:88` drops `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` and `GIT_ALTERNATE_OBJECT_DIRECTORIES`, which `guides/validation-gates.md` does not say. Would change: one more sentence, riding with the next review unit that touches `guides/`.
 
@@ -129,6 +135,12 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   the full fact-check regeneration for the host), which no H or S line in `docs/constraints.md`
   states; the same sample takes it, with the question for the owner whether that rule becomes a
   constraint (a `constraints-builder` amend run).
+  2026-11-25 (iteration 2026-11-25-0947 UTC): step 4b fired twice. The model running the cycle
+  changed (claude-opus-5-5 in the last full block, claude-fable-5-2 now). And a drift finding in
+  7df8055c's research doc (`docs/working/research-2026-11-23-board-split.md`, "The seam (AC2)"):
+  soft constraint S8's one-revert clause is listed among the reasons option D "fails", beside the
+  brief's no-behaviour-change goal; the pick (A) stands. Same class as 43762305 and 68287ee2: the
+  same sample takes both.
 - **Record out-of-cycle session answers through `--answered`.** Signal: 4306aa88 (the owner's
   Q-281..284 answers, recorded on a hand branch) read as `other` in `--main-log`, making
   iteration 2026-11-13-2237 a full cycle with a health run.
