@@ -94,7 +94,7 @@ Prior pruning grep: matches in `docs/decisions/017-polyglot-test-hermeticity.md`
 
 Candidates (step 1):
 
-0. What the repo did before for this: two lines inline, `unset $(git rev-parse --local-env-vars)` and `export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1` (`test/lib/build-loop-fixtures.bash`, `test/scripts/dev-cycle.bats`, `test/scripts/fixture-git-env.bats` and thirteen more files).
+0. What the repo did before for this: two lines inline, `unset $(git rev-parse --local-env-vars)` and `export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1` (`test/lib/build-loop-fixtures.bash`, `test/scripts/dev-cycle.bats`, `test/scripts/fixture-git-env.bats` and thirteen more files; eight of the sixteen have both lines, the rest only the second).
 1. Do nothing.
 2. Candidate 0's two lines plus the three settings probes E and F need, inline in each of the three suites.
 3. A `pin_hermetic_git` function in `test/lib/hermetic-env.bash`, beside `pin_hermetic_locale`.
@@ -373,12 +373,19 @@ Estimated context cost: research about 60k, implementation about 30k, review abo
 
 Revert this branch's merge commit on `main`. Nothing is installed from `test/hooks/`, and no hook, script, config or data changes, so nothing else needs undoing.
 
-### Verification
+## Verification
 
 - `bats test/hooks/`: 248 of 248 pass, none skipped (242 before, plus 6; 247 at the first commit, before the control case).
 - Probes A to G after the change: the table in section 3.
 - `shellcheck -x -e SC1091 -s bash -S warning` (the health check's flags) on the five touched files: clean.
 - The brief's criterion 6 (`scripts/run-tests.sh`, the hermeticity lint, the health check, `scripts/confine-tests.sh --probe`): recorded under "Final gate" below once run on the reviewed tip.
+
+## Review record
+
+The rubric is `docs/reviews/code-review-rubric-2026-11-25-hook-tests-that-cannot-fail.md`; it holds every finding and what was done with it.
+
+- **Before the loop** (pr-prep's environment scan): the branch has no `fix(...)` commit, so the failure-pattern advisory raised nothing; the two shapes worth an entry are under "For the dev cycle". pr-prep's fallback pre-mortem counts every changed line, 600 at that point, of which 401 were this doc; the code change was 199 lines of test fixtures with no hook or enforcement file, so no pre-mortem was run.
+- **Iteration 1 of 3** (a loop pass, full scope at 67cbfe8c): one fact-check run (opus), then the security and performance critics (opus) in parallel. The API-consistency critic was gated off (no public surface), and the tech-debt critic's line-count trigger was set aside for the same reason as the pre-mortem's. 47 claims checked: 37 verified, 9 mostly accurate, 1 unverifiable (four probe counts the checker did not re-run), none incorrect. Critics: security 5 informational, performance 1 low and 1 informational. No red, and nothing that weakens what a suite proves about its hook. Fixed in db8ec47e: the nine wordings, and six advisory findings, three of which were more ways for a case to pass on nothing (`inner` accepted a skipped inner case; the hostile settings had no control showing they still bite; one older `-F` case passed whether or not the hook opened the file). The fix-drift check over db8ec47e raised five "unverified claim" notes; each was checked against the file it cites, and one led to a wording fix (which of the sixteen files have both pin lines).
 
 ## Files read
 
