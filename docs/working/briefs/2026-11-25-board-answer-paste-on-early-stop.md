@@ -31,3 +31,5 @@ Policy: review
 
 - The HTML page, `board-collect.sh`, and the two cosmetic notes the answers-file review left (`html --dry-run` writing a file of that name; the "(nothing open)" line showing as an ignored line).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
