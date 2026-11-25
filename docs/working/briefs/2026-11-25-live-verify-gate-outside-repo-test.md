@@ -39,3 +39,5 @@ Paths: test/hooks/
 - Any change to `hooks/live-verify-gate.sh` or `hooks/wiring.json` (a change to an enforcement file needs a pre-mortem and its own review brief).
 - The Idea's other clauses (`git commit <path>`, `-o`, `-i`, a shebang edit, quoted non-ASCII paths, `diff.relative`).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
