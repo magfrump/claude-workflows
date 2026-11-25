@@ -2,7 +2,7 @@
 
 Reference documents for specific processes and conventions. Unlike workflows (step-by-step procedures) or skills (agent-invocable prompts), guides are consulted when you need to understand how something works or what to do in a particular situation.
 
-When you add or edit a fenced block in a guide, tag it (`sh` or `bash` for commands a reader pastes, `text` or the file's language for anything else) and keep each note off its command's line, as a `#` line above the command only when its words are plain (letters, digits, spaces and `. , : / + -`) and otherwise in a sentence beside the block: `test/guides-paste-check.bats` pastes every shell block into zsh and fails on one that runs differently there.
+When you add or edit a fenced block in a guide, tag it (`sh` or `bash` for commands a reader pastes, `text` for anything else; the test also knows `json`, `markdown`, `python` and `yaml`) and keep each note off its command's line, as a `#` line above the command only when its words are plain (letters, digits, spaces and `. , : / + -`) and otherwise in a sentence beside the block: `test/guides-paste-check.bats` pastes every shell block into zsh with its commands stubbed, bar the few its helper lists as left out, and fails on a block that runs differently there, that it cannot model or whose tag it does not know.
 
 - **[completion-signals.md](completion-signals.md)** — Quick-reference yes/no checks for each workflow phase. Use to confirm a phase is actually done before moving on.
 
