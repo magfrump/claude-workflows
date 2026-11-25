@@ -43,9 +43,12 @@ committed in-repo and therefore agent-writable, gated only by the trust manifest
 
 ## Starting a session
 
+The first line opens the repo containing `$PWD`:
+
 ```bash
-cd ~/any/project && cc-isolated       # the repo containing $PWD
-cc-isolated ~/code/other-project      # or an explicit repo
+cd ~/any/project && cc-isolated
+# or an explicit repo
+cc-isolated ~/code/other-project
 ```
 
 The launcher, in order: resolves the target to a git toplevel (refusing outright
@@ -76,9 +79,12 @@ OAuth, npm, GitHub's IP ranges). Anything more is granted per project, **host-si
 only**:
 
 ```bash
-cc-isolated --register ~/code/api --profile python     # base + PyPI
-cc-isolated --register ~/code/tool --profile rust,lean # profiles compose
-cc-isolated --list                                     # who has what
+# base + PyPI
+cc-isolated --register ~/code/api --profile python
+# profiles compose
+cc-isolated --register ~/code/tool --profile rust,lean
+# who has what
+cc-isolated --list
 ```
 
 Registering re-blesses (a project's egress *is* boundary config) and the next
@@ -111,17 +117,21 @@ installer with one static binary. A uv venv also sidesteps Debian's PEP 668
 Host-side, once:
 
 ```bash
-cc-isolated --register ~/code/api --profile python   # opens PyPI, re-blesses, rebuilds next launch
+# opens PyPI, re-blesses, rebuilds next launch
+cc-isolated --register ~/code/api --profile python
 cc-isolated ~/code/api
 ```
 
 Then inside the container:
 
 ```bash
-uv venv                 # .venv on the image's python3.11
-uv pip install pytest   # or `uv sync` if the repo has a uv lockfile
+uv venv
+uv pip install pytest
 .venv/bin/pytest
 ```
+
+`uv venv` makes `.venv` on the image's python3.11. For the second line, use
+`uv pip install pytest`, or `uv sync` if the repo has a uv lockfile.
 
 Two failure modes worth recognizing on sight:
 
@@ -150,7 +160,8 @@ is baked at build time, its download needs no egress profile, and the SDK dir is
 root-owned so `node` builds against it but cannot rewrite it.
 
 ```bash
-cc-isolated --register ~/code/app --profile android   # Google Maven + Central + Gradle
+# Google Maven + Central + Gradle
+cc-isolated --register ~/code/app --profile android
 cc-isolated ~/code/app
 # inside: ./gradlew assembleDebug
 ```
@@ -171,7 +182,8 @@ runs on the HOST; in-container work is editor-independent C# libraries and test
 projects (`dotnet build` / `dotnet test`).
 
 ```bash
-cc-isolated --register ~/code/game --profile dotnet   # NuGet
+# NuGet
+cc-isolated --register ~/code/game --profile dotnet
 cc-isolated ~/code/game
 # inside: dotnet test path/to/GameLogic.Tests.csproj
 ```
@@ -353,7 +365,8 @@ still present tells you nothing.
 
 ```bash
 git rm -r .devcontainer scripts/devcontainer-session.sh test/devcontainer-session-functions.bats
-rm -f ~/.config/claude-devcontainer/claude-workflows.sha256   # the old per-repo manifest
+# the old per-repo manifest
+rm -f ~/.config/claude-devcontainer/claude-workflows.sha256
 ```
 
 Then verify — the launcher's image-provenance probe now refuses to start `claude`
