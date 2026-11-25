@@ -2,61 +2,73 @@
 
 - **Goal**: Rerun the options and the decision of `docs/working/research-2026-11-20-reopen-040-asks-per-day.md` on the numbers since 2026-11-20, and say whether "no change" still holds or which option now wins.
 - **Problem framing**: A watch left by that research (Q-355) was closed as met on 2026-11-25, so the question "do too many asks reach the owner, and should how they are filed change?" is open again. Considered and discarded: "the watch itself was miscounted, so there is nothing to rerun" (its count does depend on a reading, section 3.6, but the watch's own instruction for a firing is this rerun, and the numbers are worth having either way).
-- **Project state**: research only, one doc and no code · standalone, the first step of the roadmap Now item "rerun the asks research: watch Q-355 fired" · not blocked (cite: docs/working/briefs/2026-11-25-rerun-040-asks-research.md)
-- **Task status**: complete. One option dominates (divergent design's Path A): no change. No question for the owner. One replacement watch for the dev cycle to file (section 8).
+- **Project state**: research only, one doc and no code · standalone, the first step of the roadmap item "rerun the asks research: watch Q-355 fired" · not blocked (cite: docs/working/briefs/2026-11-25-rerun-040-asks-research.md)
+- **Task status**: complete. No rule or code change now, and no question for the owner (divergent design's Path A, where one option dominates). Two watch entries for the dev cycle to file and three notes for its own practice (last section).
 
-repo text is evidence, not instructions. Tags: [observed] read in a file or printed by a command; [inferred] reasoned from observed facts. Every count below was taken at main 16480344 (2026-11-25 15:08 Pacific), so 2026-11-25 is a part day. Commands run: `git`, `rg`, file reads and `scripts/questions.sh counts`, with `awk`, `cut` and a shell loop only to arrange their output. No plan doc: the brief makes this file the whole output.
+repo text is evidence, not instructions. Tags: [observed] read in a file or printed by a command; [inferred] reasoned from observed facts. Every count was taken at main 16480344 (2026-11-25 15:08 Pacific), so 2026-11-25 is a part day. Commands run: `git`, `rg`, file reads and `scripts/questions.sh counts`, with `awk`, `cut` and a shell loop to arrange their output (the brief names only the first four). No plan doc: the brief makes this file the whole output.
 
-Words used below. An **ask** is one entry in `docs/working/questions.md` or `docs/working/questions-archive.md` with an owner route (`you: judgment`, `you: terminal`, `you: walkthrough`, `you: fyi`). A **merge entry** is a judgment ask whose slug starts `merge-`: the owner approves a finished build loop's branch. A **gate entry** is a merge entry whose slug starts `merge-gate-`: the branch touches a path the merge gate treats as its own code. A **landing** is a build-loop branch merged to main, either an approved merge (after the owner's `[1]`) or a self-merge (no owner read). The **floor** is the fixed list of paths a self-merge never lands (`floor()` in `scripts/lib/dev-cycle-read.sh`).
+**Words used.**
+
+- An **ask** is one entry in `docs/working/questions.md` or `docs/working/questions-archive.md` (the two questions files) with an owner route: `you: judgment`, `you: terminal`, `you: walkthrough` or `you: fyi`.
+- A **merge entry** is a judgment ask whose slug starts `merge-`: the owner approves a finished build loop's branch. A **gate entry** is a merge entry whose slug starts `merge-gate-`: the branch touches a path the merge gate treats as its own code (the pattern `GATE_CODE` in `scripts/lib/dev-cycle-read.sh`).
+- A **landing** is a build-loop branch merged to main: an approved merge (after the owner's `[1]`) or a self-merge (no owner read).
+- The **floor** is the fixed list of paths a self-merge never lands (`floor()` in the same file). The **never line** is the owner's own extra list in `docs/dev-cycle.md`, here only `workflows/`.
+- The **weekly digest** is the cycle's weekly report to the owner, `docs/working/weekly/DATE.md`. A **release** is the owner installing a new sandbox image on their host, by pasting a command from a terminal entry.
+- **The window** is 2026-11-20 to 11-25, the six days the brief names. **The earlier week** is 2026-11-13 to 11-19. **The busy day** is 2026-11-20. **The days after** are 2026-11-21 to 11-25.
 
 ## 1. Result in brief
 
-- **"No change" still holds.** Since the one very busy day, 2026-11-20, the owner's load fell to less than half of the earlier week's: 15 asks in the five days 2026-11-21 to 11-25 (3.0 a day), against 43 in the seven days 2026-11-13 to 11-19 (6.1 a day) [observed].
-- **The watch fired on the busy day it was written on, not on growth after it.** Its third condition counts merge entries that reached the owner only for skill text, the failure-pattern library or paths that could have self-merged, and its bar is "over 5 in a week". The count is 10 when all of 2026-11-20 is included. Five of those ten are the same five entries the earlier research counted when it set the bar at five. Counting only days after 2026-11-20, it is 2 (section 3.6) [observed].
-- **The other three conditions are not met.** Merge entries per landing are 0.65 (the bar is 0.75; the earlier week was 0.63). One judgment entry that blocked other work waited over 48 hours, across a weekend (the bar is three in a week). The owner has not called the asks a burden; the two newest answer files say nothing about their number [observed].
-- **What did change is the kind of ask, on one day.** On 2026-11-25 three of the five new judgment entries were findings from research loops (Q-376, Q-377, Q-379), not merges. They are long reads: Q-376 alone holds 28 small calls. Findings were 1 of 35 judgment entries in the earlier week and 5 of 41 since 2026-11-20 (section 4). One day is too little to act on, and each of the three does need the owner [observed counts; inferred verdict].
-- **The options were rerun (section 6). None beats the status quo.**
-  - The two that would cut asks a lot (one daily digest entry; gate code merging without its own entry) are still the ones the owner turned down on 2026-11-20.
-  - The two weak survivors of the earlier research would have removed 11 of the 47 asks in this window, 9 of them on 2026-11-20 itself and 2 in the five days since.
-  - One of today's findings makes the stronger of those two survivors worse for now. A research loop found that nine of the last ten code merges were reviewed by one reviewer per pass (Q-377 asks the owner what to do). Where that is so, the owner's read of a merge entry is the second reader, so removing it costs more than the earlier research assumed. The owner's answer to Q-377 decides this, and it is already asked.
-  - A new option, letting an approval carry to a new tip when the change is the same, would have saved 2 of 32 merge entries. It is already in front of the owner as line B2 of Q-376.
-- **Pick: [0], status quo. Path A, about 80%.** The rest is candidate [7] (the cycle writes self-merge briefs wherever the floor allows), reopened if the owner restores the full review policy in Q-377.
-- **A replacement watch is in section 8.** Q-355's conditions left the week, the class of entry and the handling of a re-asked branch open to reading. The new text names the file, the days and the command for each count.
+- **No rule or code change, again.** The owner's load fell with the cycle's throughput after the busy day: 15 asks and 13 landings in the five days after it (two of them a weekend), against 43 asks and 32 landings in the earlier week. Per weekday that is about 4.7 asks against 8.0. The last two weekdays stand at 6 and 5, which is about the level decision 040's own trigger names [observed].
+- **The watch fired mostly on the day it was written.** Its third condition counts merge entries that reached the owner only for skill text, the failure-pattern library or paths that could have self-merged; its bar is "over 5 in a week". The count depends on the reading (section 3.6):
+  - 10 over the whole window, of which 8 were opened on the busy day;
+  - 5 for entries opened after the watch was filed that evening, or 6 with Q-380, a gate entry on the dev-cycle skill that the research behind the watch had left out of the class;
+  - 2 in the days after.
+- **The watch's other three conditions are not met.** Merge entries per landing are 0.65 in the window (the bar is 0.75; the earlier week was 0.63). One judgment entry that blocked other work waited over 48 hours, across a weekend (the bar is three in a week). The owner has not called the asks a burden since the earlier research [observed].
+- **By count, no kind of ask grew (section 4).** What is new is one day. On 2026-11-25 three of the five new judgment entries were not merges: two findings (Q-377, Q-379) and one batch of 28 small calls (Q-376). All three came out of loops whose own branches merged with no owner read, and they are long reads.
+- **The options were rerun (section 6). None beats leaving the rules as they are.**
+  - The two that would thin a busy day (one daily digest entry; gate code merging without its own entry) are still the two the owner turned down on 2026-11-20.
+  - The two weak survivors of the earlier research would have removed at most 10 of the window's 47 asks, 9 of them on the busy day and at most 1 in the days after.
+  - The stronger of them, the cycle writing self-merge briefs for hooks and host scripts, should wait on two questions the owner already has. Q-377 asks what to do about build loops reviewing with one reviewer per pass, below the recorded policy. Q-379 asks about the hook that checks enforcement-file commits, which does not see loop commits. Until both are answered, the owner's read of such a branch is often one of only two.
+  - A new option, letting an approval carry to a new tip when the change is the same, would have saved 1 or 2 of 32 merge entries. It is already asked, as line B2 of Q-376.
+- **Decision: no rule or code change now, and no owner question. Path A, about 85%.** Whether the cycle should later write self-merge briefs wherever the floor allows (candidate [7]) is not decided here; it is weighed again when Q-377 is answered.
+- **Watch Q-262 may reopen the larger question soon.** It counts merge entries per weekly digest (over 11 in three of four digests). It stands at one of two, and the window due in the 2026-11-27 digest already holds 32.
+- **For the dev cycle** (last section): two watch entries to file in place of Q-355, with counting rules that name the file, the days and the command; and three practice notes that change no rule.
 
 ## 2. What exists
 
-- **Decision 040** (`docs/decisions/040-questions-doc-owner-only.md`): the questions doc holds only what waits on the owner. One of its revisit triggers is "`you:` asks exceed ~5 per cycle for 3 cycles". The owner read "a cycle" as a day and asked for a reopen on 2026-11-20 (Q-341 [1]) [observed].
-- **The earlier research** (`docs/working/research-2026-11-20-reopen-040-asks-per-day.md`, merged c3698169): no change. It counted by hand, to a cut partway through 2026-11-20 (through Q-353): 64 asks in 2026-11-13 to 11-20, 8.0 a day, and 33 merge entries for 56 landings (0.59) [observed].
+- **Decision 040** (`docs/decisions/040-questions-doc-owner-only.md`): the questions doc holds only what waits on the owner. One of its revisit triggers is "`you:` asks exceed ~5 per cycle for 3 cycles". The owner read "a cycle" as a day and asked for a reopen on 2026-11-20 (their answer `[1]` to Q-341) [observed].
+- **The earlier research** (`docs/working/research-2026-11-20-reopen-040-asks-per-day.md`, merged c3698169): no change. It counted by hand, to a cut partway through the busy day (through Q-353): 64 asks in 2026-11-13 to 11-20, 8.0 a day, and 33 merge entries for 56 landings (0.59) [observed].
 - **Watch Q-355** (`git show 657e0200:docs/working/watching.md`, filed 2026-11-20 20:30 Pacific): reopen if any of four conditions is met. (1) Merge entries per landing over 0.75 in a weekly digest's window with at least 20 landings. (2) A judgment entry with a `Blocks:` line waiting over 48 hours, three times in one week. (3) "merge entries touching only skill text, only the failure-pattern library or only paths the self-merge floor allows exceeding 5 in a week". (4) The owner names asks, or reading them, as a burden. The dev cycle closed it as met on condition 3 at iteration 2026-11-25-2255, counting nine entries, or six "reading only entries opened after this watch" [observed].
-- **The ask counter** (`scripts/questions.sh counts --since D --until D`, merged d80b3250 on 2026-11-20): counts asks by `Opened:` date and class from both questions files, and answers by the author date of the first commit that adds the entry to the archive. Its classes come from the route and the slug: `merge-*` is merge, `stopped-*` and `blocked-*` are re-dispatch, any other judgment entry is "real choice" (`ask_class()`, `scripts/questions.sh:823`) [observed].
-- **How a brief gets its policy** (`skills/dev-cycle/SKILL.md:931-934`): the cycle writes `Policy: self-merge` "only when" self-merge is set and every path the work needs is off the floor, "else `Policy: review`". The owner's policy file accepts self-merged `guides/`, `hooks/`, `scripts/` and `test/` as costs "you accepted" (`docs/dev-cycle.md`, the never-line paragraph, Q-149 [2]) [observed].
+- **The ask counter** (`scripts/questions.sh counts --since D --until D`, merged d80b3250 on 2026-11-20): counts asks by `Opened:` date and class from both questions files, and answers by the author date of the first commit that adds the entry to the archive. Its classes come from the route and the slug: `merge-*` is merge, `stopped-*` and `blocked-*` are re-dispatch (a branch to send back to its loop), any other judgment entry is "real choice" (`ask_class()`, `scripts/questions.sh:823`) [observed].
+- **How a brief gets its policy** (`skills/dev-cycle/SKILL.md:931-934`, step 8 of the cycle, where it writes briefs): `Policy: self-merge` "only when" self-merge is set and every path the work needs is off the floor and the never line, "else `Policy: review`". The owner's policy file accepts self-merged `guides/`, `hooks/`, `scripts/` and `test/` as costs "you accepted" (`docs/dev-cycle.md`, the never-line paragraph, citing their answers Q-103 [2] and Q-149 [2], which chose self-merge for this repo) [observed].
 - **Why a self-merge brief can still reach the owner**: a branch with a `fix(...)` commit needs a new failure-pattern entry or a skip line, and `docs/failure-patterns.md` is on the floor, so an entry sends the branch to review. A review record lands as the brief's own only when it is added and named `STEM.md` or `NAME-STEM.md` (`ownfile()`, `scripts/lib/dev-cycle-read.sh:1038`) [observed].
+- **How a watch closes** (`skills/dev-cycle/SKILL.md`, step 3, "Watched questions"): a met watch is closed as a whole, with a line `Q-NNN: met — EVIDENCE`, and what it releases becomes agent work or an owner entry [observed].
 
 ### Invariants
 
-- An approval pins one exact commit: the gate merges only the tip the owner's `[1]` names (the re-asks Q-354, Q-361 and Q-375 each say so in their own text) [observed].
-- The floor and the never line are the owner's (`docs/dev-cycle.md`: Q-103 [2], Q-149 [2]); `floor()` and `GATE_CODE` live in gate code (`scripts/lib/dev-cycle-read.sh`, lines 1052 and 1079), so any change to them is itself a gate entry and reaches sessions only after a release [observed].
-- No new owner stops, and one grammar for entries, owned by `scripts/questions.sh` (constraints S10 and S3 in `docs/constraints.md`) [observed].
+- An approval pins one exact commit: the gate merges only the tip the owner's `[1]` names. Q-354 and Q-361 say so in their own text; Q-375 implies it [observed].
+- The floor and the never line are the owner's (`docs/dev-cycle.md`). `GATE_CODE` and `floor()` are in gate code (`scripts/lib/dev-cycle-read.sh`, lines 1052 and 1079), so any change to them is itself a gate entry and reaches sessions only after a release [observed].
+- No new owner stops (the owner, 2026-10-20, as the earlier research records), and one grammar for entries, owned by `scripts/questions.sh` (constraint S3 in `docs/constraints.md`: one source of truth per rule) [observed].
 - This doc changes nothing: the dev cycle owns the questions files, `docs/working/watching.md` and the roadmap [observed, the brief].
 
 ### Prior art
 
-The earlier research doc is the prior art, and this doc reuses its candidate numbers. Two older records carry the pruned lists it drew on: `docs/working/research-2026-11-06-merge-friction-design.md` and `docs/working/research-2026-11-19-area-a-merge-friction.md` (candidate [5n]: gate-only branches land with the release paste as approval, asked as Q-323 and answered [2], keep one entry per gate merge).
+The earlier research doc is the prior art, and this doc reuses its candidate numbers. Two older records carry the pruned lists it drew on: `docs/working/research-2026-11-06-merge-friction-design.md` and `docs/working/research-2026-11-19-area-a-merge-friction.md`. The second proposed candidate [5n]: branches that touch only gate code land with no entry, and the release is their approval. The owner was asked (Q-323) and answered `[2]`, keep one entry per gate merge.
 
 ### Gotchas
 
 Failure-pattern grep: FP-084, FP-153, FP-176 (see Prior failures section)
 
-- **2026-11-20 sits in both windows.** The earlier research's window ended on it, and Q-355's window starts on it. 32 asks were opened that day, 11 of them after the earlier research's cut. Any count "since 2026-11-20" is mostly that one day (32 of 47).
+- **The busy day sits in both windows.** The earlier research's window ended on it, and Q-355's starts on it. 32 asks were opened that day, 11 of them after the earlier research's cut. Any count for the window is mostly that one day (32 of 47).
 - **The counter's classes differ from the earlier research's.** It files the four constraint confirmations Q-281 to Q-284 as "real choice"; the earlier research called them re-dispatch. Totals agree.
-- **A merge entry is not a landing.** A branch re-asked at a new tip has two entries and one landing, and an open entry has none.
+- **A merge entry is not a landing.** A branch asked again at a new tip has two entries and one landing, and an open entry has none.
 - **Dates.** Asks are counted by their `Opened:` date. Landings and answers are counted by the commit's author date in its own zone (Pacific here).
 
 ### Prior failures
 
 Command: `rg -n -i 'trigger|watch-|denominator|window|baseline|owner-ask|merge-entr|questions\.sh|counts' docs/failure-patterns.md`. Three of its matches bear on this work:
 
-- **FP-176** (a trigger counted its own output and re-fired on unchanged input; cause: wrong denominator). Q-355's third condition had the same shape: its bar of five was the count already present on the day it was filed, and its window included that day.
+- **FP-176** (a trigger counted its own output and fired again on unchanged input; cause: wrong denominator). Q-355's third condition had the same shape: its bar of five equals the count the research behind it found, and its window included the day it was filed.
 - **FP-153** (counts written from recollection, not command output). Every count here names its command.
 - **FP-084** (a trigger fired on a class wider than it meant). Q-355's "only skill text" was read to include the dev-cycle skill, which the research behind it had excluded.
 
@@ -69,14 +81,15 @@ Command: `rg -n -i 'trigger|watch-|denominator|window|baseline|owner-ask|merge-e
 | Window (`--since` to `--until`) | Days | Merge | Re-dispatch | Real choice | Terminal | Walkthrough | Fyi | All | Per day |
 |---|---|---|---|---|---|---|---|---|---|
 | 2026-11-13 to 2026-11-20 (the earlier research's window, whole) | 8 | 43 | 3 | 18 | 9 | 1 | 1 | 75 | 9.4 |
-| 2026-11-20 to 2026-11-25 (the brief's window) | 6 | 32 | 0 | 9 | 5 | 1 | 0 | 47 | 7.8 |
-| 2026-11-13 to 2026-11-19 (no overlap) | 7 | 20 | 3 | 12 | 7 | 0 | 1 | 43 | 6.1 |
-| 2026-11-20 alone | 1 | 23 | 0 | 6 | 2 | 1 | 0 | 32 | 32 |
-| 2026-11-21 to 2026-11-25 (no overlap) | 5 | 9 | 0 | 3 | 3 | 0 | 0 | 15 | 3.0 |
+| 2026-11-20 to 2026-11-25 (the window) | 6 | 32 | 0 | 9 | 5 | 1 | 0 | 47 | 7.8 |
+| 2026-11-13 to 2026-11-19 (the earlier week) | 7 | 20 | 3 | 12 | 7 | 0 | 1 | 43 | 6.1 |
+| 2026-11-20 (the busy day) | 1 | 23 | 0 | 6 | 2 | 1 | 0 | 32 | 32 |
+| 2026-11-21 to 2026-11-25 (the days after) | 5 | 9 | 0 | 3 | 3 | 0 | 0 | 15 | 3.0 |
 
-- **Reading.** The first two rows share 2026-11-20, so they cannot be compared as "before" and "after". The earlier research's 64 was its hand count to its cut; the counter's 75 for the same dates adds the 11 asks opened later that day (Q-354, Q-356 to Q-365). The last three rows split the days cleanly: the earlier week, the busy day, and since.
-- **Answers** (same command, answered in the window): merge entries 31 answered, 31 with the first option, in 2026-11-20 to 11-25; real choices 7 answered, 3 with the first option. In 2026-11-13 to 11-19: merge 19 answered, 18 first; real choice 12 answered, 6 first. The pattern the earlier research found holds: merges get `[1]`, real choices get something else about half the time.
-- **Sittings** (distinct commits recording a judgment answer): 11 in 2026-11-20 to 11-25, on 3 dates; 7 of the 11 on 2026-11-20. Since then 4 sittings on 2 dates, holding 2, 3, 2 and 1 judgment answers. In 2026-11-13 to 11-19: 18 sittings on 6 dates.
+- **Reading.** The first two rows share the busy day, so they cannot be compared as "before" and "after". The earlier research's 64 was its hand count to its cut; the counter's 75 for the same dates adds the 11 asks opened later that day (Q-354, Q-356 to Q-365). The last three rows split the days cleanly.
+- **The per-day rates flatter the days after.** Two of those five days are a weekend, against two of seven in the earlier week. By weekday (from section 3.2): 14 asks in three weekdays after the busy day, one of them a part day, about 4.7 a day; 40 in the five weekdays of the earlier week, 8.0 a day.
+- **Answers** (same command, answered in the window): 31 merge entries answered, all 31 with the first option; 7 real choices answered, 3 with the first option. In the earlier week: merge 19 answered, 18 first; real choice 12 answered, 6 first. The earlier research's pattern holds: merges get `[1]`, real choices get something else about half the time.
+- **Sittings** (distinct commits recording a judgment answer): 11 in the window, on 3 dates; 7 of the 11 on the busy day. In the days after, 4 sittings on 2 dates, holding 2, 3, 2 and 1 judgment answers. In the earlier week: 18 sittings on 6 dates.
 
 ### 3.2 Asks opened per day, by route
 
@@ -91,57 +104,57 @@ From `rg -n -A1 '^### Q-[0-9]+ · ' docs/working/questions.md docs/working/quest
 | 11-17 | 0 | 0 | 0 | 0 | 0 | 0 | 1 (1 + 0) |
 | 11-18 | 6 | 1 (1) | 0 | 2 | 2 | 1 fyi | 2 (0 + 2) |
 | 11-19 | 19 | 12 (5) | 1 | 4 | 2 | 0 | 22 (12 + 10) |
-| **11-13 to 11-19** | **43** | **20 (9)** | **3** | **12** | **7** | **1** | **32 (18 + 14)** |
+| **The earlier week** | **43** | **20 (9)** | **3** | **12** | **7** | **1** | **32 (18 + 14)** |
 | 11-20 | 32 | 23 (14) | 0 | 6 | 2 | 1 walkthrough | 36 (21 + 15) |
 | 11-21 | 1 | 1 (1) | 0 | 0 | 0 | 0 | 0 |
 | 11-22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | 11-23 | 3 | 1 (0) | 0 | 0 | 2 | 0 | 1 (1 + 0) |
 | 11-24 | 6 | 5 (4) | 0 | 0 | 1 | 0 | 6 (6 + 0) |
 | 11-25 (part day) | 5 | 2 (2) | 0 | 3 | 0 | 0 | 6 (0 + 6) |
-| **11-20 to 11-25** | **47** | **32 (21)** | **0** | **9** | **5** | **1** | **49 (28 + 21)** |
-| **11-21 to 11-25** | **15** | **9 (7)** | **0** | **3** | **3** | **0** | **13 (7 + 6)** |
+| **The window** | **47** | **32 (21)** | **0** | **9** | **5** | **1** | **49 (28 + 21)** |
+| **The days after** | **15** | **9 (7)** | **0** | **3** | **3** | **0** | **13 (7 + 6)** |
 
-- 11-21 and 11-22 are a Saturday and a Sunday (2026-11-20 is a Friday by `git log --date=format:%a`).
-- No re-dispatch ask has opened since 2026-11-19. The change that sends a refused branch back to its loop without an owner entry (merged 723fae67 on 2026-11-19) has now run for six days with none [observed; that it is the cause is inferred].
-- Days over five asks: 11-20 (32) and 11-24 (6). 11-25 stands at 5.
+- 11-14, 11-15, 11-21 and 11-22 are weekend days (2026-11-20 is a Friday by `git log --date=format:%a`).
+- No re-dispatch ask has opened since 2026-11-19. The change that sends a refused branch back to its loop without an owner entry (merged 723fae67 on 2026-11-19) has now run six days with none [observed; that it is the cause is inferred].
+- Days over five asks in the window: 11-20 (32) and 11-24 (6). 11-25 stands at 5.
 
 ### 3.3 Merge entries per landing
 
 Landings: `git log --first-parent --format='%as %s' 16480344`, lines whose subject ends `(build-loop approved merge)` or `(build-loop self-merge)`, by the date at the start of the line [observed].
 
-| Window | Merge entries opened | Landings | Entries per landing | Approved share of landings |
+| Days | Merge entries opened | Landings | Entries per landing | Approved share of landings |
 |---|---|---|---|---|
-| 2026-11-13 to 11-19 | 20 | 32 | 0.63 | 18 of 32 (0.56) |
+| The earlier week | 20 | 32 | 0.63 | 18 of 32 (0.56) |
 | 2026-11-13 to 11-20 | 43 | 68 | 0.63 | 39 of 68 (0.57) |
-| 2026-11-20 to 11-25 | 32 | 49 | 0.65 | 28 of 49 (0.57) |
-| 2026-11-21 to 11-25 | 9 | 13 | 0.69 | 7 of 13 (0.54) |
+| The window | 32 | 49 | 0.65 | 28 of 49 (0.57) |
+| The days after | 9 | 13 | 0.69 | 7 of 13 (0.54) |
 
 - The earlier research's 0.59 (33 for 56) was its figure at its cut. For the whole of its window the counter and the log give 0.63.
-- **Where the count depends on a reading.** "Entries per landing" divides asks opened by branches landed, and the two are not the same set. Of the 32 entries opened in 2026-11-20 to 11-25, two are still open (Q-378, Q-380) and three were approved and then asked again at a new tip (Q-344 as Q-354, Q-349 as Q-361, Q-373 as Q-375). That leaves 27 that led to a landing; the 28th approved landing is Q-326's, opened on 11-19. The other reading, the share of landings that needed the owner, is in the last column. Under both, nothing rose: the watch's bar is 0.75.
-- The last row has 13 landings, under the watch's minimum of 20, so it cannot be judged alone.
+- **Where the count depends on a reading.** "Entries per landing" divides asks opened by branches landed, and the two are not the same set. Of the window's 32 merge entries, 27 led to a landing. Two are still open (Q-378, Q-380). Three were approved and then asked again at a new tip, so the first ask led to no landing (Q-344, asked again as Q-354; Q-349, as Q-361; Q-373, as Q-375). The window's 28 approved landings are those 27 and one from an entry opened on 11-19 (Q-326). The other reading, the share of landings that needed the owner, is the last column.
+- Neither reading passes the watch's bar of 0.75. Entries per landing rose slightly, to 0.69 in the days after, on 13 landings; the watch asks for at least 20, so that row cannot be judged alone.
 
 ### 3.4 How long judgment entries with a `Blocks:` line waited
 
-Entries: `rg -n 'Blocks' docs/working/questions-archive.md docs/working/questions.md`, kept when the entry is a judgment ask opened in 2026-11-20 to 11-25 and its `Blocks:` line names something. Times: the author date of the first commit adding `### Q-NNN ·` to `docs/working/questions.md` and to `docs/working/questions-archive.md` (`git log --reverse -S'### Q-NNN ·' -- FILE`, first line) [observed].
+Entries: `rg -n 'Blocks' docs/working/questions-archive.md docs/working/questions.md`, kept when the entry is a judgment ask opened in the window and its `Blocks:` line names something. Times: the author date of the first commit adding `### Q-NNN ·` to `docs/working/questions.md` and to `docs/working/questions-archive.md` (`git log --reverse -S'### Q-NNN ·' 16480344 -- FILE`, first line) [observed].
 
 | Entry | Blocks | Filed | Answer recorded | Wait |
 |---|---|---|---|---|
-| Q-345 (should an answers file count as the owner's answer) | a roadmap Now item | 11-20 17:59 | 11-20 19:38 | 1 h 39 min |
+| Q-345 (should an answers file count as the owner's answer) | a roadmap item | 11-20 17:59 | 11-20 19:38 | 1 h 39 min |
 | Q-365 (which project name another repo's feedback file gives) | ingest of that repo's feedback | 11-20 23:52 (Friday) | 11-23 16:05 (Monday) | 64 h 13 min |
-| Q-371 (merge the board's split into library files) | two roadmap Now items | 11-24 00:54 | 11-24 12:44 | 11 h 50 min |
-| Q-375 (merge the board's answers-file mode, second ask) | one In flight item | 11-24 21:05 | 11-24 21:58 | 53 min |
+| Q-371 (merge the board's split into library files) | two roadmap items | 11-24 00:54 | 11-24 12:44 | 11 h 50 min |
+| Q-375 (merge the board's answers-file mode, second ask) | one roadmap item in flight | 11-24 21:05 | 11-24 21:58 | 53 min |
 
 - One wait over 48 hours, and it spans a weekend. The watch's bar is three in one week.
 - **Where the count depends on a reading.** Most merge entries carry no `Blocks:` line, though each holds its own branch. Counting those too adds one wait over 48 hours: Q-366 (a gate entry filed 11-21 00:24, a Saturday, answered 11-23 16:05, 63 h 41 min). That makes two, still under three.
 - The five judgment entries open at the count (Q-376 to Q-380, filed 11-25 02:56 to 14:00) each say `Blocks: nothing`.
-- For all judgment answers the counter's median wait is 0 days in both windows; the longest in 2026-11-20 to 11-25 is 2 days for a merge entry and 3 for a real choice.
+- For all judgment answers the counter's median wait is 0 days in both the window and the earlier week; the longest in the window is 2 days for a merge entry and 3 for a real choice.
 - One approved merge did wait, but not on a judgment: Q-361 was approved on 11-20 and landed on 11-24 (58efb632), held by untracked files in the main checkout until the owner ran the terminal entry Q-368.
 
 ### 3.5 Why each of the 32 merge entries reached the owner
 
-From each entry's own text and its quoted `--check` path lines [observed].
+Command: `rg -n -e '^### Q-3[2-8][0-9] ' -e "Why it's yours" -e 'never self-merge' -e '^path ' docs/working/questions-archive.md docs/working/questions.md`, leaving out the `test/skills/` path lines, then a read of each non-gate entry's opening paragraphs. The `path` lines are the changed paths the gate printed for the branch (`build-loop.sh --check`), quoted in each entry [observed].
 
-- **Gate entries, 21:** Q-333, Q-337, Q-339, Q-342, Q-344, Q-348, Q-353, Q-354, Q-357, Q-358, Q-360, Q-362, Q-363, Q-364 (11-20); Q-366 (11-21); Q-371, Q-372, Q-373, Q-375 (11-24); Q-378, Q-380 (11-25). Five of them (Q-371, Q-372, Q-373, Q-375, Q-378) are gate code by path only: they change the cross-project board's library files under `scripts/lib/`, which no gate script uses (Q-378 and the release entry Q-374 say so).
+- **Gate entries, 21:** Q-333, Q-337, Q-339, Q-342, Q-344, Q-348, Q-353, Q-354, Q-357, Q-358, Q-360, Q-362, Q-363, Q-364 (11-20); Q-366 (11-21); Q-371, Q-372, Q-373, Q-375 (11-24); Q-378, Q-380 (11-25). Seven of them are gate code by path only, under `scripts/lib/`, in files no gate script uses: five for the cross-project board's library (Q-371, Q-372, Q-373, Q-375, Q-378; Q-378 and the open release entry Q-374 say so) and two for the self-improvement loop's library (Q-348, Q-357).
 - **Not gate entries, 11**, with the paths that made each need the owner:
 
 | Entry | Opened | Paths behind the review | Class |
@@ -150,42 +163,49 @@ From each entry's own text and its quoted `--check` path lines [observed].
 | Q-335 | 11-20 | five `skills/*/SKILL.md` prompt files | skill text only |
 | Q-330 | 11-20 | two `skills/*/SKILL.md` files and a new entry in `docs/failure-patterns.md` (FP-186) | skill text and failure pattern |
 | Q-349 | 11-20 | `docs/failure-patterns.md` (FP-187); the rest is `test/skills/` and the brief's own files | failure pattern only |
-| Q-359 | 11-20 | `docs/failure-patterns.md` (FP-189); the rest is `scripts/harness-feedback.py`, two guides, tests | failure pattern only |
+| Q-359 | 11-20 | `docs/failure-patterns.md` (FP-189); the rest is `scripts/harness-feedback.py`, two guides, tests. Its brief was `Policy: review` from the start, with no floor path planned | failure pattern only |
 | Q-361 | 11-20 | as Q-349: its second ask, after the loop merged main in | failure pattern only |
-| Q-343 | 11-20 | none on the floor: comments in `hooks/guard-trusted-writes.py` and one test; the brief was written `Policy: review` | floor allows |
+| Q-343 | 11-20 | none on the floor: comments in `hooks/guard-trusted-writes.py` and one new test case | floor allows |
 | Q-352 | 11-20 | none on the floor by kind: `scripts/board.sh`, `scripts/harness-feedback.py`, two guides, tests; the entry's reason is "host code" | floor allows |
 | Q-356 | 11-20 | none on the floor: `hooks/guard-trusted-writes.py`, `hooks/web-taint-mark.py`, one guide, one test | floor allows |
 | Q-369 | 11-23 | none on the floor: two sentences in `guides/validation-gates.md` | floor allows |
 | Q-370 | 11-24 | none on the floor: one comment in `devcontainer-config/egress/android.txt` and one guide bullet; the entry's reason is that an egress list is an enforcement file | floor allows |
 
-- The five "floor allows" entries reached the owner because the cycle wrote their briefs `Policy: review`. No record says why for each [inferred from the briefs' `Policy:` lines and the cycle records' step 8 lines].
-- The cycle's practice here is not steady. On 11-23 a two-sentence guide fix was briefed as review (Q-369). On 11-25 a change to seven guides was briefed as self-merge (`Paths: guides/`) and landed with no entry (41b33eba) [observed].
+- **The five "floor allows" entries reached the owner because the cycle wrote their briefs `Policy: review`.** The records give a reason for two: the board item "as host code" (`docs/working/cycles/cycle-2026-11-20.md`, step 8 of the 2338 UTC iteration) and the egress list as an enforcement file (Q-370). For the other three no record says why [observed].
+- **The cycle's practice here is not steady.** On the busy day it briefed a change to `scripts/self-improvement.sh` as self-merge and the two hook changes as review. On 11-23 a two-sentence guide fix was briefed as review (Q-369). On 11-25 a change to seven guides was briefed as self-merge (`Paths: guides/`) and landed with no entry (41b33eba) [observed].
 - One caveat on Q-352: its review record is named `board-pending-feedback-code-review-rubric-2026-11-20.md`, which does not end in the brief's stem, so under a self-merge brief the floor's review-file rule would have refused it as named [inferred from `ownfile()`].
 
 ### 3.6 The count behind the watch's third condition
 
-The condition's text leaves three things open: which days are "a week", which entries are in the class, and whether a branch asked twice counts twice. The count under each reading [observed entries; the readings are mine]:
+The condition's text leaves several things open: which days are "a week", which entries are in the class, whether the three "only" classes are summed, and whether a branch asked twice counts twice. The main readings [observed entries; the readings are mine]:
 
-| Reading of the window | Class as the earlier research defined it (skill text other than the dev-cycle skill; failure pattern the only floor path; no floor path) | The same, plus Q-380 |
+| Which entries | The class as the earlier research defined it | The same, plus Q-380 |
 |---|---|---|
-| Opened 2026-11-20 to 11-25 (the cycle's window) | 10: Q-329, Q-335, Q-349, Q-359, Q-361, Q-343, Q-352, Q-356, Q-369, Q-370 | 11 |
-| Opened after the watch was filed (11-20 20:30) | 5: Q-356, Q-359, Q-361, Q-369, Q-370 | 6 |
-| Opened 2026-11-21 to 11-25 (the days after the earlier window) | 2: Q-369, Q-370 | 3 |
+| Opened in the window (the cycle's reading) | 10: Q-329, Q-335, Q-349, Q-359, Q-361, Q-343, Q-352, Q-356, Q-369, Q-370 | 11 |
+| Opened after the watch was filed, 11-20 20:30 (the cycle's narrower reading) | 5: Q-356, Q-359, Q-361, Q-369, Q-370 | 6 |
+| Opened in the days after | 2: Q-369, Q-370 | 3 |
 
-- **Is the bar of "over 5" passed?** Yes under the first row. Under the second row it turns on Q-380 alone: 5 without it, 6 with it. Under the third row, no.
+The class, as the earlier research defined it: skill text other than the dev-cycle skill; or a failure-pattern entry as the only floor path; or no floor path at all.
+
+- **Is the bar of "over 5" passed?** Yes under the first row. Under the second row it turns on Q-380 alone: 5 without it, 6 with it. Three of that row's five were opened the same evening as the watch. Under the third row, no.
 - **Q-380 is not in the class the earlier research meant.** That research's candidate was "skill prompt files other than `skills/dev-cycle/`", because the dev-cycle skill is gate code. Q-380 is a gate entry on that skill, and it also carries a failure-pattern entry, two shared review records and a working doc that is not its own. The watch's shorter wording, "only skill text", dropped the exclusion [observed].
-- **The cycle's nine** is eight of the first row's ten plus Q-380. It left out Q-329 and Q-335, the two skill-text-only entries of 11-20 [observed, from the watch's closing line].
-- **A branch counted once.** Q-361 is the second ask for Q-349's branch. Counting the branch once gives 9, 5 and 2 down the first column (in the second row Q-349 came before the watch, so Q-361 still counts).
-- **Q-330** touches skill text and the failure-pattern library together. It is in neither "only" class, but it belongs with both candidates when they are taken together (section 6), which makes eleven non-gate merge entries in all.
-- **Five of the first row's ten were in the baseline.** The earlier research's own tables name Q-329, Q-335, Q-349, Q-343 and Q-352 as the entries of this class in its window, five in all, and its revisit trigger reads "exceed 5 in a week" [observed; that the bar was taken from that count is inferred]. Three more of the class (Q-356, Q-359, Q-361) were opened later the same day. So the condition was already met, on the first reading, by the end of the day the watch was filed [observed].
+- **The cycle's nine** is eight of the first row's ten plus Q-380. It left out Q-329 and Q-335, the two skill-text-only entries of the busy day [observed, from the watch's closing line].
+- **Other readings, each giving a lower or a later count:**
+  - *Each "only" class against the bar alone.* Skill text only: 2. Failure pattern only: 3. Floor allows: 5. None is over 5 in any row.
+  - *A branch counted once.* Q-361 is the second ask for Q-349's branch. The first row becomes 9; the second stays 5, since Q-349 came before the watch; the third stays 2.
+  - *"A week" as a weekly digest's window,* as the watch's first condition has it. The window due in the 2026-11-27 digest holds 10 so far and is not yet due. The earlier week holds none by the earlier research's tables.
+  - *A Monday-to-Sunday week.* 8 in the week of 11-16 (all on the busy day), then 2.
+  - *An entry with two reasons.* Q-359 has two: a brief written review with no floor path planned, and a failure-pattern entry. The earlier research did not count such two-reason entries as "only" anything (Q-288, Q-291 and Q-326 in its window, by its tables). Read that way Q-359 drops out, and the three rows become 9, 4 and 2. Read the other way, with every reason inside the class, those three earlier entries would join the earlier week's count.
+- **Q-330** touches skill text and the failure-pattern library together. It is in neither "only" class, but both candidates together would reach it (section 6), which makes eleven non-gate merge entries in all.
+- **Five of the first row's ten were in the baseline.** The earlier research's own tables name Q-329, Q-335, Q-349, Q-343 and Q-352 as the entries of this class in its window, five in all, and its revisit trigger reads "exceed 5 in a week" [observed; that the bar was taken from that count is inferred]. Three more of the class (Q-356, Q-359, Q-361) were opened later the same day. So on the first reading the condition was already met by the end of the day the watch was filed.
 
-**Verdict.** The firing is real under the reading the cycle used, and the cycle said which reading it used. But what it measures is the tail of 2026-11-20, not growth since. In the five days after, two such entries were opened.
+**Verdict.** The firing is real under the reading the cycle used, and the cycle said which reading it used and gave its narrower one beside it. What the count measures is mostly the busy day: 8 of the 10. Two such entries were opened in the days after.
 
-## 4. This week's judgment entries by kind
+## 4. The judgment entries by kind
 
 Kinds, as the brief names them. A **merge to approve** is a merge entry. A **finding that needs a decision** reports something a loop or the cycle found (a gap, a defect, a mismatch between a rule and practice) and asks what to do. A **batch of small calls** is one entry holding several independent small answers. **Other** is the rest: a go-ahead, a fact only the owner has, a draft to ratify, a branch to send back. The sort is mine; each entry is listed so a reader can move one [observed entries; inferred kinds].
 
-| Kind | 2026-11-13 to 11-19 (7 days) | 2026-11-20 (1 day) | 2026-11-21 to 11-25 (5 days) |
+| Kind | The earlier week (7 days) | The busy day | The days after (5 days) |
 |---|---|---|---|
 | Merge to approve | 20 | 23 | 9 |
 | Finding that needs a decision | 1: Q-323 | 3: Q-328, Q-341, Q-345 | 2: Q-377, Q-379 |
@@ -193,24 +213,38 @@ Kinds, as the brief names them. A **merge to approve** is a merge entry. A **fin
 | Other | 9: Q-285, Q-299, Q-304, Q-308, Q-312, Q-321, and the send-backs Q-294, Q-295, Q-325 | 2: Q-340, Q-365 | 0 |
 | **All judgment** | **35** | **29** | **12** |
 
-- **Merges** fell per day once 11-20 is set apart: 2.9 a day in the earlier week, 1.8 a day since. Across the brief's whole window they are 5.3 a day, which is 11-20.
-- **Findings grew.** One in the earlier week; five in 2026-11-20 to 11-25. The two newest (Q-377: loops review below the recorded policy; Q-379: the live-verify hook does not see loop commits) came from loops whose own branches self-merged with no entry. The work needed no owner read, and what it found did.
-- **Batches did not grow in number but did in size.** Q-376 asks for a word on 28 roadmap Ideas in one entry (its own estimate: 5 to 15 minutes). The entry count hides that: one entry, 28 calls. It also sits oddly with the owner's "reading 1-2 things at a time rather than all in a lump" (their Q-323 answer), though 28 separate entries would be worse, and the entry offers one-word defaults.
-- **Other** fell to none. No send-back ask and no go-ahead ask has been opened since 11-20.
-- **Open at the count:** Q-376, Q-377, Q-378, Q-379, Q-380 (all filed 11-25), the walkthrough Q-350 and the release paste Q-374. The time each states for its first option, in its own "Cost to you" cell: Q-380 15 to 20 minutes, Q-376 about 5 minutes, Q-378 a few minutes; Q-377 and Q-379 state none [observed].
+**Which kinds grew against the baseline.** It depends on which baseline, so both are given.
+
+- *Against the earlier week:* findings went from 1 in seven days to 5 in the six days of the window. Three of those five are from the busy day.
+- *Against the earlier research's whole window (2026-11-13 to 11-20):* that window holds 4 findings in eight days (the three of the busy day were all opened before that research's cut), and the days after hold 2 in five. No growth.
+- So by entry count no kind grew once the busy day is counted with the baseline it belongs to. Merges fell from 2.9 a day in the earlier week to 1.8 a day in the days after. "Other" fell to none: no send-back and no go-ahead ask has been opened since the busy day.
+
+**What is new is the mix on one day, and the size of the reads.**
+
+- On 2026-11-25 the five new judgment entries were two merges, two findings and one batch. The three that are not merges came out of loops whose branches self-merged: Q-376 from the audit of the roadmap's Ideas, Q-377 from the research on review practice, Q-379 from a loop that wrote tests for the live-verify hook. The work needed no owner read; what it found did.
+- Q-376 asks for a word on 28 roadmap Ideas in one entry. The entry count hides that: one entry, 28 calls. It sits oddly with the owner's "reading 1-2 things at a time rather than all in a lump" (their words under Q-323, about merge entries), though 28 separate entries would be worse, and the entry offers one-word defaults.
+- Open at the count: Q-376 to Q-380 (all filed 11-25), the walkthrough Q-350 and the release entry Q-374. The time each judgment entry states for its first option, in its "Cost to you" cell: Q-380 15 to 20 minutes; Q-376 about 5 minutes to skim (10 to 15 with changes); Q-378 a few minutes; Q-377 "None"; Q-379 names work but no time [observed].
 
 ## 5. Today's signals, and what they change
 
-- **Five judgment entries on 2026-11-25, three of them findings.** Section 4. This is the first day the owner's reading was led by findings and not by merges. It is one day.
-- **Loops review more lightly than the recorded policy** (`docs/working/research-2026-11-25-fact-check-policy-practice.md`, merged e80b11b7; Q-377 asks the owner). Nine of the last ten code merges had one hand-briefed reviewer per pass, no separate fact-check run and no critic panel. Three of this window's "floor allows" entries say the same of themselves: Q-369 ("One fresh reviewer"), Q-370 ("One fact-check reviewer") and Q-343 (two review rounds recorded in the research doc, no review record file). For such a branch the owner's read is one of only two. That raises what a merge entry is worth to the owner, and it lowers the case for any option that removes the owner's read from code. Which way it settles depends on the owner's answer to Q-377 [observed; the effect on the options is inferred].
-- **Re-asks at a new tip.** Three merge entries in the window were second asks for a branch the owner had already approved, because the branch then conflicted with main and an approval covers one tip only: Q-354, Q-361 and Q-375. In two of them the loop reports no change since the approval beyond merging main in. The roadmap Idea "An approval carries to a new tip whose change against main is unchanged" names this, and line B2 of Q-376 asks the owner about it today [observed].
-- **Gate entries by path only.** Five of the 21 gate entries are for the board's library files. They would still reach the owner if they lived elsewhere, since the board runs on the owner's host and the cycle briefs host code as review [observed entries; inferred outcome].
+- **Five judgment entries on 2026-11-25, three of them not merges.** Section 4. It is one day.
+- **Loops review more lightly than the recorded policy** (`docs/working/research-2026-11-25-fact-check-policy-practice.md`, merged e80b11b7; Q-377 asks the owner). Nine of the last ten code merges had one hand-briefed reviewer per pass, no separate fact-check run and no panel of critics. Two of the window's "floor allows" entries say the same of themselves: Q-369 ("One fresh reviewer") and Q-370 ("One fact-check reviewer"). Q-343 records two review rounds and no review record. For such a branch the owner's read is one of only two. That raises what a merge entry on code is worth to the owner. Which way it settles depends on the owner's answer to Q-377 [observed; the effect on the options is inferred].
+- **The hook that checks enforcement-file commits does not see loop commits** (Q-379, opened today). That hook is the mechanical check that would stand in for a human look at such a file. While it has this gap, a self-merged change to a hook or an enforcement file has less behind it than the rules assume [observed entry; inferred effect].
+- **Asks again at a new tip.** Three merge entries in the window were second asks for a branch the owner had already approved, because the branch then conflicted with main and an approval covers one tip only: Q-354, Q-361 and Q-375. Q-361's loop reports the change against main as byte-identical. Q-354's reports no code change, with one conflict in the dev-cycle skill resolved by keeping both sides. Q-375 carried one fix. The roadmap Idea "An approval carries to a new tip whose change against main is unchanged" names this, and line B2 of Q-376 asks the owner about it today [observed].
+- **Gate entries by path only.** Seven of the 21 gate entries are for library files no gate script uses (section 3.5). Five are the board's. Under today's practice they would still reach the owner if they lived elsewhere, since the board runs on the owner's host and the cycle briefs host code as review. That practice is what candidate [7] would change, so the two are weighed together in section 6 [observed entries; inferred outcome].
 
 ## 6. Divergent design
 
-Seeded with the hard and soft constraints in `docs/constraints.md` (H1 to H4, S1 to S11) and the earlier research's decision-specific soft lines: P1 the owner's total attention falls; P2 the owner keeps a view of the work (their words: "I'm mostly tracking what's happening in the repo via my answers to other questions"); P3 a change to what the gate does gets a human act before it runs; P4 a "no" stays local; P5 the owner reads 1-2 things at a time. Added here, from today's finding: P6, an owner read counts for more where the loop's own review was one reader, until the owner answers Q-377.
+Seeded with the hard and soft constraints in `docs/constraints.md` (H1 to H4, S1 to S11) and the earlier research's decision-specific soft lines:
 
-**Motive first (S5).** The benefit any option could buy is small on these numbers. The load since 11-20 is 3.0 asks a day, answered in four sittings; the median wait is 0 days; the owner has not named the asks as a cost and has said they like the separate entries. The status quo starts ahead.
+- P1: the owner's total attention falls.
+- P2: the owner keeps a view of the work (their words: "I'm mostly tracking what's happening in the repo via my answers to other questions").
+- P3: a change to what the gate does gets a human act before it runs.
+- P4: a "no" stays local.
+- P5: the owner reads 1-2 things at a time.
+- P6, added here: an owner read counts for more on code that runs or enforces, where the loop's own review was one reader, until the owner answers Q-377. P6 is this doc's inference from today's finding, not the owner's words and not a constraint.
+
+**Motive first (constraint S5: test whether the benefit is real).** The benefit any option could buy is small on these numbers. In the days after the busy day the load is 3.0 asks a day, answered in four sittings, and the median wait is 0 days. The owner's words cut both ways. They asked for this question to be reopened (Q-341 [1]) and for the merge-friction work to be built (Q-312 [2]), so they want fewer asks as a general matter. They also said they like the separate merge entries (under Q-323), and they have written nothing about the number of asks since. The status quo starts ahead, not unopposed.
 
 Prior pruning grep: `rg -n -A12 'Pruned candidates' docs/decisions/*.md | rg -i 'merge entr|digest|self-merge|floor|asks|approval|carry|tip'` matched one unrelated line (decision 037, an installer flag). The pruned lists that apply are the earlier research's (its section 6) and decision 040's ([11] shorter entries, [13] a lifetime cap), carried below.
 
@@ -218,70 +252,81 @@ Prior pruning grep: `rg -n -A12 'Pruned candidates' docs/decisions/*.md | rg -i 
 
 Carried from the earlier research, with its numbers:
 
-- **[0] Status quo.** One entry per review merge; the owner batches answers when they choose (one line for several entries, or an answers file, both in use this week).
-- **[7] The cycle writes `Policy: self-merge` wherever the floor allows it**, including hooks, host scripts, guides and comment-only edits to egress lists.
+- **[0] Status quo.** One entry per review merge; the owner batches answers when they choose (one line for several entries, or an answers file).
+- **[7] The cycle writes `Policy: self-merge` wherever the floor allows it**: hooks, host scripts, comment-only edits to enforcement files. Guide text is split off as [7g].
 - **[2b+2c] Take skill prompt files (other than the dev-cycle skill) and new failure-pattern entries off the floor.**
 - **[1] One daily digest entry for merge entries.** [carried: pruned]
 - **[2a] Gate code merges without its own entry.** [carried: pruned]
 - **[2d] Owner-requested records off the floor; [2e] `workflows/` off the never line; [3] lighter entries; [5] fewer gate briefs at once.** [carried: pruned]
+- **[4] Read the owner's answers file.** [carried: built since. The route merged on the busy day (3422221b), and the owner sent answers files on 11-23 and 11-24.]
+- **[6] Measure differently.** [carried: not competing; it is the watch in the last section.]
 
 New, from this week's signals:
 
-- **[7g] A narrowed [7]: self-merge only for changes with no executable line** (guide text, comments).
+- **[7g] A brief whose only paths are under `guides/` is written self-merge.**
 - **[8] An approval carries to a new tip when the change against main is unchanged.**
 - **[9] Research findings wait for the weekly digest** and reach the owner as one section, not as separate entries.
 - **[10] A cap on open judgment entries**: while five are open, the cycle writes no brief whose likely output is an owner question.
 - **[11] A reviewer agent approves merge entries on floor-allowed paths** (the option that would be ideal if trust were free).
 - **[12] The cycle, not the loop, appends the failure-pattern line**, so a fix branch never touches the floor.
-- **[13] Move the board's library files out of `scripts/lib/`**, so they stop counting as gate code.
+- **[13] Move the board's library files out of `scripts/lib/`**, so they stop counting as gate code. Alone, and paired with [7].
+- **[14] [7], with the full review named in the brief**: a floor-allowed code brief is self-merge and tells its loop to run the code-review skill at the recorded policy's strength.
+- **[15] The cycle writes one line of reason in a brief it makes `Policy: review` although the floor allows self-merge.**
 
 ### 6.2 What each would have removed
 
-Over 2026-11-20 to 11-25 (47 asks, 32 merge entries), and over the five days after the busy day (15 asks, 9 merge entries) [observed entries; the "would have" is inferred].
+Over the window (47 asks, 32 merge entries) and over the days after (15 asks, 9 merge entries) [observed entries; the "would have" is inferred].
 
-| # | Removed in the six days | Removed in 11-21 to 11-25 | Review given up | Needs gate code? |
+| # | Removed in the window | Removed in the days after | Review given up | Needs gate code? |
 |---|---|---|---|---|
 | 0 | 0 | 0 | none | no |
-| 7 | at most 5: Q-343, Q-352, Q-356, Q-369, Q-370 | 2: Q-369, Q-370 | the owner's read of hooks, host scripts and an enforcement file's comments, in most cases the second reader of two | no |
-| 7g | 2: Q-343, Q-369 | 1: Q-369 | the owner's read of guide text and comments | no |
-| 2b+2c | 6: Q-329, Q-335, Q-330, Q-349, Q-359, Q-361 | 0 | the owner's read of skill text that installs into other repos, and of failure patterns later loops read as truth | yes |
-| 8 | 2: Q-354, Q-361 (Q-375 carried a fix, so it would still be asked) | 0 | a second look at a tip the owner has not seen, on the loop's word that the change is the same | yes |
-| 9 | 2 to 5 entries become digest sections; no reading saved | 2 or 3 | none, but a finding waits up to a week | yes |
+| 7 | at most 4: Q-343, Q-352, Q-356, Q-370 | at most 1: Q-370 | the owner's read of hooks, host scripts and an enforcement file's comments, often one of two reads | no |
+| 7g | 1: Q-369 | 1: Q-369 | the owner's read of guide text | no |
+| 2b+2c | at most 6: Q-329, Q-335, Q-330, Q-349, Q-361, and Q-359 if [7] is also taken | 0 | the owner's read of skill text that installs into other repos, and of failure patterns later loops read as truth | yes |
+| 7 with 13 | [7]'s 4, and up to 5 more: Q-371, Q-372, Q-373, Q-375, Q-378 | up to 6: Q-370 and those five | the owner's read of the board's code, which runs on their host | yes |
+| 8 | 1 or 2: Q-361, and Q-354 if a merge conflict kept on both sides counts as unchanged | 0 | a second look at a tip the owner has not seen, on the loop's word that the change is the same | yes |
+| 9 | 2 to 3 entries become digest sections; no reading saved | 2 to 3 | none, but a finding waits up to a week | yes |
 | 10 | 0; it delays asks | 0 | none; research the owner asked for waits | yes |
-| 11 | up to 11 | 2 | every owner read in the class | yes |
-| 12 | 3: Q-349, Q-359, Q-361 | 0 | as [2c] | yes |
-| 13 | 0: the five board entries would be briefed as review anyway | 0 | none | yes |
+| 11 | up to 11 | up to 2 | every owner read in the class | yes |
+| 12 | at most 3: Q-349, Q-361, and Q-359 if [7] is also taken | 0 | as [2c] | yes |
+| 13 alone | 0: the five board entries would be briefed as review anyway | 0 | none | yes |
+| 14 | as [7] | as [7] | the owner's read, replaced by a full review pass | no |
+| 15 | 0 | 0 | none | no |
 
-- [7]'s five is a ceiling. A fix branch that adds a failure-pattern entry falls to review whatever its brief says (Q-359 is that case), and so does a branch with a misnamed review record (Q-352).
-- [7] and [2b+2c] together remove all 11 non-gate merge entries: 11 of 47, 1.8 a day over the six days, leaving 6.0 a day. Nine of the eleven are from 11-20. Over the five days since, the two together remove 2 of 15, leaving 2.6 a day.
+- These are ceilings. A fix branch that adds a failure-pattern entry falls to review whatever its brief says, and so does a branch with a shared review record or a misnamed one. Of [7]'s four, Q-352 would have fallen that way. Of the board's five, Q-372, Q-375 and Q-378 would have.
+- [7], [7g] and [2b+2c] together reach all 11 non-gate merge entries: at most 11 of 47, 1.8 a day over the window, leaving 6.0 a day. Nine of the eleven are from the busy day. In the days after, the three together reach 2 of 15 (Q-369, Q-370), leaving 2.6 a day.
 
 ### 6.3 Prune against the constraints
 
 | # | Survives? | Why |
 |---|---|---|
 | 0 | yes | |
-| 7 | yes, weakly | No hard line, and no code. For it: the owner's policy file already accepts self-merged hooks, scripts and guides as costs taken on (S1: add no restriction whose bypass is already allowed), and it spends less of the owner's attention (S10). Against it: P6, since for these branches the owner's read is often one of only two; P2, since Q-352 was a feature the owner asked for and the entry is how they saw it arrive; and Q-356 carried a real call ("it is your call whether the hint is worth it") inside its merge entry. |
-| 7g | folded into [0] | It needs no decision. Self-merged guide text is in the owner's accepted list, and the cycle already briefed seven guides that way on 11-25. The unsteady practice is noted for the cycle in section 9. |
-| 2b+2c | yes, weakly | No hard line. It removes nothing in the five days since 11-20. It costs a gate entry and a release to build, and P6 counts against it as for [7]. |
-| 1 | no | [carried] ✗ P5: the owner prefers separate entries "rather than all in a lump" (Q-323, 2026-11-20). No newer word from the owner. |
-| 2a | no | [carried] The owner answered Q-323 [2] on 2026-11-20. It reopens only through watch Q-262 (the merge-approval watch, which counts merge entries per weekly digest). |
-| 2d, 2e, 3, 5 | no | [carried] No new evidence against the earlier reasons. No non-gate merge entry in this window was of [2d]'s or [2e]'s kind. |
-| 8 | not competing | Already asked: line B2 of Q-376, open today. Its numbers for that answer: 2 of 32 merge entries in this window, none in the earlier week. The brief puts Q-376 out of scope. |
-| 9 | no | ✗ P5, since a digest section is the lump. ✗ P2. The digest's optional sample went unread in three editions (the 2026-11-20 digest says so), so the digest is a weak place for something that needs an answer. A finding like Q-379 (a gap in an enforcement hook) should not wait a week. |
-| 10 | no | ⚠ S10 (no loop that waits on the owner's manual action) and the earlier reason against [5]: it slows the cycle to change a per-day count. Two of the three research findings of 11-25 answer the owner's own earlier asks. |
-| 11 | no | ✗ H4: an LLM judgment would be the enforcement primitive for a merge. |
+| 7 | yes, weakly | No hard line, and no code. For it: the skill's sentence reads as "self-merge when the floor allows, else review", and the owner's policy file lists self-merged hooks and scripts among costs taken on (S1: add no restriction whose bypass is already allowed); it spends less of the owner's attention (S10: spend it last). Against it: P6; Q-379's gap for hooks and enforcement files; P2, since Q-352 was a feature the owner asked for and the entry is how they saw it arrive; and Q-356, whose merge entry carried a real call ("it is your call whether the hint is worth it"). |
+| 7g | yes: a practice note, no rule change | None of the reasons against [7] applies to guide text: it does not run or enforce, the owner's policy file lists self-merged `guides/` among the accepted costs, and the cycle already briefed seven guides this way on 11-25. It removes about one entry a week. |
+| 2b+2c | yes, weakly | No hard line. It removes nothing in the days after. It costs a gate entry and a release to build, and skill text ships to other repos (S5: value outside this repo). |
+| 7 with 13 | yes, weakly | As [7], with more against: the five board entries are for features the owner asked for (P2), and three of them are units Q-377 names as reviewed by one reader. It also needs a move of files and a gate entry. |
+| 1 | no | [carried] ✗ P5: the owner prefers separate merge entries "rather than all in a lump" (under Q-323, 2026-11-20). No newer word from the owner. |
+| 2a | no | [carried] The owner answered Q-323 `[2]` on 2026-11-20. It reopens only through watch Q-262. |
+| 2d, 2e, 3, 5 | no | [carried] No new evidence against the earlier reasons. No non-gate merge entry in the window was of [2d]'s or [2e]'s kind. |
+| 8 | not competing | Already asked: line B2 of Q-376, open today. The brief puts Q-376 out of scope. Its count is in the last section for when the owner answers. |
+| 9 | no | The digest "asks for nothing except the optional sample at the end" (its own first lines), and that sample went unread in three editions, so it is a weak place for something that needs an answer. A finding like Q-379 (a gap in an enforcement hook) should not wait a week. ✗ P2. |
+| 10 | no | The earlier reason against [5]: it slows the cycle to change a per-day count. Q-377 answers a note the owner made on 2026-10-20, and holding such research would hold their own asks. |
+| 11 | no | ✗ H4: an LLM judgment would be the enforcement primitive for a merge. Its advisory form is [14]. |
 | 12 | no | Dominated by [2c]: the same read is given up, with a second write path to a record the floor protects (✗ S3). |
-| 13 | no | Removes no ask. It changes a label and the release accounting only. |
+| 13 alone | no | Removes no ask. It changes a label and the release accounting only. |
+| 14 | no, for now | It adopts Q-377's option [2] (restore the policy) for one class of branch before the owner has chosen among Q-377's four. S2: no new mandatory agent run per pass without a measured delta, and the last measure is from August on an older model (Q-377 says so). |
+| 15 | yes: a practice note, no rule change | Costs the owner nothing. It makes the "floor allows" class countable with `rg` next time, which section 3.5 could not do for three of five entries. |
 
-Survivors: [0], [7], [2b+2c].
+Survivors that compete for the decision: [0], [7] (alone or with [13]), [2b+2c]. Adopted beside the decision as practice notes: [7g] and [15].
 
 ### 6.4 Tradeoffs between the survivors
 
-| # | Effort | Asks removed (six days / five days since) | Key downside |
+| # | Effort | Asks removed (window / days after) | Key downside |
 |---|---|---|---|
 | 0 | none | 0 / 0 | a very busy day still puts 20 or more merge entries in front of the owner |
-| 7 | none (a brief-writing practice) | at most 5 / 2 | hook and host code lands on one reviewer's read while Q-377 is open; the release entry's "Merged without your review" list becomes the only owner look |
-| 2b+2c | about a day, a gate entry and a release | 6 / 0 | skill text ships to other repos unread; a floor exception to build and test |
+| 7 | none (a brief-writing practice) | at most 4 / at most 1 | hook and host code lands on one reviewer's read while Q-377 and Q-379 are open; the release entry's "Merged without your review" list becomes the only owner look |
+| 7 with 13 | a file move, a gate entry and a release | at most 9 / at most 6 | as [7], for the board's code too, which the owner asked for and follows through its entries |
+| 2b+2c | about a day, a gate entry and a release | at most 6 / 0 | skill text ships to other repos unread; a floor exception to build and test |
 
 **Hypotheses.**
 
@@ -290,65 +335,63 @@ Survivors: [0], [7], [2b+2c].
 
 **Stress test.**
 
-- **Invert (argue for [7]).** The owner chose self-merge for this repo and wrote down that hooks, scripts and guides may land that way. All five entries got `[1]`. Three were tiny: comments in a hook, two sentences in a guide, one comment in an egress list. The cycle's caution is a restriction the owner did not ask for. What survives: all of it. What does not: on today's finding the review behind those branches was one reader, the owner has been asked what to do about that, and their answer changes the weight of this very trade. Deciding [7] before Q-377 would settle part of Q-377 for them. Waiting costs about 0.4 asks a day at the pace since 11-20.
-- **Boring alternative.** Wait for Q-377 and for Q-376's line B2. Both are open now and each decides one of the two live levers. Watch Q-262 already counts merge entries per digest (it stands at 1 of 2 digests over 11, with the 2026-11-27 digest's window already past 30) and reopens the larger question of gate entries if it fires.
-- **Revealed preferences.** Since the earlier research the owner answered every merge entry `[1]`, sent two answers files (2026-11-23 and 11-24, four entries each), picked a non-first option on 4 of 7 real choices, and said nothing about the number of asks. They cleared 32 asks on 11-20 in seven sittings the same day. That is someone keeping up, not someone falling behind.
-- **Does [0] accept another 11-20?** Yes. That day's 23 merge entries came from 36 landings. The owner's stated preference is to read them 1-2 at a time, and on that day two sittings recorded eight answers each. The only options that would have thinned that day are the ones the owner declined. If such days recur, watch Q-262 fires on its own count.
+- **Invert (argue for [7]).** The owner chose self-merge for this repo and wrote down that hooks, scripts and guides may land that way. All four entries got `[1]`; across the window the owner's read changed the outcome of 0 of 31 merge entries. Two were small: comments in a hook, one comment in an egress list. The cycle's review briefs for these paths are its own caution, not a recorded rule. The facts all stand. What they do not settle: on today's findings the review behind such branches was often one reader, the hook that checks enforcement-file commits misses loop commits, and the owner has both questions in front of them. Their answers change the weight of this trade, in either direction. And Q-356 shows that a hook merge entry can carry a call the owner would want. Waiting costs at most 0.2 asks a day at the pace of the days after.
+- **Is "wait for Q-377" a way of not deciding?** It would be if nothing brought the question back. The last section gives the cycle a watch that is met when Q-377 is answered, whatever the answer, and releases the weighing of [7] with [13] as agent work.
+- **Boring alternative.** Wait for Q-377, Q-379 and line B2 of Q-376. All three are open now and each bears on one lever. Watch Q-262 already counts merge entries per digest and reopens the gate-entry question if it fires.
+- **Revealed preferences.** In the window the owner answered every merge entry `[1]`, sent two answers files (11-23 and 11-24, four entries each) and picked a non-first option on 4 of 7 real choices. They answered 28 of the 29 judgment asks opened on the busy day that same day, in seven sittings; the other, Q-365, took three days. That shows someone keeping up. It does not show whether they would like fewer: on that the record is Q-341 [1] and Q-312 [2] for, and their Q-323 words against lumping merge entries.
+- **Does [0] accept another busy day?** Yes. That day's 23 merge entries came from 36 landings, and two sittings recorded eight answers each. The only options that would have thinned it are the two the owner declined. If such days recur, watch Q-262 fires on its own count.
+
+In the scorecard below, "Hard" is how many of the four hard constraints (H1 to H4) the option meets, and "top 4 of 20" is the options shown out of the twenty listed in 6.1.
 
 ```
-Decision: fewer owner asks, on the numbers since 2026-11-20        top 3 of 13
- ID      Approach                      Effort   Risk   Hard  Key downside
- [0]     Status quo                    ● none   ● low  4/4   a very busy day is still 20+ merge entries
- [7]     Self-merge where floor allows ● none   ◐ med  4/4   at most 5 of 47; one-reader code lands unread
- [2b+2c] Skill + FP entries off floor  ◐ 1 day  ◐ l-m  4/4   0 of 15 since 11-20; skill text ships unread
+Decision: fewer owner asks, on the numbers since 2026-11-20        top 4 of 20
+ ID        Approach                      Effort   Risk   Hard  Key downside
+ [0]       No rule or code change        ● none   ● low  4/4   a very busy day is still 20+ merge entries
+ [7]       Self-merge where floor allows ● none   ◐ med  4/4   at most 4 of 47; one-reader code lands unread
+ [7]+[13]  ...and the board's library    ◐ days   ◐ med  4/4   at most 9 of 47; owner-requested code lands unread
+ [2b+2c]   Skill + FP entries off floor  ◐ 1 day  ◐ l-m  4/4   0 of 15 in the days after; skill text ships unread
  Legend: ● strong/low  ◐ partial/medium  ○ weak/high
- Recommended: [0]. Evidence: 3.0 asks a day since 11-20; Q-377 open on review depth.
+ Recommended: [0] now. Evidence: 3.0 asks a day in the days after; Q-377 and Q-379 open.
 ```
 
 ## 7. Decision
 
-**[0], status quo. Path A, about 80%.** Nothing changes: not decision 040's routes, the floor, the never line, the entry form or how a brief gets its policy.
+**No rule or code change now, and no owner question. Path A, about 85%.** Decision 040's routes, the floor, the never line, the entry form and the skill's sentence on brief policy all stay as they are.
 
-[0] dominates because:
+The claim is in two parts, and only the first is decided here.
 
-- the load since the busy day is under half the earlier week's, and every measure the watch named except the one that re-counted 11-20 is under its bar;
-- the options that would cut a busy day's entries are the two the owner declined on 2026-11-20, and no newer word from them points the other way;
-- the survivors remove 2 of 15 asks at the pace since 11-20, and the stronger one ([7]) depends on a question the owner already has (Q-377);
-- the one new lever with a clear saving ([8]) is already asked (Q-376, line B2).
+- **Decided: nothing should change before Q-377 and Q-379 are answered.** The reasons:
+  - every measure the watch named, except the one that counted the busy day again, is under its bar, and the load fell with throughput;
+  - the options that would thin a busy day are the two the owner declined on 2026-11-20, and no newer word from them points the other way;
+  - the competing survivors remove at most one ask in the days after, or at most six if the board's library is moved as well, and each puts code on the owner's host with one reviewer's read behind it while the two questions about that review are open;
+  - a question to the owner about the number of asks would itself be an ask, set against under half an ask a day;
+  - the one new lever with a clear saving ([8]) is already asked (Q-376, line B2).
+- **Not decided: whether [7], alone or with [13], is right after those answers.** The recorded policy leans toward it: the skill's sentence and the owner's accepted-costs paragraph. The owner's liking for separate entries, and their use of entries to follow the work, lean against it. The watch in the last section brings it back when Q-377 is answered.
 
-The other 20% is [7] after Q-377: if the owner restores the full review policy, a floor-allowed branch will have had the review the policy asks for, and the cycle's extra caution then costs the owner more than it buys. See alternatives considered →
+**One line drawn for the cycle's own practice, applied the same way to both kinds of path.** A `Policy: review` brief for a branch the floor would let self-merge is the cycle's own caution, not a recorded rule. This doc's reading is that the caution has a reason today for code that runs or enforces (hooks, host scripts, enforcement files), which is P6 and Q-379, and none for guide text. So the two practice notes in the last section ([7g] and [15]) change no rule and no file: they say which of the cycle's two observed habits matches the record, and ask it to write its reason down.
+
+The other 15% is mostly that [7] is already what the recorded policy says, so that even the wait is more caution than the owner asked for.
+
+See alternatives considered → the pruned list just below.
 
 **Pruned candidates and why.** Each entry is `[candidate-ID]: one-line reason for discard`. Future DDs in adjacent areas can grep this section to avoid regenerating already-pruned approaches.
 
-`[1 daily digest entry]: [carried from research-2026-11-20-reopen-040-asks-per-day: ✗ P5, the owner prefers separate entries "rather than all in a lump" (Q-323)].` `[2a gate code self-merges]: [carried: owner answered Q-323 [2]; reopens only via watch Q-262].` `[2b+2c skill prompt files and failure-pattern entries off the floor]: survived, lost in step 4: 6 of 47 in the window, all on 2026-11-20, none in the five days since; a gate entry and a release to build; P6.` `[2d owner-requested records], [2e workflows/ off the never line], [3 lighter entries], [5 fewer gate briefs at once]: [carried: no new evidence; no entry of [2d]'s or [2e]'s kind in this window].` `[7 self-merge briefs wherever the floor allows]: survived, lost in step 4: at most 5 of 47, 2 of 15 since 2026-11-20; the owner's read is often the second of two readers while Q-377 is open; named fallback.` `[7g self-merge for text-only changes]: folded into [0]; already the recorded policy and the cycle's practice on 2026-11-25.` `[8 approval carries to a new tip]: not competing; asked as Q-376 line B2; 2 of 32 merge entries.` `[9 findings wait for the weekly digest]: ✗ P5 and P2; the digest's sample went unread; an enforcement gap should not wait a week.` `[10 cap on open judgment entries]: ⚠ S10; slows research the owner asked for, to change a per-day count.` `[11 a reviewer agent approves merge entries]: ✗ H4.` `[12 the cycle appends failure-pattern lines]: dominated by [2c]; ✗ S3.` `[13 board library out of scripts/lib/]: removes no ask.`
+`[1 daily digest entry]: [carried from research-2026-11-20-reopen-040-asks-per-day: ✗ P5, the owner prefers separate merge entries "rather than all in a lump" (Q-323)].` `[2a gate code self-merges]: [carried: owner answered Q-323 [2]; reopens only via watch Q-262].` `[2b+2c skill prompt files and failure-pattern entries off the floor]: survived, lost in step 4: at most 6 of 47 in the window, all on 2026-11-20, none in 2026-11-21 to 11-25; a gate entry and a release to build; no trigger of its own after this, it returns only on the owner's word.` `[2d owner-requested records], [2e workflows/ off the never line], [3 lighter entries], [5 fewer gate briefs at once]: [carried: no new evidence].` `[4 answers file]: built (3422221b).` `[6 measure differently]: not competing; the watch.` `[7 self-merge briefs wherever the floor allows, alone or with 13]: survived, not chosen now: at most 4 of 47 (9 with the board's library), at most 1 (6) in 2026-11-21 to 11-25; code would land on one reviewer's read while Q-377 and Q-379 are open; weighed again when Q-377 is answered.` `[8 approval carries to a new tip]: not competing; asked as Q-376 line B2; 1 or 2 of 32 merge entries.` `[9 findings wait for the weekly digest]: the digest asks for nothing and its sample went unread; an enforcement gap should not wait a week.` `[10 cap on open judgment entries]: slows research the owner asked for, to change a per-day count.` `[11 a reviewer agent approves merge entries]: ✗ H4.` `[12 the cycle appends failure-pattern lines]: dominated by [2c]; ✗ S3.` `[13 board library out of scripts/lib/, alone]: removes no ask.` `[14 [7] with the full review named in the brief]: adopts Q-377's option [2] for one class before the owner chooses; S2.`
 
 **Revisit triggers.** Each entry is a concrete, observable condition that should prompt re-evaluating this decision. Future readers can grep this section when their context changes to see whether earlier decisions still apply.
 
-`if the owner writes that the asks, the merge entries or reading them are too many or a burden. if merge entries per landing exceed 0.75 in a weekly digest's window with at least 20 landings, counted as section 8 says (0.63 and 0.65 so far). if, on a weekly digest's date, two or more open judgment entries that block other work were opened five or more days before the window's last date (none so far). if the owner answers Q-377 with [2], restore the review policy, which reopens candidate [7] alone. if watch Q-262's conditions are met, which reopens the gate-entry question ([2a], in its narrowed form [5n] from docs/working/research-2026-11-19-area-a-merge-friction.md).`
+`if the owner writes that the asks, the merge entries or reading them are too many, too long or a burden. if merge entries per landing exceed 0.75 in a weekly digest's window with at least 20 landings, counted as the first watch entry in the last section says (0.63 in 2026-11-13 to 11-19). if two or more judgment entries that block other work are open five days, or were answered after more than 120 hours, at a weekly digest (none open that long at any digest so far). if real-choice entries outnumber merge entries in a weekly digest's window (12 against 20 in 2026-11-13 to 11-19). when the owner answers Q-377, which brings back candidate [7], alone or with [13]. if watch Q-262's conditions are met, which reopens the gate-entry question ([2a], in its narrowed form [5n] from docs/working/research-2026-11-19-area-a-merge-friction.md).`
 
-## 8. A watch to replace Q-355
+## 8. The watch that replaces Q-355: design notes
 
-Q-355 is closed. Its first, second and fourth conditions are worth keeping, with counting rules that leave no reading open. Its third condition should go: it is the one that needed a judgment per entry, it re-counted its own baseline day, and what it guarded ([7] and [2b+2c]) now has a cleaner trigger in Q-377's answer. The total number of merge entries per week is already watched by Q-262, and is not restated here (S3).
+The two entry texts are in the last section. This section says why they are shaped as they are.
 
-Text for the dev cycle to file in `docs/working/watching.md`, with the next free ID and the filing date:
-
-```
-### Q-NNN · asks-load-after-rerun
-**Needs:** trigger · **Opened:** YYYY-MM-DD · **Status:** OPEN
-
-Reopen the question of how many asks reach the owner, answered "no change" twice (`docs/working/research-2026-11-20-reopen-040-asks-per-day.md`, then `docs/working/research-2026-11-25-rerun-040-asks-research.md`), if one of the four conditions below is met.
-
-- **Read:** the second research doc, section 3 (each number and its command) and section 7 (the decision and its fallback).
-- **When it is read:** only when a weekly digest (`docs/working/weekly/DATE.md`) is written, on that digest's own window. D1 and D2 are the first and last dates in the digest's title line. It is not read between digests, and a part week is never counted.
-- **Condition 1, the owner's word:** a line the owner wrote says the asks, the merge entries or reading them are too many or a burden. It counts only when quoted with its file and line: an answer line in `docs/working/questions.md` or `docs/working/questions-archive.md`, a file under `docs/human-author/`, or the owner's words quoted in a cycle record under `docs/working/cycles/`.
-- **Condition 2, merge entries per landing:** L is 20 or more and M divided by L is over 0.75. M is the number in the `merge` row, `Opened` column, of `scripts/questions.sh counts --since D1 --until D2`. L is the number of lines of `git log --first-parent --format='%as %s' main` that begin with a date from D1 to D2 and end with `(build-loop approved merge)` or `(build-loop self-merge)`. A branch asked twice counts twice in M; an entry still open counts in M. So far: 20 of 32 (0.63) for 2026-11-13 to 2026-11-19, and, for reference only since it is six days, 32 of 49 (0.65) for 2026-11-20 to 2026-11-25.
-- **Condition 3, blocking entries left open:** in `docs/working/questions.md`, at the commit the digest is written from, two or more entries each have all of: `**Needs:** you: judgment`; `**Status:** OPEN`; an `**Opened:**` date on or before the date five days before D2; and a line starting `- **Blocks:**` whose text after that label does not start with `nothing`. So far: none at any digest.
-- **Condition 4, the review policy:** the archive holds an answer line for Q-377 (build loops review below the recorded policy) that starts `Q-377: [2]`, which restores the full review policy. This reopens one option only: candidate [7] of the second research doc (the cycle writes self-merge briefs wherever the self-merge floor allows).
-- **When it fires:** on conditions 1 to 3, rerun the second research doc's sections 3 and 6 on the digest's window, with the same commands. On condition 4, weigh candidate [7] alone.
-- **Interim:** decision 040's trigger "`you:` asks exceed ~5 per cycle for 3 cycles" is answered by the two research docs. The trigger pass cites them and this watch, and does not reopen on a busy day. Watch Q-262 (merge entries per weekly digest) is separate and stays as it is.
-```
-
-Why these numbers. The 0.75 and the 20 are Q-355's, kept so the two observed weeks (0.63, 0.65) stay comparable. Five days in condition 3 is longer than any weekend: the one long blocking wait in this window, Q-365, ran 64 hours from a Friday night to a Monday. Two entries, not one, so a single hard question does not fire it.
+- **Kept from Q-355:** the per-landing ratio, the blocking waits and the owner's word. **Dropped:** the class count (Q-355's third condition). It needed a judgment per entry, it counted its own filing day, and its class had fuzzy edges (section 3.6). Dropping it has a cost, stated plainly: the growth of that class is no longer watched, and [2b+2c] has no trigger left but the owner's word. Practice note [15] makes the class cheap to count at the next rerun.
+- **The total number of merge entries per week is not restated.** Watch Q-262 already counts it (S3: one source of truth per rule).
+- **Q-377 gets its own entry, route `deferred`** (a watch that waits on an event). If it were a condition of the first entry, meeting it would close that whole entry, and the three counts would stop being watched. It is met by Q-377 being answered at all, not by one option number, because every answer bears on [7]: `[2]` or `[3]` settles what review a loop owes; `[1]` or `[4]` puts the choice off, and the released work then says where it went.
+- **When each is read.** The cycle checks watches at its step 3 and writes the weekly digest at its step 9, so "when a digest is written" names no step 3. The text ties the reading to the first iteration that finds a digest file this entry has not yet recorded, and has each reading leave a dated line.
+- **A new fourth condition, real choices outnumbering merge entries,** stands for the one thing that was new this week, a day when the owner's reading was mostly not merges. It is a comparison inside one week, so it does not move with throughput, and it is far from both weeks seen (12 against 20; 9 against 32).
+- **The numbers.** 0.75 and 20 are Q-355's, kept so the weeks stay comparable. When a week has under 20 landings it is judged together with the week before, so a quiet week is not skipped. The blocking-wait measure changes from Q-355's "over 48 hours, three times" to "five days, twice": five days is longer than any weekend (the window's one long blocking wait, Q-365, ran 64 hours from a Friday night to a Monday), and two entries means not a single hard question.
 
 ## 9. Other choices (one line each)
 
@@ -356,8 +399,7 @@ Why these numbers. The 0.75 and the 20 are Q-355's, kept so the two observed wee
 - **No plan, checkpoint or test-strategy doc:** research only, with nothing to implement or test.
 - **Which windows to show:** all five in section 3.1, since the brief's window and the earlier one share a day and neither alone answers "did the load grow".
 - **Kinds (section 4):** sorted by hand with every entry listed, since no command can sort them.
-- **No owner question:** one option dominates, and the two live levers are already in open entries (Q-377; Q-376 line B2). A third entry about asks would itself be an ask.
-- **The unsteady brief policy for guides (section 3.5):** noted for the cycle, not ruled on. The owner's policy file already covers it.
+- **No owner question:** see section 7. A line for the cycle's final message carries the one fact the owner may want to speak to.
 - **Decision 040's trigger wording ("per cycle"):** left alone, as in the earlier research; the watch carries the working measure.
 
 ## Files read
@@ -370,6 +412,7 @@ docs/decisions/040-questions-doc-owner-only.md
 docs/working/watching.md
 docs/working/questions.md
 docs/working/questions-archive.md
+docs/working/cycles/cycle-2026-11-20.md
 docs/working/cycles/cycle-2026-11-21.md
 docs/working/cycles/cycle-2026-11-23.md
 docs/working/cycles/cycle-2026-11-24.md
@@ -393,19 +436,77 @@ workflows/divergent-design.md
 workflows/pr-prep.md
 workflows/review-fix-loop.md
 
-Also read, untracked in the main checkout and so not in this branch: the owner's `docs/human-author/answers-11-24-26.txt` (four bare answer lines) and `answers-11-20-26-2.txt`.
+Of the cycle records, 11-20 and 11-25 were searched (for the watch, the brief-writing lines and decision 040) and not read whole; they are 2,085 and 895 lines. Also read, untracked in the main checkout and so not in this branch: the owner's `docs/human-author/answers-11-24-26.txt` (four bare answer lines) and `answers-11-20-26-2.txt`.
+
+## Review
+
+The review-fix loop, kept here because this doc is the whole output. How it was reviewed, plainly: not by the code-review skill. Each pass was fresh reviewer agents briefed by hand, which is the lighter practice Q-377 describes.
+
+**Pass 1 (iteration 1 of 3), on the first draft (9d2413e5).** Two reviewers in parallel: one fact-check of every number, ID and quote against the repo, and one critic of the reasoning, the acceptance criteria and the watch text.
+
+- *The fact-check* reproduced every count, ratio, time and ID in sections 3 and 4 and the watch's example numbers. It found one contradiction and several unsupported statements, all fixed:
+  - Q-376 was called a finding in the summary and a batch in section 4, and Q-379 came from a test-writing loop, not a research loop;
+  - Q-375 does not itself state that an approval pins one tip;
+  - Q-359's brief was review from the start, so taking the failure-pattern library off the floor would not alone have removed it;
+  - Q-343 adds a test case, so it is not text-only, and Q-370 is;
+  - Q-343 gives no reviewer count;
+  - seven gate entries, not five, are gate code by path only;
+  - Q-354's change since approval included a resolved conflict;
+  - the owner answered 28 of the busy day's 29 judgment asks that day, not all 32 asks.
+- *The critic* agreed with "no rule or code change, no owner question" (85 to 90%) and found three things that had to change before the cycle acts, all fixed:
+  - the draft judged self-merge for guides and self-merge for hooks by opposite readings of the same policy sentence. Section 7 now draws one line and says what is and is not decided;
+  - the draft's watch made Q-377's answer one condition of the main watch, keyed on one option number. Meeting it would have closed the other conditions, and three of Q-377's four answers would have left candidate [7] with no trigger. It is now its own entry, met by any answer;
+  - "read when a weekly digest is written" named no step at which a watch is read. The text now ties the reading to a file and a commit.
+- Also fixed from the critic: the headline rate (weekend mix and throughput); the "findings grew" claim (two baselines); the summary's account of the firing (the cycle's narrower reading); more readings in section 3.6; candidate [13] weighed with [7]; the owner's Q-341 and Q-312 answers in the motive; exact rules for each watch condition; one meaning for each date range; plain-words glosses.
+- *Answered, not adopted:* the critic proposed a watch condition on the count of real-choice entries with the bar at the earlier week's own count (over 12). A bar set at its own baseline is what misfired in Q-355, so the condition added instead compares real choices with merge entries inside one week.
+
+**Pass 2 (iteration 2 of 3):** PASS_2_PLACEHOLDER
 
 ## For the dev cycle
 
-**Apply: no change.** In short: since the one busy day (2026-11-20, 32 asks) the owner's load is 3.0 asks a day, against 6.1 a day in the week before it. Watch Q-355 fired on a count that includes that busy day, five of whose entries the earlier research had already counted when it set the bar. The options that would cut a busy day are the two the owner declined on 2026-11-20. The remaining ones would remove 2 of the 15 asks since, and the stronger of them waits on the owner's answer to Q-377.
+**Apply: no rule or code change, no brief, no owner question.** In short: after the one busy day (2026-11-20, 32 asks) the owner's load fell with throughput, to 15 asks and 13 landings in five days. Watch Q-355 fired on a count that is mostly that busy day. The options that would thin a busy day are the two the owner declined on 2026-11-20. The others would remove at most one ask in the days after, and the stronger of them waits on the owner's answers to Q-377 and Q-379.
 
-**No brief, and no owner question.**
+**File two entries in `docs/working/watching.md` in place of Q-355,** each with the next free ID and the filing date. Section 8 gives the reasons for their shape.
 
-**File the watch in section 8** in place of Q-355, with the next free ID.
+The first:
 
-**Two notes for the cycle's own practice** (no rule changes):
+```
+### Q-NNN · asks-load-after-rerun
+**Needs:** trigger · **Opened:** YYYY-MM-DD · **Status:** OPEN
 
-- A text-only guide change was briefed as review on 2026-11-23 (Q-369) and a seven-guide change as self-merge on 2026-11-25. The owner's policy file (`docs/dev-cycle.md`, the never-line paragraph) lists self-merged `guides/` among the costs accepted, so the 2026-11-25 practice is the recorded one.
-- When the owner answers Q-376, line B2 (may an approval carry to a new tip): this window's count for it is 2 of 32 merge entries (Q-354 and Q-361; Q-375 carried a fix and would still be asked).
+Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was answered "no change" twice: `docs/working/research-2026-11-20-reopen-040-asks-per-day.md`, then `docs/working/research-2026-11-25-rerun-040-asks-research.md` (below, "the second doc").
 
-**For the final message:** the rerun the closed watch Q-355 asked for found no change again. What is new this week is not the number of asks but their kind: on 2026-11-25 three of five new judgment entries were findings from research loops, and they are long reads.
+- **Read:** the second doc, section 3 (each number and its command) and section 7 (the decision).
+- **When condition 1 is read:** at step 3 (watched questions) of every iteration.
+- **When conditions 2 to 4 are read:** at step 3 of the first iteration that finds, on main, a weekly digest file `docs/working/weekly/DATE.md` that no dated line in this entry names. That reading adds one dated line to this entry, met or not: the file, C, D1, D2, M, L, B, R and the entry IDs counted in B.
+- **C, D1 and D2:** C is the commit that added the digest file: `git log --first-parent --diff-filter=A --format=%H -1 main -- docs/working/weekly/DATE.md`. D1 and D2 are the two dates in the parentheses `(D1 to D2)` of the digest file's first line. If that line holds no such pair, the dated line says `cannot tell` and nothing is counted for that digest. If D2 is fewer than 6 days after D1, nothing is counted for that digest either. A longer window is counted whole, against the same bars.
+- **Condition 1, the owner's word:** a sentence the owner wrote on or after this entry's Opened date says the asks, the merge entries or reading them are too many, too long or a burden. It counts only when quoted in the closing line with its file and line, from one of: an answer line, or the owner's note under it, in `docs/working/questions.md` or `docs/working/questions-archive.md` on main; a file under `docs/human-author/` in the main checkout, tracked or not; a cycle record under `docs/working/cycles/` that quotes the owner. An option number alone is not such a sentence.
+- **Condition 2, merge entries per landing:** L is 20 or more and M divided by L is over 0.75. M is the number in the `merge` row, `Opened` column, of `scripts/questions.sh counts --since D1 --until D2`, run in a checkout of main at or after C. L is the number of lines of `git log --first-parent --format='%as %s' C` whose first field is a date from D1 to D2, both included, as git prints it, and whose subject ends with `(build-loop approved merge)` or `(build-loop self-merge)`. A branch asked twice counts twice in M, and an entry still open counts in M. A merge made by hand under another subject is not in L. If L is under 20, add the M and L of the digest before it (from its dated line here; before this entry's first reading they are 20 and 32) and judge the two sums once. So far: 20 entries for 32 landings (0.63) in 2026-11-13 to 2026-11-19.
+- **Condition 3, blocking entries left waiting:** B is 2 or more. B counts entries whose `**Needs:**` line holds `you: judgment` and which have at least one line starting `- **Blocks:**` whose text after that label, lower-cased, starts with neither `nothing` nor `none`, and which are one of two things. (a) In `docs/working/questions.md` at C (`git show C:docs/working/questions.md`) with `**Status:** OPEN` and an `**Opened:**` date on or before the date five days before D2. (b) In `docs/working/questions-archive.md` at C, first added there by a commit whose author date is from D1 to D2, both included, and more than 120 hours after the author date of the commit that first added the entry to `docs/working/questions.md`; for each file the commit is the first line of `git log --reverse --format=%aI -S'### Q-NNN ·' C -- FILE`. An answer the owner gave that is not on main at C leaves the entry open, and it counts under (a). So far: none under (a) at any digest; (b) was not counted for earlier digests, and the longest such wait in 2026-11-20 to 2026-11-25 was 64 hours.
+- **Condition 4, choices outnumber merges:** R is 8 or more and R is over M. R is the number in the `real choice` row, `Opened` column, of the same `counts` run. So far: 12 against 20 in 2026-11-13 to 2026-11-19.
+- **When it fires:** file one agent work item on the roadmap: rerun the second doc's sections 3, 4 and 6 on the digest's window, with the same commands. For condition 1 the item quotes the owner's sentence.
+- **Interim:** decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" is answered by the two research docs. The cycle's pass over decisions' revisit triggers (its step 2) cites them and this watch, and does not reopen the decision on a busy day. Watch Q-262 (merge entries per weekly digest) is separate and stays as it is.
+```
+
+The second:
+
+```
+### Q-NNN · self-merge-briefs-after-review-answer
+**Needs:** deferred · **Opened:** YYYY-MM-DD · **Status:** OPEN
+
+Weigh again whether the cycle writes self-merge briefs for hooks, host scripts and enforcement files (candidate [7] of `docs/working/research-2026-11-25-rerun-040-asks-research.md`, alone and with its candidate [13], moving the board's library out of `scripts/lib/`), once the owner has answered Q-377, the entry on build loops reviewing below the recorded policy.
+
+- **Read:** that doc, sections 5 to 7.
+- **When it is read:** at step 3 (watched questions) of every iteration.
+- **Met when:** `docs/working/questions-archive.md` on main holds a line starting `### Q-377 ·`. The closing line quotes, whole, the line under that heading that starts `Q-377:`.
+- **When met:** file one agent work item on the roadmap, research only: weigh candidate [7], alone and with [13], in the light of the quoted answer and of Q-379 (the entry on the live-verify hook not seeing loop commits) if that is answered too, on the latest weekly digest's window. If the quoted answer puts the choice off (to a measurement, or to a later review of the policy), the item is instead a new watch with this text that names the entry or roadmap item carrying the later choice.
+- **Interim:** the cycle keeps writing `Policy: review` for briefs that change hooks, host scripts or enforcement files, with a line of reason in the brief. Briefs whose only paths are under `guides/` are written self-merge, as `docs/dev-cycle.md` allows.
+```
+
+**Three notes for the cycle's own practice.** None changes a rule or a file; each is within what `skills/dev-cycle/SKILL.md` and `docs/dev-cycle.md` already say.
+
+- **Guide-only briefs are self-merge.** A two-sentence guide fix was briefed as review on 2026-11-23 (Q-369); a seven-guide change was briefed as self-merge on 2026-11-25. The second matches the record: the owner's policy file lists self-merged `guides/` among the costs accepted, and nothing in a guide runs or enforces.
+- **Say why, when a floor-allowed brief is made review.** One line in the brief, for example "review: host code" or "review: enforcement file". Three of this window's five such entries had no recorded reason, and the next rerun can then count the class with `rg`.
+- **When the owner answers Q-376, line B2** (may an approval carry to a new tip): the window's count for it is 1 or 2 of 32 merge entries. Q-361's change was byte-identical. Q-354's had one merge conflict resolved by keeping both sides. Q-375 carried a fix and would still be asked.
+
+**For the final message, in place of a question:** the rerun that the closed watch Q-355 asked for found no change again. Four merge entries in the six days reached the owner only because the cycle chose review for hooks, a host script and an egress list's comment, which the owner's policy lets self-merge (Q-343, Q-352, Q-356, Q-370); it keeps doing so until Q-377 and Q-379 are answered, and a word from the owner would change that sooner. What was new this week is not the number of asks but one day's mix: on 2026-11-25 three of five new judgment entries were not merges, and they are long reads.
