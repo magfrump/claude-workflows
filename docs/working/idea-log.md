@@ -325,3 +325,16 @@ Trigger: roadmap Now holds no item ready for a new brief (confine-tests waits on
 - Ask the owner once whether a docs-only hand commit on main should skip the next health run, now that it has cost two full runs (signal: effb8587 touched only `docs/` and forced a full run; the roadmap Idea "Skip the health rerun for docs-only `other` commits" already holds adb22f4d's)
 - Do nothing about Q-368's hold today: its terminal entry already names the one `mv` that clears it (signal: report-findings refused for the same untracked folder since 2026-11-20)
 - `answer` prints the paste line when it stops on an unexpected status 1 (signal: the answer-file loop's note at fcc19d63)
+
+- Say whether generated output counts toward the unit size cap, and record the in-loop size re-check (signal: step 2 at iteration 2026-11-25-0947: the board split 7df8055c changed 928 lines outside `docs/` by pr-prep step 1a's count, with no `Size:` line, split or waiver, and four data-only units pass 800 on the literal count)
+- A release paste for an install that re-blesses carries the ask for the bless's `Verified live:` and `Next:` lines that watch Q-167 (post-install host checks) closes on (signal: step 3 at iteration 2026-11-25-0947: the Q-367 release re-blessed and its paste carried no such ask, the third install to miss it)
+- The watching file's index lists open watches apart from closed ones (signal: iteration 2026-11-25-0452 recorded 12 open watches where the file holds 13; its index mixes the 13 open rows with 5 closed ones)
+
+## Brainstorm 2026-11-25 (iteration 2026-11-25-0947)
+
+Trigger: roadmap Now holds no item ready for a new brief (confine-tests waits on watch Q-301), and the digest's Now line reads "changed since a1a960f7" (the board's units left Now and merged, so all three build-loop slots are free). Signals read: this iteration's health log (24 warnings), steps 2 to 4, the `8.` lines of `docs/working/cycles/cycle-2026-11-24.md` (queue 0/3 in 7 of 12 iterations), and the roadmap's Ideas (77 items).
+
+- Audit the roadmap's 77 Ideas against today's code in one research-only loop: built, stale or open, and for the open ones the paths, size and whether the owner must decide; it ends with a proposed Next of at most four (signal: two of three Ideas sampled this iteration are already built, the rubric-selection flake at 8daaa173 and the `HISTFILE` unset in `test/scripts/build-loop-orchestrator.bats`, while the slots sat empty for "no other Now or Next item")
+- A brief carries the "rides with" Ideas its paths touch (signal: two Ideas wait for "the next review unit that touches `guides/`", and 8d89a32b and 33abb585 both changed `guides/cross-project-board.md` on 2026-11-24 without them; no step attaches a rider to a brief)
+- The record's `1.` line gives the health check's warning count (signal: test-strategy's 24 "harness changed since generation" warnings came back with 58efb632, and the full runs at iterations 2026-11-24-2032, 2107 and 2026-11-25-0452 recorded "passed" without them)
+- Do nothing yet about `answer`'s missing paste line and the two `guides/` riders: each is a few lines, and a loop with its review costs far more than that, so they wait for the audit's ranking (signal: the roadmap Idea "Size a brief against what its review costs", three small units at 1.3M to 2.0M review tokens each)
