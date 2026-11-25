@@ -147,7 +147,7 @@ mkrepo() {
     for a in answer "answer alpha Q-001" "list alpha Q-001 x"; do
         # shellcheck disable=SC2086  # one argument per word
         board "$BOARD" $a
-        [ "$status" -eq 2 ] && [[ "$output" == *"usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, or board.sh html [OUT]"* ]] || { echo "$output"; false; }
+        [ "$status" -eq 2 ] && [[ "$output" == *"usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, board.sh answer-file FILE [--dry-run], or board.sh html [OUT]"* ]] || { echo "$output"; false; }
     done
     board "$BOARD" answer alpha Q1 x
     [ "$status" -eq 2 ] && [[ "$output" == *"not a question ID (Q- and digits): Q1"* ]] || { echo "$output"; false; }
@@ -161,15 +161,21 @@ mkrepo() {
 
 @test "a board library missing beside the script refuses the listing, the answer and the page (exit 2), and writes nothing" {
     mkrepo alpha; a="$BATS_TEST_TMPDIR/alpha"; before="$(git -C "$a" rev-parse main)"
-    for gone in lib/board-collect.sh lib/board-answer.sh lib/board-html.py; do
+    printf '== alpha\n   Q-001  you: judgment     pick-a-name: [1]\n' > "$BATS_TEST_TMPDIR/answers.txt"
+    for gone in lib/board-collect.sh lib/board-answer.sh lib/board-answer-file.sh lib/board-html.py; do
         c="$BATS_TEST_TMPDIR/copy-${gone//[\/.]/-}"; mkdir -p "$c/lib"
-        cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-html.py} "$c/lib/"
+        cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
         # The complete copy runs, so the refusal below is the missing file's.
         board "$c/board.sh"
         [ "$status" -eq 0 ] && [[ "$output" == *Q-001* ]] || { echo "$output"; false; }
         rm "$c/$gone"
-        for mode in list answer html; do
-            case $mode in list) board "$c/board.sh" ;; answer) board "$c/board.sh" answer alpha Q-001 '[1]' ;; html) board "$c/board.sh" html ;; esac
+        for mode in list answer file html; do
+            case $mode in
+                list) board "$c/board.sh" ;;
+                answer) board "$c/board.sh" answer alpha Q-001 '[1]' ;;
+                file) board "$c/board.sh" answer-file "$BATS_TEST_TMPDIR/answers.txt" ;;
+                html) board "$c/board.sh" html ;;
+            esac
             [ "$status" -eq 2 ] && [[ "$output" == *"refusing to run: $c/$gone is missing"* ]] || { echo "[$gone/$mode] $output"; false; }
         done
     done
@@ -194,7 +200,7 @@ mkrepo() {
 
 @test "a read that stops part way shows the project's head and the stop, no partial entries, and counts it unreadable" {
     mkrepo alpha; c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
-    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-html.py} "$c/lib/"
+    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
     # check_answer failing in an unmodelled way on the second entry: errexit stops the read after Q-001 was taken.
     printf '%s\n' 'check_answer() { [ "$1" != Q-002 ] || return 7; echo "open $1"; }' >> "$c/lib/dev-cycle-read.sh"
     board "$c/board.sh"
@@ -205,7 +211,7 @@ mkrepo() {
 }
 
 @test "board.sh calls no LLM and no network tool (the no-LLM guard is armed)" {
-    run grep -nE -e '^[^#]*(^|[;&|( ])(claude|curl|wget|gh)( |$)' -e 'claude_headless_flags' -- "$BOARD" "$REPO_ROOT"/scripts/lib/board-{collect,answer}.sh
+    run grep -nE -e '^[^#]*(^|[;&|( ])(claude|curl|wget|gh)( |$)' -e 'claude_headless_flags' -- "$BOARD" "$REPO_ROOT"/scripts/lib/board-{collect,answer,answer-file}.sh
     [ "$status" -eq 1 ] && [ -z "$output" ] || { echo "$output"; false; }
     printf 'x=1; curl https://example.invalid\n' > "$BATS_TEST_TMPDIR/armed"
     run grep -nE -e '^[^#]*(^|[;&|( ])(claude|curl|wget|gh)( |$)' -- "$BATS_TEST_TMPDIR/armed"
@@ -751,7 +757,7 @@ wk() { local a="$1"; shift; mkdir -p "$a/docs/working/weekly"; for d in "$@"; do
 
 @test "feedback: pending failing in an unmodelled way (an uncaught error) is UNREADABLE with its last line, never a count" {
     mkcw; mkrepo beta; hfile "$BATS_TEST_TMPDIR/beta/docs/harness-feedback.md" beta F-001; commit "$BATS_TEST_TMPDIR/beta"
-    c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"; cp "$BOARD" "$QS" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-html.py} "$c/lib/"; printf 'import sys\nprint("Traceback (most recent call last):")\nsys.exit("KeyError: x")\n' > "$c/harness-feedback.py"
+    c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"; cp "$BOARD" "$QS" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"; printf 'import sys\nprint("Traceback (most recent call last):")\nsys.exit("KeyError: x")\n' > "$c/harness-feedback.py"
     board "$c/board.sh"
     [ "$status" -eq 1 ] && [ "$(fbline beta)" = "feedback UNREADABLE: harness-feedback.py pending stopped (exit 1): KeyError: x" ] || { echo "$output"; false; }
 }
@@ -787,6 +793,140 @@ wk() { local a="$1"; shift; mkdir -p "$a/docs/working/weekly"; for d in "$@"; do
     mkrepo del; d="$BATS_TEST_TMPDIR/del"; mkdir -p "$d/guides" "$d/tools"; echo g > "$d/guides/harness-feedback.md"; ln -s tools "$d/scripts"; commit "$d"
     board
     [ "$status" -eq 0 ] && [[ "$(fbline beta)" == "feedback: 1 not copied"* ]] || { echo "$output"; false; }
+}
+
+# ---- board.sh answer-file FILE [--dry-run] (docs/working/research-2026-11-24-board-answer-file.md) ----
+
+# af ARGS...: board.sh answer-file ARGS..., with alpha's and beta's mains kept in A0 and B0.
+af() {
+    A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"; B0="$(git -C "$BATS_TEST_TMPDIR/beta" rev-parse main 2>/dev/null || true)"
+    board "$BOARD" answer-file "$@"
+}
+# moved REPO: REPO's main is one answer past where af found it; still REPO: it has not moved.
+moved() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TEST_TMPDIR/$1" rev-parse main~1)" = "$w" ]; }
+still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TEST_TMPDIR/$1" rev-parse main)" = "$w" ]; }
+
+@test "answer-file: the saved listing, answered after two slugs, writes both through answer across projects; every other line is skipped" {
+    offmain alpha; offmain beta; f="$BATS_TEST_TMPDIR/answers.txt"
+    board; [ "$status" -eq 0 ] || { echo "$output"; false; }
+    # The owner's edits: alpha's Q-001 and beta's Q-002; the other entries stay as listed.
+    printf '%s\n' "$output" | awk -v a="== $BATS_TEST_TMPDIR/alpha" -v b="== $BATS_TEST_TMPDIR/beta" '
+        $0 == a || $0 == b { h = $0 } h == a && /pick-a-name$/ { $0 = $0 ": [1] keep it" }
+        h == b && /run-the-paste$/ { $0 = $0 ":   [2]" } { print }' > "$f"
+    # Other lines the listing can print, each skipped.
+    printf '%s\n' '   feedback: 2 entries, all copied' '   weekly: none yet' '   nothing open for you' \
+        'REGISTRY LINE 3: not a directory: /x' 'feedback not compared: no registered repo holds the harness' \
+        "board: wrote the page $HOME/board.html" >> "$f"
+    af "$f"
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-001 · pick-a-name on main at "*"Q-001: [1] keep it (owner, board "* ]] || { echo "$output"; false; }
+    [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-002 · run-the-paste on main at "*"Q-002: [2] (owner, board "* ]] || { echo "$output"; false; }
+    [[ "$output" != *IGNORED* && "$output" != *"NOT WRITTEN"* && "$output" == *$'\n'"2 written, 0 not written, 0 ignored lines; exit 0" ]] || { echo "$output"; false; }
+    moved alpha && moved beta
+    [ "$(git -C "$BATS_TEST_TMPDIR/alpha" diff --numstat "$A0" main)" = "2	1	docs/working/questions.md" ]
+    run cat "$HOME/.local/state/claude-board/runs.log"
+    [[ "$output" == *" answer Q-001 written"*" answer Q-002 written"*" answer-file written=2 not=0 ignored=0 exit=0" ]] || { echo "$output"; false; }
+}
+
+@test "answer-file: a typo or an answer before any header is an IGNORED LINE (exit 1); the good line is still written" {
+    offmain alpha; f="$BATS_TEST_TMPDIR/answers.txt"
+    printf '%s\n' '   Q-002  you: terminal     run-the-paste: done' "== alpha" '   Q-002  you: terminal     run-the-paste [1]' \
+        'Q-002 you: terminal run-the-paste: x' 'stray words' '   Q-001  you: judgment     pick-a-name: [1]' > "$f"
+    af "$f"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"IGNORED LINE 1: an answer before any == PATH header: Q-002  you: terminal     run-the-paste: done"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"IGNORED LINE 3: Q-002  you: terminal     run-the-paste [1]"*"IGNORED LINE 4: Q-002 you: terminal run-the-paste: x"*"IGNORED LINE 5: stray words"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-001 · pick-a-name"* && "$output" == *"1 written, 0 not written, 4 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    moved alpha
+    # A file with no answered line at all says so, exit 1.
+    printf '== alpha\n   Q-002  you: terminal     run-the-paste\n' > "$f"; af "$f"
+    [ "$status" -eq 1 ] && [[ "$output" == *"holds no answered line"* && "$output" == *"0 written, 0 not written, 0 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    still alpha
+}
+
+@test "answer-file: a slug that differs from main's (an older listing) is refused with the paste line; nothing moves" {
+    offmain alpha; f="$BATS_TEST_TMPDIR/answers.txt"
+    printf '== alpha\n   Q-001  you: judgment     old-name: [1]\n' > "$f"
+    af "$f"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: slug differs: the line says old-name, Q-001 on main is pick-a-name"*"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "* ]] || { echo "$output"; false; }
+    [[ "$output" == *"0 written, 1 not written, 0 ignored lines; exit 1" ]]
+    still alpha
+}
+
+@test "answer-file: one project and ID answered twice (by name and by path) refuses both; another answer still lands" {
+    offmain alpha; f="$BATS_TEST_TMPDIR/answers.txt"
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== $BATS_TEST_TMPDIR/alpha" \
+        '   Q-001  you: judgment     pick-a-name: [2]' '   Q-002  you: terminal     run-the-paste: done' > "$f"
+    af "$f"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: Q-001 is answered more than once in this file (lines 2 and 4), so none of them is written"$'\n'"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "* ]] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-001 is answered more than once"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-002 · run-the-paste"* && "$output" == *"1 written, 2 not written, 0 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    moved alpha
+    run bash -c 'cd "$1" && source "$2/scripts/lib/dev-cycle-read.sh" && resolve_main && check_answer Q-001' _ "$BATS_TEST_TMPDIR/alpha" "$REPO_ROOT"
+    [ "$output" = "open Q-001" ] || { echo "$output"; false; }
+}
+
+@test "answer-file --dry-run runs every check and writes nothing: no commit, no object, no run-log line" {
+    offmain alpha; offmain beta; f="$BATS_TEST_TMPDIR/answers.txt"
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== beta" '   Q-001  you: judgment     old-name: [1]' > "$f"
+    objs="$(git -C "$BATS_TEST_TMPDIR/alpha" count-objects -v)"
+    af "$f" --dry-run
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"WOULD WRITE to $BATS_TEST_TMPDIR/alpha: Q-001 · pick-a-name on main"$'\n'"Q-001: [1] (owner, board "* ]] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to beta: slug differs"* && "$output" == *"--dry-run, nothing written: 1 would be written, 1 would not, 0 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    still alpha && still beta && [ "$(git -C "$BATS_TEST_TMPDIR/alpha" count-objects -v)" = "$objs" ]
+    [ ! -e "$HOME/.local/state/claude-board/runs.log" ]
+    # Clean, it exits 0; then the real run writes it.
+    printf '== alpha\n   Q-001  you: judgment     pick-a-name: [1]\n' > "$f"
+    af "$f" --dry-run; [ "$status" -eq 0 ] && still alpha || { echo "$output"; false; }
+    af "$f"; [ "$status" -eq 0 ] && moved alpha || { echo "$output"; false; }
+}
+
+@test "answer-file: exit 3 (written, checkout behind) outranks 1 (a line not written); bad arguments or no file refuse (exit 2)" {
+    onmain alpha; mkrepo beta; f="$BATS_TEST_TMPDIR/answers.txt"
+    m="$BATS_TEST_TMPDIR/mvshim"; mkdir "$m"
+    printf '#!/bin/sh\ncase "$*" in *docs/working/questions.md) exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v mv)" > "$m/mv"; chmod +x "$m/mv"
+    printf '%s\n' "== beta" '   Q-001  you: judgment     old-name: [1]' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' > "$f"
+    PATH="$m:$PATH" af "$f"
+    [ "$status" -eq 3 ] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to beta: slug differs"* && "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/alpha on main, but its checkout $R is behind"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"1 written, 1 not written, 0 ignored lines; exit 3" ]] && moved alpha && still beta || { echo "$output"; false; }
+    for a in "" "$f --wet" "$f --dry-run x"; do
+        # shellcheck disable=SC2086  # one argument per word
+        board "$BOARD" answer-file $a
+        [ "$status" -eq 2 ] && [[ "$output" == *"usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, board.sh answer-file FILE [--dry-run], or board.sh html [OUT]"* ]] || { echo "[$a] $output"; false; }
+    done
+    board "$BOARD" answer-file "$BATS_TEST_TMPDIR/none.txt"
+    [ "$status" -eq 2 ] && [[ "$output" == *"refusing to run: $BATS_TEST_TMPDIR/none.txt is not a readable file"* ]] || { echo "$output"; false; }
+}
+
+@test "answer-file: a line the board stops on unexpectedly is not written, the lines after it still run, and an earlier 3 still wins" {
+    onmain alpha; f="$BATS_TEST_TMPDIR/answers.txt"; c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
+    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
+    # check_answer failing in an unmodelled way for Q-002 only: answer stops (exit 7) before moving main.
+    printf '%s\n' 'eval "orig_$(declare -f check_answer)"; check_answer() { [ "$1" != Q-002 ] || return 7; orig_check_answer "$@"; }' >> "$c/lib/dev-cycle-read.sh"
+    m="$BATS_TEST_TMPDIR/mvshim"; mkdir "$m"
+    printf '#!/bin/sh\ncase "$*" in *docs/working/questions.md) exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v mv)" > "$m/mv"; chmod +x "$m/mv"
+    # Q-001 first (written, checkout behind: 3), then the stop on Q-002; in the other order the stop comes first.
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' '   Q-002  you: terminal     run-the-paste: done' > "$f"
+    A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"; PATH="$m:$PATH" board "$c/board.sh" answer-file "$f"
+    [ "$status" -eq 3 ] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: the board stopped (exit 7) before moving alpha's main"* && "$output" == *"1 written, 1 not written, 0 ignored lines; exit 3" ]] || { echo "$output"; false; }
+    moved alpha; git -C "$R" checkout HEAD -- docs/working/questions.md
+    printf '%s\n' "== alpha" '   Q-002  you: terminal     run-the-paste: done' '   Q-005  you: judgment     later: x' > "$f"
+    entry Q-005 later 'you: judgment' OPEN >> "$R/docs/working/questions.md"; ( cd "$R" && bash "$QS" index >/dev/null ); commit "$R"
+    A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"; board "$c/board.sh" answer-file "$f"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"the board stopped (exit 7)"*"WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-005 · later"* && "$output" == *"1 written, 1 not written, 0 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    moved alpha
+}
+
+@test "answer-file: DRY or WANT_SLUG in the environment never reaches a single answer" {
+    offmain alpha; a="$BATS_TEST_TMPDIR/alpha"; BEFORE="$(git -C "$a" rev-parse main)"
+    DRY=1 WANT_SLUG=other board "$BOARD" answer alpha Q-001 '[1]'
+    [ "$status" -eq 0 ] && [[ "$output" == *"WRITTEN to $a: Q-001"* ]] && [ "$(git -C "$a" rev-parse main~1)" = "$BEFORE" ] || { echo "$output"; false; }
 }
 
 # ---- the HTML page, board.sh html (docs/working/research-2026-11-24-board-html.md) ----
@@ -876,7 +1016,7 @@ addentry() {
     static "$p"
     # A read that stops part way: its entries are unknown, so Waiting on you, with the stop shown.
     : > "$BOARD_REGISTRY"; mkrepo alpha; c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
-    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-html.py} "$c/lib/"
+    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
     printf '%s\n' 'check_answer() { [ "$1" != Q-002 ] || return 7; echo "open $1"; }' >> "$c/lib/dev-cycle-read.sh"
     board "$c/board.sh" html
     [ "$status" -eq 1 ] && [ "$(colof alpha "$p")" = waiting ] || { echo "$output"; cat "$p"; false; }
@@ -907,7 +1047,7 @@ addentry() {
 @test "html: a render or write that fails leaves the old page as it was and no temp file, and exits 1" {
     mkrepo alpha; d="$BATS_TEST_TMPDIR/pages"; mkdir "$d"; echo old > "$d/board.html"
     c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
-    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-html.py} "$c/lib/"
+    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
     # A record the page does not know: the render refuses before any file exists.
     printf '%s\n' 'collect_repo() { rec head "$2"; rec bogus x; rec end 0; echo 0 > "$TMP/$1.count"; }' >> "$c/lib/board-collect.sh"
     board "$c/board.sh" html "$d/board.html"

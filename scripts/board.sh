@@ -15,6 +15,8 @@
 #
 # Usage: ~/.claude/scripts/board.sh                          (the listing)
 #        ~/.claude/scripts/board.sh answer PROJECT Q-NNN TEXT (one answer)
+#        ~/.claude/scripts/board.sh answer-file FILE [--dry-run] (a saved listing's
+#        answered lines, lib/board-answer-file.sh; exit 3 > 1 > 0 as answer's)
 #        ~/.claude/scripts/board.sh html [OUT]                (the listing, and
 #          the page: lib/board-html.py writes OUT, else BOARD_HTML, else ~/board.html)
 # PROJECT is a registry line, or the last part of exactly one.
@@ -24,7 +26,7 @@
 # Exit: 0 every project read (answer: written, even if the run log then
 # fails); 1 a bad registry line, an unreadable project, no project listed or
 # the run log not written (answer: not written, and the line to paste printed
-# with the reason); 3 (answer only) written to main, but the checkout with
+# with the reason); 3 (answer and answer-file) written to main, but the checkout with
 # main checked out is behind it, and the repair is printed; 2 the run refused
 # before reading any repo (a missing file beside this script, no perl or
 # python3, no registry, bad arguments, a today that is not a real date, or
@@ -50,12 +52,15 @@ LIB="$HERE/lib/dev-cycle-read.sh"
 HF="$HERE/harness-feedback.py"
 COLLECT="$HERE/lib/board-collect.sh"
 ANSWER="$HERE/lib/board-answer.sh"
+AFILE_LIB="$HERE/lib/board-answer-file.sh"
 HTMLR="$HERE/lib/board-html.py"
 die() { echo "board: $*" >&2; exit 2; }
-for f in "$QS" "$LIB" "$HF" "$COLLECT" "$ANSWER" "$HTMLR"; do
-  [[ -f "$f" ]] || die "refusing to run: $f is missing (questions.sh, harness-feedback.py, lib/dev-cycle-read.sh, lib/board-collect.sh, lib/board-answer.sh and lib/board-html.py must sit beside board.sh)"
+for f in "$QS" "$LIB" "$HF" "$COLLECT" "$ANSWER" "$AFILE_LIB" "$HTMLR"; do
+  [[ -f "$f" ]] || die "refusing to run: $f is missing (questions.sh, harness-feedback.py, lib/dev-cycle-read.sh, lib/board-collect.sh, lib/board-answer.sh, lib/board-answer-file.sh and lib/board-html.py must sit beside board.sh)"
 done
-[[ $# -eq 0 || ( $# -eq 4 && "$1" == answer ) || ( $# -le 2 && "$1" == html ) ]] || die "usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, or board.sh html [OUT]"
+[[ $# -eq 0 || ( $# -eq 4 && "$1" == answer ) || ( $# -le 2 && "$1" == html ) \
+   || ( "$1" == answer-file && ( $# -eq 2 || ( $# -eq 3 && "$3" == --dry-run ) ) ) ]] \
+  || die "usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, board.sh answer-file FILE [--dry-run], or board.sh html [OUT]"
 [[ "${1-}" != answer || "$3" =~ ^Q-[0123456789]+$ ]] || die "not a question ID (Q- and digits): $3"
 command -v perl >/dev/null 2>&1 || die "refusing to run: perl is missing, and the output scrub needs it"
 command -v python3 >/dev/null 2>&1 || die "refusing to run: python3 is missing, and questions.sh check needs it"
@@ -65,7 +70,18 @@ source "$LIB"
 source "$COLLECT"
 # shellcheck source=lib/board-answer.sh
 source "$ANSWER"
+# shellcheck source=lib/board-answer-file.sh
+source "$AFILE_LIB"
 scrub_reexec "$SELF" "$@"
+# The answers file by its real path, before the cd below. DRY and WANT_SLUG
+# are set here, never inherited, so a single answer is never a dry run.
+# shellcheck disable=SC2034  # DRY and WANT_SLUG are read by answer (lib/board-answer.sh)
+DRY="" WANT_SLUG="" AFILE=""
+if [[ "${1:-}" == answer-file ]]; then
+  AFILE="$(realpath -e -- "$2" 2>/dev/null)" && [[ -f "$AFILE" && -r "$AFILE" ]] || die "refusing to run: $2 is not a readable file"
+  # shellcheck disable=SC2034  # read by answer and answer_file
+  [[ $# -eq 2 ]] || DRY=1
+fi
 # Today, the local date as the digest takes it (BOARD_TODAY: tests pin it).
 TODAY="${BOARD_TODAY:-$(date +%F)}"
 realday "$TODAY" || die "refusing to run: today's date ($TODAY) is not a real YYYY-MM-DD date"
@@ -86,7 +102,7 @@ unset $(git rev-parse --local-env-vars)
 # config, so commit-tree never falls back to a repo-local identity a container
 # can write (FP-177: an identity held in the environment counts too).
 IDENT=""
-if [[ $# -eq 4 ]]; then
+if [[ $# -eq 4 || "${1:-}" == answer-file ]]; then
   IDENT=1
   for w in AUTHOR COMMITTER; do
     # shellcheck disable=SC2034  # IDENT is read by answer (lib/board-answer.sh)
@@ -127,14 +143,12 @@ render_text() {
 }
 
 if [[ $# -eq 4 ]]; then
-  PROJ="$2"; QID="$3"; TEXT="$4"; LINE="$QID: $TEXT (owner, board $(date +%Y-%m-%d))"; export LINE
-  # Not under if or ||, which would switch errexit off inside the subshell.
-  set +e; ( set -e; answer ); rc=$?; set -e
-  [[ ! -e "$TMP/moved" || $rc -eq 0 || $rc -eq 3 ]] || { echo "board: $PROJ's main has the answer, but the board stopped after writing it (exit $rc)" >&2; exit 0; }
-  [[ $rc -le 1 || ( $rc -eq 3 && -e "$TMP/moved" ) ]] || nope "the board stopped (exit $rc) before moving $PROJ's main"
-  exit "$rc"
+  # shellcheck disable=SC2034  # read by run_answer and answer (lib/board-answer.sh)
+  PROJ="$2" QID="$3" TEXT="$4"
+  set +e; run_answer; rc=$?; set -e; exit "$rc"
 fi
 
+if [[ -n "$AFILE" ]]; then answer_file; fi  # it exits
 find_harness
 
 n=0; projects=0; bad=0; total=0
