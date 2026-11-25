@@ -3,7 +3,7 @@
 - **Goal**: Clear the 24 "the shared harness … changed since generation" warnings every health check prints for the `test-strategy` skill, by replacing the pre-grant harness hash in its five affected `.stamp` files with the current one, without regenerating a report.
 - **Problem framing**: Five stamps record a harness hash from before a harness change that cannot alter this runner's `claude` command, so the warning is noise that hides a new one. Considered and discarded: the reports are stale and need regenerating (the argv this runner builds is the same before and after the change, so a regeneration gains nothing and risks run-to-run churn; the brief also rules it out).
 - **Project state**: Re-stamps the five `test-strategy` stamps the 2026-11-20 re-stamp left out · second and last step of that clean-up (the first handled 81 stamps in 11 skills) · not blocked (cite: 88c695fd)
-- **Task status**: in-progress (preconditions verified, plan written; edit, tests and review next)
+- **Task status**: in-progress (re-stamp committed as 822308de and tested; review next)
 
 Brief: `docs/working/briefs/2026-11-25-restamp-test-strategy-reports.md` at b54d9d30 · Branch: `fix/restamp-test-strategy-reports` (dispatched at b54d9d30) · Date: 2026-11-25
 
@@ -131,6 +131,29 @@ Test specification (no new test: the change adds no behaviour, and the existing 
 Failure modes: a stamp outside the five gets edited (guard: `git diff --stat` and the per-line check); a gating line changes (guard: the diff shows only harness lines, and the suites fail on a changed gating line); the new value is mistyped (guard: `check_report_stamp` would still warn). `/pre-mortem`: not triggered (5 data lines, no trust boundary, no enforcement file). `/architecture-review`: not triggered (one directory).
 
 Rollback: `git revert` of this branch's merge commit on main restores the five old harness lines and the 24 warnings. Nothing else to undo: no code, schema, installed copy or external state changes.
+
+## Counts
+
+| | Before (b54d9d30) | After (822308de) |
+|---|---|---|
+| stamps with `harness e1fffa7c…` | 5 | 0 |
+| stamps with `harness 2c1d5c13…` | 174 | 179 |
+| "changed since generation" lines in `scripts/health-check.sh` output | 24 | 0 |
+
+The 24 lines before: 20 for `tc-ts1-installment-split.py` and one each for `tc-ts2-webhook-client.go`, `tc-ts3-nightly-export-schedule.py`, `tc-ts4-token-cache.ts` and `tc-ts5-order-sync.py`.
+
+## Tests
+
+- `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the suites ran through `scripts/run-tests.sh` and the health check, plus the hermeticity lint.
+- Before (tree at b54d9d30): `timeout 1750 scripts/health-check.sh` exit 0, `All checks passed.`, 2949 `ok`, 0 `not ok`, 24 "changed since generation" lines, no other `WARNING` line.
+- After (commit 822308de): `rg -l e1fffa7c -g '*.stamp' test/skills` prints nothing (exit 1). `check_report_stamp` on the six test-strategy stamps: exit 0 and no warning for each. `scripts/run-tests.sh --all --jobs 3 test/skills/test-strategy-format.bats test/skills/test-strategy-eval.bats test/skills/eval-helpers-freshness.bats`: exit 0, 58 `ok`, 0 `not ok`, 0 `WARNING` lines. `scripts/hermeticity-lint --root .`: exit 0, 153 test files, no unstubbed network spawns. `timeout 1750 scripts/health-check.sh`: exit 0, `All checks passed.`, 2949 `ok`, 0 `not ok`, 0 "changed since generation" lines. Apart from `ok` lines, the two health-check outputs differ only by the 24 warning lines.
+- `git diff --stat b54d9d30 822308de -- test/`: 5 files changed, 5 insertions, 5 deletions, all `test/skills/test-strategy/output/tc-ts{1..5}-*.stamp`; each removed line is the old harness line and each added line the new one.
+
+## For the dev cycle: can this warning come back? (brief criterion 5)
+
+- From what is on disk today, no: all 179 stamps carry the current hash, and no local branch holds an old-hash stamp other than these five (`git grep -l 'harness e1fffa7c' <branch> -- 'test/skills/*/output/*.stamp'` over `refs/heads`).
+- In general, yes. Any branch that adds or restores stamps written before a harness code-line change that main already holds merges cleanly and passes every check, because a differing harness line only warns. That is what 1a0dd81c did (it restored reports from 577930d5^ onto a base that had the grant). The next harness code-line edit also makes every stamp warn at once, by design.
+- Nothing catches it at merge time today: the health check passes with the warnings. A cheap catch is a count the landing step compares with the default branch's, for example `rg --no-filename -o '^harness .*' -g '*.stamp' test/skills | sort -u | wc -l` (1 when every stamp agrees) or the number of "changed since generation" lines in the health check's output (0 after this unit). It should stay a reported count, not a failing test: the owner's ruling Q-071 [1] (only a skill's own inputs gate freshness) keeps the harness line from failing anything.
 
 ## Gotchas
 
