@@ -7,7 +7,7 @@
 # with all of answer's checks, so the board keeps one write path (S3).
 #
 # Sourced, never run, by board.sh from its own directory, after
-# lib/board-answer.sh (run_answer, answer_line, project_line, log_run) and
+# lib/board-answer.sh (run_answer, answer_line, project_line, log_run, nope) and
 # lib/board-collect.sh (trim). board.sh sets AFILE (the file's real path) and
 # DRY (non-empty for --dry-run).
 #
@@ -95,7 +95,7 @@ answer_file() {
     printf '\n--dry-run, nothing written: %d would be written, %d would not, %d ignored line%s; exit %d\n' \
       "$w" "$nw" "$ig" "$([[ $ig -eq 1 ]] || echo s)" "$st"
   else
-    log_run "answer-file written=$w not=$nw ignored=$ig exit=$st" || { echo "board: could not append to the run log" >&2; }
+    log_run "answer-file written=$w not=$nw ignored=$ig exit=$st" || { echo "board: could not append to the run log" >&2 || :; }
     printf '\n%d written, %d not written, %d ignored line%s; exit %d\n' "$w" "$nw" "$ig" "$([[ $ig -eq 1 ]] || echo s)" "$st"
   fi
   exit "$st"

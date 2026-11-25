@@ -19,12 +19,12 @@ Reproduction: `bats -f '^answer: a ' test/scripts/board.bats` at the test commit
 
 ## Invariants
 
-- Exit statuses as the guide has them: 0 written, 1 not written, 3 written with the checkout behind, 2 refused before reading any repo. `board.sh:148` exits with `run_answer`'s return; `answer_file` counts on 0, 3 and "anything else". [observed]
+- Exit statuses as the guide has them: 0 written, 1 not written, 3 written with the checkout behind, 2 refused before reading any repo. `board.sh:148` at base (`:150` now) exits with `run_answer`'s return; `answer_file` counts on 0, 3 and "anything else". [observed]
 - `answer` runs under errexit and is never called under `if` or `||` (that would switch errexit off inside it and let a failed check fall through, H2). So a bare call to a function such as `check_answer` cannot be given `|| nope`: errexit would be off inside the function. [observed, bash semantics; the comment above `run_answer` records it]
 - After main moved, nothing may say "not written": `$TMP/moved` is written right after `git update-ref`, and `run_answer` reads it. [observed]
 - The existing exit-7 case asserts the text `the board stopped (exit 7) before moving alpha's main`; the catch-all for status 1 uses the same sentence.
 - One write path and one printer (S3): `answer-file` goes through `run_answer`, and every not-written message comes from `nope`.
-- Files under the ~400-line cap (S8): after the change `board.sh` 200, `board-answer.sh` 297, `board-answer-file.sh` 102.
+- Files under the ~400-line cap (S8): after the change `board.sh` 201, `board-answer.sh` 302, `board-answer-file.sh` 102.
 
 ## Prior art
 
@@ -34,7 +34,7 @@ Reproduction: `bats -f '^answer: a ' test/scripts/board.bats` at the test commit
 
 ## Gotchas
 
-Failure-pattern grep: FP-118, FP-159, FP-175, FP-190 (grep -inE 'errexit|set -e|board|not written|marker|subshell|trap' docs/failure-patterns.md; FP-013, FP-134 and FP-135 also matched on "trap")
+Failure-pattern grep: FP-118, FP-159, FP-190 (grep -inE 'errexit|set -e|board|not written|marker|subshell|trap' docs/failure-patterns.md; the grep also returned FP-013, FP-134 and FP-135 on "trap", and FP-133 and FP-162 on the substrings in "bootstrap" and "marker-dir", which do not bear on this; FP-175 was found outside the grep, by its cause tag)
 
 - FP-118 and FP-159 (a status that kills the shell under errexit before the message that should explain it): the same family as this bug. They shaped `project_line`'s `return 0`; the loop's redirection in it was still bare.
 - FP-175 (`cause:exit-code-overloaded`) is this bug's cause: status 1 meant both "refused, printed" and "a command failed".
@@ -49,8 +49,8 @@ Each is a command not under `||`, `&&`, `if` or `[[ ]]`, read at 914cec89. "Catc
 
 | Where (base line) | Command | How it fails | Now |
 |---|---|---|---|
-| `board-answer.sh:199` (the call; the redirect is `:163`) | `project_line`'s `done < "$REG"` | the registry is a file the owner cannot read (`board.sh` checks only `-f`) | named: `the registry REG cannot be read` (`M` is -1); in `answer-file` each line prints it and the footer still prints. Test 4 |
-| `:203` | `cd -- "$p"` | the registry line is a directory that cannot be entered, or went away after the `-d` check | named: `the directory P cannot be entered (cd failed)`. Test 4 |
+| `board-answer.sh:199` (the call; the redirect is `:163`) | `project_line`'s `done < "$REG"` | the registry is a file the owner cannot read (`board.sh` checked only `-f`) | `board.sh` now refuses the run before reading any repo, exit 2 (`no registry at REG, or it cannot be read`), in every mode: design choice 3. Test 4 |
+| `:203` | `cd -- "$p"` | the registry line is a directory that cannot be entered, or went away after the `-d` check | named: `the directory P cannot be entered`. Test 4 |
 | `:206` | `mkdir "$d"` | `$TMP` not writable, full or gone | named: `the board cannot make its temp directory D`. Test 2 |
 | `:207` | `done < <(open_rows)` | a process substitution's failure is not the loop's status | ruled out: `route` stays empty and the next check refuses (`not an open entry`) |
 | `:210`, `:253` | `check_answer "$QID" > "$TMP/r"` | the redirect fails (status 1), or `check_answer` stops in a way it does not model (any status) | catch-all. Test 1 (status 1), the existing exit-7 case (above 1). Not given `|| nope`: that would switch errexit off inside `check_answer` |
@@ -64,13 +64,13 @@ Each is a command not under `||`, `&&`, `if` or `[[ ]]`, read at 914cec89. "Catc
 | `:248` | `new="$(git commit-tree …)"` | git fails (128) | catch-all (already covered) |
 | `:258` | `: > "$TMP/moved"`, after the write | the marker cannot be made | handled in place: the run says `main has the answer, but the board stopped after writing it` and exits 0, as `run_answer` does for any stop after the move (the message's `echo` is `|| :`, so a stderr that cannot be written does not turn the exit into 1). Without this the widened catch-all would have said NOT WRITTEN for an answer that is on main. Test 3 |
 | `board-answer-file.sh:76` | `mkdir -- "$TMP"` (the line's own directory) | as `:206`; outside `run_answer`, so it ended the whole run, the later lines unread and no footer | named, through `nope`, and the loop goes on. Test 2 |
-| `board-answer-file.sh:61` | `project_line` in the parse loop | as `:199`; it ended the run before any line was tried | covered by `project_line` returning with `M` -1 |
+| `board-answer-file.sh:61` | `project_line` in the parse loop | as `:199`; it ended the run before any line was tried | covered by the same refusal in `board.sh` |
 | `board.sh:117` | `TMP="$(mktemp -d …)"` | `TMPDIR` missing or not writable; exit 1, mktemp's message only | changed to exit 2, `refusing to run: no temp directory could be made under DIR` (design choice 2). Test 2 |
 | `board.sh:120` | `: > "$TMP/notes"` | only if the directory `mktemp -d` just made is unusable | ruled out |
 | `board.sh:114` | `git_harden` | exits 1 on a `GIT_CONFIG_COUNT` that is not a plain decimal, with its own message | ruled out, left: the check and its message live in `lib/dev-cycle-read.sh`, the dev cycle's shared reader, and restating the rule in `board.sh` would give it two sources (S3) |
 | every `… \|\| nope` line | | | already through `nope` |
 
-Every check written `[[ … $(cmd) … ]] || nope` fails closed when `cmd` fails (an empty substitution does not match), so those are refusals already.
+Every check written `[[ … $(cmd) … ]] || nope` is already a refusal path, and most fail closed when `cmd` fails (an empty substitution does not match). Two base lines do not: `:231` (`[[ ! -e "$(git rev-parse …)/reftable" ]]`) and `:233` (`[[ -z "$(git config --get-regexp … || true)" ]]`) pass when their git command fails; neither stops the run silently, and `gitdir_link`'s own `rev-parse` refuses next. Unchanged here.
 
 ## Design choice 1: how `run_answer` tells a refusal from an unexpected stop (divergent design, Path A)
 
@@ -107,7 +107,7 @@ Health check: candidates 4, 5, 6, 9 and 11 are all "a signal from `nope` to its 
 - C7 soft (repo S3): reuse `nope` and `run_answer`'s existing mapping; one printer, one message per case.
 - C8 soft (repo S8): small, one revert, `board-answer.sh` stays under ~400 lines.
 - C9 soft: the signal works when `$TMP` itself is what failed (the `mkdir` case is exactly that).
-- C10 soft: a refusal is printed once, never twice.
+- C10 soft: a refusal is printed once, never twice (iteration 2 found one corner where the chosen design broke this, `nope`'s own stderr message failing; fixed, see Review rounds).
 
 **Match and prune** (step 3): ✓ addresses, ~ partial, ✗ does not, ⚠ makes worse.
 
@@ -196,23 +196,27 @@ Constraints: C1 and C3 to C5 above; the guide's exit classes (soft, S3: one mean
 
 **Decision (Path A): (b).** No temp directory is a setup failure like no registry or no `perl`, which the guide already classes as exit 2 ("the run refused before reading any repo"). One line, one test, and exit 1 from `answer` then always carries the paste text. The status changes from 1 to 2 for this one cause, in every mode; the guide's exit-2 list and `board.sh`'s header say so. Pruned: [a] leaves the gap; [c] covers one of three modes; [d] depends on an absent path; [e], [f] more machinery for a rare cause; [g] duplicates mktemp's check; [h] writes outside the directory the owner chose.
 
+## Design choice 3: a registry that cannot be read (iteration 2; Path A)
+
+The first version refused it inside `answer` (exit 1, `NOT WRITTEN … the registry REG cannot be read`, through a `-r` test in `project_line` that reported `M` = -1). The review's API critic pointed out that this is the same class as a missing registry, an unreadable answers file and a missing temp directory, all exit 2, so one class of cause had two statuses. Options: (a) keep exit 1 and document it; (b) test `-r` beside `-f` in `board.sh` and refuse the run, exit 2, in every mode, and take the `M` = -1 path out; (c) both, with (b) for the run and `M` = -1 kept for the window between test and read. (b): it is design choice 2's reasoning applied to the same kind of failure, it removes the sentinel that departed from the lib's `WHY` and `return 1` convention (rubric C4), it gives the listing a plain refusal instead of bash's own message, and it is one line where (a) was four. (c) keeps code for a window nobody will hit. As for the temp directory, the status for this cause moves from 1 to 2 in every mode; exit 1 was never documented for it.
+
 ## Other choices (one line each)
 
-- The catch-all's sentence for status 1 is the existing one for statuses above 1 (`the board stopped (exit N) before moving PROJ's main`), so the exit-7 case and the guide keep one wording; any message the failing command printed (bash's or the tool's) precedes it on stderr; a silent stop, such as a function returning 1, prints none.
+- The catch-all's sentence for status 1 is the existing one for statuses above 1 (`the board stopped (exit N) before moving PROJ's main`), so the exit-7 case and the guide keep one wording; any message the failing command printed (bash's or the tool's) is written to stderr before it; the `NOT WRITTEN` lines are on stdout, and the two streams reach a terminal through separate scrub pipes, so the order seen is not guaranteed. A silent stop, such as a function returning 1, prints no message.
 - `cd`'s and `mkdir`'s own stderr lines are left as they are: they say why (`Permission denied`, `No such file or directory`), and the `NOT WRITTEN` reason says what in plain words.
-- The unreadable registry: `project_line` tests `-r` and reports through `M` (-1) rather than a second variable; `answer` turns it into a refusal. Two options only (this, or reading the file with `mapfile` and no window between test and read); the test is one line and matches `board.sh`'s `-f`/`-r` tests of the answers file.
+- The unreadable registry: first handled inside `project_line` (a `-r` test reporting through `M` = -1, which `answer` turned into a refusal); replaced in iteration 2 by design choice 3 below.
 - `answer-file`'s per-line `mkdir` refuses through `nope` in a subshell, as `run_answer`'s catch-all does, so the paste text and the run-log line come from the one printer.
-- `NOPE` is 86: outside the statuses the tools in `answer`'s path use (bash 1, 2, 126 to 128+n; git 1, 128, 129; awk 0 to 3; grep, cmp 0 to 2; perl's `die`, whose status can be an errno, is under `|| nope`).
+- `NOPE` is 86: no unguarded command in `answer`'s path is known to exit it (bash 1, 2, 126 to 128+n; git plumbing 1, 128, 129; awk 0 to 3; grep, cmp 0 to 2; the coreutils used, `cat`, `mkdir`, `date`, `wc`, 1; `env` 125 to 127). Guarded, so their statuses never reach `run_answer`: perl's `die`, whose status can be an errno (under `|| nope`), and `git config`'s 1 to 6 (under `|| true`).
 
 ## Plan
 
-Approach: widen `run_answer`'s existing catch-all to status 1 by giving `nope` a status of its own; give the two named calls, the registry read and the per-line directory a plain-word refusal; handle the marker line after the move; refuse the run (exit 2) with no temp directory.
+Approach: widen `run_answer`'s existing catch-all to status 1 by giving `nope` a status of its own; give the two named calls and the per-line directory a plain-word refusal; handle the marker line after the move; refuse the run (exit 2) with no temp directory or a registry that cannot be read.
 
 1. Tests (red): four cases in `test/scripts/board.bats` (below). ~75 lines.
-2. `scripts/lib/board-answer.sh`: `NOPE` and `nope`'s exit; `project_line`'s `-r`; `run_answer`'s mapping; in `answer` the registry refusal, `cd … || nope`, `mkdir … || nope`, the marker handler. +19 lines.
+2. `scripts/lib/board-answer.sh`: `NOPE` and `nope`'s exit; `run_answer`'s mapping; in `answer` `cd … || nope`, `mkdir … || nope`, the marker handler; `|| :` after each stderr message whose failure would change a status. +24 lines.
 3. `scripts/lib/board-answer-file.sh`: the per-line `mkdir` refusal. +5 lines.
-4. `scripts/board.sh`: `mktemp -d … || die`; the header's exit lines. +1 line.
-5. `guides/cross-project-board.md`: `NOT WRITTEN` on an unexpected stop; the new named reasons; exit 2 for no temp directory; the `answer-file` exit-1 line.
+4. `scripts/board.sh`: `mktemp -d … || die`; the registry's `-r` test; the header's exit lines. +2 lines.
+5. `guides/cross-project-board.md`: `NOT WRITTEN` on an unexpected stop; the new named reasons; exit 2 for no temp directory or an unreadable registry; a stop after the move; the `answer-file` exit-1 line. `guides/README.md`: the index line no longer says answering is not built.
 6. `docs/failure-patterns.md`: FP-191. The brief's Status line, last.
 
 Implementation order: `1 → [2, 3, 4] → 5 → 6`. Same session as research, so no checkpoint file and no freshness check; the plan lives here, as in the earlier board units' research docs.
@@ -227,8 +231,8 @@ Estimated context cost: Research ~60k, Implementation ~30k, Review ~40k. Actual 
 |---|---|---|---|
 | 1. `check_answer` returns 1 for one ID (lib copy) | `answer`: exit 1, `NOT WRITTEN … the board stopped (exit 1) before moving alpha's main`, the paste line, printed once; a real refusal still printed once; `answer-file`: that line not written, the next written, footer `1 written, 1 not written`; run-log lines | integration | the board's whole output |
 | 2. `mkdir` shim failing for `$TMP/a`, for line 2's `a`, for line 2's own directory; `TMPDIR` missing | `NOT WRITTEN … the board cannot make its temp directory`, once; the next line written; `TMPDIR` missing: exit 2 for `answer` and the listing, main unmoved | integration | output |
-| 3. `git` shim puts a dangling symlink at `$TMP/moved` after `update-ref`; then the same with stderr on `/dev/full` | exit 0, `main has the answer, but the board stopped after writing it`, no `NOT WRITTEN`, main moved; with stderr unwritable still exit 0 and no `NOT WRITTEN` | integration | output |
-| 4. the repo directory mode 000; the registry mode 000 (not as root) | `NOT WRITTEN … the directory P cannot be entered`, the next project's line written; `the registry REG cannot be read` for each line, footer `0 written, 2 not written` | integration | output |
+| 3. `git` shim puts a dangling symlink at `$TMP/moved` after `update-ref`; then the same with stderr on `/dev/full` | exit 0, `main has the answer, but the board stopped after writing it`, no `NOT WRITTEN`, main moved; with stderr unwritable still exit 0 and no `NOT WRITTEN`; a stop after the move with stdout and stderr both unwritable: exit 0; a refusal whose run-log line and stderr message both fail: printed once, exit 1 (these three with `DEV_CYCLE_SCRUBBED` set, so they cover the board's own exit, not the scrub pipe in front of it) | integration | output |
+| 4. the repo directory mode 000; the registry mode 000 (not as root) | `NOT WRITTEN … the directory P cannot be entered`, the next project's line written; the unreadable registry: exit 2, `no registry at REG, or it cannot be read`, no `NOT WRITTEN`, for the listing, `answer` and `answer-file` | integration | output |
 
 How each bare call is made to fail: `cd` by `chmod 000` on the registered directory (it still passes `-d`; skipped for root, who can enter it; `cd` is a builtin, so no PATH shim reaches it); `mkdir` by a PATH shim that fails for the paths a case pattern names.
 
@@ -236,7 +240,7 @@ How each bare call is made to fail: `cd` by `chmod 000` on the registered direct
 
 | Failure | Guard |
 |---|---|
-| A refusal prints twice (the catch-all fires after `nope`) | cases 1, 2 and 4 count `NOT WRITTEN` lines for a named refusal and an old one (`Q-099`) |
+| A refusal prints twice (the catch-all fires after `nope`) | cases 1, 2 and 4 count `NOT WRITTEN` lines for a named refusal and an old one (`Q-099`); case 3 counts one with the run log and stderr both unwritable |
 | `NOT WRITTEN` for an answer that is on main | `run_answer` tests the marker before `NOPE`; the marker line's handler; case 3 |
 | An unexpected stop on one file line drops the later lines or the footer | cases 1, 2 and 4 assert the next line's `WRITTEN` and the footer |
 | An old refusal's text or status changes | the 58 old cases, unedited |
@@ -260,10 +264,12 @@ pr-prep step 0 (the failure-pattern advisory): one `fix(...)` commit at that poi
 
 - An `rm` failure in `board.sh`'s EXIT trap turns any exit into 1 (see Gotchas); it comes after everything is printed.
 - After the marker handler, or any stop after the move, a checkout with main out is left behind main with no repair line printed and no `answer` line in the run log, and the exit is 0, not 3; the existing "stopped after writing it" class has the same limit. The guide now says so in three places (the exit-3 bullet, the paragraph after "When it prints instead", the run-log sentence).
-- `guides/README.md:39` still says "Answering from the board is not built yet" (found by the review's API critic; it predates this branch and is outside this brief).
 - `git update-ref` exiting non-zero after it had in fact moved the ref would be reported as "main is unchanged" (the security critic's untested candidate; unchanged by this branch).
 - `git_harden`'s exit 1 on a malformed `GIT_CONFIG_COUNT` (the list above).
-- The listing with an unreadable registry still stops on bash's own message (exit 1); only the answer modes read it through `project_line`.
+- In the owner's run an unwritable stderr can still turn any exit into 1, a written answer's included: `board.sh` re-runs itself with stderr piped through a scrub filter (`scrub_reexec`, `scripts/lib/dev-cycle-read.sh:145-146`), and under `pipefail` that filter's own failure (it exits 1 when it cannot flush two or more lines) becomes the exit status. Found by the security critic in iteration 2 with executed probes; it predates this branch, and the fix is in the dev cycle's shared reader, so it is a unit of its own (override-log row, 2026-11-25; named in this branch's handoff). The `|| :` tokens here keep the board's own status right, which that fix needs, and the guide already says to trust the `WRITTEN` line or the repo's log over the exit code when the board's output cannot be written.
+- A signal (Ctrl-C) between `git update-ref` and the marker write would report a written answer as not written (the security critic, by reading; unchanged by this branch; override-log row).
+- `answer_file`'s footer and its "answered more than once" `printf` are bare under errexit, so an unwritable stdout there ends the run with 1; with no stdout nothing can be printed in any case.
+- A registry that turns unreadable between `board.sh`'s test and a later read still ends the run on bash's own message.
 
 ## Files read
 

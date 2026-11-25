@@ -983,8 +983,8 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     [ "$(git -C "$a" rev-parse main)" = "$BEFORE" ]
 }
 
-@test "answer: a write the board cannot note in its temp directory is reported as written, never NOT WRITTEN" {
-    offmain alpha; a="$BATS_TEST_TMPDIR/alpha"
+@test "answer: a write the board cannot note in its temp directory is reported as written, never NOT WRITTEN; a message that cannot be written changes no verdict" {
+    offmain alpha; offmain beta; a="$BATS_TEST_TMPDIR/alpha"
     # A git shim that, once the board's update-ref has moved main, puts a dangling
     # symlink where the board's "moved" marker goes, so the marker cannot be made.
     real="$(command -v git)"; g="$BATS_TEST_TMPDIR/gitshim"; mkdir "$g"
@@ -995,16 +995,32 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     [ "$status" -eq 0 ] || { echo "$output"; false; }
     [[ "$output" == *"alpha's main has the answer, but the board stopped after writing it (no file could be made in $BATS_TEST_TMPDIR/claude-board."* && "$output" != *"NOT WRITTEN"* ]] || { echo "$output"; false; }
     [ "$(git -C "$a" rev-parse main~1)" = "$BEFORE" ]
-    # The same with a stderr that cannot be written (/dev/full; DEV_CYCLE_SCRUBBED keeps
-    # the board's own stderr on it, with no scrub pipe between): that message is lost, and
-    # the run still exits 0 and never says NOT WRITTEN.
+    # The same with a stderr that cannot be written (/dev/full): that message is lost, and
+    # the board's own exit is still 0, with no NOT WRITTEN. DEV_CYCLE_SCRUBBED puts the
+    # board's stderr straight on /dev/full; in the owner's run a scrub pipe sits between
+    # (scrub_reexec, lib/dev-cycle-read.sh), where the echo succeeds and the pipe's own
+    # failure can still make the exit 1 (the research doc's "Left" list), so these
+    # sub-cases cover the board's part only.
     BEFORE="$(git -C "$a" rev-parse main)"
     DEV_CYCLE_SCRUBBED=1 PATH="$g:$PATH" run bash -c 'exec bash "$@" 2>/dev/full' _ "$BOARD" answer alpha Q-002 'done'
     [ ! -e "$SENTINEL" ] && [ "$status" -eq 0 ] && [[ "$output" != *"NOT WRITTEN"* ]] || { echo "$status: $output"; false; }
     [ "$(git -C "$a" rev-parse main~1)" = "$BEFORE" ]
+    # A stop after main moved with the marker made (stdout cannot be written, so the
+    # WRITTEN line fails) and stderr unwritable too: still exit 0, the answer is on main.
+    b="$BATS_TEST_TMPDIR/beta"; BEFORE="$(git -C "$b" rev-parse main)"
+    DEV_CYCLE_SCRUBBED=1 run bash -c 'exec bash "$@" > /dev/full 2>&1' _ "$BOARD" answer beta Q-001 '[1]'
+    [ ! -e "$SENTINEL" ] && [ "$status" -eq 0 ] || { echo "$status: $output"; false; }
+    [ "$(git -C "$b" rev-parse main~1)" = "$BEFORE" ]
+    # A refusal whose run-log line and stderr message both fail is still printed once
+    # (the run log's directory is a file here), exit 1.
+    mkdir -p "$HOME/.local/state"; rm -rf "$HOME/.local/state/claude-board"; : > "$HOME/.local/state/claude-board"
+    BEFORE="$(git -C "$b" rev-parse main)"
+    DEV_CYCLE_SCRUBBED=1 run bash -c 'exec bash "$@" 2>/dev/full' _ "$BOARD" answer beta Q-099 x
+    [ ! -e "$SENTINEL" ] && refused beta "Q-099: no such entry"
+    [ "$(grep -c 'NOT WRITTEN' <<< "$output")" -eq 1 ] || { echo "$output"; false; }
 }
 
-@test "answer: a directory that cannot be entered or a registry that cannot be read is NOT WRITTEN with the line to paste; answer-file goes on to the next line" {
+@test "answer: a directory that cannot be entered is NOT WRITTEN with the line to paste, and answer-file goes on to the next line; a registry that cannot be read refuses the run (exit 2)" {
     [ "$(id -u)" -ne 0 ] || skip "root ignores the permissions this relies on"
     offmain alpha; offmain beta; a="$BATS_TEST_TMPDIR/alpha"; f="$BATS_TEST_TMPDIR/answers.txt"
     # The registry line is a directory, but cd into it fails (the mode goes back before anything is asserted).
@@ -1018,14 +1034,19 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     [ "$status" -eq 1 ] || { echo "$output"; false; }
     [[ "$output" == *"NOT WRITTEN to alpha: the directory $a cannot be entered"*"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "*"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-001 · pick-a-name"* ]] || { echo "$output"; false; }
     [[ "$output" == *"1 written, 1 not written, 0 ignored lines; exit 1"* ]] && still alpha && moved beta || { echo "$output"; false; }
-    # The registry is a file the board cannot read: each answer says so, and the file's run still ends with its footer.
-    chmod 000 "$BOARD_REGISTRY"; board "$BOARD" answer alpha Q-001 '[1]'; chmod 644 "$BOARD_REGISTRY"
-    refused alpha "the registry $BOARD_REGISTRY cannot be read"
-    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' '   Q-002  you: terminal     run-the-paste: done' > "$f"
-    chmod 000 "$BOARD_REGISTRY"; board "$BOARD" answer-file "$f"; chmod 644 "$BOARD_REGISTRY"
-    [ "$status" -eq 1 ] || { echo "$output"; false; }
-    [[ "$output" == *"NOT WRITTEN to alpha: the registry $BOARD_REGISTRY cannot be read"*"Q-001: [1] (owner, board "*"NOT WRITTEN to alpha: the registry $BOARD_REGISTRY cannot be read"*"Q-002: done (owner, board "* ]] || { echo "$output"; false; }
-    [[ "$output" == *"0 written, 2 not written, 0 ignored lines; exit 1"* ]] && still alpha || { echo "$output"; false; }
+    # The registry is a file the board cannot read: the run refuses before reading any repo, in every mode.
+    BEFORE="$(git -C "$a" rev-parse main)"
+    for mode in list answer file; do
+        chmod 000 "$BOARD_REGISTRY"
+        case $mode in
+            list) board ;;
+            answer) board "$BOARD" answer alpha Q-001 '[1]' ;;
+            file) board "$BOARD" answer-file "$f" ;;
+        esac
+        chmod 644 "$BOARD_REGISTRY"
+        [ "$status" -eq 2 ] && [[ "$output" == *"no registry at $BOARD_REGISTRY, or it cannot be read"* && "$output" != *"NOT WRITTEN"* ]] || { echo "[$mode] $output"; false; }
+    done
+    [ "$(git -C "$a" rev-parse main)" = "$BEFORE" ]
 }
 
 # ---- the HTML page, board.sh html (docs/working/research-2026-11-24-board-html.md) ----
