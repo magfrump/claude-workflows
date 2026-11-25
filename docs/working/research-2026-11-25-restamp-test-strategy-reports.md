@@ -3,7 +3,7 @@
 - **Goal**: Clear the 24 "the shared harness … changed since generation" warnings every health check prints for the `test-strategy` skill, by replacing the pre-grant harness hash in its five affected `.stamp` files with the current one, without regenerating a report.
 - **Problem framing**: Five stamps record a harness hash from before a harness change that cannot alter this runner's `claude` command, so the warning is noise that hides a new one. Considered and discarded: the reports are stale and need regenerating (the argv this runner builds is the same before and after the change, so a regeneration gains nothing and risks run-to-run churn; the brief also rules it out).
 - **Project state**: Re-stamps the five `test-strategy` stamps the 2026-11-20 re-stamp left out · second and last step of that clean-up (the first handled 81 stamps in 11 skills) · not blocked (cite: 88c695fd)
-- **Task status**: in-progress (re-stamp committed as 822308de and tested; review next)
+- **Task status**: complete (re-stamp committed as 822308de, tested and reviewed)
 
 Brief: `docs/working/briefs/2026-11-25-restamp-test-strategy-reports.md` at b54d9d30 · Branch: `fix/restamp-test-strategy-reports` (dispatched at b54d9d30) · Date: 2026-11-25
 
@@ -148,6 +148,7 @@ The 24 lines before: 20 for `tc-ts1-installment-split.py` and one each for `tc-t
 - Before (tree at b54d9d30): `timeout 1750 scripts/health-check.sh` exit 0, `All checks passed.`, 2949 `ok`, 0 `not ok`, 24 "changed since generation" lines, no other `WARNING` line.
 - After (commit 822308de): `rg -l e1fffa7c -g '*.stamp' test/skills` prints nothing (exit 1). `check_report_stamp` on the six test-strategy stamps: exit 0 and no warning for each. `scripts/run-tests.sh --all --jobs 3 test/skills/test-strategy-format.bats test/skills/test-strategy-eval.bats test/skills/eval-helpers-freshness.bats`: exit 0, 58 `ok`, 0 `not ok`, 0 `WARNING` lines. `scripts/hermeticity-lint --root .`: exit 0, 153 test files, no unstubbed network spawns. `timeout 1750 scripts/health-check.sh`: exit 0, `All checks passed.`, 2949 `ok`, 0 `not ok`, 0 "changed since generation" lines. Apart from `ok` lines, the two health-check outputs differ only by the 24 warning lines.
 - `git diff --stat b54d9d30 822308de -- test/`: 5 files changed, 5 insertions, 5 deletions, all `test/skills/test-strategy/output/tc-ts{1..5}-*.stamp`; each removed line is the old harness line and each added line the new one.
+- Review: `docs/reviews/code-review-rubric-2026-11-25-restamp-test-strategy-reports.md`. Three fact-check replicates on b54d9d30..d476bca0 found nothing Incorrect or Stale and two Mostly accurate sentences in this doc, fixed in dbe5ea1b; one replicate on that fix found both resolved and nothing new. The reviewers did not run the health check.
 
 ## For the dev cycle: can this warning come back? (brief criterion 5)
 
