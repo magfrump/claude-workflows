@@ -254,6 +254,13 @@ Test specification: the brief's criterion 2 lists the cases, so the test-strateg
 - `scripts/hermeticity-lint --root .`: "153 test file(s) checked, no unstubbed network spawns."
 - `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So, as the brief says, the suite was run with `scripts/run-tests.sh` and the lint is the hermeticity check.
 
+## Review record
+
+The rubric is `docs/reviews/code-review-rubric-2026-11-25-live-verify-gate-outside-repo-test.md`; it holds every finding and what was done with it.
+
+- **Iteration 1 of 3** (a loop pass, full scope at 6291ddf8): one fact-check run, then the security and performance critics; the API-consistency critic was skipped (no public surface). 44 claims checked: 34 verified, 1 incorrect (this doc's plan listed the brief's status line as done), 7 mostly accurate, 2 unverifiable. Critics: 2 medium (the first watch command under-reported; the bypass table lacked the trailer-in-prose family), 6 low, 3 informational. No red. Fixed in f2505603; three items that predate the branch are in "Seen, not acted on". The fix-drift check over f2505603 raised three "unverified claim" notes, each checked against the file it cites.
+- f2505603's commit message says "Size: 205 code lines"; that was a wrong estimate. The count at f2505603 is 189.
+
 ## Files read
 
 Last verified: 2026-11-25
