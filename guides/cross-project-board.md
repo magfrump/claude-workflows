@@ -109,7 +109,8 @@ Each answer run appends `answer Q-NNN written` (`written in place`, or `written,
 ## Answering several at once: `answer-file`
 
 ```
-~/.claude/scripts/board.sh > ~/answers.txt      # save the listing, then edit it
+# save the listing, then edit it
+~/.claude/scripts/board.sh > ~/answers.txt
 ~/.claude/scripts/board.sh answer-file ~/answers.txt --dry-run
 ~/.claude/scripts/board.sh answer-file ~/answers.txt; echo "board exit $?"
 ```
