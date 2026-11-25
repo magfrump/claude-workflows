@@ -1352,8 +1352,9 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     g=0; for ((i = 0; i < N; i++)); do [[ "${ws[i]}" != "esac'" ]] || { g=$i; break; }; done; [ "$g" -gt 10 ] || { echo "the guard word's end was not found"; return 1; }
     # A break before every word of the guard and before each of the four words after it; inside the program word,
     # where every break is the same control character to the guard, before every fifth word and before each word
-    # that is a path (a break at every character position of the line as it stood at 5ff17c20, 1,115 of them, piped
-    # and typed, found no other outcome: the fact-check of 2026-11-25, review pass 2).
+    # that is a path (a break at every character position of the line as it stood at 5ff17c20, written out for a
+    # fixture like this one, 1,115 positions, piped and typed, found no other outcome: the fact-check of 2026-11-25,
+    # review pass 2).
     for ((i = 1; i < N; i++)); do
         [[ "$i" -le $((g + 1)) || "$i" -ge $((N - 3)) || $((i % 5)) -eq 0 || "${ws[i]}" == *'$p"'* ]] || continue
         v="${ws[*]:0:i}"$'\n'"${ws[*]:i}"; k=safe; [ "$i" -le "$g" ] || k=nomove
