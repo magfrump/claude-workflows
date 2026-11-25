@@ -1,0 +1,97 @@
+#!/bin/bash
+# board-answer-file.sh: `board.sh answer-file FILE [--dry-run]`, the answers
+# from one file shaped like the board's own listing (unit 2 of
+# docs/working/design-2026-11-23-board-html-and-answers-file.md; record:
+# docs/working/research-2026-11-24-board-answer-file.md). This file only
+# parses: every answered line goes through lib/board-answer.sh's run_answer,
+# with all of answer's checks, so the board keeps one write path (S3).
+#
+# Sourced, never run, by board.sh from its own directory, after
+# lib/board-answer.sh (run_answer, answer_line, project_line, log_run) and
+# lib/board-collect.sh (trim). board.sh sets AFILE (the file's real path) and
+# DRY (non-empty for --dry-run).
+#
+# The format: a line `== PATH` sets the project (PATH as answer's PROJECT) for
+# the lines below it; an entry line `Q-NNN  ROUTE  SLUG: TEXT` answers Q-NNN
+# with TEXT. Skipped: blank lines, an entry line with no `: TEXT`, and every
+# other line the listing prints. Anything else prints `IGNORED LINE N: ...`.
+
+# Whether $1 (a trimmed line) is a line the listing prints that answers nothing.
+board_line() {
+  local l="$1"
+  [[ -z "$l" || "$l" == "nothing open for you" ]] && return 0
+  [[ "$l" =~ ^main\ [0123456789]{4}-[0123456789]{2}-[0123456789]{2}\ ·\ [0123456789]+\ open\ watch(es)?$ ]] && return 0
+  [[ "$l" =~ ^(feedback|weekly)[\ :] ]] && return 0
+  [[ "$l" == UNREADABLE* || "$l" == "no questions doc on main: "* || "$l" == "REGISTRY LINE "* ]] && return 0
+  [[ "$l" =~ ^[0123456789]+\ projects?,\ [0123456789]+\ open\ for\ you,\ [0123456789]+\ unreadable\ or\ refused\;\ exit\ [0123456789]+$ ]] && return 0
+  [[ "$l" == "board: wrote the page "* ]] && return 0  # board.sh html's own line
+  [[ "$l" == "To answer: board.sh answer "* || "$l" =~ ^board:\ the\ registry\ .*\ lists\ no\ project$ ]]
+}
+
+# One trimmed entry line $1 split on the listing's two-blank columns: sets
+# E_ID, E_SLUG and E_TEXT and returns 0 for an answer; returns 1 for an entry
+# with no `: TEXT` (skipped); returns 2 for a line that is neither.
+entry_line() {
+  local rest
+  [[ "$1" =~ ^(Q-[0123456789]+)\ \ +([^ ].*)$ ]] || return 2
+  E_ID="${BASH_REMATCH[1]}"; rest="${BASH_REMATCH[2]}"
+  # The route column (it may hold one blank, `you: judgment`), then the slug.
+  [[ "$rest" == *"  "* ]] || return 2
+  rest="${rest#*  }"; rest="${rest#"${rest%%[! ]*}"}"
+  if [[ "$rest" != *:* ]]; then
+    [[ "$rest" =~ ^[^[:space:]]+$ ]] && return 1 || return 2
+  fi
+  E_SLUG="${rest%%:*}"; E_TEXT="${rest#*:}"; E_TEXT="${E_TEXT#"${E_TEXT%%[! $'\t']*}"}"
+  [[ "$E_SLUG" =~ ^[^[:space:]]+$ ]] || return 2
+}
+
+answer_file() {
+  local raw l n=0 i k proj="" base="$TMP" rc st=0 w=0 nw=0 ig=0 lines
+  local -a lns=() projs=() ids=() slugs=() texts=() keys=()
+  local -A seen=()
+  while IFS= read -r raw || [[ -n "$raw" ]]; do
+    n=$((n + 1)); l="$(trim "$raw")"
+    if [[ "$l" =~ ^==\ +(.+)$ ]]; then proj="${BASH_REMATCH[1]}"; continue; fi
+    board_line "$l" && continue
+    rc=0; entry_line "$l" || rc=$?
+    [[ $rc -ne 1 ]] || continue
+    if [[ $rc -eq 0 && -z "$proj" ]]; then printf 'IGNORED LINE %d: an answer before any == PATH header: %s\n' "$n" "$l"; ig=$((ig + 1)); continue; fi
+    [[ $rc -eq 0 ]] || { printf 'IGNORED LINE %d: %s\n' "$n" "$l"; ig=$((ig + 1)); continue; }
+    # The same project (by its registry line, when exactly one matches) and ID.
+    PROJ="$proj"; project_line
+    k="$([[ $M -eq 1 ]] && printf '%s' "$P" || printf '?%s' "$proj") $E_ID"
+    seen["$k"]="${seen["$k"]:+${seen["$k"]} and }$n"
+    lns+=("$n"); projs+=("$proj"); ids+=("$E_ID"); slugs+=("$E_SLUG"); texts+=("$E_TEXT"); keys+=("$k")
+  done < "$AFILE"
+  for i in "${!lns[@]}"; do
+    # shellcheck disable=SC2034  # read by run_answer and answer (lib/board-answer.sh)
+    PROJ="${projs[i]}" QID="${ids[i]}" TEXT="${texts[i]}" WANT_SLUG="${slugs[i]}"
+    lines="${seen["${keys[i]}"]}"
+    if [[ "$lines" == *" and "* ]]; then
+      answer_line
+      printf 'NOT WRITTEN to %s: %s is answered more than once in this file (lines %s), so none of them is written\nPaste this into that repo'"'"'s session instead:\n%s\n' \
+        "$PROJ" "$QID" "$lines" "$LINE"
+      nw=$((nw + 1)); continue
+    fi
+    TMP="$base/f${lns[i]}"; mkdir -- "$TMP"
+    # Not under if or ||, which would switch errexit off inside answer.
+    set +e; run_answer; rc=$?; set -e
+    TMP="$base"
+    case "$rc" in
+      0) w=$((w + 1)) ;;
+      3) w=$((w + 1)); st=3 ;;
+      *) nw=$((nw + 1)) ;;
+    esac
+  done
+  # The most severe code wins: 3 (written, a checkout behind) > 1 > 0.
+  [[ $st -eq 3 ]] || [[ $nw -eq 0 && $ig -eq 0 && ${#lns[@]} -gt 0 ]] || st=1
+  [[ ${#lns[@]} -gt 0 ]] || echo "board: $AFILE holds no answered line (an entry line with : TEXT after its slug, below a == PATH header)"
+  if [[ -n "$DRY" ]]; then
+    printf '\n--dry-run, nothing written: %d would be written, %d would not, %d ignored line%s; exit %d\n' \
+      "$w" "$nw" "$ig" "$([[ $ig -eq 1 ]] || echo s)" "$st"
+  else
+    log_run "answer-file written=$w not=$nw ignored=$ig exit=$st" || { echo "board: could not append to the run log" >&2; }
+    printf '\n%d written, %d not written, %d ignored line%s; exit %d\n' "$w" "$nw" "$ig" "$([[ $ig -eq 1 ]] || echo s)" "$st"
+  fi
+  exit "$st"
+}
