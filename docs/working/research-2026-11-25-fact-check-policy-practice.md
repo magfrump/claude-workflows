@@ -364,6 +364,10 @@ Iteration 2 of 3. The final confirming pass, over the whole branch at 8bfad0ec (
 
 Verdict stability: of the nine clusters above, three runs agreed on two (B1, B4); the other seven were raised by one or two runs. All nine are sentences in this doc, so all are amber, and none is a claim the findings in sections 1 to 3 rest on.
 
+Iteration 3 of 3, the cap. One fact-check run (opus), a loop pass over the fix delta `8bfad0ec..c73cc6d3`: 18 claims, 16 Verified, 2 Unverifiable (the three runs' counts above, which are messages and not in the repo), nothing Incorrect or Mostly accurate. All nine corrections hold. No second three-run pass followed: the loop is at its cap, and the delta is 26 added and 10 removed lines of this doc. This paragraph and the next were written after the last pass, and no reviewer has read them.
+
+**Status: passes review.** 0 red; 23 amber, all fixed (14 from pass 1, 9 from the final pass). Review converged in 3 iterations; 0 Must Fix resolved, 0 Must Address acknowledged (all 23 were fixed, none left open with a note). Single-sample review; absence of findings is not an attestation. Fact-check runs per pass: 1, then 3, then 1. Reviewer tokens: 199k; 189k, 174k and 197k; 135k; about 0.89M in all.
+
 ## For the dev cycle
 
 **Close the roadmap item** "Read whether code review follows the fact-check policy the owner set". Its question is answered: practice does not follow the policy, and it runs fewer fact-check runs than the policy, never more. The Idea behind it ("Check that code review follows decision 031's k policy") can close with it.
