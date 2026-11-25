@@ -28,7 +28,8 @@ log_run() {
 # new one against it, since a stop with this status would print nothing.
 # Here and below a message to stderr ends in || : wherever errexit would
 # otherwise turn a failed write (stderr full or closed) into an exit of 1: a
-# message that cannot be written changes no verdict.
+# message that cannot be written changes no verdict (board.sh's die and
+# lib/board-answer-file.sh's run-log message do the same).
 # TODO: that holds for this script's own status only. board.sh runs behind
 # scrub_reexec (lib/dev-cycle-read.sh), whose stderr filter failing still sets
 # the exit under pipefail; its fix is a unit of its own (the research doc

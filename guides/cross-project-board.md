@@ -73,7 +73,7 @@ It prints the listing as usual and also writes one HTML page to `OUT`, else `BOA
 ## Exit code
 
 - `0`: every listed project was read.
-- `1`: a bad registry line, an unreadable project (a `feedback` or `weekly` line marked `UNREADABLE` or `NOT COMPARED` included), an empty registry, or the run log could not be written. The other projects still print. Also 1, with its own message and nothing read: a `GIT_CONFIG_COUNT` in your environment that is not a plain number.
+- `1`: a bad registry line, an unreadable project (a `feedback` or `weekly` line marked `UNREADABLE` or `NOT COMPARED` included), an empty registry, or the run log could not be written. The other projects still print.
 - `2`: the run refused before reading any repo: no registry or one that cannot be read, `questions.sh`, `harness-feedback.py` or a lib (`lib/board-answer-file.sh` and `lib/board-html.py` included) missing beside the script, no temp directory (`mktemp -d` under `TMPDIR`, else `/tmp`, failed), no `perl` (the scrub needs it) or `python3` (`questions.sh check` needs it), arguments other than the `answer` and `answer-file` forms below or `html [OUT]` (or an answers file that is not a readable file), `html`'s `OUT` a directory or in a missing directory, or a today's date that is not a real `YYYY-MM-DD` date (only a test's `BOARD_TODAY` can set one; the board needs GNU `date`, as the digest does).
 - `3` (`answer` and `answer-file` only): the answer is on main, but the checkout that has `main` out could not be brought level with it; the repair is printed (see "In place" below). A run that stops unexpectedly after the branch moved exits 0 instead, with no repair printed (see the paragraph after the "When it prints instead" list).
 
@@ -108,7 +108,7 @@ The confirmation names the entry's slug, so a mistyped project or ID shows, and 
 
 If the board stops after the branch moved, it says `board: PROJECT's main has the answer, but the board stopped after writing it` on stderr and exits 0, never "not written"; a checkout with `main` out may then be behind it, and the repair is the `git checkout HEAD --` line above. Such a run appends no `answer` line to the run log.
 
-Every other answer run appends `answer Q-NNN written` (`written in place`, or `written, checkout behind`) or `answer Q-NNN printed` to the run log. The design is `docs/working/research-2026-11-12-host-board-answer-route.md`; the units' records are `docs/working/research-2026-11-12-host-board-answer-commit.md` (the commit) and `docs/working/research-2026-11-12-host-board-answer-in-place.md` (in place).
+Every other answer the board writes or refuses with `NOT WRITTEN` appends `answer Q-NNN written` (`written in place`, or `written, checkout behind`) or `answer Q-NNN printed` to the run log (not on a dry run, not for a run refused with exit 2, and not for an `answer-file` line refused as answered twice). The design is `docs/working/research-2026-11-12-host-board-answer-route.md`; the units' records are `docs/working/research-2026-11-12-host-board-answer-commit.md` (the commit) and `docs/working/research-2026-11-12-host-board-answer-in-place.md` (in place).
 
 ## Answering several at once: `answer-file`
 

@@ -1018,6 +1018,9 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     DEV_CYCLE_SCRUBBED=1 run bash -c 'exec bash "$@" 2>/dev/full' _ "$BOARD" answer beta Q-099 x
     [ ! -e "$SENTINEL" ] && refused beta "Q-099: no such entry"
     [ "$(grep -c 'NOT WRITTEN' <<< "$output")" -eq 1 ] || { echo "$output"; false; }
+    # A refusal before any repo is read keeps its exit 2 when its message cannot be written.
+    DEV_CYCLE_SCRUBBED=1 BOARD_REGISTRY="$BATS_TEST_TMPDIR/no-registry" run bash -c 'exec bash "$@" 2>/dev/full' _ "$BOARD" answer beta Q-002 x
+    [ ! -e "$SENTINEL" ] && [ "$status" -eq 2 ] || { echo "$status: $output"; false; }
 }
 
 @test "answer: a directory that cannot be entered is NOT WRITTEN with the line to paste, and answer-file goes on to the next line; a registry that cannot be read refuses the run (exit 2)" {
@@ -1044,7 +1047,7 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
             file) board "$BOARD" answer-file "$f" ;;
         esac
         chmod 644 "$BOARD_REGISTRY"
-        [ "$status" -eq 2 ] && [[ "$output" == *"no registry at $BOARD_REGISTRY, or it cannot be read"* && "$output" != *"NOT WRITTEN"* ]] || { echo "[$mode] $output"; false; }
+        [ "$status" -eq 2 ] && [[ "$output" == *"refusing to run: the registry $BOARD_REGISTRY cannot be read"* && "$output" != *"NOT WRITTEN"* ]] || { echo "[$mode] $output"; false; }
     done
     [ "$(git -C "$a" rev-parse main)" = "$BEFORE" ]
 }

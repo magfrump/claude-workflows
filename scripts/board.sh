@@ -56,7 +56,7 @@ COLLECT="$HERE/lib/board-collect.sh"
 ANSWER="$HERE/lib/board-answer.sh"
 AFILE_LIB="$HERE/lib/board-answer-file.sh"
 HTMLR="$HERE/lib/board-html.py"
-die() { echo "board: $*" >&2; exit 2; }
+die() { echo "board: $*" >&2 || :; exit 2; }  # || :: a message that cannot be written does not change the status
 for f in "$QS" "$LIB" "$HF" "$COLLECT" "$ANSWER" "$AFILE_LIB" "$HTMLR"; do
   [[ -f "$f" ]] || die "refusing to run: $f is missing (questions.sh, harness-feedback.py, lib/dev-cycle-read.sh, lib/board-collect.sh, lib/board-answer.sh, lib/board-answer-file.sh and lib/board-html.py must sit beside board.sh)"
 done
@@ -115,7 +115,8 @@ if [[ $# -eq 4 || "${1:-}" == answer-file ]]; then
 fi
 git_harden
 REG="${BOARD_REGISTRY:-$HOME/.config/claude-board/repos}"
-[[ -f "$REG" && -r "$REG" ]] || die "no registry at $REG, or it cannot be read: write one absolute repo path per line (guides/cross-project-board.md)"
+[[ -f "$REG" ]] || die "no registry at $REG: write one absolute repo path per line (guides/cross-project-board.md)"
+[[ -r "$REG" ]] || die "refusing to run: the registry $REG cannot be read"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/claude-board.XXXXXX")" || die "refusing to run: no temp directory could be made under ${TMPDIR:-/tmp}"
 trap 'rm -rf -- "$TMP"' EXIT
 # A line the loop prints that is not a project's: printed, and kept for the page.
