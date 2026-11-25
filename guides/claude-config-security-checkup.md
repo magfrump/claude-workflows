@@ -55,18 +55,24 @@ payload copy at `~/.claude/scripts/claude_config_audit.py`, falling back to
 
 ## Layer 2: periodic full sweep (manual)
 
-Run the auditor over everything it considers policy:
+Run the auditor over everything it considers policy. Default roots: `./.claude`,
+`~/.claude`, `./CLAUDE.md`, `./global-instructions/CLAUDE.md` (both spellings:
+consumer projects keep the instructions file at the repo root, this repo keeps it
+under `global-instructions/`):
 
 ```sh
-# Default roots: ./.claude, ~/.claude, ./CLAUDE.md, ./global-instructions/CLAUDE.md
-# (both spellings: consumer projects keep the instructions file at the repo
-#  root, this repo keeps it under global-instructions/)
 python3 ~/.claude/scripts/claude_config_audit.py
+```
 
-# Explicit roots — this repo IS ~/.claude's backing store, so sweep both:
+Explicit roots — this repo IS `~/.claude`'s backing store, so sweep both:
+
+```sh
 python3 ~/.claude/scripts/claude_config_audit.py ~/.claude ~/claude-workflows
+```
 
-# Aggregate counts only (quick health signal):
+Aggregate counts only (quick health signal):
+
+```sh
 python3 ~/.claude/scripts/claude_config_audit.py --summary ~/.claude
 ```
 
