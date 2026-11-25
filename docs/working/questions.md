@@ -26,7 +26,7 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-375](#q-375--merge-gate-2026-11-24-board-answer-file-2798b011e355) | you: judgment | Merge `board.sh answer-file FILE [--dry-run]` again, now that it has merged main's HTML page in? | 2026-11-24 |
+| [Q-375](#q-375--merge-gate-2026-11-24-board-answer-file-2798b011e355) | you: judgment | Q-375: [1] | 2026-11-24 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-374](#q-374--image-lag) | you: terminal | Install the release that carries the board's HTML page (`board.sh html`), which you approved in Q-372 and w... | 2026-11-24 |
 <!-- index:end -->
@@ -34,7 +34,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-375 · merge-gate-2026-11-24-board-answer-file-2798b011e355
-**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-11-24 · **Status:** ANSWERED
+Q-375: [1]
 
 Merge `board.sh answer-file FILE [--dry-run]` again, now that it has merged main's HTML page in?
 
@@ -90,17 +91,17 @@ Install the release that carries the board's HTML page (`board.sh html`), which 
 **If you say no:** sessions keep running the image built from main c7ad320b (the release you just installed). `board.sh html` is on main but not in the image, so the installed board stays text-only. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** 1908bd3e356c06ab538b496f5823fcd0faecd6e8
+- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** 2b513c52ca53a2f6ab879d504f136d67a31ec27d
 - **Merged without your review:** none (no self-merges since C).
 - **What changes for you:** one merge, 8d89a32b "Merge branch 'feat/board-html' (build-loop approved merge)": `board.sh html [OUT]` writes a static, read-only HTML page of the cross-project board (four columns: Waiting on you, Playable, Active, Parked), with no JavaScript and no external resources. Its renderer and collector change sit under `scripts/lib/`, which the gate counts as its own code by path, so the image counts as behind even though no gate script uses them.
-- **Routine merges:** 2 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..1908bd3e356c06ab538b496f5823fcd0faecd6e8`
+- **Routine merges:** 3 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..2b513c52ca53a2f6ab879d504f136d67a31ec27d`
 - **Paths changed outside `docs/`:** `guides/cross-project-board.md`, `scripts/board.sh`, `scripts/lib/board-collect.sh`, `scripts/lib/board-html.py`, `test/scripts/board.bats` (and 9 under `docs/`, which the image does not carry).
 
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "1908bd3e356c06ab538b496f5823fcd0faecd6e8:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "2b513c52ca53a2f6ab879d504f136d67a31ec27d:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
