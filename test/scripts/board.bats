@@ -934,7 +934,7 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
 @test "answer: a stop with status 1 that is no refusal is NOT WRITTEN with the line to paste, once; answer-file prints it for that line and goes on" {
     offmain alpha; a="$BATS_TEST_TMPDIR/alpha"; f="$BATS_TEST_TMPDIR/answers.txt"; c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
     cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
-    # check_answer failing with status 1 for Q-002 only: under set -e answer stops with the status a refusal has.
+    # check_answer failing with status 1 for Q-002 only: under set -e answer stops with 1, the status board.sh exits with for a refusal.
     printf '%s\n' 'eval "orig_$(declare -f check_answer)"; check_answer() { [ "$1" != Q-002 ] || return 1; orig_check_answer "$@"; }' >> "$c/lib/dev-cycle-read.sh"
     BEFORE="$(git -C "$a" rev-parse main)"; board "$c/board.sh" answer alpha Q-002 'done'
     refused alpha "the board stopped (exit 1) before moving alpha's main"
@@ -960,19 +960,19 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     printf '#!/bin/sh\ncase "$*" in $MKFAIL) echo "mkdir: cannot create directory" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v mkdir)" > "$m/mkdir"; chmod +x "$m/mkdir"
     # answer's own directory, $TMP/a.
     BEFORE="$(git -C "$a" rev-parse main)"; MKFAIL='*/claude-board.*/a' PATH="$m:$PATH" board "$BOARD" answer alpha Q-001 '[1]'
-    refused alpha "the board could not make its temp directory $BATS_TEST_TMPDIR/claude-board."
+    refused alpha "the board cannot make its temp directory $BATS_TEST_TMPDIR/claude-board."
     [ "$(grep -c 'NOT WRITTEN' <<< "$output")" -eq 1 ] || { echo "$output"; false; }
     # The same for one line of a file (line 2's directory is f2); the next line is written.
     printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== beta" '   Q-001  you: judgment     pick-a-name: [2]' > "$f"
     MKFAIL='*/f2/a' PATH="$m:$PATH" af "$f"
     [ "$status" -eq 1 ] || { echo "$output"; false; }
-    [[ "$output" == *"NOT WRITTEN to alpha: the board could not make its temp directory "*"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "*"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-001 · pick-a-name"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: the board cannot make its temp directory "*"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "*"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-001 · pick-a-name"* ]] || { echo "$output"; false; }
     [[ "$output" == *"1 written, 1 not written, 0 ignored lines; exit 1"* ]] && still alpha && moved beta || { echo "$output"; false; }
     # The line's own directory, which answer-file makes before answer runs.
     printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== beta" '   Q-002  you: terminal     run-the-paste: done' > "$f"
     MKFAIL='*/f2' PATH="$m:$PATH" af "$f"
     [ "$status" -eq 1 ] || { echo "$output"; false; }
-    [[ "$output" == *"NOT WRITTEN to alpha: the board could not make its temp directory "*"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "*"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-002 · run-the-paste"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: the board cannot make its temp directory "*"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "*"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-002 · run-the-paste"* ]] || { echo "$output"; false; }
     [[ "$output" == *"1 written, 1 not written, 0 ignored lines; exit 1"* ]] && still alpha && moved beta || { echo "$output"; false; }
     # No temp directory at all: the run refuses before reading any repo, for the answer and the listing alike.
     BEFORE="$(git -C "$a" rev-parse main)"
@@ -994,6 +994,13 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     PATH="$g:$PATH" board "$BOARD" answer alpha Q-001 '[1]'
     [ "$status" -eq 0 ] || { echo "$output"; false; }
     [[ "$output" == *"alpha's main has the answer, but the board stopped after writing it (no file could be made in $BATS_TEST_TMPDIR/claude-board."* && "$output" != *"NOT WRITTEN"* ]] || { echo "$output"; false; }
+    [ "$(git -C "$a" rev-parse main~1)" = "$BEFORE" ]
+    # The same with a stderr that cannot be written (/dev/full; DEV_CYCLE_SCRUBBED keeps
+    # the board's own stderr on it, with no scrub pipe between): that message is lost, and
+    # the run still exits 0 and never says NOT WRITTEN.
+    BEFORE="$(git -C "$a" rev-parse main)"
+    DEV_CYCLE_SCRUBBED=1 PATH="$g:$PATH" run bash -c 'exec bash "$@" 2>/dev/full' _ "$BOARD" answer alpha Q-002 'done'
+    [ ! -e "$SENTINEL" ] && [ "$status" -eq 0 ] && [[ "$output" != *"NOT WRITTEN"* ]] || { echo "$status: $output"; false; }
     [ "$(git -C "$a" rev-parse main~1)" = "$BEFORE" ]
 }
 

@@ -20,9 +20,12 @@ log_run() {
 # The awk programs read the line as ENVIRON["LINE"] (LINE is exported): -v
 # would expand its backslashes.
 # Not written: the reason and the line to paste, nothing changed. It exits
-# NOPE, a status no command in answer's path is known to use, which run_answer
-# maps to 1: a bare command that fails under set -e exits 1 too, having printed
-# no such lines, and run_answer has to tell the two stops apart.
+# NOPE, which run_answer maps to 1: a bare command that fails under set -e can
+# exit 1 too, having printed no such lines, and run_answer has to tell the two
+# stops apart. No command in answer's path is known to exit 86 (bash, git, awk,
+# grep and cmp do not; the list is in
+# docs/working/research-2026-11-25-board-answer-paste-on-early-stop.md): check a
+# new one against it, since a stop with this status would print nothing.
 NOPE=86
 nope() {
   printf 'NOT WRITTEN to %s: %s\nPaste this into that repo'"'"'s session instead:\n%s\n' "$PROJ" "$1" "$LINE"
@@ -181,7 +184,8 @@ answer_line() { LINE="$QID: $TEXT (owner, board $(date +%Y-%m-%d))"; export LINE
 # here, so a status here that is not the return goes under || (nope exits).
 # Every return of 1 has printed NOT WRITTEN and the line to paste: answer's own
 # nope (NOPE), or the one here for a stop nothing in answer modelled, whatever
-# its status (a bare command failing under set -e stops answer with 1).
+# its status (a bare command failing under set -e stops answer with that
+# command's status, often 1).
 run_answer() {
   local - rc
   answer_line
@@ -213,7 +217,7 @@ answer() {
   cd -- "$p" || nope "the directory $p cannot be entered (cd failed)"
   x="$(git rev-parse --git-dir 2>&1)" || nope "not a git repository here (git: ${x%%$'\n'*})"
   resolve_main && main_by_name || nope "no branch named main or master (nor origin/HEAD's)"
-  mkdir "$d" || nope "the board could not make its temp directory $d"
+  mkdir "$d" || nope "the board cannot make its temp directory $d"
   read_main "$d" || nope "$WHY"
   while IFS=$'\t' read -r x route slug; do [[ "$x" == "$QID" ]] && break; route=""; done < <(open_rows)
   oslug="$slug"
@@ -268,8 +272,9 @@ answer() {
     || nope "$MAIN moved while the board wrote (compare-and-swap lost); $MAIN is unchanged"
   # From here on the answer is written, whatever fails next. Without the marker
   # run_answer would read a later stop as one before the move, so a marker that
-  # cannot be made ends the run here, as written.
-  : > "$TMP/moved" || { echo "board: $PROJ's main has the answer, but the board stopped after writing it (no file could be made in $TMP)" >&2; exit 0; }
+  # cannot be made ends the run here, as written (|| :, so that a stderr that
+  # cannot be written either does not turn the exit into 1).
+  : > "$TMP/moved" || { echo "board: $PROJ's main has the answer, but the board stopped after writing it (no file could be made in $TMP)" >&2 || :; exit 0; }
   # c2: W's index entry, then its file (a temp file beside it, renamed over it
   # once the bytes are still main's old ones), so W never runs ahead of main.
   if [[ -n "$W" ]]; then
