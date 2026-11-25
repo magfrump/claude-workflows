@@ -41,7 +41,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Agent: the health check prints 24 "harness changed since generation" warnings on test-strategy's reports** (filed 2026-11-25, step 1). Motive: the health check at d68d2076 passes but prints the warning 24 times on every run, and a warning on every run hides a new one; five of test-strategy's six report stamps (back on main with 58efb632) still carry the harness hash from before the web-tools grant, the case the 81-stamp re-stamp (88c695fd) left out because the skill was held back then. First step: check the earlier re-stamp's preconditions for this runner, then replace the hash in the five stamps. Brief `docs/working/briefs/2026-11-25-restamp-test-strategy-reports.md` (self-merge).
 - **Agent: audit the roadmap's Ideas against today's code** (filed 2026-11-25, step 5's brainstorm). Motive: Ideas holds 77 items and no step re-reads them; two of three sampled on 2026-11-25 are already built, while the build-loop slots sat empty in 7 of 12 iterations for want of a ready item. First step: one research-only loop marks each Idea built, stale or open, and proposes a Next of at most four that need no owner call; the cycle then applies its lists. Brief `docs/working/briefs/2026-11-25-roadmap-ideas-audit.md` (self-merge, research only).
 
 ## Next
@@ -416,6 +415,7 @@ Unranked. Each names the signal that motivates it.
 
 Items finished since the last cycle, with the merge.
 
+- **Agent: the health check prints 24 "harness changed since generation" warnings on test-strategy's reports** (filed 2026-11-25, step 1): merged fb75ff9e (self-merge). The five stamps written before the web-tools grant now carry the current harness hash; the loop counted 24 warning lines before and 0 after, with no report regenerated and no code changed. Research `docs/working/research-2026-11-25-restamp-test-strategy-reports.md`; brief `docs/working/briefs/closed/2026-11-25-restamp-test-strategy-reports.md`. The loop also found that every skill with a runner now has one stamp per fixture (179 stamps, 23 skills): the two suites the health check lists as NOT RUN belong to skills with no runner (code-review, draft-review), not to held-back reports.
 - **Owner request, unit 2: `board.sh answer-file FILE`** (filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`): merged 33abb585 (Q-375 [1], after an auto send-back from Q-373's tip for conflicting with unit 3); it reaches the image with the release, Q-374. Brief `docs/working/briefs/closed/2026-11-24-board-answer-file.md`.
 - **Owner request, unit 3: `board.sh html [OUT]`, with the decision 040 re-check** (filed 2026-11-23; the 040 re-check, filed 2026-11-24, rode in its acceptance criteria and found 040's choices still hold): merged 8d89a32b (Q-372 [1]); it reaches the image with the release, Q-374. Brief `docs/working/briefs/closed/2026-11-24-board-html.md`.
 
