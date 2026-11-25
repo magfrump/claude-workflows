@@ -5,7 +5,7 @@
 
 Failure-pattern grep: errexit|set -e|silently (dropped|skipp)|answers file|parse in docs/failure-patterns.md; FP-118 and FP-159 (errexit surprises around status and read) are the relevant family, and shaped run_answer (`local -`, a plain call under set +e) and project_line (`return 0`).
 
-Failure-pattern skip: the one fix commit repairs code this branch introduced before it reached main (run_answer's `( nope ) ; return 1` under errexit re-enabled), already covered by FP-118's errexit family; no new pattern.
+Failure-pattern skip: both fix commits repair this branch's own code before it reached main (run_answer's `( nope ) ; return 1` under errexit, in FP-118's errexit family; and board_line not knowing html's new stdout line after the merge, a one-off seam between two parallel units); no new pattern.
 
 ## What is there (context)
 
@@ -54,3 +54,10 @@ One-line notes on the other choices:
 - `scripts/hermeticity-lint --root .`: exit 0.
 - `scripts/health-check.sh` at 801a5ad7 (after merging main): "All checks passed."
 - `shellcheck -x -e SC1091 -s bash -S warning` on the three scripts and the suite: clean. Line counts: board.sh 174, board-answer.sh 280, board-answer-file.sh 96.
+
+## Dispatch 2: merging main (the HTML page)
+
+- The gate refused fcc19d63: the branch conflicted with main, which had merged `board.sh html` (brief 2026-11-24-board-html). Merged main in at e3c0d605, keeping both features: board.sh's usage, missing-file check (now seven files) and argument test name `answer-file` and `html`; the Q-ID check takes main's `"${1-}" != answer` form (equivalent, since only `answer` takes four arguments); the guide's library list and exit-2/3 lines name both; every bats copy of the libs carries both files, the missing-library test covers four libraries in four modes, and the no-LLM guard also greps `lib/board-answer-file.sh`. The brief keeps main's lines with only Status changed.
+- Main's record change (`entry ID ROUTE OPENED SLUG`) does not reach answer-file: `open_rows` and the text listing are unchanged.
+- Review of the merge (one fresh reviewer): no red. Amber fixed at 498651b4: `board_line` now skips `board: wrote the page …`, so a saved `board.sh html` run fills in cleanly. Greens left, outside this brief: `board.sh html --dry-run` writes a page named `--dry-run` (html's argument handling, unit 3's code); the page's `(nothing open)` and the listing footer not naming `answer-file` are cosmetic.
+- Verification after the merge (at 498651b4): `test/scripts/board.bats` 58 of 58; `scripts/health-check.sh` exit 0, "All checks passed"; `scripts/hermeticity-lint --root .` exit 0; shellcheck clean; `scripts/confine-tests.sh --probe` exit 3 ("confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."). Line counts: board.sh 199, board-answer-file.sh 97.
