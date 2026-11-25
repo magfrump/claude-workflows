@@ -33,7 +33,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-338](#q-338--parked-shell-removal-observable) | trigger | Replace R2 (worktrees removed in a separate call after a bare `cd` into `.worktrees`) with option 2 (each r... | 2026-11-20 |
 | [Q-346](#q-346--loop-idle-on-unanswered-tool-call) | trigger | Reopen philosophy-research's harness feedback F-020 (a background subagent blocks silently on a write that ... | 2026-11-20 |
 | [Q-347](#q-347--second-toolchain-cache-loss) | trigger | Bring back a per-project cache volume (belegarth-herald's harness feedback F-013: toolchain caches wiped on... | 2026-11-20 |
-| [Q-355](#q-355--decision-040-asks-per-day) | trigger | Reopen decision 040's asks-per-day question (Q-341 [1], answered "no change" by `docs/working/research-2026... | 2026-11-20 |
+| [Q-355](#q-355--decision-040-asks-per-day) | trigger | Q-355: met — its third condition: among the 32 merge entries opened from 2026-11-20 to 2026-11-25 (counte... | 2026-11-20 |
 <!-- index:end -->
 
 ## Open
@@ -173,8 +173,11 @@ Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` e
 - **When it fires:** refresh the table from the decision records and questions files since the last walkthrough (a research brief like the first), file the entry, and open the next quarter's watch. Then close this one.
 - **Interim:** nothing is scheduled; Q-350 is the current walkthrough.
 
+## Closed
+
 ### Q-355 · decision-040-asks-per-day
-**Needs:** trigger · **Opened:** 2026-11-20 · **Status:** OPEN
+**Needs:** trigger · **Opened:** 2026-11-20 · **Status:** ANSWERED
+Q-355: met — its third condition: among the 32 merge entries opened from 2026-11-20 to 2026-11-25 (counted from the two questions files at main 657e0200), nine need the owner only for skill text, the failure-pattern library or paths the self-merge floor allows: Q-343, Q-352, Q-356, Q-369 and Q-370 (floor-allowed paths), Q-349, Q-359 and Q-361 (the failure-pattern library alone), and Q-380 (the dev-cycle skill, opened 2026-11-25). Reading only entries opened after this watch, it is six (Q-356, Q-359, Q-361, Q-369, Q-370, Q-380). Either way over 5 in a week. Released as agent work: the rerun this watch names, brief `docs/working/briefs/2026-11-25-rerun-040-asks-research.md`.
 
 Reopen decision 040's asks-per-day question (Q-341 [1], answered "no change" by `docs/working/research-2026-11-20-reopen-040-asks-per-day.md`, merged c3698169) if the owner's load grows past this record's baseline.
 
@@ -182,8 +185,6 @@ Reopen decision 040's asks-per-day question (Q-341 [1], answered "no change" by 
 - **Condition** (any): merge entries per landing over 0.75 in a weekly digest's window with at least 20 landings; a judgment entry with a `Blocks:` line waiting over 48 hours, three times in one week; merge entries touching only skill text, only the failure-pattern library or only paths the self-merge floor allows exceeding 5 in a week; the owner names asks, or reading them, as a burden.
 - **When it fires:** rerun the research doc's options (sections 4 and 6) on the new numbers, with `questions.sh counts` once it is on main (Q-354).
 - **Interim:** decision 040's per-day trigger is answered by that record; the trigger pass cites it and this watch rather than reopening on every busy day.
-
-## Closed
 
 ### Q-322 · quarterly-threat-model-walkthrough-due
 **Needs:** deferred · **Opened:** 2026-11-19 · **Status:** ANSWERED
