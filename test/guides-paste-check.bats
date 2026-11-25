@@ -88,10 +88,10 @@ phi start &
 chi ping
 ```
 EOF
-  # zz-real.md names the marker scripts real-1.sh to real-12.sh, one per line;
+  # zz-real.md names the marker scripts real-1.sh to real-12.sh, each once;
   # script N leaves the file ran-N behind if anything ever runs it. Its first
-  # block (line 1) writes each path out plainly; its second (line 7) uses forms
-  # the helper's path rules do not see, and four redirects to files.
+  # block (line 1) writes five paths out plainly; its second (line 7) holds
+  # seven in forms the helper's path rules do not see, and four redirects to files.
   T="$BATS_FILE_TMPDIR"
   mkdir "$T/a b" "$T/tmp"
   for n in 1 2 3 4 5 6 7 8 9 10 11 12; do

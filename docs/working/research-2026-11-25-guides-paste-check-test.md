@@ -3,7 +3,7 @@
 - **Goal**: Commit a bats suite that pastes every fenced shell block of `guides/*.md` into an interactive zsh with every command stubbed, so a later edit cannot put a note back after a command, and fix the guide blocks that fail it.
 - **Problem framing**: The check that found 19 broken example blocks is a scratch script printed in a research doc, so nothing runs it and two blocks it still fails were left as they were. Considered and discarded: the fault is in the two blocks only, and fixing them by hand closes the matter (the earlier unit fixed 17 blocks by hand and the same fault was already back in view in two more; without a test the next guide edit reopens it).
 - **Project state**: Adds `test/guides-paste-check.bats` and its helper `test/guides-paste-check.py`, fixes three guide blocks and adds one sentence to `guides/README.md` · follows the guides unit merged at 41b33eba, whose research doc printed the scratch check · not blocked (cite: docs/working/briefs/2026-11-25-guides-paste-check-test.md)
-- **Task status**: in-progress (implemented and tested; review-fix loop next)
+- **Task status**: in-progress (implemented, tested, two review passes done and fixed; the final review pass next)
 
 Brief: `docs/working/briefs/2026-11-25-guides-paste-check-test.md` at 8bb91b9a · Branch: `test/guides-paste-check` (dispatched at 7280404f, dispatch 2; dispatch 1 ended with no commit) · Date: 2026-11-25
 
@@ -532,37 +532,42 @@ Rollback: `git revert` of this branch's merge commit on main removes the suite a
 
 ## Tests
 
-All run in the worktree at d74be737 (plan steps 1 to 5), 2026-11-25, before the review's changes to the helper and the suite. The runs after those changes are under "Tests after review".
+The helper and the suite changed in review (design choice 4 and the fixes under "Review"), so every run below was repeated on the final code, in the worktree on 2026-11-25. The health check ran at 9e8760b6; the one change to `test/` after it is a comment in the suite. The runs at d74be737, before review, gave the same verdicts on the guides (43 pass at the tip, 3 fail at the base) and are in this file's history.
 
 - The helper on the guides, `python3 test/guides-paste-check.py guides`:
 
-  | Tree | Pasted | Pass | Fail | Left out | Not shell |
-  |---|---|---|---|---|---|
-  | 7280404f (`git archive` into a scratch dir) | 39 | 36 | 3: `bare-host-hook-wiring.md:138`, `claude-config-security-checkup.md:60`, `skill-trigger-guide.md:177` | 18 | 13 |
-  | d74be737 | 43 | 43 | 0 | 18 | 13 |
+  | Tree | Pasted | Pass | Fail | Left out | Not shell | Redirect lines not run |
+  |---|---|---|---|---|---|---|
+  | 7280404f (`git archive` into a scratch dir) | 39 | 36 | 3: `bare-host-hook-wiring.md:138`, `claude-config-security-checkup.md:60`, `skill-trigger-guide.md:177` | 18 | 13 | 2 |
+  | the branch | 43 | 43 | 0 | 18 | 13 | 2 |
 
-  The two blocks the brief names became three fences each, which is why 39 became 43. The scratch oracle (the earlier appendix's copy) on the same two trees: `41 shell blocks, 2 fail` and `45 shell blocks, 0 fail`; it counts the two blocks the helper leaves out.
-- What the helper printed for the three failing blocks at 7280404f:
+  The two blocks the brief names became three fences each, which is why 39 became 43. The two redirect lines are `printf … > "$T/settings.json"` in `bare-host-hook-wiring.md` and `board.sh > ~/answers.txt` in `cross-project-board.md`. The scratch oracle (the earlier appendix's copy) on the same two trees: `41 shell blocks, 2 fail` and `45 shell blocks, 0 fail`; it counts the two blocks the helper leaves out.
+- What the helper prints for the three failing blocks at 7280404f:
 
   ```text
-  FAIL guides/bare-host-hook-wiring.md:138 (# Guard: inside a session, this must be denied before it run)
+  FAIL guides/bare-host-hook-wiring.md:138 (# Guard: inside a session, this must be denied before it run…) [1 redirect line(s) not run]
+      with comments off its last line is never reached: a `#` line opens a quote that is never closed
       only with comments on:  CMD bash [ROOT/home/.claude/hooks/claude-config-audit.sh]
       only with comments on:  CMD rm [ROOT/tmp/settings.json]
-      zsh error only with comments off: zsh: no matches found: (no file created):
-      zsh error only with comments off: zsh: no matches found: (simulated payload, outside a session):
-      zsh error only with comments off: zsh: unmatched '
-      file differs with comments off (absent, extra or other contents): cwd/permissionDecision
-      file differs with comments off (absent, extra or other contents): home/.claude/hooks/CANARY-delete-me.txt
-      file differs with comments off (absent, extra or other contents): tmp/settings.json
+      stderr only with comments off: zsh: no matches found: (no file created):
+      stderr only with comments off: zsh: no matches found: (simulated payload, outside a session):
+      stderr only with comments off: zsh: unmatched '
+      stderr only with comments off: zsh: writing redirection not allowed in restricted mode
       output differs: 'exit=0\n' with comments on, '' off
-  FAIL guides/claude-config-security-checkup.md:60 (# Default roots: ./.claude, ~/.claude, ./CLAUDE.md, ./global)
+      to fix: put the note on a `#` line of its own above the command if its words are plain, otherwise in a sentence beside the block (guides/README.md)
+  FAIL guides/claude-config-security-checkup.md:60 (# Default roots: ./.claude, ~/.claude, ./CLAUDE.md, ./global…)
+      with comments off its last line is never reached: a `#` line opens a quote that is never closed
       only with comments on:  CMD python3 [ROOT/home/.claude/scripts/claude_config_audit.py] [--summary] [ROOT/home/.claude]
       only with comments on:  CMD python3 [ROOT/home/.claude/scripts/claude_config_audit.py] [ROOT/home/.claude] [ROOT/home/claude-workflows]
-      zsh error only with comments off: zsh: unknown file attribute: b
-      zsh error only with comments off: zsh: unmatched '
+      stderr only with comments off: zsh: unknown file attribute: b
+      stderr only with comments off: zsh: unmatched '
+      to fix: put the note on a `#` line of its own above the command if its words are plain, otherwise in a sentence beside the block (guides/README.md)
   FAIL guides/skill-trigger-guide.md:177 (# Every skill in skills/ must appear in this guide)
-      zsh error only with comments off: zsh: parse error near `)'
+      stderr only with comments off: zsh: parse error near `)'
+      to fix: put the note on a `#` line of its own above the command if its words are plain, otherwise in a sentence beside the block (guides/README.md)
   ```
+
+  The second `stderr only with comments off` line of the first block is the `# echo canary > …` comment line: with comments off its redirect is live, and the restricted shell refuses it where the first design let it create the file.
 - Brief criterion 5, the test can fail: in a scratch copy of `guides/` (under the session's scratch directory, removed afterwards), the note of `guides/devcontainer-setup.md`'s "who has what" line was put back after its command, as it was before 41b33eba:
 
   ```text
@@ -576,17 +581,17 @@ All run in the worktree at d74be737 (plan steps 1 to 5), 2026-11-25, before the 
   FAIL guides/devcontainer-setup.md:80 (# base + PyPI)
       only with comments on:  CMD cc-isolated [--list]
       only with comments off: CMD cc-isolated [--list] [#] [who] [has] [what]
-  guides paste check: 42 blocks pass, 1 fail, 18 left out, 13 not shell
+      to fix: put the note on a `#` line of its own above the command if its words are plain, otherwise in a sentence beside the block (guides/README.md)
+  guides-paste-check: 42 blocks pass, 1 fail, 18 left out, 13 not shell; 2 redirect line(s) not run
   exit=1
   ```
-- `bats test/guides-paste-check.bats`: 7 of 7 ok; three runs took 4.9, 4.7 and 4.9 s, about 3 s of it the fixture block that waits out its timeout.
-- Flake check: 240 runs of the helper on `guides/`, in six parallel workers of 40 on a 16-core machine: 240 exit 0.
+- `bats test/guides-paste-check.bats`: 12 of 12 ok; three runs took 4.8, 4.8 and 4.9 s, about 3 s of it the fixture block that waits out its timeout.
+- Mutations of the helper, each in a scratch copy of `test/` and `guides/`, with the cases of the suite that then fail: without `setopt restricted`, four (the `#` line that redirects, the block the check cannot model, the redirect line, the paths the rules do not see); without the `disable` line, two (the guides run and the builtin case); with a narrower rule for where a path word starts, one (the plainly written paths); with `killpg` replaced by a kill of zsh alone, one (the forked loop, which then leaves a process behind; the one my run left was stopped by PID).
+- Flake check: 240 runs of the helper on `guides/`, in six parallel workers of 40 on a 16-core machine, on the code of cb92c46a: 240 exit 0.
 - `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the suites ran through `scripts/run-tests.sh`, plus the hermeticity lint (brief criterion 6).
-- `scripts/run-tests.sh --all --jobs 4` on the new suite and the 12 suites `rg -l 'guides/' test/ -g '*.bats'` lists: exit 0, 671 `ok`, 0 `not ok`.
 - `scripts/hermeticity-lint --root .`: exit 0, `154 test file(s) checked, no unstubbed network spawns`.
-- `scripts/health-check.sh`: exit 0, "All checks passed", 2966 `ok`, 0 `not ok`, the two report-dependent suites NOT RUN as on main (`skills/code-review-format.bats`, `skills/draft-review-format.bats`), 783 s in all with the default `--jobs 8`. The new suite's share is its 5 s; `test/guides-paste-check.bats` also passes check 6 (shellcheck).
-- `scripts/build-loop.sh --check` from this branch at d74be737 (advisory): the expected refusal for the checkout, 7 path lines (this doc, four guides, the two test files), and one gap line, the missing rubric, which the review adds.
-- Size: `git diff --numstat main...HEAD -- ':(top)' ':(top,exclude)docs/'` sums to 399.
+- `scripts/health-check.sh` at 9e8760b6: exit 0, "All checks passed", 2971 `ok`, 0 `not ok`, the two report-dependent suites NOT RUN as on main (`skills/code-review-format.bats`, `skills/draft-review-format.bats`), 439 s in all with the default `--jobs 8` (783 s for the run at d74be737, on a busier machine). It runs every suite through `scripts/run-tests.sh`, the new one and the twelve others that name `guides/` among them; the new suite's share is its 5 s, and `test/guides-paste-check.bats` also passes check 6 (shellcheck).
+- `scripts/build-loop.sh --check` from this branch (advisory): the expected refusal for the checkout, the path lines, and `rubric … clean`.
 
 ## Review
 
@@ -599,6 +604,8 @@ Rubric: `docs/reviews/code-review-rubric-2026-11-25-guides-paste-check-test.md`.
 - Pass 2, stage 2 (whole branch at b9ee375f, after the redesign): the security, performance and api-consistency critics, in parallel. Security: the restricted shell held against every form it tried, the sixteen of stage 1 included (nothing ran, nothing was written), and its mutations of the helper failed the suite's containment cases; two Medium findings. Performance: one Medium, one Low. API consistency: four Minor. No red by any critic's own scale; the process-lifetime finding came from two critics with a reproduction each, so it is recorded as red and fixed.
 - Fixes after stage 2: zsh runs in a session of its own and the helper kills that session after every run, so a loop a block forks cannot outlive it (before, a polling loop in a pipeline left a busy process behind after the timeout, and a job that closed its pipes left one behind after a PASS); the helper waits for a block's background jobs, and fails a block whose last line is never reached; a run may write at most 1 MiB; every stderr line counts, not only those with `zsh: `, so a refused `export PATH=…` line fails the block as not modelled instead of hiding the rest of its line; a `#` after a redirect is found across `\` continuations; an open fence and an unreadable guide print in the same `FAIL guides/NAME:LINE` shape as a block; the summary line starts `guides-paste-check:` like the exit-2 message; a comparison failure ends with a line saying how to fix the guide; the "not classed" message offers `sh` or `bash` and no longer a list entry. In the suite: twelve cases, with new ones for the forked loop (it scans `/proc`), the printing loop, the `PATH` line, the continued redirect and a background job. Declined, with reasons in the rubric: naming the split-fence form in the README sentence, ending one lead-in with a colon, a shorter fixture timeout, a read-only `TMPPREFIX`.
 - Fixes after pass 1 (the containment parts later replaced, as the line above says), in the helper: `nounset`; a wider rule for where a path word starts (after `{`, a backtick or `!` too) and `//` inside an absolute path; a `..` path gets a stub when it stays inside the temp dirs and the block is refused when it leaves; two more refusals (a variable given an absolute path; an absolute path with a pattern, a brace list, a variable or `~user` in it); exit 2 for a directory it cannot read and for `--timeout` below 1; the header rewritten to say what is contained, what is refused and what is neither. In the suite: one marker script per form of absolute command path, so the containment case fails when a form stops being covered (shown by two mutations of the helper: narrowing the rule for where a path word starts, and dropping `//`, each fail that case and no other). In the README: the tags the test knows, the left-out list and the three reasons a block fails.
+- Sizes after pass 2's fixes: the helper 289 lines, the suite 238, 835 changed lines outside `docs/` (`git diff --numstat main...HEAD -- ':(top)' ':(top,exclude)docs/'`, summed).
+- Fix-drift checks (`scripts/lite-review.py --mode fix-drift`) after each fix batch: one "unverified claim" after pass 1 (the README's tag list; it checked out against the helper), two Low findings after pass 2 (a reference to a section of this doc not yet written, and a suite comment that said "one per line"; both dealt with in the commit after).
 
 ## For the dev cycle
 
