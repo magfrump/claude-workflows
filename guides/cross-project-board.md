@@ -125,7 +125,7 @@ Add `: TEXT` after the slug on each entry you want to answer, and leave the rest
 
 - A `== PATH` header sets the project for the lines below it, matched against the registry as `answer`'s `PROJECT` is (the line, or its last part).
 - An entry line is `Q-NNN`, two or more blanks, the route, two or more blanks, the slug, then `: TEXT`. One line is one answer; a colon with nothing after it is refused as an empty answer, not skipped.
-- Skipped, with nothing printed: blank lines, an entry with no `: TEXT`, and every other line the board prints (the `main` line, `feedback`, `weekly`, `nothing open for you`, `UNREADABLE …`, `REGISTRY LINE …` and the footer).
+- Skipped, with nothing printed: blank lines, an entry with no `: TEXT`, and every other line the board prints (the `main` line, `feedback`, `weekly`, `nothing open for you`, `UNREADABLE …`, `REGISTRY LINE …`, `html`'s `board: wrote the page …` and the footer).
 - Anything else prints `IGNORED LINE N: …`, so a typo (a missing colon, single blanks between the columns, an answer above any header) is never dropped silently.
 - Each answer goes through `answer` itself, with every check above, and prints its `WRITTEN` or `NOT WRITTEN` lines (a `NOT WRITTEN` with the line to paste).
 - **Stale file:** the slug on the line must be the entry's slug on main, or the line is refused (`NOT WRITTEN … slug differs`). That catches a file saved before the IDs moved.

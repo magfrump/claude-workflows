@@ -815,7 +815,8 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
         h == b && /run-the-paste$/ { $0 = $0 ":   [2]" } { print }' > "$f"
     # Other lines the listing can print, each skipped.
     printf '%s\n' '   feedback: 2 entries, all copied' '   weekly: none yet' '   nothing open for you' \
-        'REGISTRY LINE 3: not a directory: /x' 'feedback not compared: no registered repo holds the harness' >> "$f"
+        'REGISTRY LINE 3: not a directory: /x' 'feedback not compared: no registered repo holds the harness' \
+        "board: wrote the page $HOME/board.html" >> "$f"
     af "$f"
     [ "$status" -eq 0 ] || { echo "$output"; false; }
     [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-001 · pick-a-name on main at "*"Q-001: [1] keep it (owner, board "* ]] || { echo "$output"; false; }

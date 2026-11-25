@@ -24,6 +24,7 @@ board_line() {
   [[ "$l" =~ ^(feedback|weekly)[\ :] ]] && return 0
   [[ "$l" == UNREADABLE* || "$l" == "no questions doc on main: "* || "$l" == "REGISTRY LINE "* ]] && return 0
   [[ "$l" =~ ^[0123456789]+\ projects?,\ [0123456789]+\ open\ for\ you,\ [0123456789]+\ unreadable\ or\ refused\;\ exit\ [0123456789]+$ ]] && return 0
+  [[ "$l" == "board: wrote the page "* ]] && return 0  # board.sh html's own line
   [[ "$l" == "To answer: board.sh answer "* || "$l" =~ ^board:\ the\ registry\ .*\ lists\ no\ project$ ]]
 }
 
