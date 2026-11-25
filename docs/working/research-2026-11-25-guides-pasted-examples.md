@@ -1,0 +1,349 @@
+# Research: guide examples that fail when pasted, and two missing sentences
+
+- **Goal**: Make every example command in `guides/` that carries a trailing `# note` safe to copy and paste into an interactive zsh, by moving each note off its command line, and add the two one-sentence corrections the brief names (the git variables `si_commit_child_work` drops; the cycle picks up a brief written by hand).
+- **Problem framing**: 17 fenced shell blocks in five guides end command lines in `# note`, which an interactive zsh without `interactive_comments` passes to the command as arguments, so a pasted example is refused or runs with extra words. Considered and discarded: the readers' shells are the problem and the guides should tell them to `setopt interactive_comments` (constraint S10 of `docs/constraints.md` rules out safety that depends on the reader remembering a setting, and the usage guide already tried a warning sentence instead of a fix).
+- **Project state**: Moves 33 trailing notes in 17 blocks and adds three sentences, all under `guides/` · the guides half of the roadmap Idea "cc-push refuses a `#` word, and the remaining guide notes go"; the cc-push guard stays an Idea · not blocked (cite: docs/working/briefs/2026-11-25-guides-pasted-examples.md)
+- **Task status**: in-progress (research and plan written; implementation next)
+
+Brief: `docs/working/briefs/2026-11-25-guides-pasted-examples.md` at 914cec89 · Branch: `docs/guides-pasted-examples` (dispatched at 914cec89) · Date: 2026-11-25
+
+## What exists
+
+- `guides/` holds 29 files and 70 fenced blocks. 41 of them are shell blocks a reader would paste (tagged `bash` or `sh`, or untagged blocks whose lines are `board.sh` or `harness-feedback.py` commands). [observed: scratch script over every fence, then each block read]
+- 33 command lines in 17 of those blocks end in a `# note` (list under "Blocks changed"). 10 more lines match the brief's `rg -n ' # ' guides/` and are not commands to paste (list under "Blocks left"). No trailing note sits outside a fence or in an indented block. [observed]
+- `guides/cc-isolated-usage.md:43-47` says "Copy the command, not a `# …` note after it (other blocks in these guides still carry them)". Commit a54bb3b0 (2026-10-15) added it when `cc-isolated` began to refuse a second workspace and any word starting with `#` (exit 2); the same commit moved the notes in `install.sh`'s "Next steps" to a line above each command. [observed: `git show a54bb3b0`, `devcontainer-config/install.sh:625-636`]
+- What an interactive zsh does with `#` when `interactive_comments` is off (its default), observed with `zsh -f -i` 5.9 reading a block on stdin:
+  - a note after a command becomes arguments (`uv venv # .venv …` runs `uv` with five extra words);
+  - a `#` line on its own runs a command named `#`: "command not found: #", and the next line still runs;
+  - but the words of that line are still parsed as shell. An apostrophe opens a quote that swallows the following lines up to the next apostrophe; backticks run the command inside them; `;` starts a new command (`# validates; exit 1 names each problem` runs `exit 1 …`); `>` creates a file; parentheses and `?` are read as glob syntax and print an error. [observed]
+- So "move the note to its own comment line" is safe only for a note whose words hold nothing zsh acts on. 12 of the 33 notes hold such a character (`'`, `` ` ``, `;`, `(`, `?`, `$`). [observed]
+- `scripts/lib/si-commit.sh:88-89` builds the array `g` as `env -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES git --git-dir=… --work-tree=… -c core.hooksPath=/dev/null -c core.fsmonitor=false`. The helper's `add` (l. 99), `diff --cached --quiet` (l. 105) and `commit` (l. 120) run through `g`; the one earlier call, `git -C "$repo" rev-parse --git-common-dir` (l. 55), does not. The code comment: "Operator env that could redirect the index or objects is dropped too." The "Who commits" paragraph (`guides/validation-gates.md:33`) names the pinned git dir, the hooks, `core.fsmonitor` and the literal-pathspec guard, not these three variables. [observed]
+- `skills/dev-cycle/SKILL.md:202-204` (the Rules): "A brief the glob prints `ok` for, or this cycle wrote, whose path no In flight line names (compared as text) gets one, whatever its state". The glob is `--check-path 'docs/working/briefs/*.md'`, and a brief's state is read from the default branch's commit (`scripts/lib/dev-cycle-read.sh`: `git ls-tree`/`git cat-file` on `MAIN_SHA`; a brief is a file named `docs/working/briefs/YYYY-MM-DD-<slug>.md`, `isbrief`, l. 226). Step 7 reads `build-loop.sh --status` for every such brief, and step 10 fills free loop slots with open briefs whose loop is absent (`--start BRIEF`). Step 8 lists the lines a brief needs. [observed]
+- It happened once: effb8587 (2026-11-23, an owner session) added `docs/working/briefs/2026-11-23-board-split.md` and a roadmap Now line but no In flight line; the cycle record for 2026-11-24 (`docs/working/cycles/cycle-2026-11-24.md`, its `6.` line) says the iteration moved it to In flight, "the owner's brief, which had no In flight line", and dispatched it. No guide mentions `docs/working/briefs/` (`rg 'briefs/' guides/*.md` prints nothing). [observed]
+
+## Invariants
+
+- No command changes: each command's text before its note stays byte for byte, and each note's words stay (brief criterion 2). Checked by the diff script under "Tests".
+- `test/guide-index-sync.bats` requires every guide to be linked from `guides/README.md`; no guide is added or renamed. `test/cross-reference-integrity.bats` requires each markdown link `[text](path)` into `workflows/`, `skills/`, `guides/` or `patterns/` to resolve; the new sentences use code spans, not links. [observed]
+- `test/scripts/harness-feedback.bats:62` extracts the ```` ```markdown ```` block of `guides/harness-feedback.md` and runs the checker on it. The block this unit edits in that guide is the untagged command block at l. 24, not that one. [observed]
+- `test/install-host.bats:1041,1147` and `test/sandbox-tool-map-drift.bats` read `guides/bare-host-hook-wiring.md` and `guides/sandbox-tool-map.md`, which this unit does not touch. [observed]
+- Every change stays under `guides/` (the brief's `Paths:` line), plus this doc, this unit's review file and the brief's Status line.
+
+## Prior art
+
+- `devcontainer-config/install.sh:625-636` (a54bb3b0): "Next steps (copy the command lines only):", each command on its own line with its note on the line above. That is the shape this unit follows inside a fence: the note on a `#` line above its command.
+- The guides already use `#` lines of their own in pasted blocks (`# inside the container:` in four toolchain blocks of the usage guide; `# append the entry at the end of the file, then:` in `harness-feedback.md`).
+- The roadmap Idea this unit comes from names the form: "converting the guides' notes to own-line comments" (`docs/roadmap.md`, Ideas, "cc-push refuses a `#` word, and the remaining guide notes go").
+
+## Design choice 1: where each trailing note goes (divergent design)
+
+Prior pruning grep: no matches found for [trailing, interactive_comments, pasted, own-line, comment line, guide example] (`docs/decisions/*.md` "Pruned candidates" sections; the decision log has no row on note placement). Candidate 0 is the one adjacent prior choice, a54bb3b0's `install.sh` shape.
+
+Candidates:
+
+0. As `install.sh` did: the note on the line above its command (inside a fence that line is a `#` comment, so this is candidate 2).
+1. Do nothing: keep the notes and the usage guide's warning sentence.
+2. Every note becomes a `#` line above its command, words verbatim.
+3. Every note moves into the prose around its block; blocks hold commands only.
+4. Hybrid: a `#` line above the command when the note's words hold only letters, digits, spaces and `. , : / + -`; any other note moves into the prose next to its block.
+5. A `#` line for every note, reworded to drop the characters zsh acts on.
+6. One fence per command, each preceded by its note as a line of prose (the printed shape of `install.sh`'s "Next steps").
+7. Replace the blocks with command/meaning tables, like the first table of the usage guide.
+8. Keep the notes and tell readers, in each guide, to run `setopt interactive_comments`.
+9. A `#` line below each command instead of above it.
+10. Delete the notes.
+11. Candidate 4 plus a committed test that pastes every guide block into zsh (ideal if effort and scope were free).
+12. Replace each note by a no-op command line, `: 'note'`, which every shell accepts.
+
+Health check: candidates 2, 4, 5, 9 cluster on "a comment line inside the fence"; 3, 6, 7 leave the fence; 8 moves the fix to the reader; 1 and 10 are the do-nothing and naive ends; 11 changes verification, not text. No gap added.
+
+Constraints (hard ones with their observable):
+
+- C1 hard (brief criterion 2): no command line in a block a reader would paste carries a trailing note. success: `rg -n '\S\s+#(\s|$)' guides/` prints only the lines listed under "Blocks left" and prose that quotes a `#`.
+- C2 hard (brief criterion 2): each note's words are kept and no command changes. success: the diff script under "Tests" finds each removed line's command text on an added line, unchanged, and each note word on an added line of the same file.
+- C3 hard (brief Goal; the hazard observed above): a changed block pasted whole into zsh with `interactive_comments` off runs the same commands with the same arguments, and leaves the same files, as with the option on. success: the paste oracle under "Tests" prints PASS for each of the 17 blocks.
+- C4 hard (dispatch rules): every change is under `guides/` or is one of this unit's own docs. success: `scripts/build-loop.sh --check` prints no refused path.
+- C5 hard (repo H3): checkable in the sandbox with no network. success: the oracle and the bats suites run here.
+- soft a (repo S3; the Idea's wording): follow the existing shape (`install.sh`, the guides' own `#` lines).
+- soft b (brief, out of scope): no rewriting of guide prose beyond moving notes; smallest diff.
+- soft c: a note stays next to the command it describes.
+- soft d (repo S10): nothing depends on the reader setting an option.
+- soft e (repo S5): doing nothing is valid if the motive is weak. It is not: 17 of 41 shell blocks fail the oracle at 914cec89.
+
+| # | Candidate | C1 | C2 | C3 | C4 | C5 | a | b | c | d |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | do nothing | ✗ | ✓ | ✗ | ✓ | ✓ | ~ | ✓ | ✓ | ✗ |
+| 2 (0) | every note a `#` line | ✓ | ✓ | ⚠ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 3 | every note in prose | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | ✗ | ✗ | ✓ |
+| 4 | hybrid by characters | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | ✓ |
+| 5 | reword into `#` lines | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ~ | ✓ | ✓ |
+| 6 | one fence per command | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | ✗ | ✓ | ✓ |
+| 7 | tables | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ |
+| 8 | tell readers to setopt | ✗ | ✓ | ✗ | ✓ | ✓ | ✗ | ✓ | ✓ | ⚠ |
+| 9 | `#` line below | ✓ | ✓ | ⚠ | ✓ | ✓ | ✗ | ✓ | ~ | ✓ |
+| 10 | delete the notes | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ | ✓ |
+| 11 | hybrid plus a committed test | ✓ | ✓ | ✓ | ✗ | ✓ | ✓ | ✓ | ~ | ✓ |
+| 12 | `: 'note'` lines | ✓ | ~ | ✓ | ✓ | ✓ | ✗ | ~ | ✓ | ✓ |
+
+Survivors: 4, 3, 6.
+
+| Approach | Effort | Risk | Hard constraints met | Key downside |
+|---|---|---|---|---|
+| 4 hybrid | about 1 hour, about 60 changed lines | low | 5/5 | 12 notes sit in prose, apart from their command; a whole-block paste still prints "command not found: #" per comment line |
+| 3 all prose | about 2 hours, about 100 changed lines | medium: 33 notes become sentences, which is the prose rewriting the brief rules out | 5/5 | multi-command blocks lose the note beside each line |
+| 6 one fence per command | about 2 hours, 17 blocks become about 45 | medium: sequences (register, launch, then commands inside the container) are cut apart | 5/5 | the guides get much longer and the sequences are harder to follow |
+
+Hypotheses:
+
+- 4: if chosen, the oracle passes all 17 changed blocks at this branch's tip and the roadmap gets no new report of a guide example refused for a note within 30 days; counter-evidence: an oracle FAIL on a changed block, or such a report.
+- 3: if chosen, the oracle passes and no `#` is left in the 17 blocks; counter-evidence: a reviewer or reader who cannot tell which sentence belongs to which command in a 4-command block.
+- 6: if chosen, the oracle passes; counter-evidence: a reader running the inside-the-container commands on the host because the sequence is no longer one block.
+
+Stress tests:
+
+- Boring alternative (on 4): is the simpler candidate 2 enough? No: the oracle's own log shows `# validates; exit 1 names each problem` running `exit 1`, and `the session's container` swallowing three commands. The character rule is what makes own-line comments safe; it is one line long.
+- Invert the thesis (for 3 against 4): prose is the only form with no `#` at all, so no "command not found" line. What survives: for a note with an active character, prose is right, and 4 already sends those there. For the other 21, the residue is a harmless error line, which the guides' existing `#` lines (15 of them in shell blocks) already produce, and the usage guide's sentence tells readers to copy the command lines.
+- Revealed preferences: the repo chose "note above the command" once (a54bb3b0) and the Idea asks for "own-line comments"; nothing in the guides uses one fence per command.
+- Push to extreme (on 4): a note whose words pass the character rule but still act? Words starting with `=` or `~` expand in zsh; none of the 21 notes has one, and the oracle checks the result, not the rule.
+
+```
+┌─ DECISION: where each trailing `# note` in the guides' pasted blocks goes ─┐
+│ 3 candidates survived step-3 pruning · scored on the step-4 axes           │
+└────────────────────────────────────────────────────────────────────────────┘
+
+  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+
+   #    approach                effort        risk     coverage     key downside
+  ───  ──────────────────────  ────────────  ───────  ───────────  ─────────────────────────────
+   4 ★ hybrid by characters    ● ~1 h        ● low    ● 5/5 hard   ◐ 12 notes in prose (mitig.)
+   3    every note in prose     ◐ ~2 h        ◐ med    ● 5/5 hard   ○ notes leave their commands
+   6    one fence per command   ◐ ~2 h        ◐ med    ● 5/5 hard   ○ 17 blocks become about 45
+
+╭─ [4] hybrid by characters   ★ recommended ────────────────────────────────╮
+│ effort    ~1 h (about 60 changed lines)        risk   low                 │
+│ coverage  5/5 hard · 3/4 soft (c partial)                                 │
+│ hypothesis  If chosen, the oracle passes all 17 changed blocks at this    │
+│             branch's tip and no new report of a refused guide example     │
+│             within 30 days; counter-evidence = an oracle FAIL or a report.│
+│ stress-tests applied                                                      │
+│   · Boring alternative → candidate 2 stays pruned (exit 1 would run)      │
+│   · Invert the thesis → prose kept for the 12 notes that need it          │
+│   · Push to extreme → the oracle, not the rule, is the check              │
+│ key downside  12 notes sit in prose; each is put directly before or       │
+│               after its block and names its command (mitigated)           │
+╰───────────────────────────────────────────────────────────────────────────╯
+  expand another card by naming its #
+
+▶ recommend [4] hybrid by characters · confidence 85%
+```
+
+Decision (Path A, one option dominates): candidate 4. It is the only survivor that also meets soft a and soft b, and the brief offers exactly its two forms ("its own comment line above the command, or into the prose around the block"). See alternatives considered → next paragraph.
+
+Pruned candidates and why. Each entry is `[candidate]: one-line reason`; a later decision on guide examples can grep this. [1]: fails C1 and C3 (17 blocks fail the oracle). [2], [0]: ⚠ on C3; 12 notes hold a character zsh acts on. [5]: fails C2, the words change. [7]: restructures the guides, outside the brief. [8]: fails C1 and C3, and S10. [9]: ⚠ on C3 as [2], and unlike any existing block. [10]: fails C2. [11]: fails C4, `test/` is outside `Paths:`; kept as a note for the dev cycle below. [12]: an idiom no guide uses, and a reader would copy it. [3], [6]: survive the hard constraints, lose on soft b and c or on length.
+
+Stress-test mitigation. How to read: *Invert the thesis* mitigation: each note that goes to prose is placed directly before or after its block and names the command it belongs to, so the "notes leave their commands" downside of prose applies to 12 notes, not 33.
+
+Revisit triggers. Each entry is a condition that should reopen this choice: if the oracle fails on any guide block after a later edit; if a guide gains a 5th block whose notes all need prose (then one fence per command may read better there); if `cc-isolated` or `cc-push` stops refusing a `#` word.
+
+The rule, as applied: a note whose words use only letters, digits, spaces and `. , : / + -` becomes a `#` line directly above its command; any other note moves, words kept, into a sentence directly before or after the block.
+
+## Design choice 2: which guide gets the sentence on hand-written briefs (divergent design)
+
+Prior pruning grep: no matches found for [In flight, hand-written brief, which guide].
+
+Candidates: 1. no sentence (status quo). 2. `parallel-sessions.md`, at the end of "Writing good task prompts". 3. `convention-changes.md`, beside its `brief` row. 4. `sub-agent-briefing.md`. 5. `workflow-selection.md`. 6. `cross-project-board.md`, beside "When the cycle sees it". 7. the index, `guides/README.md`. 8. a new guide, `guides/build-briefs.md` (ideal if effort were free). 9. `harness-feedback.md`. 10. every guide that mentions the dev cycle. 11. `cc-isolated-usage.md`. Health check: the candidates differ on who reads the guide and when, which is the one dimension the choice has; 1, 8 and 10 cover do-nothing, ideal and naive.
+
+Constraints: D1 hard (brief criterion 5): one or two sentences, in one guide. success: `rg -n 'docs/working/briefs/' guides/` prints one line. D2 hard (brief criterion 5): the claim matches the dev-cycle skill. success: the fact-check in the review finds it accurate against `skills/dev-cycle/SKILL.md` l. 202-204 and step 10. Soft: D3, something an owner or an owner session already reads points at the guide when work is handed to another session. D4 (repo S3), said once. D5, the sentence fits a section the guide already has. D6 (repo S2), nothing added to always-loaded context.
+
+| # | Candidate | D1 | D2 | D3 | D4 | D5 | D6 |
+|---|---|---|---|---|---|---|---|
+| 1 | no sentence | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ |
+| 2 | parallel-sessions.md | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 3 | convention-changes.md | ✓ | ✓ | ✗ | ✓ | ~ | ✓ |
+| 4 | sub-agent-briefing.md | ✓ | ✓ | ~ | ✓ | ~ | ✓ |
+| 5 | workflow-selection.md | ✓ | ✓ | ~ | ✓ | ✗ | ✓ |
+| 6 | cross-project-board.md | ✓ | ✓ | ✗ | ✓ | ✗ | ✓ |
+| 7 | guides/README.md | ✓ | ✓ | ~ | ✓ | ✗ | ✓ |
+| 8 | a new guide | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ |
+| 9 | harness-feedback.md | ✓ | ✓ | ✗ | ✓ | ✗ | ✓ |
+| 10 | every guide naming the cycle | ✗ | ✓ | ✓ | ⚠ | ✗ | ✓ |
+| 11 | cc-isolated-usage.md | ✓ | ✓ | ✗ | ✓ | ✗ | ✓ |
+
+Survivors: 2, 4, 3.
+
+| Approach | Effort | Risk | Hard constraints met | Key downside |
+|---|---|---|---|---|
+| 2 parallel-sessions.md | 2 lines | low | 2/2 | the guide calls itself human-facing; a session reaches it through the pointers below |
+| 4 sub-agent-briefing.md | 2 lines | low | 2/2 | it is about prompts to sub-agents, and no instruction file points a session at it |
+| 3 convention-changes.md | 2 lines | low | 2/2 | its reader is changing the shape of a brief, not writing one |
+
+Hypotheses: 2: if chosen, the next owner-written brief lands without an In flight edit by the owner session, or with one made knowingly, by 2026-12-31; counter-evidence: an owner session reports it found no guidance and edited In flight to be safe. 4 and 3: the same outcome; counter-evidence: the same report, more likely because nothing leads a session there.
+
+Stress tests: Revealed preferences: the always-loaded global instructions point at one guide for handing work to other sessions, `guides/parallel-sessions.md` (`global-instructions/CLAUDE.md:9`), and so does `workflows/parallel-worktrees.md:11`; `convention-changes.md` is reached only from the skill's migration step, and nothing but a test names `sub-agent-briefing.md`. Invert the thesis (for 4): a session that greps `guides/` for "brief" finds `sub-agent-briefing.md` first; true, and the new sentence makes `rg briefs/ guides/` find `parallel-sessions.md` too. Boring alternative: none simpler than two lines in an existing section.
+
+```
+┌─ DECISION: which guide says the cycle picks up a brief written by hand ─────┐
+│ 3 candidates survived step-3 pruning · scored on the step-4 axes            │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+
+   #    approach                  effort       risk     coverage     key downside
+  ───  ────────────────────────  ───────────  ───────  ───────────  ──────────────────────────────
+   2 ★ parallel-sessions.md      ● 2 lines    ● low    ● 2/2 hard   ◐ called human-facing (mitig.)
+   4    sub-agent-briefing.md     ● 2 lines    ● low    ● 2/2 hard   ○ nothing points a session there
+   3    convention-changes.md     ● 2 lines    ● low    ● 2/2 hard   ○ wrong reader
+
+╭─ [2] parallel-sessions.md   ★ recommended ────────────────────────────────╮
+│ effort    2 lines                              risk   low                 │
+│ coverage  2/2 hard · 4/4 soft                                             │
+│ hypothesis  If chosen, the next owner-written brief lands with no In      │
+│             flight edit made out of doubt by 2026-12-31; counter-evidence │
+│             = an owner session reports it found no guidance.              │
+│ stress-tests applied                                                      │
+│   · Revealed preferences → the two pointers both lead here                │
+│   · Invert the thesis → a grep for briefs/ now finds this guide too       │
+│ key downside  the guide calls itself human-facing; the owner is that      │
+│               human, and a session follows the same pointers (mitigated)  │
+╰───────────────────────────────────────────────────────────────────────────╯
+  expand another card by naming its #
+
+▶ recommend [2] parallel-sessions.md · confidence 85%
+```
+
+Decision (Path A): `guides/parallel-sessions.md`, at the end of "Writing good task prompts". One-line reason: it is the one guide the always-loaded instructions and the parallel-worktrees workflow point at for handing independent work to another session, and a build brief is that section's task prompt kept as a file. Pruned: [1], [8], [10] fail D1; [5], [6], [7], [9], [11] have no section the sentence fits; [3], [4] survive and lose on D3. Revisit triggers: if a guide for the dev cycle or for build briefs is written, the sentence moves there; if `parallel-sessions.md` is retired.
+
+## Other choices (fewer than three viable options)
+
+- The usage guide's sentence (brief criterion 3): reword, not remove, because the blocks now carry `#` lines above commands and the reader should know not to paste those either. Options were remove the parenthesis or reword it.
+- The sentence for "Who commits" names the three calls that run with the variables dropped (the add, the staged-changes check, the commit), since the helper's first `rev-parse` does not; saying "its git calls" would be slightly wrong.
+- `guides/skill-trigger-guide.md:190` (`: # exists`) is left: see "Blocks left".
+- The two blocks whose existing own-line comments fail the oracle are reported, not changed: see "For the dev cycle".
+- No separate plan or checkpoint doc: the plan is the section below, as the last two build-loop units did.
+
+## Blocks changed
+
+`c` = the note becomes a `#` line above its command; `p` = the note moves into a sentence beside the block. Line numbers are 914cec89's.
+
+| Block | Notes | Form |
+|---|---|---|
+| `cc-isolated-usage.md:242` (`cc-push`) | 4 | 1 c ("first time: names the real remote"), 3 p (`'`, `(`) |
+| `cc-isolated-usage.md:640` (uv) | 2 | 2 p (`'`, `` ` ``) |
+| `cc-isolated-usage.md:660` (android) | 1 | c |
+| `cc-isolated-usage.md:688` (rust) | 2 | 1 c, 1 p (`(`) |
+| `cc-isolated-usage.md:722` (dotnet) | 1 | c |
+| `cc-isolated-usage.md:762` (lean) | 1 | p (`'`, `(`) |
+| `cc-isolated-usage.md:890` (paper queue) | 2 | 2 c |
+| `cross-project-board.md:111` (`answer-file`) | 1 | c |
+| `devcontainer-setup.md:46` (starting a session) | 2 | 1 c, 1 p (`$`) |
+| `devcontainer-setup.md:78` (egress profiles) | 3 | 3 c |
+| `devcontainer-setup.md:113` (register python) | 1 | c |
+| `devcontainer-setup.md:120` (uv) | 2 | 2 p (`'`, `` ` ``) |
+| `devcontainer-setup.md:152` (android) | 1 | c |
+| `devcontainer-setup.md:173` (dotnet) | 1 | c |
+| `devcontainer-setup.md:354` (legacy cleanup) | 1 | c |
+| `harness-feedback.md:24` (how to file) | 3 | 2 c, 1 p (`;`) |
+| `test-hermeticity.md:128` (running it) | 5 | 4 c, 1 p (`?`) |
+| Total: 17 blocks | 33 | 21 c, 12 p |
+
+## Blocks left
+
+Lines that match `rg -n ' # ' guides/` and stay, because the block is not a command to paste, or the `#` cannot change what runs:
+
+| Line | What it is | Why left |
+|---|---|---|
+| `cross-project-board.md:12` | the registry file's contents | a file excerpt; the `#` line is that file's own comment syntax |
+| `skill-creation.md:15` | YAML frontmatter (`requires:  # optional …`) | a file excerpt; a YAML comment |
+| `skill-format-audit.md:76-79`, `137-139` | directory trees | listings, not commands |
+| `skill-trigger-guide.md:190` | `: # exists`, the empty branch of an `if` in a script | `:` ignores its arguments, so the line does the same whether or not the shell reads `# exists` as a comment; a `#` line of its own there would run a command named `#` once per skill. The oracle passes the block. |
+
+## Plan
+
+Approach: apply the rule of design choice 1 block by block, reword the usage guide's sentence, then add the two sentences, each guide in its own commit; verify with the paste oracle (a scratch script, since `test/` is outside `Paths:`), the diff script and the suites that read guides.
+
+Steps (each one commit, `docs(guides):` prefix):
+
+1. `guides/cc-isolated-usage.md`: the 7 blocks, and the sentence at l. 43-47 (criterion 3). About 30 lines.
+2. `guides/devcontainer-setup.md`: the 7 blocks. About 25 lines.
+3. `guides/cross-project-board.md`, `guides/harness-feedback.md`, `guides/test-hermeticity.md`: one block each. About 15 lines.
+4. `guides/validation-gates.md`: one sentence in "Who commits" (criterion 4).
+5. `guides/parallel-sessions.md`: the sentence on hand-written briefs (criterion 5).
+6. Tests; record them here.
+7. pr-prep's Step 0 advisory and review-fix loop; then the brief's Status line to done.
+
+Implementation order: `[1, 2, 3, 4, 5] → 6 → 7` (the five edits touch different files).
+
+Estimated context cost: Research ~60k, Implementation ~25k, Review ~40k.
+Actual context cost (post-implementation): __
+
+Test specification (the `test-strategy` skill was not run: the change is prose and example blocks under `guides/`, no code path changes, and `test/` is outside this brief's `Paths:`, so no test file can be added; manual specification follows):
+
+| Test case | Expected | Level |
+|---|---|---|
+| Paste oracle over `guides/` (41 shell blocks) | PASS for the 17 changed blocks; the only FAILs are the 2 blocks under "For the dev cycle", as before | behaviour, real zsh |
+| Diff script, 914cec89..tip | 33 notes: each command text unchanged on an added line, each note word on an added line of the same file | data check |
+| `rg -n ' # ' guides/` | only the 10 lines under "Blocks left" | search (criterion 6) |
+| `rg -n '\S\s+#(\s|$)' guides/` | the same 10 lines plus prose that quotes a `#` | search, wider |
+| `scripts/run-tests.sh` on the 12 suites `rg -l 'guides/' test/` lists | all ok | suite |
+| `scripts/hermeticity-lint --root .` | exit 0 | lint |
+
+Failure modes considered: (1) a command is altered while its note moves: the diff script. (2) a new `#` line holds a character zsh acts on: the oracle, which runs the block rather than trusting the rule. (3) a new sentence states something the code does not do: the review's fact-check against `scripts/lib/si-commit.sh` and `skills/dev-cycle/SKILL.md`. (4) an edit breaks a suite that reads a guide: the 12 suites. `/pre-mortem`: not triggered (prose under `guides/`, no trust boundary, no enforcement file: `hooks/live-verify-gate.sh` names no guide as one). `/architecture-review`: not triggered (one directory, no structure change).
+
+Risks: the oracle is a scratch script, so nothing stops a later edit from adding a trailing note again (see "For the dev cycle"). The sentence on briefs describes the dev-cycle skill's rules; if step 8 or the Rules change, it can go stale.
+
+Rollback: `git revert` of this branch's merge commit on main restores the 33 trailing notes and removes the three sentences. Guides reach other repos through `install.sh` at the next release, so a revert before that release undoes everything, and after it the next release carries the revert. Nothing else to undo: no code, schema or state changes.
+
+## Tests
+
+(filled in after implementation)
+
+## For the dev cycle
+
+(filled in after implementation)
+
+## Gotchas
+
+- Failure-pattern grep: FP-025, FP-030, FP-091, FP-178, FP-179, FP-190 (see Prior failures section)
+- A `#` line of its own is not inert in an interactive zsh: see "What exists". The brief's own wording ("move a trailing `# note` to its own comment line above the command") is safe only under the character rule.
+- `zsh -f -i` reading stdin is interactive enough to show the behaviour (prompts go to stderr); a non-interactive `zsh -c` always honours comments and shows nothing.
+- The scratch scripts' `rg`-style search `\S\s+#\s` does not match a backticked `` `# …` `` in prose, which is what keeps the usage guide's sentence out of the results.
+
+## Prior failures
+
+The grep was `grep -inE 'paste|zsh|interactive.comments|hash-word|trailing-note|comment|cc-isolated-usage|devcontainer-setup|validation-gates|guides/|launcher-takes|usage-error|last-word|as-the-workspace|note' docs/failure-patterns.md`. It matched on the words "paste", "comment" and "note"; no entry is about a guide example or a trailing note.
+
+- FP-179 (2026-11-10, a one-line host paste broken into lines printed its refusal and then ran the installer): the one entry that bears. In a pasted block a line that fails does not stop the lines after it, so a block must be right line by line. That is why the oracle compares every command a whole-block paste runs, and why a `#` line that swallows or adds a command counts as a failure even when its own error looks harmless.
+- FP-178 (the release paste pinned a commit the cycle's own land moved past): another paste for the owner, a different fault. Nothing to carry over.
+- FP-025 (a `#` inside a shell parameter expansion read as a comment) and FP-030 (help output spliced in internal comments): parsers that misread `#`. They are a reminder that the scratch search here reads `#` by pattern too, so each hit was read in its block.
+- FP-091 (a stale pricing note) and FP-190 (a helper's failure swallowed inside a command substitution, under a comment that claimed otherwise): matched on "note" and "comment" only.
+
+## Files read
+
+Last verified: 2026-11-25
+docs/working/briefs/2026-11-25-guides-pasted-examples.md
+docs/working/research-2026-11-25-roadmap-ideas-audit.md
+docs/working/research-2026-11-25-restamp-test-strategy-reports.md
+docs/working/cycles/cycle-2026-11-24.md
+docs/working/idea-log.md
+docs/roadmap.md
+docs/constraints.md
+docs/failure-patterns.md
+docs/decisions/
+guides/
+scripts/lib/si-commit.sh
+scripts/lib/dev-cycle-read.sh
+scripts/build-loop.sh
+skills/dev-cycle/SKILL.md
+devcontainer-config/install.sh
+devcontainer-config/cc-isolated.sh
+test/cross-reference-integrity.bats
+test/guide-index-sync.bats
+test/scripts/harness-feedback.bats
+test/install-host.bats
+test/cc-isolated-functions.bats
+hooks/live-verify-gate.sh
+global-instructions/CLAUDE.md
+workflows/research-plan-implement.md
+workflows/divergent-design.md
+workflows/pr-prep.md
+workflows/parallel-worktrees.md
