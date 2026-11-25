@@ -3,7 +3,7 @@
 - **Goal**: Make every example command in `guides/` that carries a trailing `# note` safe to copy and paste into an interactive zsh, by moving each note off its command line, and add the two one-sentence corrections the brief names (the git variables `si_commit_child_work` drops; the cycle picks up a brief written by hand).
 - **Problem framing**: 17 fenced shell blocks in five guides end command lines in `# note`, which an interactive zsh without `interactive_comments` passes to the command as arguments, so a pasted example is refused or runs with extra words. Considered and discarded: the readers' shells are the problem and the guides should tell them to `setopt interactive_comments` (constraint S10 of `docs/constraints.md` rules out safety that depends on the reader remembering a setting, and the usage guide already tried a warning sentence instead of a fix).
 - **Project state**: Moves 33 trailing notes in 17 blocks, rewords one sentence and adds three, all under `guides/` · the guides half of the roadmap Idea "cc-push refuses a `#` word, and the remaining guide notes go"; the cc-push guard stays an Idea · not blocked (cite: docs/working/briefs/2026-11-25-guides-pasted-examples.md)
-- **Task status**: in-progress (plan steps 1-6 done and tested; review-fix loop next)
+- **Task status**: in-progress (review pass 1 fixed; final confirming pass next)
 
 Brief: `docs/working/briefs/2026-11-25-guides-pasted-examples.md` at 914cec89 · Branch: `docs/guides-pasted-examples` (dispatched at 914cec89) · Date: 2026-11-25
 
@@ -11,11 +11,11 @@ Brief: `docs/working/briefs/2026-11-25-guides-pasted-examples.md` at 914cec89 ·
 
 - `guides/` holds 29 files and 70 fenced blocks. 41 of them are shell blocks a reader would paste (tagged `bash` or `sh`, or untagged blocks whose lines are `board.sh` or `harness-feedback.py` commands). [observed: scratch script over every fence, then each block read]
 - 33 command lines in 17 of those blocks end in a `# note` (list under "Blocks changed"). 11 more lines match the brief's `rg -n ' # ' guides/` (44 lines at 914cec89) and are not trailing notes on a command to paste (list under "Blocks left"). No trailing note sits outside a fence or in an indented block. [observed]
-- `guides/cc-isolated-usage.md:43-47` says "Copy the command, not a `# …` note after it (other blocks in these guides still carry them)". Commit a54bb3b0 (2026-10-15) added it when `cc-isolated` began to refuse a second workspace and any word starting with `#` (exit 2); the same commit moved the notes in `install.sh`'s "Next steps" to a line above each command. [observed: `git show a54bb3b0`, `devcontainer-config/install.sh:625-636`]
+- `guides/cc-isolated-usage.md:44-48` (at 914cec89) says "Copy the command, not a `# …` note after it (other blocks in these guides still carry them)". Commit a54bb3b0 (2026-10-15) added the advice when `cc-isolated` began to refuse a second workspace and any word starting with `#` (exit 2), and its review round (5a821383, same day) gave it this wording; a54bb3b0 also moved the notes in `install.sh`'s "Next steps" to a line above each command. [observed: `git show a54bb3b0`, `devcontainer-config/install.sh:625-636`]
 - What an interactive zsh does with `#` when `interactive_comments` is off (its default), observed with `zsh -f -i` 5.9 reading a block on stdin:
-  - a note after a command becomes arguments (`uv venv # .venv …` runs `uv` with five extra words);
-  - a `#` line on its own runs a command named `#`: "command not found: #", and the next line still runs;
-  - but the words of that line are still parsed as shell. An apostrophe opens a quote that swallows the following lines up to the next apostrophe; backticks run the command inside them; `;` starts a new command (`# validates; exit 1 names each problem` runs `exit 1 …`); `>` creates a file; parentheses and `?` are read as glob syntax and print an error. [observed]
+  - a note after a command becomes arguments (`cc-isolated --list   # who has what` runs `cc-isolated` with four extra words);
+  - a `#` line on its own runs a command named `#`: "command not found: #", and the next line still runs. With `setopt extendedglob` it is instead an error, "bad pattern: #", and when the block arrives as one pasted buffer (a terminal's bracketed paste) that error stops the lines after it (pty probe: `alpha one`, `# the old per-repo manifest`, `beta two` ran all three without the option and only `alpha one` with it). A trailing note fails the same way under that option, so the base was no better there;
+  - but the words of that line are still parsed as shell. An apostrophe opens a quote that swallows the following lines up to the next apostrophe; backticks run the command inside them; `;` starts a new command (`# validates; exit 1 names each problem` runs `exit 1 names each problem`, which zsh's `exit` refuses with "too many arguments"; a shorter note would have closed the shell); `>` creates a file; parentheses and `?` are read as glob syntax and print an error. [observed]
 - So "move the note to its own comment line" is safe only for a note whose words hold nothing zsh acts on. 12 of the 33 notes hold such a character (`'`, `` ` ``, `;`, `(`, `?`, `$`). [observed]
 - `scripts/lib/si-commit.sh:88-89` builds the array `g` as `env -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY -u GIT_ALTERNATE_OBJECT_DIRECTORIES git --git-dir=… --work-tree=… -c core.hooksPath=/dev/null -c core.fsmonitor=false`. The helper's `add` (l. 99), `diff --cached --quiet` (l. 105) and `commit` (l. 120) run through `g`; the one earlier call, `git -C "$repo" rev-parse --git-common-dir` (l. 55), does not. The code comment: "Operator env that could redirect the index or objects is dropped too." The "Who commits" paragraph (`guides/validation-gates.md:33`) names the pinned git dir, the hooks, `core.fsmonitor` and the literal-pathspec guard, not these three variables. [observed]
 - `skills/dev-cycle/SKILL.md:202-204` (the Rules): "A brief the glob prints `ok` for, or this cycle wrote, whose path no In flight line names (compared as text) gets one, whatever its state". The glob is `--check-path 'docs/working/briefs/*.md'`, and a brief's state is read from the default branch's commit (`scripts/lib/dev-cycle-read.sh`: `git ls-tree`/`git cat-file` on `MAIN_SHA`; a brief is a file named `docs/working/briefs/YYYY-MM-DD-<slug>.md`, `isbrief`, l. 226). Step 7 reads `build-loop.sh --status` for every such brief, and step 10 fills free loop slots with open briefs whose loop is absent (`--start BRIEF`). Step 8 lists the lines a brief needs. [observed]
@@ -68,7 +68,7 @@ Constraints (hard ones with their observable):
 - soft b (brief, out of scope): no rewriting of guide prose beyond moving notes; smallest diff.
 - soft c: a note stays next to the command it describes.
 - soft d (repo S10): nothing depends on the reader setting an option.
-- soft e (repo S5): doing nothing is valid if the motive is weak. It is not: 17 of 41 shell blocks fail the oracle at 914cec89.
+- soft e (repo S5): doing nothing is valid if the motive is weak. It is not: 19 of 41 shell blocks fail the oracle at 914cec89, 17 of them through trailing notes.
 
 | # | Candidate | C1 | C2 | C3 | C4 | C5 | a | b | c | d |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -89,7 +89,7 @@ Survivors: 4, 3, 6.
 
 | Approach | Effort | Risk | Hard constraints met | Key downside |
 |---|---|---|---|---|
-| 4 hybrid | about 1 hour, about 60 changed lines | low | 5/5 | 12 notes sit in prose, apart from their command; a whole-block paste still prints "command not found: #" per comment line |
+| 4 hybrid | about 1 hour, about 60 changed lines | low | 5/5 | 12 notes (13 after review) sit in prose, apart from their command; a whole-block paste still prints "command not found: #" per comment line, and under `extendedglob` stops at the first one |
 | 3 all prose | about 2 hours, about 100 changed lines | medium: 33 notes become sentences, which is the prose rewriting the brief rules out | 5/5 | multi-command blocks lose the note beside each line |
 | 6 one fence per command | about 2 hours, 17 blocks become about 45 | medium: sequences (register, launch, then commands inside the container) are cut apart | 5/5 | the guides get much longer and the sequences are harder to follow |
 
@@ -102,9 +102,9 @@ Hypotheses:
 Stress tests:
 
 - Boring alternative (on 4): is the simpler candidate 2 enough? No: the oracle's own log shows `# validates; exit 1 names each problem` running `exit 1`, and `the session's container` swallowing three commands. The character rule is what makes own-line comments safe; it is one line long.
-- Invert the thesis (for 3 against 4): prose is the only form with no `#` at all, so no "command not found" line. What survives: for a note with an active character, prose is right, and 4 already sends those there. For the other 21, the residue is a harmless error line, which the guides' existing `#` lines (26 of them in the 41 shell blocks at 914cec89) already produce, and the usage guide's sentence tells readers to copy the command lines.
+- Invert the thesis (for 3 against 4): prose is the only form with no `#` at all, so no "command not found" line. What survives: for a note with an active character, prose is right, and 4 already sends those there. For the other 21 (20 after review), the residue is a harmless error line, which the guides' existing `#` lines (26 of them in the 41 shell blocks at 914cec89) already produce, and the usage guide's sentence tells readers to copy the command lines.
 - Revealed preferences: the repo chose "note above the command" once (a54bb3b0) and the Idea asks for "own-line comments"; nothing in the guides uses one fence per command.
-- Push to extreme (on 4): a note whose words pass the character rule but still act? Words starting with `=` or `~` expand in zsh; none of the 21 notes has one, and the oracle checks the result, not the rule.
+- Push to extreme (on 4): a note whose words pass the character rule but still act? Words starting with `=` or `~` expand in zsh; none of the 20 notes left on `#` lines has one, and the oracle checks the result, not the rule.
 
 ```
 ┌─ DECISION: where each trailing `# note` in the guides' pasted blocks goes ─┐
@@ -139,13 +139,15 @@ Stress tests:
 
 Decision (Path A, one option dominates): candidate 4. It is the only survivor that also meets soft a and soft b, and the brief offers exactly its two forms ("its own comment line above the command, or into the prose around the block"). See alternatives considered → next paragraph.
 
-Pruned candidates and why. Each entry is `[candidate]: one-line reason`; a later decision on guide examples can grep this. [1]: fails C1 and C3 (17 blocks fail the oracle). [2], [0]: ⚠ on C3; 12 notes hold a character zsh acts on. [5]: fails C2, the words change. [7]: the usage guide's command reference is already such a table ("A table rather than a code block with `# …` notes", l. 20-21), but turning 17 blocks into tables restructures five guides, which the brief rules out, and a sequence of commands (register, launch, then inside the container) does not fit rows. [8]: fails C1 and C3, and S10. [9]: ⚠ on C3 as [2], and unlike any existing block. [10]: fails C2. [11]: fails C4, `test/` is outside `Paths:`; kept as a note for the dev cycle below. [12]: an idiom no guide uses, and a reader would copy it. [3], [6]: survive the hard constraints, lose on soft b and c or on length.
+After review pass 1: the security critic's pty probe added a downside to candidate 4 that this section did not have when the pick was made: under `extendedglob` a whole-block paste stops at the first `#` line (see "What exists"). The pick stands. The axis of disagreement between 4 and 3 is a note beside its command against a block that pastes whole under every zsh option, and the project has a stated preference on it: the roadmap Idea asks for "own-line comments" and the brief's criterion 2 names that form first. The base failed in the same configuration, so candidate 4 loses nothing there; candidate 3 for every pasted block, old `#` lines included, is item 3 under "For the dev cycle".
+
+Pruned candidates and why. Each entry is `[candidate]: one-line reason`; a later decision on guide examples can grep this. [1]: fails C1 and C3 (the 17 blocks fail the oracle). [2], [0]: ⚠ on C3; 12 notes hold a character zsh acts on. [5]: fails C2, the words change. [7]: the usage guide's command reference is already such a table ("A table rather than a code block with `# …` notes", l. 19-20), but turning 17 blocks into tables restructures five guides, which the brief rules out, and a sequence of commands (register, launch, then inside the container) does not fit rows. [8]: fails C1 and C3, and S10. [9]: ⚠ on C3 as [2], and unlike any existing block. [10]: fails C2. [11]: fails C4, `test/` is outside `Paths:`; kept as a note for the dev cycle below. [12]: an idiom no guide uses, and a reader would copy it. [3], [6]: survive the hard constraints, lose on soft b and c or on length.
 
 Stress-test mitigation. How to read: *Invert the thesis* mitigation: each note that goes to prose is placed directly before or after its block and names the command it belongs to, so the "notes leave their commands" downside of prose applies to 12 notes, not 33.
 
-Revisit triggers. Each entry is a condition that should reopen this choice: if the oracle fails on any guide block after a later edit; if a guide gains a 5th block whose notes all need prose (then one fence per command may read better there); if `cc-isolated` or `cc-push` stops refusing a `#` word.
+Revisit triggers. Each entry is a condition that should reopen this choice: if the oracle fails on any guide block after a later edit; if a reader reports a pasted block stopping at "bad pattern: #" (zsh with `extendedglob` and without `interactive_comments`: then candidate 3, no `#` line in any pasted block, is the form that works, for the 26 older `#` lines as well as these 20); if a guide gains a 5th block whose notes all need prose (then one fence per command may read better there); if `cc-isolated` or `cc-push` stops refusing a `#` word.
 
-The rule, as applied: a note whose words use only letters, digits, spaces and `. , : / + -` becomes a `#` line directly above its command; any other note moves, words kept, into a sentence directly before or after the block.
+The rule, as applied: a note whose words use only letters, digits, spaces and `. , : / + -` becomes a `#` line directly above its command; any other note moves, words kept, into a sentence directly before or after the block. One note that passes the rule went to prose all the same (review pass 1, C3): "or an explicit repo" is the second half of "the repo containing $PWD", which had to move, and as a `#` line under the first command it read as that command's note. So 20 notes are `#` lines and 13 are in sentences.
 
 ## Design choice 2: which guide gets the sentence on hand-written briefs (divergent design)
 
@@ -235,7 +237,7 @@ Decision (Path A): `guides/parallel-sessions.md`, at the end of "Writing good ta
 | `cc-isolated-usage.md:762` (lean) | 1 | p (`'`, `(`) |
 | `cc-isolated-usage.md:890` (paper queue) | 2 | 2 c |
 | `cross-project-board.md:111` (`answer-file`) | 1 | c |
-| `devcontainer-setup.md:46` (starting a session) | 2 | 1 c, 1 p (`$`) |
+| `devcontainer-setup.md:46` (starting a session) | 2 | 2 p (`$`; "or an explicit repo" passes the rule and follows its partner, see below) |
 | `devcontainer-setup.md:78` (egress profiles) | 3 | 3 c |
 | `devcontainer-setup.md:113` (register python) | 1 | c |
 | `devcontainer-setup.md:120` (uv) | 2 | 2 p (`'`, `` ` ``) |
@@ -244,7 +246,7 @@ Decision (Path A): `guides/parallel-sessions.md`, at the end of "Writing good ta
 | `devcontainer-setup.md:354` (legacy cleanup) | 1 | c |
 | `harness-feedback.md:24` (how to file) | 3 | 2 c, 1 p (`;`) |
 | `test-hermeticity.md:128` (running it) | 5 | 4 c, 1 p (`?`) |
-| Total: 17 blocks | 33 | 21 c, 12 p |
+| Total: 17 blocks | 33 | 20 c, 13 p |
 
 ## Blocks left
 
@@ -256,7 +258,7 @@ The 11 lines that match `rg -n ' # ' guides/` and stay, because the block is not
 | `skill-creation.md:15` | YAML frontmatter (`requires:  # optional …`) | a file excerpt; a YAML comment |
 | `skill-format-audit.md:76-79`, `137-139` | directory trees | listings, not commands |
 | `skill-trigger-guide.md:190` | `: # exists`, the empty branch of an `if` in a script | `:` ignores its arguments, so the line does the same whether or not the shell reads `# exists` as a comment; a `#` line of its own there would run a command named `#` once per skill. The oracle passes the block. |
-| `parallel-sessions.md:73` | `# resolve any conflicts`, a comment line of its own in a fence indented under a list item | not a trailing note; it matches the search only through its indentation. The oracle passes the block. |
+| `parallel-sessions.md:75` (l. 73 at 914cec89) | `# resolve any conflicts`, a comment line of its own in a fence indented under a list item | not a trailing note; it matches the search only through its indentation. The oracle passes the block. |
 
 ## Plan
 
@@ -264,7 +266,7 @@ Approach: apply the rule of design choice 1 block by block, reword the usage gui
 
 Steps (each one commit, `docs(guides):` prefix):
 
-1. `guides/cc-isolated-usage.md`: the 7 blocks, and the sentence at l. 43-47 (criterion 3). About 30 lines.
+1. `guides/cc-isolated-usage.md`: the 7 blocks, and the sentence at l. 44-48 (criterion 3). About 30 lines.
 2. `guides/devcontainer-setup.md`: the 7 blocks. About 25 lines.
 3. `guides/cross-project-board.md`, `guides/harness-feedback.md`, `guides/test-hermeticity.md`: one block each. About 15 lines.
 4. `guides/validation-gates.md`: one sentence in "Who commits" (criterion 4).
@@ -281,7 +283,7 @@ Test specification (the `test-strategy` skill was not run: the change is prose a
 
 | Test case | Expected | Level |
 |---|---|---|
-| Paste oracle over `guides/` (41 shell blocks) | PASS for the 17 changed blocks; the only FAILs are the 2 blocks under "For the dev cycle", as before | behaviour, real zsh |
+| Paste oracle over `guides/` (41 shell blocks) | PASS for the 17 changed blocks; the only FAILs are the 2 blocks under "For the dev cycle", as before | behaviour, real zsh, lines on stdin |
 | Diff script, 914cec89..tip | 33 notes: each command text unchanged on an added line, each note word on an added line of the same file | data check |
 | `rg -n ' # ' guides/` | only the 11 lines under "Blocks left" | search (criterion 6) |
 | `rg -n '\S\s+#(\s|$)' guides/` | 10 of those lines (all but the indented comment line), and nothing else | search, stricter: a `#` after other text on the line |
@@ -296,33 +298,42 @@ Rollback: `git revert` of this branch's merge commit on main restores the 33 tra
 
 ## Tests
 
-All run in the worktree at a6a21185 (plan steps 1-5 committed), 2026-11-25.
+All re-run in the worktree at 151ea644 (plan steps 1-5 and the review pass 1 fixes), 2026-11-25.
 
 - `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the suites ran through `scripts/run-tests.sh`, plus the hermeticity lint (brief criterion 6).
-- The stated search (criterion 6): `rg -n ' # ' guides/` prints 11 lines, the 11 under "Blocks left" (44 lines at 914cec89). The stricter `rg -n '\S\s+#(\s|$)' guides/` prints 10 of them (all but `parallel-sessions.md:73`) and nothing else.
-- Paste oracle (appendix), `python3 oracle.py guides`:
+- The stated search (criterion 6): `rg -n ' # ' guides/` prints 11 lines, the 11 under "Blocks left" (44 lines at 914cec89). The stricter `rg -n '\S\s+#(\s|$)' guides/` prints 10 of them (all but `parallel-sessions.md:75`) and nothing else.
+- Paste oracle (the appendix's copy, extracted from this doc), `python3 oracle.py guides`:
 
   | Tree | Shell blocks | PASS | FAIL |
   |---|---|---|---|
   | 914cec89 | 41 | 22 | 19: the 17 blocks under "Blocks changed", plus `bare-host-hook-wiring.md:138` and `claude-config-security-checkup.md:60` |
-  | a6a21185 | 41 | 39 | 2: `bare-host-hook-wiring.md:138` and `claude-config-security-checkup.md:60`, untouched (see "For the dev cycle") |
+  | 151ea644 | 41 | 39 | 2: `bare-host-hook-wiring.md:138` and `claude-config-security-checkup.md:60`, untouched (see "For the dev cycle") |
 
-  What the 914cec89 run logged for three of the blocks, with `interactive_comments` off: `harness-feedback.md:24` ran `harness-feedback.py check # validates` and then `exit 1 names each problem`; `cc-isolated-usage.md:242` ran `docker stop` with the next three lines swallowed into one quoted argument (the apostrophes of "session's" and "HEAD's"), so no `cc-push` ran; `devcontainer-setup.md:46` ran `cc-isolated # the repo containing <cwd>`.
-- Diff check (a scratch script: for each line 914cec89 has and the tip lacks that ends in a `# note`, the command text must be a line of the new file and each word of the note must be on an added line of the same file): `33 notes moved: 21 to a # line above, 12 to prose; 0 problems`. The only other removed lines are the four lines of the usage guide's reworded sentence.
-- `scripts/run-tests.sh --all --jobs 3` on the 12 suites `rg -l 'guides/' test/` lists (`test/cc-isolated-functions.bats`, `cross-reference-integrity.bats`, `fixture-hermeticity.bats`, `guide-index-sync.bats`, `init-firewall-rules.bats`, `install-host.bats`, `sandbox-tool-map-drift.bats`, `scripts/board.bats`, `scripts/dev-cycle.bats`, `scripts/harness-feedback.bats`, `skills/frontmatter-fields.bats`, `skills/subagent-context-delivery.bats`): exit 0, 664 `ok`, 0 `not ok`.
-- `scripts/hermeticity-lint --root .`: exit 0.
-- `scripts/build-loop.sh --check docs/working/briefs/2026-11-25-guides-pasted-examples.md` from this branch (advisory): the expected refusal for the checkout, then 8 path lines (this doc and 7 guides) and no gap line.
+  What the 914cec89 run logged for three of the blocks, with `interactive_comments` off: `harness-feedback.md:24` ran `harness-feedback.py check # validates` and then `exit 1 names each problem` (the oracle logs `exit` instead of running it; zsh's own `exit` refuses those four arguments); `cc-isolated-usage.md:242` ran `docker stop` with the next three lines swallowed into one quoted argument (the apostrophes of "session's" and "HEAD's"), so no `cc-push` ran; `devcontainer-setup.md:46` ran `cc-isolated # the repo containing <cwd>`; `devcontainer-setup.md:354` ran `rm -f <manifest> # the old per-repo manifest`, so `rm` was also handed the names `the`, `old`, `per-repo` and `manifest`.
+- What the oracle does not cover: it feeds lines on stdin, and a terminal pastes a block as one buffer. A pty probe (a scratch script: `zsh -f -i` on a pty, `interactive_comments` off, three lines sent as one bracketed paste, commands logged by `command_not_found_handler`) ran all three lines of `alpha one` / `# the old per-repo manifest` / `beta two` by default, and only `alpha one` with `setopt extendedglob` ("bad pattern: #"). Not tested: `setopt correct` or `correctall` (a spelling prompt for `#` could take the next pasted characters as its answer), a reader's own alias or function named `#` or global alias on a note's word, and `kshglob`/`shglob`.
+- Diff check (a scratch script: for each line 914cec89 has and the tip lacks that ends in a `# note`, the command text must be a line of the new file and each word of the note must be on an added line of the same file): `33 notes moved: 20 to a # line above, 13 to prose; 0 problems`. The other removed lines are the four lines of the usage guide's reworded sentence, the last line of that paragraph (re-wrapped) and the one long line of the "Who commits" paragraph, which came back with the sentence inserted. `git diff --shortstat 914cec89 151ea644 -- guides/`: 7 files, 85 insertions, 41 deletions (the body of 151ea644 says 82 and 39; that was a miscount).
+- `scripts/run-tests.sh --all --jobs 3` on the 12 suites `rg -l 'guides/' test/` lists (`test/cc-isolated-functions.bats`, `cross-reference-integrity.bats`, `fixture-hermeticity.bats`, `guide-index-sync.bats`, `init-firewall-rules.bats`, `install-host.bats`, `sandbox-tool-map-drift.bats`, `scripts/board.bats`, `scripts/dev-cycle.bats`, `scripts/harness-feedback.bats`, `skills/frontmatter-fields.bats`, `skills/subagent-context-delivery.bats`): exit 0, 664 `ok`, 0 `not ok`, at a6a21185 and again at 151ea644.
+- `scripts/hermeticity-lint --root .`: exit 0, at both commits.
+- `scripts/build-loop.sh --check docs/working/briefs/2026-11-25-guides-pasted-examples.md` from this branch at a6a21185 (advisory): the expected refusal for the checkout, then 8 path lines (this doc and 7 guides) and no gap line.
 - `rg -n 'docs/working/briefs/' guides/`: one line, `parallel-sessions.md:49` (constraint D1).
+
+## Review
+
+Rubric: `docs/reviews/code-review-rubric-2026-11-25-guides-pasted-examples.md`. Reviewers return their reports as messages on a build-loop branch (their files would be reviews that are not this unit's own), so the rubric is the record.
+
+- Pass 1 (loop pass, whole branch at f706a75f): one fact-check agent, then the security and api-consistency critics; the performance critic was skipped (prose and example blocks only). No red. The fact-check found 1 Incorrect and 6 Mostly accurate statements in this doc and 2 Mostly accurate sentences in the guides; the critics found 2 Inconsistent, 1 Low, 3 Minor and 6 Informational points. Fixed in 151ea644 (guides) and the commit after it (this doc): the brief sentence now names the `Branch:` line and the slug's characters; "from inside it" names the checkout on the host; the usage guide's sentence says "a `cc-isolated` line that carries a note" and "tries to run"; the uv and starting-a-session sentences name their commands. The security critic's pty finding (`extendedglob`) is recorded under "What exists" and "Tests".
 
 ## For the dev cycle
 
-Three things this unit found and did not do. None needs the owner.
+Five things this unit found and did not do. None needs the owner.
 
-1. Two blocks still fail a whole-block paste into zsh with `interactive_comments` off, through comment lines of their own that were there before, not trailing notes, so criterion 2 does not cover them and rewriting them is outside this brief. The same character rule would fix both (a guides-only unit).
+1. Two blocks still fail a whole-block paste into zsh with `interactive_comments` off, through comment lines of their own that were there before, not trailing notes, so criterion 2 does not cover them and rewriting them is outside this brief. The same character rule would fix both (a guides-only unit); the security-checkup block first, since a reader who pastes it line by line sees one audit run and may take the sweep for done.
    - `guides/bare-host-hook-wiring.md:138` ("4. Verify"): `#   echo canary > ~/.claude/hooks/CANARY-delete-me.txt` creates or empties that file (the `>` is live); `# … -> permissionDecision "ask":` creates a file named `permissionDecision` in the current directory; and the apostrophe in "doesn't flag itself" swallows the `T=` line and the start of the next `printf`, so the config-audit check and the `rm` after it never run.
-   - `guides/claude-config-security-checkup.md:60`: the apostrophe in "`~/.claude`'s backing store" swallows the second and third audit commands; only the first runs.
-2. Nothing stops a later edit from adding a trailing note or an unsafe `#` line: the oracle is a scratch script because `test/` is outside this brief's `Paths:`. A committed check could be the oracle itself as a bats case (it needs only zsh and python3, and runs no real command), or a cheaper text rule: in a `bash` or `sh` fence under `guides/`, no `#` after other text on a line, and no `#` line holding a character outside letters, digits, spaces and `. , : / + -`. The oracle is in the appendix.
-3. The other half of the roadmap Idea, cc-push's own refusal of a `#` word, is untouched (a host tool; out of scope here).
+   - `guides/claude-config-security-checkup.md:60`: the apostrophe in "`~/.claude`'s backing store" swallows the second and third audit commands; only the first runs. (Pasted as one buffer, zsh stops at a `quote>` prompt and runs nothing.)
+2. Nothing stops a later edit from adding a trailing note or an unsafe `#` line: the oracle is a scratch script because `test/` is outside this brief's `Paths:`. A committed check could be the oracle itself as a bats case (it needs only zsh and python3, and runs no external command; it would be stronger if it also compared what builtins print and what files hold, and had a one-buffer case with `extendedglob`), or a cheaper text rule: in a `bash` or `sh` fence under `guides/`, no `#` after other text on a line, and no `#` line holding a character outside letters, digits, spaces and `. , : / + -`. The oracle is in the appendix.
+3. Under `extendedglob` without `interactive_comments`, a whole-block paste stops at the first `#` line ("bad pattern: #"), for the 20 lines this unit made and the 26 that were there. The base failed the same way there, so nothing got worse, but the only form that pastes whole under every zsh option is a block with no `#` line at all (design choice 1, candidate 3). That would be its own unit over every pasted block.
+4. `guides/devcontainer-setup.md` (android and dotnet blocks): `# inside: ./gradlew assembleDebug` and `# inside: dotnet test …` give the in-container command only as a comment, while the usage guide gives `# inside the container:` and then the command on its own line. With the usage guide now saying not to copy `#` lines, the setup guide's form hides the one command the reader wants there (api-consistency critic, Informational; older than this branch).
+5. `cc-push --help` prints its header (`devcontainer-config/cc-push.sh:7-10`), whose four examples still end in `# note`, one with an apostrophe. It belongs with the other half of the roadmap Idea, cc-push's own refusal of a `#` word (a host tool; out of scope here).
 
 ## Gotchas
 
@@ -333,7 +344,7 @@ Three things this unit found and did not do. None needs the owner.
 
 ## Appendix: the paste oracle
 
-The scratch script behind the "Paste oracle" rows. It runs no real command: `PATH` is empty, so every command name reaches zsh's `command_not_found_handler`, which logs the arguments, and commands given by path are stub files that log theirs. Run it as `python3 oracle.py guides` (add `-v` for zsh's error lines).
+The scratch script behind the "Paste oracle" rows. It runs no external command: `PATH` is `/nonexistent`, so every command name reaches zsh's `command_not_found_handler`, which logs the arguments, and commands given by path are stub files that log theirs. Shell builtins (`printf`, `echo`, assignments, redirections) do run, inside the run's temp dirs. A PASS means the two runs logged the same non-builtin commands with the same arguments and left files of the same names; it does not compare what a builtin printed or what a file holds. It feeds the block to zsh line by line on stdin, which is not how a terminal delivers a paste (one buffer): see the `extendedglob` case under "What exists". Run it as `python3 oracle.py guides` (add `-v` for zsh's error lines).
 
 ```python
 #!/usr/bin/env python3
@@ -341,12 +352,12 @@ The scratch script behind the "Paste oracle" rows. It runs no real command: `PAT
 
 For each shell block, paste it whole into an interactive zsh twice: once with
 interactive_comments off (zsh's default for an interactive shell) and once with
-it on (how bash, and a zsh with the option, read the block). No real command
-runs: PATH is empty, every command name reaches command_not_found_handler,
+it on (how bash, and a zsh with the option, read the block). No external command
+runs: PATH is /nonexistent, every command name reaches command_not_found_handler,
 which logs its argv; path commands (./x, ~/x, scripts/x) are stub files that
-log theirs. A block passes when both runs log the same commands (ignoring the
-'#' pseudo-command the first run logs for a comment line) and leave the same
-files behind.
+log theirs. Builtins and redirections do run, inside the temp dirs. A block passes when both runs log the same commands (ignoring the
+'#' pseudo-command the first run logs for a comment line) and leave files of
+the same names behind; builtin output and file contents are not compared.
 
 Usage: oracle.py GUIDES_DIR   (run from anywhere; makes its own temp dir)
 """
