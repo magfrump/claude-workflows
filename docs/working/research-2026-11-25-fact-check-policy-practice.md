@@ -37,7 +37,7 @@ Inside a review-fix loop, every pass except the last makes **one** fact-check ru
 
 ### Where the skill and the workflows state it
 
-The search the brief names, `rg -n 'k=|replicate' skills/code-review/ workflows/review-fix-loop.md workflows/pr-prep.md`, finds the rule in these places [observed]:
+The search the brief names, `rg -n 'k=|replicate' skills/code-review/ workflows/review-fix-loop.md workflows/pr-prep.md`, finds the rule at `SKILL.md` lines 20, 259, 448-461 and 1300-1302 and at `pr-prep.md:259`; it matches nothing in `review-fix-loop.md`. The other rows below come from reading around those lines, and the bats file from the log row's pointer to it [observed]:
 
 | File | Lines | Statement |
 |---|---|---|
@@ -75,11 +75,11 @@ The verdicts in section 2 do not depend on which statement is used: every merge 
 
 - **Skipped as docs-only (1):** 61041892 `docs/roadmap-ideas-audit`, which changed two files under `docs/working/`.
 - **Counted (10):** the next ten, rows 1 to 10 below.
-- **Three more rows (11 to 13)** are given because three of the ten changed no program code: row 1 changed five test stamp files, row 5 an egress allowlist and a guide, row 6 one sentence of a guide. A reader who would drop those can read rows 2 to 4 and 7 to 13 as the ten. The verdict is the same either way.
+- **Three more rows (11 to 13)** are given because three of the ten changed no program code: row 1 changed five test stamp files, row 5 an egress allowlist and a guide, row 6 one line of a guide. A reader who would drop those can read rows 2 to 4 and 7 to 13 as the ten. The verdict is the same either way.
 
 ### How runs were counted
 
-The brief expected to count from fact-check report files under `docs/reviews/`, named by pass. **None of these thirteen merges added one** [observed: `git diff --name-only --diff-filter=A <merge>^1 <merge> -- docs/reviews` lists at most a rubric]. The last build-loop merge that added fact-check report files is from 2026-11-19. Since 91b09182 (2026-11-19) the build loop's own instructions tell review agents to return their report "in its final message, not as a file", so the counts below come from each loop's rubric (the review summary it commits under `docs/reviews/`) and from the review section of its research doc. The numbers are what the loop wrote down, not files I could count.
+The brief expected to count from fact-check report files under `docs/reviews/`, named by pass. **None of these thirteen merges added one** [observed: `git diff --name-only --diff-filter=A <merge>^1 <merge> -- docs/reviews` lists at most a rubric]. The last build-loop merge that added fact-check report files is from 2026-11-19. Since 1f244424 (2026-11-19, merged in acbff6c6) the build loop's own instructions tell review agents to return their report "in its final message, not as a file", so the counts below come from each loop's rubric (the review summary it commits under `docs/reviews/`) and from the review section of its research doc. The numbers are what the loop wrote down, not files I could count.
 
 "0" means no agent ran as a fact-check: the pass was one general reviewer. Where that reviewer's stated remit included checking comments or docs against the code, the row says so.
 
@@ -90,7 +90,7 @@ The brief expected to count from fact-check report files under `docs/reviews/`, 
 | 3 | 8d89a32b `feat/board-html` | 0 (one reviewer; docs against code) | 0 (the same reviewer) | not run | rubric `code-review-rubric-2026-11-24-feat-board-html.md:8`; research doc lines 62, 64 | Differs: fewer. Same as row 2. |
 | 4 | 7df8055c `refactor/board-split` | 0 (one reviewer) | 0 (one reviewer) | not run | rubric `code-review-rubric-2026-11-23-board-split.md:3-6`; research doc lines 55, 69 | Differs: fewer. Same as row 2. |
 | 5 | 65c65bc5 `fix/egress-android-probe-results` | 1 ("One fact-check review") | none; the fixes were not re-reviewed | not run | research doc line 17; no rubric | Differs: fewer. One run, no later pass. |
-| 6 | f96bdadd `docs/validation-gates-literal-pathspecs` | 0 (one reviewer) | none | not run | research doc line 45; no rubric | Differs: fewer. |
+| 6 | f96bdadd `docs/validation-gates-literal-pathspecs` | 0 (one reviewer) | 0 (a "Round 2" re-check of the wording fix; who ran it is not stated) | not run | research doc lines 45-46; no rubric | Differs: fewer. |
 | 7 | 58efb632 `fix/report-findings-f8-f12` | 0 (one reviewer) | 0 (the same reviewer) | not run | rubric `code-review-rubric-2026-11-20-report-findings-f8-f12.md:6-8`; research doc lines 53, 55 | Differs: fewer. |
 | 8 | b62a25c2 `fix/head-readers-set-e` | 0 (one reviewer; claims in comments and the research doc) | none; two fix commits not re-reviewed | not run | rubric `head-readers-set-e-code-review-rubric-2026-11-20.md:3-6`; research doc line 73 | Differs: fewer. |
 | 9 | f68df711 `fix/board-weekly-future-date` | 0 (one reviewer who "covered code-fact-check", security, performance and tests) | 0, 0 (one reviewer each) | not run | rubric `code-review-rubric-2026-11-20-board-weekly-future-date.md:3-6` | Differs: fewer. |
@@ -108,7 +108,7 @@ The research docs cited are `docs/working/research-<brief name>.md` for each bra
 - **Fewer runs: 10 of 10.** In nine, no pass had a separate fact-check run or a critic panel; the pass was one reviewer. Row 5 calls its single reviewer a fact-check.
 - **Final pass skipped: 10 of 10.** No loop ran a confirming pass at three runs.
 
-Read as generously as the text allows: if the one reviewer is counted as the pass's one fact-check run wherever the rubric says it checked claims against the code (rows 2, 3, 5, 8, 9, 10), those six match the record's "one run" on first pass and fix rounds in number, though not in kind (one combined reader, not a fact-check agent followed by critics). They still lack the final pass.
+Read as generously as the text allows: if the one reviewer is counted as the pass's one fact-check run wherever the rubric says it checked claims against the code (rows 2, 3, 5, 8, 9, 10), then rows 2, 3, 9 and 10 match the record's "one run" on the first pass and on each fix round in number, though not in kind (one combined reader, not a fact-check agent followed by critics). Rows 5 and 8 match on the first pass only, since their fixes were not re-reviewed. All six still lack the final pass.
 
 ### What the loops' own notes say
 
@@ -120,13 +120,13 @@ Row 10 states the departure and gives no reason (rubric line 5):
 
 > Iteration 1: one fresh general-purpose reviewer, single pass (k=1), no sub-critic panel.
 
-The other eight describe one reviewer per pass and do not say it differs from the skill. Three build-loop rubrics just outside the sample do give reasons, and all three reasons are the size of the diff:
+The other eight describe one reviewer per pass and do not say it differs from the skill. Three earlier build-loop rubrics do give reasons (the 15th, 20th and 42nd code merges counting back, where the sample is the first ten), and each reason is the size or the kind of the diff:
 
-- 401b5670 `fix/digest-log-encoding` (`code-review-rubric-2026-11-20-digest-log-encoding.md:6`): "The diff adds one config pair to `HARDEN` and drops one per-call flag, so the full parallel critic set was not dispatched (S2)." S2 is the line of `docs/constraints.md` that says to add no new mandatory agent dispatch per pass; every build loop is given the constraints with its instructions.
+- 401b5670 `fix/digest-log-encoding` (`code-review-rubric-2026-11-20-digest-log-encoding.md:6`): "The diff adds one config pair to `HARDEN` and drops one per-call flag, so the full parallel critic set was not dispatched (S2)." S2 is the line of `docs/constraints.md` that says to add no new mandatory agent dispatch per pass unless the design states the measured delta and why it pays; every build loop is given the constraints with its instructions.
 - 9e27a4ea `feat/codify-trial-set-2` (`code-review-rubric-2026-11-20-codify-trial-set-2.md:15`): "Departures from `code-review`: one reader per pass, not the full panel; security, performance and architecture critics were not dispatched, since nothing reads input, runs or computes a path."
 - acbff6c6 `fix/loop-wait-rule` (`code-review-rubric-2026-11-20-fix-loop-wait-rule.md:5`): "one fresh general-purpose reviewer, single pass (k=1), no sub-critic panel: a prompt-text change to one heredoc line plus its test".
 
-Why most loops review this way is not established [inferred]: the notes that give a reason point at small diffs and at S2, and no rule in pr-prep, the review-fix loop or the skill allows a one-reviewer pass in place of `/code-review` (`rg -n -i 'small diff|fast path|lightweight|one reviewer|single reviewer'` over those files finds none).
+Why most loops review this way is not established [inferred]: the notes that give a reason point at small diffs and at S2, and no rule in pr-prep, the review-fix loop or the skill allows a one-reviewer pass in place of `/code-review` (`rg -n -i 'small diff|fast path|lightweight|one reviewer|single reviewer'` over `workflows/pr-prep.md`, `workflows/review-fix-loop.md` and `skills/code-review/SKILL.md` finds one unrelated line, `pr-prep.md:523` on a follow-up step, and no such rule).
 
 ## 3. For contrast: build loops that did run the fact-check stage
 
@@ -138,7 +138,7 @@ These are the sixteen earlier build-loop merges whose branch added fact-check re
 | 3a663f88 `test/q089-source-guard-narrow` (11-05) | 1 | none | yes | files `code-fact-check-report-q089-source-guard*.md` |
 | aeab6745 `refactor/d6-block-into-image` (11-06) | 1 | 1 | yes | files `…2026-11-05-d6-block-into-image.md`: base, `i2`, `final-r1..r3` |
 | 85080263 `refactor/free-merged-loop-worktrees` (11-06) | 1 | none | yes | rubric `code-review-rubric-2026-11-06-refactor-free-merged-loop-worktrees.md:8` |
-| 771c84e8 `feat/owner-entry-gloss-rule` (11-06) | 3 | 1 | yes | rubric `code-review-rubric-2026-11-06-feat-owner-entry-gloss-rule.md:8` |
+| 771c84e8 `feat/owner-entry-gloss-rule` (11-06) | 3 | 1 | yes, then 1 on that pass's own fixes | rubric `code-review-rubric-2026-11-06-feat-owner-entry-gloss-rule.md:8` |
 | 3dbf43cb `feat/codify-trial-practices` (11-07) | 1 | none | no: the confirming pass was one reader, "at k=1, not k=3" | rubric `code-review-rubric-2026-11-06-codify-trial-practices.md:11-14` |
 | 9d6d6101 `test/confine-tests-bats` (11-10) | 1 | none | yes, then 1 on that pass's own fixes | files `…2026-11-10-confine-tests-bats.md`: base, `final-r1..r3`, `i3` |
 | b0ebed19 `fix/confine-tests-dash-and-fallback` (11-10) | 1 | none | yes, then 1 on that pass's own fixes | files `…2026-11-10-confine-tests-dash-and-fallback.md`: base, `final-r1..r3`, `i3` |
@@ -148,7 +148,7 @@ These are the sixteen earlier build-loop merges whose branch added fact-check re
 | 358c2332 `measure/a8-token-measurement` (11-19) | 3 | 1, 1 | not run | files `…2026-11-19-a8*.md`: `r1..r3`, `pass2`, `pass3` |
 | eddcaf16 `measure/a8-settling-runs` (11-19) | 3 | 1 | not run | files `…2026-11-19-a8-settling*.md`: `r1..r3`, `pass2` |
 | 9e89a31e `measure/a8-cache-probe` (11-19) | 3 | 1, 1 | not run | files `…2026-11-19-measure-a8-cache-probe*.md`: `r1..r3`, `pass2`, `pass3` |
-| 61122f34 `fix/guard-worktree-taint` (11-20, reviewed 11-19) | 3 | 1 | yes | rubrics `code-review-rubric-2026-11-19-guard-worktree-taint-pass1.md:6`, `-pass2.md:7`, `code-review-rubric-2026-11-19-fix-guard-worktree-taint.md:2` |
+| 61122f34 `fix/guard-worktree-taint` (11-20, reviewed 11-19) | 3 | 1 | yes | rubrics `code-review-rubric-2026-11-19-guard-worktree-taint-pass1.md:6`, `-pass2.md:7`, `code-review-rubric-2026-11-19-fix-guard-worktree-taint.md:2,109` |
 | 24d9ba2a `feat/out-of-loop-landings` (11-20) | 3 | a "narrow re-review", count not stated | not run | rubric `code-review-rubric-2026-11-20-out-of-loop-landings.md:4-6` |
 
 What this shows [observed]:
@@ -156,7 +156,7 @@ What this shows [observed]:
 - **Fix rounds made one run.** Three runs after the first pass appear only as a final pass, or in two loops (the middle pass of 723fae67 and pass 3 of 1b50402c) as a pass that was followed by more fixes; whether those two were meant as final passes is not stated [inferred].
 - **The first pass is done both ways:** one run in nine of the sixteen, three in seven. That is the gap in the written rules that section 1 describes.
 - **The final pass at three was run in eight of the sixteen,** the last one reviewed on 2026-11-19 (61122f34). Six of those eight have the record's shape exactly (one run on each earlier pass, three on the last); two made three on the first pass as well.
-- The three `a8` loops and 24d9ba2a, like row 1 of section 2, share another shape: three first, one after, no final pass at three. That is the shape in the owner's note.
+- The three `a8` loops, like row 1 of section 2, share another shape: three first, one after, no final pass at three. That is the shape in the owner's note. 24d9ba2a also made three first and ran no final pass; the count of its re-review is not stated.
 
 The owner's note is from 2026-10-20 and these rows start on 2026-10-28, so this doc cannot say what the owner saw then. It can say that no build loop in these sixteen, or in section 2's thirteen, made three runs on every pass.
 
@@ -164,7 +164,7 @@ The owner's note is from 2026-10-20 and these rows start on 2026-10-28, so this 
 
 Not built; the brief asks only for the description.
 
-- **A sentence where loops read it.** The build loop's instructions (`scripts/build-loop.sh:2151`) say "its review-fix loop"; they could say that each pass is a `/code-review` run, with `--loop-pass` on every pass but the confirming one. Cost: one line of prompt, and every build loop's review rises from one reviewer per pass to full skill passes. The last per-pass measurement (decision 031, lines 59-61, August, on an earlier model) put a full pass at about 0.8 to 1.1M tokens, and review agents are already 36% to 43% of a build loop's tokens (`docs/working/research-2026-11-11-cycle-token-cost.md:248-250`). Prose has also already failed here: pr-prep names `/code-review` and nine of ten loops did not run it.
+- **A sentence where loops read it.** The build loop's instructions (`scripts/build-loop.sh:2151`) say "its review-fix loop"; they could say that each pass is a `/code-review` run, with `--loop-pass` on every pass but the confirming one. Cost: one line of prompt, and every build loop's review rises from one reviewer per pass to full skill passes. The last per-pass measurement (decision 031, lines 59-61, August, on an earlier model) put a full pass at about 0.8 to 1.1M tokens, and review agents are already 36% to 43% of a build loop's tokens (`docs/working/research-2026-11-11-cycle-token-cost.md:248-250`). A later figure, reported and not re-measured here: the roadmap Idea "Size a brief against what its review costs" (`docs/roadmap.md:179-180`) records that three small units on 2026-11-10 each spent 1.3M to 2.0M subagent tokens on review; the Idea does not name the units, but the two build-loop code merges of that day both ran the skill's passes (9d6d6101 and b0ebed19, section 3). Prose has also already failed here: pr-prep names `/code-review` and nine of ten loops did not run it.
 - **A count the gate could print.** The merge-time rubric check (`scripts/lib/rubric-check.sh`, advisory, run by `scripts/build-loop.sh --check` and `--merge`) could read one fixed line from the rubric, for example `Fact-check runs: 1, 1, 3`, and print it in the merge entry, or say that the line is missing. Cost: about 30 lines of shell and its bats cases, one line in the rubric format (`skills/code-review/references/rubric.md`), and no extra review tokens. It makes practice visible at every merge; it does not change it, and the line is the loop's own report.
 
 Both touch files that need the owner's review (the gate's code, a workflow, a skill reference), and the first raises spend by an amount nobody has measured on the current model. Neither should be built before the owner says which practice is wanted (section 6).
@@ -178,7 +178,7 @@ One choice here has three or more workable options, so it went through the diver
 **Constraints.**
 
 - C1, hard (the brief's criterion 5 and the owner's deferral of 2026-10-20): no fact-check number and no review rule changes, and no measurement run starts, without the owner's answer. success: the suggested step's diff touches no `k=` text in `skills/code-review/SKILL.md`, adds nothing under `runs/`, and any rule change cites a Q-ID.
-- C2, hard (repo H4, an LLM judgment or a self-report is never a blocking key): success: no new refusal in `scripts/build-loop.sh` keyed on a line the loop writes about itself.
+- C2, hard (repo H4: a blocking gate keys on something re-checkable from the artifact, and a line a loop writes about its own review is not that): success: no new refusal in `scripts/build-loop.sh` keyed on a line the loop writes about itself.
 - C3, hard (this loop's instructions: never wait for an answer): success: the branch ends on a ready marker and the dev cycle can act on the next step with no answer in hand.
 - Soft: repo S2 (no new mandatory dispatch per pass without a measured delta), S3 (reuse the existing mechanism), S4 (mechanical steps in scripts, not prose), S5 (motive first; the status quo is valid), S7 (measure before budgeting), S10 (the owner's attention last).
 
@@ -241,6 +241,7 @@ Q-087's answer is decision-log row 63 (`docs/decisions/log.md:86`). "Re-evaluati
 | **[3] Make today's practice the rule** | pr-prep says a small unit may be reviewed by one reviewer per pass; the skill's counts apply above a size line | One merge to approve | Small units never get a replicated fact-check or a critic panel |
 | **[4] Run the re-evaluation now** | Measure a skill pass against one reviewer on the current model, then choose | A measurement run's tokens, and one more answer after it | The run costs more than the choice was worth |
 
+- **Overlap:** an open entry already asks part of this. Q-376 (the entry of 2026-11-25 on twenty-eight roadmap Ideas that need the owner) has a line B4, "should a small unit get a lighter review?", with park as its default. This finding is that small units already get one. Row [3] here is a yes to B4.
 - **Interim:** [1]. Tiebreaker: holding costs nothing and closes off none of the other rows.
 - **If the answer differs:** nothing is redone; [2] and [3] each become one brief (section "For the dev cycle").
 
@@ -256,7 +257,7 @@ Q-087's answer is decision-log row 63 (`docs/decisions/log.md:86`). "Re-evaluati
 
 ### Invariants
 
-- This work changes no code, test, skill, workflow or instruction file, and runs nothing but `git`, `rg` and file reads (the brief's criterion 6) [observed: the branch diff is this doc and the brief's Status line].
+- This work changes no code, test, skill, workflow or instruction file, and runs nothing but `git`, `rg` and file reads (the brief's criterion 6) [observed: the branch diff is this doc and, in the branch's last change, the brief's Status line].
 - It does not judge whether three is the right number or what the lite review is worth (criterion 5).
 
 ### Prior art
@@ -269,7 +270,7 @@ Q-087's answer is decision-log row 63 (`docs/decisions/log.md:86`). "Re-evaluati
 Failure-pattern grep: FP-064, FP-083, FP-088, FP-188 (see Prior failures section)
 
 - The counting method the brief names (report files named by pass) stopped working on 2026-11-19: loops no longer commit those files. Any later read of this question has the rubric's prose and nothing else, unless a count line is added.
-- A rubric named `code-review-rubric-…` does not mean the code-review skill ran. Nine of the ten in section 2 carry that name over a one-reviewer pass.
+- A rubric named `code-review-rubric-…` does not mean the code-review skill ran. Of the ten in section 2, eight added a rubric; seven of those carry that name over one-reviewer passes (rows 2, 3, 4, 7, 8, 9 and 10; row 8's file puts the brief's name first).
 - The wider tallies in this doc that rest on a text match are marked as such; only the per-row counts were read line by line.
 
 ### Prior failures
@@ -278,12 +279,12 @@ Failure-pattern grep: FP-064, FP-083, FP-088, FP-188 (see Prior failures section
 
 - FP-064 (a rubric overwritten each run destroys earlier findings): a rubric is rewritten per pass, so a pass's count can be lost. Section 3 uses per-pass report files where they exist and the rubric's own pass-by-pass sentence otherwise.
 - FP-083 (a stale replicate matched by a bare glob): `docs/reviews/` holds other branches' reports. Each file was tied to its merge by `git diff --diff-filter=A <merge>^1 <merge>` and its `Commit:` line, never by name alone.
-- FP-088 (unanimity overstated; fix the denominator): every count here names its denominator (10, 13, 11, 100, 136).
+- FP-088 (unanimity overstated; fix the denominator): every count here names its denominator (10, 13, 16, 39, 100, 136).
 - FP-188 (a rubric line vanished silently under a git encoding setting): not in play; no rubric line here was read through `git log`.
 
 ### Wider view, by text match only
 
-Of the 100 build-loop merges that changed a path outside `docs/`, 39 added or changed a code-review rubric and 8 added fact-check report files (the last on 2026-11-19). Searching one rubric file per merge, 19 match a phrase for a single fresh reviewer or reader per pass and 18 mention replicates or "k=3" [observed as text matches; the 18 were then read for section 3, the 19 were not each read]. The other 61 merges carry no rubric; their review notes are in their research docs, and a sample of ten of them shows single-reviewer rounds in research docs dated from 2026-11-07 (`research-2026-11-07-q125-sandbox-on-main.md:58`, `research-2026-11-11-light-pass.md:137`, `research-2026-11-12-host-board-listing.md:33`).
+Of the 100 build-loop merges that changed a path outside `docs/`, 39 added or changed a code-review rubric and 8 added fact-check report files (the last on 2026-11-19). Searching one rubric file per merge (the first by path), 19 match `one fresh|fresh general-purpose|fresh reviewer|fresh-context reviewer|single pass \(k=1\)|second fresh` and 18 match `replicate|k=3`, both without regard to case [observed as text matches; the 18 were then read for sections 2 and 3, the 19 were not each read]. The other 61 merges carry no rubric; their review notes are in their research docs, and a sample of ten of them shows single-reviewer rounds in research docs dated from 2026-11-07 (`research-2026-11-07-q125-sandbox-on-main.md:58`, `research-2026-11-11-light-pass.md:137`, `research-2026-11-12-host-board-listing.md:33`).
 
 ### Plan (as carried out)
 
@@ -306,7 +307,8 @@ Last verified: 2026-11-25
 - docs/decisions/log.md (rows 32, 60, 63)
 - docs/working/questions-archive.md (Q-087)
 - docs/human-author/feedback-10-20-26.txt (untracked; main checkout)
-- docs/roadmap.md (line 45), docs/working/idea-log.md (lines 81, 342)
+- docs/roadmap.md (lines 45, 179-180), docs/working/idea-log.md (lines 81, 188, 342)
+- docs/working/questions.md (Q-376, line B4)
 - docs/working/research-2026-11-25-roadmap-ideas-audit.md
 - docs/working/research-2026-11-11-cycle-token-cost.md (lines 240-256)
 - docs/working/research-2026-11-20-review-gap-ba-compare.md
@@ -322,8 +324,45 @@ Last verified: 2026-11-25
 
 ## Review record
 
-To be filled by the review-fix loop.
+This branch's review, kept here because the brief makes this doc the whole output (no rubric file, no report files; the reviewers' reports came back as messages). It follows pr-prep's review-fix loop and the code-review skill, with these departures: no file under `docs/reviews/`; the reviewers read the doc from the worktree instead of getting it inlined; the lite fix-drift check was not run, because the brief allows no command but `git`, `rg` and reads; and the override log (`docs/reviews/override-log.md`) was searched for this doc's path and topic, not read row by row. No prior overrides matched this diff. The three core critics (security, performance, API consistency) were skipped at the skill's critic gate on every pass: the diff is one working doc, with no code, input handling or public surface.
+
+Iteration 1 of 3. Pass 1, a loop pass over `914cec89..5a8ab2f1` (the whole branch): one fact-check run (opus), 43 claims: 28 Verified, 9 Mostly accurate, 5 Incorrect, 1 Unverifiable. All fourteen findings are about this doc's own sentences, so each is amber under decision 031's tier rule (a wrong doc sentence misleads a reader and breaks nothing). All were fixed in the commit after:
+
+| ID | Finding (pass 1) | Verdict | Status |
+|---|---|---|---|
+| A1 | The "report in its final message" instruction was credited to 91b09182; 1f244424 introduced it | Incorrect | Fixed: cites 1f244424 |
+| A2 | Row 6's fix rounds read "none"; its research doc records a round-2 re-check | Incorrect | Fixed: the cell says so and cites lines 45-46 |
+| A3 | The generous reading said six rows match "one run" on fix rounds; rows 5 and 8 had fixes with no re-review | Incorrect | Fixed: four rows match on both, two on the first pass only |
+| A4 | The invariant said the branch diff already held the brief's Status line | Incorrect | Fixed: the Status line changes in the branch's last change |
+| A5 | "Nine of the ten" rubrics carry the code-review name over a one-reviewer pass; eight added a rubric and seven fit | Incorrect | Fixed: eight and seven, rows named |
+| A6 | The named search does not match every row of the skill-and-workflow table | Mostly accurate | Fixed: says which lines it matches |
+| A7 | Row 6 changed "one sentence" of a guide; the line holds two | Mostly accurate | Fixed: "one line" |
+| A8 | The three reason-giving rubrics were called "just outside the sample" and all about size | Mostly accurate | Fixed: positions given; "size or kind" |
+| A9 | The S2 paraphrase left out "unless the design states the measured delta" | Mostly accurate | Fixed |
+| A10 | The absence search "finds none"; it finds one unrelated line | Mostly accurate | Fixed |
+| A11 | 61122f34's final pass was cited at rubric line 2; the count is at line 109 | Mostly accurate | Fixed: cites both |
+| A12 | 24d9ba2a was grouped under "one after"; its re-review count is not stated | Mostly accurate | Fixed: stated apart |
+| A13 | Constraint H4 was paraphrased as covering self-reports, which it does not name | Mostly accurate | Fixed: reworded |
+| A14 | The denominator list named an 11 the doc never uses and left out 16 and 39 | Mostly accurate | Fixed |
+| C1 | The count of 19 single-reviewer text matches could not be reproduced without the pattern | Unverifiable | Fixed: the pattern is given |
+
+The reviewer also noted that 771c84e8 ran one more run on its final pass's own fixes; the section 3 row now says so.
 
 ## For the dev cycle
 
-To be filled after review.
+**Close the roadmap item** "Read whether code review follows the fact-check policy the owner set". Its question is answered: practice does not follow the policy, and it runs fewer fact-check runs than the policy, never more. The Idea behind it ("Check that code review follows decision 031's k policy") can close with it.
+
+**File one owner question**, from section 6 (it is also in this branch's ready marker). Route: `you: judgment`. Interim: [1] hold, so nothing waits on the answer. It overlaps line B4 of the open entry Q-376 ("should a small unit get a lighter review?", `docs/working/questions.md:61`): the cycle can file it as its own entry that names B4, or carry this finding into B4, whichever costs the owner fewer reads.
+
+**Write no brief until it is answered.** What each answer would start:
+
+- [2] Restore. Goal: build loops run `/code-review` for every review pass (`--loop-pass` on all but the confirming pass), and each rubric carries a fixed "Fact-check runs:" line that the merge-time rubric check prints. Paths: `scripts/build-loop.sh` (the instructions heredoc), `workflows/pr-prep.md` (step 3a), `skills/code-review/references/rubric.md`, `scripts/lib/rubric-check.sh`, `test/scripts/`. Policy: review (gate code, a workflow and a skill reference are all on the self-merge floor).
+- [3] Make practice the rule. Goal: pr-prep states when one reviewer per pass may stand in for `/code-review`, and what such a rubric must say. Paths: `workflows/pr-prep.md`, `workflows/review-fix-loop.md`, `scripts/build-loop.sh` if the instructions name it. Policy: review.
+- [4] Re-evaluate now. That is the re-evaluation the roadmap item marks as deferred (`docs/roadmap.md:45`, last sentence but one); this doc is its first input.
+- [1] Hold. Keep one roadmap line for the deferred re-evaluation, pointing at this doc, and nothing else.
+
+**Three smaller things this read turned up**, none needing the owner:
+
+1. The roadmap item (`docs/roadmap.md:45`) and the Ideas audit state the policy as three runs on the first pass. The record gives the first pass one run when it carries `--loop-pass` (section 1). Whoever rewrites the roadmap line should quote decision-log row 63, not the item's own wording.
+2. Counting from fact-check report files no longer works: build loops have not committed them since 2026-11-19. A later read has only the rubric's prose.
+3. One rubric (401b5670) cites constraint S2 as its reason for not sending out the critic panel. If more do, the constraint's wording is being read as leave to skip review steps; `docs/constraints.md` is the owner's record, so that would be a question, not an edit.
