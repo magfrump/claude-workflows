@@ -637,8 +637,9 @@ trailer_passes_in_repo() {  # $1 = command with no trailer: inside REPO it block
     hook_from "$OTHER" "$c"
     [ "$status" -eq 2 ] && [[ "$output" == *"devcontainer-config/egress/base.txt"* ]] || {
       echo "status $status, wanted today's 2 naming OTHER's staged file, for: $c"
-      echo "If the hook now reads REPO's index, the four 'not seen' KNOWN GAP cases fail too and the gap is closing:"
-      echo "assert exit 0 with no output here, and drop the KNOWN GAP mark. If those four still pass, the hook has only"
+      echo "If the hook now reads REPO's index for this form, the two 'not seen' KNOWN GAP cases of the same form"
+      echo "(git -C, or cd) fail too and the gap is closing for it: assert exit 0 with no output here for that form."
+      echo "Drop the KNOWN GAP mark only when both forms are there. If those cases still pass, the hook has only"
       echo "stopped looking at commits that name a directory: that is not a fix. Output: $output"
       return 1
     }
@@ -646,8 +647,11 @@ trailer_passes_in_repo() {  # $1 = command with no trailer: inside REPO it block
 }
 
 @test "not a gap: a commit made from a subdirectory of the repository the hook runs in is seen (cd SUBDIR && git commit, git -C SUBDIR commit)" {
-  # The hook ignores the directory the command names, and here that is right:
-  # SUBDIR is inside the repository the hook runs in, so the index is the same.
+  # The hook ignores the directory the command names. Here that gives the right
+  # answer: the hook runs at the repository's top, as the shell that would run
+  # the command does, so SUBDIR is inside the same repository and its index is
+  # the one the hook reads. (A relative SUBDIR is the shell's to resolve; a hook
+  # started in some other directory would not see this commit either.)
   # Pinned so that a change which stops looking at any commit that names a
   # directory (one cheap way to end the false refusal above) turns this red.
   stage_enforcement
