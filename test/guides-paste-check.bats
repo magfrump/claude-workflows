@@ -7,8 +7,8 @@
 # class each fence as pasted or left out, are in test/guides-paste-check.py.
 # Needs zsh and python3. Where one is missing the suite fails; it never skips:
 # a skip would pass a guide edit unchecked, and the health check runs in the
-# sandbox image, which has both. Hermetic: the helper starts nothing but zsh,
-# and no command from a guide runs (see the helper's header).
+# sandbox image, which has both. Hermetic: the helper starts only zsh, and zsh
+# runs the helper's logging stubs in place of a guide's commands (its header).
 
 setup_file() {
   export CHECK="$BATS_TEST_DIRNAME/guides-paste-check.py"
