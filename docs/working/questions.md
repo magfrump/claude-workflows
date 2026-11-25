@@ -29,11 +29,38 @@ The index below is generated — edit entries, not the table.
 | [Q-376](#q-376--roadmap-ideas-owner-calls) | you: judgment | Twenty-eight roadmap Ideas need a word from you before a build loop may touch them. Take my default for eac... | 2026-11-25 |
 | [Q-377](#q-377--review-below-recorded-policy) | you: judgment | Build loops review their own work more lightly than the policy you set: one general reviewer per pass, and ... | 2026-11-25 |
 | [Q-378](#q-378--merge-gate-2026-11-25-board-answer-paste-on-early-stop-35a3cd548afc) | you: judgment | Merge the fix that makes the board's `answer` command print the text to paste whenever it stops before writ... | 2026-11-25 |
+| [Q-379](#q-379--live-verify-hook-misses-loop-commits) | you: judgment | The hook that asks for a `Live-verified:` trailer does not see commits made by build loops or by the dev cy... | 2026-11-25 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-374](#q-374--image-lag) | you: terminal | Install the release that carries both board features you approved: the HTML page (`board.sh html`, Q-372) a... | 2026-11-24 |
 <!-- index:end -->
 
 ## Open
+
+### Q-379 · live-verify-hook-misses-loop-commits
+**Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** OPEN
+
+The hook that asks for a `Live-verified:` trailer does not see commits made by build loops or by the dev cycle's own session. Leave it and say so, check at merge time instead, or teach the hook to follow the command?
+
+**If you say no:** nothing changes. The hook keeps checking only commits made from inside the repository it runs in, and the written rule in `CLAUDE.md` stays the only thing asking loops for the trailer.
+
+- **Why it's yours:** the hook is one of your sandbox's enforcement files, and how much to rely on it is a trust call.
+- **What the hook is for:** `hooks/live-verify-gate.sh` runs before every Bash command. When a commit changes a sandbox enforcement file under `devcontainer-config/`, it refuses the commit unless the message says whether the change was checked in a live container. You added it after two changes shipped unverified and sessions ran without DNS for six days.
+- **What was found:** the hook lists the commit's files from the directory the hook itself runs in. A commit made as `git -C DIR commit` or `cd DIR && git commit` from somewhere else is judged against the wrong files, or none, and passes. Build loops and the dev cycle always commit that way. The loop also found that the dev cycle's own spelling, `git -C WT -c commit.gpgSign=false commit`, is one the hook never recognises as a commit at all, and that a command which stages and commits in one call is judged before the staging.
+- **What I checked myself:** I ran the hook's test suite on main after the merge (`bats test/hooks/live-verify-gate.bats`): 45 of 45 pass, and five of the new cases pass only because the hook lets these commits through today. Their names start "KNOWN GAP". The other findings above are the loop's, not re-run by me.
+- **Has it mattered?** Not on record. The loop counted 137 commits since 2026-09-19 that changed a gated file, and every one carries the trailer the hook asked for at the time. Under every option the launcher still probes a new sandbox config before a session starts and refuses one that fails.
+- **One sentence is now wrong:** `CLAUDE.md` says the hook "refuses the commit otherwise". For commits made from another directory it does not. That file is yours; the options below say who would reword it.
+- **Read:** sections 2, 5 and 7 of `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`; the new cases at the end of `test/hooks/live-verify-gate.bats`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Leave it, say so, watch** | The hook's header and the two guides that describe it say which commits it sees, and a watch reopens this if a gated commit lands with no trailer. The watch needs a small tested script first | A small comments-and-prose change, which may merge without you; one line in `CLAUDE.md` from you | The hook stays inert for loop commits, and one could land unasked before the watch's check next runs |
+| **[2] Check where a branch lands** | The merge gate refuses a build-loop branch that holds a gated commit with no trailer | One merge to approve | About a day of loop work on a check that may never fire; commits made straight on main stay uncovered |
+| **[3] Teach the hook to read the command** | The hook follows the directory, the files the command stages and the other spellings | One merge to approve, after a large loop | A parsing slip refuses every loop's commits until the next release; some forms stay unseen anyway |
+
+- **Blocks:** nothing.
+- **Interim:** [1] without its watch: nothing is built, and the gap is on record here and in the tests. No check for it runs until you choose.
+- **My read:** [2] is the proportionate fix if you want the gap closed, since every loop branch passes the merge gate and the gate runs from the image, not from a checkout a loop can write. [1] is reasonable if the 137 of 137 is enough for you. I would not choose [3].
+- **If the answer differs:** nothing is redone. The research doc's last section sketches the brief for each option and lists the bypass families a change to the hook must cover.
 
 ### Q-378 · merge-gate-2026-11-25-board-answer-paste-on-early-stop-35a3cd548afc
 **Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** OPEN
@@ -209,24 +236,25 @@ Install the release that carries both board features you approved: the HTML page
 **If you say no:** sessions keep running the image built from main c7ad320b (the release you installed for Q-367). The board in the image stays text-only, with no `html` or `answer-file` command. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** 81804afd8a9e607d5d16ec70408f61518b3c7d4a
+- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** 42e61464d4d57f8ec3c215bd5717d63c77cddd04
 - **Merged without your review:**
   - fb75ff9e "Merge branch 'fix/restamp-test-strategy-reports' (build-loop self-merge)": one line changed in each of five report stamp files of the `test-strategy` skill's tests (the harness hash), so the health check stops printing 24 stale-report warnings on every run. No report was regenerated and no code changed; the image carries no `test/` file a session runs as a gate.
   - 61041892 "Merge branch 'docs/roadmap-ideas-audit' (build-loop self-merge)": one research doc under `docs/` (the audit of the roadmap's Ideas behind Q-376) and its brief's status line. The image carries none of `docs/`.
   - e80b11b7 "Merge branch 'docs/fact-check-policy-practice' (build-loop self-merge)": one research doc under `docs/` (the count of fact-check runs behind Q-377) and its brief's status line.
   - 41b33eba "Merge branch 'docs/guides-pasted-examples' (build-loop self-merge)": seven guides under `guides/`, which the image does carry and sessions in every repo read. In 17 example blocks the note that followed a command is now a `#` line above it or a sentence beside the block (33 notes; no command changed), and three sentences are added: `guides/cc-isolated-usage.md` on what to copy, `guides/validation-gates.md` on the three git variables the commit helper drops, and `guides/parallel-sessions.md` on the cycle picking up a brief written by hand. Reviewed in three passes by the loop's own reviewers (its record: `docs/reviews/code-review-rubric-2026-11-25-guides-pasted-examples.md`, no blocking finding). To see it: `git diff bdbefc62 41b33eba -- guides/`.
+  - 42e61464 "Merge branch 'test/live-verify-gate-outside-repo' (build-loop self-merge)": ten new test cases in `test/hooks/live-verify-gate.bats` and no change to the hook. The image carries no `test/` file. What the cases found is Q-379.
 - **What changes for you:**
   - 8d89a32b "Merge branch 'feat/board-html' (build-loop approved merge)": `board.sh html [OUT]` writes a static, read-only HTML page of the cross-project board (Waiting on you, Playable, Active, Parked), with no JavaScript and no external resources.
   - 33abb585 "Merge branch 'feat/board-answer-file' (build-loop approved merge)": `board.sh answer-file FILE [--dry-run]` answers questions across all projects from one saved board listing, through the existing `answer` checks.
   - Both put files under `scripts/lib/`, which the gate counts as its own code by path, so the image counts as behind even though no gate script uses them.
-- **Routine merges:** 17 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..81804afd8a9e607d5d16ec70408f61518b3c7d4a`
-- **Paths changed outside `docs/`:** `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/parallel-sessions.md`, `guides/test-hermeticity.md`, `guides/validation-gates.md`, `scripts/board.sh`, `scripts/lib/board-answer-file.sh`, `scripts/lib/board-answer.sh`, `scripts/lib/board-collect.sh`, `scripts/lib/board-html.py`, `test/scripts/board.bats`, `test/skills/test-strategy/output/tc-ts1-installment-split.py.stamp`, `test/skills/test-strategy/output/tc-ts2-webhook-client.go.stamp`, `test/skills/test-strategy/output/tc-ts3-nightly-export-schedule.py.stamp`, `test/skills/test-strategy/output/tc-ts4-token-cache.ts.stamp`, `test/skills/test-strategy/output/tc-ts5-order-sync.py.stamp` (and 26 under `docs/`, which the image does not carry).
+- **Routine merges:** 18 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..42e61464d4d57f8ec3c215bd5717d63c77cddd04`
+- **Paths changed outside `docs/`:** `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/parallel-sessions.md`, `guides/test-hermeticity.md`, `guides/validation-gates.md`, `scripts/board.sh`, `scripts/lib/board-answer-file.sh`, `scripts/lib/board-answer.sh`, `scripts/lib/board-collect.sh`, `scripts/lib/board-html.py`, `test/hooks/live-verify-gate.bats`, `test/scripts/board.bats`, `test/skills/test-strategy/output/tc-ts1-installment-split.py.stamp`, `test/skills/test-strategy/output/tc-ts2-webhook-client.go.stamp`, `test/skills/test-strategy/output/tc-ts3-nightly-export-schedule.py.stamp`, `test/skills/test-strategy/output/tc-ts4-token-cache.ts.stamp`, `test/skills/test-strategy/output/tc-ts5-order-sync.py.stamp` (and 28 under `docs/`, which the image does not carry).
 
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "81804afd8a9e607d5d16ec70408f61518b3c7d4a:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "42e61464d4d57f8ec3c215bd5717d63c77cddd04:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
