@@ -13,7 +13,7 @@ Brief: `docs/working/briefs/2026-11-25-restamp-test-strategy-reports.md` at b54d
 - `_stamp_harness_hash` (l. 186-196) hashes `generate-reports.bash` and `transcript.jq` with comment and blank lines dropped, plus `declare -p RUNNER_ALLOWED_TOOLS` and `declare -f reset_runner_settings check_runner_settings`. It is one hash for the whole harness, the same for every skill. [observed]
 - The check runs once per test that loads a report (`test/skills/helpers.bash:51`, `test/skills/eval-helpers.bash:69`), so one stale stamp warns once per such test. That is how 5 stamps print 24 lines: 20 for `tc-ts1-installment-split.py` and one each for the other four. [observed in the health check output below]
 - The web-tools grant (8abd0b51; 846eee77 changed only comments in the generator) added one block to `test/skills/generate-reports.bash` (l. 162-170 today): it builds `WEB_GRANT` from the names in `FIXTURE_TOOLS` that are `WebSearch` or `WebFetch` and also in `RUNNER_ALLOWED_TOOLS`, and appends `--allowedTools "$WEB_GRANT"` to `claude_args` only when that is non-empty (l. 239-241). [observed]
-- `test/skills/test-strategy/runner.bash` sets `FIXTURE_TOOLS="Read,Grep,Glob"` and `FIXTURE_MODE="repo"`, and nothing else (no `FIXTURE_TRANSCRIPT`, no `FIXTURE_BASH`). [observed]
+- `test/skills/test-strategy/runner.bash` sets `FIXTURE_TOOLS="Read,Grep,Glob"` and `FIXTURE_MODE="repo"` and no other setting (no `FIXTURE_TRANSCRIPT`, no `FIXTURE_BASH`); it also defines `fixture_prompt`, unchanged since 956bb566. [observed]
 
 ## Invariants
 
@@ -57,7 +57,7 @@ $ git show 956bb566:test/skills/generate-reports.bash | grep -c WEB_GRANT
 0
 ```
 
-1a0dd81c says "Other reports restored from 577930d5^", and its base does hold the grant, so the question is whether it restored or regenerated. It restored: for tc-ts1 to tc-ts5, both the `.stamp` and the `.report.md` have the same blob id at 956bb566, 577930d5^, 1a0dd81c and HEAD (`git rev-parse <commit>:<path>` for each; stamps `6b8ce2ff3`, `0910c3f4b`, `12470bab8`, `d3cdf6faf`, `e3bee6421`). tc-ts6 differs at each step (it was rerun) and carries the current hash; it is not touched here.
+1a0dd81c says "Other reports restored from 577930d5^", and its base does hold the grant, so the question is whether it restored or regenerated. It restored: for tc-ts1 to tc-ts5, both the `.stamp` and the `.report.md` have the same blob id at 956bb566, 577930d5^, 1a0dd81c and HEAD (`git rev-parse <commit>:<path>` for each; stamps `6b8ce2ff3`, `0910c3f4b`, `12470bab8`, `d3cdf6faf`, `e3bee6421`). tc-ts6 was regenerated at 0d51e240 and again at 1a0dd81c (a different blob at 956bb566, 577930d5^ and 1a0dd81c), is unchanged since 1a0dd81c, and carries the current hash; it is not touched here.
 
 ### P3: nothing the report-findings unit changed alters a regeneration of these five beyond what the gating lines cover — holds
 
@@ -104,7 +104,7 @@ So the old hash is the harness of the commit that generated the five reports (95
 
 ## Why the generated output is unchanged (the argv argument)
 
-For this runner `FIXTURE_TOOLS` is `Read,Grep,Glob`. The grant's loop skips every name that is not `WebSearch` or `WebFetch`, so `WEB_GRANT` stays empty and `claude_args` gets no `--allowedTools`. The loop's only other effect is three temporary variables it unsets. With no transcript and no deny-record mode, the command the generator builds for a test-strategy fixture is `claude -p --system-prompt-file skills/test-strategy/SKILL.md --strict-mcp-config --restricted --safe-mode --tools Read,Grep,Glob` (plus the caller's model and `CLAUDE_FLAGS`), in a temp repo holding the one fixture file, at 956bb566 and today alike. Nothing else in the hashed inputs changed (P4), and the skill, runner and fixtures of the five are unchanged (P3). Re-stamping records that; it does not hide a change. What the hash cannot speak for (the CLI version, the model) it never covered, and this change claims nothing about them. [inferred from the generator's code at both commits; no headless run made, by the brief's rule]
+For this runner `FIXTURE_TOOLS` is `Read,Grep,Glob`. The grant's loop skips every name that is not `WebSearch` or `WebFetch`, so `WEB_GRANT` stays empty and `claude_args` gets no `--allowedTools`. The loop's only other effect is three temporary variables it unsets. With no transcript and no deny-record mode, the command the generator builds for a test-strategy fixture is `claude -p --system-prompt-file <absolute path of skills/test-strategy/SKILL.md> --strict-mcp-config --restricted --safe-mode --tools Read,Grep,Glob` (plus the caller's model and `CLAUDE_FLAGS`), in a temp repo holding the one fixture file as `subject.<ext>`, at 956bb566 and today alike. Nothing else in the hashed inputs changed (P4), and the skill, runner and fixtures of the five are unchanged (P3). Re-stamping records that; it does not hide a change. What the hash cannot speak for (the CLI version, the model, the caller's `CLAUDE_FLAGS`, the host's git config) it never covered, and this change claims nothing about them. [inferred from the generator's code at both commits; no headless run made, by the brief's rule]
 
 ## Design choices
 
@@ -151,7 +151,7 @@ The 24 lines before: 20 for `tc-ts1-installment-split.py` and one each for `tc-t
 
 ## For the dev cycle: can this warning come back? (brief criterion 5)
 
-- From what is on disk today, no: all 179 stamps carry the current hash, and no local branch holds an old-hash stamp other than these five (`git grep -l 'harness e1fffa7c' <branch> -- 'test/skills/*/output/*.stamp'` over `refs/heads`).
+- From what is on disk today, no: on this branch all 179 stamps carry the current hash. On 2026-11-25 the only old-hash stamps on any local branch are these same five paths, on `main`, `chore/dev-cycle-2026-11-25-0947` and `docs/roadmap-ideas-audit`, which hold them until this branch merges or they merge main (`git grep -l 'harness e1fffa7c' <branch> -- 'test/skills/*/output/*.stamp'` over the 9 `refs/heads`; the other five branches hold no stamps).
 - In general, yes. Any branch that adds or restores stamps written before a harness code-line change that main already holds merges cleanly and passes every check, because a differing harness line only warns. That is what 1a0dd81c did (it restored reports from 577930d5^ onto a base that had the grant). The next harness code-line edit also makes every stamp warn at once, by design.
 - Nothing catches it at merge time today: the health check passes with the warnings. A cheap catch is a count the landing step compares with the default branch's, for example `rg --no-filename -o '^harness .*' -g '*.stamp' test/skills | sort -u | wc -l` (1 when every stamp agrees) or the number of "changed since generation" lines in the health check's output (0 after this unit). It should stay a reported count, not a failing test: the owner's ruling Q-071 [1] (only a skill's own inputs gate freshness) keeps the harness line from failing anything.
 
