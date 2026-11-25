@@ -34,6 +34,7 @@ Brief: `docs/working/briefs/2026-11-25-guides-paste-check-test.md` at 8bb91b9a �
   - A function may be named by an absolute path, and zsh calls it instead of the file: `function /usr/bin/id { … }` logged `/usr/bin/id -u`. An absolute path with no such function runs (`/usr/bin/env true` did).
   - `typeset -r PATH path` makes `PATH=/usr/bin` and `export PATH=…` fail with `read-only variable: PATH`; `export` and `typeset` are reserved words as well as builtins, so `disable` does not reach them.
   - With `PS1` to `RPS2` empty and `prompt_sp`/`prompt_cr` unset, stderr holds zsh's error lines and what stubs print; `time cmd` writes its timing there, so only lines holding `zsh: ` are compared.
+  - Added in review, the facts design choice 4 rests on. With `setopt restricted` (zsh's restricted shell), a command whose name holds a `/` is refused after expansion, whatever built the name (`zsh: /tmp/…/real.sh: restricted` for a literal path, a quoted one, `$d/real.sh` in a `for` loop, `$(print …)/real.sh`); every redirect of output to a file is refused, `2>/dev/null` and `<>` included (`zsh: writing redirection not allowed in restricted mode`), while `>&2`, `2>&1` and pipes still work; `PATH=`, `path=(…)`, `options[restricted]=off` and `commands[x]=/usr/bin/id` are refused. A function whose name is a path (`function './rel/tool' '/abs/x y/tool' { … }`, names quoted) is still called for that word. A file descriptor opened before the option is set stays writable (`exec 3>>log`, then `print -u3`).
 - `scripts/run-tests.sh` runs every `test/**/*.bats` that carries `# @category fast|slow` (a suite without the tag fails the run), and `scripts/health-check.sh` (check 5) runs it twice, `--fast` then `--slow`, so a new suite under `test/` needs no wiring. Check 6 runs `shellcheck -S warning` over every `.bats`. [observed: `scripts/run-tests.sh:215-302`, `scripts/health-check.sh:434-442,506-530`]
 - Twelve suites name `guides/` (`rg -l 'guides/' test/`). The ones that read a guide's text: `test/guide-index-sync.bats` (every guide linked from `guides/README.md`), `test/cross-reference-integrity.bats` (markdown links resolve), `test/scripts/harness-feedback.bats:62` (the ```` ```markdown ```` block of `guides/harness-feedback.md`), `test/sandbox-tool-map-drift.bats` (marker lines of `guides/sandbox-tool-map.md`), `test/install-host.bats:1041,1147` (three phrases in `guides/bare-host-hook-wiring.md`: `Q-058`, `cc-isolated container`, `decision 037, "Trust model"`). None reads a block this unit edits. [observed]
 - No guide tells authors how to write example blocks: `rg -n -i 'example block|fenced|code block' guides/` finds three lines: `cc-isolated-usage.md:14` (a false hit, "Claude Code blocks AF_UNIX sockets"), `cc-isolated-usage.md:19` (why its command reference is a table) and `sandbox-tool-map.md:49` (its marker block). `cc-isolated-usage.md:44-48` tells readers what to copy. So the sentence of brief criterion 7 goes in `guides/README.md`. [observed]
@@ -125,8 +126,8 @@ Stress tests:
 
 - Boring alternative (on 4): is candidate 2 enough? No: it fails C2 and C3 (a real `kill`, a `SKIP` that counts as nothing, a PASS with nothing compared). Is the text rule (3) enough? It never pastes anything (C1), and it encodes one author's list of unsafe characters where the oracle found what the list missed.
 - Invert the thesis (for 5 against 4): only a pty shows what a terminal paste does. What survives: the faults that differ in a buffer are a parse error (the whole buffer is dropped) and an unclosed quote (zsh waits), and both show on stdin as a zsh error line that the comments-on run does not have. So 4 gets the error comparison, and the pty probe's table above is the evidence that it covers them.
-- Push to extreme (on 4): a block that never ends (`while true`) is killed at the timeout and fails. A block whose arguments differ between two runs (`$$`, `$RANDOM`) fails with both argument lists printed; none exists today. A block that sets `PATH` at top level fails as not modelled; inside a function zsh prints the error under the function's name, which the check does not count, and `PATH` stays read-only either way.
-- Failure-driven (on 4): new failure categories it brings. (a) A false failure blocks a guide edit whose brief has `Paths: guides/` only: the message says how to pass without touching `test/` (tag the fence, or reword). (b) A command escapes the stubs: an absolute path built from a variable would run. The guides are this repo's reviewed files and the health check runs in the sandbox, so this is an honest-slip guard, not a sandbox (repo S1); the helper's header names the gap.
+- Push to extreme (on 4): a block that never ends (`while true`) is killed at the timeout and fails. A block whose arguments differ between two runs (`$$`, `$RANDOM`) fails with both argument lists printed; none exists today. A block that sets `PATH` at top level is refused by zsh and fails as not modelled; inside a function zsh prints the error under the function's name, which the check does not count, and `PATH` stays `/nonexistent` either way.
+- Failure-driven (on 4): new failure categories it brings. (a) A false failure blocks a guide edit whose brief has `Paths: guides/` only: the message says how to pass without touching `test/` (tag the fence, or reword). (b) A command escapes the stubs: an absolute path built from a variable would run. The guides are this repo's reviewed files and the health check runs in the sandbox, so this is an honest-slip guard, not a sandbox (repo S1); the helper's header names the gap. (Review showed this category was wider than one form and ordinary enough to matter: see design choice 4, which closes it.)
 
 ```
 ┌─ DECISION: what the committed paste check runs and compares ───────────────┐
@@ -168,6 +169,8 @@ Pruned candidates and why. Each entry is `[candidate]: one-line reason`; a later
 Stress-test mitigations. How to read: *Invert the thesis* mitigation: the argument for a pty paste added the comparison of zsh's error lines to candidate 4, which is what catches a parse error or an open quote in a `#` line. How to read: *Failure-driven* mitigation: the "not classed" and "cannot model" messages say what to change in the guide, so a guides-only brief can pass without editing `test/`.
 
 Revisit triggers. Each entry is a condition that should reopen this choice: if the suite fails once on an unchanged guides tree; if a reader reports a block that fails in zsh and the suite passes it; if a unit takes up the `extendedglob` case (then candidate 11, or a pty paste, since "bad pattern: #" stops a buffer only when pasted whole); if a guide needs a block the check cannot model more than twice (then the model, not the left-out list, should grow).
+
+Amended in review. Candidate 4 stands for what is pasted and compared, with one change: file contents are no longer compared, because a block can no longer write a file. How the check keeps a block's commands from running was re-decided as design choice 4, after two review passes ran real files through the stand-ins this section describes. Where this section says "stub", "shadow" or "refuse a redirect to an absolute path", read design choice 4.
 
 ## Design choice 2: how a fence is classed as pasted or left out (divergent design)
 
@@ -220,7 +223,7 @@ Survivors: 3, 4, 2.
 | Approach | Effort | Risk | Hard constraints met | Key downside |
 |---|---|---|---|---|
 | 3 tags, lists, fail the unclassed | 22 list entries in the helper | low | 3/3 | an entry goes stale when its fence's first line changes |
-| 4 tag every fence | 23 fence lines in 13 guides | low to medium: thirteen guides touched for a change no reader sees | 3/3 (K1 partial: the class of an untagged fence moves into the guide) | a wide diff, and it uses 23 of the cap's 400 lines |
+| 4 tag every fence | 23 fence lines in 12 guides | low to medium: twelve guides touched for a change no reader sees | 3/3 (K1 partial: the class of an untagged fence moves into the guide) | a wide diff, and it uses 23 of the cap's 400 lines |
 | 2 full census | 74 entries | medium: every new fence needs a test edit | 3/3 | a guides-only brief cannot add a fence |
 
 Hypotheses:
@@ -246,7 +249,7 @@ Stress tests:
    #    approach                    effort            risk     coverage     key downside
   ───  ──────────────────────────  ────────────────  ───────  ───────────  ─────────────────────────────
    3 ★ tags, lists, fail unclassed ● 22 entries      ● low    ● 3/3 hard   ◐ entries go stale (mitig.)
-   4    tag every fence             ◐ 23 guide lines  ◐ med    ◐ 3/3 hard   ○ 13 guides touched
+   4    tag every fence             ◐ 23 guide lines  ◐ med    ◐ 3/3 hard   ○ 12 guides touched
    2    full census                 ○ 74 entries      ◐ med    ● 3/3 hard   ○ every fence needs test/
 
 ╭─ [3] tags, lists for the untagged, fail the unclassed   ★ recommended ────╮
@@ -289,7 +292,7 @@ Prior pruning grep: no matches found for [helper, bats wrapper, unittest, test h
 
 Candidates: 1. a python helper `test/guides-paste-check.py` and a bats suite that runs it. 2. All bash inside the `.bats` file. 3. A zsh script and a bats suite. 4. Python in a heredoc inside the `.bats` file. 5. A python `unittest` file with a bats wrapper that asserts "OK", as `test/test_cc_sni_proxy.py` has. 6. A script under `scripts/` with its suite under `test/`. 7. A new check inside `scripts/health-check.sh`. 8. Do nothing (the appendix). 9. A git pre-commit hook. 10. A bats file that generates one test per block. 11. An awk and zsh pipeline in the `.bats` file. Health check: 1, 3, 5 put the logic in a helper file; 2, 4, 10, 11 put it in the suite; 6, 7, 9 put it outside `test/`; 8 is do-nothing. No gap added.
 
-Constraints: P1 hard (brief `Paths:`): every file is under `test/`. success: `git diff --stat` shows `test/guides-paste-check.bats` and `test/guides-paste-check.py` and nothing under `scripts/` or `hooks/`. P2 hard (brief criterion 6): `scripts/run-tests.sh` runs it. success: a `.bats` file with `# @category slow`, run by name through the runner. P3 hard (repo S8): python3 stdlib and bash. success: the helper imports `argparse, collections, os, re, shutil, subprocess, sys, tempfile`. P4 hard (repo H2's success line): each failure path has a bats case. success: nine `@test` cases, six of them on failure paths (seven and five when the unit entered review). Soft: P5 (repo S3) follow an existing pattern; P6 a reviewer can read it (shellcheck covers `.bats`); P7 size.
+Constraints: P1 hard (brief `Paths:`): every file is under `test/`. success: `git diff --stat` shows `test/guides-paste-check.bats` and `test/guides-paste-check.py` and nothing under `scripts/` or `hooks/`. P2 hard (brief criterion 6): `scripts/run-tests.sh` runs it. success: a `.bats` file with `# @category slow`, run by name through the runner. P3 hard (repo S8): python3 stdlib and bash. success: the helper imports `argparse, collections, os, re, shutil, subprocess, sys, tempfile`. P4 hard (repo H2's success line): each failure path has a bats case. success: eleven `@test` cases, eight of which assert a failure or an exit 2 (seven cases, five of them such, when the unit entered review). Soft: P5 (repo S3) follow an existing pattern; P6 a reviewer can read it (shellcheck covers `.bats`); P7 size.
 
 | # | Candidate | P1 | P2 | P3 | P4 | P5 | P6 | P7 |
 |---|---|---|---|---|---|---|---|---|
@@ -347,9 +350,119 @@ Stress tests: Revealed preferences: the repo wraps a python file under `test/` i
 ▶ recommend [1] python helper + bats suite · confidence 90%
 ```
 
-The line counts in this section and in the plan are the unit's when it entered review (helper 227, suite 127); the fixes of review pass 1 took them to 269 and 169 (see "Review").
+The line counts in this section and in the plan are the unit's when it entered review (helper 227, suite 127); the review's changes took them to about 245 and 210 (the exact counts are in "Review").
 
 Decision (Path A): candidate 1. Pruned: [6], [7], [9] are outside `Paths:` (P1), and 9 would put a check in a hook a session can edit (repo H1); [8] is the status quo the brief exists to end; [3] adds a second scripting language nobody lints; [4], [11] hide the logic in a heredoc or a pipeline; [10] needs bats' dynamic test registration, which no suite here uses; [5] and [2] survive and lose on P4/P5 and on P6. Revisit triggers: if a second suite needs the fence parser (then it moves to `test/lib/`); if the helper passes 300 lines.
+
+## Design choice 4: how the check keeps a block from running a program or writing a file (divergent design, in review)
+
+Why it was reopened: design choice 1's candidate 4 kept commands from running with stand-ins found by two regexes. Review pass 1 ran real files through it in blocks that passed (a `..` path, an absolute path after `{` or a backtick, `//`); the fix added three refusal regexes, `nounset` and a `..` rule; review pass 2 then found sixteen more forms that ran a marker script or wrote a file, three of them ordinary shell (a quoted path with a blank, `for d in /abs; do "$d/x"; done`, `>../x` with no blank). A hard constraint the first decision assumed met (C2) was not, twice.
+
+Prior pruning grep: no matches found for [restricted shell, containment, stand-in, stub] (`docs/decisions/*.md` "Pruned candidates" sections). Candidate 0 is this unit's own prior choice.
+
+Candidates:
+
+0. As built at entry: stand-ins found by two regexes (a stub file for a relative path, a function for an absolute one), `PATH=/nonexistent`, builtins disabled.
+1. Keep 0 and say in the header that it is best effort.
+2. Keep 0 and add a refusal rule for each form found to escape (the state after review pass 1).
+3. zsh's restricted shell: zsh itself refuses any command name that holds a `/` and any redirect of output to a file, after expansion; the path words the two regexes see become functions that log; the log goes through a descriptor opened beforehand.
+4. Split each block with zsh's own lexer (`${(z)…}`) and refuse every word that holds a `/` and is not a plain path.
+5. Leave path commands out of the model: refuse any block that uses a `/` in a command name.
+6. A kernel boundary: run zsh in a mount and network namespace (bwrap, unshare).
+7. An `LD_PRELOAD` or seccomp shim that fails `execve` outside the temp dir.
+8. Do not execute at all: a `DEBUG` trap that logs `$ZSH_DEBUG_CMD` and skips every command.
+9. Lower `RLIMIT_NPROC` so zsh cannot fork.
+10. Run the suite only where a confinement primitive exists, and skip elsewhere.
+11. Candidate 3, plus a second unrestricted run for the lines that redirect (ideal fidelity if it were safe).
+
+Health check: 0, 1, 2 and 4 are text rules; 3, 8 and 9 use what zsh or the kernel refuses at run time; 6, 7 are boundaries outside zsh; 5 and 10 shrink what is checked; 11 is the ideal. The dimension that varies is who decides that a word is a path about to be run or written: a regex over the text, zsh after expansion, or the kernel. No gap added.
+
+Constraints:
+
+- Q1 hard (brief criterion 2): no real command from a guide runs and no file outside the temp dirs is written, whatever form the block writes it in. success: the bats case "a path the helper's rules do not see is refused by zsh, and nothing runs or is written" (seven command forms and four redirects, twelve marker scripts across it and the case before it, none run), and that case failing when `setopt restricted` is removed from the helper.
+- Q2 hard (repo H3): it runs in the sandbox with no container, namespace or compiled code. success: the suite passes under `scripts/run-tests.sh` here, where `scripts/confine-tests.sh --probe` exits 3.
+- Q3 hard (repo H2): what the mechanism cannot check is refused or counted in the output. success: the "cannot model … restricted" failure (bats case 5) and the `[N redirect line(s) not run]` note (case 6).
+- Q4 hard (brief criteria 4 and 5): it still fails the three blocks at 7280404f and a trailing note put back. success: the runs under "Tests".
+- soft Q5 (repo S8): no list of patterns that grows with each review.
+- soft Q6: every line of a block is compared.
+- soft Q7 (repo S11): a text mechanism over a kernel or platform primitive.
+
+| # | Candidate | Q1 | Q2 | Q3 | Q4 | Q5 | Q6 | Q7 |
+|---|---|---|---|---|---|---|---|---|
+| 0 | stand-ins by regex | ✗ | ✓ | ~ | ✓ | ✓ | ✓ | ✓ |
+| 1 | 0, called best effort | ✗ | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ |
+| 2 | 0 plus refusal rules | ✗ | ✓ | ~ | ✓ | ✗ | ✓ | ✓ |
+| 3 | restricted shell | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | ✓ |
+| 4 | lex and refuse | ~ | ✓ | ✓ | ✓ | ~ | ~ | ✓ |
+| 5 | no path commands | ~ | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
+| 6 | namespace | ✓ | ✗ | ✓ | ✓ | ✓ | ✓ | ✗ |
+| 7 | preload or seccomp shim | ✓ | ✗ | ~ | ✓ | ✓ | ✓ | ✗ |
+| 8 | `DEBUG` trap, no execution | ✓ | ✓ | ~ | ~ | ✓ | ✗ | ✓ |
+| 9 | no fork | ✓ | ✓ | ✗ | ✗ | ✓ | ✗ | ~ |
+| 10 | skip without a primitive | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✗ |
+| 11 | 3 plus an unrestricted run | ✗ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+Survivors: 3, 4, 5.
+
+| Approach | Effort | Risk | Hard constraints met | Key downside |
+|---|---|---|---|---|
+| 3 restricted shell | done in review: the helper is about 25 lines shorter than candidate 2's | low | 4/4 | a line that redirects to a file is refused in both runs, so its arguments are not compared (2 lines in today's guides) |
+| 4 lex and refuse | about 4 hours, about 60 more lines | medium: it must refuse every `$var/…` word (failing today's `"$T/settings.json"`) or keep a list of trusted variables | 3/4 (Q1 partial) | another list to keep |
+| 5 no path commands | about 1 hour | low | 3/4 (Q1 partial: command position is itself a text guess) | most blocks call a script by path and would be left out |
+
+Hypotheses:
+
+- 3: if chosen, the final review pass and 30 days of health checks find no form of command or redirect in a fenced block that runs a program or writes a file; counter-evidence: one such form, shown by a marker file.
+- 4: if chosen, the same; counter-evidence: a harmless block refused more than twice, or a real run through a trusted variable.
+- 5: if chosen, the same; counter-evidence: pasted blocks falling under half of today's 43.
+
+Stress tests:
+
+- Boring alternative (on 3): is candidate 1 enough, an honest "best effort" in the header? The brief's criterion 2 says the test "runs no real command from a guide", and pass 2's forms are ones a guide could hold by an honest slip.
+- Invert the thesis (for 2 against 3): text rules keep redirect lines compared. What survives: the fault the check exists for can still reach such a line, so candidate 3 gets a text rule for a `#` after a redirect on one line, and a `#` line whose words redirect still shows, as a refusal zsh prints with comments off only.
+- Failure-driven (on 3): new failure categories. (a) The log is file descriptor 3, so a block that writes to descriptor 3 writes into the log, in both runs alike; nothing leaves the temp dir. (b) The helper matches zsh's redirect refusal by its whole message; a zsh that rewords it makes every redirect line "cannot model", loudly. (c) A reader's shell is not restricted, so the model departs from a real paste exactly where zsh refuses, and each departure is a failure or a counted line, not a silent pass.
+- Push to extreme (on 3): what can a builtin left enabled do? `echo`, `printf` and `print` write to descriptors only; `read` reads; the rest (`typeset`, `export`, `local`, `unset`, `let`, `test`, `[`, `:`, `true`, `false`, `pwd`, `break`, `continue`, `return`, `shift`) take no file or program. With redirects refused, none can create a file.
+
+```
+┌─ DECISION: how the check keeps a block from running or writing ────────────┐
+│ 3 candidates survived step-3 pruning · scored on the step-4 axes           │
+└────────────────────────────────────────────────────────────────────────────┘
+
+  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+
+   #    approach                effort            risk     coverage     key downside
+  ───  ──────────────────────  ────────────────  ───────  ───────────  ──────────────────────────────
+   3 ★ restricted shell        ● done, shorter   ● low    ● 4/4 hard   ◐ redirect lines not compared (mitig.)
+   4    lex and refuse          ○ ~4 h, +60 lines ◐ med    ◐ 3/4 hard   ○ a list of trusted variables
+   5    no path commands        ● ~1 h            ● low    ◐ 3/4 hard   ○ most blocks left out
+
+╭─ [3] restricted shell   ★ recommended ────────────────────────────────────╮
+│ effort    done in review (helper ~25 lines shorter)  risk   low           │
+│ coverage  4/4 hard · 2/3 soft (Q6 partial)                                │
+│ hypothesis  If chosen, the final review pass and 30 days of health checks │
+│             find no form of command or redirect in a fenced block that    │
+│             runs a program or writes a file; counter-evidence = one such  │
+│             form, shown by a marker file.                                 │
+│ stress-tests applied                                                      │
+│   · Boring alternative → "best effort" does not meet the brief            │
+│   · Invert the thesis → a text rule for a # after a redirect              │
+│   · Failure-driven → refusals are failures or counted lines, never silent │
+│   · Push to extreme → no enabled builtin can run a program or write       │
+│ key downside  a line that redirects to a file is not compared; a text     │
+│               rule covers the note-after-redirect fault (mitigated)       │
+╰───────────────────────────────────────────────────────────────────────────╯
+  expand another card by naming its #
+
+▶ recommend [3] restricted shell · confidence 85%
+```
+
+Decision (Path A): candidate 3. It is the only candidate where the decision that a word is a path about to be run or written is made by zsh after expansion, which is the one place every form arrives. See alternatives considered → next paragraph.
+
+Pruned candidates and why. Each entry is `[candidate]: one-line reason`. [0], [1], [2]: real files ran in passing blocks in two review passes (Q1); 2 also grows a pattern list each pass (Q5). [6], [10]: this sandbox has no confinement primitive (Q2), and a skip is a silent pass. [7]: compiled code, or a syscall filter the sandbox may already hold (Q2). [8]: not probed; it never expands a word, so what a note does to a command's arguments is not seen (Q4, Q6). [9]: pipelines and `$( )` need a fork, so most blocks would be unmodelled (Q3, Q4). [11]: its second run is candidate 0 for the lines that matter (Q1). [4], [5]: survive; 4 needs a list of trusted variables, 5 leaves most blocks out.
+
+Stress-test mitigations. How to read: *Invert the thesis* mitigation: the case for text rules produced `NOTE_AFTER_REDIRECT`, the one text rule candidate 3 keeps, for the lines zsh will not run.
+
+Revisit triggers. Each entry is a condition that should reopen this choice: if a form is found that runs a program or writes a file under the restricted shell; if a zsh release changes what RESTRICTED refuses or the wording of its two messages (bats cases 3, 5, 6 and 10 fail then); if the lines that redirect in pasted blocks pass 10 (today 2), since comparing them safely is then worth a unit of its own.
 
 ## Other choices (fewer than three viable options)
 
@@ -378,7 +491,7 @@ Steps:
 
 Implementation order: `1 → [2, 3, 4] → 5 → 6 → 7`.
 
-Size at entry to review: 399 changed lines outside `docs/` (354 under `test/`, 45 under `guides/`), against the cap of 400. After review pass 1's fixes: 483, against the loop's limit of 800.
+Size at entry to review: 399 changed lines outside `docs/` (354 under `test/`, 45 under `guides/`), against the cap of 400. The review's changes took it to about 500 (the exact count is in "Review"), against the loop's limit of 800.
 
 Estimated context cost: Research ~120k, Implementation ~40k, Review ~60k in this session plus the reviewers' own.
 Actual context cost (post-implementation): __
@@ -387,14 +500,16 @@ Test specification (the `test-strategy` skill was not run: the unit's product is
 
 | Test case | Expected | Level | On failure shows |
 |---|---|---|---|
-| every shell block in `guides/` pastes the same | exit 0, at least one block pasted, `0 fail` | behaviour, real zsh | the run's whole output: each failing block with the commands, files, output or zsh errors that differ |
+| every shell block in `guides/` pastes the same | exit 0, at least one block pasted, `0 fail` | behaviour, real zsh | the run's whole output: each failing block with the commands, output or zsh errors that differ |
 | a note after a command | exit 1; `FAIL guides/zz-fixture.md:2`, with the extra arguments | fixture | the fixture run's output |
-| a `#` line with a quote, a redirect, a pattern | three FAILs: the swallowed command and "unmatched '", the file `cwd/out.txt`, a zsh error | fixture | same |
+| a `#` line with a quote, a redirect, a pattern | three FAILs: the swallowed command and "unmatched '", zsh's refusal of the redirect with comments off, a zsh error | fixture | same |
 | a fence with no tag, an unknown tag, never closed; a stale entry | four FAILs naming each | fixture | same |
-| a block zsh refuses with comments on; nothing to compare; no end; an absolute redirect | four FAILs, and the redirect's target does not exist | fixture | same |
+| a block zsh refuses with comments on; a command path built from a variable; nothing to compare; no end | four FAILs, the second with zsh's `/bin/tool: restricted` | fixture | same |
+| a line that redirects to a file; the same with a `#` after the redirect (added in review) | `PASS … [1 redirect line(s) not run]`; a FAIL by the text rule | fixture | same |
+| `cd` and `kill` with a note after them (added in review) | a FAIL whose lines show both logged as commands, so neither ran as a builtin | fixture | same |
 | a block with a safe `#` line | `PASS`, beside the failing ones | fixture | same |
-| an absolute redirect; a `..` path that leaves the temp dirs; an absolute path with a pattern in it; a variable given an absolute path (added in review) | four FAILs, "not run: …", and neither the redirect's target nor the marker file exists | fixture | same |
-| an absolute command path, plain, in backticks, in `$( )`, in braces, after `!`, with `//` (added in review) | `PASS`, and none of five marker scripts ran | fixture | same |
+| a path written out plainly: bare, in backticks, in `$( )`, in braces, with `//` (added in review) | `PASS`, and none of five marker scripts ran | fixture | same |
+| eleven forms the helper's path rules do not see: seven command paths, four redirects (added in review) | a FAIL with zsh's `restricted` refusals, and no marker script ran and no file was written | fixture | same |
 | no zsh on `PATH`; no shell block; no such directory; bad usage | exit 2 each; the first three say "nothing was checked", bad usage prints argparse's usage line | behaviour | the helper's message |
 
 Failure modes considered:
@@ -403,19 +518,19 @@ Failure modes considered:
 |---|---|
 | The suite passes having pasted nothing (a moved directory, a broken fence parser) | the helper exits 2 when no block was pasted, a directory it cannot read included (since review pass 1; before it, a missing directory was a traceback and exit 1); case 1 asserts `[1-9][0-9]* blocks pass` (FP-024) |
 | A fixture case passes because every fixture block fails by construction | the safe-`#`-line case asserts a `PASS` in the same run |
-| A guide's command runs for real during the test | `PATH=/nonexistent` read-only; builtins outside the helper's `KEEP` list disabled; a stand-in for each path the block writes out plainly; `nounset`; a refusal for an absolute redirect, a `..` path that leaves the temp dirs, an absolute path not written out plainly (a pattern, a brace list, a variable or `~user` in it) and a variable given an absolute path. Two bats cases assert that marker scripts did not run and the redirect's target is absent. Still open, and named in the helper's header: a path that becomes absolute only inside zsh (one a `print` or a `read` in the block builds) |
+| A guide's command runs for real during the test | zsh's restricted shell (design choice 4): no command name with a `/` runs and no output is redirected to a file, whatever form the block writes them in; `PATH=/nonexistent`; builtins outside the helper's `KEEP` list disabled. Two bats cases run twelve marker scripts' worth of forms and assert none ran and nothing was written; removing `setopt restricted`, or the `disable` line, from the helper fails cases of the suite |
 | A new untagged command block is never pasted | "not classed" fails it by name |
 | A flake fails the health check | 240 runs in six parallel workers, all exit 0 (see "Tests") |
 
 `/pre-mortem`: not triggered (no enforcement file: `hooks/live-verify-gate.sh`'s `enforcement` and `host_tools` patterns name `devcontainer-config/` files only; no trust boundary; under 500 lines). `/architecture-review`: not triggered (a test under `test/` and the prose it checks under `guides/`; no module structure, public API or data model changes).
 
-Risks: the check models a paste as lines on stdin (see design choice 1). The containment is a guard against slips, not a sandbox: a command or redirect made from a path that becomes absolute only inside zsh (one a `print` or a `read` in the block builds) would run or write for real (the helper's header lists what is contained, what is refused and what is neither). The refusals can also turn away a harmless block, for example one that passes `/var/log/*.log` as an argument: the check cannot tell an argument from a command, and such a block needs rewording or an entry in the left-out list. The lists go stale as guides change, by design loudly. The suite depends on zsh's wording of two messages (`no matches found: [OUT]`, `unmatched '`) in its fixture assertions; a zsh upgrade that rewords them fails two cases, not the guides run.
+Risks: the check models a paste as lines on stdin (see design choice 1). The containment rests on zsh's restricted shell (design choice 4), which guards against slips in a guide and is not a sandbox for hostile text; a block can still read real files. It costs fidelity in two places: a line that redirects output to a file is not run in either mode, so its arguments are not compared (two such lines in today's guides; a `#` after the redirect is caught by a text rule), and a command path the helper's two path rules do not see fails the block as not modelled instead of being compared. The lists go stale as guides change, by design loudly. The helper depends on zsh's wording of one message (the redirect refusal, matched whole), and the suite's fixture assertions on five more (`no matches found: [OUT]`, `unmatched '`, `/bin/tool: restricted`, `real-12.sh: restricted`, `writing redirection not allowed`); a zsh that rewords them fails those cases, and a reworded redirect refusal also fails the two guide blocks that redirect, as not modelled.
 
 Rollback: `git revert` of this branch's merge commit on main removes the suite and its helper and restores the three guide blocks and the README. Guides reach other repos through `install.sh` at the next release, so a revert before that release undoes everything and after it the next release carries the revert. Nothing else to undo: no schema, state or installed tool changes, and the test files are not installed anywhere.
 
 ## Tests
 
-All run in the worktree at d74be737 (plan steps 1 to 5), 2026-11-25.
+All run in the worktree at d74be737 (plan steps 1 to 5), 2026-11-25, before the review's changes to the helper and the suite. The runs after those changes are under "Tests after review".
 
 - The helper on the guides, `python3 test/guides-paste-check.py guides`:
 
@@ -478,7 +593,8 @@ Rubric: `docs/reviews/code-review-rubric-2026-11-25-guides-paste-check-test.md`.
 - pr-prep step 0: no `fix(...)` commit when the loop started. Step 1a: 399 lines at entry. Step 1c (the fallback pre-mortem trigger): by its literal count the branch is 930 lines, 531 of them this doc, so the trigger's size test fires; no pre-mortem was run, because the code and guides are 399 lines, none on an auth, crypto or migration path, and the plan's failure-mode table covers the same ground.
 - Failure-pattern skip: the fix(...) commits of this loop correct code and prose this branch itself adds, which never ran on main; each fault was found by review before merge and none has a root cause outside this unit.
 - Pass 1 (loop pass, whole branch at f7e5292e): one fact-check agent, 53 claims: 35 Verified, 9 Mostly accurate, 7 Incorrect, 2 Unverifiable (the 240-run flake check and the two long test runs, taken on record). One Incorrect is behavioural (the helper's exit contract: a missing directory was a traceback and exit 1, not 2), so the pass stopped there under the code-review skill's first-red rule and the critics moved to pass 2. The other six Incorrect verdicts are prose that said more than the code did: "no command from a guide runs" while a `..` path, an absolute path in backticks or braces or with `//`, a pattern or a brace list ran the real file (and the block passed), and the README's "the file's language" while only five tags are known.
-- Fixes after pass 1, in the helper: `nounset`; a wider rule for where a path word starts (after `{`, a backtick or `!` too) and `//` inside an absolute path; a `..` path gets a stub when it stays inside the temp dirs and the block is refused when it leaves; two more refusals (a variable given an absolute path; an absolute path with a pattern, a brace list, a variable or `~user` in it); exit 2 for a directory it cannot read and for `--timeout` below 1; the header rewritten to say what is contained, what is refused and what is neither. In the suite: one marker script per form of absolute command path, so the containment case fails when a form stops being covered (shown by two mutations of the helper: narrowing the rule for where a path word starts, and dropping `//`, each fail that case and no other). In the README: the tags the test knows, the left-out list and the three reasons a block fails.
+- Pass 2, stage 1 (loop pass, whole branch at 28d2c739): one fact-check agent, 66 claims: 41 Verified, 11 Mostly accurate, 2 Stale, 9 Incorrect, 3 Unverifiable. The exit contract held on every input it tried. The containment did not: it found sixteen more forms of command or redirect that ran a marker script or wrote a file outside the temp dirs, several in blocks that passed, three of them ordinary shell. That is the second pass in which a list of text rules lost to a form nobody had listed, so the mechanism was re-decided (design choice 4, the restricted shell) before the critics ran: the refusal regexes, `nounset`, the `..` rule, the stub files and the file comparison all went, and the suite's containment cases now run every form both passes found. The rest of the pass 1 fixes below stand (exit codes, `--timeout`, the labels, the README's tags).
+- Fixes after pass 1 (the containment parts later replaced, as the line above says), in the helper: `nounset`; a wider rule for where a path word starts (after `{`, a backtick or `!` too) and `//` inside an absolute path; a `..` path gets a stub when it stays inside the temp dirs and the block is refused when it leaves; two more refusals (a variable given an absolute path; an absolute path with a pattern, a brace list, a variable or `~user` in it); exit 2 for a directory it cannot read and for `--timeout` below 1; the header rewritten to say what is contained, what is refused and what is neither. In the suite: one marker script per form of absolute command path, so the containment case fails when a form stops being covered (shown by two mutations of the helper: narrowing the rule for where a path word starts, and dropping `//`, each fail that case and no other). In the README: the tags the test knows, the left-out list and the three reasons a block fails.
 
 ## For the dev cycle
 
@@ -493,8 +609,10 @@ Things this unit saw and did not do. None needs the owner.
 ## Gotchas
 
 - Failure-pattern grep: FP-024, FP-065, FP-070, FP-163, FP-168, FP-172, FP-179 (see Prior failures section)
-- `zsh -f` still reads `/etc/zshenv`, so the helper's preamble resets options (`emulate -R zsh`), aliases and functions before it defines its own.
-- `export` and `typeset` are reserved words in zsh 5.9 as well as builtins: `disable export` does not stop `export PATH=…`; the read-only `PATH` does.
+- `zsh -f` still reads the global zshenv (`/etc/zsh/zshenv` on Debian, `/etc/zshenv` in zsh's own build), so the helper's preamble resets options (`emulate -R zsh`), aliases and functions before it defines its own.
+- `export` and `typeset` are reserved words in zsh 5.9 as well as builtins: `disable export` does not stop `export PATH=…`; the restricted shell does.
+- The restricted shell refuses `2>/dev/null` like any other redirect to a file, so a guide line that hides errors that way is one of the lines the check does not run.
+- `setopt restricted` has to come before the helper disables `setopt`, and the log's descriptor has to be opened before `setopt restricted`: the first spike of design choice 4 had them the other way round and restricted nothing.
 - A stubbed command returns 0, so `while some-command; do …; done` never ends under the check; it fails at the timeout as "did not finish".
 - `subprocess.run(…, env={'PATH': '/nonexistent'})` still starts zsh, because the helper passes zsh's absolute path from `shutil.which`.
 - In bats, a bare `! cmd` on a line that is not the last cannot fail the test (FP-168); the suite asserts with `[[ … ]]`, `grep -q` and `[ ! -e … ]` as the last or only command of each line.
