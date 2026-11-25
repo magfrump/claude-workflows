@@ -41,10 +41,10 @@ no note (see the paragraph after it).
 `cc-push` takes one checkout (`cc-push A B` and `cc-push A -- B` are usage
 errors), and `cc-isolated` one workspace, under the same rule. Before `--`,
 `cc-isolated` also refuses a word starting with `#`, and a `--profile` value
-starting with `#` or `-`. Copy the command, not a `# …` note after it (other
-blocks in these guides still carry them): interactive zsh passes the note as
-arguments unless `setopt interactive_comments` is on, and the launcher used to
-take the note's last word as the workspace; now the line exits 2 and names the
+starting with `#` or `-`. Copy the command, not a `# …` note after it or a `#`
+line above it: interactive zsh passes the note as arguments, and runs a `#` line
+as a command, unless `setopt interactive_comments` is on. The launcher used to
+take the note's last word as the workspace; now such a line exits 2 and names the
 offending value. A directory whose name starts with `#` is `./#name` or
 `-- '#name'`. Both tools follow `install.sh`'s exit-status convention (decision log
 #58): 1 for an error, or for a prompt you declined; 2 for bad usage.
@@ -240,11 +240,16 @@ override with `--clone` or `CC_PUSH_CLONES_DIR`), and runs no git command in the
 checkout — its one contact with it is the fetch in step 1:
 
 ```bash
-docker stop <container>                                 # first: the session's container
-cc-push --remote git@github.com:me/app.git ~/code/app   # first time: names the real remote
-cc-push ~/code/app                                      # afterwards (or from inside it: cc-push)
-cc-push --branch feat/x ~/code/app                      # a branch other than HEAD's
+docker stop <container>
+# first time: names the real remote
+cc-push --remote git@github.com:me/app.git ~/code/app
+cc-push ~/code/app
+cc-push --branch feat/x ~/code/app
 ```
+
+`docker stop` comes first: the session's container. `cc-push ~/code/app` is for
+afterwards (or from inside it: `cc-push`), and `--branch` is for a branch other
+than HEAD's.
 
 `--remote` is **sticky**: it is stored in the clone, every later `cc-push` of
 that checkout uses it, and giving it again replaces it for all later runs (the
@@ -638,10 +643,13 @@ The image ships `uv` (not pip — the `node:22` base has no `ensurepip`, so
 `python3 -m venv` fails outright). After registering `--profile python`:
 
 ```bash
-uv venv                 # .venv on the image's python3.11
-uv pip install pytest   # or `uv sync` if the repo has a uv lockfile
+uv venv
+uv pip install pytest
 .venv/bin/pytest
 ```
+
+`uv venv` makes `.venv` on the image's python3.11. For the second line, use
+`uv pip install pytest`, or `uv sync` if the repo has a uv lockfile.
 
 - `Network is unreachable` for `pypi.org` on `uv pip install` means the project was
   never registered with `--profile python` (`uv venv` itself touches no network and
@@ -658,7 +666,8 @@ The image bakes **JDK 17** plus an Android SDK (cmdline-tools, `platform-tools`,
 `--profile android`:
 
 ```bash
-cc-isolated --register ~/code/app --profile android   # opens Google Maven / Central / Gradle
+# opens Google Maven / Central / Gradle
+cc-isolated --register ~/code/app --profile android
 cc-isolated ~/code/app
 # inside the container:
 ./gradlew assembleDebug
@@ -686,12 +695,15 @@ The image bakes a **pinned stable Rust toolchain** (rustup + `rustc`/`cargo`, wi
 After registering `--profile rust`:
 
 ```bash
-cc-isolated --register ~/code/crate --profile rust   # opens crates.io / index / static
+# opens crates.io / index / static
+cc-isolated --register ~/code/crate --profile rust
 cc-isolated ~/code/crate
 # inside the container:
-cargo build            # registry cache lands in /home/node/.cargo (node-writable)
+cargo build
 cargo test
 ```
+
+On `cargo build`, the registry cache lands in `/home/node/.cargo` (node-writable).
 
 The toolchain binaries are root-owned (like uv and the Android SDK) — `node` compiles
 against them but cannot rewrite the compiler it runs. `CARGO_HOME` is repointed to a
@@ -720,7 +732,8 @@ The image bakes a **pinned .NET SDK** (LTS, currently 10.0.400) root-owned at
 `--profile dotnet`:
 
 ```bash
-cc-isolated --register ~/code/game --profile dotnet   # opens api.nuget.org
+# opens api.nuget.org
+cc-isolated --register ~/code/game --profile dotnet
 cc-isolated ~/code/game
 # inside the container:
 dotnet build path/to/GameLogic.csproj
@@ -763,9 +776,12 @@ The image bakes **elan** (the Lean toolchain manager) at `/home/node/.elan`, on
 cc-isolated --register ~/code/proofs --profile lean
 cc-isolated ~/code/proofs
 # inside the container:
-lake exe cache get     # download mathlib's precompiled oleans (minutes, not hours)
+lake exe cache get
 lake build
 ```
+
+`lake exe cache get` is there to download mathlib's precompiled oleans (minutes,
+not hours).
 
 **Lean is the one toolchain that is not pinned root-owned**, and the reason is
 structural rather than an oversight: a Lean project pins its exact compiler in its
@@ -890,8 +906,10 @@ it cannot fetch records the request instead of losing it:
 ```bash
 ~/.claude/scripts/paper-queue.sh add 10.1016/j.neuron.2024.01.007 "cited by the review, no preprint"
 ~/.claude/scripts/paper-queue.sh add https://www.sciencedirect.com/science/article/pii/S0896627324000012
-~/.claude/scripts/paper-queue.sh list     # what is still outstanding
-~/.claude/scripts/paper-queue.sh status   # counts, plus any request whose PDF has arrived
+# what is still outstanding
+~/.claude/scripts/paper-queue.sh list
+# counts, plus any request whose PDF has arrived
+~/.claude/scripts/paper-queue.sh status
 ```
 
 The queue is a five-column TSV at `papers/requests.tsv` in the project (override with
