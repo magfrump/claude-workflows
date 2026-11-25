@@ -16,7 +16,12 @@
 # the suite hermetic — it passes without the config having been installed.
 HOOK="${LOG_USAGE_HOOK:-$BATS_TEST_DIRNAME/../../hooks/log-usage.sh}"
 
+load hermetic-git
+
 setup() {
+  # The hook asks git for the project and the branch, and one case below builds
+  # a repository: no git setting of the caller's reaches either (hermetic-git.bash).
+  pin_hermetic_git
   TEST_LOG=$(mktemp)
   export USAGE_LOG_FILE="$TEST_LOG"
 }
@@ -156,10 +161,16 @@ agent_input() {
   [ "$(echo "$line" | jq -r '.name')" = "general-purpose" ]
 }
 
+# The two "outside a git repo" cases: GIT_CEILING_DIRECTORIES stops git's upward
+# search at the temp root, so not-a-repo is in no repository even when the temp
+# root sits inside a checkout. The assignment prefixes the hook, on the right of
+# the pipe: in front of skill_input it would reach only that side, and the hook
+# would report the enclosing checkout.
+
 @test "project falls back to the directory name outside a git repo" {
   dir=$(mktemp -d)
   mkdir "$dir/not-a-repo"
-  (cd "$dir/not-a-repo" && GIT_CEILING_DIRECTORIES="$dir" skill_input "spike" | bash "$HOOK")
+  (cd "$dir/not-a-repo" && skill_input "spike" | GIT_CEILING_DIRECTORIES="$dir" bash "$HOOK")
   rm -rf "$dir"
 
   [ "$(head -1 "$TEST_LOG" | jq -r '.project')" = "not-a-repo" ]
@@ -180,7 +191,7 @@ agent_input() {
 @test "branch is unknown outside a git repo" {
   dir=$(mktemp -d)
   mkdir "$dir/not-a-repo"
-  (cd "$dir/not-a-repo" && GIT_CEILING_DIRECTORIES="$dir" skill_input "spike" | bash "$HOOK")
+  (cd "$dir/not-a-repo" && skill_input "spike" | GIT_CEILING_DIRECTORIES="$dir" bash "$HOOK")
   rm -rf "$dir"
 
   [ "$(head -1 "$TEST_LOG" | jq -r '.branch')" = "unknown" ]

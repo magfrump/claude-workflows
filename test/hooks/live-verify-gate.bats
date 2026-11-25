@@ -28,6 +28,7 @@
 # pass today only because the hook sees no gated file, and say that too.
 
 load ../lib/hermetic-env
+load hermetic-git
 
 pin_hermetic_locale
 
@@ -46,6 +47,9 @@ make_repo() {
 }
 
 setup() {
+  # No git setting of the caller's reaches the fixture or the hook (a hooks
+  # path, a global ignore, an inherited GIT_DIR): see hermetic-git.bash.
+  pin_hermetic_git
   TEST_TMPDIR=$(mktemp -d)
   REPO="$TEST_TMPDIR/repo"
   make_repo "$REPO"
@@ -59,6 +63,14 @@ teardown() {
 payload() {
   jq -n -c --arg c "$1" '{"tool_name":"Bash","tool_input":{"command":$c}}'
 }
+
+# The message file of the -F cases is $TEST_TMPDIR/msg, and the commands name it
+# as ../msg: the hook reads a -F path relative to its own directory, which is
+# REPO here. The temp root's path stays out of the command because the hook's
+# -F reader stops at the first blank, quoted or not, so with a blank in that
+# path it would read no file at all and refuse a message that has the trailer
+# (brief docs/working/briefs/2026-11-25-hook-tests-that-cannot-fail.md, item 3).
+MSG_ARG=../msg
 
 stage_enforcement() {
   echo widened >> devcontainer-config/egress/base.txt
@@ -91,16 +103,16 @@ Live-verified: no — sandbox has no Docker; run cc-isolated --probe-only after 
 @test "reads the trailer from a -F message file" {
   stage_enforcement
   printf 'fix: rules\n\nLive-verified: 3f2a9c0e1b7d4a6f\n' > "$TEST_TMPDIR/msg"
-  run bash "$HOOK" <<< "$(payload "git commit -F $TEST_TMPDIR/msg")"
+  run bash "$HOOK" <<< "$(payload "git commit -F $MSG_ARG")"
   [ "$status" -eq 0 ]
-  run bash "$HOOK" <<< "$(payload "git commit --file=$TEST_TMPDIR/msg")"
+  run bash "$HOOK" <<< "$(payload "git commit --file=$MSG_ARG")"
   [ "$status" -eq 0 ]
 }
 
 @test "blocks when the -F message file lacks the trailer" {
   stage_enforcement
   printf 'fix: rules\n' > "$TEST_TMPDIR/msg"
-  run bash "$HOOK" <<< "$(payload "git commit -F $TEST_TMPDIR/msg")"
+  run bash "$HOOK" <<< "$(payload "git commit -F $MSG_ARG")"
   [ "$status" -eq 2 ]
 }
 
@@ -271,8 +283,15 @@ Live-verified: no — sandbox has no Docker; run cc-isolated --probe-only after 
   local config_dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
   local settings="$config_dir/settings.json"
 
-  command -v jq >/dev/null 2>&1 || skip "jq not installed — cannot read wiring.json or settings.json"
-  [ -f "$wiring" ] || skip "hooks/wiring.json not found — nothing to compare against"
+  # hooks/wiring.json is a file of this repo, so its absence is a failure, never
+  # a skip (CLAUDE.md, Tests; decision record 023). So is a missing jq: without
+  # it the hook itself exits 0 on every commit, which is the state this case is
+  # here to catch, and every case that expects a refusal is red already.
+  command -v jq >/dev/null 2>&1 || { echo "jq not installed: cannot read wiring.json or settings.json, and the hook lets every commit through"; return 1; }
+  [ -f "$wiring" ] || { echo "hooks/wiring.json not found at $wiring: nothing to compare the live settings against"; return 1; }
+  # The live settings file is the machine's, not the repo's: a checkout with no
+  # Claude config (a host, a confined run with its own HOME) has nothing to
+  # compare, and the health check's own wiring check warns there too.
   [ -f "$settings" ] || skip "no settings.json at $settings — not a wired container"
 
   # Resolve {{CLAUDE_DIR}} exactly as scripts/health-check.sh's check_hook_wiring does.
@@ -317,7 +336,7 @@ stage_host_tool() {
   run bash "$HOOK" <<< "$(payload 'git commit -m "fix(cc-push): x" -m "Host-tool-tested: no — bats only"')"
   [ "$status" -eq 0 ]
   printf 'fix: x\n\nHost-tool-tested: cc-push of a scratch repo\n' > "$TEST_TMPDIR/msg"
-  run bash "$HOOK" <<< "$(payload "git commit -F $TEST_TMPDIR/msg")"
+  run bash "$HOOK" <<< "$(payload "git commit -F $MSG_ARG")"
   [ "$status" -eq 0 ]
 }
 
