@@ -73,7 +73,11 @@ answer_file() {
         "$PROJ" "$QID" "$lines" "$LINE"
       nw=$((nw + 1)); continue
     fi
-    TMP="$base/f${lns[i]}"; mkdir -- "$TMP"
+    TMP="$base/f${lns[i]}"
+    if ! mkdir -- "$TMP"; then  # under set -e a bare mkdir failing would end the run, the other lines unread
+      answer_line; ( nope "the board could not make its temp directory $TMP" ) || :
+      TMP="$base"; nw=$((nw + 1)); continue
+    fi
     # Not under if or ||, which would switch errexit off inside answer.
     set +e; run_answer; rc=$?; set -e
     TMP="$base"

@@ -936,7 +936,7 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
     # check_answer failing with status 1 for Q-002 only: under set -e answer stops with the status a refusal has.
     printf '%s\n' 'eval "orig_$(declare -f check_answer)"; check_answer() { [ "$1" != Q-002 ] || return 1; orig_check_answer "$@"; }' >> "$c/lib/dev-cycle-read.sh"
-    BEFORE="$(git -C "$a" rev-parse main)"; board "$c/board.sh" answer alpha Q-002 done
+    BEFORE="$(git -C "$a" rev-parse main)"; board "$c/board.sh" answer alpha Q-002 'done'
     refused alpha "the board stopped (exit 1) before moving alpha's main"
     [[ "$output" == *"Paste this into that repo's session instead:"$'\n'"Q-002: done (owner, board "* ]] || { echo "$output"; false; }
     [ "$(grep -c 'NOT WRITTEN' <<< "$output")" -eq 1 ] || { echo "$output"; false; }

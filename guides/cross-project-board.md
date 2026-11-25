@@ -74,7 +74,7 @@ It prints the listing as usual and also writes one HTML page to `OUT`, else `BOA
 
 - `0`: every listed project was read.
 - `1`: a bad registry line, an unreadable project (a `feedback` or `weekly` line marked `UNREADABLE` or `NOT COMPARED` included), an empty registry, or the run log could not be written. The other projects still print.
-- `2`: the run refused before reading any repo: no registry, `questions.sh`, `harness-feedback.py` or a lib (`lib/board-answer-file.sh` and `lib/board-html.py` included) missing beside the script, no `perl` (the scrub needs it) or `python3` (`questions.sh check` needs it), arguments other than the `answer` and `answer-file` forms below or `html [OUT]` (or an answers file that is not a readable file), `html`'s `OUT` a directory or in a missing directory, or a today's date that is not a real `YYYY-MM-DD` date (only a test's `BOARD_TODAY` can set one; the board needs GNU `date`, as the digest does).
+- `2`: the run refused before reading any repo: no registry, no temp directory (`mktemp -d` under `TMPDIR` failed), `questions.sh`, `harness-feedback.py` or a lib (`lib/board-answer-file.sh` and `lib/board-html.py` included) missing beside the script, no `perl` (the scrub needs it) or `python3` (`questions.sh check` needs it), arguments other than the `answer` and `answer-file` forms below or `html [OUT]` (or an answers file that is not a readable file), `html`'s `OUT` a directory or in a missing directory, or a today's date that is not a real `YYYY-MM-DD` date (only a test's `BOARD_TODAY` can set one; the board needs GNU `date`, as the digest does).
 - `3` (`answer` and `answer-file` only): the answer is on main, but the checkout that has `main` out could not be brought level with it; the repair is printed (see "In place" below).
 
 ## Answering
@@ -102,7 +102,11 @@ The confirmation names the entry's slug, so a mistyped project or ID shows, and 
 - the repo keeps its refs in a reftable, defines hooks in git config (`hook.*`), or its default branch's name holds a slash: shapes the board's checks do not cover;
 - `.git` holds a symlink at the ref, its reflog, `packed-refs`, `refs/`, `logs/`, `objects/` or an object directory, or (with `main` checked out) at that checkout's git directory, its `index` or `logs/HEAD`, through which a write could land outside the repo;
 - `main` moved while the board wrote (the compare-and-swap lost);
-- git knows no identity for you, the project is not one registry line, or the repo cannot be read (another user's repo included).
+- git knows no identity for you, the project is not one registry line, or the repo cannot be read (another user's repo included);
+- the registry cannot be read, the project's directory cannot be entered, or the board cannot make its temp directory;
+- the board stops on an error it does not model before the branch moves (a command of its own failing). The failing command's own message comes first, then `NOT WRITTEN to PROJECT: the board stopped (exit N) before moving PROJECT's main` and the line to paste, as for any other reason.
+
+If the board stops after the branch moved, it says `PROJECT's main has the answer, but the board stopped after writing it` and exits 0, never "not written"; a checkout with `main` out may then be behind it, and the repair is the `git checkout HEAD --` line above.
 
 Each answer run appends `answer Q-NNN written` (`written in place`, or `written, checkout behind`) or `answer Q-NNN printed` to the run log. The design is `docs/working/research-2026-11-12-host-board-answer-route.md`; the units' records are `docs/working/research-2026-11-12-host-board-answer-commit.md` (the commit) and `docs/working/research-2026-11-12-host-board-answer-in-place.md` (in place).
 
@@ -137,6 +141,6 @@ A footer counts the lines: `W written, N not written, I ignored lines; exit X` (
 **Exit code**, the most severe that holds: `3` > `1` > `0`.
 
 - `3`: at least one answer is on main while its checkout could not be brought level (the repair printed, as for `answer`), whatever else happened.
-- `1`: otherwise, at least one line was not written or ignored, or the file holds no answered line. A line on which the board stops unexpectedly before moving main is not written (one that stops after moving it counts as written, with `main has the answer, but the board stopped after writing it`), and the lines after it still run.
+- `1`: otherwise, at least one line was not written or ignored, or the file holds no answered line. A line on which the board stops unexpectedly before moving main is not written, and prints `NOT WRITTEN` with the line to paste like any refused line (one that stops after moving it counts as written, with `main has the answer, but the board stopped after writing it`), and the lines after it still run.
 - `0`: every answered line was written (on a dry run: would be).
 - `2`: the run refused before reading any repo, as for the listing.

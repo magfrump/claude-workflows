@@ -26,12 +26,13 @@
 # Exit: 0 every project read (answer: written, even if the run log then
 # fails); 1 a bad registry line, an unreadable project, no project listed or
 # the run log not written (answer: not written, and the line to paste printed
-# with the reason); 3 (answer and answer-file) written to main, but the checkout with
-# main checked out is behind it, and the repair is printed; 2 the run refused
+# with the reason, also when it stops on an error it does not model); 3 (answer
+# and answer-file) written to main, but the checkout with main checked out is
+# behind it, and the repair is printed; 2 the run refused
 # before reading any repo (a missing file beside this script, no perl or
-# python3, no registry, bad arguments, a today that is not a real date, or
-# html's OUT a directory or in no directory); html: 1 also when the page was
-# not written (any old page is left as it was).
+# python3, no registry, no temp directory, bad arguments, a today that is not a
+# real date, or html's OUT a directory or in no directory); html: 1 also when
+# the page was not written (any old page is left as it was).
 #
 # Trust (H1): the repos are container-writable, so nothing from them runs here.
 # questions.sh, harness-feedback.py and the libs are the copies beside it (the installed,
@@ -114,7 +115,7 @@ fi
 git_harden
 REG="${BOARD_REGISTRY:-$HOME/.config/claude-board/repos}"
 [[ -f "$REG" ]] || die "no registry at $REG: write one absolute repo path per line (guides/cross-project-board.md)"
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/claude-board.XXXXXX")"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/claude-board.XXXXXX")" || die "refusing to run: no temp directory could be made under ${TMPDIR:-/tmp}"
 trap 'rm -rf -- "$TMP"' EXIT
 # A line the loop prints that is not a project's: printed, and kept for the page.
 RECS=(); : > "$TMP/notes"
