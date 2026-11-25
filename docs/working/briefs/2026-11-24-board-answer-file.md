@@ -30,5 +30,5 @@ Policy: review
 - The HTML page (unit 3, briefed beside this one as `docs/working/briefs/2026-11-24-board-html.md`). Its loop runs in parallel and edits `scripts/board.sh`'s dispatch too: keep your change there small, and merge the default branch in if it lands first.
 - Multi-line answers, and reading `docs/human-author/` in any repo.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
-Dispatched: 1
+Dispatched: 2
 Applied: Q-373=redispatch
