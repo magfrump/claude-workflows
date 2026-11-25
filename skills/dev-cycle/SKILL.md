@@ -214,9 +214,10 @@ in single quotes; a value that fails this is skipped without running anything. E
 with its reason, goes in the record under `### Skipped inputs`. A list of names a command
 printed for a `dev-cycle.sh` check mode (step 1's merged branches, say) needs no shell
 array, which zsh's lack of `mapfile` makes unportable: put the names that pass this rule
-one per line in a file in the orchestrator's directory (`LC_ALL=C grep -xE
-'[A-Za-z0-9._/*?-]+' LIST > FILE`; the rest are skips) and run the d6 line with `xargs -r`
-before `bash` and `MODE < FILE` in place of `ARG...`. xargs' exit 123 stands for the call's
+one per line in a file in the orchestrator's directory, FILE being its full path
+(`LC_ALL=C grep -xE '[A-Za-z0-9._/*?-]+' LIST > FILE`; the rest are skips) and run the d6
+line with `xargs -r` before `bash` and `MODE < FILE` in place of `ARG...`. xargs' exit 123
+(124 or 125 when the call exits 255 or dies of a signal) stands for the call's
 own non-zero exit, and its lines say which (a `refuse d6:` line, or `bash`'s line naming
 d6.sh, is still a stop); a `build-loop.sh` call never goes through xargs, which would hide
 the exit 2 its answers rest on. Never read, write or append through anything the digest's section 8
@@ -323,13 +324,16 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    it is and stays last, `**Also at this release:**`, a line saying these are the watches'
    own asks, not checked as the paste is, and one list item per ask: `- Ask: ASK (for watch
    Q-NNN, with a few plain words on what it waits for)`, a command in the ASK in a code
-   span, an ASK holding what a subject may not (above) written `(withheld: see watch
-   Q-NNN)`. None found: no heading. A file that cannot be read: the entry and the record
-   say so, never "none".
+   span (one holding a backtick: a double-backtick span with spaces inside it), an ASK
+   holding what a subject may not (above) written `(withheld: see watch Q-NNN)`. None
+   found: no heading. A file that cannot be read: the entry and the record say so, never
+   "none".
    Exit 0: the image holds main's gate code. Before closing an `image-lag` entry for it,
-   read the list again: what the owner sent back for an ask (lines they left with the
+   run that grep again: what the owner sent back for an ask (lines they left with the
    entry's answer on main, read as data, or told the session) is written into that ask's
-   watch as a line `- YYYY-MM-DD, sent back at the release of image C: TEXT` (the watch is
+   watch as a line `- **YYYY-MM-DD, sent back at the release of image C:** TEXT`, a TEXT
+   holding what a subject may not (above) written `(withheld: see SHA)`, the answer's
+   commit, or `(withheld: told in session)` (the watch is
    the cycle's own file, so no `--answered`), for step 3 to close by the watch's own
    criterion; an ask nothing answers stays in its watch for the next release entry, and
    the record and the final message name it. The close adds nothing else to the entry, and
@@ -710,7 +714,10 @@ docs/working/questions.md, and the cycle's watches in docs/working/watching.md.
   after its brief moved to `closed/`, each naming its brief path. Every cycle checks each:
   `--check-brief` prints `done` (the build session sets the status line in the change
      it merges; see Build briefs) → Done, naming the commit it prints (as the Rules
-     describe it). It prints `dropped` (set on the
+     describe it); a rider its line names that the loop's research doc
+     (`docs/working/research-STEM.md`, through `--check-path`) says was left out goes back
+     to Ideas as its own line, with the signal its criterion in the brief gives (step 8).
+     It prints `dropped` (set on the
      default branch, by the user or a merged change; the record names its commit), or
      step 7 applies a drop answer → Ideas, with the reason, and the
      brief's status line becomes `Status: dropped` (each rider its line names goes back
@@ -878,10 +885,12 @@ new tip still gets its own merge entry.
 
 **How it was reviewed.** Every merge entry, and the record under every `merged` line, has
 one line `**How it was reviewed:** WHAT`, WHAT being the gate's `rubric` lines in plain
-words and nothing else, a clause for each line it printed. A `clean`, `open` or `stale`
-line: the committed rubric, by its path, its red and amber counts and what is open or
-stale. An `unread` line: "PATH could not be read" (one naming a failed read: "not read
-this time", the environment's). A `superseded` line: nothing. The `none` that counts paths
+words and nothing else, a clause for each line it printed. A `clean` line: the committed
+rubric, by its path and its red and amber counts, none open. An `open` or `stale` line:
+the rubric by its path, with the row that is open and its status, or the count of fix
+commits that follow it. An `unread` line: "PATH was not read as a rubric: REASON", the
+REASON the line's own (with no PATH, "no rubric was read: REASON"); one naming a failed
+read (above) adds "this time", the environment's. A `superseded` line: nothing. The `none` that counts paths
 outside `docs/`, and `unread` lines alone on a branch whose `path` lines name such a path:
 "no review record is committed that the gate could read, for a change to N paths outside
 `docs/`", whatever the loop's marker or research doc says of its own review. The docs-only
@@ -895,7 +904,7 @@ no check.
 owner, whose files they are, gets one `you: terminal` entry, slug `main-checkout-files`
 (an open one is left as it is while its briefs and files are this iteration's, rewritten
 when they differ, and never joined by a second; one still open when no such refusal is
-left is named in the final message, for the owner's `done`; its paste stays apart from
+left is named in the record and the final message, for the owner's `done`; its paste stays apart from
 any other terminal entry's, since it runs in one checkout and frees a merge). DEF_WT is
 the worktree the refusal is about, the one with the default branch checked out: MAIN_WT,
 or the one `git -C MAIN_WT worktree list` shows on that branch. The gate names one file
@@ -904,23 +913,33 @@ three words: DEF_WT, the PATH of every `path` line whose S is `A`, and of every 
 S is `D` (each list joined by `:` after a leading `:`; a PATH without its trailing `
 (symlink)` or ` (gitlink)`; a PATH enters only if it uses letters, digits, `.`, `_`, `-`
 and `/` and nothing else, a `?` or any other being left out and counted; a DEF_WT that
-fails the same rule means no call and no paste, and the entry says why):
-`sh -c 'if cd "$1"; then l="$2"; while test -n "$l"; do p="${l%%:*}"; case "$l" in *:*) l="${l#*:}";; *) l="";; esac; b=""; q="$p"; while case "$q" in */*) true;; *) false;; esac; do q="${q%/*}"; x=""; if test -L "./$q"; then x=1; elif test -d "./$q"; then :; elif test -e "./$q"; then x=1; fi; if test -n "$x"; then case ":$3:" in *":$q:"*) ;; *) b="$q";; esac; fi; done; if test -z "$p"; then :; elif test -n "$b"; then echo "$b"; elif test -e "./$p" || test -L "./$p"; then echo "$p"; fi; done | sort -u; fi' _ 'DEF_WT' ':ADDED:ADDED' ':DELETED:DELETED'`
-It prints what the gate would refuse for, each once: a file or link at an added path, or,
-in its place, the highest file or link sitting where the merge needs a directory (a link
-to a directory included: what lies behind it is not this checkout's to move). The entry
-gives its one-line question (move these files aside so the merges below can land?), its
-`**If you say no:**` line (the briefs stay unmerged, retried each iteration), the briefs
-that wait, each with its `refuse` line and any merge entry's ID, the files in backticks,
-the count left out (`git -C DEF_WT status --short --ignored` shows those), what the paste
-does, that on the host its third quoted word becomes the checkout's path there, the
-paste, alone on one line of a fenced block, and the interim (the merge is retried each
-iteration; the held copies are the owner's to delete or move back once it has landed).
+fails the same rule, or does not start with `/`, means no call and no paste, and the
+entry says why):
+`sh -c 'if cd "$1"; then l="$2"; while test -n "$l"; do p="${l%%:*}"; case "$l" in *:*) l="${l#*:}";; *) l="";; esac; b=""; q="$p"; while case "$q" in */*) true;; *) false;; esac; do q="${q%/*}"; x=""; if test -L "./$q"; then x=1; elif test -d "./$q"; then :; elif test -e "./$q"; then x=1; fi; if test -n "$x"; then case ":$3:" in *":$q:"*) ;; *) b="$q";; esac; fi; done; if test -z "$p"; then :; elif test -n "$b"; then echo "$b"; elif test -d "./$p" && test ! -L "./$p" && case "$3" in *":$p/"*) true;; *) false;; esac; then echo "$p (tracked)"; elif test -e "./$p" || test -L "./$p"; then echo "$p"; fi; done | sort -u; fi' _ 'DEF_WT' ':ADDED:ADDED' ':DELETED:DELETED'`
+It prints what the gate would refuse for, each once: a file, link or directory at an
+added path, or, in its place, the highest file or link sitting where the merge needs a
+directory (a link to a directory included: what lies behind it is not this checkout's to
+move). A line ending ` (tracked)` is a directory the merge itself replaces with a file (a
+deleted path lies under it): tracked content, which the gate's refusal miscalls untracked
+and no paste clears, since moving it aside leaves a tracked change. It goes in neither the
+files nor the paste: the entry says so beside its brief, and with no other line there is
+no entry, the record and the final message naming the brief as waiting on the gate's own
+test (agent work: a roadmap item, if none asks for it). A call that fails is never read
+as nothing in the way: on `Argument list too long` (over about 100 KB of paths), run it
+once for each part of the added paths, with the deleted ones whole, and join the output.
+The entry gives its one-line question (move these files aside so the merges below can
+land?), its `**If you say no:**` line (the briefs stay unmerged, retried each iteration),
+the briefs that wait, each with its `refuse` line and any merge entry's ID, the files in
+backticks, the count left out (`git -C DEF_WT status --short --ignored` shows those), what
+the paste does, that on the host the quoted word holding DEF_WT becomes the checkout's
+path there, the paste, alone on one line of a fenced block, its send-back line (`Q-NNN:
+done`), and the interim (the merge is retried each iteration; the held copies are the
+owner's to delete or move back once it has landed).
 The paste is written as it stands but for its last three words: DEF_WT, the DATE-HHMM of
 the iteration that writes it, and the files joined by `:` after a leading `:`:
 `sh -c 'case "$#" in 3) case "$0$1$2$3" in *[[:cntrl:]]*) echo "nothing moved: the paste was broken into lines";; *) eval "$0";; esac;; *) echo "nothing moved: the paste needs its four quoted words on one line";; esac' 'if cd "$1"; then d=".worktrees/held-$2"; l="$3"; while test -n "$l"; do p="${l%%:*}"; case "$l" in *:*) l="${l#*:}";; *) l="";; esac; k=""; q="$p"; while case "$q" in */*) true;; *) false;; esac; do q="${q%/*}"; if test -L "./$q"; then k="$q"; fi; done; if test -z "$p"; then :; elif test -n "$k"; then echo "NOT moved, it lies behind the link $k: $p"; elif test -e "$d/$p" || test -L "$d/$p"; then echo "left, already held: $p"; elif test -e "./$p" || test -L "./$p"; then if mkdir -p -- "$d/$(dirname -- "./$p")" && mv -- "./$p" "$d/$p"; then echo "moved to $d: $p"; else echo "NOT moved: $p"; fi; else echo "not there: $p"; fi; done; else echo "nothing moved: this shell cannot enter $1"; fi' 'DEF_WT' 'DATE-HHMM' ':PATH:PATH'`
 It moves each named file that is there, keeping it, to `.worktrees/held-DATE-HHMM/` under
-the same relative path in DEF_WT (in MAIN_WT that folder is WTB, which git ignores; in
+the same relative path in DEF_WT (in MAIN_WT that folder is under WTB, which git ignores; in
 another worktree the held files show as untracked, which refuses nothing), printing one
 line per file; it deletes and overwrites nothing, leaves a file already held where it is,
 and moves nothing that lies behind a link. Keep its shape: the files are one word that is
@@ -1044,11 +1063,11 @@ acceptance criteria name), and (d) asks for no owner call, host step or new file
 named by no open entry or watch. Add each as its own acceptance criterion, with its signal
 and the words "if this needs more than about ten changed lines outside tests, leave it out
 and say so in the research doc", name it on the In flight line, and delete it from Ideas
-in the same edit. An Idea that passes (a) and fails another test stays, and the `8.` line
-ends `; riders left: IDEA (the test it failed)`, so no rider is passed over unseen. Step 6
-returns a rider to Ideas, as its own line with its signal, when its brief is dropped, or
-when the brief closes done and its loop's research doc (`docs/working/research-STEM.md`,
-through `--check-path`) says the rider was left out.
+in the same edit. An Idea that passes (a) and fails another test stays, and the record's
+`8.` line names it and the test it failed beside the brief, inside its `briefs:` text, so
+no rider is passed over unseen (this naming is not the hold rule's, which counts Now and
+Next items). Step 6 returns a rider to Ideas when its brief is dropped, or closes done
+with the rider left out.
 
 ### 9. Record and land
 

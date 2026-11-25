@@ -1272,8 +1272,8 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     [ "$(grep -c . <<<"$t")" -eq 1 ] || { grep -n "'DATE-HHMM'" "$K"; return 1; }
     t="${t#"$q"}"; t="${t%"$q"}"
     # It runs no git and removes nothing; the one mv never forces, and its target is tested first.
-    [[ "$t" != *git* && "$t" != *'rm '* && "$t" != *' -f'* && "$t" != *'>'* ]] || { echo "$t"; return 1; }
-    [[ "$t" == *'elif test -e "$d/$p" || test -L "$d/$p"; then echo "left, already held: $p"; elif'*'mv -- "./$p" "$d/$p"'* ]] || { echo "$t"; return 1; }
+    for f in git 'rm ' ' -f' '>'; do [[ "$t" != *"$f"* ]] || { echo "the paste holds: $f"; return 1; }; done
+    [[ "$t" == *'elif test -e "$d/$p" || test -L "$d/$p"; then echo "left, already held: $p"; elif'*'mv -- "./$p" "$d/$p"'* ]] || { echo "the paste no longer tests its target before its one mv:"; echo "$t"; return 1; }
     S=2026-11-25-1240; X="$BATS_TEST_TMPDIR/ran"
     # mk NAME: D, a directory like the main checkout, with files in the way (one nested, one a dangling link, one a
     # script that records its run) and one file the paste is never given. O is an untouched twin to compare with.
@@ -1332,10 +1332,11 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     # is in reach as a command. A copy does what the whole line does (a break inside the guard word can leave it a
     # valid guard) or moves nothing, and no named script ever runs. After the guard word nothing moves at all: a break
     # inside the program word or a written-out word is a control character the guard refuses, and one between two of
-    # the four words leaves the guard the wrong count. HISTFILE is unset: an interactive bash would write these lines
-    # into the caller's history file (FP-180).
+    # the four words leaves the guard the wrong count. An interactive bash writes the lines it reads into a history
+    # file (FP-180): HISTFILE names /dev/null here, and bl_setup's HOME is the test's own (with HISTFILE only unset,
+    # bash falls back to HOME's .bash_history).
     n=0; fresh() { n=$((n + 1)); mk "broken-$n"; paste "$L" || return 1; b="$(state)"; }
-    typed() { printf '%s\n' "$1" | ( cd "$D" && timeout 30 env -u HISTFILE bash --norc --noprofile -i ) > /dev/null 2>&1 || true; }
+    typed() { printf '%s\n' "$1" | ( cd "$D" && timeout 30 env HISTFILE=/dev/null bash --norc --noprofile -i ) > /dev/null 2>&1 || true; }
     piped() { printf '%s\n' "$1" | ( cd "$D" && timeout 30 sh -s ) > /dev/null 2>&1 || true; }
     # safe WHAT: nothing changed and nothing ran; or exactly the whole line's move happened (then a new fixture).
     # nomove WHAT: only the first.
@@ -1351,8 +1352,8 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     g=0; for ((i = 0; i < N; i++)); do [[ "${ws[i]}" != "esac'" ]] || { g=$i; break; }; done; [ "$g" -gt 10 ] || { echo "the guard word's end was not found"; return 1; }
     # A break before every word of the guard and before each of the four words after it; inside the program word,
     # where every break is the same control character to the guard, before every fifth word and before each word
-    # that is a path (a run of all 900 positions, piped and typed, found no other outcome: the fact-check of
-    # 2026-11-25).
+    # that is a path (a break at every character position of the line as it stood at 5ff17c20, 1,115 of them, piped
+    # and typed, found no other outcome: the fact-check of 2026-11-25, review pass 2).
     for ((i = 1; i < N; i++)); do
         [[ "$i" -le $((g + 1)) || "$i" -ge $((N - 3)) || $((i % 5)) -eq 0 || "${ws[i]}" == *'$p"'* ]] || continue
         v="${ws[*]:0:i}"$'\n'"${ws[*]:i}"; k=safe; [ "$i" -le "$g" ] || k=nomove
@@ -1367,36 +1368,51 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     piped "$c"$'\r'; nomove "moved or ran with CR LF ends" || return 1
 }
 
-@test "SKILL.md step 7's listing call prints what the gate would refuse for, each once: a file or link at an added path, or the highest file or link where the merge needs a directory, never a path the merge deletes or a real directory; its output is the paste's list (brief 2026-11-25-dev-cycle-owner-facing-fixes)" {
+@test "SKILL.md step 7's listing call prints what the gate would refuse for, each once: a file, link or directory at an added path, or the highest file or link where the merge needs a directory, never a path the merge deletes or a real directory above an added path, and a tracked directory the merge replaces marked as tracked; its other lines are the paste's list (brief 2026-11-25-dev-cycle-owner-facing-fixes)" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
     t="$(grep -xE "${q}sh -c '[^']*' _ 'DEF_WT' ':ADDED:ADDED' ':DELETED:DELETED'${q}" "$K" || true)"
     [ "$(grep -c . <<<"$t")" -eq 1 ] || { grep -n "':ADDED:ADDED'" "$K"; return 1; }
     t="${t#"$q"}"; t="${t%"$q"}"
     # It only reads: no git, nothing moved, made or removed, no file written.
-    [[ "$t" != *git* && "$t" != *'mv '* && "$t" != *'rm '* && "$t" != *mkdir* && "$t" != *'>'* ]] || { echo "$t"; return 1; }
-    # The same rule as the gate's own loop (land): a path the merge adds that is there, and each directory above it
-    # that is a link or is there and no directory, unless the merge deletes it.
-    grep -qF '[[ ! -e "$w/$p" && ! -L "$w/$p" ]] ||' "$REPO_ROOT/scripts/build-loop.sh" \
-        && grep -qF '[[ ( -d "$w/$q" && ! -L "$w/$q" ) || ( ! -e "$w/$q" && ! -L "$w/$q" ) || "${CHANGED[$q]-}" == D ]]' "$REPO_ROOT/scripts/build-loop.sh" || { echo "the gate's loop changed: check the listing call against it"; return 1; }
+    for f in git 'mv ' 'rm ' mkdir '>'; do [[ "$t" != *"$f"* ]] || { echo "the listing call holds: $f"; return 1; }; done
+    # The same rule as the gate's own loop (land, over the paths the merge adds): a path that is there, and each
+    # directory above it that is a link or is there and no directory, unless the merge deletes it. The loop is held
+    # here whole, so a change to any of its lines fails this case until the listing call is checked against it.
+    gate="$(sed -n '/^    for p in "\${!CHANGED\[@\]}"; do$/,/^    done$/p' "$REPO_ROOT/scripts/build-loop.sh")"
+    held="$(printf '%s\n' '    for p in "${!CHANGED[@]}"; do' \
+        '      [[ "${CHANGED[$p]}" == A ]] || continue' \
+        '      [[ ! -e "$w/$p" && ! -L "$w/$p" ]] || { MERGE_WHY="$in holds an untracked or ignored $(showpath "$p"), a path the merge adds"; return 1; }' \
+        '      q="$p"' \
+        '      while [[ "$q" == */* ]]; do' \
+        '        q="${q%/*}"' \
+        '        # A directory, nothing, or a file the merge deletes (git replaces it).' \
+        '        [[ ( -d "$w/$q" && ! -L "$w/$q" ) || ( ! -e "$w/$q" && ! -L "$w/$q" ) || "${CHANGED[$q]-}" == D ]] \' \
+        '          || { MERGE_WHY="$in holds $(showpath "$q"), where the merge adds a directory"; return 1; }' \
+        '      done' \
+        '    done')"
+    [ "$gate" = "$held" ] || { echo "land's loop over the added paths (scripts/build-loop.sh) is not the copy held here: check SKILL.md step 7's listing call against it, then this copy"; diff <(echo "$held") <(echo "$gate") || true; return 1; }
     D="$BATS_TEST_TMPDIR/co"; U="$BATS_TEST_TMPDIR/outside"; X="$BATS_TEST_TMPDIR/ran"
     mkdir -p "$D/a/b" "$D/real/dir" "$D/tree" "$U" && cd "$D" || return 1
     # At added paths: a file, a dangling link, an untracked folder. Where a directory is needed: two files and a link
     # to a folder outside (with a file behind it, which the gate's refusal would name). A file the merge deletes to
-    # put a directory there. Real directories above added paths that are not there.
+    # put a directory there. Real directories above added paths that are not there. A directory the merge replaces
+    # with a file (it deletes the file under it): tracked content, which the gate's refusal would call untracked.
     echo one > a/b/one.md; ln -s nowhere dangling; mkdir folder; echo f > folder/in.md
-    echo x > x; echo y > y; echo theirs > "$U/README"; ln -s "$U" data; echo old > gone
-    A=":a/b/one.md:dangling:folder:x/new.md:x/deep/er.md:y/b:data/README:data/sub/z:gone/now/dir.md:real/dir/new.md:tree/new.md:absent.md:a/b/absent.md"
-    want="$(printf '%s\n' a/b/one.md dangling data folder x y)"
+    echo x > x; echo y > y; echo theirs > "$U/README"; ln -s "$U" data; echo old > gone; mkdir was; echo t > was/x.md
+    A=":a/b/one.md:dangling:folder:x/new.md:x/deep/er.md:y/b:data/README:data/sub/z:gone/now/dir.md:real/dir/new.md:tree/new.md:absent.md:a/b/absent.md:was"
+    want="$(printf '%s\n' a/b/one.md dangling data folder 'was (tracked)' x y)"
     call() { c="${t/"'DEF_WT'"/"'$1'"}"; c="${c/"':ADDED:ADDED'"/"'$2'"}"; c="${c/"':DELETED:DELETED'"/"'$3'"}"; [[ "$c" != *DEF_WT* && "$c" != *ADDED* && "$c" != *DELETED* ]] || { echo "a word was not written out: $c"; return 1; }; }
     shs=(bash sh); ! command -v zsh > /dev/null || shs+=(zsh)
     before="$(find "$D" "$U" | LC_ALL=C sort)"
     for sh in "${shs[@]}"; do
-        call "$D" "$A" ":gone:other/deleted.md" || return 1
+        call "$D" "$A" ":gone:other/deleted.md:was/x.md" || return 1
         run --separate-stderr "$sh" -c "cd / && $c"
         [ "$status" -eq 0 ] && [ "$output" = "$want" ] && [ -z "$stderr" ] || { echo "under $sh"; diff <(echo "$want") <(echo "$output") || true; show; return 1; }
-        # With nothing deleted, the old file is in the way too. An empty list prints nothing.
+        # With nothing deleted, the old file is in the way too, and the directory is one like any other. A deleted
+        # path that only ends in the directory's name does not mark it. An empty list prints nothing.
         call "$D" "$A" ":" || return 1; run --separate-stderr "$sh" -c "cd / && $c"
-        [ "$output" = "$(printf '%s\n' a/b/one.md dangling data folder gone x y)" ] || { echo "under $sh, nothing deleted"; show; return 1; }
+        [ "$output" = "$(printf '%s\n' a/b/one.md dangling data folder gone was x y)" ] || { echo "under $sh, nothing deleted"; show; return 1; }
+        call "$D" ":was" ":it/was/x.md:wasnt/x.md" || return 1; run --separate-stderr "$sh" -c "cd / && $c"; [ "$output" = was ] || { echo "under $sh, a deleted path elsewhere"; show; return 1; }
         call "$D" ":" ":" || return 1; run --separate-stderr "$sh" -c "cd / && $c"; [ "$status" -eq 0 ] && [ -z "$output" ] || { echo "under $sh, an empty list"; show; return 1; }
         # The lists are data: shell text in one runs nothing and names nothing.
         call "$D" ":\$(echo ran >> $X):${q}echo ran >> $X${q}:;echo ran >> $X;:*:-n:x/new.md" ":" || return 1; run --separate-stderr "$sh" -c "cd / && $c"
@@ -1405,13 +1421,13 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         call "$D/no-such-dir" "$A" ":" || return 1; run --separate-stderr "$sh" -c "cd / && $c"; [ -z "$output" ] && [ -n "$stderr" ] || { echo "under $sh, no checkout"; show; return 1; }
     done
     [ "$(find "$D" "$U" | LC_ALL=C sort)" = "$before" ] || { echo "the listing call changed the checkout"; return 1; }
-    # Its output, joined with colons, is the paste's last word: the paste then clears every one of them, the link as
-    # a link, and leaves what lies outside where it was.
+    # Its output but for the tracked line, joined with colons, is the paste's last word: the paste then clears every
+    # one of them, the link as a link, and leaves what lies outside, and the tracked directory, where they were.
     p="$(grep -xE "${q}sh -c '[^']*' '[^']*' 'DEF_WT' 'DATE-HHMM' ':PATH:PATH'${q}" "$K")"; p="${p#"$q"}"; p="${p%"$q"}"
-    p="${p/"'DEF_WT'"/"'$D'"}"; p="${p/"'DATE-HHMM'"/"'2026-11-25-1240'"}"; p="${p/"':PATH:PATH'"/"':$(tr '\n' ':' <<<"$want")'"}"
+    p="${p/"'DEF_WT'"/"'$D'"}"; p="${p/"'DATE-HHMM'"/"'2026-11-25-1240'"}"; p="${p/"':PATH:PATH'"/"':$(grep -v ' (tracked)$' <<<"$want" | tr '\n' ':')'"}"
     mkdir -p "$D/.worktrees"; run --separate-stderr sh -c "cd / && $p"
-    [ "$status" -eq 0 ] && [ "$(grep -c '^moved to ' <<<"$output")" -eq 6 ] && [ "$(wc -l <<<"$output")" -eq 6 ] && [ "$(cat "$U/README")" = theirs ] || { show; return 1; }
-    call "$D" "$A" ":gone:other/deleted.md" || return 1; run --separate-stderr sh -c "cd / && $c"; [ -z "$output" ] || { echo "after the paste, still in the way:"; show; return 1; }
+    [ "$status" -eq 0 ] && [ "$(grep -c '^moved to ' <<<"$output")" -eq 6 ] && [ "$(wc -l <<<"$output")" -eq 6 ] && [ "$(cat "$U/README")" = theirs ] && [ "$(cat "$D/was/x.md")" = t ] || { echo "the paste did not move the six listed, or touched what it was not given"; show; return 1; }
+    call "$D" "$A" ":gone:other/deleted.md:was/x.md" || return 1; run --separate-stderr sh -c "cd / && $c"; [ "$output" = 'was (tracked)' ] || { echo "after the paste, still in the way:"; show; return 1; }
 }
 
 @test "SKILL.md files one terminal entry for a merge refused for files in the main checkout, says in every merge entry and under every merged line how the unit was reviewed, reads what waits for a release when it writes and closes the release entry, and attaches a brief's riders; three one-sentence riders (brief 2026-11-25-dev-cycle-owner-facing-fixes)" {
@@ -1428,10 +1444,15 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "The gate names one file per run, so list them all with one read-only call, written as it stands but for its last three words" \
         "the PATH of every ${q}path$q line whose S is ${q}A$q, and of every one whose S is ${q}D$q" "a PATH without its trailing ${q} (symlink)$q or ${q} (gitlink)$q" \
         "a PATH enters only if it uses letters, digits, ${q}.$q, ${q}_$q, ${q}-$q and ${q}/$q and nothing else, a ${q}?$q or any other being left out and counted" \
-        "a DEF_WT that fails the same rule means no call and no paste, and the entry says why" \
+        "a DEF_WT that fails the same rule, or does not start with ${q}/$q, means no call and no paste, and the entry says why" \
+        "each once: a file, link or directory at an added path, or, in its place" \
+        "A line ending ${q} (tracked)$q is a directory the merge itself replaces with a file (a deleted path lies under it): tracked content, which the gate's refusal miscalls untracked and no paste clears, since moving it aside leaves a tracked change." \
+        "It goes in neither the files nor the paste: the entry says so beside its brief, and with no other line there is no entry, the record and the final message naming the brief as waiting on the gate's own test" \
+        "A call that fails is never read as nothing in the way: on ${q}Argument list too long$q (over about 100 KB of paths), run it once for each part of the added paths, with the deleted ones whole, and join the output." \
+        "one still open when no such refusal is left is named in the record and the final message, for the owner's ${q}done$q" \
         "the highest file or link sitting where the merge needs a directory (a link to a directory included: what lies behind it is not this checkout's to move)" \
         "The entry gives its one-line question (move these files aside so the merges below can land?), its ${q}**If you say no:**$q line (the briefs stay unmerged, retried each iteration)" \
-        "that on the host its third quoted word becomes the checkout's path there, the paste, alone on one line of a fenced block, and the interim" \
+        "that on the host the quoted word holding DEF_WT becomes the checkout's path there, the paste, alone on one line of a fenced block, its send-back line (${q}Q-NNN: done$q), and the interim" \
         "The paste is written as it stands but for its last three words: DEF_WT, the DATE-HHMM of the iteration that writes it, and the files joined by ${q}:$q after a leading ${q}:$q" \
         "moves each named file that is there, keeping it, to ${q}.worktrees/held-DATE-HHMM/$q under the same relative path in DEF_WT" \
         "in another worktree the held files show as untracked, which refuses nothing" \
@@ -1444,11 +1465,14 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     # MAIN_WT keeps its one meaning: the paragraph gives the refusal's worktree its own name.
     [[ "$a" != *"MAIN_WT stands here"* ]] || { echo "MAIN_WT is redefined"; return 1; }
     # The refusal lines the skill quotes are the gate's own.
-    grep -qF 'holds an untracked or ignored $(showpath "$p"), a path the merge adds' "$REPO_ROOT/scripts/build-loop.sh" && grep -qF 'holds $(showpath "$q"), where the merge adds a directory' "$REPO_ROOT/scripts/build-loop.sh" || return 1
+    grep -qF 'holds an untracked or ignored $(showpath "$p"), a path the merge adds' "$REPO_ROOT/scripts/build-loop.sh" && grep -qF 'holds $(showpath "$q"), where the merge adds a directory' "$REPO_ROOT/scripts/build-loop.sh" || { echo "the gate no longer prints a refusal the skill quotes"; return 1; }
     # Item 2: one required line, built from the gate's rubric lines alone, in a merge entry and under a merged line.
     for f in "**How it was reviewed.** Every merge entry, and the record under every ${q}merged$q line, has one line ${q}**How it was reviewed:** WHAT$q" \
         "WHAT being the gate's ${q}rubric$q lines in plain words and nothing else, a clause for each line it printed" \
-        "An ${q}unread$q line: \"PATH could not be read\"" "A ${q}superseded$q line: nothing." \
+        "A ${q}clean$q line: the committed rubric, by its path and its red and amber counts, none open." \
+        "An ${q}open$q or ${q}stale$q line: the rubric by its path, with the row that is open and its status, or the count of fix commits that follow it." \
+        "An ${q}unread$q line: \"PATH was not read as a rubric: REASON\", the REASON the line's own (with no PATH, \"no rubric was read: REASON\"); one naming a failed read (above) adds \"this time\", the environment's." \
+        "A ${q}superseded$q line: nothing." \
         "\"no review record is committed that the gate could read, for a change to N paths outside ${q}docs/$q\"" \
         "whatever the loop's marker or research doc says of its own review" "\"docs only: no rubric expected\"" "the ${q}none$q of a branch that changes no path: \"no change to review\"" \
         "The line quotes the loop's own record: it changes no verdict and adds no check." \
@@ -1468,8 +1492,9 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "Then add, directly above the paste, which stays as it is and stays last, ${q}**Also at this release:**$q, a line saying these are the watches' own asks, not checked as the paste is" \
         "${q}- Ask: ASK (for watch Q-NNN, with a few plain words on what it waits for)$q, a command in the ASK in a code span" "None found: no heading." "the entry and the record say so, never \"none\"" \
         "the asks waiting for this release, when there are any (${q}**Also at this release:**$q, below); and the one paste" \
-        "Exit 0: the image holds main's gate code. Before closing an ${q}image-lag$q entry for it, read the list again" \
-        "is written into that ask's watch as a line ${q}- YYYY-MM-DD, sent back at the release of image C: TEXT$q" \
+        "a command in the ASK in a code span (one holding a backtick: a double-backtick span with spaces inside it)" \
+        "Exit 0: the image holds main's gate code. Before closing an ${q}image-lag$q entry for it, run that grep again" \
+        "is written into that ask's watch as a line ${q}- **YYYY-MM-DD, sent back at the release of image C:** TEXT$q, a TEXT holding what a subject may not (above) written ${q}(withheld: see SHA)$q, the answer's commit, or ${q}(withheld: told in session)$q" \
         "an ask nothing answers stays in its watch for the next release entry, and the record and the final message name it" \
         "The close adds nothing else to the entry, and no new entry asks again."; do want "$a" "$f" || return 1; done
     # The listing command is alone on its line, and finds the asks of open watches only, each under its watch.
@@ -1487,16 +1512,19 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "(b) calls its change one sentence, clause, line, field or table row, or a few lines" "(c) names only paths inside the brief's ${q}Paths:$q (a review brief: the paths its acceptance criteria name)" \
         "(d) asks for no owner call, host step or new file, and is named by no open entry or watch" \
         "\"if this needs more than about ten changed lines outside tests, leave it out and say so in the research doc\"" \
-        "delete it from Ideas in the same edit" "the ${q}8.$q line ends ${q}; riders left: IDEA (the test it failed)$q, so no rider is passed over unseen" \
-        "Step 6 returns a rider to Ideas, as its own line with its signal, when its brief is dropped, or when the brief closes done and its loop's research doc (${q}docs/working/research-STEM.md$q, through ${q}--check-path$q) says the rider was left out."; do want "$a" "$f" || return 1; done
+        "delete it from Ideas in the same edit" "the record's ${q}8.$q line names it and the test it failed beside the brief, inside its ${q}briefs:$q text, so no rider is passed over unseen (this naming is not the hold rule's, which counts Now and Next items)" \
+        "Step 6 returns a rider to Ideas when its brief is dropped, or closes done with the rider left out."; do want "$a" "$f" || return 1; done
     # The three riders: step 6 stages a moved brief again (and returns a dropped brief's riders), the Rules pass a
     # list through xargs, a fallback wakeup runs an iteration.
     a="$(sect '### 6. Roadmap')"
     want "$a" "${q}git mv$q stages the brief as the index held it: after any later edit to a moved brief this iteration (step 7's ${q}Applied:$q line), stage it again by name before step 9's commit." || return 1
     want "$a" "(each rider its line names goes back to Ideas as its own line, with its signal: step 8)" || return 1
+    want "$a" "a rider its line names that the loop's research doc (${q}docs/working/research-STEM.md$q, through ${q}--check-path$q) says was left out goes back to Ideas as its own line, with the signal its criterion in the brief gives (step 8)" || return 1
+    # The 8. line gains no field: the record template's line is as it was (it is fingerprinted).
+    grep -qxF '8. briefs: <written this iteration, or none>; queue <k>/<slots> (<full: no new briefs / under: why each free slot stayed free>)' "$K" || { echo "the record template's 8. line changed"; return 1; }
     for f in "A list of names a command printed for a ${q}dev-cycle.sh$q check mode (step 1's merged branches, say) needs no shell array, which zsh's lack of ${q}mapfile$q makes unportable" \
-        "(${q}LC_ALL=C grep -xE '[A-Za-z0-9._/*?-]+' LIST > FILE$q; the rest are skips)" \
-        "run the d6 line with ${q}xargs -r$q before ${q}bash$q and ${q}MODE < FILE$q in place of ${q}ARG...$q. xargs' exit 123 stands for the call's own non-zero exit, and its lines say which (a ${q}refuse d6:$q line, or ${q}bash$q's line naming d6.sh, is still a stop)" \
+        "one per line in a file in the orchestrator's directory, FILE being its full path (${q}LC_ALL=C grep -xE '[A-Za-z0-9._/*?-]+' LIST > FILE$q; the rest are skips)" \
+        "run the d6 line with ${q}xargs -r$q before ${q}bash$q and ${q}MODE < FILE$q in place of ${q}ARG...$q. xargs' exit 123 (124 or 125 when the call exits 255 or dies of a signal) stands for the call's own non-zero exit, and its lines say which (a ${q}refuse d6:$q line, or ${q}bash$q's line naming d6.sh, is still a stop)" \
         "a ${q}build-loop.sh$q call never goes through xargs, which would hide the exit 2 its answers rest on" \
         "A fallback wakeup that fires with every loop still running runs an ordinary iteration, light or full by step 0.5's rule, never a shortened one"; do want "$s" "$f" || return 1; done
     # The grep keeps exactly the values the Rules' own rule passes (an empty line is none), and xargs hands each to
@@ -1507,7 +1535,9 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     run bash -c 'cd "$1" && xargs -r printf "[%s]" MODE < file' _ "$BATS_TEST_TMPDIR"
     [ "$status" -eq 0 ] && [ "$output" = '[MODE][feat/a-b_1.x][docs/*.md][a?]' ] || { show; return 1; }
     : > "$BATS_TEST_TMPDIR/file"; run bash -c 'cd "$1" && xargs -r printf "[%s]" MODE < file' _ "$BATS_TEST_TMPDIR"; [ "$status" -eq 0 ] && [ -z "$output" ] || { show; return 1; }
-    # A call that exits 2, and one whose script is not there (bash's 127), both come back as 123.
+    # A call that exits 2, and one whose script is not there (bash's 127), both come back as 123; one that exits 255
+    # comes back as 124.
     echo a > "$BATS_TEST_TMPDIR/file"; run bash -c 'cd "$1" && xargs -r sh -c "exit 2" < file' _ "$BATS_TEST_TMPDIR"; [ "$status" -eq 123 ] || { show; return 1; }
     run bash -c 'cd "$1" && xargs -r bash "$1/no-such-d6.sh" < file' _ "$BATS_TEST_TMPDIR"; [ "$status" -eq 123 ] && [[ "$output" == *"No such file or directory"* ]] || { show; return 1; }
+    run bash -c 'cd "$1" && xargs -r sh -c "exit 255" < file' _ "$BATS_TEST_TMPDIR"; [ "$status" -eq 124 ] || { show; return 1; }
 }

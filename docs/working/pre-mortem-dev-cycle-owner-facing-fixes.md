@@ -11,6 +11,8 @@
 
 Why this ran: pr-prep's step 1c fallback fired on the mechanical count (781 changed lines, of which 536 are the research doc and 245 are outside `docs/`), with no plan-time pre-mortem. Prior art: `docs/decisions/` holds no record on a held-files paste, a release list or riders (grep for `held-`, `main-checkout`, `At the next release`, `rides with`); the nearest prior consideration is FP-179 in `docs/failure-patterns.md` (a host paste broken into lines), which the design already carries.
 
+Note added in review pass 2 (2026-11-25): the mitigation lines below quote the skill as it stood at 996c2e93, before review. Two review passes then reworded three of them. Story 2's sentence is now in step 6's own text ("a rider its line names that the loop's research doc … says was left out goes back to Ideas as its own line") with a pointer in step 8. Story 5's "MAIN_WT stands here …" became a name of its own, DEF_WT ("DEF_WT is the worktree the refusal is about"), and a test now refuses the old wording. Story 6's xargs sentence gained "(124 or 125 when the call exits 255 or dies of a signal)" after "exit 123". Where a line says "the second new bats case", that case is now the third: the listing call's case was added before it.
+
 It is six months later. Each story below is a way this change was found to have failed. Six of them led to a change in the branch before review; the last section says which.
 
 ## Failure narratives
