@@ -5,33 +5,35 @@ Each block a reader would paste is fed to an interactive zsh twice, line by
 line on stdin: with interactive_comments off (zsh's default: a `# note` after a
 command becomes arguments, and a `#` line's words are parsed as shell) and on
 (how bash reads it). It passes when both runs log the same commands and
-arguments, leave the same files, print the same output and get the same zsh
-errors, and the comments-on run has no zsh error and something to compare.
+arguments, print the same output and get the same zsh errors (the stderr lines
+that hold `zsh: `), and the comments-on run has something to compare and no
+zsh error but the refusal of a redirect (see below).
 
-"The same zsh errors" means the stderr lines that hold `zsh: `; an error a
-function or a builtin prints under its own name is not compared.
+What keeps a block from running a program or writing a file: the zsh is a
+restricted shell (its RESTRICTED option, set before the block is read; setopt
+is then disabled). It refuses to run a command whose name holds a `/`, to
+redirect output to a file and to change PATH. PATH is /nonexistent, so a bare
+command name reaches command_not_found_handler, which logs it. Every builtin
+outside KEEP is disabled, so it is logged too, and no builtin in KEEP can run
+a program or write a file. A path the block writes out plainly (REL, ABS) is a
+function that logs, which is how `~/.claude/scripts/board.sh answer` is
+compared like any command. HOME, TMPDIR and the working directory are temp
+dirs. This guards against slips in a guide; it is not a sandbox for hostile text.
 
-What keeps a guide's commands from running: PATH is /nonexistent and
-read-only, so a command name reaches command_not_found_handler, which logs it;
-a builtin outside KEEP is disabled, so it is logged too (the KEEP ones, echo,
-printf, read and the like, do run); a path written out plainly in the block
-gets a stand-in that logs, a stub file for a relative path and a function for
-an absolute one. HOME, TMPDIR and the working directory are temp dirs, and a
-variable that is not set is an error (nounset), not an empty word. A block is
-refused, not run, when it redirects to a literal absolute path, gives a
-variable one, holds an absolute path that is not written out plainly (a
-pattern, a brace list, a variable or `~user` in it), or names a `..` path that
-leaves the temp dirs.
+What that costs:
+- A path used as a command in a form REL and ABS do not see (built from a
+  variable, quoted with a blank in it) is refused by zsh, and the block fails
+  as one the check cannot model.
+- A line that redirects output to a file is refused by zsh in both runs, so its
+  command is not compared. The block's result line counts those lines, and a
+  `#` after other words on such a line fails the block by a text rule.
+- A block can still read real files (`< /etc/hosts`, a glob over `/usr`).
 
-Not contained, so a guide must not hold it: a path that becomes absolute only
-inside zsh, such as one a `print` or a `read` in the block builds. A command or
-a redirect made from it would run, or write, for real. This guards against
-slips, it is not a sandbox.
-
-Exit: 0 every block passes; 1 a block fails or is not classed; 2 nothing was
-pasted (no zsh, no readable directory, no shell block), whatever else failed.
+Exit: 0 every block passes; 1 a block fails, a fence is not classed or never
+closes, or a list entry matches no fence; 2 nothing was pasted (no zsh, no
+readable directory, no shell block), whatever else failed.
 """
-import argparse, collections, os, re, shutil, subprocess, sys, tempfile
+import argparse, collections, os, re, shlex, shutil, subprocess, sys, tempfile
 
 SHELL_TAGS = {'bash', 'sh', 'zsh', 'shell'}                  # pasted
 OTHER_TAGS = {'json', 'markdown', 'python', 'text', 'yaml'}  # not shell
@@ -66,36 +68,31 @@ NOT_PASTED = {
 }
 KEEP = ': [ break continue echo export false let local print printf pwd read return shift test true typeset unset'
 MARK = '___PASTE_BLOCK___'
+# Fd 3 is the log: opened before the shell is restricted, which a redirect to the log file after it would not be.
 PREAMBLE = r'''emulate -R zsh
-setopt nounset
 unsetopt prompt_sp prompt_cr
 PS1= PS2= PS3= PS4= RPS1= RPS2=
 unalias -m '*'
 unfunction -m '*'
-_paste_log() { local a s="CMD $1"; shift; for a in "$@"; do s+=" [$a]"; done; print -r -- "$s" >> "$PASTE_LOG"; return 0 }
+exec 3>>"$PASTE_LOG"
+_paste_log() { local a s="CMD $1"; shift; for a in "$@"; do s+=" [$a]"; done; print -u3 -r -- "$s"; return 0 }
 command_not_found_handler() { _paste_log "$@" }
 %s
-PATH=/nonexistent
-typeset -r PATH path
+PATH=/nonexistent TMPPREFIX=$TMPDIR/zsh
+setopt restricted
 %s interactive_comments
 _paste_keep=(%s)
 disable ${(k)builtins:|_paste_keep}
 unset _paste_keep
 print -u2 -r -- %s
 '''
-STUB = '#!/bin/sh\ns="CMD $0"\nfor a in "$@"; do s="$s [$a]"; done\nprintf \'%s\\n\' "$s" >> "$PASTE_LOG"\n'
+REDIRECT_REFUSED = 'zsh: writing redirection not allowed in restricted mode'
 # A path word: at the start of a line or after a blank, a quote or one of = ; | & ( { ` !
-REL = re.compile(r'(?:(?<=[\s"\'=;|&({`!])|^)(~/[\w.*/+-]+|[\w.*+-]+/[\w.*/+-]*)', re.M)
+REL = re.compile(r'(?:(?<=[\s"\'=;|&({`!])|^)((?:~|\$HOME|\$\{HOME\})/[\w.*/+-]+|[\w.*][\w.*+-]*/[\w.*/+-]*)', re.M)
 ABS = re.compile(r'(?:(?<=[\s"\'=;|&({`!])|^)(/+[\w.+-]+(?:/+[\w.+-]+)*)', re.M)
-# What the stand-ins cannot contain, so a block that holds one is refused, not run.
-REFUSED = (
-    (re.compile(r'>[>|!&]?\s*["\']?/(?!dev/null\b)\S*'), 'it redirects to an absolute path, which the check cannot keep in its temp dirs'),
-    (re.compile(r'(?:(?:(?<=[\s;|&(])|^)\w+=|\$\{(?!(?:HOME|TMPDIR|PWD)\b)\w+:?[-=])["\']?/\S*', re.M),
-     'it gives a variable an absolute path, which the check cannot follow into a command or a redirect'),
-    (re.compile(r'(?:(?<=[\s"\'=;|&({`!])|^)(?:~[\w+-]|/+[\w.+-]+(?:/+[\w.+-]+)*/*[^\s"\';|&()<>}`:=\w.+/-])\S*', re.M),
-     'it holds an absolute path with a pattern, a variable or another character the check has no stand-in for'),
-)
 PLACEHOLDER = re.compile(r'<(\w[\w-]*(?: [\w-]+)*)>')
+# On a line that is not a `#` line: a redirect, then a `#` after a blank.
+NOTE_AFTER_REDIRECT = re.compile(r'^[ \t]*[^#\s][^\n]*>[^\n]*[ \t]#(?:[ \t][^\n]*)?$', re.M)
 
 
 def fences(path):
@@ -117,47 +114,27 @@ def fences(path):
     return found
 
 
-def snapshot(work):
-    files = {}
-    for dp, _, names in os.walk(work):
-        for n in names:
-            with open(os.path.join(dp, n), 'rb') as f:
-                files[os.path.relpath(os.path.join(dp, n), work)] = f.read()
-    return files
-
-
-def stand_ins(text, work):
-    """Return (stub paths, function names, None) for the path words REL and ABS find in
-    text, or (None, None, word) for a relative path that leaves work."""
-    paths = set()
-    for w in REL.findall(text):
-        p = os.path.join(work, 'home', w[2:]) if w.startswith('~/') else os.path.join(work, 'cwd', w)
-        p = os.path.normpath(p).replace('*', 'x')  # so a glob with `*` has a match
-        if p != work and not p.startswith(work + os.sep):
-            return None, None, w
-        paths.add((p, w.endswith('/')))
-    return sorted(paths, key=lambda e: len(e[0]), reverse=True), sorted(set(ABS.findall(text))), None  # deepest first
-
-
-def run(zsh, text, comments_on, root, stand, timeout):
-    """Paste text into zsh under root; None on a timeout, else what it logged, wrote and printed."""
+def run(zsh, text, comments_on, root, timeout):
+    """Paste text into zsh under root; None on a timeout, else what it logged, printed and was refused."""
     shutil.rmtree(root, ignore_errors=True)
-    work, log = os.path.join(root, 'work'), os.path.join(root, 'log')
-    home, cwd, tmp = (os.path.join(work, d) for d in ('home', 'cwd', 'tmp'))
+    home, cwd, tmp, log = (os.path.join(root, d) for d in ('home', 'cwd', 'tmp', 'log'))
     for d in (home, cwd, tmp):
         os.makedirs(d)
     open(log, 'w').close()
-    # Each relative path word exists: a file that logs when it is run, or a directory for `name/`.
-    for p, is_dir in stand[0]:
-        if is_dir:
+    names, files = set(ABS.findall(text)), set()
+    for w in REL.findall(text):
+        word = re.sub(r'^(?:~|\$HOME|\$\{HOME\})(?=/)', lambda m: home, w)  # as zsh expands it
+        if '*' not in w and not w.endswith('/'):
+            names.add(word)  # a function of that name logs where a file of that name would run
+        if '..' not in w.split('/'):
+            files.add(os.path.join(cwd, word).replace('*', 'x'))  # exists, so a glob over it has a match
+    for p in sorted(files, key=len, reverse=True):  # deepest first, so a parent is a directory
+        if p.endswith('/'):
             os.makedirs(p, exist_ok=True)
         elif not os.path.exists(p):
             os.makedirs(os.path.dirname(p), exist_ok=True)
-            with open(p, 'w') as f:
-                f.write(STUB)
-            os.chmod(p, 0o755)
-    before = snapshot(work)
-    funcs = 'function %s { _paste_log "$0" "$@" }' % ' '.join(stand[1]) if stand[1] else ''
+            open(p, 'w').close()
+    funcs = 'function %s { _paste_log "$0" "$@" }' % ' '.join(shlex.quote(n) for n in sorted(names)) if names else ''
     script = PREAMBLE % (funcs, 'setopt' if comments_on else 'unsetopt', KEEP, MARK) + text + '\n'
     env = {'HOME': home, 'TMPDIR': tmp, 'PASTE_LOG': log, 'PATH': '/nonexistent', 'TERM': 'dumb', 'LC_ALL': 'C.UTF-8'}
     try:
@@ -168,41 +145,37 @@ def run(zsh, text, comments_on, root, stand, timeout):
     err = r.stderr.decode(errors='replace').split(MARK, 1)[-1]
     with open(log, encoding='utf-8', errors='replace') as f:
         commands = collections.Counter(f.read().splitlines())
-    return {'commands': commands, 'before': before, 'files': snapshot(work), 'output': r.stdout.decode(errors='replace'),
+    return {'commands': commands, 'output': r.stdout.decode(errors='replace'),
             'errors': collections.Counter(re.sub(r'^.*?zsh: ', 'zsh: ', l) for l in err.splitlines() if 'zsh: ' in l)}
 
 
 def check(zsh, body, root, timeout):
-    """Return the reasons a block fails, [] when it passes."""
+    """Return (the reasons a block fails, [] when it passes; how many redirect lines zsh refused)."""
     # A <placeholder> is a redirect to zsh; stand a plain word in for it, as a reader would.
     text = PLACEHOLDER.sub(lambda m: m.group(1).replace(' ', '-') + '-placeholder', '\n'.join(body))
-    for pattern, reason in REFUSED:
-        if pattern.search(text):
-            return [f'not run: {reason}: {pattern.search(text).group(0)}']
-    work = os.path.join(root, 'work')
-    stand = stand_ins(text, work)
-    if stand[2]:
-        return [f'not run: the path {stand[2]} leaves the check\'s temp dirs, where it could name a real file']
+    note = NOTE_AFTER_REDIRECT.search(text)
+    if note:
+        return [f'a `#` after a redirect on one line, which the check cannot run to see what the note does: {note.group(0).strip()}'], 0
     runs = {}
     for mode in ('on', 'off'):
-        runs[mode] = run(zsh, text, mode == 'on', root, stand, timeout)
+        runs[mode] = run(zsh, text, mode == 'on', root, timeout)
         if runs[mode] is None:
-            return [f'did not finish in {timeout} s with comments {mode}: nothing was compared']
+            return [f'did not finish in {timeout} s with comments {mode}: nothing was compared'], 0
     on, off = runs['on'], runs['off']
-    why = [f'zsh refuses a line even with comments on, so the check cannot model the block: {e}' for e in sorted(on['errors'])]
-    if not on['commands'] and not on['output'] and on['files'] == on['before']:
-        why.append('nothing to compare: with comments on it runs no command, prints nothing and writes no file')
+    why = [f'zsh refuses a line even with comments on, so the check cannot model the block: {e}'
+           for e in sorted(on['errors']) if e != REDIRECT_REFUSED]
+    if not on['commands'] and not on['output']:
+        why.append('nothing to compare: with comments on it runs no command and prints nothing')
     # Counted, not ordered: the members of a pipeline log at once. The `#`
     # pseudo-command a comment line logs with comments off is the one expected difference.
     ran = collections.Counter({c: n for c, n in off['commands'].items() if c != 'CMD #' and not c.startswith('CMD # ')})
     why += [f'only with comments on:  {c}' for c in sorted((on['commands'] - ran).elements())]
     why += [f'only with comments off: {c}' for c in sorted((ran - on['commands']).elements())]
     why += [f'zsh error only with comments off: {e}' for e in sorted((off['errors'] - on['errors']).elements())]
-    names = sorted(n for n in set(on['files']) | set(off['files']) if on['files'].get(n) != off['files'].get(n))
-    why += [f'file differs with comments off (absent, extra or other contents): {n}' for n in names]
+    why += [f'zsh error only with comments on:  {e}' for e in sorted((on['errors'] - off['errors']).elements())]
     if on['output'] != off['output']:
         why.append(f'output differs: {on["output"]!r} with comments on, {off["output"]!r} off')
-    return [w.replace(work, 'ROOT') for w in why]
+    return [w.replace(root, 'ROOT') for w in why], on['errors'][REDIRECT_REFUSED]
 
 
 def listed(table, name, first):
@@ -231,7 +204,7 @@ def main():
         for name in names:
             try:
                 found = fences(os.path.join(args.guides, name))
-            except ValueError as e:
+            except (OSError, ValueError) as e:
                 found = []
                 counts['FAIL'] += 1
                 print(f'FAIL guides/{name}: {e}')
@@ -239,12 +212,15 @@ def main():
                 first = body[0] if body else ''
                 left_out, pasted = listed(NOT_PASTED, name, first), listed(UNTAGGED_PASTED, name, first)
                 used |= {left_out, pasted}
+                note = ''
                 if left_out:
                     verdict, why = 'LEFT OUT', [NOT_PASTED[left_out]]
                 elif tag in SHELL_TAGS or (not tag and pasted):
                     counts['pasted'] += 1
-                    why = check(zsh, body, os.path.join(tmp, 'run'), args.timeout)
+                    why, refused = check(zsh, body, os.path.join(tmp, 'run'), args.timeout)
                     verdict = 'FAIL' if why else 'PASS'
+                    counts['redirect'] += refused
+                    note = f' [{refused} redirect line(s) not run]' if refused else ''
                 elif tag in OTHER_TAGS:
                     counts['not shell'] += 1
                     continue
@@ -253,15 +229,15 @@ def main():
                     why = [f'not classed (tag: {tag or "none"}): tag the fence `sh` for commands to paste or `text` '
                            f'for anything else, or list it in test/guides-paste-check.py']
                 counts[verdict] += 1
-                print(f'{verdict} guides/{name}:{start} ({first[:60]})' + ''.join(f'\n    {w}' for w in why))
+                print(f'{verdict} guides/{name}:{start} ({first[:60]}){note}' + ''.join(f'\n    {w}' for w in why))
     if not counts['pasted']:
         print(f'guides-paste-check: {nothing}, so no block was pasted and nothing was checked', file=sys.stderr)
         return 2
     for key in sorted((set(UNTAGGED_PASTED) | set(NOT_PASTED)) - used):
         counts['FAIL'] += 1
         print(f'FAIL test/guides-paste-check.py lists a block no guide has: {key[0]}: {key[1]}')
-    print(f'guides paste check: {counts["PASS"]} blocks pass, {counts["FAIL"]} fail, '
-          f'{counts["LEFT OUT"]} left out, {counts["not shell"]} not shell')
+    print(f'guides paste check: {counts["PASS"]} blocks pass, {counts["FAIL"]} fail, {counts["LEFT OUT"]} left out, '
+          f'{counts["not shell"]} not shell; {counts["redirect"]} redirect line(s) not run')
     return 1 if counts['FAIL'] else 0
 
 
