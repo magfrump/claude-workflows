@@ -269,7 +269,7 @@ pr-prep step 0 (the failure-pattern advisory): one `fix(...)` commit at that poi
 - `bats test/scripts/board.bats` at the last fix commit: 62 of 62 (58 old cases, none edited: `git diff --numstat 914cec89 -- test/scripts/board.bats` shows no deleted line; 4 new). The four new cases fail on the scripts as at 914cec89; the sub-cases added in review each fail without their one-token fix (checked in a scratch copy).
 - `scripts/hermeticity-lint --root .`: exit 0. `shellcheck -x -e SC1091 -s bash -S warning` (the health check's own call) on the three scripts and the suite: clean. `bats test/guide-index-sync.bats`: passes.
 - `scripts/confine-tests.sh --probe` exited 3; its first line: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the touched suite ran unconfined, beside the hermeticity lint.
-- `scripts/health-check.sh` at 4e0f7707: exit 0, "All checks passed." (3,668 output lines kept in the session's scratch directory, not in the repo).
+- `scripts/health-check.sh` at 4e0f7707: exit 0, "All checks passed." (3,668 output lines kept in the session's scratch directory, not in the repo). Re-run at 2a6a8c7b, the last commit that changes code: exit 0, "All checks passed."
 - Line counts: `board.sh` 202, `board-answer.sh` 303, `board-answer-file.sh` 102. Size: 220 code lines outside `docs/` against 914cec89 (entry cap ~400).
 
 ## Left (not changed here)
