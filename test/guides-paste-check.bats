@@ -9,8 +9,8 @@
 # a skip would pass a guide edit unchecked, and the health check runs in the
 # sandbox image, which has both. Hermetic: the helper starts only zsh, as a
 # restricted shell that can run no program and write no file, in a session it
-# kills after each run (the helper's header says how); the fixture cases below
-# show each of those on marker scripts and on /proc.
+# kills after each run and when it is interrupted (the helper's header says
+# how); the fixture cases below show each of those on marker scripts and on /proc.
 #
 # Usage: bats test/guides-paste-check.bats
 
@@ -19,12 +19,13 @@ setup_file() {
   export GUIDES="$BATS_TEST_DIRNAME/../guides"
   export OUT="$BATS_FILE_TMPDIR/out"
   # The failure cases read one run, over a copy of the guides with one guide
-  # the helper's lists name removed and three fixture guides added.
+  # the helper's lists name removed and four fixture guides added.
   cp -R "$GUIDES" "$BATS_FILE_TMPDIR/guides"
   rm "$BATS_FILE_TMPDIR/guides/validation-gates.md"
   printf '```sh\nomega\n' > "$BATS_FILE_TMPDIR/guides/zz-open.md"
+  printf '```sh\ncaf\351\n```\n' > "$BATS_FILE_TMPDIR/guides/zz-latin1.md"  # one byte that is not UTF-8
   cat > "$BATS_FILE_TMPDIR/guides/zz-fixture.md" <<'EOF'
-The opening fences are on lines 2, 5, 9, 13, 17, 20, 23, 26, 29, 32, 36, 39, 42, 46, 50, 53, 57 and 60.
+The opening fences are on lines 2, 5, 9, 13, 17, 20, 23, 26, 29, 32, 36, 39, 42, 46, 50, 53, 57, 61, 64, 67, 71, 75 and 79.
 ```sh
 alpha one   # a trailing note
 ```
@@ -81,11 +82,29 @@ tau seventeen > out.txt \
   --flag   # a note
 ```
 ```sh
-while true; do echo upsilon; done
+u=upsilon; repeat 12 u=$u$u
+while true; do echo $u; done
 ```
 ```sh
-phi start &
-chi ping
+( typeset -F SECONDS; while (( SECONDS < 0.4 )); do :; done; phi late ) &
+```
+```sh
+rho eighteen > out.txt   #note
+```
+```sh
+# a note \
+psi nineteen > out.txt
+```
+```sh
+#note
+chi twenty
+```
+```sh
+GREETING=hello   # used by the next line
+omega twenty-one
+```
+```sh
+tau twenty-two > "o#1.txt"   # a note
 ```
 EOF
   # zz-real.md names the marker scripts real-1.sh to real-12.sh, each once;
@@ -131,6 +150,17 @@ under() {
   awk -v head="guides/${2:-zz-fixture.md}:$1 " 'index($0, head) { on = 1; print; next } /^[^ ]/ { on = 0 } on' "$OUT"
 }
 
+# left_in DIR: the processes whose working directory is under DIR (the helper's runs use TMPDIR).
+# It needs Linux's /proc; without it the case fails here, it does not pass unchecked.
+left_in() {
+  [ -e /proc/self/cwd ] || { echo "no /proc"; return; }
+  local p cwd
+  for p in /proc/[0-9]*; do
+    cwd="$(readlink "$p/cwd" 2>/dev/null)" || continue
+    [[ "$cwd" != "$1"/* ]] || echo "${p#/proc/} in $cwd"
+  done
+}
+
 @test "every shell block in guides/ pastes the same with and without interactive_comments" {
   run python3 "$CHECK" "$GUIDES"
   echo "$output"
@@ -144,7 +174,7 @@ under() {
   grep -qx 'exit 1' "$OUT"
   [[ "$(under 2)" == 'FAIL guides/zz-fixture.md:2 (alpha one   # a trailing note)'* ]]
   [[ "$(under 2)" == *'only with comments off: CMD alpha [one] [#] [a] [trailing] [note]'* ]]
-  [[ "$(under 2)" == *'only with comments on:  CMD alpha [one]'*'to fix: put the note on a `#` line of its own'* ]]
+  [[ "$(under 2)" == *'only with comments on:  CMD alpha [one]'*'to fix: a note belongs on a `#` line of its own'* ]]
 }
 
 @test "a # line whose words zsh acts on fails: a quote, a redirect, a pattern" {
@@ -155,12 +185,13 @@ under() {
   [[ "$(under 13)" == FAIL*'stderr only with comments off: zsh: '* ]]
 }
 
-@test "a fence the lists do not class fails: no tag, an unknown tag, never closed; so does a stale list entry" {
+@test "a fence the lists do not class fails: no tag, an unknown tag, never closed; so do a guide that is not UTF-8 and a stale list entry" {
   cat "$OUT"
   [[ "$(under 17)" == FAIL*'not classed (tag: none)'* ]]
   [[ "$(under 20)" == FAIL*'not classed (tag: console)'* ]]
   [[ "$(under 1 zz-open.md)" == 'FAIL guides/zz-open.md:1 (omega)'*'the fence is never closed' ]]
-  grep -qF 'FAIL test/guides-paste-check.py lists a block no guide has: validation-gates.md: REJECTED' "$OUT"
+  [[ "$(under 0 zz-latin1.md)" == 'FAIL guides/zz-latin1.md:0 (not read)'*'not UTF-8 text' ]]
+  grep -qF 'FAIL test/guides-paste-check.py lists a block no guide has: guides/validation-gates.md (REJECTED' "$OUT"
 }
 
 @test "a block the check cannot model fails: stderr with comments on (zsh's, a builtin's, a refused path), nothing to compare" {
@@ -175,18 +206,37 @@ under() {
   cat "$OUT"
   [[ "$(under 29)" == FAIL*'did not finish in 3 s with comments on'* ]]
   [[ "$(under 57)" == FAIL*'bytes or more to its out with comments on'* ]]
-  [ -e /proc/self/cwd ]  # the scan needs Linux's /proc; without it this case fails, it does not pass unchecked
-  for p in /proc/[0-9]*; do
-    cwd="$(readlink "$p/cwd" 2>/dev/null)" || continue
-    [[ "$cwd" != "$BATS_FILE_TMPDIR/tmp"/* ]] || { echo "left running: $p in $cwd"; return 1; }
-  done
+  run left_in "$BATS_FILE_TMPDIR/tmp"
+  echo "left running: $output"
+  [ -z "$output" ]
 }
 
-@test "a line that redirects to a file is not run and is counted; a # after the redirect fails the block" {
+@test "a helper that is told to stop mid-run leaves no zsh behind" {
+  mkdir "$BATS_TEST_TMPDIR/g" "$BATS_TEST_TMPDIR/t"
+  printf '```sh\nwhile true; do :; done\n```\n' > "$BATS_TEST_TMPDIR/g/a.md"
+  TMPDIR="$BATS_TEST_TMPDIR/t" python3 "$CHECK" "$BATS_TEST_TMPDIR/g" --timeout 60 > /dev/null 2>&1 3>&- &
+  helper=$!
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do  # until its zsh runs, 10 s at most
+    [ -z "$(left_in "$BATS_TEST_TMPDIR/t")" ] || break
+    sleep 0.5
+  done
+  [ -n "$(left_in "$BATS_TEST_TMPDIR/t")" ]
+  kill -TERM "$helper"
+  wait "$helper" || true
+  run left_in "$BATS_TEST_TMPDIR/t"
+  echo "left running: $output"
+  [ -z "$output" ]
+}
+
+@test "a command that redirects to a file is not run and is counted; a note the log cannot show fails by a text rule" {
   cat "$OUT"
-  [[ "$(under 42)" == 'PASS guides/zz-fixture.md:42 (nu fourteen > out.txt) [1 redirect line(s) not run]' ]]
-  [[ "$(under 39)" == FAIL*'a `#` after a redirect on one line'*'mu thirteen > out.txt   # a note'* ]]
-  [[ "$(under 53)" == FAIL*'a `#` after a redirect on one line'*'--flag   # a note'* ]]
+  [[ "$(under 42)" == 'PASS guides/zz-fixture.md:42 (nu fourteen > out.txt) [1 redirect(s) refused]' ]]
+  [[ "$(under 39)" == FAIL*'a line that redirects or assigns'*'mu thirteen > out.txt   # a note'* ]]
+  [[ "$(under 53)" == FAIL*'a line that redirects or assigns'*'--flag   # a note'* ]]
+  [[ "$(under 64)" == FAIL*'a line that redirects or assigns'*'rho eighteen > out.txt   #note'* ]]
+  [[ "$(under 79)" == FAIL*'a line that redirects or assigns'*'"o#1.txt"   # a note'* ]]
+  [[ "$(under 75)" == FAIL*'a line that redirects or assigns'*'GREETING=hello   # used by the next line'* ]]
+  [[ "$(under 67)" == FAIL*'a `#` line that ends in `\`'* ]]
 }
 
 @test "a builtin outside the helper's KEEP list is logged like any command, not run" {
@@ -195,10 +245,12 @@ under() {
   [[ "$(under 46)" == *'only with comments on:  CMD kill [-0] [0]'* ]]
 }
 
-@test "a block with a safe # line passes beside the failing ones, and so does one with a background job" {
+@test "these pass beside the failing ones: a safe # line, a # line with no blank, a background job that logs late" {
   cat "$OUT"
   [[ "$(under 32)" == 'PASS guides/zz-fixture.md:32 (# a safe note)' ]]
-  [[ "$(under 60)" == 'PASS guides/zz-fixture.md:60 (phi start &)' ]]
+  [[ "$(under 71)" == 'PASS guides/zz-fixture.md:71 (#note)' ]]
+  # Without the helper's `wait` after the block, zsh would be gone before the job logs, and nothing would be compared.
+  [[ "$(under 61)" == 'PASS guides/zz-fixture.md:61 ('*')' ]]
 }
 
 @test "a path written out plainly is logged, not run: bare, in backticks, in \$( ), in braces, with //" {
@@ -211,7 +263,7 @@ under() {
 
 @test "a path the helper's rules do not see is refused by zsh, and nothing runs or is written" {
   cat "$OUT"
-  [[ "$(under 7 zz-real.md)" == FAIL*'the check cannot model the block'*'real-12.sh: restricted'* ]]
+  [[ "$(under 7 zz-real.md)" == FAIL*'[4 redirect(s) refused]'*'the check cannot model the block'*'real-12.sh: restricted'* ]]
   [ -x "$BATS_FILE_TMPDIR/real-12.sh" ]
   run find "$BATS_FILE_TMPDIR" -maxdepth 1 \( -name 'ran-*' -o -name 'written-*' \)
   [ -z "$output" ]
@@ -222,15 +274,15 @@ under() {
   run env PATH="$BATS_TEST_TMPDIR/empty" "$(command -v python3)" "$CHECK" "$GUIDES"
   echo "$output"
   [ "$status" -eq 2 ]
-  [[ "$output" == *'zsh is not on PATH, so no block was pasted and nothing was checked'* ]]
+  [[ "$output" == *'zsh is not on PATH, so no block was pasted'* ]]
   printf 'no fence here\n' > "$BATS_TEST_TMPDIR/none/a.md"
   run python3 "$CHECK" "$BATS_TEST_TMPDIR/none"
   echo "$output"
   [ "$status" -eq 2 ]
-  [[ "$output" == *'no shell block under'*'nothing was checked'* ]]
+  [[ "$output" == *'no shell block under'*'no block was pasted'* ]]
   run python3 "$CHECK" "$BATS_TEST_TMPDIR/moved"
   [ "$status" -eq 2 ]
-  [[ "$output" == *'cannot read'*'nothing was checked'* ]]
+  [[ "$output" == *'cannot read'*'no block was pasted'* ]]
   run python3 "$CHECK"
   [ "$status" -eq 2 ]
   run python3 "$CHECK" "$GUIDES" --timeout 0
