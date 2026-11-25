@@ -30,11 +30,123 @@ The index below is generated — edit entries, not the table.
 | [Q-377](#q-377--review-below-recorded-policy) | you: judgment | Build loops review their own work more lightly than the policy you set: one general reviewer per pass, and ... | 2026-11-25 |
 | [Q-378](#q-378--merge-gate-2026-11-25-board-answer-paste-on-early-stop-35a3cd548afc) | you: judgment | Merge the fix that makes the board's `answer` command print the text to paste whenever it stops before writ... | 2026-11-25 |
 | [Q-379](#q-379--live-verify-hook-misses-loop-commits) | you: judgment | The hook that asks for a `Live-verified:` trailer does not see commits made by build loops or by the dev cy... | 2026-11-25 |
+| [Q-380](#q-380--merge-gate-2026-11-25-dev-cycle-owner-facing-fixes-d6a4516914bd) | you: judgment | Merge four fixes to the dev-cycle skill as they stand, or send the branch back to lose its largest part fir... | 2026-11-25 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-374](#q-374--image-lag) | you: terminal | Install the release that carries both board features you approved: the HTML page (`board.sh html`, Q-372) a... | 2026-11-24 |
 <!-- index:end -->
 
 ## Open
+
+### Q-380 · merge-gate-2026-11-25-dev-cycle-owner-facing-fixes-d6a4516914bd
+**Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** OPEN
+
+Merge four fixes to the dev-cycle skill as they stand, or send the branch back to lose its largest part first, as I would?
+
+**If you say no:** the skill stays as it is on main. The branch stays unmerged, and its four fixes wait.
+
+- **Why it's yours:** `skills/dev-cycle/SKILL.md` is the dev cycle's own instructions, which the merge gate treats as its own code, so a change to it never merges without you.
+- **What the branch does** (the loop's report; I read the skill's diff):
+  - **Item 1.** When the gate refuses a merge because untracked files sit in the main checkout, the cycle files one terminal entry with a paste that moves those files aside, instead of retrying in silence. This is the case that held your approved merge for two days on 2026-11-20 and 2026-11-21.
+  - **Item 2.** Every merge entry, and the record under every merge, carries a line "How it was reviewed", taken from the branch's own review record.
+  - **Item 3.** What waits for the next release is one list: a line "At the next release:" in each open watch (an entry in `docs/working/watching.md`). The release entry shows those asks above its paste.
+  - **Item 4.** When the cycle writes a brief, small roadmap Ideas that say they ride with a unit on that brief's paths are added to it.
+  - **Three one-sentence riders:** staging a closed brief again after a late edit, a portable way to pass a list of names to a check, and what a fallback wakeup does.
+- **How it was reviewed:** the code-review skill, three passes, which is the loop's cap; no blocking finding in any. The third and final pass was not clean: it found fourteen lesser findings, twelve of them fixed in one more commit (0cc0383c) that no review pass has read. That commit was checked by the tests, by mutation checks and by a lighter drift check. Each round of fixes brought new findings in the next pass: 10, then 8, then 14.
+- **My read: do not merge it as it stands.** Three things, all about item 1:
+  - **It is most of the size.** I asked for a few lines per item. The skill grows by 166 lines, and item 1 is the largest share, including two shell commands of more than 600 characters each written into the skill's prose. Constraint S4 in `docs/constraints.md` prefers mechanical steps in tested scripts over prose.
+  - **It is where the findings kept coming.** The last pass found that the paste would have moved a tracked directory whose only file had a space in its name. That is fixed in the commit no reviewer has read.
+  - **It serves a rare case.** The refusal has happened twice, and a hand-written terminal entry cleared it once (Q-368).
+- **What a bare `[3]` sends back:** "Take item 1 (the listing call, the move-aside paste and the `main-checkout-files` entry) out of this unit, and leave one sentence in step 7 saying the cycle files a terminal entry by hand, naming the refused paths. Keep items 2 to 4 and the three riders. Then run one confirming review pass." Item 1 would then become a roadmap Idea for a tested script in its own unit. Write your own note after `[3]` to send something else, for example only "one more review pass".
+- **Size:** 448 lines added and 12 removed outside `docs/`: 166 added in the skill and 294 in tests (`git diff --stat main...d6a4516914bd -- skills test`).
+- **Paths that never self-merge:** `skills/dev-cycle/SKILL.md` (gate code and a prompt file); `docs/failure-patterns.md` and `docs/reviews/override-log.md` (shared records, additions); `docs/reviews/self-eval-dev-cycle.md` (a new self-evaluation of the skill) and `docs/working/pre-mortem-dev-cycle-owner-facing-fixes.md` (a working doc not named after the brief).
+- **What an attacker would want here:** a paste, written by the cycle from text a merge refusal printed, that moves or overwrites files in your main checkout; or text from a branch's review record reaching a merge entry or a watch as if the cycle wrote it. The branch holds both to the cycle's rule on text it must not copy (written "(withheld: …)"), builds the paste from a fixed body with the paths passed as one separate word, and moves files aside without deleting or overwriting.
+- **Tests (the loop's report):** the health check passes on the branch; the three suites that pin the skill pass, 127 of 127; the hermeticity lint is clean; `scripts/lib/migrations.sh check` exits 0, so no shape another repo follows changed; `confine-tests.sh --probe` exits 3 here (no confinement primitive), so the suites ran unconfined.
+- **Left out by the loop:** a merge refused for a modified tracked file in the main checkout still files no entry, since the iteration's own land is refused for the same state.
+- **Read:** the diff, `git diff main...d6a4516914bd -- skills/dev-cycle/SKILL.md` (search it for "A merge refused for files in the main checkout" to find item 1); the review record `docs/reviews/code-review-rubric-2026-11-25-dev-cycle-owner-facing-fixes.md` and the research doc `docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md`, both on the branch (`git show d6a4516914bd:PATH`); the brief `docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md`.
+
+TIP: d6a4516914bd02c153fd3d3a3de6f7462bc68b34
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md d6a4516914bd02c153fd3d3a3de6f7462bc68b34 1320bb8f408754e32e088d767c8e2e8ae08ea864
+path docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md M docs/failure-patterns.md
+path docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md A docs/reviews/code-review-rubric-2026-11-25-dev-cycle-owner-facing-fixes.md
+path docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md M docs/reviews/override-log.md
+path docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md A docs/reviews/self-eval-dev-cycle.md
+path docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md M docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md
+path docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md A docs/working/pre-mortem-dev-cycle-owner-facing-fixes.md
+path docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md A docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md
+path docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md M skills/dev-cycle/SKILL.md
+path docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md M test/scripts/build-loop-orchestrator.bats
+rubric docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md: clean docs/reviews/code-review-rubric-2026-11-25-dev-cycle-owner-facing-fixes.md: 0 red and 32 amber rows, none open
+```
+
+The loop's handoff note, quoted as it wrote it (its words, not checked line by line here):
+
+```
+> No question from this loop. Result: the dev-cycle skill (skills/dev-cycle/SKILL.md) changes in the four places
+> the brief names, with its three one-sentence riders, and three bats cases hold the new text and its two shell lines.
+> Record: docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md.
+>
+> What changes for the owner, once an image with this skill is released:
+> - A merge the gate refuses because untracked files sit in the main checkout files one terminal entry (a paste
+>   to run by hand) that moves the named files aside under .worktrees/held-DATE-HHMM/. It deletes and overwrites
+>   nothing. The merge is still retried every iteration, as before.
+> - Every merge entry, and the cycle record under every merged line, has a line "How it was reviewed", put in
+>   plain words from what the gate read of the branch's own review record (the rubric file under docs/reviews/).
+> - What waits for the next release is one list: a line "At the next release:" in each open watch (an entry in
+>   docs/working/watching.md that agents close themselves). The release entry shows those asks above its paste.
+> - When the cycle writes a brief, small Ideas on the roadmap that say they ride with a unit on the brief's paths
+>   are added to it, and go back to Ideas if the loop leaves them out.
+>
+> Review, stated plainly: three review passes ran, which is the loop's cap (workflows/review-fix-loop.md), and
+> none found a red (merge-blocking) finding. The third, final pass was not clean: it found fourteen ambers
+> (findings that must be fixed or answered). Twelve are fixed in commit 0cc0383c, one is a commit message that
+> cannot be edited, one stands with a revisit trigger. No review pass has read commit 0cc0383c. It was checked
+> by the test suite, by mutation checks (each new test was shown to fail when its rule is broken) and by the
+> fix-drift check (a light review of a fix commit's prose, which found nothing).
+> The largest change in that commit: the read-only call that lists the files in the way now asks git's index
+> which of them hold tracked content, so the paste is never given tracked files. Before, a tracked directory
+> whose only file had a space in its name was listed as the owner's, and the paste would have moved it.
+> Each pass's fixes brought new findings in the next (10 ambers, then 8, then 14), so one more pass over
+> 0cc0383c may be worth having. Option [3] of this merge entry, changes needed, sends the brief back to a loop
+> with the owner's note. The rubric is
+> docs/reviews/code-review-rubric-2026-11-25-dev-cycle-owner-facing-fixes.md; its status paragraph says the same.
+>
+> Left out, as the brief allows where the skill's text cannot do it: a merge refused for a modified tracked file
+> in the main checkout still files no entry. The iteration's own land is refused for the same state, so nothing
+> it files could reach main.
+>
+> For the dev cycle to apply (all in the record's section "For the dev cycle"):
+> - The first line of the release list: add the "At the next release:" line that section gives to watch Q-167
+>   (the post-install host checks, whose ask has missed three installs). No step of the skill collects a merged
+>   unit's follow-ups, so the line reaches the watch only if the session that collects this brief writes it.
+> - Three roadmap Ideas this unit builds, to remove, and seven new Ideas for the roadmap. The first matters most:
+>   the gate's test for files in the way (land() in scripts/build-loop.sh) refuses a merge that turns a tracked
+>   directory into a file, and calls the directory untracked. Such a merge cannot land while a worktree has the
+>   default branch checked out. The skill now names such a brief as waiting on that test.
+> - Two sentences in docs/dev-cycle.md (the owner's file, not edited) that this change makes incomplete.
+>
+> Tests: scripts/health-check.sh passes on the final tree; scripts/run-tests.sh on the three suites that pin the
+> skill, 127 of 127; scripts/hermeticity-lint clean; scripts/confine-tests.sh --probe exits 3 here (no
+> confinement primitive in the sandbox), so the suites ran unconfined, as the brief allows.
+> Size: 460 changed lines outside docs/ (the limit for a unit under review is about 800); the skill grows by
+> 142 lines, to 103.3 KB.
+>
+> Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaGQJancjzTVUJXw76t
+```
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges this tip into main; it is live at the next release | 15 to 20 minutes with the skill's diff | Item 1's paste has a fault no reviewer saw, and you meet it when you run it on your checkout; one `git revert` undoes the merge |
+| **[2] drop** | The brief closes and the branch stays unmerged as reference | None | Items 2 to 4, which are small, are lost with it |
+| **[3] changes needed** | The branch goes back to its loop with the note above, or with yours | One line, or none beyond `[3]` | One more loop run, of about 2 million tokens by this loop's own count, then a new entry at its new tip |
+
+- **Blocks:** nothing else waits on this.
+- **Interim:** the branch stays unmerged and the skill on main is unchanged. I write the "How it was reviewed" line into merge entries by hand meanwhile, as in this one.
+- **If the answer differs:** nothing is redone.
 
 ### Q-379 · live-verify-hook-misses-loop-commits
 **Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** OPEN
@@ -236,7 +348,7 @@ Install the release that carries both board features you approved: the HTML page
 **If you say no:** sessions keep running the image built from main c7ad320b (the release you installed for Q-367). The board in the image stays text-only, with no `html` or `answer-file` command. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** 275837e8f2a1f1ab9e95ee17b50d0b702bd9e5e3
+- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** b37f2afe1e3d580df05b2445894c25dd5745fc0d
 - **Merged without your review:**
   - fb75ff9e "Merge branch 'fix/restamp-test-strategy-reports' (build-loop self-merge)": one line changed in each of five report stamp files of the `test-strategy` skill's tests (the harness hash), so the health check stops printing 24 stale-report warnings on every run. No report was regenerated and no code changed; the image carries no `test/` file a session runs as a gate.
   - 61041892 "Merge branch 'docs/roadmap-ideas-audit' (build-loop self-merge)": one research doc under `docs/` (the audit of the roadmap's Ideas behind Q-376) and its brief's status line. The image carries none of `docs/`.
@@ -247,14 +359,14 @@ Install the release that carries both board features you approved: the HTML page
   - 8d89a32b "Merge branch 'feat/board-html' (build-loop approved merge)": `board.sh html [OUT]` writes a static, read-only HTML page of the cross-project board (Waiting on you, Playable, Active, Parked), with no JavaScript and no external resources.
   - 33abb585 "Merge branch 'feat/board-answer-file' (build-loop approved merge)": `board.sh answer-file FILE [--dry-run]` answers questions across all projects from one saved board listing, through the existing `answer` checks.
   - Both put files under `scripts/lib/`, which the gate counts as its own code by path, so the image counts as behind even though no gate script uses them.
-- **Routine merges:** 25 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..275837e8f2a1f1ab9e95ee17b50d0b702bd9e5e3`
+- **Routine merges:** 26 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..b37f2afe1e3d580df05b2445894c25dd5745fc0d`
 - **Paths changed outside `docs/`:** `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/parallel-sessions.md`, `guides/test-hermeticity.md`, `guides/validation-gates.md`, `scripts/board.sh`, `scripts/lib/board-answer-file.sh`, `scripts/lib/board-answer.sh`, `scripts/lib/board-collect.sh`, `scripts/lib/board-html.py`, `test/hooks/live-verify-gate.bats`, `test/scripts/board.bats`, `test/skills/test-strategy/output/tc-ts1-installment-split.py.stamp`, `test/skills/test-strategy/output/tc-ts2-webhook-client.go.stamp`, `test/skills/test-strategy/output/tc-ts3-nightly-export-schedule.py.stamp`, `test/skills/test-strategy/output/tc-ts4-token-cache.ts.stamp`, `test/skills/test-strategy/output/tc-ts5-order-sync.py.stamp` (and 30 under `docs/`, which the image does not carry).
 
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "275837e8f2a1f1ab9e95ee17b50d0b702bd9e5e3:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "b37f2afe1e3d580df05b2445894c25dd5745fc0d:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
