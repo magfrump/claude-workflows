@@ -6,7 +6,7 @@
 # caller's settings passes exactly as one that does not. So the cases here run
 # a few cases of another suite under a caller environment made to break them,
 # and want them to pass; the first case is the control, which shows that each
-# of those settings, let through by itself, does break a plain repository (brief
+# of those settings, let through by itself, still does its harm (brief
 # docs/working/briefs/2026-11-25-hook-tests-that-cannot-fail.md; the probes
 # behind each setting are in
 # docs/working/research-2026-11-25-hook-tests-that-cannot-fail.md).
@@ -14,11 +14,15 @@
 # What is not covered: a system attributes file (GIT_ATTR_NOSYSTEM), which
 # cannot be faked without root.
 
+load ../lib/hermetic-env
 load hermetic-git
 
+# The control reads git's own messages ("ignored", "Binary files").
+pin_hermetic_locale
+
 setup() {
-  # This suite's own fixtures stay out of the caller's settings too. The inner
-  # runs get the hostile values from `env`, which overrides these.
+  # This suite's own fixtures get the same pin. The inner runs get the hostile
+  # values from `env`, which overrides it.
   pin_hermetic_git
   T="$BATS_TEST_TMPDIR"
 }
@@ -84,10 +88,12 @@ caller_untouched() {
   [ ! -e "$HOOK_LOG" ] || { echo "the caller's pre-commit hook ran $(wc -l < "$HOOK_LOG") time(s)"; return 1; }
 }
 
-@test "control: each hostile setting, let through alone, breaks a plain repository" {
+@test "control: each hostile setting, let through alone, still does its harm" {
   # The three cases after this one prove something only while these settings
-  # still bite. Each is tried by itself on a plain repository; the rest of the
-  # environment stays pinned.
+  # still bite. Each is let through by itself on top of the pinned environment
+  # (GIT_DIR with its GIT_INDEX_FILE): the two hooks paths, the ignore file and
+  # the attributes file on a plain repository, the template on a newly made
+  # one, and GIT_DIR from a directory that is in no repository.
   hostile_git
   local r="$T/plain" id=(-c user.name=c -c user.email=c@example.invalid)
   git init -q "$r"
@@ -107,13 +113,18 @@ caller_untouched() {
 
   echo x > "$r/b.orig"
   run env XDG_CONFIG_HOME="$T/caller/xdg" git -C "$r" add b.orig
-  [ "$status" -ne 0 ] || { echo "the global ignore file did not refuse b.orig"; return 1; }
+  [ "$status" -ne 0 ] && [[ "$output" == *ignored* ]] || { echo "the global ignore file did not refuse b.orig: status $status: $output"; return 1; }
   echo more >> "$r/a.txt"
-  run env XDG_CONFIG_HOME="$T/caller/xdg" git -C "$r" diff
+  # --no-ext-diff: a caller's GIT_EXTERNAL_DIFF would replace this output, and
+  # the pin leaves that variable alone.
+  run env XDG_CONFIG_HOME="$T/caller/xdg" git -C "$r" diff --no-ext-diff
   [[ "$output" == *"Binary files"* ]] || { echo "the global attributes file did not make a.txt binary: $output"; return 1; }
 
+  # The ceiling does nothing while GIT_DIR is set. It is there for an edit that
+  # drops GIT_DIR from this line: git then stops at $T and fails, where it
+  # would otherwise commit into a checkout that encloses the temp root.
   mkdir "$T/elsewhere"
-  (cd "$T/elsewhere" && env GIT_DIR="$V/.git" GIT_INDEX_FILE="$V/.git/index" git "${id[@]}" commit -q --allow-empty -m stray)
+  (cd "$T/elsewhere" && env GIT_CEILING_DIRECTORIES="$T" GIT_DIR="$V/.git" GIT_INDEX_FILE="$V/.git/index" git "${id[@]}" commit -q --allow-empty -m stray)
   [ "$(git -C "$V" rev-list --all --count)" = 2 ] || { echo "a commit under the inherited GIT_DIR did not land in the victim"; return 1; }
 }
 

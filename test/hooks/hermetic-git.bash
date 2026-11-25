@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Keeps the caller's git settings out of a hook suite. Load it from a suite in
-# test/hooks/ with
+# Keeps out of a hook suite the caller's git settings that the suite's git
+# commands read: the ones listed below. Load it from a suite in test/hooks/ with
 #
 #   load hermetic-git
 #
@@ -10,9 +10,10 @@
 # takes part of its answer from whoever runs it. What each line is for (the
 # probes are in docs/working/research-2026-11-25-hook-tests-that-cannot-fail.md):
 #
-#   - An inherited GIT_DIR or GIT_INDEX_FILE (a run from a git hook, say) sends
-#     the fixture's commits to that repository. git lists every such variable
-#     itself, GIT_CONFIG_COUNT and GIT_CONFIG_PARAMETERS among them.
+#   - An inherited GIT_DIR (a run from a git hook, say) sends the fixture's
+#     commits to that repository, and an inherited GIT_INDEX_FILE builds them
+#     from that repository's index. git lists every such variable itself,
+#     GIT_CONFIG_COUNT and GIT_CONFIG_PARAMETERS among them.
 #   - A global or system config can name a hooks path or a signing setting,
 #     and both apply to the fixture's commits.
 #   - The global ignore and attributes files are not config: git finds them
@@ -21,6 +22,10 @@
 #     `*.txt -diff` turns a comment-only diff into "Binary files differ".
 #   - `git init` copies its template directory, hooks included, into a new
 #     repository. An empty one replaces the caller's and the system's.
+#
+# Not unset: GIT_EXTERNAL_DIFF, which changes only what a `git diff` prints.
+# The live-verify hook refuses it by flag, and so does the one fixture diff
+# (hermetic-git.bats, the control case).
 #
 # test/scripts/ has its own copy of the unset and the two config pins, in
 # test/lib/build-loop-fixtures.bash. This file is here, not in test/lib/,

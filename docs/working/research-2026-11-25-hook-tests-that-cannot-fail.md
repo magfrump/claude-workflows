@@ -3,7 +3,7 @@
 - **Goal**: Fix the defects in `test/hooks/` that let a case pass, or fail, for a reason other than the one it names, and show for each fix that the case can now fail; tests only, no hook changed.
 - **Problem framing**: The suites take part of their answer from whoever runs them (the caller's git settings, where the temp root sits, what its path looks like), and a clean machine cannot show that. Considered and discarded: "three separate slips to patch one by one", which would have fixed the pipe and the skip and left every other suite that builds a repository reading the same caller settings.
 - **Project state**: test-only fixes to five files under `test/hooks/` · standalone (follows the live-verify hook's test brief, merged 42e61464) · not blocked (cite: docs/working/briefs/2026-11-25-hook-tests-that-cannot-fail.md)
-- **Task status**: in-progress (review loop: the first pass's findings fixed, the full pass next)
+- **Task status**: in-progress (review loop done: two passes, every finding fixed or recorded; the final gate next)
 
 Brief: `docs/working/briefs/2026-11-25-hook-tests-that-cannot-fail.md`, read at main 8bb91b9a. Branch `test/hook-tests-that-cannot-fail`, dispatched at 7280404f. This is the second dispatch; the first left no commit.
 
@@ -20,7 +20,7 @@ All three items are real, and each is fixed in the tests. No hook is changed, an
 
 The sweep of the other suites found the caller's-git-settings fault in two more: `guard-trusted-writes.bats` and `log-usage.bats`. Both are fixed with the same one call. With an inherited `GIT_DIR` the three suites together wrote 40 commits and two refs into the repository that variable named (section 3). No other suite under `test/hooks/` has either fault.
 
-A new suite, `test/hooks/hermetic-git.bats` (6 cases, 6 to 8 seconds here on a loaded machine), re-runs a few cases of the three suites under a hostile caller environment. It is there because a clean machine cannot tell a suite that reads the caller's settings from one that does not: without it, removing any of these fixes leaves every suite green. Its first case is a control: it shows that each hostile setting, let through by itself, does break a plain repository, so the other cases cannot go quiet if a setting stops biting.
+A new suite, `test/hooks/hermetic-git.bats` (6 cases, 6 to 8 seconds here on a loaded machine), re-runs a few cases of the three suites under a hostile caller environment. It is there because a clean machine cannot tell a suite that reads the caller's settings from one that does not: without it, removing any of these fixes leaves every suite green. Its first case is a control: it shows that each hostile setting, let through by itself, still does its harm, so the other cases cannot go quiet if a setting stops biting.
 
 One thing is still true and is not a regression: with a blank in the temp root's path, nine cases of the live-verify suite fail by design. They are the "commit made from outside the repository" cases, whose fixture refuses a path that is not one word and says so. The brief asked for the `-F` cases only (section 4).
 
@@ -72,7 +72,7 @@ Three suites under `test/hooks/` build a repository or run a hook that calls git
 
 ### Probes, before and after
 
-Each probe ran every suite under `test/hooks/` with one hostile setting. "Before" is 7280404f (242 cases); "after" is this branch (248 cases, re-run after the first review pass's fixes).
+Each probe ran every suite under `test/hooks/` with one hostile setting. "Before" is 7280404f (242 cases); "after" is this branch (248 cases, re-run after the first review pass's fixes; the second pass's fixes touched only the hostile-run suite, which was then re-run by itself under all seven settings and passed each time).
 
 | Probe | The caller's setting | Before: failed | After: failed |
 |---|---|---|---|
@@ -172,7 +172,7 @@ Survivors: 4, 2, 8.
 
 Decision (Path A, one option dominates): candidate 4. Candidate 8 covers variables nobody has listed, but it also drops `GIT_EXEC_PATH`, which a machine with a relocated git needs, and its rule is harder to read than five named settings each tied to a probe. Candidate 2 is the same settings in three copies. Pruned: [0] fails probes E and F. [1] is the fault. [3] is outside the brief's paths; proposed for later. [5] breaks the wiring case's read of the real settings wherever `CLAUDE_CONFIG_DIR` is unset, [6] and [11] everywhere, and 5 and 11 miss part of C2. [7] [9] cannot reach the hook's own git calls or `git init`. [10] a second mechanism for one job.
 
-What the pin leaves alone, and why: `HOME` (the wiring case reads the real settings under it, and with the two config pins and `XDG_CONFIG_HOME` set git reads nothing else from it); the author and committer identity variables (they change who a fixture commit is by, not what any case sees); `PATH` (which git runs is the caller's to choose).
+What the pin leaves alone, and why: `HOME` (the wiring case reads the real settings under it, and with the two config pins and `XDG_CONFIG_HOME` set git reads nothing else from it); the author and committer identity variables (they change who a fixture commit is by, not what any case sees); `PATH` (which git runs is the caller's to choose); `GIT_EXTERNAL_DIFF` (it changes only what a `git diff` prints: the live-verify hook refuses it by flag, and the one fixture diff, in the control case, passes the same flag).
 
 Whether to add a permanent suite for this was a second, smaller choice: scratch mutations only, a static check that each git-using suite calls the pin, or nested hostile runs. A static check shows the call is there, not that it works, and the brief's own complaint is a green line that cannot go red. So: nested hostile runs, `test/hooks/hermetic-git.bats`.
 
@@ -195,7 +195,7 @@ Prior pruning grep: no matches found for [blank, whitespace in path, message fil
 
 Candidates: (1) leave the absolute path; (2) name the file `../msg`, relative to the hook's working directory, with the file where it was; (3) write the file inside the fixture repository and name it `msg`; (4) quote the absolute path in the command; (5) fail these cases on a blank with the fixture's one-word guard; (6) skip them on a blank; (7) put the file under a fixed path with no blank; (8) a symlink from such a path; (9) candidate 2 plus a new always-run case that pins the wrong refusal for a quoted path with a blank; (10) change the hook to read quoted paths.
 
-Constraints: C1 hard, `Paths: test/hooks/` and no change under `hooks/` (success: `git diff 8bb91b9a -- hooks/` is empty). C2 hard, the brief's criterion 4: the `-F` cases pass with a blank in the temp root's path (success: probe C shows no `-F` case failing; `hermetic-git.bats` case 5 passes). C3 hard, repo H2 and the skip rule: no skip (success: no new `skip` in the diff). C4 soft: the cases keep testing what they name, a trailer read from a file. C5 soft, repo S8: small.
+Constraints: C1 hard, `Paths: test/hooks/` and no change under `hooks/` (success: `git diff 8bb91b9a -- hooks/` is empty). C2 hard, the brief's criterion 4: the `-F` cases pass with a blank in the temp root's path (success: probe C shows no `-F` case failing; the blank-in-the-path case of `hermetic-git.bats` passes). C3 hard, repo H2 and the skip rule: no skip (success: no new `skip` in the diff). C4 soft: the cases keep testing what they name, a trailer read from a file. C5 soft, repo S8: small.
 
 | # | Candidate | C1 | C2 | C3 | C4 | C5 |
 |---|---|---|---|---|---|---|
@@ -255,7 +255,7 @@ That guard is a reviewed decision of the previous brief and not a `-F` case, so 
 
 ## 5. Each fix can fail: mutations
 
-Each mutation was made in a scratch copy of `hooks/`, `test/hooks/` and what they read, and the copy removed afterwards (`scratch copies removed: yes`). "Input" mutates the suite or its files; "hook" mutates the hook.
+Each mutation was made in a scratch copy of `hooks/`, `test/hooks/` and what they read, and the copy removed afterwards (`scratch copies removed: yes`). "Input" mutates the suite or its files; "hook" mutates the hook. A quoted `not ok 1` comes from a run filtered to that one case.
 
 | # | Mutation | What ran | Result |
 |---|---|---|---|
@@ -263,9 +263,9 @@ Each mutation was made in a scratch copy of `hooks/`, `test/hooks/` and what the
 | M1b | hook: `PROJECT=""` and `BRANCH=""` in the two fallbacks of `hooks/lib/usage-common.sh` | the two cases, plain environment | `not ok 1 project falls back …` at `[ "$(…jq -r '.project')" = "not-a-repo" ]`; `not ok 2 branch is unknown …` at `[ "$(…jq -r '.branch')" = "unknown" ]` |
 | M2a | input: `hooks/wiring.json` removed | the wiring case | `not ok 1 the gate is wired into the live settings.json` with `hooks/wiring.json not found at …/hooks/wiring.json: nothing to compare the live settings against`. The suite at 7280404f, same removal: `ok 1 … # skip hooks/wiring.json not found — nothing to compare against` |
 | M2b | input: no `jq` on `PATH` | the wiring case | `not ok 1 …` with `jq not installed: cannot read wiring.json or settings.json, and the hook lets every commit through`. The whole suite there: 11 pass, 34 fail |
-| M3a-1 | input: `pin_hermetic_git` removed from `live-verify-gate.bats` | `hermetic-git.bats` | `not ok 1 live-verify-gate.bats passes under a caller's git config, …` |
-| M3a-2 | input: the same, from `guard-trusted-writes.bats` | `hermetic-git.bats` | `not ok 2 guard-trusted-writes.bats: a worktree case passes under the same settings …` |
-| M3a-3 | input: the same, from `log-usage.bats` | `hermetic-git.bats` | `not ok 3 log-usage.bats: the project and branch cases pass under the same settings …` |
+| M3a-1 | input: `pin_hermetic_git` removed from `live-verify-gate.bats` | `hermetic-git.bats` | the case `live-verify-gate.bats passes under a caller's git config, …` fails, and no other |
+| M3a-2 | input: the same, from `guard-trusted-writes.bats` | `hermetic-git.bats` | the case `guard-trusted-writes.bats: a worktree case passes under the same settings …` fails, and no other |
+| M3a-3 | input: the same, from `log-usage.bats` | `hermetic-git.bats` | the case `log-usage.bats: the project and branch cases pass under the same settings …` fails, and no other |
 | M3a-4 | helper: no `unset` of git's repository variables | `hermetic-git.bats` | the three hostile-run cases fail; the guard one with `the caller's repository changed:` and the fixture's `init` commit listed in the victim |
 | M3a-5 | helper: no `GIT_CONFIG_GLOBAL` | `hermetic-git.bats` | the three hostile-run cases fail |
 | M3a-6 | helper: no `GIT_CONFIG_NOSYSTEM` | `hermetic-git.bats` | the three hostile-run cases fail |
@@ -275,9 +275,11 @@ Each mutation was made in a scratch copy of `hooks/`, `test/hooks/` and what the
 | M3b-1 | input: the `-F` cases name the absolute path again | `hermetic-git.bats`, the blank-in-the-path case | `not ok 1 live-verify-gate.bats: the -F cases pass with a blank in the temp root's path`, inner `not ok 1 reads the trailer from a -F message file` |
 | M3b-2 | hook: the `-F` file is never read | the three `-F` cases, plain environment | all three fail: `not ok 1 reads the trailer from a -F message file`, `not ok 2 blocks when the -F message file lacks the trailer` (at its control, added in the review) and `not ok 3 a host-tool commit needs Host-tool-tested, …` |
 | M5 | input: one inner case the log-usage hostile-run case selects now calls `skip` | `hermetic-git.bats`, that case | `not ok 1 log-usage.bats: the project and branch cases pass under the same settings …` (bats counts a skipped case as passed; `inner` refuses it) |
-| M6a | input: the hostile ignore file no longer names `*.orig` | `hermetic-git.bats`, the control | `not ok 1 control: each hostile setting, let through alone, breaks a plain repository` |
+| M6a | input: the hostile ignore file no longer names `*.orig` | `hermetic-git.bats`, the control | `not ok 1 control: each hostile setting, let through alone, still does its harm` |
 | M6b | input: the hostile pre-commit hook exits 0 | `hermetic-git.bats`, the control | the same case fails |
 | M7 | input: the pin removed from `log-usage.bats`, the caller's `TMPDIR` an empty directory | `hermetic-git.bats`, the log-usage hostile-run case | the case fails, and nothing but bats' own run directory is left in that `TMPDIR` (before the review fix a failing inner case left its `mktemp -d` directory there) |
+| M8 | input: `GIT_DIR` and `GIT_INDEX_FILE` dropped from the control's stray-commit line, the caller's `TMPDIR` inside a checkout | `hermetic-git.bats`, the control | the case fails with `fatal: not a git repository (or any of the parent directories): .git`, and the enclosing checkout still has its 1 commit (without the ceiling on that line the stray commit landed there, as the second pass's security critic showed) |
+| M9 | none: the unmutated control under a caller's `GIT_EXTERNAL_DIFF` naming a script that prints `EXT` | `hermetic-git.bats`, the control | passes (before `--no-ext-diff` was added to its diff it failed with `the global attributes file did not make a.txt binary: EXT`, the second pass's fact-check) |
 
 ## 6. The same two faults in the other suites
 
@@ -299,7 +301,8 @@ Nothing here blocks this branch. Each is a proposal for the cycle to weigh, with
 - **Move the git pin into `test/lib/`.** `pin_hermetic_git` sits in `test/hooks/hermetic-git.bash` only because this brief was held to `test/hooks/`. Its natural home is `test/lib/hermetic-env.bash`, beside `pin_hermetic_locale`. Sixteen files under `test/` outside `test/hooks/` restate its two config settings inline, half of them with the `unset` too (`test/lib/build-loop-fixtures.bash`, `test/scripts/dev-cycle.bats`, `test/scripts/fixture-git-env.bats`, `test/merge-safety.bats` and others: `rg -l 'GIT_CONFIG_GLOBAL=/dev/null' test`), and none sets the other three as a pin (`XDG_CONFIG_HOME`, `GIT_TEMPLATE_DIR`, `GIT_ATTR_NOSYSTEM`; `test/scripts/build-loop-orchestrator.bats` names the last only in the environment it expects of a script it tests) [observed by grep; whether any of them fails without those three was not probed]. An earlier review already deferred this same helper, under this name, to that file: the 2026-10-06 row for branch `feat/build-loop-u2a1`, architecture note C16, in `docs/reviews/override-log.md` (the log of review findings that were declined or postponed). Paths: `test/lib/ test/hooks/ test/scripts/`. Check first with this doc's probes E and F against `test/scripts/build-loop-read.bats`; if both pass there, the motive is only the single source.
 - **Suites outside `test/hooks/` were not swept.** Any suite elsewhere under `test/` that builds a repository without the pin has probe D's fault (commits into an inherited `GIT_DIR`).
 - **Failure-pattern entries.** This branch has no `fix(...)` commit, and `docs/failure-patterns.md` is the cycle's to edit. Two shapes seen here that a later grep would want: an environment assignment in front of the left side of a pipe never reaches the right side; `GIT_CONFIG_GLOBAL=/dev/null` does not hide the global ignore and attributes files, which follow `XDG_CONFIG_HOME`.
-- **The hook's `-F` reader stops at the first blank** (`hooks/live-verify-gate.sh` line 173), quoted or not, so `git commit -F "/a path/msg"` is refused although its message has the trailer, and the refusal tells the author to add a trailer that is already there. It fails closed. If the open question about what the hook should see (Q-379, the owner's) leads to a hook brief, this belongs in it, with a case for a quoted path.
+- **The hook's `-F` reader stops at the first blank** (`hooks/live-verify-gate.sh` line 173), quoted or not, so `git commit -F "/a path/msg"` is refused although its message has the trailer, and the refusal tells the author to add a trailer that is already there. It fails closed. If the open question about what the hook should see (Q-379, the owner's) leads to a hook brief, this belongs in it, with a case for a quoted path. The same pattern does not match `-Fpath` with nothing between the flag and the path [inferred from the pattern; not run].
+- **In these suites the hook's own git calls now see no global config at all**, because the pin reaches the hook too. No case relied on one (the cases about diff drivers set repository-local config, which the pin leaves alone). A later case for "a session's global diff setting cannot make a real change read as comment-only" must set `GIT_CONFIG_GLOBAL` on that case's own command, which wins over the pin.
 - **The nine outside-the-repository cases still refuse a temp root with a blank.** They could name the repository as `../repo` (REPO, NOREPO and OTHER are siblings, so the word is the same from all three) and drop `one_word_tmp_root`. That changes cases of the previous brief, so it is not done here.
 - **The wiring case skips when there is no `settings.json` at all**, and the health check only warns there. In a container whose settings file failed to appear, that is the most complete uninstall and it reads as a skip. A case that fails "inside a wired container" needs a reliable sign of one.
 - **The live-verify suite's `fast` tag**: unchanged, as the brief says. The suite took about 16 seconds for 45 cases here, on a loaded machine.
@@ -351,7 +354,7 @@ The plan is folded in here, as the previous loop on this suite did, since one se
 
 Implementation order: `1 → 2 → 3 → 4 → 5 → 6` (each step reads the one before).
 
-Size: about 200 changed lines under `test/hooks/` at the first commit, 247 after the first review pass's fixes, under the 400-line cap for a review unit; `guard-trusted-writes.bats`, already 1,266 lines, grows by 5.
+Size: about 200 changed lines under `test/hooks/` at the first commit, 247 after the first review pass's fixes and 263 after the second's, under the 400-line cap for a review unit; `guard-trusted-writes.bats`, already 1,266 lines, grows by 5.
 
 Test specification: the brief's criteria 2 to 5 list the cases, so the test-strategy skill was not run; the tables in sections 3 and 5 are the specification, and each row of section 5 names what the failure shows.
 
@@ -367,7 +370,7 @@ Failure modes considered:
 
 Pre-mortem: not triggered (no enforcement file or hook changes, under 500 lines, no trust boundary: test fixtures only). Architecture review: not triggered (one directory).
 
-Estimated context cost: research about 60k, implementation about 30k, review about 60k. Actual context cost (post-implementation): research about 90k (the probes and the workflow docs), implementation about 25k; review filled in below.
+Estimated context cost: research about 60k, implementation about 30k, review about 60k. Actual context cost (post-implementation): research about 90k (the probes and the workflow docs), implementation about 25k; review about 1.6 million tokens in the reviewers' own runs (nine agent runs: one fact-check and two critics in the first pass; three fact-check replicates, two critics and the endorsement check in the second), and this session's own work on briefs, fixes and the rubric on top, which was not metered.
 
 ## Rollback
 
@@ -386,6 +389,8 @@ The rubric is `docs/reviews/code-review-rubric-2026-11-25-hook-tests-that-cannot
 
 - **Before the loop** (pr-prep's environment scan): the branch has no `fix(...)` commit, so the failure-pattern advisory raised nothing; the two shapes worth an entry are under "For the dev cycle". pr-prep's fallback pre-mortem counts every changed line, 600 at that point, of which 401 were this doc; the code change was 199 lines of test fixtures with no hook or enforcement file, so no pre-mortem was run.
 - **Iteration 1 of 3** (a loop pass, full scope at 67cbfe8c): one fact-check run (opus), then the security and performance critics (opus) in parallel. The API-consistency critic was gated off (no public surface), and the tech-debt critic's line-count trigger was set aside for the same reason as the pre-mortem's. 47 claims checked: 37 verified, 9 mostly accurate, 1 unverifiable (four probe counts the checker did not re-run), none incorrect. Critics: security 5 informational, performance 1 low and 1 informational. No red, and nothing that weakens what a suite proves about its hook. Fixed in db8ec47e: the nine wordings, and six advisory findings, three of which were more ways for a case to pass on nothing (`inner` accepted a skipped inner case; the hostile settings had no control showing they still bite; one older `-F` case passed whether or not the hook opened the file). The fix-drift check over db8ec47e raised five "unverified claim" notes; each was checked against the file it cites, and one led to a wording fix (which of the sixteen files have both pin lines).
+- **Iteration 2 of 3** (the full pass at f84d4744): three fact-check replicates on one brief, then the security and performance critics, then a fact-check of the seven positive claims the critics submitted. No red, and again nothing that weakens what a suite proves about its hook. The replicates checked 66, 34 and 69 claims and rated none incorrect. Merged, two doc lines were stale (case numbers from before the control case was added) and three wordings loose: the control's name and comment, what an inherited `GIT_INDEX_FILE` does, and "fixtures stay out of the caller's settings", which one replicate disproved for `GIT_EXTERNAL_DIFF` by running it. The security critic found one thing worth more than wording (Low): if an edit dropped `GIT_DIR` from the control's stray-commit line while the temp root sat inside a checkout, the stray commit would land in that checkout before the case failed. Six of the seven submitted claims were verified by execution; the seventh (why the suite's `slow` tag fits) holds by the kind of test, not by per-case time on an idle machine. Fixed in the commit after f84d4744: the stray-commit line has a ceiling (M8), the control's diff passes `--no-ext-diff` (M9), its ignore check names its cause, the suite pins its locale, and the wordings and case numbers are corrected.
+- **How the loop ended.** Two iterations of the three allowed. After the second pass's fixes no red or amber row is open (three amber rows record commit-message wordings, which no commit can edit), so the loop's exit condition holds and no third pass was run. Those last fixes were checked by re-running every mutation in section 5 and by the fix-drift check, not by another reviewer pass.
 
 ## Files read
 
