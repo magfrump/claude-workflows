@@ -162,10 +162,10 @@ agent_input() {
 }
 
 # The two "outside a git repo" cases: GIT_CEILING_DIRECTORIES stops git's upward
-# search at the temp root, so not-a-repo is in no repository even when the temp
-# root sits inside a checkout. The assignment prefixes the hook, on the right of
-# the pipe: in front of skill_input it would reach only that side, and the hook
-# would report the enclosing checkout.
+# search at the case's own temp dir ($dir), so not-a-repo is in no repository
+# even when that dir sits inside a checkout. The assignment prefixes the hook,
+# on the right of the pipe: in front of skill_input it would reach only that
+# side, and the hook would report the enclosing checkout.
 
 @test "project falls back to the directory name outside a git repo" {
   dir=$(mktemp -d)

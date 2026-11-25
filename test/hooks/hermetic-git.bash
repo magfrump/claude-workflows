@@ -13,8 +13,8 @@
 #   - An inherited GIT_DIR or GIT_INDEX_FILE (a run from a git hook, say) sends
 #     the fixture's commits to that repository. git lists every such variable
 #     itself, GIT_CONFIG_COUNT and GIT_CONFIG_PARAMETERS among them.
-#   - A global or system config can name a hooks path, a signing setting or a
-#     diff driver, and all of them apply to the fixture and to the hook.
+#   - A global or system config can name a hooks path or a signing setting,
+#     and both apply to the fixture's commits.
 #   - The global ignore and attributes files are not config: git finds them
 #     under XDG_CONFIG_HOME (or ~/.config), so they follow that variable. A
 #     global `*.orig` ignore makes `git add` refuse a fixture file; a global
@@ -22,11 +22,11 @@
 #   - `git init` copies its template directory, hooks included, into a new
 #     repository. An empty one replaces the caller's and the system's.
 #
-# test/scripts/ has its own copy of the first two lines, in
+# test/scripts/ has its own copy of the unset and the two config pins, in
 # test/lib/build-loop-fixtures.bash. This file is here, not in test/lib/,
 # because the brief that added it was held to test/hooks/.
 #
-# Uses BATS_TEST_TMPDIR, which bats removes after the test.
+# Uses BATS_TEST_TMPDIR, which bats removes when the run ends.
 pin_hermetic_git() {
   local empty="$BATS_TEST_TMPDIR/hermetic-git-empty"
   mkdir -p "$empty" || return 1

@@ -65,8 +65,8 @@ payload() {
 }
 
 # The message file of the -F cases is $TEST_TMPDIR/msg, and the commands name it
-# as ../msg: the hook reads a -F path relative to its own directory, which is
-# REPO here. The temp root's path stays out of the command because the hook's
+# as ../msg: the hook reads a -F path relative to its working directory, which
+# is REPO here. The temp root's path stays out of the command because the hook's
 # -F reader stops at the first blank, quoted or not, so with a blank in that
 # path it would read no file at all and refuse a message that has the trailer
 # (brief docs/working/briefs/2026-11-25-hook-tests-that-cannot-fail.md, item 3).
@@ -111,6 +111,12 @@ Live-verified: no — sandbox has no Docker; run cc-isolated --probe-only after 
 
 @test "blocks when the -F message file lacks the trailer" {
   stage_enforcement
+  # Control first: the same file with the trailer passes. A hook that never
+  # opened the file would block both, so the refusal below can only mean it
+  # read the file and found no trailer in it.
+  printf 'fix: rules\n\nLive-verified: 3f2a9c0e1b7d4a6f\n' > "$TEST_TMPDIR/msg"
+  run bash "$HOOK" <<< "$(payload "git commit -F $MSG_ARG")"
+  [ "$status" -eq 0 ]
   printf 'fix: rules\n' > "$TEST_TMPDIR/msg"
   run bash "$HOOK" <<< "$(payload "git commit -F $MSG_ARG")"
   [ "$status" -eq 2 ]

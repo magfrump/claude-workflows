@@ -3,9 +3,10 @@
 # The suites in this directory must give the same answer whoever runs them.
 # A normal run cannot show that: on a machine with no global git config, and a
 # temp root that is one word outside every checkout, a suite that reads the
-# caller's settings passes exactly as one that does not. So each case here runs
+# caller's settings passes exactly as one that does not. So the cases here run
 # a few cases of another suite under a caller environment made to break them,
-# and wants them to pass (brief
+# and want them to pass; the first case is the control, which shows that each
+# of those settings does break a repository nothing has pinned (brief
 # docs/working/briefs/2026-11-25-hook-tests-that-cannot-fail.md; the probes
 # behind each setting are in
 # docs/working/research-2026-11-25-hook-tests-that-cannot-fail.md).
@@ -24,19 +25,25 @@ setup() {
 
 # inner SUITE FILTER COUNT [VAR=VALUE...]: run the cases of SUITE whose names
 # match FILTER, with the given variables set, and want exactly COUNT cases, all
-# passing. The count is checked because a filter that matches nothing passes.
+# passing and none skipped. The count is checked because a filter that matches
+# nothing passes, and the skip because bats counts a skipped case as passed.
+# The inner run's temp root is under this case's own, so what a failing inner
+# case leaves behind goes when bats removes it; a TMPDIR among the variables
+# comes later on env's command line and wins.
 inner() {
   local suite="$1" filter="$2" count="$3"
   shift 3
-  run env "$@" bats -f "$filter" "$BATS_TEST_DIRNAME/$suite"
-  [ "$status" -eq 0 ] && [[ "$output" == "1..$count"$'\n'* ]] \
-    || { echo "$suite: wanted $count passing case(s) for '$filter', got status $status:"; echo "$output"; return 1; }
+  mkdir -p "$T/inner-tmp"
+  run env TMPDIR="$T/inner-tmp" "$@" bats -f "$filter" "$BATS_TEST_DIRNAME/$suite"
+  [ "$status" -eq 0 ] && [[ "$output" == "1..$count"$'\n'* ]] && [[ "$output" != *"# skip"* ]] \
+    || { echo "$suite: wanted $count passing case(s), none skipped, for '$filter'; got status $status:"; echo "$output"; return 1; }
 }
 
-# refusing_hook DIR: DIR/pre-commit, which records that it ran and refuses.
+# refusing_hook DIR: DIR/pre-commit, which records that it ran and refuses. The
+# script's text is fixed; where it records comes from CALLER_HOOK_LOG.
 refusing_hook() {
   mkdir -p "$1"
-  printf '#!/bin/sh\necho ran >> "%s"\nexit 1\n' "$T/caller-hook-ran" > "$1/pre-commit"
+  printf '%s\n' '#!/bin/sh' 'echo ran >> "$CALLER_HOOK_LOG"' 'exit 1' > "$1/pre-commit"
   chmod +x "$1/pre-commit"
 }
 
@@ -53,11 +60,13 @@ hostile_git() {
   cp "$V/.git/index" "$T/index.before"
   refusing_hook "$T/caller/hooks"
   refusing_hook "$T/caller/template/hooks"
-  printf '[core]\n\thooksPath = %s\n' "$T/caller/hooks" > "$T/caller/gitconfig"
+  git config -f "$T/caller/gitconfig" core.hooksPath "$T/caller/hooks"
   mkdir -p "$T/caller/xdg/git"
   printf '*.orig\n*.bak\n' > "$T/caller/xdg/git/ignore"
   printf '*.txt -diff\n' > "$T/caller/xdg/git/attributes"
+  HOOK_LOG="$T/caller-hook-ran"
   HOSTILE=(
+    CALLER_HOOK_LOG="$HOOK_LOG"
     GIT_DIR="$V/.git" GIT_INDEX_FILE="$V/.git/index"
     GIT_CONFIG_GLOBAL="$T/caller/gitconfig"
     GIT_CONFIG_SYSTEM="$T/caller/gitconfig" GIT_CONFIG_NOSYSTEM=0
@@ -72,7 +81,40 @@ caller_untouched() {
   [ "$(git -C "$V" rev-list --all --count)" = 1 ] && [ "$(git -C "$V" for-each-ref --format=x | wc -l)" = 1 ] \
     || { echo "the caller's repository changed:"; git -C "$V" log --all --oneline | head; git -C "$V" for-each-ref; return 1; }
   cmp -s "$T/index.before" "$V/.git/index" || { echo "the caller's index changed:"; git -C "$V" ls-files -s | head; return 1; }
-  [ ! -e "$T/caller-hook-ran" ] || { echo "the caller's pre-commit hook ran $(wc -l < "$T/caller-hook-ran") time(s)"; return 1; }
+  [ ! -e "$HOOK_LOG" ] || { echo "the caller's pre-commit hook ran $(wc -l < "$HOOK_LOG") time(s)"; return 1; }
+}
+
+@test "control: each hostile setting, alone, does break a repository that is not pinned" {
+  # The three cases after this one prove something only while these settings
+  # still bite. Each is tried by itself on a plain repository; the rest of the
+  # environment stays pinned.
+  hostile_git
+  local r="$T/plain" id=(-c user.name=c -c user.email=c@example.invalid)
+  git init -q "$r"
+  echo a > "$r/a.txt"
+  git -C "$r" add a.txt
+  git -C "$r" "${id[@]}" commit -q -m one
+
+  run env CALLER_HOOK_LOG="$HOOK_LOG" GIT_CONFIG_GLOBAL="$T/caller/gitconfig" git -C "$r" "${id[@]}" commit -q --allow-empty -m x
+  [ "$status" -ne 0 ] && [ "$(wc -l < "$HOOK_LOG")" -eq 1 ] || { echo "global config's hooks path did not refuse a commit: status $status: $output"; return 1; }
+
+  run env CALLER_HOOK_LOG="$HOOK_LOG" GIT_CONFIG_SYSTEM="$T/caller/gitconfig" GIT_CONFIG_NOSYSTEM=0 git -C "$r" "${id[@]}" commit -q --allow-empty -m x
+  [ "$status" -ne 0 ] && [ "$(wc -l < "$HOOK_LOG")" -eq 2 ] || { echo "system config's hooks path did not refuse a commit: status $status: $output"; return 1; }
+
+  env GIT_TEMPLATE_DIR="$T/caller/template" git init -q "$T/templated"
+  run env CALLER_HOOK_LOG="$HOOK_LOG" git -C "$T/templated" "${id[@]}" commit -q --allow-empty -m x
+  [ "$status" -ne 0 ] && [ "$(wc -l < "$HOOK_LOG")" -eq 3 ] || { echo "the template's hook did not refuse a commit: status $status: $output"; return 1; }
+
+  echo x > "$r/b.orig"
+  run env XDG_CONFIG_HOME="$T/caller/xdg" git -C "$r" add b.orig
+  [ "$status" -ne 0 ] || { echo "the global ignore file did not refuse b.orig"; return 1; }
+  echo more >> "$r/a.txt"
+  run env XDG_CONFIG_HOME="$T/caller/xdg" git -C "$r" diff
+  [[ "$output" == *"Binary files"* ]] || { echo "the global attributes file did not make a.txt binary: $output"; return 1; }
+
+  mkdir "$T/elsewhere"
+  (cd "$T/elsewhere" && env GIT_DIR="$V/.git" GIT_INDEX_FILE="$V/.git/index" git "${id[@]}" commit -q --allow-empty -m stray)
+  [ "$(git -C "$V" rev-list --all --count)" = 2 ] || { echo "a commit under the inherited GIT_DIR did not land in the victim"; return 1; }
 }
 
 @test "live-verify-gate.bats passes under a caller's git config, hooks, ignore and attributes files, and leaves an inherited GIT_DIR alone" {
