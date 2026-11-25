@@ -1,6 +1,6 @@
 # Pre-Mortem: four owner-facing fixes in the dev-cycle skill
 
-**Proposal:** the diff of `feat/dev-cycle-owner-facing-fixes` against 4e006c48 (`skills/dev-cycle/SKILL.md`, two cases in `test/scripts/build-loop-orchestrator.bats`); design in `docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md`
+**Proposal:** the diff of `feat/dev-cycle-owner-facing-fixes` against 4e006c48 (`skills/dev-cycle/SKILL.md`, two cases in `test/scripts/build-loop-orchestrator.bats` when this was written; review pass 1 added a third); design in `docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md`
 **Date:** 2026-11-25
 **Upstream what-if analysis:** none
 

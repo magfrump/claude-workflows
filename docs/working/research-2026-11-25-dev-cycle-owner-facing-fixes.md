@@ -2,8 +2,8 @@
 
 - **Goal**: Change `skills/dev-cycle/SKILL.md` in four small places so the owner stops learning four things late (a merge refused for files in the main checkout, how a unit was reviewed, what waits for a release, small Ideas passed over when their unit comes), and carry three one-sentence riders to the same file, with no new stop and no new judgment entry.
 - **Problem framing**: Each of the four things is already known to the cycle at the moment it happens, but the only place it is written is the final message or a record line, which the owner often does not read. Considered and discarded: the owner should read final messages (their feedback of 2026-11-20 says they often do not, and constraint S10 of `docs/constraints.md` rules out safety that depends on the owner remembering to look).
-- **Project state**: Adds 129 lines to the skill and three bats cases (figures under "What was built" and the two review sections) · the fourth unit ranked by the Ideas audit (`docs/working/research-2026-11-25-roadmap-ideas-audit.md`, "For the dev cycle", list 3) · not blocked (cite: docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md)
-- **Task status**: in-progress (implemented and tested; the findings of review passes 1 and 2 fixed; the final confirming pass next)
+- **Project state**: Adds 142 lines to the skill and three bats cases (figures under "What was built" and the three review sections) · the fourth unit ranked by the Ideas audit (`docs/working/research-2026-11-25-roadmap-ideas-audit.md`, "For the dev cycle", list 3) · not blocked (cite: docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md)
+- **Task status**: complete (implemented and tested; three review passes, the loop's cap; the last pass's findings were fixed after it and checked by the suite, mutation checks and the fix-drift check, not by a further pass: see "Review pass 3")
 
 Brief: `docs/working/briefs/2026-11-25-dev-cycle-owner-facing-fixes.md` at 4e006c48 · Branch: `feat/dev-cycle-owner-facing-fixes` (dispatched at 4e006c48) · Date: 2026-11-25
 
@@ -409,16 +409,131 @@ See alternatives considered → Pruned candidates below.
 
 **Revisit triggers.** A rider is found passed over although its Idea passed all four tests. Two riders in a month are left out by their loops for the ten-line cap. A unit is split or sent back in review because of a rider.
 
+## Design choice 4: how tracked content is kept out of the paste (divergent design, review pass 3)
+
+Review pass 2 had the listing call mark a tracked directory by inference (a real directory at an added path with a deleted path under it, from the call's third word). Pass 3 ran the case the inference misses: a tracked directory `t` whose only file is `t/a b`. The gate shows that deleted path as `?`, the path rule leaves it out of the third word, the call printed a plain `t`, the paste moved it, and `git status` showed a tracked deletion.
+
+Prior pruning grep: no matches found for [ls-files, tracked director, move aside, held-] in `docs/decisions/*.md` "Pruned candidates" sections (one hit, decision log row 86, is about the release paste's checkout, not this choice).
+
+### Candidates
+
+1. Do nothing: list what the gate names, and let the paste move it.
+2. The mark as pass 2 built it: inferred from the deleted paths the call is given.
+3. As 2, with a rule in prose: when any deleted PATH was left out, or the deleted list cannot be passed whole, write no paste.
+4. Ask the index inside the listing call: `git ls-files` for each line it would print, and mark a line the index tracks something at or under.
+5. Ask the index in a second command the orchestrator runs over the call's output.
+6. Mark every real directory at an added path, and never put a directory in the paste.
+7. Have the paste ask git itself, on the host, before each move.
+8. Change the gate's test so a tracked directory the merge replaces passes. (Ideal if scope were free.)
+9. Have the paste refuse to move any directory.
+
+Health check: 2, 3 and 6 infer from what the call can see without git; 4, 5 and 7 ask git, in three different places; 8 moves the fix to the cause; 1 and 9 are the naive ends. Covered.
+
+### Constraints
+
+- **T1 (hard, the brief's "moves nothing destructively", and step 9's own stop).** The paste is never handed tracked content, whatever name git can track. success: a bats case on a real repository whose tracked directory holds only a file named `a b`; after the paste, `git status --untracked-files=no` prints nothing.
+- **T2 (hard, repo H2).** When the check cannot answer, the line does not reach the paste. success: a bats case with no repository, where the line is marked.
+- **T3 (hard, the brief).** The skill's text alone: no change to the gate's scripts.
+- **T4 (hard, design choice 2's P6, kept).** The host paste runs no git.
+- **repo S4 (soft).** A mechanical step in a tested line, not a judgment in prose.
+- **repo S3 (soft).** One source of truth: whether a path is tracked is asked of git, not inferred.
+- **repo S2 (soft).** Few lines of skill text.
+- **T5 (soft).** The entry can say of each line whose it is (the owner's to move, or waiting on the gate) without giving the owner a command to run.
+
+### Match and prune
+
+| # | T1 | T2 | T3 | T4 | S4 | S3 | S2 | T5 | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | ⚠ | | | | | | | | pruned: T1 (pass 2's finding) |
+| 2 | ⚠ | ✗ | ✓ | ✓ | ✓ | ✗ | ✓ | ~ | pruned: T1 (the case pass 3 ran) |
+| 3 | ✓ | ✓ | ✓ | ✓ | ~ | ✗ | ~ | ✗ | survives: but with no paste the entry still lists the directory, and cannot say which kind it is |
+| 4 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | survives |
+| 5 | ✓ | ~ | ✓ | ✓ | ~ | ✓ | ~ | ✓ | survives: matching git's output back to the call's lines is a second step, by prefix, that can be skipped |
+| 6 | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | ✓ | ✗ | survives (weak): the owner's own folder at an added path is no longer moved |
+| 7 | ✓ | ~ | ✓ | ⚠ | ✓ | ✓ | ✗ | ~ | pruned: T4 |
+| 8 | ✓ | ✓ | ⚠ | | | | | | pruned: T3 (handed to the cycle: "For the dev cycle", Idea 1) |
+| 9 | ✓ | ✓ | ✓ | ✓ | ✓ | ~ | ✓ | ✗ | pruned: the same effect as 6 by a line in the paste, which would need its break sweep again |
+
+### Tradeoff matrix
+
+| Approach | Effort | Risk | Coverage | Key downside |
+|---|---|---|---|---|
+| 4 ask the index in the call | one changed clause in the call; its bats case moves to a real repository | low to medium | 4/4 hard, 4/4 soft | The call is no longer free of git: a git that cannot answer marks every line, and the brief is left out until someone reads its error |
+| 3 no paste when a deleted name was left out | one sentence | low | 4/4 hard, 1/4 soft | The owner is left to tell a tracked directory from their own |
+| 5 a second command | two sentences and one command line | medium | 4/4 hard (T2 by prose), 2/4 soft | Matching output to lines is a judgment |
+| 6 never move a directory | one clause in the call | low | 4/4 hard, 2/4 soft | Does less for the owner's own folder, and still cannot say which kind a directory is |
+
+Falsifiable hypotheses:
+
+- 4: If chosen, no paste filed under this rule leaves a tracked change in the checkout; counter-evidence would be an iteration stopped for "has a tracked change" after an owner ran the paste, or a brief left out of an entry for a line git does not track.
+- 3: the same first half; counter-evidence would also be an owner asking which of the listed things is theirs.
+- 5: the same; counter-evidence would be an entry whose files include a line `git ls-files` prints something under.
+- 6: the same; counter-evidence would be an owner's folder left in the way after the paste, twice.
+
+Stress tests:
+
+- *Boring alternative* (3): one sentence and no code. It closes the hole and tells the owner less: with no paste the entry still lists `t`, and an owner who moves it by hand makes the tracked change the rule exists to prevent.
+- *Failure-driven* (4; planted git state, the subject of the override log's row of 2026-11-10 on the release paste): `git ls-files` starts a planted fsmonitor, and a planted pager on a terminal (pass 3's submitted-claims check ran both). Change to 4: the call's query is `git --no-pager -c core.fsmonitor=false ls-files`, and its bats case plants both and asserts neither ran. A session that plants them is a hostile one, which constraint S1 puts out of scope, and the gate's own `land()` already runs `git status` in the same checkout, so the query adds no reach; the two flags cost nothing.
+- *Push to extreme* (4): a merge with 2,000 added paths, each in the way, is 2,000 git processes of a few milliseconds each. Only a line that exists is asked about, and the call runs only after a refusal. No change.
+- *Invert the thesis* (2 kept the call free of git, and its test free of a repository): nothing of that survives a name outside the path rule, which the gate hides as `?` and no inference from the gate's lines can see.
+
+### Decision
+
+```
+┌─ DECISION: how tracked content is kept out of the paste ────────────────┐
+│ 4 candidates survived step-3 pruning · scored on the step-4 axes        │
+└──────────────────────────────────────────────────────────────────────────┘
+
+  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+
+   #    approach                        effort        risk     coverage      key downside
+  ───  ──────────────────────────────  ────────────  ───────  ────────────  ───────────────────────────────
+   4 ★ ask the index in the call       ◐ call+case   ◐ l-m    ● 4/4 hard    ◐ git in the call (mitig.)
+   3   no paste on a left-out name     ● 1 sentence  ● low    ● 4/4 hard    ○ owner must tell whose it is
+   5   a second command                ◐ 2 sent.     ◐ med    ● 4/4 hard    ◐ matching is a judgment
+   6   never move a directory          ● 1 clause    ● low    ● 4/4 hard    ○ owner's folder left in place
+
+╭─ [4] ask the index in the call   ★ recommended ──────────────────────────╮
+│ effort    one clause of the call; its case on a real repo   risk  l-m   │
+│ coverage  4/4 hard · 4/4 soft                                            │
+│ hypothesis  If chosen, no paste filed under this rule leaves a tracked   │
+│             change; counter-evidence = a stop for "has a tracked         │
+│             change" after an owner ran the paste, or a brief left out    │
+│             for a line git does not track.                               │
+│ stress-tests applied                                                     │
+│   · Boring alternative → no paste still lists the directory             │
+│   · Failure-driven → --no-pager and core.fsmonitor=false, both tested   │
+│   · Push to extreme → one git per existing line, after a refusal only   │
+│   · Invert the thesis → inference cannot see a name shown as "?"        │
+│ key downside  the call is no longer free of git (mitig.: a query that   │
+│               fails marks its line, so it fails closed)                  │
+╰──────────────────────────────────────────────────────────────────────────╯
+
+▶ recommend [4] ask the index in the call · confidence 80% · runner-up [3], axis = the entry can say whose each line is vs no git in the call
+```
+
+**Path A.** The listing call asks the index about each line it would print (`git --no-pager -c core.fsmonitor=false ls-files -- "./LINE"`), prints the line plain when git answers with nothing, and marks it ` (tracked)` when git prints anything or fails. Why: it is the only surviving option that meets every soft constraint, and the repo's stated preference on the axis of disagreement is S3's one source of truth (tracked is what the index says) with S4's mechanical step in a tested line.
+
+See alternatives considered → Pruned candidates below.
+
+**Pruned candidates and why.** `[1]`: the paste moves tracked content. `[2]`: misses a tracked directory whose deleted names are outside the path rule. `[3]`: closes the hole, but the entry cannot say whose a listed directory is. `[5]`: a second step whose matching is a judgment. `[6]`: leaves the owner's own folder in place and still cannot say whose it is. `[7]`: git on the host. `[8]`: the gate's scripts. `[9]`: as 6, in the paste. Prior pruning grep: no matches found.
+
+**Stress-test mitigations.** How to read: *Failure-driven* mitigation — added `--no-pager -c core.fsmonitor=false` to the query and a planted fsmonitor and pager to its bats case, after the move showed a plain `ls-files` starts both.
+
+**Consequences.** Easier: every line in the paste is one the index tracks nothing under, so a mixed directory (tracked files and the owner's own) and a tracked file missing from the working tree are covered too. Harder: the call's test needs a repository; a brief with a marked line is left out of the entry whole, so its other files wait with it.
+
+**Revisit triggers.** An iteration stops for "has a tracked change" after an owner ran the paste. A brief is left out of an entry for a line `git ls-files` prints nothing under. The gate's test is changed (Idea 1): the query and the mark then go.
+
 ## Other choices (fewer than three viable options)
 
 - **Item 1, one entry or one per brief.** One entry, slug `main-checkout-files`, rewritten each iteration from that iteration's refusals: the global rule collects terminal entries into one paste, and `image-lag` and `migrate-ID` are found the same way. The alternative (one per brief) would file two entries for two briefs stopped by one folder.
 - **Item 1, where the paste's variable text goes.** The main checkout's path and the date are arguments too, so both fixed words are written as they stand and the test can run the literal line. The alternative (substituting them into the body, as the release paste does with A and M) puts a path into shell text.
 - **Item 2, what the line is built from.** Only the gate's `rubric` lines and `path` lines, in plain words; the loop's marker and research doc are named as the loop's own report and never as the record. The alternative (reading the loop's report for who reviewed) would be a judgment about text the loop wrote (H4).
 - **Item 2, the line's label.** `**How it was reviewed:**`, the same in a merge entry and under a `merged` line, so one grep finds both.
-- **Item 3, where the asks go in the release entry.** Below the paste, under `**Also at this release:**`, the paste unchanged: its shape is pinned by a 100-line test after three failures (FP-179), and Q-167's own note (append `| tee`) is an ask the owner can follow by hand, which the watch's line can say.
+- **Item 3, where the asks go in the release entry.** Directly above the paste, under `**Also at this release:**`, the paste unchanged and last (the first design put them below it; the pre-mortem's third story moved them): its shape is pinned by a 100-line test after three failures (FP-179), and Q-167's own note (append `| tee`) is an ask the owner can follow by hand, which the watch's line can say.
 - **Item 3, what the close does with an unanswered ask.** It stays in its watch for the next release entry, and the record and final message name it; the brief forbids a new entry, and the closed entry takes two lines only.
-- **Rider, the portable list.** `xargs -r` in front of the d6 line, reading a file of names, with no restatement of the d6 path (S3). `xargs` exits 123 when the command exits 1 to 125, so the sentence says to read 123 as the check's own non-zero exit.
-- **Item 1, a tracked directory the merge replaces with a file** (review pass 2). The listing call marks it `(tracked)` and the skill keeps it out of the paste. The alternative (list it as the gate names it) has the owner move tracked content aside, which leaves a tracked change and stops the next iteration.
+- **Rider, the portable list.** `xargs -r` in front of the d6 line, reading a file of names, with no restatement of the d6 path (S3). `xargs` exits 123 when the command exits 1 to 254 (GNU xargs 4.9.0 here; its manual says 1 to 125), and 124 when it exits 255, so the sentence says to read 123 as the check's own non-zero exit.
+- **Item 1, a tracked directory the merge replaces with a file** (review pass 2; pass 3 found the mark incomplete and Design choice 4 replaced how it is made). The listing call marks it `(tracked)` and the skill keeps it out of the paste. The alternative (list it as the gate names it) has the owner move tracked content aside, which leaves a tracked change and stops the next iteration.
 - **Item 4, where a rider left out is recorded** (review pass 2). Inside the record's `8.` line, in its `briefs:` text, which is free. The alternative (a fixed ending on that line) adds a field the record template does not show, and the template is fingerprinted.
 - **Where the plan lives.** In this doc (the section below), as the last loops did; no separate plan or checkpoint file, since implementation follows in the same session.
 
@@ -492,7 +607,7 @@ The pass ran the code-review skill as a loop pass at b240972f: one fact-check ag
 - **The release list**: an item opens `- Ask: `, so copied text can never open with an ID or an answer label (security 2, API-consistency 5); the block says the asks are the watches' own, not checked as the paste is, and a command sits in a code span (security 3); the asks are found with one `grep` naming three patterns instead of a read of the whole file (performance 2); the order list of the release entry names the block, and "Exit 0" starts its own sentence with the read before the close (API-consistency 9); an open `image-off-main` entry carries the block too (API-consistency 10); a watch from before the rule gets its line when step 3 next reads it (self-eval 1, tech-debt 3); the reply written back into a watch has a fixed shape that opens with the date (API-consistency 5, self-eval 3).
 - **Riders**: a dropped brief's riders go back to Ideas as their own lines, said in step 6 as well as step 8 (fact-check claim 27, API-consistency 7, self-eval 6); the `8.` line's addition has a fixed form, `; riders left: IDEA (the test it failed)`; the paragraph says the hold rule covers Now and Next items (API-consistency 6).
 - **The xargs sentence** is limited to `dev-cycle.sh` check modes, since xargs would hide the exit 2 a `build-loop.sh` answer rests on (self-eval 7), and its `grep` no longer keeps an empty line.
-- **The paste test** breaks the line before every word of the guard, before each of the four words after it, and inside the program before every fifth word and every path word, with fold widths in steps of 16 (performance 1): about 5 s instead of 9.
+- **The paste test** breaks the line before every word of the guard, before each of the four words after it, and inside the program before every fifth word and every path word, with fold widths in steps of 16 (performance 1): about 5 s instead of 9 on a quiet machine (5.6 s in pass 2's run; 8.7 to 26 s in pass 3's runs, with other loops' suites loading it).
 - **This doc and the pre-mortem**: "Five" is "Six"; two citations corrected; the "67th word" dropped.
 
 Declined, each with a row in `docs/reviews/override-log.md`: the gate printing every blocking path itself, and rendering the paste (tech-debt 1 and 4: the gate's scripts, out of this brief's scope; see "For the dev cycle"); the wording pins and the skill's size (tech-debt 5 and 6: carried); a paste line too long for a terminal without a line editor (performance 4).
@@ -506,7 +621,7 @@ Iteration 2 of 3, a loop pass over pass 1's fix commits (`b240972f..5ff17c20`), 
 What the pass-2 fix commit changed, by finding:
 
 - **The owner's reply, copied into a watch, is held to the rule for subjects** (security 1, Medium at low confidence; A11). Step 0.1 guarded an ask copied from a watch into the release entry (`(withheld: …)` for text holding the four characters that open an HTML comment, a control character or bytes that are not UTF-8) but not the reply copied back into `docs/working/watching.md`. The critic ran it: a reply line holding `<!-- index:start -->` made `scripts/questions.sh index` drop every line after it (36 lines to 33). The reply now gets the same rule, and its line is bolded like the watches' other dated notes (API-consistency 6).
-- **A tracked directory the merge replaces with a file is marked, not listed** (fact-check claim 2, security 2, API-consistency 8, tech-debt 3; A15). The gate's own test (`scripts/build-loop.sh:1838`) refuses such a merge with "holds an untracked or ignored d", the listing call printed `d`, and the paste would have moved tracked content aside, turning a retried refusal into a tracked change, which stops the iteration. The call now prints `d (tracked)` when a deleted path lies under a real directory at an added path; the skill keeps such a line out of the files and the paste and says the brief waits on the gate's test. The prose also says "a file, link or directory at an added path" (an untracked directory there was always listed).
+- **A tracked directory the merge replaces with a file is marked, not listed** (fact-check claim 2, security 2, API-consistency 8, tech-debt 3; A15). The gate's own test (`scripts/build-loop.sh:1838`) refuses such a merge with "holds an untracked or ignored d", the listing call printed `d`, and the paste would have moved tracked content aside, turning a retried refusal into a tracked change, which stops the iteration. The call now prints `d (tracked)` when a deleted path lies under a real directory at an added path (pass 3 replaced this inference with a question to the index: Design choice 4); the skill keeps such a line out of the files and the paste and says the brief waits on the gate's test. The prose also says "a file, link or directory at an added path" (an untracked directory there was always listed).
 - **Step 6 carries the rule step 8 said it had** (fact-check claim 16, API-consistency 1; A12): a rider its loop left out goes back to Ideas when the brief closes done, said in step 6's own `done` arm; step 8 keeps one pointing sentence.
 - **"How it was reviewed" words an `unread` line by the gate's own reason** (fact-check claim 11, API-consistency 2; A13): most `unread` lines are a rubric the gate read and could not use (no table, a malformed row), not a failed read, and only a `clean` line carries counts.
 - **The record's `8.` line gains no field** (API-consistency 3; A14): pass 1's fixed ending `; riders left: …` was not in the record template, which is fingerprinted. A rider left is now named inside the line's existing `briefs:` text, and the paragraph says this naming is not the hold rule's. A pin holds the template's line as it was.
@@ -523,16 +638,40 @@ Out of scope under constraint S1 of `docs/constraints.md` (gates defend against 
 
 Size after pass 2's fixes: the skill is 1283 lines and 102.1 KB (129 lines and 12.3 KB over 4e006c48, about 3,100 tokens per iteration at four bytes a token); the listing call and the paste are 673 and 950 bytes; pr-prep's step 1a count is 431 changed lines outside `docs/` (the limit for a unit under review is about 800). Review cost for pass 2: about 720k tokens over five agent runs (fact-check 230k, security 132k, performance 108k, API-consistency 141k, tech-debt 112k).
 
-**Four Ideas from pass 2, for the roadmap** (none is this brief's: three are the gate's scripts, one the global instructions):
+The Ideas this pass leaves for the roadmap are under "For the dev cycle".
 
-1. `land()`'s test for an added path (`scripts/build-loop.sh:1838`) refuses a merge that turns a tracked directory into a file, and calls the directory "untracked or ignored". Such a merge cannot land through the gate while a worktree has the default branch checked out. Signal: pass 2's fact-check reproduced it with the real `--merge` (path lines `A d` and `D d/x`). The test should exempt an added path whose tracked children the merge deletes. When it does, the listing call's `(tracked)` branch and its sentence go.
-2. `scripts/questions.sh index` drops every line after a stray `<!-- index:start -->` with no end marker (`cmd_index`'s awk, `scripts/questions.sh:523-527`). Signal: the security critic's run above. It could refuse a second start marker instead.
-3. The global instructions say several terminal entries collect into a single paste; the skill keeps `image-lag`'s and now `main-checkout-files`' pastes apart, each for a stated reason. One exception clause beside the global rule would make the two agree. Signal: API-consistency 5 of pass 2.
-4. The refusal paragraph with its two shell lines (5.8 KB after pass 2's fixes) is read on every iteration and used on a rare one. A sibling file under `skills/dev-cycle/`, read only on that refusal, would save about 1,200 tokens per ordinary iteration by the performance critic's estimate, made when the paragraph was 4.9 KB; the two bats cases would read the new file. Signal: performance 3 of pass 2.
+## Review pass 3 (2026-11-25): the final confirming pass, and how the loop ended
+
+Iteration 3 of 3: the whole branch at 4b125397, run as the code-review skill's final pass. Three fact-check replicates on one brief (36, 40 and 44 claims; merged by the most severe verdict: no Incorrect, seven Mostly accurate clusters, six Stale, two Unverifiable; about 40 clusters, three with differing verdicts), then the security, performance and API-consistency critics and the tech-debt triage in parallel, then one fact-check of the nine claims the critics submitted (seven Verified, two Mostly accurate, and two parts Incorrect: a proposed `git ls-files` check starts a planted fsmonitor and pager, and a premise that only step 6 reads a loop's research doc). No red. Fourteen ambers (rubric rows A19 to A32) and twenty advisory rows (C44 to C63).
+
+**The pass was not clean, and the loop is at its cap.** `workflows/review-fix-loop.md` bounds the loop at three iterations and lets it exit when no red remains and every amber is resolved. Each amber below is fixed in the commit that records this pass (one is in history and cannot be edited; one stands with a revisit trigger). That commit was checked by the suite, by mutation checks of its new assertions and by the fix-drift check. No review pass has read it: a fourth pass needs the owner's word. The rubric therefore carries no "Loop closed" line.
+
+What the pass-3 fix commit changed, by finding:
+
+- **The listing call asks the index what is tracked** (security 2, Medium, run on a fixture; fact-check replicates 1 and 2; tech-debt 1; A20). Pass 2's mark missed a tracked directory whose deleted names are outside the path rule, and the paste then moved tracked content. Design choice 4 above has the options. The call's case now runs on a real repository with that directory, a directory holding tracked files and the owner's own, a planted fsmonitor and pager, and a file named `-n` (which dash's `echo` printed as nothing: the call uses `printf`), and asserts that the checkout has no tracked change after the paste.
+- **The "How it was reviewed" line is held to the rule for subjects** (security 1, Medium, run on a fixture; A19). An `open` rubric line carries the rubric's Status cell, and the new line put it into the questions file in plain words: a cell quoting `<!-- index:start -->` made `scripts/questions.sh index` drop the entries after it. A clause holding such text is now written `(withheld: see PATH)`.
+- **A listing call that fails says so by its exit status** (all three replicates, API-consistency 6, performance 2, tech-debt 2; A21). The call exited 0 when it could not enter the checkout. It now exits 1; the sentence names 128 KiB as the limit on one word (two replicates measured it: a word of 131,071 bytes runs, one of 131,072 fails), does not quote the shell's message (zsh words it in lower case), has joined runs print each line once, and leaves a brief out when its call still fails.
+- **An `unread` rubric line, again** (all three replicates, API-consistency 1; A22). This is the same sentence pass 2 reworded (A13), flagged a second time, which `workflows/review-fix-loop.md` calls a re-fire: the first fix changed the paraphrase, and any paraphrase misstates some form of the line. The deeper fix quotes the line's own words after its PATH ("the gate could not check PATH: REASON"), and the sentence that reads `unread` lines alone as "no review record" now leaves out the two forms where the gate did read the rubric (a malformed row; commits that could not be listed), which the submitted-claims check ran.
+- **One rule for a brief with a tracked line** (API-consistency 2; A23): it is left out of the entry whole, named in the record and the final message as waiting on the gate's own test, with one agent work item in the Rules' words; with no brief left there is no entry, and the two cross-references say "when it files one". A DEF_WT that fails the path rule now files no entry (a terminal entry without a paste is outside the global grammar: API-consistency 5).
+- **Records** (A24 to A28): the rubric's A3, A7 and C10 cells and the override log's C15 row said what pass 2 later replaced (the log is append-only, so a new row corrects it); this doc's "Below the paste", "two bats cases", "unset `HISTFILE`" and "exits 1 to 125" are corrected; FP-194 is reworded for what was fixed (the skill's listing, not the gate); commit c4a6e020's note "cannot land through the gate at all" holds only while a worktree has the default branch checked out, and is in history.
+- **Smaller wording** (advisory): the Rules' filter is `command grep` (in the orchestrator's shell `grep` is a function that runs another grep, which let a name ending in a carriage return through: security 3); a reply is one line (security 5); a loop says a rider was left out on a line starting `Rider left out:`, so step 6 searches for it instead of reading a research doc that can be 77 KB (performance 1); the entry's send-back and interim lines are named by their labels (API-consistency 4); the In flight line names riders as `riders: IDEA; IDEA` (API-consistency 11); a reply told in session that cannot be written leaves its ask unanswered (API-consistency 10); an older watch gets its release line from whichever step next edits it, since step 3's own text carries no such duty (API-consistency 9).
+- **Tests**: the Rules' expression is read from the skill's own line, not typed again; the pin on the gate's two refusal strings went (the listing case holds the loop that prints them); the listing case's failure message says what goes when the gate's test is fixed (tech-debt 5, 6).
+
+Mutation checks of the new assertions, in a throwaway copy of the tree: the index never asked; a failed query read as untracked; a plain `ls-files` (the planted fsmonitor then runs); no `exit 1` on a failed `cd`; `echo` for a plain line; the review line's withheld clause removed; the Rules' filter without `command`. Each failed its case. Three of them fail first on a check of the call's text, so that check was switched off in the copy and they were run again: each then failed on behaviour.
+
+Declined or deferred, each with a row in `docs/reviews/override-log.md`: a step that collects a merged unit's follow-ups (tech-debt 7: Idea 6 under "For the dev cycle"). Stood, with a revisit trigger in the rubric: the rider screen's fourth test needs each candidate Idea checked against open entries and watches (the submitted-claims check on performance's endorsement; A30). Matched a settled row and not triaged again: the counts that rest on earlier passes' uncommitted reports (pass 2's C42).
+
+Not covered by any pass (stated so the absence is visible): a checkout on a filesystem that folds case, where a tracked `README.md` would answer the existence test for an added `Readme.md` (the index query is case-sensitive, so the paste could be handed the tracked file; this sandbox has no such filesystem to test on); an interactive zsh as the host shell that reads a typed copy of the paste (the cases run `zsh -c`).
+
+Size after pass 3's fixes: the skill is 1296 lines and 103.3 KB (142 lines and 13.5 KB over 4e006c48, about 3,400 tokens per iteration at four bytes a token); the listing call and the paste are 746 and 950 bytes; pr-prep's step 1a count is 460 changed lines outside `docs/` (limit about 800). Why the growth pays is argued under "What was built" at 85 lines; at 142 the argument is the same and its cost is two thirds larger. Beyond the text, the change adds per event: one grep of the watches file when a release paste is written (867 bytes of output today), one search of a loop's research doc when a brief with riders closes done, and, on a refusal for files in the main checkout only, the listing call with one index query per line it prints. No new agent dispatch (checked by the submitted-claims fact-check).
+
+Review cost for pass 3: about 1.42 million tokens over eight agent runs (three fact-check replicates at 239k each, security 140k, performance 133k, API-consistency 172k, tech-debt 120k, submitted claims 141k). The loop in all: about 2.97 million tokens over 19 agent runs.
+
+Verification on the final tree: `scripts/run-tests.sh test/scripts/build-loop-orchestrator.bats test/scripts/convention-migrations.bats test/questions-doc.bats` (127 ok); `scripts/hermeticity-lint --root .` (exit 0); `bash scripts/lib/migrations.sh check` (exit 0, no output); `scripts/confine-tests.sh --probe` exits 3, its first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the suites ran through `scripts/run-tests.sh` with the hermeticity lint, as the brief allows; `scripts/health-check.sh`: all checks passed (exit 0).
 
 ## Rollback
 
-`git revert -m 1 <this branch's merge commit>` on main undoes all of it: the change is text in `skills/dev-cycle/SKILL.md` and two bats cases, with no schema, data or flag. The image carries the skill, so the revert is live at the next release (`devcontainer-config/install.sh`, through the release entry's paste), as the change itself is. If a `main-checkout-files` entry or an `**At the next release:**` line was written before the revert, each is plain text in the cycle's own files and stays valid: the entry is answered `done` by the owner, the line is ignored by the older skill.
+`git revert -m 1 <this branch's merge commit>` on main undoes all of it: the change is text in `skills/dev-cycle/SKILL.md` and three bats cases, with no schema, data or flag. The image carries the skill, so the revert is live at the next release (`devcontainer-config/install.sh`, through the release entry's paste), as the change itself is. If a `main-checkout-files` entry or an `**At the next release:**` line was written before the revert, each is plain text in the cycle's own files and stays valid: the entry is answered `done` by the owner, the line is ignored by the older skill.
 
 ## For the dev cycle
 
@@ -542,7 +681,14 @@ Size after pass 2's fixes: the skill is 1283 lines and 102.1 KB (129 lines and 1
 - **`docs/dev-cycle.md`** (the owner's file; not edited). Its Policy bullet says "a conflict is filed as stopped, and an environment refusal is retried." After this change an environment refusal for untracked files in the main checkout is retried **and** filed as one terminal entry. Its Never-line bullet says "The release entry (`image-lag`) flags self-merged subjects, and reviewing it is the check on those"; that stays true, and the entry now also lists what watches ask for at the release.
 - **No guide restates a changed rule** (`rg` over `guides/`, `README.md` and `workflows/` for the release entry, merge entries, riders, the wakeup and list passing found only `guides/cross-project-board.md:90`, on how an answer is read, which is unchanged).
 - **Roadmap Ideas this unit builds**, for step 6 to remove once it merges: "Step 6 stages a closed brief after its `Applied:` edit"; "Give the skill a portable way to pass a list of names to a check"; and the wakeup half of "Say what a fallback wakeup does, and keep corrected trigger evidence" (its other half was built in 804bb02e, so the Idea is then finished).
-- **Two Ideas from review pass 1, for the roadmap** (four more from pass 2 are under "Review pass 2") (both are the gate's scripts, so not this brief's). (1) `scripts/build-loop.sh`'s `land()` returns at the first file in the way; if it printed every one, on a line each, the skill's listing call would shrink to "the refusal's lines are the files", and one mode could print the filled-in paste too. Signal: the tech-debt triage of this unit (the listing call restates the gate's loop, held to it only by a test that compares text). (2) `scripts/questions.sh check` does not know the `- **At the next release:**` line: a misspelt one, or one under `## Closed`, is skipped in silence. Signal: the same triage.
+- **Ideas for the roadmap, from the three review passes** (none is this brief's: the gate's scripts, the global instructions, or a step this unit does not own):
+  1. *`land()` and files in the way* (one unit: both halves edit the same eleven lines, `scripts/build-loop.sh:1836-1846`, which a bats case now holds whole). (a) `land()` returns at the first file in the way; if it printed every one, on a line each, the skill's listing call would shrink to "the refusal's lines are the files", and one mode could print the filled-in paste too. (b) Its test for an added path (`:1838`) refuses a merge that turns a tracked directory into a file, and calls the directory "untracked or ignored"; such a merge cannot land through the gate while a worktree has the default branch checked out. Signal: pass 2's fact-check reproduced (b) with the real `--merge` (path lines `A d` and `D d/x`), and passes 1 and 3's triages named (a). When (b) is fixed, the listing call's index query, its ` (tracked)` mark and the sentence on such lines go.
+  2. `scripts/questions.sh index` drops every line after a stray `<!-- index:start -->` with no end marker (the awk at `scripts/questions.sh:523-527`). Signal: the security critic ran it in pass 2 (a watches file) and pass 3 (a questions file). It could refuse a second start marker instead.
+  3. `scripts/questions.sh check` does not know the `- **At the next release:**` line: a misspelt one, or one under `## Closed`, is skipped in silence. Signal: pass 1's triage.
+  4. The global instructions say several terminal entries collect into a single paste; the skill keeps `image-lag`'s and now `main-checkout-files`' pastes apart, each for a stated reason. One exception clause beside the global rule would make the two agree. Signal: API-consistency 5 of pass 2.
+  5. The paragraph on a merge refused for files in the main checkout (6.2 KB with its two shell lines) is read on every iteration and used on a rare one. A sibling file under `skills/dev-cycle/`, read only on that refusal, would save about 1,200 tokens per ordinary iteration by the performance critic's estimate (made when the paragraph was 4.9 KB); the two bats cases would read the new file. Signal: performance 3 of pass 2. Trigger, as the override log's row says: the skill passing 110 KB (103.3 KB now).
+  6. No step of the skill reads a merged unit's research doc for what it leaves the cycle (a section like this one: a watch's line, Ideas, sentences in the owner's doc). Step 4's drift check and the weekly digest read a research doc for a design decision, and step 6 now searches one for a rider left out; none collects follow-ups. Signal: pass 3's triage, and its submitted claim checked by the fact-check. Until a step does, this section reaches the cycle only if the session that collects this brief reads it.
+  7. The merge entry quotes the gate's `--check` lines as printed, `rubric` lines among them, and an `open` line carries a rubric's Status cell. This unit holds its own `**How it was reviewed:**` line to the rule for subjects (a clause holding the four characters that open an HTML comment is withheld); whether the quoted lines beside it need the same rule was not checked here. Signal: security 1 of pass 3. [assumed: that the gate does not already strip such text from a Status cell; the critic's run wrote the cell's text into an entry by hand]
 - **Left out of item 1**: a merge refused for a modified tracked file in the main checkout still gets no entry, because the iteration's own land is refused for the same state and nothing it files can land (see "What item 1 leaves out" above). If the owner wants that case to reach them outside the final message, it is a change to the gate's land, not to the skill.
 - **A leftover from Q-368**: `/workspace/.worktrees/fact-check-output-2026-11-23` is still there (seen in a directory listing on 2026-11-25). It is the owner's to delete; nothing reads it.
 
@@ -564,7 +710,7 @@ Keywords: `dev-cycle|paste|untracked|xargs|mapfile|wakeup|rides-with|release-ent
 - **FP-177** (identity check read git config only): not this area's mechanism; no bearing beyond "the skill's text decides what every run does".
 - **FP-178** (the release paste pinned a commit the cycle's own land moved main past): a paste must hold only values that are still true when the owner runs it. Item 1's paste holds paths, a date and a directory; a file gone by then prints `not there`.
 - **FP-179** (a one-line host paste broken into lines ran the installer after its own refusal, three shapes in a row): the reason for the single list argument, the argument count and test G4.
-- **FP-180** (a test that typed into an interactive bash overwrote the caller's history file): G4's typed runs unset `HISTFILE`.
+- **FP-180** (a test that typed into an interactive bash overwrote the caller's history file): G4's typed runs set `HISTFILE=/dev/null` (at first they unset it, which is not enough: see Gotchas).
 - **FP-184** (a missing questions file read as "nothing open" although `watching.md` held a watch): item 3 reads `watching.md` directly and treats a file it cannot read as "not read", never as an empty list.
 
 ## Files read
