@@ -259,7 +259,11 @@ Test specification: the brief's criterion 2 lists the cases, so the test-strateg
 The rubric is `docs/reviews/code-review-rubric-2026-11-25-live-verify-gate-outside-repo-test.md`; it holds every finding and what was done with it.
 
 - **Iteration 1 of 3** (a loop pass, full scope at 6291ddf8): one fact-check run, then the security and performance critics; the API-consistency critic was skipped (no public surface). 44 claims checked: 34 verified, 1 incorrect (this doc's plan listed the brief's status line as done), 7 mostly accurate, 2 unverifiable. Critics: 2 medium (the first watch command under-reported; the bypass table lacked the trailer-in-prose family), 6 low, 3 informational. No red. Fixed in f2505603; three items that predate the branch are in "Seen, not acted on". The fix-drift check over f2505603 raised three "unverified claim" notes, each checked against the file it cites.
-- f2505603's commit message says "Size: 205 code lines"; that was a wrong estimate. The count at f2505603 is 189.
+- **Iteration 2 of 3** (the full pass at dcbd5329): three fact-check replicates on one brief, then the two critics. No red. The replicates agreed on three wordings to tighten and on one wrong figure in a commit message (below); the security critic found three things worth more than wording: the wrong-index case's message would have talked a fixer into a hook that merely stops looking, the orchestrator's own commit form is unseen whatever the directory, and a quoted file name is unseen under default config. Fixed in 6e1f05f0, which added the tenth case.
+- **Iteration 3 of 3** (a loop pass over that fix commit): one fact-check run and the two critics. No red, and nothing wrong in what the cases assert. Two doc lines were wrong (a floor check at brief-writing time that does not exist; a guard in the watch command that never fires), and both critics showed the watch command could report a scan that never ran. Fixed in f3eccbcf.
+- **The watch command was taken out.** It drew findings in all three iterations, each time new ones. A detector written as a shell command in a doc has no tests, so the doc now says what a tested script must do and leaves the script to its own brief. That is the loop's one `split`.
+- **How the loop ended.** Three iterations is the cap. Every finding is fixed, split or (one commit message) cannot be edited; the last fixes were checked by the fix-drift check, not by a fourth pass. Review cost about 1.7 million tokens over 13 agent runs, most of it in iteration 2's three fact-check replicates.
+- f2505603's commit message says "Size: 205 code lines"; that was a wrong estimate, written before the count was run. The count at f2505603 is 189. At the branch's last code change it is 221.
 
 ## Files read
 
@@ -277,6 +281,15 @@ docs/decisions/log.md
 docs/dev-cycle.md
 docs/working/research-2026-11-19-live-verify-merge-head-count.md
 docs/working/research-2026-11-25-fact-check-policy-practice.md
+docs/working/watching.md
+docs/decisions/031-review-loop-tier-and-factcheck-policy.md
+devcontainer-config/cc-isolated.sh
+test/lib/build-loop-fixtures.bash
+guides/cc-isolated-usage.md
+scripts/lite-review.py
+scripts/lib/rubric-check.sh
+skills/code-review/SKILL.md
+skills/code-review/references/rubric.md
 docs/working/briefs/2026-11-25-live-verify-gate-outside-repo-test.md
 scripts/build-loop.sh
 scripts/lib/dev-cycle-read.sh
