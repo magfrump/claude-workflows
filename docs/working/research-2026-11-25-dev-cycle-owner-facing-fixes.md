@@ -495,7 +495,7 @@ The pass ran the code-review skill as a loop pass at b240972f: one fact-check ag
 
 Declined, each with a row in `docs/reviews/override-log.md`: the gate printing every blocking path itself, and rendering the paste (tech-debt 1 and 4: the gate's scripts, out of this brief's scope; see "For the dev cycle"); the wording pins and the skill's size (tech-debt 5 and 6: carried); a paste line too long for a terminal without a line editor (performance 4).
 
-Size after the fixes: the skill is 1264 lines and 100.5 KB (1154 lines and 89.8 KB at 4e006c48: 110 lines, 10.7 KB, about 2,700 tokens per iteration, of which the two shell lines are 2.1 KB); pr-prep's step 1a count is 379 changed lines outside `docs/` (the limit for a unit under review is about 800).
+Size after the fixes: the skill is 1264 lines and 100.5 KB (1154 lines and 89.8 KB at 4e006c48: 110 lines, 10.7 KB, about 2,700 tokens per iteration, of which the two shell lines are 1.5 KB); pr-prep's step 1a count is 379 changed lines outside `docs/` (the limit for a unit under review is about 800).
 
 ## Rollback
 
