@@ -2,7 +2,7 @@
 
 `scripts/board.sh` shows which of your projects is waiting on you, and takes a one-line answer back to the right repo. It reads a list of repos and prints the open `you:` questions each one holds, as that repo's default branch has them. It calls no LLM and no network tool.
 
-**Host only.** Run it in your own terminal on the host, never inside a `cc-isolated` session. It reaches the host as `~/.claude/scripts/board.sh` at the next release, through `install.sh`'s existing `scripts` payload (the reviewed diff and y/N you already approve), together with the `questions.sh`, `harness-feedback.py`, `lib/dev-cycle-read.sh`, `lib/board-collect.sh` (reading each repo) and `lib/board-answer.sh` (writing an answer) it needs beside it; with any of them missing it refuses to run (exit 2) (`harness-feedback.py` runs under `python3 -I`, on file contents read out of git). Nothing from a registered repo runs: every git call is hardened (the lib's `git_harden`), only git objects are read and written (the one exception: an answer written in place, below, replaces one file and its index entry in the checkout that has `main` out), and output is scrubbed of control characters.
+**Host only.** Run it in your own terminal on the host, never inside a `cc-isolated` session. It reaches the host as `~/.claude/scripts/board.sh` at the next release, through `install.sh`'s existing `scripts` payload (the reviewed diff and y/N you already approve), together with the `questions.sh`, `harness-feedback.py`, `lib/dev-cycle-read.sh`, `lib/board-collect.sh` (reading each repo), `lib/board-answer.sh` (writing an answer) and `lib/board-html.py` (the page) it needs beside it; with any of them missing it refuses to run (exit 2) (`harness-feedback.py` runs under `python3 -I`, on file contents read out of git). Nothing from a registered repo runs: every git call is hardened (the lib's `git_harden`), only git objects are read and written (the one exception: an answer written in place, below, replaces one file and its index entry in the checkout that has `main` out), and output is scrubbed of control characters.
 
 ## The registry
 
@@ -55,11 +55,26 @@ Every `UNREADABLE` or `NOT COMPARED` line counts the project as unreadable (exit
 
 A footer counts projects, open entries and unreadable ones. Each run appends one line to `~/.local/state/claude-board/runs.log`.
 
+## The page: `board.sh html`
+
+```
+~/.claude/scripts/board.sh html [OUT]; echo "board exit $?"
+```
+
+It prints the listing as usual and also writes one HTML page to `OUT`, else `BOARD_HTML`, else `~/board.html` (a relative `OUT` is taken from the directory you run it in). The page is rendered from the same per-repo read as the listing (`lib/board-html.py` from `lib/board-collect.sh`'s records), so it never shows anything the listing does not. Open it in a browser or VS Code; for a phone, open it through a VS Code tunnel or copy the file. The board serves nothing.
+
+- **Columns.** Each project is one card in the first column it matches: **Waiting on you** (any open `you: judgment` or `you: terminal` entry, or a read that stopped, since its entries are then unknown), **Playable** (any open `you: walkthrough` entry), **Active** (main's last commit 7 days ago or later), **Parked** (everything else). The rule is repeated in the page's footer.
+- **A card** holds the project's name and path, main's last-commit date and age, the open watch count, the `feedback` and `weekly` lines (the weekly edition as a `file://` link to the checkout's file), and each open entry as ID, route and slug with its age from `Opened:`, oldest first within each route. Every `UNREADABLE` or `NOT COMPARED` line, and any `REGISTRY LINE` or footer note, shows as a highlighted line, never hidden.
+- **The answers file.** Below the columns, a `<pre>` block holds each project's `== PATH` line and entry lines exactly as the listing prints them, ready to copy into the answers file (`board.sh answer-file`).
+- **Safe to open.** The page holds no JavaScript, no external fonts, images or links (only the `file://` weekly links), and inline CSS for light, dark and phone-width screens. Every string from a repo is HTML-escaped (Python's `html.escape`), after dropping the control and bidi characters the listing's scrub drops.
+- **Written atomically.** The page goes to a temp file beside `OUT`, then is renamed over it, so the page is mode 0600 (private to you) and a symlink at `OUT` is replaced, not written through. If rendering or writing fails, the board says `the page was not written to OUT: …` and exits 1, and an old page stays as it was, with no partial file.
+- **Exit codes** are the listing's, plus: `1` when the page was not written; `2` when `OUT` is a directory or its directory does not exist (checked before any repo is read), or for arguments other than `html [OUT]`. An unreadable project still gets its card, and exits 1 as the listing does.
+
 ## Exit code
 
 - `0`: every listed project was read.
 - `1`: a bad registry line, an unreadable project (a `feedback` or `weekly` line marked `UNREADABLE` or `NOT COMPARED` included), an empty registry, or the run log could not be written. The other projects still print.
-- `2`: the run refused before reading any repo: no registry, `questions.sh`, `harness-feedback.py` or the lib missing beside the script, no `perl` (the scrub needs it) or `python3` (`questions.sh check` needs it), arguments other than the `answer` form below, or a today's date that is not a real `YYYY-MM-DD` date (only a test's `BOARD_TODAY` can set one; the board needs GNU `date`, as the digest does).
+- `2`: the run refused before reading any repo: no registry, `questions.sh`, `harness-feedback.py` or a lib (`lib/board-html.py` included) missing beside the script, no `perl` (the scrub needs it) or `python3` (`questions.sh check` needs it), arguments other than the `answer` form below or `html [OUT]`, `html`'s `OUT` a directory or in a missing directory, or a today's date that is not a real `YYYY-MM-DD` date (only a test's `BOARD_TODAY` can set one; the board needs GNU `date`, as the digest does).
 - `3` (`answer` only): the answer is on main, but the checkout that has `main` out could not be brought level with it; the repair is printed (see "In place" below).
 
 ## Answering
