@@ -41,7 +41,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Agent: audit the roadmap's Ideas against today's code** (filed 2026-11-25, step 5's brainstorm). Motive: Ideas holds 77 items and no step re-reads them; two of three sampled on 2026-11-25 are already built, while the build-loop slots sat empty in 7 of 12 iterations for want of a ready item. First step: one research-only loop marks each Idea built, stale or open, and proposes a Next of at most four that need no owner call; the cycle then applies its lists. Brief `docs/working/briefs/2026-11-25-roadmap-ideas-audit.md` (self-merge, research only).
+- **Fix the guides' pasted examples and add two missing sentences** (from three Ideas; ranked first by the Ideas audit, 2026-11-25, `docs/working/research-2026-11-25-roadmap-ideas-audit.md`). Motive: `guides/cc-isolated-usage.md` says its own example blocks carry trailing `# note`s that interactive zsh passes as arguments, so a pasted example is refused; and two one-sentence corrections (the cycle picks up a brief the owner writes by hand; the git variables `si_commit_child_work` drops) waited to ride with a guides unit and were passed over twice on 2026-11-24. First step: move each trailing note off its command line and add the two sentences. Brief `docs/working/briefs/2026-11-25-guides-pasted-examples.md` (self-merge).
+- **Read whether code review follows the fact-check policy the owner set** (from the Idea "Check that code review follows decision 031's k policy", which rests on the owner's feedback note of 2026-10-20; ranked second by the Ideas audit). Motive: the note saw three fact-check runs on every review pass, where the policy is three on the first pass, one in each fix round and three on the final pass; review subagents are 36% to 43% of a build loop's tokens. First step: count the runs per pass in the last ten merged loops and say "follows" or where it drifts. Re-evaluating the numbers themselves, and the lite review under the model now in use, stays deferred: ask the owner before running it. Brief `docs/working/briefs/2026-11-25-fact-check-policy-practice.md` (self-merge, research only).
+- **The board's `answer` prints the text to paste when it stops early** (from the Idea "`answer` prints the paste line when it stops on an unexpected status 1"; ranked third by the Ideas audit). Motive: on a failed `cd` or `mkdir` inside `answer`, the owner sees an answer counted as not written and no text to paste (the answers-file loop's note, fcc19d63). First step: a failing test for each of the two bare calls in `scripts/lib/board-answer.sh`, then route each to the "not written" printer. Brief `docs/working/briefs/2026-11-25-board-answer-paste-on-early-stop.md` (review: one merge entry, since the file is under `scripts/lib/`).
 
 ## Next
 
@@ -60,18 +62,15 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    no answered `you: walkthrough` entry, so "too few to decide". The three open questions
    are drafted in the loop's marker and held until another repo reports its own count,
    since the first (which project to try first) depends on which repos have walkthroughs.
+2. **Three owner-facing fixes in the dev-cycle skill, with the rider rule** (four Ideas; ranked fourth by the Ideas audit, 2026-11-25, `docs/working/research-2026-11-25-roadmap-ideas-audit.md`, "For the dev cycle", list 3). Motive: each is something the owner now learns late: an approved merge retried in silence because of untracked files in the main checkout (Q-361 on 2026-11-21, as Q-349 the day before); a merge entry with no review record (Q-362 merged 40e34124 with rubric `none` after two review rounds); a release that ran without the lines a watch needed (Q-252 closed with no rewrite, and watch Q-167's ask missed three installs). And small Ideas written to "ride with" a later unit were passed over when that unit came (8d89a32b, 33abb585). First step: one review brief on `skills/dev-cycle/SKILL.md`, a few lines per item: one terminal entry naming the paths when an approved merge is refused for the main checkout's state; a line in the merge entry when a code-touching review brief has no committed rubric; a list of things waiting for a release that the release entry reads; and step 8 attaches to a new brief the small Ideas that ride with its paths. The one-sentence Ideas on the same file may ride ("Step 6 stages a closed brief after its `Applied:` edit", "Give the skill a portable way to pass a list of names to a check", the wakeup half of "Say what a fallback wakeup does"). It is gate code: one merge entry, live at the next release.
+3. **A test for the live-verify hook on commits made from outside the repository** (one clause of the Idea "live-verify-gate: commits it does not see"; the Ideas audit's nearest miss). Motive: read from the code, `hooks/live-verify-gate.sh` (near line 73) reads the staged files of the directory the hook runs in, so a commit made as `git -C DIR commit` or `cd WORKTREE && git commit`, which is how the orchestrator and every build loop commit, may be checked against the wrong index. No missing trailer is on record, and a later host check still catches a miss, but a gate that looks at the wrong files is the kind constraint H2 (a gate fails closed and loudly) exists for. First step: one case in `test/hooks/live-verify-gate.bats` that runs the hook from outside a repo for each of the two forms on a staged boundary file. A pass closes this clause; a failure becomes its own brief, whose plan lists the bypass families first, as the repo's rule for enforcement files asks.
 
 ## Ideas
 
-- **A brief carries the "rides with" Ideas its paths touch.** Signal: the two Ideas below wait for "the next review unit that touches `guides/`", and two units that changed `guides/cross-project-board.md` merged on 2026-11-24 (8d89a32b, 33abb585) without them, because no step attaches a rider to a brief. Would change: step 8 of `skills/dev-cycle/SKILL.md` (gate code, a review unit). The Ideas audit (In flight) lists every such rider first.
 - **The record's `1.` line gives the health check's warning count.** Signal: test-strategy's 24 "harness changed since generation" warnings came back with 58efb632, and the full runs at iterations 2026-11-24-2032, 2107 and 2026-11-25-0452 recorded "passed" without them; iteration 2026-11-25-0947 filed them. Would change: one field in the record template of `skills/dev-cycle/SKILL.md` (gate code, a review unit).
 - **Say whether generated output counts toward the unit size cap, and record the in-loop size re-check.** Signal: step 2 at iteration 2026-11-25-0947. By pr-prep step 1a's own count the board split (7df8055c) changed 928 lines outside `docs/`, with no `Size:` line, split or waiver, and earlier iterations recorded "no waiver" without counting it; four data-only units (report output, review-arm runs) pass 800 on the literal count. That is one code unit past 800 in 14 days; a second before 2026-12-08 fires decision-log row 62's trigger (two waivers in 14 days). Would change: `workflows/pr-prep.md` step 1a (a review unit: `workflows/` never self-merges).
-- **Say in `guides/` that the cycle picks up a brief the owner writes by hand.** Signal: effb8587 added `docs/working/briefs/2026-11-23-board-split.md` with a Now line and no In flight line; iteration 2026-11-24-0805 added that line and dispatched it. Would change: an owner session knows it need not edit In flight itself. Rides with the next review unit that touches `guides/`.
-- **Gate 1a's "Who commits" paragraph names the dropped git environment variables.** Signal: the validation-gates loop's note (59ffd11a): `scripts/lib/si-commit.sh:88` drops `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` and `GIT_ALTERNATE_OBJECT_DIRECTORIES`, which `guides/validation-gates.md` does not say. Would change: one more sentence, riding with the next review unit that touches `guides/`.
+  2026-11-25: asked in Q-376 (line B1).
 
-- **`answer` prints the paste line when it stops on an unexpected status 1.** Signal: the answer-file loop's note (fcc19d63): a failed `cd` or `mkdir` inside `answer` counts the line as not written but prints no `NOT WRITTEN` line with the text to paste, for `answer` and `answer-file` alike. Would change: `scripts/lib/board-answer.sh`'s exit mapping, a review unit.
-- **`--check` flags a code-touching review brief with no committed rubric.** Signal: Q-362 merged 40e34124 with rubric `none` although its loop reported two review rounds. Would change: the merge entry carries a required line, so the owner is not the first to notice the missing record.
-- **An approved merge refused for the main checkout's state files one terminal entry.** Signal: Q-361 [1] refused at iteration 0749, as Q-349 was on 2026-11-20, for the owner's untracked `test/skills/fact-check/output/` reports. Would change: one paste naming the paths, instead of a quiet retry each iteration.
 - **Step 6 stages a closed brief after its `Applied:` edit.** Signal: iteration 2026-11-21-0749 needed a third land because `git mv` staged the briefs without their `Applied:` lines. Would change: one sentence in `skills/dev-cycle/SKILL.md` step 6 (gate code, a review unit).
 - **An approval carries to a new tip whose change against main is unchanged.** Signal: Q-361 re-asked after Q-349 [1] for a pure merge of main. Would change: what an answer approves, so it needs a divergent-design pass and the owner's call before any build.
 
@@ -143,9 +142,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 - **Record out-of-cycle session answers through `--answered`.** Signal: 4306aa88 (the owner's
   Q-281..284 answers, recorded on a hand branch) read as `other` in `--main-log`, making
   iteration 2026-11-13-2237 a full cycle with a health run.
-- **Say what "a cycle" is in decision 040's ask-count trigger** (per day or per full block).
-  Signal: 9 asks opened 2026-11-13 (Q-281..289), counted as one cycle.
-  2026-11-20: asked in Q-341, since the trigger fired under the per-day reading.
 - **Align the record template's `8.` line with step 8's new rule.** Signal: Q-289's loop kept
   the template's old wording because changing it needs a migration line in
   `scripts/lib/migrations.sh`; `docs/working/seed-build-loop-handoff.md:81` also restates the
@@ -154,17 +150,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   first host run exited 1 on a registered repo that is not a coding project. Status quo
   first: the owner comments that registry line out with `#`; build only if a second such
   repo appears.
-- **A sandboxed worktree line in the live check** (brainstorm 2026-11-12). Signal: the
-  sandbox's live check passed every line but three, yet the sandbox broke worktree creation,
-  which no line tested (7caea26d). It would add a sandboxed `git worktree add` and
-  remove to `docs/working/q125-verify-check.sh`; the research brief proposes the lines.
-- **Brief the sandbox gaps' research now.** Signal: three build-loop slots idle for three
-  iterations (2026-11-12) while both sandbox-gap Now items start with a research and
-  divergent-design pass that either answer to Q-277 (install the sandbox with its two gaps
-  written down, or hold the release) needs. Today the cycle reads Q-277 naming them as
-  blocking a brief.
-- **Give the D12 doc item a deadline to brief alone.** Signal: ready since iteration
-  2026-11-12-0741, held to ride a review unit on the decision log, and none is queued.
 - **Keep a release entry's live-check history in a linked working doc.** Signal: iteration
   2026-11-12-1944 rewrote Q-273's release notes around four dated paragraphs it had to keep.
   2026-11-21 (iteration 2026-11-21-0815): step 4b fired on 3422221b (Q-358, `skills/dev-cycle/SKILL.md` steps 0.2 and 7: answers files read as the owner's answer); the same sample takes it.
@@ -186,61 +171,31 @@ Unranked. Each names the signal that motivates it.
   port only), which partly refutes decision 017's finding 1. Needs a 017 amendment.
 
 - **Give a decision's runtime-log trigger a readable route.** Signal: decision 039's trigger names `/run/cc-sni-proxy/proxy.log`, which `--check-path` always refuses as untracked, so the cycle can only ever answer "cannot tell". Either a read-only runtime-log allowance, or the log's FAIL count in Q-255's paste. Gate code if the former.
-- **Things waiting for a release need a list of their own.** Signal: Q-241's item planned to ride on Q-252's next rewrite, and the release came first, so Q-252 closed with no rewrite. A section the close step reads would stop the next one being lost.
-- **A trial needs a closing step.** Signal: the trial week reached its end date with feedback on only part of T1-T7, and nothing asks for the rest but a line in the final message.
 - **Skip the health rerun for docs-only `other` commits.** Signal: adb22f4d cost a full run;
   effb8587 (2026-11-24, docs only) cost another.
-- **Keep a loop's tests from writing the sandbox's shell history.** Signal: the skill-fixes
-  loop's paste tests overwrote the sandbox's bash history file on 2026-11-10. Unset
-  `HISTFILE` in the test helper, or say so in the build-loop prompt (gate code if the latter).
 - **One more read when a review loop's last round changed gate code.** Signal: Q-271's
   release paste changed shape in each of three rounds, and the third went to the owner
   unread. A choice among remedies: flag for `divergent-design`.
 - **Size a brief against what its review costs.** Signal: three small units on 2026-11-10
   each spent 1.3M to 2.0M subagent tokens on review. Feeds Q-270.
-- **A brief quotes a hard constraint whole.** Signal: Q-272; the fix brief quoted H2 in
-  part and the merged fallback runs where H2 refuses.
 - **The batch-routing reminder fires on a subagent's hand-back.** Signal: four hand-back
   reports on 2026-11-10 each got the "multiple independent tasks" reminder.
-- **`test/rubric-selection.bats` looks load-sensitive.** Signal: "emits nothing when two
-  candidates tie" failed once under a loaded health check and passed alone and in a rerun.
 - **Say what a fallback wakeup does, and keep corrected trigger evidence.** Signal: the
   cycle-overhead doc (c70bb17a): wakeups that ran no iteration, and a verdict correction
   lost in later "as at" lines. Both wait on Q-270.
-- **Retarget the deferred review re-evaluation at the model now in use.** Signal: the
-  cycle's `Model:` line changed from `claude-opus-5-5` to `claude-fable-5-2` on 2026-11-10,
-  and Next 2 and watch Q-067 still describe runs under the old model. Still ask before running.
+  2026-11-25 (Ideas audit): the trigger-evidence half is built (804bb02e); the wakeup half remains and may ride with Next's dev-cycle skill unit.
 - **Give the skill a portable way to pass a list of names to a check.** Signal: iteration
   2026-11-10-1902 ran in zsh, which has no `mapfile`, and the session's safety check refused
   zsh's own array form; `xargs CHECK < FILE` worked. One clause in the skill; gate code.
-- **Move finished history out of Now.** Signal: the digest counted 9 Now items on
-  2026-11-10 and one was ready to brief; the owner-only questions item and the 2026-10-29
-  feedback item are merged but for one point each.
 
 - **Dropped 2026-10-30: Q-168's remote-name parsing branch** (`fix/q096b-exit-scan-remote-names`,
   75d08a94). Reason: Q-238 [1]. Every route it closes needs launch-time state, outside Q-172
   [2]'s boundary; the guide lists them as known routes. The branch stays unmerged as reference.
 
-- **Name the 2026-10-30 cutoff before it bites.** Signal: `questions.sh`'s
-  `LEGACY_BEFORE='2026-10-30'` refuses `agent`/`trigger`/`deferred` entries opened from
-  that date, but until unit 3 merges and is released the dev-cycle skill still files
-  `agent` entries (step 3, step 10's refusals). File such items to the roadmap meanwhile;
-  `questions.sh check` would otherwise fail a cycle's land.
-
-- **Let a brief continue an existing hand branch.** Signal: Q-174 [1] authorized Q-106's
-  iteration 4 on 2026-10-22 with no commit since, while a loop slot sat free (briefs need a
-  new branch). A `Base:` line naming the commit would let a loop pick it up; the gate code
-  is yours to change.
 - **Skip the health check after a docs-only gate merge.** Signal: iteration 2026-10-26-0027
   re-ran the full check for 4388056e, which touched only `docs/`.
 - **A hermetic test for the interview profile's preflight.** Signal: no test covers
   `profiles/interview/` (spot-check of be464869); pairs with Next 4.
-
-- **Check that code review follows decision 031's k policy.** Signal: the user's feedback
-  note of 2026-10-20 observes k=3 fact-checks on every pass, where 031 sets k=3 on the
-  first fact-check, k=1 in review-fix iterations and a clean final pass. First step: read
-  the code-review and review-fix-loop texts against 031, then the rubrics of the last few
-  merges. Re-evaluating k under Opus 5.5 is a separate, deferred ask.
 
 - **Union-merge the append-only review logs.** Signal: on 2026-10-15 every pair of finished
   units conflicted only in `docs/reviews/override-log.md` (and earlier in
@@ -259,6 +214,7 @@ Unranked. Each names the signal that motivates it.
   flags (it fails safe today, at find_checkout). The guide example blocks still end in
   `# note`, which now exits 2 when pasted. First step: cc-push's guard (a host tool, so
   `Host-tool-tested:`), plus converting the guides' notes to own-line comments.
+  2026-11-25: the guides half is In flight (brief `docs/working/briefs/2026-11-25-guides-pasted-examples.md`); the cc-push guard (a host tool) remains.
 - **`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt.** Signal: Q-092's
   pre-mortem (F8). On a web-tainted session it emits `ask` for a Bash write to a SOFT-tier
   target, and per #39344 an `ask` overrides a matching deny. "Never asks" holds for the
@@ -290,6 +246,7 @@ Unranked. Each names the signal that motivates it.
 - **Build-loop future directions (plan D4, D5).** Signal: your 2026-10-04 walk-through. Send
   a refused self-merge back to its loop once before asking you; take the fixed floor itself
   from per-project settings.
+  2026-11-25 (Ideas audit): the send-back half is built (723fae67, for a conflict with main and for a missing failure-pattern line); the per-project floor remains, asked in Q-376 (line A4).
 - **install.sh's archive honors replace refs.** Signal: U5's security review i2 F2:
   `repo_git` does not switch replace refs off and `git_state_gate` does not check
   `refs/replace/` (nor a `core.attributesFile` in the repository's or worktree's config, U5 final and narrow security F1), so `.manifest` can record a commit whose content the image does not
@@ -303,6 +260,7 @@ Unranked. Each names the signal that motivates it.
   quoted in `--name-only` output under the default `core.quotePath` and misses the anchors
   (read with `-z`); `diff.relative` with the hook run from a subdirectory drops paths
   (`--no-relative`). `docs/reviews/security-review-2026-10-14-q089b.md`, `-it3.md`.
+  2026-11-25 (Ideas audit): its `git -C` clause is now Next 3, a test first.
 - **One owner for "the install dir" in cc-isolated (Q-089 A1 architecture F1, rubric C1).**
   Signal: bless/`--list` use `config_dir()` while the pre-source check uses the launcher's own
   dir; every hint now names the right dir, but an installed copy could assert the two agree
@@ -363,12 +321,6 @@ Unranked. Each names the signal that motivates it.
   March 2026 DD whose survivors have shipped.
 - **Author adjudication of Contested-Soundness rubric rows.** Signal: decision 028 T3 can't
   be decided without it (~6 rows, none adjudicated).
-- **Q-079 — canon-instance script and proposal filter.** Signal: the review canon grows
-  only by hand (Q-072).
-- **Automate the failure-pattern harvest, or drop the "do not skip" line.** Signal: Q-074,
-  1 entry in ~128 fix commits; it reopens as a judgment on 2026-10-26 if fewer than 5 new
-  entries have landed by then. Fired (Q-223); you asked for a closer look first, now In
-  flight as the failure-pattern use review; the review is done and its options are Q-226.
 - **Narrow code-review's "default whenever a PR is prepared" description.** Signal: it
   overlaps the pr-prep router (override log, deferred from log row 66's review).
 - **Finish skill-format-audit F1: drop `when:` repo-wide and from
@@ -379,25 +331,13 @@ Unranked. Each names the signal that motivates it.
 - **The digest shows unlanded cycle branches.** Signal: `chore/dev-cycle-2026-10-15-0357`
   held Q-162 to Q-177 and a cycle record, none on main, so the digest and `next-id` could not
   see them (Q-178). List unmerged `chore/dev-cycle-*` branches with the entry IDs they add.
-- **The digest flags landed Now items.** Signal: cycle 2026-10-17 found 8 of 11 Now items
-  already merged (f265d7f2, fbe67674) two days earlier, still reading "waits on Q-162's
-  paste". List Now items whose named branch or commit is on main.
-- **Measure the D6 paste's share of an iteration's tokens.** Signal: cycle 2026-10-17 made
-  about 30 D6 calls of ~55 pasted lines each. Gives Next 5 (Q-154) a number.
 - **The release entry misses self-merges outside gate code.** Signal: cycle 2026-10-20's
   spot-check of f8d5217f. `docs/dev-cycle.md` says the `image-lag` entry flags self-merged
   subjects, but step 0.1 files that entry only when GATE_CODE's paths differ from the image,
   so a self-merged `devcontainer-config/install.sh` or `test/` change reaches a host
   install unflagged. Either file the entry when `devcontainer-config/` differs too, or
   narrow the prose.
-- **Set a locale the image has.** Signal: every D6 call prints three
-  `setlocale: LC_ALL: cannot change locale (en_US.UTF-8)` warnings into the output the
-  orchestrator reads.
 
-- **Let the orchestrator merge, or plan for a human merge each cycle.** Signal: cycle
-  2026-10-14. The auto-mode classifier refused this session's merge into main, so every
-  finished branch waits on a paste (Q-162), and `--land-cycle` cannot run here either.
-  The remedy is a permission rule only you can add, or a standing per-cycle merge entry.
 - **Reader-test high-stakes owner entries before filing** (brainstorm 2026-11-18). Signal: Q-278's
   misread (`docs/working/reader-testing/q278-2026-11-18/findings.md`, C1): both simulated readers
   caught the script's name and the owner did not. Light tier, against `docs/audiences/owner.md`, only
@@ -408,13 +348,14 @@ Unranked. Each names the signal that motivates it.
 - **Hold the reader-testing skills until a second real session** (brainstorm 2026-11-18). Signal:
   ded17c89's lessons each rest on one contaminated session (its Confidence: medium note). Do nothing
   until a second session reports.
-- **Reader-test the weekly digest once against the owner profile** (brainstorm 2026-11-18). Signal:
-  trials T11/T12 live in the weekly digest; Q-286 asks about them after the 2026-11-20 edition.
 
 ## Done
 
 Items finished since the last cycle, with the merge.
 
+- **Agent: audit the roadmap's Ideas against today's code** (filed 2026-11-25, step 5's brainstorm): merged 61041892 (self-merge). Research `docs/working/research-2026-11-25-roadmap-ideas-audit.md`; brief `docs/working/briefs/closed/2026-11-25-roadmap-ideas-audit.md`. Of 80 Ideas: 7 built, 12 stale, 3 parked or dropped as they say, 2 one running log, 1 undecided, 55 open (26 need no owner call). Applied in iteration 2026-11-25-1049: the 19 built or stale lines left Ideas, three of its proposed units are In flight and two more are Next 2 and 3, and its 28 owner-only calls are one entry, Q-376. Its "Tidy" list (fold the two health-skip Ideas into one; merge "Scoped deep audit" into "The next deep audit's sample") is not applied yet.
+- Two Ideas the audit found built, "Move finished history out of Now" and "The digest flags landed Now items": b7ebe774, merged 22735b6e (step 6 acts on every roadmap item no open entry or watch names).
+- An Idea the audit found built, "Set a locale the image has": 3db92077 (`devcontainer-config/Dockerfile` sets `C.UTF-8` in `~/.zshrc`).
 - **Agent: the health check prints 24 "harness changed since generation" warnings on test-strategy's reports** (filed 2026-11-25, step 1): merged fb75ff9e (self-merge). The five stamps written before the web-tools grant now carry the current harness hash; the loop counted 24 warning lines before and 0 after, with no report regenerated and no code changed. Research `docs/working/research-2026-11-25-restamp-test-strategy-reports.md`; brief `docs/working/briefs/closed/2026-11-25-restamp-test-strategy-reports.md`. The loop also found that every skill with a runner now has one stamp per fixture (179 stamps, 23 skills): the two suites the health check lists as NOT RUN belong to skills with no runner (code-review, draft-review), not to held-back reports.
 - **Owner request, unit 2: `board.sh answer-file FILE`** (filed 2026-11-23, owner session; design `docs/working/design-2026-11-23-board-html-and-answers-file.md`): merged 33abb585 (Q-375 [1], after an auto send-back from Q-373's tip for conflicting with unit 3); it reaches the image with the release, Q-374. Brief `docs/working/briefs/closed/2026-11-24-board-answer-file.md`.
 - **Owner request, unit 3: `board.sh html [OUT]`, with the decision 040 re-check** (filed 2026-11-23; the 040 re-check, filed 2026-11-24, rode in its acceptance criteria and found 040's choices still hold): merged 8d89a32b (Q-372 [1]); it reaches the image with the release, Q-374. Brief `docs/working/briefs/closed/2026-11-24-board-html.md`.
@@ -769,6 +710,7 @@ Items finished since the last cycle, with the merge.
   release paste runs from main's tip, the record says why a free slot stays free
   (`docs/working/briefs/closed/2026-11-10-dev-cycle-skill-held-fixes.md`). Merged 1f14e270
   (Q-271 [1]). Gate code: live from the next image release; the new paste from the one after.
+  2026-11-25: the Ideas audit found the Idea "Keep a loop's tests from writing the sandbox's shell history" built in this unit (43bad29b: the paste tests run with `HISTFILE` unset).
 - One canon-proposal pass: `scripts/canon-instance.py`, its tests, and two new canon
   instances (`docs/working/briefs/closed/2026-11-07-canon-instances-pass.md`). Merged
   1d9d01b4 (Q-268 [1]; the script stays in this repo).
