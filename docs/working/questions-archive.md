@@ -10994,5 +10994,6 @@ The measurement you asked for is done: a full code-review pass cost 8.5 times wh
 - **Blocks:** nothing.
 - **Interim:** [3]. Practice stays as it is, and each merge entry says how its unit was reviewed.
 - **If the answer differs:** nothing is redone. [1] and [2] each become one build brief; the goal and paths for both are in the last section of `docs/working/research-2026-11-25-fact-check-policy-practice.md` (the earlier count of how the last ten merges were reviewed).
+- **Recorded 2026-11-26** (owner, in session: "Q-384: [1] and run full review-fix-loops on the changes that skipped it"): restore the policy. Two items are filed under Now in `docs/roadmap.md`. The first is the brief for [1]: build loops run the code-review skill on every review pass; until it merges and a release carries it, every brief the cycle writes names that review in its acceptance criteria. The second is the re-review you asked for. I read "the changes that skipped it" as the twelve code merges of 2026-11-20 to 2026-11-24 that the earlier count names as reviewed by one reviewer per pass, grouped into five review-fix loops by code area, the board first. Older merges are not included unless you say so. Estimate for the five loops: about 10M to 14M tokens, from the one measured pass. The decision is row 90 of `docs/decisions/log.md`.
 
 
