@@ -29,3 +29,18 @@ skill pass: 1.6M.
 | — | **Core total** (Stage 1 + Stage 2) | 7 agents | | **1,083,841** | | | |
 | 8 | Stage 2.5 submitted claims | fact-check k=1 | opus 5.5 | 183,277 | 34 | 611 s | 14 claims (15 rows, one split): 10V / 3MA / 2I; 5 executed (a forged entry line through `core.worktree` written as an answer; a per-answer cost the performance critic missed) |
 | — | **Skill pass, all agents** | 8 agents | | **1,267,118** | 186 | | estimate 0.9M to 1.3M; stop line 1.6M not reached |
+
+## Review of the write-up (outside the measured sides)
+
+| # | Agent | Model | tokens | tool_uses | duration | outcome |
+|---|---|---|---|---|---|---|
+| 1 | fact-check of `results.md` at 0c250706, one run | opus 5.5 | 287,792 | 76 | 829 s | 55 claims: 37V / 13MA / 3I / 2U; re-ran the three grading probes on main |
+
+## All agents
+
+| | agents | tokens |
+|---|---|---|
+| One reviewer, fresh | 1 | 148,954 |
+| Skill pass | 8 | 1,267,118 |
+| Fact-check of the write-up | 1 | 287,792 |
+| **Dispatched by this session** | **10** | **1,703,864** (estimate 1.2M to 1.65M) |

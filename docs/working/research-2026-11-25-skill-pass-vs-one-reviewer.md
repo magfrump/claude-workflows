@@ -68,17 +68,17 @@ Changing any fact-check count, the code-review skill or a workflow; the lite-rev
 
 ## What ran (written after the passes)
 
-The plan above was committed at 753c9f0f before the first agent was dispatched, and the passes ran as planned. Results, with the tokens and each finding set against what merged and against main: `runs/review-arms/q377-2026-11-25/results.md`. Where the run departed from this plan or from the skill is section 6 there.
+The plan above was committed at 753c9f0f before the first agent was dispatched. The passes ran as planned with one exception that matters: I knew of the defect the loop fixed before merge when I wrote the skill pass's fact-check brief, and the brief points at its code. Results, with the tokens and each finding set against what merged and against main: `runs/review-arms/q377-2026-11-25/results.md`. Where the run departed from this plan or from the skill is section 6 there.
 
 - Tokens: the skill pass 1,267,118 over 8 agents (estimate 0.9M to 1.3M); the fresh reviewer 148,954 (estimate 0.11M to 0.15M); the original reviewer 113,709, on record.
-- The one defect fixed before merge was found by every reviewer on both sides. Three defects are on main today that the review before merge let through; the fresh reviewer found two of them and the skill pass found a different two.
+- The one defect fixed before merge was found by both one-reviewer runs and by all three fact-check runs. Three defects are on main today that the review before merge let through; the fresh reviewer found two of them and the skill pass found a different two.
 - How findings were judged: as the plan says, with my own re-runs against the reviewed commit, the merged tip and main in `runs/review-arms/q377-2026-11-25/grading/`.
 
 ## Design choices, one line each
 
 - **The subject change.** The newest one-reviewer code merge in the earlier research's table, chosen before reading its review record in detail; a benchmark cell would have had labelled defects but is not a build-loop unit of this repo.
 - **The skill pass ran without `--loop-pass`.** One pass gives both shapes: each fact-check run is its own ledger row, so the one-run shape is read off without a second pass.
-- **A fresh reviewer beside the original.** The original's tokens and findings were on record, so the skill pass alone would have answered the roadmap item. The fresh run costs about a tenth of the pass and shows whether the one-reviewer result repeats; it did not, by two defects.
+- **A fresh reviewer beside the original.** The original's tokens and findings were on record, so the skill pass alone would have answered the roadmap item. The fresh run costs about a tenth of the pass and shows whether the one-reviewer result repeats; it did not, by three defects.
 - **Own clones.** A plain worktree would have left the loop's fixes and review record one `git log` away from every agent.
 - **Run by hand, not as a build loop.** The owner asked this session to run it; there is no brief file, and the plan section stands in for one.
 

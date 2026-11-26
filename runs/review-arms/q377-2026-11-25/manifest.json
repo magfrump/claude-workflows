@@ -39,7 +39,12 @@
       "delivery_mode": "inline-diff-only (diff plus enclosing files 157,806 bytes, about 39.5k tokens, over the 25k budget)",
       "shared_block_bytes": 44069,
       "shared_block_stage2_bytes": 61763,
-      "critics": ["security", "performance", "api-consistency", "architecture"],
+      "critics": [
+        "security",
+        "performance",
+        "api-consistency",
+        "architecture"
+      ],
       "critics_skipped": {},
       "contextual_critics_not_selected": {
         "test-strategy": "the diff changes tests with the source",
@@ -64,9 +69,35 @@
       "agents": 8,
       "tool_uses": 186,
       "rubric": "skill-pass/code-review-rubric-2026-11-25-feat-board-answer-file.md",
-      "rubric_rows": {"red": 3, "amber": 12, "green": 10, "confirmed_good": 5}
+      "rubric_rows": {
+        "red": 3,
+        "amber": 12,
+        "green": 10,
+        "confirmed_good": 5
+      }
     }
   },
-  "estimate": {"skill_pass": "0.9M to 1.3M", "one_reviewer": "0.11M to 0.15M", "stop_line_skill_pass": 1600000, "stop_line_reached": false},
-  "grading": "grading/ (the orchestrating session's own re-runs against the reviewed commit, the merged tip 2798b011 and main 13c1c792)"
+  "estimate": {
+    "skill_pass": "0.9M to 1.3M",
+    "one_reviewer": "0.11M to 0.15M",
+    "stop_line_skill_pass": 1600000,
+    "stop_line_reached": false,
+    "all": "1.2M to 1.65M"
+  },
+  "grading": "grading/ (the orchestrating session's own re-runs against the reviewed commit, the merged tip 2798b011 and main 13c1c792)",
+  "review_of_writeup": {
+    "what": "one code-fact-check run over results.md at 0c250706",
+    "model": "claude-opus-5-5",
+    "tokens": 287792,
+    "tool_uses": 76,
+    "duration_s": 829,
+    "verdicts": {
+      "verified": 37,
+      "mostly_accurate": 13,
+      "incorrect": 3,
+      "unverifiable": 2
+    },
+    "report": "review-of-writeup/code-fact-check-report.md"
+  },
+  "all_agents_tokens": 1703864
 }
