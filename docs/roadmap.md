@@ -117,6 +117,37 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   (`docs/working/briefs/2026-11-26-report-fixtures-review-fix-loop.md`), as a self-merge
   brief scoped to its 16 hand-written files under `test/skills/`. Only loop 2 is not started;
   it waits on Q-385.
+- **Agent: keep the orchestrator's shell out of the iteration's worktree** (filed 2026-11-26,
+  step 3; watch Q-338 fired, the watch on build loops refused a Bash call after the cycle
+  removes a worktree). Motive: all six loops dispatched on 2026-11-26 lost one Bash call about
+  two minutes after dispatch, when the cycle removed the worktree its own shell had just been
+  in for the dispatch-record land; parking the shell in `.worktrees` before the removal (the
+  rule merged with Q-337, the merge entry for that fix) did not prevent it. Later removals cost
+  no call. Each loop re-issued its command, so the harm is one lost call a loop, but it is
+  every loop. First step, by hand from iteration 2026-11-26-2253: the cycle's shell stays
+  parked in `.worktrees` for the whole iteration, and every command that needs the iteration's
+  worktree runs in a subshell, `( cd WT && ... )`, so no loop ever starts or follows into a
+  directory that is later removed. Check: the transcripts of the next loops dispatched that
+  way hold no line "no longer exists, so this command was not run" (counted with `grep -c`,
+  never read whole). If they hold none, the change to the dev-cycle skill is two sentences in
+  its Rules, a rider for the next unit that changes `skills/dev-cycle/SKILL.md`; if a loop is
+  still refused, brief option 2 of `docs/working/research-2026-11-20-loop-start-dir-research.md`
+  (each removal moved to the next iteration) as a review brief.
+- **Agent: find why review-fix loops end at the cap** (filed 2026-11-26, step 2; decision 031's
+  revisit trigger "2-clean routinely fails to converge" fired;
+  `docs/decisions/031-review-loop-tier-and-factcheck-policy.md`). Motive: the first three loops
+  to finish under the restored review policy (the owner's Q-384 answer) all ended at the cap of
+  three iterations with no clean pass and a last fix commit no pass had read, as three of seven
+  did on 2026-11-25. By the loops' own notes the cause is not the one the trigger names (a
+  spurious blocking finding): each pass found real faults, several of them in the fixes of the
+  pass before. So the remedy the trigger names (demote more comment-only findings, or more
+  fact-check runs) does not fit, and the owner is not asked yet. First step, once the three
+  loops now running have handed off: a research brief, docs only. From the six rubrics and
+  research docs, tabulate for each pass what it found, how much of it sat in the previous
+  pass's fixes, and its tokens; then divergent design over what to change (smaller fix commits,
+  one light pass over the last fix, a higher cap for re-review loops, the status quo with the
+  unread commit named in the merge entry, as now). It ends in a recommendation, and in an
+  owner question only if the options left differ in what they cost the owner.
 
 ## In flight
 
@@ -147,6 +178,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   acceptance criteria) holds until this merges and a release carries it.
   2026-11-26 (iteration 2130): the loop handed off ready at e062a15b; the gate's check passed,
   and the merge is asked in Q-385 (the merge entry for this brief).
+  2026-11-26 (iteration 2253): the owner approved the merge in session (Q-385 [1]); the gate
+  merges it at the next iteration.
 - **The board's full review-fix loop** (loop 1 of five in the Now item "Agent: full review-fix
   loops for the changes that merged on one-reviewer passes"; the owner's answer Q-384 [1],
   the archived entry that followed the review measurement). Motive: `answer-file` and `html`
@@ -157,6 +190,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   2026-11-26 (iteration 2143): the loop handed off ready at 2d8e0818 (eight blocking findings
   fixed, at the review cap); the gate's check passed, and the merge is asked in Q-386 (the
   merge entry for this brief).
+  2026-11-26 (iteration 2253): the owner approved the merge in session (Q-386 [1]); the gate
+  merges it at the next iteration.
 - **The review-fix loop for the questions script, the feedback script and the write guard**
   (loop 3 of five in the Now item "Agent: full review-fix loops for the changes that merged on
   one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
@@ -274,7 +309,6 @@ Unranked. Each names the signal that motivates it.
 - **A brief written as review by choice says why.** Signal: the asks rerun (9a4e67d8): of five merge entries in 2026-11-20 to 11-25 for briefs the self-merge floor would have let through, two had a stated reason. Rides with the next unit that changes `skills/dev-cycle/SKILL.md`; its change is one sentence in step 8: such a brief holds a sentence with the words `review by choice:`. (Brainstorm 2026-11-26.)
 - **The release entry counts, not lists, paths the image does not carry.** Signal: iteration 2026-11-26-1931 gave a count for 83 run-record files under `runs/` where step 0.1 says to list every path outside `docs/`. Rides with the next unit that changes `skills/dev-cycle/SKILL.md`; its change is one sentence in step 0.1. (Brainstorm 2026-11-26.)
 - **An Idea whose reported friction was closed another way.** Signal: the digest lists "Build-loop future directions (plan D4, D5)" as carrying reported friction on every iteration, though its own text says the friction that Idea cites (a philosophy-research harness-feedback entry of 2026-11-01) was fixed another way and none is open. Rides with the next unit that changes `skills/dev-cycle/SKILL.md`; its change is one sentence in step 6 saying such an Idea stays, with the reason on the record's `6.` line. A word the digest itself reads as closed would be gate code, and waits for a second such Idea. (Brainstorm 2026-11-26.)
-- **Read review convergence from the loops before building anything.** Signal: three of the seven loops that handed off on 2026-11-25 ended at the review cap with a last pass that was not clean, and decision 031's "fails to converge" trigger has read "cannot tell" in four full passes. Nothing to build: once the three loops dispatched on 2026-11-26 hand off, the cycle's trigger pass reads their rubrics (fact-check runs per pass, and whether the last pass was clean) and decides that trigger. (Brainstorm 2026-11-26.)
 - **A tested script for a merge refused for files in the main checkout.** Signal: the owner's answer to Q-380 ([3], with the cycle's note: item 1 of the dev-cycle skill unit became one sentence, and its mechanism "a roadmap Idea for a tested script in its own unit"); the refusals of 2026-11-20 and 2026-11-21. Today the cycle writes that terminal entry by hand. The unit would have the gate print every file in the way and the filled-in paste, tested as a script; it would also fix the gate's test that calls a tracked directory "untracked" when a merge turns it into a file (reproduced in the unit's review). Starting material is on the branch's history at d6a45169. Gate code, a review unit; build on a third such refusal.
 - **Three notes from the dev-cycle skill unit's review (8a9f9a84), none recurring yet:** `scripts/questions.sh index` drops every line after a stray index start marker with no end marker; `scripts/questions.sh check` does not know the `- **At the next release:**` line, so a misspelt one is skipped in silence; and the merge entry quotes the gate's `--check` lines as printed, whose `rubric` line can carry a branch's own text. Signal: one finding each, from that unit's review passes. All gate code.
 - **A step that reads a merged unit's research doc for what it leaves the cycle.** Signal: the same unit's note: its "For the dev cycle" section (a watch's line, Ideas, sentences in the owner's doc) reaches the cycle only if the session that collects the brief reads it; on 2026-11-25 seven units left such sections and each was applied by hand. Would change: step 6 or 7 of `skills/dev-cycle/SKILL.md` (gate code).
@@ -362,6 +396,7 @@ Unranked. Each names the signal that motivates it.
   Same class as 43762305: loops prune with soft lines; the same sample takes both.
   2026-11-21 (iteration 2026-11-21-0815): step 4b fired on 3422221b (Q-358, `skills/dev-cycle/SKILL.md` steps 0.2 and 7: answers files read as the owner's answer); the same sample takes it.
   2026-11-26 (iteration 2026-11-26-1931): step 4b fired twice. On `skills/dev-cycle/SKILL.md` as 8a9f9a84 changed it (Q-383: the "How it was reviewed" line, the "At the next release:" list, riders, the hand-written terminal entry). And on a drift finding in that unit's research doc (`docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md`, design choice 3): option [10] is pruned on soft constraint S8 alone and option [8] partly on soft S2; in design choice 1, option [13] on a brief line and soft S10. The picks stand. Same class as before: loops prune with soft lines; the same sample takes both.
+  2026-11-26 (iteration 2026-11-26-2253): step 4b fired on a drift finding in f0726391's research doc (`docs/working/research-2026-11-26-live-verify-trailer-scan.md`, design choice D1): option (9) is pruned on soft constraint S10 alone ("26 lines nobody acts on"). The pick stands. Same class; the same sample takes it.
 - **Record out-of-cycle session answers through `--answered`.** Signal: 4306aa88 (the owner's
   Q-281..284 answers, recorded on a hand branch) read as `other` in `--main-log`, making
   iteration 2026-11-13-2237 a full cycle with a health run.

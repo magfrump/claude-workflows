@@ -26,8 +26,8 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-385](#q-385--merge-gate-2026-11-26-code-review-every-pass-e062a15bf749) | you: judgment | Merge the change that makes every build loop review with the code-review skill on every pass, as you chose ... | 2026-11-26 |
-| [Q-386](#q-386--merge-gate-2026-11-26-board-review-fix-loop-2d8e0818adc4) | you: judgment | Merge the fixes from the cross-project board's full review-fix loop, the first of the five re-reviews you a... | 2026-11-26 |
+| [Q-385](#q-385--merge-gate-2026-11-26-code-review-every-pass-e062a15bf749) | you: judgment | Q-385: [1] | 2026-11-26 |
+| [Q-386](#q-386--merge-gate-2026-11-26-board-review-fix-loop-2d8e0818adc4) | you: judgment | Q-386: [1] | 2026-11-26 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-374](#q-374--image-lag) | you: terminal | Install the release that carries the four changes you approved: the board's HTML page (`board.sh html`, Q-3... | 2026-11-24 |
 <!-- index:end -->
@@ -35,7 +35,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-386 · merge-gate-2026-11-26-board-review-fix-loop-2d8e0818adc4
-**Needs:** you: judgment · **Opened:** 2026-11-26 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-11-26 · **Status:** ANSWERED
+Q-386: [1]
 
 Merge the fixes from the cross-project board's full review-fix loop, the first of the five re-reviews you asked for in Q-384 (the archived entry that followed the review measurement)?
 
@@ -150,7 +151,8 @@ The loop's handoff note, quoted as it wrote it (its words, not checked line by l
 - **If the answer differs:** nothing is redone.
 
 ### Q-385 · merge-gate-2026-11-26-code-review-every-pass-e062a15bf749
-**Needs:** you: judgment · **Opened:** 2026-11-26 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-11-26 · **Status:** ANSWERED
+Q-385: [1]
 
 Merge the change that makes every build loop review with the code-review skill on every pass, as you chose in Q-384 (the archived entry that followed the review measurement)?
 
@@ -241,7 +243,7 @@ Install the release that carries the four changes you approved: the board's HTML
 **If you say no:** sessions keep running the image built from main c7ad320b (the release you installed for Q-367). The board in the image stays text-only, with no `html` or `answer-file` command, and the dev cycle keeps running the skill as it was. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** f07263915e075d05f8f77d806c2ca45c1d065a20
+- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** c55b3a95c796913794e040a8f0761e0e9d4ed5a1
 - **Merged without your review:**
   - fb75ff9e "Merge branch 'fix/restamp-test-strategy-reports' (build-loop self-merge)": one line changed in each of five report stamp files of the `test-strategy` skill's tests (the harness hash), so the health check stops printing 24 stale-report warnings on every run. No report was regenerated and no code changed; the image carries no `test/` file a session runs as a gate.
   - 61041892 "Merge branch 'docs/roadmap-ideas-audit' (build-loop self-merge)": one research doc under `docs/` (the audit of the roadmap's Ideas behind Q-376) and its brief's status line. The image carries none of `docs/`.
@@ -261,14 +263,14 @@ Install the release that carries the four changes you approved: the board's HTML
   - Known before you install: `board.sh answer-file` ships with three defects the review measurement found (`runs/review-arms/q377-2026-11-25/results.md`, section 3). A mistyped entry line with no blank and no colon in its last column is skipped with nothing printed; after a bad `==` header line, the answers below it go to the project above; and a line break in a registered repo's `core.worktree` setting can forge an entry line (someone would have to write that setting on purpose). The first two need a slip in the listing file you edit: an answer typed with no space before it, or a damaged header line. The fixes, and five more the review found, are on a branch that waits on your answer to Q-386 (its merge entry, above). If you answer Q-386 before running this paste, the next cycle iteration merges it and writes a new paste here, and the board reaches your host with them; this paste, run as it stands, installs the board without them.
   - 19650997 "Merge branch 'measure/q377-skill-pass-vs-one-reviewer' (self-merge, research and run records)": merged by hand by a session, with one fact-check run of its write-up and no review of yours. It adds 83 run-record files under `runs/review-arms/q377-2026-11-25/` and three docs; the image carries neither directory.
   - Eight commits made by hand in your sessions on 2026-11-25 and 2026-11-26 record your answers to Q-376 (the 28 roadmap Ideas), Q-377 (measure the review), Q-379 (the live-verify hook) and Q-384 (restore the review policy), and file the roadmap work each calls for. All are under `docs/`; nothing in the image changes.
-- **Routine merges:** 48 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..f07263915e075d05f8f77d806c2ca45c1d065a20`
-- **Paths changed outside `docs/`:** `guides/README.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/claude-config-security-checkup.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/parallel-sessions.md`, `guides/skill-trigger-guide.md`, `guides/test-hermeticity.md`, `guides/validation-gates.md`, `scripts/board.sh`, `scripts/lib/board-answer-file.sh`, `scripts/lib/board-answer.sh`, `scripts/lib/board-collect.sh`, `scripts/lib/board-html.py`, `scripts/live-verify-trailer-scan.sh`, `skills/dev-cycle/SKILL.md`, `test/guides-paste-check.bats`, `test/guides-paste-check.py`, `test/hooks/guard-trusted-writes.bats`, `test/hooks/hermetic-git.bash`, `test/hooks/hermetic-git.bats`, `test/hooks/live-verify-gate.bats`, `test/hooks/log-usage.bats`, `test/scripts/board.bats`, `test/scripts/build-loop-orchestrator.bats`, `test/scripts/live-verify-trailer-scan.bats`, `test/skills/test-strategy/output/tc-ts1-installment-split.py.stamp`, `test/skills/test-strategy/output/tc-ts2-webhook-client.go.stamp`, `test/skills/test-strategy/output/tc-ts3-nightly-export-schedule.py.stamp`, `test/skills/test-strategy/output/tc-ts4-token-cache.ts.stamp`, `test/skills/test-strategy/output/tc-ts5-order-sync.py.stamp` (and 83 run-record files under `runs/review-arms/q377-2026-11-25/` and 55 under `docs/`; the image carries neither directory).
+- **Routine merges:** 50 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..c55b3a95c796913794e040a8f0761e0e9d4ed5a1`
+- **Paths changed outside `docs/`:** `guides/README.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/claude-config-security-checkup.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/parallel-sessions.md`, `guides/skill-trigger-guide.md`, `guides/test-hermeticity.md`, `guides/validation-gates.md`, `scripts/board.sh`, `scripts/lib/board-answer-file.sh`, `scripts/lib/board-answer.sh`, `scripts/lib/board-collect.sh`, `scripts/lib/board-html.py`, `scripts/live-verify-trailer-scan.sh`, `skills/dev-cycle/SKILL.md`, `test/guides-paste-check.bats`, `test/guides-paste-check.py`, `test/hooks/guard-trusted-writes.bats`, `test/hooks/hermetic-git.bash`, `test/hooks/hermetic-git.bats`, `test/hooks/live-verify-gate.bats`, `test/hooks/log-usage.bats`, `test/scripts/board.bats`, `test/scripts/build-loop-orchestrator.bats`, `test/scripts/live-verify-trailer-scan.bats`, `test/skills/test-strategy/output/tc-ts1-installment-split.py.stamp`, `test/skills/test-strategy/output/tc-ts2-webhook-client.go.stamp`, `test/skills/test-strategy/output/tc-ts3-nightly-export-schedule.py.stamp`, `test/skills/test-strategy/output/tc-ts4-token-cache.ts.stamp`, `test/skills/test-strategy/output/tc-ts5-order-sync.py.stamp` (and 83 run-record files under `runs/review-arms/q377-2026-11-25/` and 56 under `docs/`; the image carries neither directory).
 
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "f07263915e075d05f8f77d806c2ca45c1d065a20:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "c55b3a95c796913794e040a8f0761e0e9d4ed5a1:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
