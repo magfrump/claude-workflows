@@ -1,11 +1,16 @@
-Commit: 0b71c4d1
-Fact-check runs: 1
+Commit: 32e8678d
+Loop-pass short-circuit: used at 32e8678d
+Fact-check runs: 1, 1
 
 # Code Review Rubric
 
-**Scope:** `feat/code-review-every-pass`, whole branch `main...0b71c4d1` (14 files, 656 insertions, 9 deletions; 253 changed lines outside `docs/`) | **Reviewed:** 2026-11-26 | **Status: 🟡 CONDITIONAL PASS** — after pass 1's fixes, 0 amber item(s) awaiting resolution or justification (8 fixed, 1 acknowledged with a note); the confirming pass has not run
+**Scope:** `feat/code-review-every-pass`, whole branch `main...0b71c4d1` (14 files, 656 insertions, 9 deletions; 253 changed lines outside `docs/`) | **Reviewed:** 2026-11-26 | **Status: 🟡 CONDITIONAL PASS** — after pass 2's fixes, 0 red and 0 amber item(s) awaiting resolution or justification (1 red fixed; 14 amber fixed, 1 acknowledged with a note); the confirming pass has not run
 
 **Passes.** Pass 1 (this one): `/code-review --loop-pass`, full-branch scope because the loop had no earlier rubric; one fact-check run (Opus), then security, performance, API-consistency, architecture-review and tech-debt-triage (all Opus), in parallel. No behavioural red, so no short-circuit. Stage 2.5 does not run on a loop pass: the critics' routed claims are pending execution verification.
+
+**Pass 2** (`/code-review --loop-pass`, at `32e8678d`): scope `0b71c4d1..32e8678d`, the fixes since pass 1, taken from this file's `Commit:` stamp; one fact-check run (Opus), 68 claims: 1 Incorrect at high confidence, 6 Mostly accurate, 7 Unverifiable. The Incorrect is in the rubric format, a rule each pass follows when it writes the line, so it is tiered as a behavioural red (a contract a later pass binds to), not as a doc-only amber. First-red short-circuit, used once in this loop: the critics did not run on this pass (see Skipped Core Critics); the confirming pass runs the whole panel over the whole branch. Rows R1, A10 to A15 and C14 are this pass's. Tokens, pass 2: fact-check 180k.
+
+**Pass 2's fixes** (one `fix(...)` commit; the seven suites below pass, 224 cases): R1 and A10 to A15 as their rows say.
 
 **Pass 1's fixes** (one `fix(...)` commit, with a full run of the touched suites): rows A1 to A9 and C1 to C13 below carry what was done with each. One commit message on the branch cannot be edited and is recorded in the override log as Accepted-immutable (f4597df5 says the prompt line is "467 bytes at most"; it was 456). Size re-check after the fixes: 290 code lines against main.
 
@@ -22,7 +27,7 @@ unresolved.
 
 | # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|---|---|
-| — | None | — | — | — | — | — | — | — |
+| R1 | The rubric format said a pass "whose file opens with the Carried forward table" starts a new loop and writes the `Fact-check runs:` line afresh. That table also opens a new dated file within a loop when the previous file leaves rows open ("A new date mid-loop is a continuation, not a new review", same file; `workflows/review-fix-loop.md:30`: "a new loop, or a new dated rubric file"), and the skill's Step 1 treats only `Loop closed at` or no file as a loop boundary. A loop that crossed a date with an amber open would have had to restart its count under one sentence and copy it under the one before. | Docs (a format rule passes follow) | Incorrect (high confidence) | Fact-check, pass 2, claim 52b | `skills/code-review/references/rubric.md:39-41` (as of `32e8678d`) | for-author | — | ✅ Fixed (the commit that records pass 2's fixes here): the clause is gone; a new dated file within the loop copies the line "whether or not it opens with the Carried forward table" |
 
 ---
 
@@ -49,7 +54,13 @@ note with neither ("known, acceptable for now") is not qualifying; the row stays
 | A6 | The research doc's decision gives the repeated-line wording as "repeated on lines N and M, where one line is expected" (`docs/working/research-2026-11-26-code-review-every-pass.md:270`); the code prints "repeated on lines N, M (K lines, where one is expected)" (`scripts/lib/rubric-check.sh:221-223`). | Docs | Stale | fact-check claim 9 | for-author | — | ✅ Fixed (the commit that records pass 1's fixes here) | The decision lists the four forms as printed. |
 | A7 | Three numbers in the research doc: "11 of the last 14" rubrics open with `Commit:` holds in name order, 10 of 14 by commit time (`:40`, `:120`); `scripts/build-loop.sh` "grows by 11" is 11 lines gained and 1 lost (`:316`); "this doc's 400" lines is 412 (`:365`). | Docs | Mostly accurate | fact-check claims 5, 17, 20 | for-author | — | ✅ Fixed (the commit that records pass 1's fixes here) | Name order and commit-time order both given; "gains 12 lines and loses 1"; 412. |
 | A8 | The lib's header comment and the research doc list what may stand before the colon of an attempt at the line and leave out blanks; `$FCA`'s `\s*` takes `Fact-check runs : 1, 3` as an attempt (`scripts/lib/rubric-check.sh:33-36`, `:104`; research `:284`). | Docs (code comment) | Mostly accurate | fact-check claims 11, 26 | for-author | — | ✅ Fixed (the commit that records pass 1's fixes here) | Comment and research doc name blanks before the colon (and the non-ASCII lead, C6). |
-| A9 | The comment above `loop_prompt` says "until it did, loops reviewed with one hand-briefed reviewer per pass" (`scripts/build-loop.sh:2148-2150`); the record says nine of the last ten code merges, since about 2026-11-20 (`docs/decisions/log.md:113`). | Docs (code comment) | Mostly accurate | fact-check claim 22 | for-author | — | ✅ Fixed (the commit that records pass 1's fixes here) | The comment carries both qualifiers. |
+| A9 | The comment above `loop_prompt` says "until it did, loops reviewed with one hand-briefed reviewer per pass" (`scripts/build-loop.sh:2148-2150`); the record says nine of the last ten code merges (`docs/working/research-2026-11-25-fact-check-policy-practice.md:15`), since about 2026-11-20 (`docs/decisions/log.md:113`). | Docs (code comment) | Mostly accurate | fact-check claim 22 | for-author | — | ✅ Fixed (the commit that records pass 1's fixes here) | The comment carries both qualifiers. |
+| A10 | This file's row A9 cited `docs/decisions/log.md:113` for "nine of the last ten"; that row has only the date, and the count is in the 2026-11-25 research doc, line 15. | Docs | Mostly accurate | Fact-check, pass 2, claim 16 | for-author | — | ✅ Fixed (the commit that records pass 2's fixes here) | Row A9 now cites both. |
+| A11 | The override-log row for C11 gave `test/scripts/build-loop-check.bats:1181`, `:1281`, `:1449-1457` as the three `rubric_parse` calls; `:1181` is `rubis`, and the calls are at `:1281`, `:1455` and `:1557`. | Docs | Mostly accurate | Fact-check, pass 2, claim 31 | for-author | — | ✅ Fixed (the commit that records pass 2's fixes here) | The row names each line for what it is. |
+| A12 | The override-log row for C1 cited `skills/code-review/references/rubric.md:29-45`; after the same commit's edit the paragraph ran from line 30 to line 48. | Docs | Mostly accurate | Fact-check, pass 2, claim 33 | for-author | — | ✅ Fixed (the commit that records pass 2's fixes here) | The row names the paragraph by its first words, not by a range. |
+| A13 | The prompt clause "the gate prints it, or says it is missing, malformed or repeated" (`scripts/build-loop.sh:2162`) left out that a file with no red or amber table, a superseded one and one it cannot read get no such line (`scripts/lib/rubric-check.sh:295-298`, `:337`). | Docs (instruction text) | Mostly accurate | Fact-check, pass 2, claim 46 | for-author | — | ✅ Fixed (the commit that records pass 2's fixes here) | The clause now starts "for a rubric it reads". |
+| A14 | The rubric format said "a rubric without the line prints as `missing`" (`skills/code-review/references/rubric.md:44`); since pass 1's fix that holds only for a rubric with a red or amber table. | Docs (a format rule) | Mostly accurate | Fact-check, pass 2, claim 54 | for-author | — | ✅ Fixed (the commit that records pass 2's fixes here) | It now reads "a rubric the check reads (one with a red or amber table) that has no such line". |
+| A15 | pr-prep step 3a's range sentence gave two cases and passed over Step 1's other full-branch fallbacks: a stamp that is missing, is no ancestor of HEAD or equals it (`workflows/pr-prep.md:181`; `skills/code-review/SKILL.md:119-121`). | Docs (workflow) | Mostly accurate | Fact-check, pass 2, claim 59 | for-author | — | ✅ Fixed (the commit that records pass 2's fixes here) | The sentence now gives the delta case exactly and "otherwise the whole branch". |
 
 ---
 
@@ -73,6 +84,7 @@ opportunities. Not required to pass review.
 | C11 | `fcris` copies `rubis`'s verdict assertion, and `source …; rubric_parse` now appears three times in the suite (`test/scripts/build-loop-check.bats:1181`, `:1281`, `:1448-1456`). | tech-debt F6 | (no scale) | for-author | 2026-10-14 `feat/q102-parallel-gates` and `fix/q145-ancestor-vanish`, this suite's size and run time: measured here at +1.6 s of 33.6 s | Won't-Fix (override-log row of 2026-11-26): revisit when the suite is next split |
 | C12 | `scripts/build-loop.sh` grows from 2865 to 2875 lines; S8's no-growth rule names two other files and the brief directs the change. | tech-debt F7 | (no scale) | for-orchestrator-synthesis | — | Deferred (override-log row of 2026-11-26) |
 | C13 | The whole 456-byte prompt sentence is pinned by equality (`test/scripts/build-loop-dispatch.bats:77`), where the sibling cases pin chosen fragments (`:86-99`). | tech-debt F3 | (no scale) | for-author | 2026-11-25 `feat/dev-cycle-owner-facing-fixes`, wording pins, Won't-Fix: departs, since this pin is new here and A4 rewords the sentence anyway | Fixed (the commit that records pass 1's fixes here): four fragments and the line's position are pinned |
+| C14 | Commit 2857de7b's note says "the touched suites pass (224 cases)"; the six suites the branch changes hold 206. The 224 is the count over seven suites: those six and `test/scripts/build-loop-merge.bats`, which the branch does not change but whose `mrg` helper calls the changed `unrubric` (`bats --count` over the seven prints 224). | Fact-check, pass 2, claim 63b | Unverifiable (by the fact-check; the count is reproduced here) | for-orchestrator-synthesis | — | Acknowledged: a commit message cannot be edited; this row is the correction |
 
 The **Status** column is the cheapest calibration instrument in this document. Mark each row `🟢 Open`, `Fixed`, `Won't-Fix`, or
 `Deferred` as it is resolved; a `Won't-Fix` here should also become an override-log row.
@@ -104,7 +116,7 @@ Every row carries `Evidence` and has passed the Confirmed-Good cross-check.
 
 | Item | Verdict | Evidence | Source | Legibility-target |
 |---|---|---|---|---|
-| A malformed line's text never reaches the gate's output; only its line number does | ✅ Confirmed | `scripts/lib/rubric-check.sh:220` prints a fixed string with `$ln`; executed: the bats case "named malformed with its line number" passes, and security's probes with ESC, NUL, tab and CR printed only the fixed text | fact-check claim 28 (executed) | for-orchestrator-synthesis |
+| A malformed line's text never reaches the gate's output; only its line number does | ✅ Confirmed | `rubric_parse` prints only `runs malformed N` (the line number) and `rubric_lines`' `malformed` arm builds a fixed string around it (`scripts/lib/rubric-check.sh:222`, `:324` as of pass 2; `:220` at pass 1); executed: the bats case "named malformed with its line number" passes, and security's probes with ESC, NUL, tab and CR printed only the fixed text | fact-check claim 28 (executed) | for-orchestrator-synthesis |
 | Every new case fails before the implementation and passes after it | ✅ Confirmed | executed: the nine new or changed cases are all `not ok` on a snapshot of `0e1500ae` and `ok` at `0b71c4d1` | fact-check claim 52 (executed) | for-orchestrator-synthesis |
 | The older rubric cases are unchanged by the helper's split | ✅ Confirmed | executed: `bats -f "^rubric" test/scripts/build-loop-check.bats`, 17 of 17 ok | fact-check claims 13, 37 (executed) | for-orchestrator-synthesis |
 
@@ -120,7 +132,14 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran; no skips applied.
+Pass 1: all core critics ran; no skips applied. Pass 2:
+
+| Critic | Reason | Signal |
+|---|---|---|
+| security-reviewer | loop-pass short-circuit (behavioral red confirmed) | R1, fact-check claim 52b; the diff touches no enforcement file (`hooks/live-verify-gate.sh`'s patterns name `devcontainer-config/` paths), so security is not forced |
+| performance-reviewer | loop-pass short-circuit (behavioral red confirmed) | R1 |
+| api-consistency-reviewer | loop-pass short-circuit (behavioral red confirmed) | R1 |
+| architecture-review, tech-debt-triage (selected on the delta) | loop-pass short-circuit (behavioral red confirmed) | R1 |
 
 ---
 

@@ -38,13 +38,14 @@ the line, one space, then whole numbers from 0 to 99 with no leading zero, separ
 comma and one space, and nothing else on the line (no bold, no list mark, no note; blanks at
 the line's end are ignored). The line appears once. Each pass of a loop adds its number at
 the end and changes no earlier one, and a new dated file within the loop copies the line
-with the `Commit:` stamp. The line counts one loop, as the marker lines mark one: a pass
-that starts a new loop (the first on a branch, one that finds `Loop closed at`, or one whose
-file opens with the Carried forward table) writes the line afresh with its own number.
+with the `Commit:` stamp, whether or not it opens with the Carried forward table. The line
+counts one loop, as the marker lines mark one: a pass that starts a new loop (the first on a
+branch, or one that finds `Loop closed at`) writes the line afresh with its own number.
 `scripts/build-loop.sh --check` and `--merge` print the line among their advisory `rubric`
 lines, marked as the loop's own count, and the dev cycle quotes those lines where it records
-the merge; a rubric without the line prints as `missing`, and one whose line breaks the
-grammar or appears twice is named (`scripts/lib/rubric-check.sh`). Nothing checks the count
+the merge; a rubric the check reads (one with a red or amber table) that has no such line
+prints as `missing`, and one whose line breaks the grammar or appears twice is named
+(`scripts/lib/rubric-check.sh`). Nothing checks the count
 against the agents a pass started, and no merge waits on it.
 
 Why date-stamped rather than overwritten: the rubric is the only durable record of what a

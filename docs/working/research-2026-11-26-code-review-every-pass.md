@@ -3,7 +3,7 @@
 - **Goal**: A build loop's review-fix loop runs the code-review skill (`/code-review`) for every review pass, with `--loop-pass` on every pass but the final confirming one, and each rubric says how many fact-check runs each pass made, on one fixed line the merge-time rubric check prints in the merge entry or reports missing.
 - **Problem framing**: Nothing a build loop is told names the skill, so loops reviewed each pass with one hand-briefed reviewer and nobody saw it at merge time. Considered and discarded: "the skill's own text is unclear about the run counts" (the prior research, `docs/working/research-2026-11-25-fact-check-policy-practice.md` section 1, found the skill, decision 031 and decision-log row 63 agree; the gap is that the loop's instructions and pr-prep step 3a do not send a loop to the skill with the flag).
 - **Project state**: one sentence in the loop prompt, one bullet in pr-prep, one line in the rubric format and its reader in the advisory rubric check · the first of the two roadmap items the owner's answer Q-384 [1] started (the other is the five re-review loops) · not blocked (cite: docs/working/briefs/2026-11-26-code-review-every-pass.md)
-- **Task status**: in-progress (review pass 1 done and its findings fixed; the confirming pass next)
+- **Task status**: in-progress (review passes 1 and 2 done and their findings fixed; the confirming pass next)
 
 Words used here. A **pass** is one review round over the branch. A **fact-check run** is one agent running the `code-fact-check` skill in the code-review skill's Stage 1. A **loop pass** is a pass run with `--loop-pass` (one fact-check run); the **confirming pass** is the last one, run without the flag (three runs). The **rubric check** is `scripts/lib/rubric-check.sh`, whose advisory `rubric BRIEF: ...` lines end the output of `scripts/build-loop.sh --check` and `--merge`.
 
@@ -36,7 +36,7 @@ Words used here. A **pass** is one review round over the branch. A **fact-check 
 
 Failure-pattern grep: FP-016, FP-064, FP-080, FP-083, FP-088, FP-188 (see Prior failures section)
 
-Failure-pattern skip: the one fix(...) commit answers review findings on this branch's own unmerged change (wording, a test guard's pattern, the form of an advisory line); none is a root-caused bug in merged code
+Failure-pattern skip: the fix(...) commits answer review findings on this branch's own unmerged change (wording, a test guard's pattern, the form of an advisory line); none is a root-caused bug in merged code
 
 - A new kind word in `rubric-check.sh` fails the six-kinds guard in `build-loop-orchestrator.bats`, by design: the guard exists so the dev-cycle skill has a wording for every kind. The skill is out of this brief's scope ("the cycle's own merge-entry text is another unit's"), so the guard is updated to name the seventh kind as one the skill has no wording for yet, and the gap is reported in the marker body for the cycle to file.
 - Recent rubrics do not all follow the template: of the last 14 files in `docs/reviews/` named `*code-review-rubric-2026-11-2*`, taken in name order, 11 open with `Commit:` and 3 open with a heading (10 and 4 when the 14 are the latest by commit time) [observed, `head -1` over each]. A reader tied to line 2, or to the template's status line, would miss honest variants; it reads the line anywhere outside a code fence.
@@ -298,7 +298,7 @@ Revised after review pass 1. (1) Rubric row A1: the first build printed the line
 
 ## What the change adds to every loop prompt
 
-One line, 515 bytes (456 as first built; review pass 1 corrected its last clause), directly under the "Run research-plan-implement" line: each review pass is a `/code-review` run, `--loop-pass` on every pass but the confirming one, never one hand-briefed reviewer, and the rubric's line lists each pass's count. Constraint S2 (no new mandatory agent dispatch per pass, at most about 30 lines of always-loaded context, unless the design states the measured delta and why it pays): the line count is 1; the dispatch it restores is priced in the brief's Motive (1,267,118 tokens for a full pass against 148,954 for one reviewer on a unit of 390 lines, `runs/review-arms/q377-2026-11-25/results.md` section 2), and the owner chose it with that figure (Q-384 [1], decision-log row 90).
+One line, 538 bytes (456 as first built; review passes 1 and 2 corrected its last clause), directly under the "Run research-plan-implement" line: each review pass is a `/code-review` run, `--loop-pass` on every pass but the confirming one, never one hand-briefed reviewer, and the rubric's line lists each pass's count. Constraint S2 (no new mandatory agent dispatch per pass, at most about 30 lines of always-loaded context, unless the design states the measured delta and why it pays): the line count is 1; the dispatch it restores is priced in the brief's Motive (1,267,118 tokens for a full pass against 148,954 for one reviewer on a unit of 390 lines, `runs/review-arms/q377-2026-11-25/results.md` section 2), and the owner chose it with that figure (Q-384 [1], decision-log row 90).
 
 ## Token estimate for this branch's own review (written before the first pass)
 
