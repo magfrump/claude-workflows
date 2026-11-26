@@ -19,11 +19,26 @@ log_run() {
 # unit 3: main checked out in one worktree W with questions.md unmodified, c2) ----
 # The awk programs read the line as ENVIRON["LINE"] (LINE is exported): -v
 # would expand its backslashes.
-# Not written: the reason and the line to paste, exit 1, nothing changed.
+# Not written: the reason and the line to paste, nothing changed. It exits
+# NOPE, which run_answer maps to 1: a bare command that fails under set -e can
+# exit 1 too, having printed no such lines, and run_answer has to tell the two
+# stops apart. No command in answer's path is known to exit 86 (bash, git, awk,
+# grep and cmp do not; the list is in
+# docs/working/research-2026-11-25-board-answer-paste-on-early-stop.md): check a
+# new one against it, since a stop with this status would print nothing.
+# Here and below a message to stderr ends in || : wherever errexit would
+# otherwise turn a failed write (stderr full or closed) into an exit of 1: a
+# message that cannot be written changes no verdict (board.sh's die and
+# lib/board-answer-file.sh's run-log message do the same).
+# TODO: that holds for this script's own status only. board.sh runs behind
+# scrub_reexec (lib/dev-cycle-read.sh), whose stderr filter failing still sets
+# the exit under pipefail; its fix is a unit of its own (the research doc
+# named above, "Left").
+NOPE=86
 nope() {
   printf 'NOT WRITTEN to %s: %s\nPaste this into that repo'"'"'s session instead:\n%s\n' "$PROJ" "$1" "$LINE"
-  log_run "answer $QID printed" || echo "board: could not append to the run log" >&2
-  exit 1
+  log_run "answer $QID printed" || echo "board: could not append to the run log" >&2 || :
+  exit "$NOPE"
 }
 # Main's ref, reflog and object store, and the git dirs, are each absent or a
 # real file or directory reached with no symlink (pre-mortem item 6): git
@@ -128,7 +143,7 @@ If %s there holds no edit of yours, bring it level with main:
   git -C %q checkout HEAD -- %s
 ' \
     "$p" "$MAIN" "$R" "$1" "$LINE" "$f" "$R" "$f"
-  log_run "answer $QID written, checkout behind" || echo "board: the run log could not be appended to" >&2
+  log_run "answer $QID written, checkout behind" || echo "board: the run log could not be appended to" >&2 || :
   exit 3
 }
 state_is() { awk -v w="$2" '{ sub(/^[ \t\r]+/, ""); sub(/[ \t\r]+$/, "") } $0 == w { f = 1 } END { exit !f }' "$1"; }
@@ -153,7 +168,8 @@ END { if (nn != no + 1) exit 1; k = 1; while (k <= no && o[k] == n[k]) k++
   for (i = k + 1; i <= no; i++) if (o[i] != n[i + 1]) exit 1 }'
 
 # The registry line PROJ names (the line itself, or its last part): sets P to
-# it and M to the number of lines that match.
+# it and M to the number of lines that match. board.sh has checked that REG can
+# be read (under set -e the loop's failed redirection would end the run).
 project_line() {
   local l x
   P=""; M=0
@@ -172,15 +188,20 @@ answer_line() { LINE="$QID: $TEXT (owner, board $(date +%Y-%m-%d))"; export LINE
 # written, 3 written with the checkout behind. Never under if or ||, which
 # would switch errexit off inside answer's subshell; the caller runs it under
 # set +e (local - gives the options back on return). errexit is on again
-# here, so a status here that is not the return goes under || (nope exits 1).
+# here, so a status here that is not the return goes under || (nope exits).
+# Every return of 1 has printed NOT WRITTEN and the line to paste (when stdout
+# can be written): answer's own nope (NOPE), or the one here for a stop nothing
+# in answer modelled, whatever its status (a bare command failing under set -e
+# stops answer with that command's status, often 1).
 run_answer() {
   local - rc
   answer_line
   set +e; ( set -e; answer ); rc=$?; set -e
   if [[ -e "$TMP/moved" && $rc -ne 0 && $rc -ne 3 ]]; then
-    echo "board: $PROJ's main has the answer, but the board stopped after writing it (exit $rc)" >&2; return 0
+    echo "board: $PROJ's main has the answer, but the board stopped after writing it (exit $rc)" >&2 || :; return 0
   fi
-  if [[ $rc -gt 1 && ! ( $rc -eq 3 && -e "$TMP/moved" ) ]]; then
+  [[ $rc -ne $NOPE ]] || return 1
+  if [[ $rc -ne 0 && ! ( $rc -eq 3 && -e "$TMP/moved" ) ]]; then
     ( nope "the board stopped (exit $rc) before moving $PROJ's main" ) || :; return 1
   fi
   return "$rc"
@@ -199,11 +220,11 @@ answer() {
   project_line; p="$P"; m="$M"
   [[ $m -eq 1 ]] || nope "$([[ $m -eq 0 ]] && echo "no registry line is" || echo "$m registry lines are") $PROJ or ends in it"
   [[ "$p" == /* && -d "$p" ]] || nope "the registry line $p is not an absolute path to a directory"
-  # shellcheck disable=SC2164  # board.sh runs answer under set -e
-  cd -- "$p"
+  cd -- "$p" || nope "the directory $p cannot be entered"
   x="$(git rev-parse --git-dir 2>&1)" || nope "not a git repository here (git: ${x%%$'\n'*})"
   resolve_main && main_by_name || nope "no branch named main or master (nor origin/HEAD's)"
-  mkdir "$d"; read_main "$d" || nope "$WHY"
+  mkdir "$d" || nope "the board cannot make its temp directory $d"
+  read_main "$d" || nope "$WHY"
   while IFS=$'\t' read -r x route slug; do [[ "$x" == "$QID" ]] && break; route=""; done < <(open_rows)
   oslug="$slug"
   case "$route" in deferred|trigger) nope "$QID is a watch in watching.md, not an owner question" ;; esac
@@ -255,7 +276,11 @@ answer() {
     || nope "the cycle's reader does not read the new commit as this answer ($r)"
   git update-ref -m "board: answer $QID" "refs/heads/$MAIN" "$new" "$MAIN_SHA" 2>/dev/null \
     || nope "$MAIN moved while the board wrote (compare-and-swap lost); $MAIN is unchanged"
-  : > "$TMP/moved"  # from here on the answer is written, whatever fails next
+  # From here on the answer is written, whatever fails next. Without the marker
+  # run_answer would read a later stop as one before the move, so a marker that
+  # cannot be made ends the run here, as written (|| :, so that a stderr that
+  # cannot be written either does not turn this subshell's exit into 1).
+  : > "$TMP/moved" || { echo "board: $PROJ's main has the answer, but the board stopped after writing it (no file could be made in $TMP)" >&2 || :; exit 0; }
   # c2: W's index entry, then its file (a temp file beside it, renamed over it
   # once the bytes are still main's old ones), so W never runs ahead of main.
   if [[ -n "$W" ]]; then
@@ -273,6 +298,6 @@ answer() {
   printf "The cycle's reader reads it as %s%s. The repo's dev cycle reads it at its next iteration.\n" "${r%% *}" \
     "$([[ "${r%% *}" != unrecognized ]] || echo ' (no leading option: an entry that takes [1], [2] or [3] does not act on it)')"
   [[ -z "$W" ]] || printf 'Its checkout %s has it too: that one index entry and file were replaced, nothing else there.\n' "$R"
-  log_run "answer $QID written${W:+ in place}" || echo "board: the answer is written, but the run log could not be appended to" >&2
+  log_run "answer $QID written${W:+ in place}" || echo "board: the answer is written, but the run log could not be appended to" >&2 || :
   exit 0
 }
