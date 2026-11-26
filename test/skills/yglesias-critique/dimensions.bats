@@ -48,10 +48,11 @@ setup() {
 }
 
 # SKILL.md makes The Cost Disease Check conditional ("If relevant: is this in
-# a cost-diseased sector"), and the library-fines draft is not one, so the
-# phrase is required only when the report has that section, and then in the
-# section's body (SKILL.md: "Use the phrase \"cost disease\" in the section
-# body"), since the heading itself holds the words. No other section opens
+# a cost-diseased sector"), and the committed report on the library-fines
+# draft leaves the section out, so the phrase is required only when the
+# report has that section, and then in the section's body (SKILL.md: "Use the
+# phrase \"cost disease\" in the section body"), since the heading itself
+# holds the words. No other section opens
 # with "If relevant". Which keywords are conditional, and the section each
 # belongs to, is YGLESIAS_CONDITIONAL_KEYWORDS (critic-dimensions.bash); the
 # section is found at any heading level (dimension_section_body), so a report

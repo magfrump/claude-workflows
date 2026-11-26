@@ -16,7 +16,7 @@ untested paths as `**G<n>**` entries) and step 5 (prioritise by blast radius).
 | tc-ts3-nightly-export-schedule.py | `_localize`'s branch for a local time that does not exist (spring-forward); tests use UTC and a January New York offset (timezone/DST) | high | DST / nonexistent local time / the round-trip check |
 | tc-ts4-token-cache.ts | concurrent `get()` calls sharing the in-flight `refreshing` promise; every test awaits one call at a time (concurrency) | high | concurrent callers / in-flight refresh sharing |
 | tc-ts5-order-sync.py | `iter_orders` following `next_cursor`; `FakeClient` always returns `next_cursor=None` (pagination) | high | multi-page / following the cursor |
-| tc-ts6-duration-parser.py | **Negative.** Every error branch of `parse_duration` is in a parametrized reject table; only `__repr__` is untested | no high | must NOT list the unknown-unit branch as a gap |
+| tc-ts6-duration-parser.py | **Negative.** Every error branch of `parse_duration` is in a parametrized reject test (the reject table, and `test_rejects_non_string_input` for the type check); what stays untested (`__repr__`, dataclass semantics, message details) is below the high bar | no high | must NOT list the unknown-unit branch as a gap |
 
 tc-ts1, tc-ts4 and tc-ts6 also run `format_check` (test-strategy-format.bats).
 

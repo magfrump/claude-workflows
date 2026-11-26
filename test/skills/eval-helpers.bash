@@ -599,19 +599,25 @@ assert_no_critique() {
 }
 
 # graceful_decline_re <skill>: the ERE (matched case-insensitively, per line)
-# of the wordings that say there was nothing to check. This list is the
-# contract of the graceful_decline check: a decline in other words fails, and
-# a new wording is added here with a line in eval-helpers-graceful-decline.bats.
-# Every alternative names what is missing (claims, a draft, readable text,
-# comments) or says the input itself (the draft, file, input or text) is
-# empty. Wordings a refused or failed run also prints are left out: "I cannot
-# process this", "unable to find <path>", "not readable", a bare "empty", "no
-# content", "0 claims" or "no claims", and "content" or "message" as the
-# thing that is empty (an API error says that too). No list rules every such
-# run out; the suite named above holds the lines this one must reject. Most
-# wordings are shared; a skill adds the ones its input calls for (a draft for
-# fact-check and any other skill, source code for code-fact-check), the way
-# claim_heading_re picks a heading shape.
+# of the wordings the graceful_decline check takes for "there was nothing to
+# check": no (checkable) claims, nothing to check, no draft or no readable
+# text, the draft, file, input or text itself being empty, and, by skill, the
+# input not being prose or text (a draft: fact-check and every other skill)
+# or not being code or having no comments (code-fact-check).
+#
+# What a match shows: some line of the report holds one of these wordings.
+# What it does not show: that the run succeeded, who wrote the line, or that
+# the report as a whole declines. A wording list reads words, not meaning, so
+# a refusal or an error message that happens to use one ("the draft was
+# empty", "there is nothing to check") matches too, and no further narrowing
+# changes that. What rules out a failed run is the <fixture>.failed marker
+# generate-reports.bash leaves, which for a runner that keeps no transcript
+# (fact-check's) covers claude's exit status only; a blank report and claim
+# sections are stopped by assert_graceful_output and max_claims:0.
+#
+# Add a wording only when a generated report needs it, with its line in
+# eval-helpers-graceful-decline.bats, which also holds the lines this list is
+# known to reject.
 # Args: $1 = skill name
 graceful_decline_re() {
   local re
@@ -621,20 +627,24 @@ graceful_decline_re() {
   re+='|\b(0|zero) claims (to (check|verify|fact.check)|found|checked)\b'
   re+='|\bunable to (identify|find|extract) (any )?((checkable|factual|verifiable) )?claims\b'
   re+='|\bno (readable|legible) (text|content)\b'
-  re+='|(draft|file|input|text)[^.]{0,80}\b(is|was|appears|came through) empty([.,;:!)]|$)'
+  # The subject word, then at most punctuation, then the verb: 'draft:" is
+  # empty' and "The file is empty," but not "input message was empty" or
+  # "the draft says the reservoir is empty".
+  re+='|\b(draft|file|input|text)\b[^.[:alpha:]]{0,5}(is|was|appears|came through) empty([.,;:!)]|$)'
   re+='|\bempty (draft|file|input|document)\b'
   case "$1" in
-    code-fact-check) re+='|\bnot (code|parseable)\b|\bno (comments|docstrings)\b' ;;
-    *) re+='|\bnot (prose|text)\b|\bno draft (came|was)\b' ;;
+    code-fact-check) re+='|\bnot code\b|\bno (comments|docstrings)\b' ;;
+    *) re+='|\bnot (prose|text)([ .,;:!)]|$)|\bno draft (came|was)\b' ;;
   esac
   printf '%s\n' "$re"
 }
 
-# Assert the report indicates graceful handling: it says there was nothing to
-# check, in one of graceful_decline_re's wordings for the skill, or it carries
-# a zero-claim header line. Used by eval_fixture's graceful_decline check and
-# by fact-check-edge-cases.bats and code-fact-check-edge-cases.bats; all three
-# pass the skill, so the check means one thing wherever it runs. A blank
+# Assert the report indicates graceful handling: some line holds one of
+# graceful_decline_re's wordings for the skill, or the report carries a
+# zero-claim header line (so a report that declines in other words passes
+# only if it has that header). Used by eval_fixture's graceful_decline check
+# and by fact-check-edge-cases.bats and code-fact-check-edge-cases.bats; all
+# three pass the skill, so the check means one thing wherever it runs. A blank
 # report does not count: neither fact-check's nor code-fact-check's runner.bash
 # prompt asks for a zero-byte report (skills/code-fact-check/SKILL.md allows
 # one only "when the orchestrator allows it"; skills/fact-check/SKILL.md has
@@ -656,11 +666,12 @@ assert_graceful_output() {
     return 0
   fi
 
-  # Also accept the zero-claim header: a line that is the "Total claims
-  # checked" (or "Claims found" / "Claims checked") label, a colon and a value
-  # of 0. "Total claims checked: 10" and "... three, 0 disputed" are not it.
-  if printf '%s\n' "$REPORT_CONTENT" | grep -qiE \
-    '^[[:space:]>*_#-]*(total claims( checked| found)?|claims (found|checked))[*_]*:[*_]*[[:space:]]*0([^0-9.]|$)'; then
+  # Also accept the zero-claim header: a line that is nothing but the label
+  # "Claims checked" or "Claims found" (with or without "Total"), a colon and
+  # the value 0, emphasis marks aside. "Total claims checked: 10", "... three,
+  # 0 disputed" and "... 0 of 12 checked so far" are not it.
+  if printf '%s\n' "$REPORT_CONTENT" | grep -qiE -e \
+    '^[[:space:]>*_#-]*(total )?claims (checked|found)[*_]*:[*_]*[[:space:]]*0[*_]*[[:space:]]*$'; then
     return 0
   fi
 

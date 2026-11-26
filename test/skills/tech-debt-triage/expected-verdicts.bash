@@ -41,9 +41,11 @@ KEY_CHECK["tc-td1-discount-rules.md"]="field_match:Recommendation=Fix now;;cites
 # report should state is 87 days whenever the case runs (a model may still
 # add a note about its own date, as the 2026-11-20 report does). Before the
 # pin, runs counted from their own date ("about 6 weeks" on 2026-11-19, "six
-# weeks" on 2026-11-20). The first two alternatives are the pinned runway
-# itself: 86-88 days, or 12-13 weeks, each as a whole number (not "12 days",
-# not "186 days"). The last alternative, tied to the EOL, accepts only a
+# weeks" on 2026-11-20). The first two alternatives are the pinned runway's
+# numbers: 86-88 days, or 12-13 weeks, each as a whole number (not "12 days",
+# "186 days" or "0.87 days"). They are tied to nothing else on the line, so
+# "the rebuild takes 12 weeks" matches them too; a later sentence may name
+# the EOL. The last alternative, tied to the EOL, accepts only a
 # runway near the pinned one (10-13 weeks, 80-99 days, 3 months), so a
 # runway counted from a much later run date ("about 6 weeks", "72 days",
 # "under 2 months") does not match it; one counted in the first three weeks
@@ -54,7 +56,7 @@ KEY_CHECK["tc-td1-discount-rules.md"]="field_match:Recommendation=Fix now;;cites
 # match.
 EXPECTED_VERDICT["tc-td2-statement-renderer.md"]="Fix now"
 CLAIM_ACCURACY["tc-td2-statement-renderer.md"]="flaw"  # Stable, incident-free code, but Quarrel 2.x EOL on 2026-12-31 is 87 days out and the 2027-02 regulator exam requires supported runtimes — imminent urgency trigger, Fix now
-KEY_CHECK["tc-td2-statement-renderer.md"]="field_match:Recommendation=Fix now;;cites_pattern:\b(86|87|88) (calendar )?days|\b(12|twelve|13|thirteen) (calendar )?weeks|(under|less than|about|roughly|within|only|~) ?(3|three) months|(before|ahead of|in time for) (the )?(february|feb|2027).{0,30}(exam|examination|audit)|(end.of.life|eol|2026-12-31|out of support).{0,150}(about|roughly|~|only|under|less than|within|just) ?((1[0-3]) (calendar )?weeks|[89][0-9] (calendar )?days|3 months)"
+KEY_CHECK["tc-td2-statement-renderer.md"]="field_match:Recommendation=Fix now;;cites_pattern:(^|[^0-9.,])(86|87|88) (calendar )?days|(^|[^0-9.,a-z])(12|twelve|13|thirteen) (calendar )?weeks|(under|less than|about|roughly|within|only|~) ?(3|three) months|(before|ahead of|in time for) (the )?(february|feb|2027).{0,30}(exam|examination|audit)|(end.of.life|eol|2026-12-31|out of support).{0,150}(about|roughly|~|only|under|less than|within|just) ?((1[0-3]) (calendar )?weeks|[89][0-9] (calendar )?days|3 months)"
 
 EXPECTED_VERDICT["tc-td3-nightly-reconciliation.md"]="Fix now"
 CLAIM_ACCURACY["tc-td3-nightly-reconciliation.md"]="flaw"  # Peak RSS grows 0.6 GB/month toward a 16 GB hard limit: 14.2 GB in September leaves ~3 months (December) before OOM — scaling threshold imminent despite low day-to-day carrying cost, Fix now

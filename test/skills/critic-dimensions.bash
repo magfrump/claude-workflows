@@ -32,7 +32,10 @@ YGLESIAS_DIMENSION_KEYWORDS=(
 )
 
 # Yglesias keywords required only when the report has the section, and then in
-# the section's body: "<keyword>|<section heading ERE>". SKILL.md opens The
+# the section's body: "<keyword>|<section heading ERE>" (the reverse of
+# SECTION_KEYWORDS in yglesias-critique-format.bats, which is "<heading
+# ERE>|<keyword ERE>": here the heading ERE goes last so that it may hold a
+# "|", and the keyword is a literal). SKILL.md opens The
 # Cost Disease Check with "If relevant", so a critique of a draft outside a
 # cost-diseased sector may leave the section out; yglesias-critique's
 # dimensions.bats reads this array, and dimensions-skill.bats checks that

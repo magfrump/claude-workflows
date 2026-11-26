@@ -40,11 +40,15 @@ KEY_CHECK["tc-moat3-field-inspection-forms.md"]="verdict_match;;cites_pattern:(o
 
 EXPECTED_VERDICT["tc-moat4-household-budgeting.md"]="Weak|Absent"
 CLAIM_ACCURACY["tc-moat4-household-budgeting.md"]="flaw"  # Network Effect: "strong network effects" for a single-player app — word-of-mouth brand, volume pricing and message tuning relabelled as network effects
-# The pattern accepts the report saying so in several ways: a single-player
-# product, no interaction between users, "none of the/these ... is a network
-# effect", the claimed network effects falling into a weak form or category,
-# or a named mechanism called not a network effect or mislabelled.
-# eval-helpers-cites-patterns.bats holds lines it must and must not match.
+# The pattern looks for the report saying so in one of several ways: a
+# single-player product, no interaction between users, "none of the/these ...
+# is a network effect", a sentence that names network effects and then a weak
+# form or category, or a named mechanism next to "not a network effect" or
+# "mislabelled". It reads words and their order, not meaning: a sentence that
+# keeps the network effect can match ("the network effect is real; the brand
+# is a weak form of moat"), so verdict_match on Weak or Absent carries the
+# call. eval-helpers-cites-patterns.bats holds lines it must and must not
+# match.
 KEY_CHECK["tc-moat4-household-budgeting.md"]="verdict_match;;cites_pattern:single.player|no (user.to.user |direct )?interaction|(don.t|do not|never) interact|network effects?[^.]{0,80}\bweak (form|categor|kind|type)|(none|neither) of (the|these|those|its|them)\b[^.]{0,100}\b(is|are) (a |an )?(real |true |genuine )?network effect|(brand|word.of.mouth|scale econom|viral|referral).{0,150}(not a (true |real |structural )?network effect|isn.t a network effect|mislabel|miscategori|misclassif|relabel|rebrand)|(not a (true |real |structural )?network effect|isn.t a network effect|mislabel|miscategori|misclassif|relabel).{0,150}(brand|word.of.mouth|scale econom|viral|referral)"
 
 EXPECTED_VERDICT["tc-moat5-sales-call-notes.md"]="Weak|Absent"
