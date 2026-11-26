@@ -11,6 +11,11 @@ load ../lib/build-loop-fixtures
 
 E=devcontainer-config/egress/base.txt   # an enforcement file: Live-verified
 T=devcontainer-config/cc-push.sh        # a host tool: Host-tool-tested
+# The three notes every successful scan prints, and the fourth when the patterns changed.
+NOTES=("note: a commit that changes only comments or blank lines in a gated file is listed too; the hook asks those for no trailer"
+    "note: a merge is listed only for gated files its result holds unlike every parent; a clean merge of two sides' changes to one file is such a result"
+    "note: a trailer is a line below the subject that starts with its name and a colon; its place and its value are not judged")
+NOTE4="note: the hook's patterns differ between the cursor and the tip; a file gated at either end is judged"
 
 setup() {
     bl_setup
@@ -28,13 +33,13 @@ change() {
     for p in "$@"; do mkdir -p "$(dirname "$p")" && echo "line $RANDOM" >> "$p"; done
     git add -A && git commit -q -m "$m" && SHA="$(git rev-parse HEAD)"
 }
-# scan [CURSOR]: run the script from CURSOR (the fixture's first commit).
+# scan [CURSOR]: run the script from CURSOR (by default C0, the commit setup made).
 scan() { run --separate-stderr bash "$SCAN" "${1-$C0}"; }
 # shellcheck disable=SC2154  # bats' run sets $status, $output, $stderr and $lines
 show() { echo "status $status"; echo "$output"; echo "$stderr"; git log --oneline --graph --all || :; }
 # found LINE...: exit 0, and the lines above the notes are exactly these, in
-# this order (with ANY_ORDER set, in any: commits on two branches made in the
-# same second have no fixed order in git log).
+# this order (with ANY_ORDER set, in any: how git log orders commits on two
+# branches depends on whether they were made in the same second).
 found() {
     local got want
     got="$(printf '%s\n' "$output" | grep -v -e '^note: ' -e '^scanned ' || :)"; want="$(printf '%s\n' "$@")"
@@ -58,7 +63,7 @@ refused() {
     change $'fix: after a wrapped line\n\nNotes: wrapped\nwith no indent.\nHost-tool-tested: no (fixture)\n\nCo-Authored-By: A <a@example.invalid>' "$T"
     change "feat: not gated, no trailer" src/a.txt
     scan; found; summary 4 0
-    [ "${#lines[@]}" -eq 4 ] && [[ "${lines[0]}" == "note: "*comments* && "${lines[1]}" == "note: "*merge* && "${lines[2]}" == "note: "*trailer* ]] || { show; return 1; }
+    [ "${#lines[@]}" -eq 4 ] && [ "${lines[0]}" = "${NOTES[0]}" ] && [ "${lines[1]}" = "${NOTES[1]}" ] && [ "${lines[2]}" = "${NOTES[2]}" ] || { show; return 1; }
 }
 
 @test "a gated commit without its trailer is listed, newest first, with the kind and the gated paths" {
@@ -86,7 +91,7 @@ refused() {
 @test "a comment-only change with no trailer is listed, and a note says so" {
     echo '# only a comment' >> "$E"; commit_all "docs: a comment"
     scan; found "missing $(git rev-parse HEAD) Live-verified $E"
-    [[ "$output" == *"note: a commit that changes only comments or blank lines in a gated file is listed too"* ]] || { show; return 1; }
+    [ "${lines[1]}" = "${NOTES[0]}" ] || { show; return 1; }
 }
 
 @test "a file name git would quote is still matched, and printed as one shell word" {
@@ -119,10 +124,21 @@ refused() {
     scan "$C0"; found "missing-merge $(git rev-parse HEAD) Live-verified $E"; summary 4 1
 }
 
+@test "merges: a conflict resolved by taking one parent's file whole is not listed" {
+    local tr=$'x\n\nLive-verified: no'
+    git checkout -q -b side; echo side > "$E"; commit_all "$tr"; git checkout -q main; echo main > "$E"; commit_all "$tr"
+    git merge -q side > /dev/null 2>&1 || :
+    [ -n "$(git ls-files -u)" ]   # control: the merge conflicted
+    git checkout -q --theirs "$E"; git add -A; git commit -q -m "Merge side, taking its file"
+    [ "$(git diff --name-only 'HEAD^1' HEAD)" = "$E" ]   # control: the merge undoes main's change
+    scan; found; summary 3 0
+}
+
 @test "a cursor that is not an ancestor, not a commit or not given refuses, with nothing on stdout" {
     git checkout -q -b other; change "elsewhere" src/b.txt; local o="$SHA"; git checkout -q main; change "x" "$E"
     scan "$o"; refused "the cursor $o is not an ancestor of main's tip $SHA"
     scan nope; refused "the cursor nope does not name a commit"
+    scan "$(git rev-list --max-parents=0 HEAD)"; refused "hooks/live-verify-gate.sh cannot be read from the cursor"
     scan "$(git rev-parse 'HEAD^{tree}')"; refused "does not name a commit"
     scan --output=x; refused "usage: "; [ ! -e x ]
     run --separate-stderr bash "$SCAN"; refused "usage: "
@@ -133,12 +149,15 @@ refused() {
     change "x" "$E"; git rm -q hooks/live-verify-gate.sh; commit_all "drop the hook"
     scan; refused "hooks/live-verify-gate.sh cannot be read from main's tip $(git rev-parse HEAD)"
     local n ok="host_tools='^x'" hooks=() whys=()   # not i: bats' run sets it
-    hooks+=("$ok"); whys+=("has 0 lines starting enforcement=")
-    hooks+=("enforcement='^a'"$'\n'"enforcement='^b'"$'\n'"$ok"); whys+=("has 2 lines starting enforcement=")
-    hooks+=("enforcement=\"^a\""$'\n'"$ok"); whys+=("exactly one, a single-quoted pattern")
-    hooks+=("enforcement=''"$'\n'"$ok"); whys+=("exactly one, a single-quoted pattern")
-    hooks+=("enforcement='^a('"$'\n'"$ok"); whys+=("the enforcement pattern in hooks/live-verify-gate.sh")
-    hooks+=("enforcement='^a'"); whys+=("has 0 lines starting host_tools=")
+    hooks+=("$ok"); whys+=("has 0 lines that assign enforcement")
+    hooks+=("enforcement='^a'"$'\n'"enforcement='^b'"$'\n'"$ok"); whys+=("has 2 lines that assign enforcement")
+    hooks+=("enforcement='^a'"$'\n'"enforcement+='|^b'"$'\n'"$ok"); whys+=("has 2 lines that assign enforcement")
+    hooks+=("enforcement='^a'"$'\n'"  enforcement=\"\$enforcement|^b\""$'\n'"$ok"); whys+=("has 2 lines that assign enforcement")
+    hooks+=("export enforcement='^a'"$'\n'"$ok"); whys+=("has 1 lines that assign enforcement, and the scan needs exactly one, of the form enforcement='PATTERN' at column 0")
+    hooks+=("enforcement=\"^a\""$'\n'"$ok"); whys+=("has 1 lines that assign enforcement, and")
+    hooks+=("enforcement=''"$'\n'"$ok"); whys+=("has 1 lines that assign enforcement, and")
+    hooks+=("enforcement='^a('"$'\n'"$ok"); whys+=("the enforcement pattern in hooks/live-verify-gate.sh at main's tip")
+    hooks+=("enforcement='^a'"); whys+=("has 0 lines that assign host_tools")
     mkdir -p hooks
     for n in "${!hooks[@]}"; do
         printf '%s\n' "${hooks[$n]}" > hooks/live-verify-gate.sh; commit_all "hook $n"
@@ -157,9 +176,20 @@ refused() {
     scan; found "missing $a Live-verified $E"; summary 2 1
 }
 
+@test "patterns changed inside the range: a file gated at either end is judged, and a note says so" {
+    change "feat: widen, no trailer" "$E"; local a="$SHA"
+    sed -i 's#|egress/)#)#' hooks/live-verify-gate.sh; commit_all "the hook stops gating the egress lists"
+    [ "$(grep -c 'egress/)' hooks/live-verify-gate.sh)" = 0 ]   # control: the pattern narrowed
+    scan; found "missing $a Live-verified $E"; summary 2 1
+    [ "${#lines[@]}" -eq 6 ] && [ "${lines[4]}" = "$NOTE4" ] || { show; return 1; }
+    # From the narrowed hook on, an egress change is not gated at either end, and no fourth note prints.
+    C0="$(git rev-parse HEAD)"; change "an egress list, ungated now" "$E"
+    scan; found; summary 1 0; [ "${#lines[@]}" -eq 4 ] || { show; return 1; }
+}
+
 @test "the tip is fixed before the scan: a commit that lands meanwhile waits for the next run" {
     change "x" "$E"; local tip="$SHA" real; real="$(command -v git)"
-    # The real git, but the first rev-list call (the script's first after it fixes the tip) lands a commit first.
+    # The real git, but the script's one rev-list call, made after it has fixed the tip, lands a commit first.
     mkdir "$BATS_TEST_TMPDIR/bin"
     cat > "$BATS_TEST_TMPDIR/bin/git" <<EOF
 #!/bin/bash
@@ -183,12 +213,13 @@ EOF
     git checkout -q main; git merge -q --allow-unrelated-histories -m "Merge island" island
     git init -q -b main "$BATS_TEST_TMPDIR/elsewhere"
     printf '#!/bin/sh\n: > "%s"\n' "$BATS_TEST_TMPDIR/ran" > "$BATS_TEST_TMPDIR/driver"; chmod +x "$BATS_TEST_TMPDIR/driver"
-    git config diff.relative true; git config diff.renames true; git config log.showRoot false
-    git config diff.external "$BATS_TEST_TMPDIR/driver"
-    cd src
-    # Controls: each setting changes what a plain git prints here, and the driver runs.
-    [ -z "$(git log -1 --name-only --format= "$a")" ] && [ -z "$(git log -1 --name-only --format= "$SHA")" ]
-    [ "$(git log -1 --name-only --format= "$r")" = tool.sh ] && git log -1 -p --ext-diff "$r" > /dev/null && rm "$BATS_TEST_TMPDIR/ran"
+    # Controls, one setting at a time. git's own rename detection names only a rename's new path.
+    [ "$(git log -1 --name-only --format= "$r")" = src/tool.sh ]
+    git config log.showRoot false; [ -z "$(git log -1 --name-only --format= "$SHA")" ]   # a root's files are hidden
+    git config log.showRoot true; git config diff.relative true; cd src
+    [ -z "$(git log -1 --name-only --format= "$a")" ]   # from src/, names outside it are dropped
+    git config log.showRoot false; git config diff.external "$BATS_TEST_TMPDIR/driver"
+    git log -1 -p --ext-diff "$r" > /dev/null && rm "$BATS_TEST_TMPDIR/ran"   # the driver runs when git is asked to use it
     GIT_DIR="$BATS_TEST_TMPDIR/elsewhere/.git" scan
     ANY_ORDER=1 found "missing $SHA Live-verified devcontainer-config/install.sh" "missing $r Host-tool-tested $T" "missing $a Live-verified $E"
     summary 4 3

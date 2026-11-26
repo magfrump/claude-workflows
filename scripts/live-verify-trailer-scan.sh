@@ -1,36 +1,41 @@
 #!/bin/bash
 # live-verify-trailer-scan.sh: list the commits on the default branch, after a
 # cursor, that change a file hooks/live-verify-gate.sh gates and whose message
-# lacks that file's trailer. Read-only. It is the check for the dev cycle's
+# lacks that file's trailer. Read-only. Written as the check for a dev cycle
 # watch on the hook's gap: the hook does not see a commit made from another
 # directory (docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md).
 #
 # Usage: scripts/live-verify-trailer-scan.sh CURSOR
 #        scripts/live-verify-trailer-scan.sh -h | --help
 # Run it inside the repository to scan. CURSOR is a commit (any name git
-# resolves). The scan covers every commit the default branch's tip has and
-# CURSOR lacks, merged branches' commits included. Pass the next run the
-# next-cursor this run printed.
+# resolves that does not start with -). The scan covers every commit the
+# default branch's tip has and CURSOR lacks, merged branches' commits included.
+# Pass the next run the next-cursor this run printed.
 #
 # Output, on stdout, nothing until the scan has succeeded:
 #   missing SHA KINDS PATH...        a commit with at most one parent
 #   missing-merge SHA KINDS PATH...  a merge; PATHs are the gated files its
 #                                    result holds unlike every parent
-#   note: ...                        three fixed lines on how to read the list
+#   note: ...                        three fixed lines on how to read the list,
+#                                    and a fourth when the patterns changed
 #   scanned CURSOR..TIP commits=N missing=M next-cursor=TIP
-# The commits come in git log's order, newest first. KINDS is Live-verified
-# (enforcement files), Host-tool-tested (host tools) or both with a comma; the
-# PATHs are those of the kinds named, each as printf %q writes it under
-# LC_ALL=C (one shell word, printable ASCII).
+# The scanned line is always the last, and M counts the missing and the
+# missing-merge lines together. The commits come in git log's order, newest
+# first. KINDS is Live-verified (enforcement files), Host-tool-tested (host
+# tools) or both with a comma; the PATHs are those of the kinds named, each as
+# printf %q writes it under LC_ALL=C (one shell word, printable ASCII).
 #
 # What it reads. The two patterns are the enforcement= and host_tools= lines
 # of hooks/live-verify-gate.sh as the default branch's tip holds it, never the
 # checkout's copy. They judge every commit in the range, whatever the hook
-# gated when the commit was made. A commit has a trailer when a line of its
-# message below the subject paragraph starts with Live-verified: or
-# Host-tool-tested: (that case, column 0). The line's place and its value are
-# not judged: loops write it above the Co-Authored-By block, where git's own
-# trailer reader (last paragraph only) does not find it.
+# gated when the commit was made. Where the cursor's commit holds other
+# patterns, a file that either end gates is judged and a note says so, so a
+# pattern narrowed between the two still covers what it gated at the cursor.
+# A commit has a trailer when a line of its message below the subject
+# paragraph starts with Live-verified: or Host-tool-tested: (that case,
+# column 0). The line's place and its value are not judged: loops write it
+# above the Co-Authored-By block, where git's own trailer reader (last
+# paragraph only) does not find it.
 #
 # What it leaves out or over-reports:
 #   - a change of comments or blank lines only is listed like any other (the
@@ -39,8 +44,13 @@
 #     parent: what it takes whole from one parent is left to that parent's
 #     commits, and a clean merge of two sides' changes to one file is listed;
 #   - commits the default branch's tip does not reach, and the cursor itself;
+#   - a pattern that was widened and then narrowed again inside the range (only
+#     the two ends are read);
 #   - a line below the subject that starts with the trailer's name in a
-#     sentence counts as the trailer.
+#     sentence counts as the trailer;
+#   - a gated file whose name git would print quoted (a non-ASCII byte, a
+#     tab, a quote) is listed, though the hook, which reads the quoted name,
+#     cannot match it and asks no trailer for it.
 #
 # Git runs hardened (git_harden in lib/dev-cycle-read.sh: no user or system
 # config, no replace refs, no transport), after an inherited GIT_DIR and the
@@ -52,8 +62,9 @@
 # Exit: 0 the scan ran, whatever it found; 2 it could not scan (bad usage, no
 # lib beside the script, no git, no repository, a shallow one, no default
 # branch found by name, CURSOR not a commit or not an ancestor of the tip, the
-# hook's patterns unreadable, git failing, or output the reader cannot
-# parse), with the reason on stderr and nothing on stdout.
+# hook's patterns unreadable at the tip or at the cursor, git failing, or
+# output the reader cannot parse), with the reason on stderr and nothing on
+# stdout. One status for every refusal, bad usage included, as board.sh has.
 set -euo pipefail
 export LC_ALL=C
 die() { echo "live-verify-trailer-scan: could not scan: $*" >&2 || :; exit 2; }
@@ -75,24 +86,32 @@ TIP="$MAIN_SHA"  # fixed here: everything below reads this commit, whatever land
 CUR="$(git rev-parse --verify --quiet --end-of-options "$1^{commit}" 2>/dev/null)" || die "the cursor $1 does not name a commit"
 git merge-base --is-ancestor "$CUR" "$TIP" || die "the cursor $CUR is not an ancestor of $MAIN's tip $TIP"
 
-# The hook's two patterns, from TIP: exactly one single-quoted line each.
+# The hook's two patterns, from a commit. Exactly one line of the hook may
+# assign each name, as NAME='PATTERN' at column 0. Any other line that assigns
+# it (indented, +=, after export) is a form this reader does not model, so the
+# scan refuses instead of judging by half a pattern.
 HOOK=hooks/live-verify-gate.sh
-hook="$(git cat-file blob "$TIP:$HOOK" 2>/dev/null)" || die "$HOOK cannot be read from $MAIN's tip $TIP"
 PATTERN=""
-pattern() {  # $1 variable name; sets PATTERN (called in this shell, so die ends the script)
-  local line found=() rc=0
+pattern() {  # $1 variable name, $2 commit, $3 what to call it; sets PATTERN (called in this shell, so die ends the script)
+  local hook line found=() rc=0
+  hook="$(git cat-file blob "$2:$HOOK" 2>/dev/null)" || die "$HOOK cannot be read from $3 $2"
   while IFS= read -r line; do
-    [[ "$line" != "$1="* ]] || found+=("${line#"$1="}")
+    [[ ! "$line" =~ (^|[^A-Za-z0-9_])$1\+?= ]] || found+=("$line")
   done <<<"$hook"
-  [[ ${#found[@]} -eq 1 && "${found[0]}" =~ ^\'([^\']+)\'$ ]] \
-    || die "$HOOK at $TIP has ${#found[@]} lines starting $1=, and the scan needs exactly one, a single-quoted pattern"
+  [[ ${#found[@]} -eq 1 && "${found[0]}" =~ ^$1=\'([^\']+)\'$ ]] \
+    || die "$HOOK at $3 $2 has ${#found[@]} lines that assign $1, and the scan needs exactly one, of the form $1='PATTERN' at column 0"
   PATTERN="${BASH_REMATCH[1]}"
   # shellcheck disable=SC2319  # the condition's own status is the point: 2 is a pattern that does not compile
   [[ "" =~ $PATTERN ]] || rc=$?
-  [[ "$rc" -le 1 ]] || die "the $1 pattern in $HOOK at $TIP is not a regular expression bash can compile"
+  [[ "$rc" -le 1 ]] || die "the $1 pattern in $HOOK at $3 $2 is not a regular expression bash can compile"
 }
-pattern enforcement; RE_E="$PATTERN"
-pattern host_tools; RE_H="$PATTERN"
+# The tip's patterns, each joined with the cursor's where that one differs
+# (CHANGED), so a file either end gates is judged.
+CHANGED=""
+pattern enforcement "$TIP" "$MAIN's tip"; RE_E="$PATTERN"
+pattern host_tools "$TIP" "$MAIN's tip"; RE_H="$PATTERN"
+pattern enforcement "$CUR" "the cursor"; [[ "$PATTERN" == "$RE_E" ]] || { RE_E="($RE_E)|($PATTERN)"; CHANGED=1; }
+pattern host_tools "$CUR" "the cursor"; [[ "$PATTERN" == "$RE_H" ]] || { RE_H="($RE_H)|($PATTERN)"; CHANGED=1; }
 
 # One pass. -z: each commit is "\001SHA\002PARENTS\002BODY\003" then NUL, then
 # its names, each ending in NUL; the first follows a newline (a merge's follows
@@ -106,13 +125,14 @@ nul_list toks git -c log.showRoot=true log -z --diff-merges=combined --name-only
 HEADER=$'^\001([0-9a-f]+)\002([0-9a-f ]*)\002(.*)\003$'
 out=(); n=0; sha=""; parents=""; body=""; e=(); h=()
 flush() {  # the commit just read: one line in out if a trailer it needs is missing
-  local kinds=() paths=() word=missing
+  local kinds=() paths=() word=missing quoted IFS=,
   [[ -n "$sha" ]] || return 0
   if [[ ${#e[@]} -gt 0 && $'\n'"$body" != *$'\nLive-verified:'* ]]; then kinds+=(Live-verified); paths+=("${e[@]}"); fi
   if [[ ${#h[@]} -gt 0 && $'\n'"$body" != *$'\nHost-tool-tested:'* ]]; then kinds+=(Host-tool-tested); paths+=("${h[@]}"); fi
   [[ ${#kinds[@]} -gt 0 ]] || return 0
   [[ "$parents" != *" "* ]] || word=missing-merge
-  out+=("$word $sha $(IFS=,; echo "${kinds[*]}")$(printf ' %q' "${paths[@]}")")
+  printf -v quoted ' %q' "${paths[@]}"
+  out+=("$word $sha ${kinds[*]}$quoted")
 }
 for t in "${toks[@]}"; do
   if [[ "$t" == $'\001'* ]]; then
@@ -134,4 +154,5 @@ flush
 echo "note: a commit that changes only comments or blank lines in a gated file is listed too; the hook asks those for no trailer"
 echo "note: a merge is listed only for gated files its result holds unlike every parent; a clean merge of two sides' changes to one file is such a result"
 echo "note: a trailer is a line below the subject that starts with its name and a colon; its place and its value are not judged"
+[[ -z "$CHANGED" ]] || echo "note: the hook's patterns differ between the cursor and the tip; a file gated at either end is judged"
 echo "scanned $CUR..$TIP commits=$n missing=${#out[@]} next-cursor=$TIP"

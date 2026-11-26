@@ -3,7 +3,7 @@
 - **Goal**: Add `scripts/live-verify-trailer-scan.sh`, a small read-only script that lists every commit on main after a cursor that changes a file `hooks/live-verify-gate.sh` gates and carries no trailer of that file's kind, so the dev cycle can watch for what the hook does not see.
 - **Problem framing**: The hook does not check commits made by build loops or the dev cycle (they commit from another directory), the owner chose to leave it and watch (Q-379 [1], the archived entry on that gap), and the watch has no check until a tested script exists. Considered and discarded: "the check belongs at the merge gate, where it could refuse" (that was the earlier question's option [2], which the owner did not pick).
 - **Project state**: the script, its bats suite and one guide paragraph · step (b) of roadmap Next item 2, "The live-verify hook: say which commits it sees, and watch the gap" · not blocked (cite: docs/working/briefs/2026-11-26-live-verify-trailer-scan.md)
-- **Task status**: in-progress (script, suite and guide paragraph committed; review-fix loop next)
+- **Task status**: in-progress (review pass 1 done and its findings fixed; next pass pending)
 
 Words used here. The **hook** is `hooks/live-verify-gate.sh`, which Claude Code runs before every Bash command. It refuses a `git commit` that changes a **gated file** unless the message carries a trailer: `Live-verified:` for the sandbox's enforcement files under `devcontainer-config/`, `Host-tool-tested:` for the host-only tools there. The **earlier research** is `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`, which found the gap and listed what this script must do. The **range** is `d5fa26c1..07f29623`: from the commit that listed `cc-verify.sh` as a host tool (2026-10-20) to main's tip when this was measured, 2,073 commits, 700 of them merges. Constraint IDs (H1, S3 and so on) are lines of `docs/constraints.md`.
 
@@ -27,7 +27,7 @@ A scan that used git's reader would list 26 of the 28 as missing their trailer. 
 - `hooks/live-verify-gate.sh` [observed]. Two single-quoted assignments hold the patterns: `enforcement='^devcontainer-config/(…)'` and `host_tools='^devcontainer-config/(…)'`. The hook applies them with `grep -E` to the names `git diff --cached --name-only --no-renames` prints, asks each set for its own trailer, lets a set through when its diff changes only comment and blank lines (`comment_only_diff`), and takes the trailer's name for the trailer wherever it follows a line start, a blank or a quote in the command text or in a `-F` message file (`has_trailer`).
 - `test/hooks/live-verify-gate.bats` [observed]. Three cases pin the patterns to `enforcement_files()` and `host_tool_files()` in `devcontainer-config/cc-isolated.sh`: "every manifest-hashed file is in the enforcement set", "every host_tool_files entry is gated by the host-tool trailer, none by Live-verified", and "the hook's host_tools regex names exactly host_tool_files, no more". The last one greps the hook for the line starting `host_tools='`, so the assignment's form is already something a test depends on.
 - `scripts/lib/dev-cycle-read.sh` [observed]. `git_harden` exports the settings that keep a script's git reads its own: no user or system config, no replace refs, no hooks or fsmonitor, UTF-8 log output, no transport. `nul_list NAME CMD…` fills an array from a command's NUL-separated output and fails unless the command exited 0. `resolve_main` finds the default branch (`origin/HEAD`'s branch, `main` or `master`) and sets `MAIN`, `MAIN_SHA` and `MAIN_BY_NAME`. `answers_index` in the same file already reads `git log -z --name-only` with a `%x01` header per commit.
-- `scripts/board.sh` and `scripts/d6.sh` [observed] source that lib from their own directory for `git_harden`; `board.sh` first drops inherited `GIT_DIR` and the like with `unset $(git rev-parse --local-env-vars)`.
+- `scripts/board.sh` [observed] sources that lib from its own directory for `git_harden`, after dropping inherited `GIT_DIR` and the like with `unset $(git rev-parse --local-env-vars)`. `scripts/d6.sh` uses `git_harden` too, from the image's copy of the lib at a fixed path.
 - `test/lib/build-loop-fixtures.bash` [observed]. `bl_setup` builds a throwaway repository with a `main` branch under `$BATS_TEST_TMPDIR`, with no global or system git config and a fixed identity; `commit_all` stages and commits.
 - `guides/devcontainer-setup.md` [observed] describes the hook under "Changing the boundary — the verification loop", in the bullet "Repo half — the trailer".
 - The whole `scripts/` directory is in the image (`/opt/claude-workflows/scripts`, which `~/.claude/scripts` links to) [observed], so the script reaches the root-owned copy at the next release with no installer change.
@@ -88,9 +88,10 @@ Decision (Path A): **(4)**. The script reads merges. It walks every commit the t
 ### Smaller choices, one line each
 
 - Comment-only changes are not narrowed: the brief says the script lists some, and the hook's `comment_only_diff` could be reused only by running the hook's code or keeping a second copy (S3). None occurred without a trailer in the range.
-- Hardened git: the lib's `git_harden`, sourced from the script's own directory as `board.sh` and `d6.sh` do, after `unset $(git rev-parse --local-env-vars)` as in `board.sh`. On top of it the log call passes `-z`, `--no-renames`, `--no-relative`, `--no-ext-diff`, `--no-textconv` and `-c log.showRoot=true`.
-- The patterns are read by matching the two assignment lines of the hook's text at main's tip (`git cat-file blob`, which `git show` would also print). The hook is never sourced or run: repo text is data.
-- The patterns are applied with bash's `=~` to each whole name. This differs from the hook in one case: a name that holds a newline before `devcontainer-config/…`, which the hook's line-wise `grep` would gate and the script does not.
+- Hardened git: the lib's `git_harden`, sourced from the script's own directory after `unset $(git rev-parse --local-env-vars)`, both as `board.sh` does. On top of it the log call passes `-z`, `--no-renames`, `--no-relative`, `--no-ext-diff`, `--no-textconv` and `-c log.showRoot=true`.
+- The patterns are read by matching the two assignment lines of the hook's text (`git cat-file blob`, which `git show` would also print). The hook is never sourced or run: repo text is data. Since review pass 1 the reader is strict: exactly one line of the hook may assign each name, in the form `NAME='PATTERN'` at column 0. A second assignment in a form the reader would not have counted (`+=`, an indented line, `export`) used to pass unseen and now refuses.
+- The patterns are read at both ends of the range, the tip and the cursor (also since pass 1). Where they differ the script judges a file that either end gates and prints a fourth note. Before, a commit that narrowed a pattern hid every earlier commit in the same range that changed the file it dropped. A pattern widened and narrowed again inside one range is still not seen.
+- The patterns are applied with bash's `=~` to each whole name as git stores it. The hook applies them to the names `git diff --cached --name-only` prints, and git prints a name quoted when it holds a non-ASCII byte (under git's default `core.quotePath`), a tab, a newline, a quote or a backslash. A quoted name starts with `"`, so the hook's pattern cannot match it. The script therefore lists gated files the hook never asks about. That is the hook's second gap, already part of the roadmap Idea "live-verify-gate: commits it does not see".
 - One non-zero status, 2, for every refusal, bad usage included, as `board.sh` does. The watch needs only "0 and a `scanned` line" against "anything else".
 - The default branch is the lib's `resolve_main`, accepted only when found by name.
 - Output order is `git log`'s (newest first); paths are printed with `printf %q` under `LC_ALL=C`, so the output is printable ASCII and one path is one shell word.
@@ -106,11 +107,13 @@ Gotchas:
 
 Failure-pattern grep: FP-010, FP-038, FP-101, FP-174, FP-188 (see Prior failures)
 
+Failure-pattern skip: the fix(...) commits repair defects in code this branch itself adds, found by its own review before anything ran it; the one reusable shape (a reader that models one line form must refuse the others) is in the ready marker for the dev cycle to file.
+
 - The grep was `grep -inE 'trailer|live-verify|cursor|ancestor|git-log|name-only|quotepath|quoted-path|diff-merges|combined|nul-|-z\b|last-paragraph|scan-' docs/failure-patterns.md`.
 - `git log -z --name-only` output is irregular [observed with `od -c`]: a commit's names follow its header after `NUL` and a newline; a merge's follow after two `NUL`s and no newline; a commit with no names is followed directly by the next header.
 - `git log -p` runs an external diff driver only with `--ext-diff`, and `--name-only` reads no file content at all, so no driver or textconv can run in the script's pass [observed: the suite's control needs `--ext-diff` to make the driver run]. The two `--no-…` flags state the intent; they change nothing today.
 - `log.showRoot=false` hides a root commit's files. A range can hold a root (a merged unrelated history), so the script pins the setting.
-- bats' `run` sets a variable named `i` in its caller's scope. A loop over cases with `for i` then reads the wrong expectation after the first `scan`; the suite's loop uses another name.
+- bats' `run` (1.8.2 here) sets a variable named `i` in its caller's scope when it is given a flag such as `--separate-stderr`. A loop over cases with `for i` then reads the wrong expectation after the first `scan`; the suite's loop uses another name.
 - The shell here is zsh, where `$TIP:hooks/…` applies the `:h` modifier. The script is bash; the note is for whoever probes by hand.
 
 ### Prior failures
@@ -135,7 +138,7 @@ Steps, each one commit:
 
 Implementation order: `1 → 2 → 3 → [4, 5] → 6`. Size: about 360 changed lines outside `docs/`, under the 400 cap. Estimated context cost: research 150k, implementation 60k, review as section 8 states. Actual context cost (post-implementation): in section 9, once the review has run.
 
-Test specification. The brief's criterion 5 lists the cases, so the test-strategy skill was not run; the table is the specification. Every case builds its own repository; a failure prints the status, both output streams and the fixture's log.
+Test specification. The brief's criterion 5 lists the cases, so the test-strategy skill was not run; the table is the specification. Every case builds its own repository; when one of the suite's helpers (`found`, `summary`, `refused`) fails, it prints the status, both output streams and the fixture's log.
 
 | Case | Expected |
 |---|---|
@@ -147,12 +150,14 @@ Test specification. The brief's criterion 5 lists the cases, so the test-strateg
 | A name git would quote, and one with a blank | listed, each one shell word; a control shows git quoting it |
 | A merged branch: a trailered commit, an untrailered one, a clean merge | only the untrailered commit listed |
 | A merge that adds to a gated file, without and with the trailer; a clean merge of two sides' changes to one gated file | `missing-merge` for the first and the last |
+| A conflict resolved by taking one parent's file whole (added after pass 1) | not listed; controls show the conflict and that the merge changes main's file |
 | Cursor not an ancestor, unresolvable, a tree, option-shaped, absent, two arguments | status 2, nothing on stdout, the reason on stderr |
-| Hook on main absent; no `enforcement=` line; two; double-quoted; empty; not a regular expression; no `host_tools=` line | status 2, each with its own reason |
+| Hook on main absent; no hook at the cursor; no `enforcement=` line; two; a second one written `+=` or indented; `export`; double-quoted; empty; not a regular expression; no `host_tools=` line | status 2, each with its own reason |
+| A pattern narrowed inside the range, with an untrailered commit to the dropped file before it (added after pass 1) | the commit is listed and the fourth note prints; from the narrowed hook on, neither |
 | Empty range | 0 commits, the cursor handed back |
 | Another hook in the checkout, committed on a branch and uncommitted | main's patterns used |
 | A commit lands on main after the tip is fixed (a pass-through `git` on `PATH` lands it) | not scanned; the next cursor is the old tip; the next run lists it |
-| `diff.relative`, `diff.renames`, `log.showRoot=false`, `diff.external` set; run from a subdirectory; `GIT_DIR` naming another repository | the same list; controls show each setting changing plain git's output |
+| `diff.relative`, `log.showRoot=false` and `diff.external` set; a rename out of the gated set; run from a subdirectory; `GIT_DIR` naming another repository | the same list; controls show, one setting at a time, `log.showRoot=false` hiding a root's files, `diff.relative` dropping names, git's default rename detection naming only the new path, and the driver running when git is asked to use it |
 | Shallow repository; no `main`; no repository; script copied without its lib | status 2, each with its reason |
 | A path that mimics a header exactly; two paths starting with byte 001 | status 2 (count mismatch; unreadable header) |
 | `--help` | the header's text, status 0 |
@@ -163,38 +168,41 @@ Failure modes considered. `/pre-mortem`: not triggered (no enforcement file, hoo
 | Failure | Guard |
 |---|---|
 | The scan reports a range it did not fully read (git died mid-output) | `nul_list` fails unless git exited 0; the header count must equal `rev-list --count`; nothing prints before both hold |
-| The hook's pattern lines change form and the scan quietly gates nothing | exactly one single-quoted line per pattern or a refusal; the suite copies the real hook, so a change of form turns it red |
+| The hook's pattern lines change form and the scan quietly gates nothing, or less | exactly one line may assign each name, single-quoted at column 0, or a refusal; the suite copies the real hook, so a change of form turns it red |
+| A commit in the range narrows a pattern and hides earlier commits | the patterns at the cursor are read too; the narrowed-pattern case |
 | A repo setting hides names (`diff.relative` from a subdirectory, quoting, renames, root commits) | flags on the log call; the config case with its controls |
 | The cursor moves past commits that were never scanned | the tip is fixed once; the next cursor is that tip; the landing-meanwhile case |
 | A trailer in the wrong place satisfies the scan | the subject, mid-line, indent, case and colon case; the other-kind case |
 
-Risks: the trailer rule is looser than the brief's sentence (section 1; the ready marker says so); a clean two-sided merge of one gated file is listed and needs a look when it happens; the patterns judge old commits by today's hook, so a file gated only since some date is asked for a trailer on commits older than that if the cursor is set before it.
+Risks: the trailer rule is looser than the brief's sentence (section 1; the ready marker says so); a clean two-sided merge of one gated file is listed and needs a look when it happens; the patterns judge old commits by the hook at the range's two ends, so a file gated only since some date is asked for a trailer on commits older than that if the cursor is set before it; and a cursor older than the hook's two pattern lines in their present form is refused.
 
 ## 7. The run on this repo
 
-Command, from this branch's worktree, with main's tip at 07f29623: `bash scripts/live-verify-trailer-scan.sh d5fa26c1`. It exited 0 in about 0.6 seconds and printed four lines:
+Command, from this branch's worktree, with main's tip at 4aaaed18: `bash scripts/live-verify-trailer-scan.sh d5fa26c1`. It exited 0 in under a second (0.64 to 0.74 seconds over three runs, on a machine other sessions were loading) and printed four lines:
 
 ```
 note: a commit that changes only comments or blank lines in a gated file is listed too; the hook asks those for no trailer
 note: a merge is listed only for gated files its result holds unlike every parent; a clean merge of two sides' changes to one file is such a result
 note: a trailer is a line below the subject that starts with its name and a colon; its place and its value are not judged
-scanned d5fa26c153f2cd902644ab62505b8fc3f14a73c3..07f296235003c3934c1c99732ce4f2d28cc90bf2 commits=2073 missing=0 next-cursor=07f296235003c3934c1c99732ce4f2d28cc90bf2
+scanned d5fa26c153f2cd902644ab62505b8fc3f14a73c3..4aaaed18a72c9b1e0a7e81b0097af8f578b70df1 commits=2075 missing=0 next-cursor=4aaaed18a72c9b1e0a7e81b0097af8f578b70df1
 ```
+
+This is the script as it stands after review pass 1. The first run, before the review, was at main's earlier tip 07f29623 and printed the same notes and `commits=2073 missing=0`; main has gained two commits since, neither of them gated.
 
 **The script agrees with the hand count.** The earlier research found no gated commit lacking its trailer from d5fa26c1 up to 33237cf9. That commit is an ancestor of the tip scanned here, so this range holds that one, and the script lists no commit in it.
 
 Each line it printed:
 
-- The three `note:` lines are fixed text, printed on every successful scan. They say how to read a `missing` line, and there was none.
-- `scanned …` is the summary: the range as two full commit ids, `commits=2073` (every commit the tip has and d5fa26c1 lacks, the 700 merges among them), `missing=0`, and the tip again as the cursor for the next run.
+- The three `note:` lines are fixed text, printed on every successful scan. They say how to read a `missing` line, and there was none. The fourth note did not print: the hook's two patterns are the same at d5fa26c1 and at the tip.
+- `scanned …` is the summary: the range as two full commit ids, `commits=2075` (every commit the tip has and d5fa26c1 lacks, 701 merges among them), `missing=0`, and the tip again as the cursor for the next run.
 
-**Check that the suite can fail.** Twenty one-line changes to the script, one at a time, each turned at least one case red: dropping `--no-relative`, `--no-renames` or the `log.showRoot` pin; reading merges not at all or against the first parent; reading the subject with the body; resolving main again for the log call; reading the hook from the checkout; keeping an inherited `GIT_DIR`; dropping the shallow, ancestor, header-shape or header-count check; swapping the two trailers; letting either trailer serve host tools; printing paths unquoted; accepting the current branch for main; accepting several pattern lines; accepting the name anywhere in the body; and printing a line before the scan has finished.
+**Check that the suite can fail.** One-line changes to the script, one at a time, each turned at least one case red. Twenty were run before the review: dropping `--no-relative`, `--no-renames` or the `log.showRoot` pin; reading merges not at all or against the first parent; reading the subject with the body; resolving main again for the log call; reading the hook from the checkout; keeping an inherited `GIT_DIR`; dropping the shallow, ancestor, header-shape or header-count check; swapping the two trailers; letting either trailer serve host tools; printing paths unquoted; accepting the current branch for main; accepting several pattern lines; accepting the name anywhere in the body; and printing a line before the scan has finished. After pass 1's fixes all twenty were run again on the changed script, with four more: judging by the tip's patterns alone, counting only lines that start with the pattern's name, dropping the fourth note, and counting only `missing` lines in the summary. All twenty-four fail the suite.
 
 ## 8. pr-prep record
 
 Step 0 (environment scan): clean tree; 4 files, 578 added lines, 370 of them outside `docs/` (the 400 cap is counted there); no `fix(...)` commit on the branch at that point.
 
-Pre-mortem fallback (pr-prep step 1c): the step's own command does not fire, because it finds a `docs/working/pre-mortem-*.md` that belongs to another branch. Judged by hand instead: no pre-mortem for this branch exists, and the diff is over 500 lines only with this doc counted. `/pre-mortem` was not run: the change adds a read-only script that nothing blocks on, and section 6's table names five failures with their guards.
+Pre-mortem fallback (pr-prep step 1c): the step's own command does not fire, because it finds a `docs/working/pre-mortem-*.md` that belongs to another branch. Judged by hand instead: no pre-mortem for this branch exists, and the diff is over 500 lines only with this doc counted. `/pre-mortem` was not run: the change adds a read-only script that nothing blocks on, and section 6's table names its failures with their guards.
 
 **Review plan and token estimate, written before the first pass.** Each pass is a `/code-review` run. Pass 1 is a loop pass over the whole branch: one fact-check run, then the security, performance and API-consistency critics (4 agents). The last pass runs without `--loop-pass`: three fact-check runs, the same three critics and, if a critic routes endorsement claims, one more fact-check on those (7 agents). If pass 1's fixes are large, a loop pass over the fix commits sits between them (4 agents). Estimate: about 1.3 million tokens for two passes and 1.8 million for three. The basis is the earlier loop on this hook's tests, which used about 1.7 million over 13 agent runs.
 
@@ -203,25 +211,27 @@ Pre-mortem fallback (pr-prep step 1c): the step's own command does not fire, bec
 **The watch's check.** Run from any directory of the main checkout:
 
 ```
-bash scripts/live-verify-trailer-scan.sh 07f296235003c3934c1c99732ce4f2d28cc90bf2
+bash scripts/live-verify-trailer-scan.sh 4aaaed18a72c9b1e0a7e81b0097af8f578b70df1
 ```
 
-- **Cursor to start from: 07f296235003c3934c1c99732ce4f2d28cc90bf2.** Section 7's run scanned everything up to that commit and listed nothing. Keep the cursor in the watch's entry; after each run that exits 0, replace it with the `next-cursor=` value of the last line.
-- **Exit 0 and `missing=0`**: nothing landed without its trailer. Store the new cursor.
-- **Exit 0 and one or more `missing` or `missing-merge` lines**: look at each commit before reopening the Idea "live-verify-gate: commits it does not see". Three kinds of line are not the gap: a change of comments or blank lines only (the hook asks no trailer for it), a clean merge of two sides' changes to one gated file, and a commit older than the day its file was first gated. Any other line is a gated change that landed with the question unasked. Store the new cursor either way, or the same lines print again.
-- **Exit 2**: the scan did not run; stderr says why. Keep the old cursor and say in the cycle's record that the watch was not checked. The one cause to expect is a change to the form of the hook's `enforcement=` or `host_tools=` line, which the script refuses to guess at.
-- **Which copy runs.** `scripts/` in the main checkout has the script from this merge on. `~/.claude/scripts/live-verify-trailer-scan.sh` is the image's root-owned copy and exists from the next release; it gives the same answer and is the copy a loop cannot edit.
+- **Cursor to start from: 4aaaed18a72c9b1e0a7e81b0097af8f578b70df1.** Section 7's run scanned everything up to that commit and listed nothing. Keep the cursor in the watch's entry; after each run that exits 0, replace it with the `next-cursor=` value of the last line.
+- **Exit 0 and `missing=0`**: nothing landed without its trailer. Store the new cursor. `missing=` counts the `missing` and the `missing-merge` lines together.
+- **Exit 0 and one or more `missing` or `missing-merge` lines**: look at each commit before reopening the Idea "live-verify-gate: commits it does not see". Three kinds of line are not the gap: a change of comments or blank lines only (the hook asks no trailer for it), a clean merge of two sides' changes to one gated file, and a commit older than the day its file was first gated. Any other line is a gated change that landed with the question unasked; that includes a gated file whose name git prints quoted, which the hook cannot match (the same Idea names that gap). Store the new cursor either way, or the same lines print again.
+- **A fourth `note:` line** means a commit in the range changed one of the hook's two patterns. The scan then judged files that either the old or the new pattern gates. Read the hook's change as well as the list.
+- **Any exit status but 0**: the scan did not run, and the watch was not checked. Status 2 is the script's own refusal, with the reason on stderr; another status (127, say, for a path that does not exist) is the shell's. Keep the old cursor and say so in the cycle's record. The causes to expect: a change to the form of the hook's `enforcement=` or `host_tools=` line, or a second line that assigns either name, which the script refuses to guess at.
+- **Which copy runs.** The command above runs the main checkout's copy, which exists from this merge on and which any later change on main can edit. `/opt/claude-workflows/scripts/live-verify-trailer-scan.sh` is the image's root-owned copy and exists from the next release; it gives the same answer. The dev cycle's rule that scripts run through `d6.sh` from the image names three scripts (`build-loop.sh`, `dev-cycle.sh`, `questions.sh`), and `d6.sh` runs no other. This script is a detector that nothing blocks on, so the rule does not bind it as written; which copy the watch names is the cycle's choice when it files the watch, and the image copy is the one a loop's commits cannot change.
 
 **One thing the owner may want to know, not a question.** The script counts any line below the subject that starts with the trailer's name, because git's own trailer block holds only 2 of the 28 trailers in the range (section 1). If strict git trailers are wanted one day, the commit format the loops follow has to change first; that would be a roadmap Idea, and nothing here waits on it.
 
 **Seen, not acted on** (outside this brief's paths):
 
-- bats' `run` overwrites a caller's variable named `i`. A suite that loops with `for i` around `run` and indexes an expectation by `$i` afterwards checks the wrong one. I did not look for such loops in other suites.
+- bats' `run`, given a flag such as `--separate-stderr`, overwrites a caller's variable named `i`. A suite that loops with `for i` around such a `run` and indexes an expectation by `$i` afterwards checks the wrong one. I did not look for such loops in other suites.
 - `test/lib/build-loop-fixtures.bash` defines helpers this suite does not use (`settings`, `brief`, `work`, `tip`); loading it is still the shortest way to the same hermetic fixture the build-loop suites use.
+- `hooks/live-verify-gate.sh` is not gated by its own patterns, so a commit that narrows what the hook gates needs no trailer. The scan now reads the patterns at both ends of its range for that reason; whether the hook should gate itself is a question for the roadmap Idea, not for this brief.
 
 ## Rollback
 
-Revert this branch's merge commit on main. Nothing else needs undoing: the change adds one script, one suite and one guide paragraph, no hook, config or installed file changes, and nothing calls the script until the dev cycle files its watch. If the watch exists by then, close it in `docs/working/watching.md` in the same change.
+Revert this branch's merge commit on main. Nothing else needs undoing: the change adds one script, one suite, one guide paragraph and this record; no hook or config changes, and nothing calls the script until the dev cycle files its watch. The image picks the script up at the next release and drops it at the release after a revert; an image copy left in between is inert, since nothing calls it. If the watch exists by then, close it in `docs/working/watching.md` in the same change.
 
 ## Files read
 
