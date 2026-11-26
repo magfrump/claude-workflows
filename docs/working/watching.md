@@ -31,11 +31,12 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-313](#q-313--live-verify-merge-of-main-stop) | trigger | Reopen the dropped roadmap Idea "The live-verify hook reads a merge commit's staged diff against HEAD only"... | 2026-11-19 |
 | [Q-331](#q-331--write-guard-claude-worktree-live-check) | trigger | Record the live check of the write-guard fix in 61122f34 (Q-326 [1]: `hooks/guard-trusted-writes.py` judges... | 2026-11-20 |
 | [Q-334](#q-334--constraint-cited-routing-revisit) | trigger | Reopen "a judgment entry's 'Why it's yours' quotes the constraint it relies on" if a second case appears of... | 2026-11-20 |
-| [Q-338](#q-338--parked-shell-removal-observable) | trigger | Replace R2 (worktrees removed in a separate call after a bare `cd` into `.worktrees`) with option 2 (each r... | 2026-11-20 |
+| [Q-338](#q-338--parked-shell-removal-observable) | trigger | Q-338: met — all six build loops this session dispatched on 2026-11-26 were each refused one Bash call wi... | 2026-11-20 |
 | [Q-346](#q-346--loop-idle-on-unanswered-tool-call) | trigger | Reopen philosophy-research's harness feedback F-020 (a background subagent blocks silently on a write that ... | 2026-11-20 |
 | [Q-347](#q-347--second-toolchain-cache-loss) | trigger | Bring back a per-project cache volume (belegarth-herald's harness feedback F-013: toolchain caches wiped on... | 2026-11-20 |
 | [Q-355](#q-355--decision-040-asks-per-day) | trigger | Q-355: met — its third condition: among the 32 merge entries opened from 2026-11-20 to 2026-11-25 (counte... | 2026-11-20 |
 | [Q-381](#q-381--asks-load-after-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-11-25 |
+| [Q-387](#q-387--live-verify-trailer-gap) | trigger | Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit lands on main that changes ... | 2026-11-26 |
 <!-- index:end -->
 
 ## Open
@@ -135,17 +136,6 @@ Reopen "a judgment entry's 'Why it's yours' quotes the constraint it relies on" 
 - **When it fires:** brief the doc's runner-up as a review brief: one clause added to the global instructions' "Gloss every reference" rule (`global-instructions/CLAUDE.md`), so an entry that relies on a constraint quotes its line. Then close this watch.
 - **Interim:** no rule; entries follow the existing gloss rule. Held here, not as a decision-log row, because `docs/decisions/` is the owner's file and the cycle does not write it.
 
-### Q-338 · parked-shell-removal-observable
-**Needs:** trigger · **Opened:** 2026-11-20 · **Status:** OPEN
-
-Replace R2 (worktrees removed in a separate call after a bare `cd` into `.worktrees`) with option 2 (each removal moved to the next iteration) if a build loop is still refused after a parked removal.
-
-- **Read:** `docs/working/research-2026-11-20-loop-start-dir-research.md` (merged 319559d9: the mechanism, 31 of 69 loops refused, and the pairing method) · merge entry Q-337 and the brief `docs/working/briefs/2026-11-20-remove-worktrees-parked-shell.md`.
-- **Condition:** a build loop's report, marker or transcript shows a Bash call refused with "no longer exists, so this command was not run" within minutes of an orchestrator worktree removal made after a bare `cd` into `.worktrees` (applied by hand since iteration 2026-11-20-2133). Each iteration that dispatched or collected loops checks the loops' hand-back reports for that line.
-- **When it fires:** file a review brief for option 2, citing the refusal, and close this watch.
-- **Closes:** also when ten parked removals in a row show no such refusal, recorded here with the iterations.
-- **Interim:** R2 by hand (and in the skill once Q-337 merges and installs). Since 2133: the R2, self-improvement and `--cycle-diff` loops started from a parked shell; none of the two that handed back reports a refusal.
-
 ### Q-346 · loop-idle-on-unanswered-tool-call
 **Needs:** trigger · **Opened:** 2026-11-20 · **Status:** OPEN
 
@@ -192,7 +182,34 @@ Reopen the question of how many asks reach the owner if one of the four conditio
 - **When it fires:** file one agent work item on the roadmap: rerun the second doc's sections 3, 4 and 6, with the same commands, on the window of the digest whose reading met the condition. For condition 1 the window is that of the latest weekly digest on main together with the days after it up to the sentence's date, and the item quotes the owner's sentence. The item carries this entry's Interim until the rerun lands.
 - **Interim:** while this watch is open, its four conditions stand in for decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" (decision 040: the questions doc holds only what waits on the owner). The cycle's pass over revisit triggers (its step 2) records that trigger as answered by the two research docs and this watch, even on days with more than five asks, and does not reopen the decision on it. Watch Q-262 (merge entries per weekly digest) is separate and stays as it is.
 
+### Q-387 · live-verify-trailer-gap
+**Needs:** trigger · **Opened:** 2026-11-26 · **Status:** OPEN
+
+Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit lands on main that changes a file `hooks/live-verify-gate.sh` gates (the hook that asks for a `Live-verified:` or `Host-tool-tested:` trailer on enforcement files and host tools) and carries no trailer of that file's kind.
+
+- **Read:** Q-379 in `docs/working/questions-archive.md` (the owner's answer [1]: leave the hook as it is, say so, watch) · `docs/working/research-2026-11-26-live-verify-trailer-scan.md`, section "For the dev cycle" (how to read each line the script prints) · the header of `scripts/live-verify-trailer-scan.sh` (what it leaves out and what it over-reports).
+- **When it is read:** at every step 3 (watched questions) that runs.
+- **Check:** from a checkout of main, `bash scripts/live-verify-trailer-scan.sh CURSOR`, under `timeout`, CURSOR being the `next-cursor` of the latest dated line in this entry. Each reading adds one dated line here: the script's last line (`scanned CURSOR..TIP commits=N missing=M next-cursor=TIP`). An exit status other than 0, or no `scanned` last line, means the watch was not checked: no line is added, the cycle record says why, and the reading is tried again at the next step 3 that runs.
+- **Met when:** a reading prints a `missing` or `missing-merge` line for a commit that, when read (`git show SHA`), changes more than comments or blank lines in the gated file it names. The script lists comment-only changes too, and the hook asks those for no trailer; such a line is noted in the dated line and does not meet the watch.
+- **When it fires:** file one `you: judgment` entry that quotes the commit and puts the choice Q-379 put off back to the owner (check trailers where a build-loop branch lands, or make the hook follow the commit's directory; both are sketched in `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`, "The fix brief"). Then close this watch.
+- **Interim:** the hook stays as it is. It does not see a commit made as `git -C DIR commit` or `cd DIR && git commit` from another directory, which is how every build loop and the dev cycle commit; such commits carry their trailer by the briefs' own rule.
+- **For briefs:** a brief that changes `hooks/live-verify-gate.sh` beyond its comment lines lists `scripts/live-verify-trailer-scan.sh` and `test/scripts/live-verify-trailer-scan.bats` in its paths: the suite pins a digest of the hook's code, and the script reads the hook's two pattern lines.
+- **2026-11-26 (iteration 2218 UTC), first reading:** `scanned 088bc6fa55eb9d291251d1d22045cddc60f8aaf0..f07263915e075d05f8f77d806c2ca45c1d065a20 commits=22 missing=0 next-cursor=f07263915e075d05f8f77d806c2ca45c1d065a20`. Before it, the build loop's own run from d5fa26c1 (2026-10-20, the day the last gated file was listed) to 088bc6fa listed nothing in 2083 commits.
+- **2026-11-26 (iteration 2253 UTC):** `scanned f07263915e075d05f8f77d806c2ca45c1d065a20..c55b3a95c796913794e040a8f0761e0e9d4ed5a1 commits=5 missing=0 next-cursor=c55b3a95c796913794e040a8f0761e0e9d4ed5a1`. Not met.
+
 ## Closed
+
+### Q-338 · parked-shell-removal-observable
+**Needs:** trigger · **Opened:** 2026-11-20 · **Status:** ANSWERED
+Q-338: met — all six build loops this session dispatched on 2026-11-26 were each refused one Bash call with "Working directory ... no longer exists, so this command was not run", about two minutes after dispatch, naming the worktree of the iteration that dispatched them (transcripts of tasks a0354aaf077ec65de, a22f0c639ed037db5, a40e1dc6d46c458d8, a5de584564069436a, ad281bb420bfb25ae and a0c654fc8ced3c44d: one match each; the first two at 19:43:29 and 19:43:35 UTC name `wt-dev-cycle-2026-11-26-1931`, the last at 22:22:25 names `wt-dev-cycle-2026-11-26-2218`). Every one of those removals was made in the parked form, a bare `cd` into `.worktrees` and then the removal in a separate call. The loops that lived through later iterations' removals (five more for the first three) lost no further call, so the form holds except for the removal that follows a dispatch in the same iteration, where the dispatch-record land has just run from the worktree. Each loop re-issued its command and went on; none stopped. Released as agent work: the roadmap Now item "Agent: keep the orchestrator's shell out of the iteration's worktree", which tries a smaller change than option 2 first.
+
+Replace R2 (worktrees removed in a separate call after a bare `cd` into `.worktrees`) with option 2 (each removal moved to the next iteration) if a build loop is still refused after a parked removal.
+
+- **Read:** `docs/working/research-2026-11-20-loop-start-dir-research.md` (merged 319559d9: the mechanism, 31 of 69 loops refused, and the pairing method) · merge entry Q-337 and the brief `docs/working/briefs/2026-11-20-remove-worktrees-parked-shell.md`.
+- **Condition:** a build loop's report, marker or transcript shows a Bash call refused with "no longer exists, so this command was not run" within minutes of an orchestrator worktree removal made after a bare `cd` into `.worktrees` (applied by hand since iteration 2026-11-20-2133). Each iteration that dispatched or collected loops checks the loops' hand-back reports for that line.
+- **When it fires:** file a review brief for option 2, citing the refusal, and close this watch.
+- **Closes:** also when ten parked removals in a row show no such refusal, recorded here with the iterations.
+- **Interim:** R2 by hand (and in the skill once Q-337 merges and installs). Since 2133: the R2, self-improvement and `--cycle-diff` loops started from a parked shell; none of the two that handed back reports a refusal.
 
 ### Q-382 · self-merge-briefs-after-review-answer
 **Needs:** deferred · **Opened:** 2026-11-25 · **Status:** ANSWERED

@@ -212,7 +212,7 @@ Existing bats cases changed, each named in its commit: "closeout A10" in `test/l
 
 File sizes, all over the ~400-line cap before this loop (constraint S8): `scripts/questions.sh` 942 to 1,005; `scripts/harness-feedback.py` 655 to 683; `hooks/guard-trusted-writes.py` 584 to 592. Size count after pass 1: 538 changed code lines against main.
 
-Failure patterns: FP-197 (R2), FP-198 (A1), FP-199 (R3).
+Failure patterns: FP-202 (R2), FP-203 (A1), FP-204 (R3); they were FP-197 to FP-199 until this branch merged main, which had taken those numbers, and the commits before that merge name them by the old numbers.
 
 ### Pass 2 (iteration 2 of 3, loop pass at f8b25b80)
 
@@ -232,7 +232,7 @@ R4 and R5 are re-fires of R2 and R1 (the review-fix loop's divergence rule). In 
 
 Output changes in `scripts/questions.sh` in pass 2 (brief criterion 6): the refusal's text gains "or an open comment" and a second form for a fence line that cannot be followed; `check`'s warning is reworded and can name `questions-archive.md`. Both lines are this branch's own; `bash scripts/lib/migrations.sh check` exits 0 and this repo's files pass `check` with no warning.
 
-File sizes after pass 2: `scripts/questions.sh` 1,024; `hooks/guard-trusted-writes.py` 601; `scripts/harness-feedback.py` 683. Size count: 660 changed code lines against main. Failure pattern: FP-200 (R4).
+File sizes after pass 2: `scripts/questions.sh` 1,024; `hooks/guard-trusted-writes.py` 601; `scripts/harness-feedback.py` 683. Size count: 660 changed code lines against main. Failure pattern: FP-205 (R4), FP-200 before the merge of main.
 
 ## For the dev cycle
 
