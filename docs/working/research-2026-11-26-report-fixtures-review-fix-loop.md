@@ -3,7 +3,7 @@
 - **Goal**: Give the hand-written part of the merged unit 58efb632 (`fix/report-findings-f8-f12`, 16 files under `test/skills/`) the full review-fix loop it skipped: every pass a code-review skill run, every open red and amber row fixed or routed, fixes tests first.
 - **Problem framing**: The unit merged on 2026-11-20 after two passes by one hand-briefed reviewer, below the review policy on record, so defects a full pass would have found may be on main in the skill test helpers. Considered and discarded: "the unit's tests are green, so the review debt is only paperwork" (green suites say the committed reports pass the checks, not that the checks can fail when they should, which is what a review of a test helper is for).
 - **Project state**: a review record, and fixes to test helpers, tests and fixtures under `test/skills/` · loop 5 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · not blocked (cite: docs/working/briefs/2026-11-26-report-fixtures-review-fix-loop.md)
-- **Task status**: in-progress (pass 1 reviewed and fixed; pass 2 next)
+- **Task status**: in-progress (passes 1 and 2 reviewed and fixed; the final confirming pass next)
 
 Words used here. The **unit** is merge commit 58efb632 of branch `fix/report-findings-f8-f12`. Its **hand-written part** is what `git diff 58efb632^1 58efb632 -- . ':!docs' ':!test/skills/*/output/*'` prints: 16 files, 195 lines added and 51 removed. A **report** is a file `test/skills/<skill>/output/<fixture>.report.md` that a headless model run wrote; its **stamp** is the `<fixture>.stamp` file beside it. The **owner's answer** is Q-384 (the archived question on review policy after the review measurement): "[1] and run full review-fix-loops on the changes that skipped it"; decision-log row 90 in `docs/decisions/log.md` records it.
 
@@ -176,9 +176,31 @@ One-line notes for the other choices: A5 is fixed by stating the contract and no
 
 All 22 mutations failed at least one test. The fix-drift check (`scripts/lite-review.py --mode fix-drift`, 0830c605..125fe9fc) raised one "unverified claim", that tc-7.3's fixture is 187 bytes of a PNG file; `wc -c` and its first bytes confirm it.
 
+### Pass 2 (Iteration 2 of 3; `--loop-pass`, reviewed at 99f4f0ae, the pass 1 fixes only)
+
+One fact-check run (opus), 36 claims. It found two checks that still accepted what their comments said they rejected. Both are faults in the pattern, not only in the comment, so they are reds, and the code-review skill's loop-pass rule stops the pass there for the fix (its first-red short-circuit, allowed once per loop). The four critics this pass would have run (security, performance, api-consistency, tech-debt-triage) run on the final pass. 2 red, 6 amber, 3 green.
+
+| Row | Finding, in one line | What was done |
+|---|---|---|
+| R1 | The rewritten decline list still passed a refusal ending "No claims." and four tool-error lines | Fixed: "no claims" needs its adjective or its verb; "not readable" removed; only the draft, file, input or text can be the empty thing; "unable to ..." names claims |
+| R2 | tc-td2's EOL alternative accepted "under 2 months", true from any run date after October | Fixed: 3 months only |
+| A14 to A19 | Six comments the loop wrote or kept that overstated (what the suite guarantees, "first lines", one old pattern, "a PNG file", "the first alternative", when a bare "! cmd" fails) | Fixed |
+| C17, C18, C19 | tc-moat4 still matches some negated lines; the section reader matches by prefix and reads a "# " line in a code fence as a heading; the new suite's helper reads one pattern per case | Not fixed; each row gives the reason and, for C18 and C19, a revisit trigger |
+
+Tests first: 17dfbeaf added eight reject lines and one new test, red before 82db3ab8. Mutations, each applied to the fixed code alone [observed]:
+
+| Mutation | Tests it turns red |
+|---|---|
+| A bare "no claims" followed by punctuation passes again | "refusals, tool errors and analysing reports fail", "a bare \"no claims\" needs its adjective or its verb" |
+| "not readable" back; "content" and "message" can be the empty thing; "empty message" back; "unable to find ... content" back (four mutations) | "refusals, tool errors and analysing reports fail" (each) |
+| Drop the adjective form of "no claims" | "a bare \"no claims\" needs its adjective or its verb" |
+| tc-td2 accepts 2 months again | "tc-td2: a runway counted from a later run date does not match" |
+
+The fix-drift check on 99f4f0ae..82db3ab8 raised one finding, that the two new "2 months" lines are expected to match. They are in the test whose lines must not match (`all_cite fail`), so the comment, the pattern and the test agree; no edit.
+
 **Where the helpers' meaning is documented** (criterion 9): `graceful_decline`'s meaning changed, so the comment above `graceful_decline_re` and `assert_graceful_output` in `test/skills/eval-helpers.bash`, the Formats entry at the top of `test/skills/fact-check/expected-verdicts.bash` and rows 7.1 and 7.3 of `test/skills/fact-check/eval-criteria.md` all say what it accepts now. The conditional keyword is documented in `test/skills/critic-dimensions.bash`'s header and at the array.
 
-**Tokens so far** against the estimate above: pass 1's six agents used 787,904 (fact-check 169,398; critics 113,444 to 145,768 each), against about 350k expected. The estimate assumed four critics at 60k to 70k; the diff selected five, and each cost about twice that, because every one read the 847-line helper and ran its own probes. No scope has grown, so the loop continues.
+**Tokens so far** against the estimate above: pass 2's one agent used 179,915 (about 250k expected for a pass with critics). Pass 1's six agents used 787,904 (fact-check 169,398; critics 113,444 to 145,768 each), against about 350k expected. The estimate assumed four critics at 60k to 70k; the diff selected five, and each cost about twice that, because every one read the 847-line helper and ran its own probes. No scope has grown, so the loop continues.
 
 ## 9. Tests
 

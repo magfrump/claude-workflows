@@ -1,16 +1,19 @@
-Commit: 0830c605
+Commit: 99f4f0ae
+Loop-pass short-circuit: used at 99f4f0ae
 
 # Code Review Rubric
 
 **Scope:** the hand-written part of merge 58efb632 (`fix/report-findings-f8-f12`, 16 files under `test/skills/`), code already on main, read at this branch | **Reviewed:** 2026-11-26 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-This is the review-fix loop the unit skipped (the owner's answer Q-384: "[1] and run full review-fix-loops on the changes that skipped it"). Every pass is a run of the code-review skill. The loop is not closed yet: the status above is the state after pass 1's fixes, which pass 2 reviews next.
+This is the review-fix loop the unit skipped (the owner's answer Q-384: "[1] and run full review-fix-loops on the changes that skipped it"). Every pass is a run of the code-review skill. The loop is not closed yet: the status above is the state after pass 2's fixes; the final confirming pass, with the full panel, is next.
 
-Fact-check runs: 1
+Fact-check runs: 1, 1
 
 Passes so far:
 
 - **Pass 1** (`--loop-pass`, reviewed at 0830c605; scope: `git diff 58efb632^1 58efb632 -- . ':!docs' ':!test/skills/*/output/*'`, the 16 files read as they stand). One fact-check run (opus), 31 claims: 20 Verified, 9 Mostly accurate, 1 Stale, 2 Incorrect (both comments). No behavioural red, so no short-circuit. Five critics (opus): security, performance, api-consistency, and the two contextual critics the diff selects, test-strategy and tech-debt-triage (16 files). architecture-review was not selected (no module structure change). Stage 2.5 does not run on a loop pass. Delivery: the diff inline in one shared file every agent read whole (diff plus enclosing files is 133 KB, over the 100 KB budget), enclosing files self-read. Tokens: fact-check 169,398; security 113,444; performance 117,034; api-consistency 125,380; test-strategy 145,768; tech-debt-triage 116,880; 787,904 in all. Result: 0 red, 13 amber, 16 green. Fixes: ddba42af (failing tests first), 125fe9fc (the fixes). Fix-drift check on 0830c605..125fe9fc: one "unverified claim" (the 187 bytes of tc-7.3's fixture), checked with `wc -c` and true.
+
+- **Pass 2** (`--loop-pass`, reviewed at 99f4f0ae; scope: the loop-pass default range from this file's stamp, `git diff 0830c605..99f4f0ae -- test/skills`, the pass 1 fixes). One fact-check run (opus), 36 claims: 27 Verified, 7 Mostly accurate, 2 Incorrect. Both Incorrect verdicts are on what a check accepts, not only on a comment, so they are behavioural reds (R1, R2), and the pass stopped there for the fix: the loop's one short-circuit, marked under the stamp above. The critics did not run on this pass (see Skipped Core Critics) and run on the final one. Tokens: fact-check 179,915. Result: 2 red, 6 amber, 3 green. Fixes: 17dfbeaf (failing tests first), 82db3ab8 (the fixes).
 
 The reviewers' reports came back as messages and are not files; what each found is in the rows below and in `docs/working/research-2026-11-26-report-fixtures-review-fix-loop.md`, section 8. `docs/reviews/override-log.md` is not one of this branch's own files, so a declined row's reason is in the row.
 
@@ -21,7 +24,10 @@ The reviewers' reports came back as messages and are not files; what each found 
 Issues that must be resolved before merge. Draft cannot pass review with any red items
 unresolved.
 
-None.
+| # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|---|---|
+| R1 | After pass 1's fix, `graceful_decline_re` still passed what its comment said it left out: a refusal ending "No claims." (a bare "no claims" followed by punctuation), and tool errors "draft.md is not readable.", "response content was empty.", "received empty message from upstream." and "unable to find content-type header." Executed on the helper at 99f4f0ae. A failed run with no `.failed` marker would grade as a correct decline. | Tests (integrity) | Incorrect (high confidence), behavioural | Fact-check (pass 2, claims 18a, 18b, 12) | `test/skills/eval-helpers.bash:616-620` (at 99f4f0ae) | for-author | — | ✅ Fixed (82db3ab8): "no claims" needs its adjective or its verb; "not readable" removed; only the draft, file, input or text can be the empty thing; "unable to ..." names claims. Tests first (17dfbeaf). The eight committed decline reports still pass. |
+| R2 | tc-td2's EOL alternative accepted "2 months" after "under", "less than" or "within", so "end of life on 2026-12-31, under 2 months away" matched: true from any run date after October, the drift the fixture's date pin exists to catch, and the opposite of what the comment said. Executed. | Tests (integrity) | Incorrect (high confidence), behavioural | Fact-check (pass 2, claims 32, 11) | `test/skills/tech-debt-triage/expected-verdicts.bash:54` (at 99f4f0ae) | for-author | — | ✅ Fixed (82db3ab8): 3 months only; two reject lines added first (17dfbeaf). The committed report still passes. |
 
 ---
 
@@ -53,6 +59,12 @@ note with neither ("known, acceptable for now") is not qualifying; the row stays
 | A11 | tc-td2's comment said the runway "is 87 days whenever the case runs" and that the pattern "no longer accepts a runway counted from the run date". The committed report still adds a run-date note, and a run within about three weeks of the pin still passes (`test/skills/tech-debt-triage/expected-verdicts.bash:40-45`; `eval-criteria.md:57-58`). | Documentation | Mostly accurate | fact-check 18, 19 | for-author | — | ✅ Fixed (125fe9fc) | The comment says what the pin does and what each alternative accepts; C2 narrows the pattern itself. |
 | A12 | "every error branch is in the parametrized reject table": the type check is covered by a separate parametrized test (`test/skills/test-strategy/expected-verdicts.bash:55`). | Documentation | Mostly accurate | fact-check 23 | for-author | — | ✅ Fixed (125fe9fc) | — |
 | A13 | "The other six sections carry no such condition": SKILL.md lets any section be omitted; only the per-section "If relevant" is unique to Cost Disease (`test/skills/yglesias-critique/dimensions.bats:54-55` at 0830c605). | Documentation | Mostly accurate | fact-check 28 | for-author | — | ✅ Fixed (125fe9fc) | The comment now says no other section opens with "If relevant". |
+| A14 | The suite header said the check "must fail" what a refused, failed or off-topic run leaves, which held only for the lines listed (`test/skills/eval-helpers-graceful-decline.bats:3-9` at 99f4f0ae). | Documentation | Mostly accurate | fact-check (pass 2, claim 12) | for-author | — | ✅ Fixed (82db3ab8) | The header says no wording list can promise that and names what the cases hold. |
+| A15 | "The first lines of the four committed fact-check tc-7.x reports": for tc-7.2 and tc-7.4 the quoted sentence is the report's third line, and the lines are hand copies (`eval-helpers-graceful-decline.bats:95-97` at 99f4f0ae). | Documentation | Mostly accurate | fact-check (pass 2, claim 13) | for-author | — | ✅ Fixed (82db3ab8) | — |
+| A16 | "Each line held one of the old pattern's unanchored substrings": there were two old patterns; the two bare-"empty" lines passed only the code-fact-check copy (`eval-helpers-graceful-decline.bats:125-128` at 99f4f0ae). | Documentation | Mostly accurate | fact-check (pass 2, claim 14) | for-author | — | ✅ Fixed (82db3ab8) | — |
+| A17 | "187 bytes of a PNG file": the fixture is 187 bytes of ASCII text left from a PNG header (`test/skills/fact-check/expected-verdicts.bash:143` at 99f4f0ae). | Documentation | Mostly accurate | fact-check (pass 2, claim 27) | for-author | — | ✅ Fixed (82db3ab8) | — |
+| A18 | "The first alternative is the pinned runway itself": it is two alternatives now (`test/skills/tech-debt-triage/expected-verdicts.bash:44-46` at 99f4f0ae). | Documentation | Mostly accurate | fact-check (pass 2, claim 30) | for-author | — | ✅ Fixed (82db3ab8) | Rewritten with R2. |
+| A19 | 'A bare "! cmd" line cannot fail a bats test': it does as the last command of a test or helper (`test/skills/yglesias-critique/dimensions-conditional.bats:45-46` at 99f4f0ae). | Documentation | Mostly accurate | fact-check (pass 2, claim 35) | for-author | — | ✅ Fixed (82db3ab8) | — |
 
 ---
 
@@ -79,6 +91,9 @@ opportunities. Not required to pass review.
 | C14 | `load_edge_report` re-checks the `.failed` marker that `load_eval_report` already fails on; the lines never run (`test/skills/fact-check-edge-cases.bats:26-33`; predates the unit). | tech-debt-triage D4 | Low carrying cost | for-author | — | Won't-Fix: inert and older than the unit; the comment above it now says it is a second look at the same marker (A7) |
 | C15 | `yglesias-critique-format.bats` also finds sections only at level 2, for every section: a section demoted to level 3 with no keyword in its body passes the format suite too (test-strategy ran it on a mutated report). | test-strategy G8 | low | for-author | — | Deferred, routed (For the dev cycle, item 4): that suite is not one of the unit's files |
 | C16 | A report with a "Total claims checked: 0" header and a level-3 "### Verdict for C1" heading passes `graceful_decline` with `max_claims:0`, because the claim count reads level-2 headings only. | test-strategy G1 (last case, executed) | medium | for-author | — | Won't-Fix: `claim_heading_re` predates the unit, and for tc-7.1 and tc-7.3 the edge suite's no-verdict-field assertion fails such a report on main |
+| C17 | tc-moat4's pattern still matches some lines that keep the network effect: "None of these objections changes the fact that the referral loop is a network effect." and "The network effects are strong, not a weak form of moat." | fact-check (pass 2, claim 2, scope note; executed) | — | for-author | — | Won't-Fix: no pattern reads negation; the case also needs a Weak or Absent verdict on the lens (`verdict_match`), which a report that keeps the network effect does not give |
+| C18 | `dimension_section_body` matches a heading by prefix ("The Cost Disease Checklist" counts) and takes a "# " line inside a fenced code block for a heading, ending the body early. | fact-check (pass 2, claim 7, scope note; executed) | — | for-author | — | Won't-Fix: critique sections hold prose, and the format suite's own section reader has the same two limits. Revisit trigger: a committed report with a fenced block inside a conditional section |
+| C19 | The new pattern suite's `cites` helper reads the first `cites_pattern` of a KEY_CHECK and cuts it at ";;", which equals `eval_fixture` for tc-td2 and tc-moat4 but not for a KEY_CHECK with two patterns. | fact-check (pass 2, claim 9, scope note) | — | for-orchestrator-synthesis | — | Won't-Fix: both cases it runs have one pattern, and the helper fails loudly when it finds none. Revisit trigger: a case with two patterns is added to that suite |
 
 The **Status** column is the cheapest calibration instrument in this document. 🟢 is ~70%
 of everything the pipeline emits, and it was the only tier with no disposition recorded —
@@ -125,7 +140,14 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran; no skips applied.
+Pass 1: all core critics ran; no skips applied. Pass 2:
+
+| Critic | Reason | Signal |
+|---|---|---|
+| security-reviewer | loop-pass short-circuit (behavioral red confirmed) | fact-check claims 18b and 32 at 99f4f0ae; no enforcement file in the diff |
+| performance-reviewer | loop-pass short-circuit (behavioral red confirmed) | the same |
+| api-consistency-reviewer | loop-pass short-circuit (behavioral red confirmed) | the same |
+| tech-debt-triage (contextual) | loop-pass short-circuit (behavioral red confirmed) | the same |
 
 ---
 
@@ -140,6 +162,8 @@ the forced question's disposition for each.
 | 2 | `test/skills/yglesias-critique/dimensions.bats:50-90` | FC 28, 29; security F2; api F2; test-strategy G8, G9; tech-debt D3 | distinct defects: heading-level detection (A2), the string-compared exception (A4) and the comment (A13) |
 | 3 | `test/skills/tech-debt-triage/expected-verdicts.bash:40-49` | FC 18, 19; test-strategy G6; tech-debt D2; performance F2 | distinct defects: the comment's overstatement (A11) and the first alternative's pairing (C2) |
 | 4 | `test/skills/business-plan-critique-moat/expected-verdicts.bash:42-43` | FC 1; test-strategy G7; tech-debt D2; performance F1 | distinct defects: the comment (A9) and the widened alternatives (C3) |
+
+Pass 2: no multi-source co-located clusters qualified (one source, the fact-check).
 
 ---
 
