@@ -42,5 +42,5 @@ Policy: review
 - The record template's lines (a change there needs a migration line).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those. For item 3, describe the list's first line in the research doc; the cycle writes it.
 
-Dispatched: 2
+Dispatched: 3
 Applied: Q-380=redispatch
