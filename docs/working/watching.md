@@ -22,7 +22,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-276](#q-276--q272-return-with-data) | deferred | Return the run-or-refuse question (Q-272: what the test-confinement script does when it has only its weak t... | 2026-11-11 |
 | [Q-322](#q-322--quarterly-threat-model-walkthrough-due) | deferred | Q-322: met — the owner's T12 verdict came first (Q-327 [2], `docs/human-author/answers-11-20-26.txt` line... | 2026-11-19 |
 | [Q-351](#q-351--threat-model-walkthrough-2027-q1-due) | deferred | Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` entry when it falls due (Q-3... | 2026-11-20 |
-| [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Weigh again whether the cycle writes self-merge briefs for hooks, host scripts and enforcement files, unles... | 2026-11-25 |
+| [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Q-382: met — `docs/working/questions-archive.md` on main (8532febe) holds the heading for Q-377, and the ... | 2026-11-25 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Should merge approval be reopened? The design record picked no change on 2026-11-06, and this watch holds i... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -192,8 +192,11 @@ Reopen the question of how many asks reach the owner if one of the four conditio
 - **When it fires:** file one agent work item on the roadmap: rerun the second doc's sections 3, 4 and 6, with the same commands, on the window of the digest whose reading met the condition. For condition 1 the window is that of the latest weekly digest on main together with the days after it up to the sentence's date, and the item quotes the owner's sentence. The item carries this entry's Interim until the rerun lands.
 - **Interim:** while this watch is open, its four conditions stand in for decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" (decision 040: the questions doc holds only what waits on the owner). The cycle's pass over revisit triggers (its step 2) records that trigger as answered by the two research docs and this watch, even on days with more than five asks, and does not reopen the decision on it. Watch Q-262 (merge entries per weekly digest) is separate and stays as it is.
 
+## Closed
+
 ### Q-382 · self-merge-briefs-after-review-answer
-**Needs:** deferred · **Opened:** 2026-11-25 · **Status:** OPEN
+**Needs:** deferred · **Opened:** 2026-11-25 · **Status:** ANSWERED
+Q-382: met — `docs/working/questions-archive.md` on main (8532febe) holds the heading for Q-377, and the first line under it that starts with that ID reads, whole, "Q-377: [4]" (measure now). By this watch's own rule an answer of [4] files nothing: the owner took up the question of how much review a loop owes (and has since answered it in Q-384 [1], restore the full review), so candidate [7], the cycle writing self-merge briefs for hooks, host scripts and enforcement files, stays not chosen.
 
 Weigh again whether the cycle writes self-merge briefs for hooks, host scripts and enforcement files, unless the owner's answer to Q-377 (the entry on build loops reviewing below the recorded policy) holds that question or puts it off. That is candidate [7] of `docs/working/research-2026-11-25-rerun-040-asks-research.md`, alone and with its candidate [13] (moving the cross-project board's library out of `scripts/lib/`).
 
@@ -202,8 +205,6 @@ Weigh again whether the cycle writes self-merge briefs for hooks, host scripts a
 - **Met when:** `docs/working/questions-archive.md` on main holds a line starting `### Q-377 ·`. The closing line quotes, whole, the first line under that heading that starts `Q-377:`.
 - **When met:** if the quoted line goes on, after `Q-377:` and one space, with `[1]`, `[4]` or `withdrawn`, file nothing: the owner has then chosen to hold or put off the question of how much review a loop owes, so candidate [7] stays not chosen, and the iteration's final message says so in one line. On any other quoted line (`[2]`, `[3]`, or words with no option number at that place) file one agent work item on the roadmap, research only: weigh candidate [7], alone and with [13], in the light of the quoted answer, and of Q-379 (the entry on the live-verify hook not seeing loop commits) if that is answered too, on the latest weekly digest's window.
 - **Interim:** no rule changes. Where the cycle writes `Policy: review` for a brief the self-merge floor would let self-merge, that is its own caution, not a rule, and it writes its reason in the brief.
-
-## Closed
 
 ### Q-355 · decision-040-asks-per-day
 **Needs:** trigger · **Opened:** 2026-11-20 · **Status:** ANSWERED
