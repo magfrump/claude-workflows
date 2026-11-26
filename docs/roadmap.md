@@ -119,6 +119,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   it waits on Q-385.
   2026-11-26 (iteration 2304): loop 1 (the board) merged at e28999d5 (Done). Loop 2 still
   waits for the code-review-every-pass branch, now sent back to its loop for a conflict.
+  2026-11-26 (iteration 2332): loop 4 (the Android egress profile) is ready and waits on
+  Q-388, its merge entry. It too ended at the cap with no clean pass: four of four.
 - **Agent: keep the orchestrator's shell out of the iteration's worktree** (filed 2026-11-26,
   step 3; watch Q-338 fired, the watch on build loops refused a Bash call after the cycle
   removes a worktree). Motive: all six loops dispatched on 2026-11-26 lost one Bash call about
@@ -204,6 +206,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   session can reach) on one fact-check review with no rubric. First step: a first code-review
   pass, the security critic included. Brief
   `docs/working/briefs/2026-11-26-egress-android-review-fix-loop.md` (review: one merge entry).
+  2026-11-26 (iteration 2332): the loop handed off ready at 637a84e2 (wording only; no host
+  line changed); the gate's check passed, and the merge is asked in Q-388 (the merge entry
+  for this brief).
 - **The review-fix loop for the report-findings change to the skill test helpers** (loop 5 of
   five in the Now item "Agent: full review-fix loops for the changes that merged on
   one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
