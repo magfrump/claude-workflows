@@ -45,3 +45,5 @@ This brief is self-merge because every path in scope is a test helper, a test or
 - Regenerating any report, and the report-dependent suites that print NOT RUN for want of a runner.
 - The test-strategy stamps restamped on 2026-11-25 (fb75ff9e), which another unit owns.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+
+Dispatched: 1
