@@ -1,0 +1,5 @@
+1..4
+ok 1 P1 a slug holding a colon makes the repo UNREADABLE; an unedited listing answers nothing
+ok 2 P2 inherited DRY and WANT_SLUG do not change a single answer
+ok 3 P8 run log unwritable: answer-file warns on stderr and keeps exit 0
+ok 4 P6 exit 2 for bad args and unreadable FILE before any git call

@@ -1,0 +1,117 @@
+#!/usr/bin/env bats
+# @category slow
+# scripts/board.sh, the cross-project board's listing (unit 1) and answer
+# commit (unit 2, docs/working/research-2026-11-12-host-board-answer-commit.md;
+# unit 3, in place, docs/working/research-2026-11-12-host-board-answer-in-place.md): fixture repos
+# under BATS_TEST_TMPDIR, HOME inside it, the registry from BOARD_REGISTRY, and
+# a shim for each network tool that leaves a sentinel, which every case checks
+# is absent (H3). Design: docs/working/research-2026-11-12-host-board-listing.md.
+bats_require_minimum_version 1.5.0
+
+setup() {
+    REPO_ROOT='/tmp/claude-1000/-workspace/99be37fe-f3b3-40e0-9c02-7906117fda32/scratchpad/q377/target-skill'
+    # shellcheck disable=SC2046  # one variable name per line
+    unset $(git rev-parse --local-env-vars)
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+    export HOME="$BATS_TEST_TMPDIR/home" BOARD_REGISTRY="$BATS_TEST_TMPDIR/repos"
+    mkdir -p "$HOME"
+    export TMPDIR="$BATS_TEST_TMPDIR"
+    SENTINEL="$BATS_TEST_TMPDIR/network-called"
+    S="$BATS_TEST_TMPDIR/shim"; mkdir -p "$S"
+    for b in claude curl wget gh; do
+        printf '#!/bin/sh\necho "%s $*" >> "%s"\nexit 97\n' "$b" "$SENTINEL" > "$S/$b"; chmod +x "$S/$b"
+    done
+    export PATH="$S:$PATH"
+    BOARD="$REPO_ROOT/scripts/board.sh"
+    QS="$REPO_ROOT/scripts/questions.sh"
+}
+
+board() {
+    run bash "${1:-$BOARD}" "${@:2}"
+    [ ! -e "$SENTINEL" ] || { echo "a network tool was called:"; cat "$SENTINEL"; return 1; }
+}
+
+commit() { git -C "$1" add -A && git -C "$1" -c user.name=t -c user.email=t@example.invalid commit -qm "${2:-c}"; }
+
+# entry ID SLUG ROUTE STATUS
+entry() { printf '\n### %s · %s\n**Needs:** %s · **Opened:** 2026-11-01 · **Status:** %s\n\nWhat now?\n' "$@"; }
+
+# A repo on BRANCH (default main) with a questions doc: Q-001 and Q-002 open
+# for the owner, Q-003 ANSWERED but not yet archived, one open watch.
+mkrepo() {
+    local r="$BATS_TEST_TMPDIR/$1"
+    git init -q -b "${2:-main}" "$r"
+    ( cd "$r" && bash "$QS" init >/dev/null
+      { entry Q-001 pick-a-name 'you: judgment' OPEN; entry Q-002 run-the-paste 'you: terminal' OPEN
+        entry Q-003 already-done 'you: judgment' ANSWERED; printf '\nQ-003: [1]\n'; } >> docs/working/questions.md
+      w=docs/working/watching.md
+      { sed '/^## Closed/,$d' "$w"; entry Q-004 wait-for-release trigger OPEN; printf '\n## Closed\n'; } > "$w.new" && mv "$w.new" "$w"
+      bash "$QS" index >/dev/null && bash "$QS" check >/dev/null 2>&1 )
+    commit "$r"
+    echo "$r" >> "$BOARD_REGISTRY"
+}
+
+offmain() { mkrepo "$1"; git -C "$BATS_TEST_TMPDIR/$1" checkout -q -b work; ident; }
+ident() {
+    unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL EMAIL
+    export GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig"
+    printf '[user]\n\tname = Owner\n\temail = owner@example.invalid\n' > "$GIT_CONFIG_GLOBAL"
+}
+onmain() {
+    if [ "${2:-}" = wt ]; then offmain "$1"; git -C "$BATS_TEST_TMPDIR/$1" worktree add -q "$BATS_TEST_TMPDIR/wt" main; W="$BATS_TEST_TMPDIR/wt"
+    else mkrepo "$1"; ident; W="$BATS_TEST_TMPDIR/$1"; fi
+    R="$(realpath "$W")"; F="$W/docs/working/questions.md"
+}
+
+af() { A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"; board "$BOARD" answer-file "$@"; }
+
+@test "P1: an inherited DRY=1 / WANT_SLUG does not make a single answer a dry run or stale-guarded" {
+    offmain alpha; A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"
+    DRY=1 WANT_SLUG=wrong-slug board "$BOARD" answer alpha Q-001 '[1]'
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [ "$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main~1)" = "$A0" ]
+}
+
+@test "P2: an unedited listing line whose repo slug holds ': ' parses as an answer and is refused by the slug guard" {
+    offmain alpha
+    a="$BATS_TEST_TMPDIR/alpha"
+    entry Q-005 'pick: [1] yes' 'you: judgment' OPEN >> "$a/docs/working/questions.md"
+    ( cd "$a" && bash "$QS" index >/dev/null && bash "$QS" check >/dev/null ); commit "$a"
+    board; printf '%s\n' "$output" > "$BATS_TEST_TMPDIR/answers.txt"
+    grep -n 'Q-005' "$BATS_TEST_TMPDIR/answers.txt"
+    af "$BATS_TEST_TMPDIR/answers.txt"
+    echo "$output"
+    [[ "$output" == *"NOT WRITTEN to $a: slug differs: the line says pick, Q-005 on main is pick: [1] yes"* ]]
+    [ "$(git -C "$a" rev-parse main)" = "$A0" ]
+}
+
+@test "P3: a header naming an unregistered repo is refused; nothing is written there" {
+    offmain alpha; mkrepo beta
+    # beta registered too; then drop it from the registry
+    grep -v '/beta$' "$BOARD_REGISTRY" > "$BOARD_REGISTRY.new"; mv "$BOARD_REGISTRY.new" "$BOARD_REGISTRY"
+    b0="$(git -C "$BATS_TEST_TMPDIR/beta" rev-parse main)"
+    printf '== %s\n   Q-001  you: judgment     pick-a-name: [1]\n' "$BATS_TEST_TMPDIR/beta" > "$BATS_TEST_TMPDIR/answers.txt"
+    af "$BATS_TEST_TMPDIR/answers.txt"
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"no registry line is"* ]]
+    [ "$(git -C "$BATS_TEST_TMPDIR/beta" rev-parse main)" = "$b0" ]
+}
+
+@test "P4: answer exiting >1 unmoved after an exit-3 line aborts the run: exit 1, no footer, base temp dir left behind" {
+    onmain alpha; mkrepo beta; f="$BATS_TEST_TMPDIR/answers.txt"
+    m="$BATS_TEST_TMPDIR/mvshim"; mkdir "$m"
+    printf '#!/bin/sh\ncase "$*" in *docs/working/questions.md) exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v mv)" > "$m/mv"; chmod +x "$m/mv"
+    # git hash-object fails (exit 128) only inside beta, so answer stops under set -e before any write there.
+    printf '#!/bin/sh\ncase "$PWD" in */beta) case "$*" in *hash-object*) exit 128 ;; esac ;; esac\nexec "%s" "$@"\n' "$(command -v git)" > "$m/git"; chmod +x "$m/git"
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== beta" '   Q-001  you: judgment     pick-a-name: [2]' \
+        "== beta" '   Q-002  you: terminal     run-the-paste: done' > "$f"
+    PATH="$m:$PATH" af "$f"
+    echo "status=$status"; echo "$output"
+    ls -d "$BATS_TEST_TMPDIR"/claude-board.* 2>/dev/null | sed 's/^/LEFTOVER /'
+    ls -R "$BATS_TEST_TMPDIR"/claude-board.* 2>/dev/null | head -20
+    [ "$status" -eq 1 ]
+    [[ "$output" != *"written, "*"not written"* ]]
+    [ -n "$(ls -d "$BATS_TEST_TMPDIR"/claude-board.* 2>/dev/null)" ]
+}

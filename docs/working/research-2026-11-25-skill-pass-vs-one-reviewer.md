@@ -3,7 +3,7 @@
 - **Goal**: Run the measurement the owner asked for in the answer Q-377 [4] ("measure now"; Q-377 is the archived entry on build loops reviewing below the recorded policy): one full pass of the code-review skill and one hand-briefed reviewer over the same change, with the tokens each spent, the findings each made, and which findings would have changed what merged.
 - **Problem framing**: Nine of the last ten code merges were reviewed by one hand-briefed reviewer per pass, not by the code-review skill (`docs/working/research-2026-11-25-fact-check-policy-practice.md`, section 2). The owner will choose between restoring the policy and making the lighter review the rule, and the last per-pass cost figure for this repo's own changes is from August. Considered and discarded: reusing the 2026-11-19 A8 pass on the csp benchmark cell as the skill side (it is a Next.js change in another repo, not a build-loop unit of this one, so it says little about "what merged" here).
 - **Project state**: measurement, run by hand in one session on the owner's request · roadmap item "Agent: measure a full code-review pass against one reviewer" under Now · not blocked
-- **Task status**: in progress (plan and estimate written; nothing dispatched yet)
+- **Task status**: complete (both sides ran; results in `runs/review-arms/q377-2026-11-25/results.md`; one question for the owner)
 
 Words used here. A **pass** is one review round over a branch. The **skill pass** is `/code-review` as `skills/code-review/SKILL.md` states it: fact-check runs first (agents that check the claims in comments, docs and commit messages against the code), then a panel of critics (security, performance and others, chosen by what the diff touches), then a check of the critics' own claims, then a rubric. The **one reviewer** is a single general-purpose agent given a short brief written by hand, which is how build loops have reviewed since about 2026-11-20. A **build loop** is an agent that builds one brief on its own branch.
 
@@ -65,3 +65,33 @@ Stop line: if the skill pass's running total passes 1.6M, stop it, record what r
 ### Not in scope
 
 Changing any fact-check count, the code-review skill or a workflow; the lite-review question deferred on 2026-10-20; a second change or a second draw of the skill pass.
+
+## What ran (written after the passes)
+
+The plan above was committed at 753c9f0f before the first agent was dispatched, and the passes ran as planned. Results, with the tokens and each finding set against what merged and against main: `runs/review-arms/q377-2026-11-25/results.md`. Where the run departed from this plan or from the skill is section 6 there.
+
+- Tokens: the skill pass 1,267,118 over 8 agents (estimate 0.9M to 1.3M); the fresh reviewer 148,954 (estimate 0.11M to 0.15M); the original reviewer 113,709, on record.
+- The one defect fixed before merge was found by every reviewer on both sides. Three defects are on main today that the review before merge let through; the fresh reviewer found two of them and the skill pass found a different two.
+- How findings were judged: as the plan says, with my own re-runs against the reviewed commit, the merged tip and main in `runs/review-arms/q377-2026-11-25/grading/`.
+
+## Design choices, one line each
+
+- **The subject change.** The newest one-reviewer code merge in the earlier research's table, chosen before reading its review record in detail; a benchmark cell would have had labelled defects but is not a build-loop unit of this repo.
+- **The skill pass ran without `--loop-pass`.** One pass gives both shapes: each fact-check run is its own ledger row, so the one-run shape is read off without a second pass.
+- **A fresh reviewer beside the original.** The original's tokens and findings were on record, so the skill pass alone would have answered the roadmap item. The fresh run costs about a tenth of the pass and shows whether the one-reviewer result repeats; it did not, by two defects.
+- **Own clones.** A plain worktree would have left the loop's fixes and review record one `git log` away from every agent.
+- **Run by hand, not as a build loop.** The owner asked this session to run it; there is no brief file, and the plan section stands in for one.
+
+## Files read
+
+Last verified: 2026-11-25
+
+- docs/roadmap.md (the Now item), docs/working/questions-archive.md (Q-377)
+- docs/working/research-2026-11-25-fact-check-policy-practice.md
+- docs/constraints.md, docs/working/review-canon.md (section 3)
+- runs/review-arms/a8-2026-11-20/results.md, token-ledger.md, manifest.json
+- docs/working/briefs/closed/2026-11-19-a8-token-measurement.md
+- skills/code-review/SKILL.md and its references (as installed; identical to the repo's)
+- The build loop's transcripts for `feat/board-answer-file` (the three reviewers' briefs, reports and token counts)
+- scripts/board.sh, scripts/lib/board-answer.sh, scripts/lib/board-answer-file.sh, guides/cross-project-board.md at e69bb568, 2798b011 and main
+- docs/reviews/code-review-rubric-2026-11-25-fix-board-answer-paste-on-early-stop.md (rows only)

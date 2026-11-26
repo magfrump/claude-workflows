@@ -1,0 +1,6 @@
+[answer-file] status=2 gitcalls=0 :: board: usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, or board.sh answer-file FILE [--dry-run]
+[answer-file /tmp/bats-run-UVjPgn/test/4/adir] status=2 gitcalls=0 :: board: refusing to run: /tmp/bats-run-UVjPgn/test/4/adir is not a readable file
+[answer-file /tmp/bats-run-UVjPgn/test/4/noread.txt] status=2 gitcalls=0 :: board: refusing to run: /tmp/bats-run-UVjPgn/test/4/noread.txt is not a readable file
+[answer-file /tmp/bats-run-UVjPgn/test/4/none] status=2 gitcalls=0 :: board: refusing to run: /tmp/bats-run-UVjPgn/test/4/none is not a readable file
+[answer-file x --wet] status=2 gitcalls=0 :: board: usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, or board.sh answer-file FILE [--dry-run]
+[answer-file x y z] status=2 gitcalls=0 :: board: usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, or board.sh answer-file FILE [--dry-run]

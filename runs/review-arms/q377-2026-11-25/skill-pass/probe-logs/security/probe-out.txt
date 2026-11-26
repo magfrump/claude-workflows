@@ -1,0 +1,10 @@
+1..4
+ok 1 P1: an inherited DRY=1 / WANT_SLUG does not make a single answer a dry run or stale-guarded
+not ok 2 P2: an unedited listing line whose repo slug holds ': ' parses as an answer and is refused by the slug guard
+# (from function `entry' in file probe.bats, line 37,
+#  in test file probe.bats, line 79)
+#   `entry Q-005 'pick: [1] yes' 'you: judgment' OPEN >> "$a/docs/working/questions.md"' failed
+#   ✗ questions.md: malformed entry heading: ### Q-005 · pick: [1] yes
+#   ⚠ Q-003 is ANSWERED but still in questions.md — run: ~/.claude/scripts/questions.sh archive
+ok 3 P3: a header naming an unregistered repo is refused; nothing is written there
+ok 4 P4: answer exiting >1 unmoved after an exit-3 line aborts the run: exit 1, no footer, base temp dir left behind

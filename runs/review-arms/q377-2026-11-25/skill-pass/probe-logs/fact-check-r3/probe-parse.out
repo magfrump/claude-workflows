@@ -1,0 +1,17 @@
+rc=0 id=[Q-001] slug=[pick-a-name] text=[today]  <- Q-001\ \ you:\ judgment\ \ \ \ \ pick-a-name:\ today
+rc=0 id=[Q-001] slug=[pick-a-name] text=[$x]  <- $'Q-001  you: judgment     pick-a-name:\t$x'
+rc=0 id=[Q-001] slug=[pick-a-name] text=[a: b]  <- Q-001\ \ you:\ judgment\ \ \ \ \ pick-a-name:\ a:\ b
+rc=2 id=[Q-001] slug=[] text=[]  <- Q-001\ \ you:\ judgment\ \ \ \ \ pick\ a\ name
+rc=2 id=[Q-001] slug=[pick a name] text=[[1]]  <- Q-001\ \ you:\ judgment\ \ \ \ \ pick\ a\ name:\ \[1\]
+rc=0 id=[Q-001] slug=[a] text=[b]  <- Q-001\ \ you:\ judgment\ \ \ \ \ a:b
+rc=0 id=[Q-001] slug=[pick-a-name] text=[]  <- Q-001\ \ you:\ judgment\ \ \ \ \ pick-a-name:
+rc=1 id=[Q-001] slug=[] text=[]  <- Q-001\ \ you:\ judgment\ \ \ \ \ pick-a-name
+rc=0 id=[Q-001] slug=[x] text=[y]  <- Q-001\ \ garbage\ \ x:\ y
+skip: feedback typo Q-001: x
+skip: UNREADABLEx
+skip: weekly:whatever
+skip: main 2026-11-12 · 1 open watch
+skip: main 2026-11-12 · 3 open watches
+skip: 1 project, 2 open for you, 0 unreadable or refused; exit 0
+skip: feedback: 1 entry, all copied
+skip: no questions doc on main: main has no docs/working/questions.md

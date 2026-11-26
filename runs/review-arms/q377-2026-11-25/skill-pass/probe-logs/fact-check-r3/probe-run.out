@@ -1,0 +1,23 @@
+== r0
+AFTER run_answer rc=0 opts=ehuB
+shell exit 0
+== r1
+NOT WRITTEN to alpha: a refusal
+Paste this into that repo's session instead:
+Q-001: x (owner, board 2026-11-25)
+AFTER run_answer rc=1 opts=ehuB
+shell exit 0
+== r2
+NOT WRITTEN to alpha: the board stopped (exit 2) before moving alpha's main
+Paste this into that repo's session instead:
+Q-001: x (owner, board 2026-11-25)
+shell exit 1
+== r3nomove
+NOT WRITTEN to alpha: the board stopped (exit 3) before moving alpha's main
+Paste this into that repo's session instead:
+Q-001: x (owner, board 2026-11-25)
+shell exit 1
+== moved5
+board: alpha's main has the answer, but the board stopped after writing it (exit 5)
+AFTER run_answer rc=0 opts=ehuB
+shell exit 0

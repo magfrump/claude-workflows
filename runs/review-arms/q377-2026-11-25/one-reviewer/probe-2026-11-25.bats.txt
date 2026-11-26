@@ -1,0 +1,274 @@
+#!/usr/bin/env bats
+# @category slow
+# scripts/board.sh, the cross-project board's listing (unit 1) and answer
+# commit (unit 2, docs/working/research-2026-11-12-host-board-answer-commit.md;
+# unit 3, in place, docs/working/research-2026-11-12-host-board-answer-in-place.md): fixture repos
+# under BATS_TEST_TMPDIR, HOME inside it, the registry from BOARD_REGISTRY, and
+# a shim for each network tool that leaves a sentinel, which every case checks
+# is absent (H3). Design: docs/working/research-2026-11-12-host-board-listing.md.
+bats_require_minimum_version 1.5.0
+
+setup() {
+    REPO_ROOT="/tmp/claude-1000/-workspace/99be37fe-f3b3-40e0-9c02-7906117fda32/scratchpad/q377/target-reviewer"
+    # shellcheck disable=SC2046  # one variable name per line
+    unset $(git rev-parse --local-env-vars)
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+    export HOME="$BATS_TEST_TMPDIR/home" BOARD_REGISTRY="$BATS_TEST_TMPDIR/repos"
+    mkdir -p "$HOME"
+    export TMPDIR="$BATS_TEST_TMPDIR"
+    SENTINEL="$BATS_TEST_TMPDIR/network-called"
+    S="$BATS_TEST_TMPDIR/shim"; mkdir -p "$S"
+    for b in claude curl wget gh; do
+        printf '#!/bin/sh\necho "%s $*" >> "%s"\nexit 97\n' "$b" "$SENTINEL" > "$S/$b"; chmod +x "$S/$b"
+    done
+    export PATH="$S:$PATH"
+    BOARD="$REPO_ROOT/scripts/board.sh"
+    QS="$REPO_ROOT/scripts/questions.sh"
+}
+
+board() {
+    run bash "${1:-$BOARD}" "${@:2}"
+    [ ! -e "$SENTINEL" ] || { echo "a network tool was called:"; cat "$SENTINEL"; return 1; }
+}
+
+commit() { git -C "$1" add -A && git -C "$1" -c user.name=t -c user.email=t@example.invalid commit -qm "${2:-c}"; }
+
+# entry ID SLUG ROUTE STATUS
+entry() { printf '\n### %s · %s\n**Needs:** %s · **Opened:** 2026-11-01 · **Status:** %s\n\nWhat now?\n' "$@"; }
+
+# A repo on BRANCH (default main) with a questions doc: Q-001 and Q-002 open
+# for the owner, Q-003 ANSWERED but not yet archived, one open watch.
+mkrepo() {
+    local r="$BATS_TEST_TMPDIR/$1"
+    git init -q -b "${2:-main}" "$r"
+    ( cd "$r" && bash "$QS" init >/dev/null
+      { entry Q-001 pick-a-name 'you: judgment' OPEN; entry Q-002 run-the-paste 'you: terminal' OPEN
+        entry Q-003 already-done 'you: judgment' ANSWERED; printf '\nQ-003: [1]\n'; } >> docs/working/questions.md
+      w=docs/working/watching.md
+      { sed '/^## Closed/,$d' "$w"; entry Q-004 wait-for-release trigger OPEN; printf '\n## Closed\n'; } > "$w.new" && mv "$w.new" "$w"
+      bash "$QS" index >/dev/null && bash "$QS" check >/dev/null 2>&1 )
+    commit "$r"
+    echo "$r" >> "$BOARD_REGISTRY"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# ---- unit 2: board.sh answer, main not checked out (case c1) ----
+
+# offmain NAME: repo NAME (mkrepo) with main checked out nowhere, and the
+# owner's identity in a global config the board reads before it hardens.
+offmain() { mkrepo "$1"; git -C "$BATS_TEST_TMPDIR/$1" checkout -q -b work; ident; }
+ident() {
+    unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL EMAIL
+    export GIT_CONFIG_GLOBAL="$BATS_TEST_TMPDIR/gitconfig"
+    printf '[user]\n\tname = Owner\n\temail = owner@example.invalid\n' > "$GIT_CONFIG_GLOBAL"
+}
+# ans REPO ARGS...: board.sh answer REPO ARGS..., main's commit kept in BEFORE.
+ans() { BEFORE="$(git -C "$BATS_TEST_TMPDIR/$1" rev-parse main)"; board "$BOARD" answer "$@"; }
+# refused REPO WHY: not written, the reason and the line printed, main unchanged (H2).
+refused() {
+    [ "$status" -eq 1 ] && [[ "$output" == *"NOT WRITTEN to $1: $2"*"Paste this into that repo's session instead:"$'\n'"Q-0"* ]] \
+        && [ "$(git -C "$BATS_TEST_TMPDIR/$1" rev-parse main)" = "$BEFORE" ] || { echo "want: $2"; echo "$output"; false; }
+}
+
+
+
+
+
+
+
+
+
+# ---- unit 3: board.sh answer, main checked out in worktree W (case c2) ----
+
+# onmain NAME [wt]: repo NAME with main checked out in it, or (wt) in a linked
+# worktree $BATS_TEST_TMPDIR/wt while NAME has another branch; sets W, R (W
+# resolved, as the board prints it) and F (W's questions.md).
+onmain() {
+    if [ "${2:-}" = wt ]; then offmain "$1"; git -C "$BATS_TEST_TMPDIR/$1" worktree add -q "$BATS_TEST_TMPDIR/wt" main; W="$BATS_TEST_TMPDIR/wt"
+    else mkrepo "$1"; ident; W="$BATS_TEST_TMPDIR/$1"; fi
+    R="$(realpath "$W")"; F="$W/docs/working/questions.md"
+}
+# inplace: main, W's index entry and W's file all hold main's new questions.md.
+inplace() {
+    local b; b="$(git -C "$W" rev-parse main:docs/working/questions.md)"
+    [ "$(git -C "$W" rev-parse main~1)" = "$BEFORE" ] && git -C "$W" show main:docs/working/questions.md | cmp -s - "$F" \
+        && [ "$(git -C "$W" ls-files -s docs/working/questions.md)" = "100644 $b 0	docs/working/questions.md" ] || { echo "not in place"; false; }
+}
+# notemp DIR: no temp file of the board's is left in DIR.
+notemp() { local x; for x in "$1"/.questions.*; do [ ! -e "$x" ] || return 1; done; }
+
+
+
+
+
+
+# ---- the feedback and weekly lines (docs/working/research-2026-11-20-board-pending-feedback.md) ----
+
+# hfile PATH PROJECT ID...: a feedback file that passes check, one entry per ID.
+hfile() {
+    local f="$1" p="$2" id; shift 2
+    mkdir -p "${f%/*}"; printf '# Harness feedback\n\nProject: %s\n' "$p" > "$f"
+    for id in "$@"; do
+        printf '\n### %s · slug-%s\n**Feature:** pr-prep · **Date:** 2026-11-01 · **Verdict:** fails\n\n- **Context:** c\n- **Expected:** e\n- **Observed:** o\n- **Evidence:** v\n' "$id" "${id#F-}" >> "$f"
+    done
+}
+# mkcw: the harness repo (ingest's marker and the script on main) as "cw".
+mkcw() {
+    mkrepo cw; CW="$BATS_TEST_TMPDIR/cw"
+    mkdir -p "$CW/guides" "$CW/scripts"; echo g > "$CW/guides/harness-feedback.md"; echo s > "$CW/scripts/harness-feedback.py"
+    commit "$CW"
+}
+# fbline REPO: the line under REPO's block that starts "feedback" ("" for none).
+fbline() { printf '%s\n' "$output" | awk -v h="== $BATS_TEST_TMPDIR/$1" '$0 == h { f = 1; next } /^== / { f = 0 } f && /^   feedback/ { sub(/^   /, ""); print }'; }
+
+
+
+
+
+
+
+
+
+# The weekly line skips a future-dated edition (docs/working/research-2026-11-20-board-weekly-future-date.md).
+wk() { local a="$1"; shift; mkdir -p "$a/docs/working/weekly"; for d in "$@"; do echo w > "$a/docs/working/weekly/$d.md"; done; commit "$a"; }
+
+
+
+
+
+
+
+
+
+# ---- board.sh answer-file FILE [--dry-run] (docs/working/research-2026-11-24-board-answer-file.md) ----
+
+# af ARGS...: board.sh answer-file ARGS..., with alpha's and beta's mains kept in A0 and B0.
+af() {
+    A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"; B0="$(git -C "$BATS_TEST_TMPDIR/beta" rev-parse main 2>/dev/null || true)"
+    board "$BOARD" answer-file "$@"
+}
+# moved REPO: REPO's main is one answer past where af found it; still REPO: it has not moved.
+moved() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TEST_TMPDIR/$1" rev-parse main~1)" = "$w" ]; }
+still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TEST_TMPDIR/$1" rev-parse main)" = "$w" ]; }
+
+
+
+
+
+
+
+gitshim() { # fail `git hash-object`, pass everything else
+    m="$BATS_TEST_TMPDIR/gitshim"; mkdir "$m"
+    printf '#!/bin/sh\ncase "$1" in hash-object) echo "fatal: shim" >&2; exit 128 ;; esac\nexec "%s" "$@"\n' "$(command -v git)" > "$m/git"; chmod +x "$m/git"
+}
+
+@test "probe P1: an answer that stops with exit>1 before moving main; do later lines and the footer still run?" {
+    offmain alpha; offmain beta; f="$BATS_TEST_TMPDIR/answers.txt"; gitshim
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== beta" '   Q-001  you: judgment     pick-a-name: [2]' > "$f"
+    PATH="$m:$PATH" af "$f"
+    echo "status=$status"; echo "$output"
+    echo "--- leftover board temp dirs:"; ls -d "$TMPDIR"/claude-board.* 2>/dev/null || echo none
+    echo "--- runs.log:"; cat "$HOME/.local/state/claude-board/runs.log" 2>/dev/null || echo none
+    false
+}
+
+@test "probe P1b: the same failure through single answer (base behaviour)" {
+    offmain alpha; gitshim
+    PATH="$m:$PATH" ans alpha Q-001 '[1]'
+    echo "status=$status"; echo "$output"; ls -d "$TMPDIR"/claude-board.* 2>/dev/null || echo "no leftover"
+    false
+}
+
+@test "probe P2: untouched listing with a slug holding blanks or a colon" {
+    r="$BATS_TEST_TMPDIR/alpha"; git init -q -b main "$r"
+    ( cd "$r" && bash "$QS" init >/dev/null
+      { entry Q-001 'pick a name' 'you: judgment' OPEN; entry Q-002 're:naming' 'you: terminal' OPEN; entry Q-003 'plain' 'you: terminal' OPEN; } >> docs/working/questions.md
+      bash "$QS" index >/dev/null && bash "$QS" check )
+    commit "$r"; echo "$r" >> "$BOARD_REGISTRY"; git -C "$r" checkout -q -b work; ident
+    board; echo "listing status=$status"; printf '%s\n' "$output" > "$BATS_TEST_TMPDIR/answers.txt"; echo "$output"
+    af "$BATS_TEST_TMPDIR/answers.txt" --dry-run
+    echo "=== untouched, dry: status=$status"; echo "$output"
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick a name: [1]' '   Q-002  you: terminal     re:naming: done' > "$BATS_TEST_TMPDIR/answers.txt"
+    af "$BATS_TEST_TMPDIR/answers.txt" --dry-run
+    echo "=== answered, dry: status=$status"; echo "$output"
+    false
+}
+
+@test "probe P3: DRY / WANT_SLUG in the environment of a single answer and of answer-file" {
+    offmain alpha
+    export DRY=1 WANT_SLUG=zzz
+    ans alpha Q-001 '[1]'
+    echo "status=$status"; echo "$output"; git -C "$BATS_TEST_TMPDIR/alpha" log --oneline -1 main
+    printf '%s\n' "== alpha" '   Q-002  you: terminal     run-the-paste: done' > "$BATS_TEST_TMPDIR/answers.txt"
+    af "$BATS_TEST_TMPDIR/answers.txt"
+    echo "status=$status"; echo "$output"; cat "$HOME/.local/state/claude-board/runs.log"
+    false
+}
+
+@test "probe P4: dry-run with main checked out touches nothing; then two answers in one repo in place" {
+    onmain alpha; f="$BATS_TEST_TMPDIR/answers.txt"
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' '   Q-002  you: terminal     run-the-paste: done' > "$f"
+    before="$(cd "$W" && find . -type f -newer "$BOARD_REGISTRY" | sort; git -C "$W" status --porcelain; git -C "$W" count-objects -v; stat -c '%Y %i' "$W/.git/index" "$F")"
+    sleep 1; touch "$BATS_TEST_TMPDIR/mark"
+    af "$f" --dry-run
+    echo "dry status=$status"; echo "$output"
+    after="$(cd "$W" && find . -type f -newer "$BOARD_REGISTRY" | sort; git -C "$W" status --porcelain; git -C "$W" count-objects -v; stat -c '%Y %i' "$W/.git/index" "$F")"
+    [ "$before" = "$after" ] && echo "UNCHANGED" || { echo "CHANGED"; diff <(echo "$before") <(echo "$after") || true; }
+    echo "files newer than mark:"; find "$W" -newer "$BATS_TEST_TMPDIR/mark" | head; ls "$HOME/.local/state" 2>/dev/null || echo "no state dir"
+    af "$f"
+    echo "real status=$status"; echo "$output"; git -C "$W" status --porcelain; git -C "$W" log --oneline main | head -3
+    false
+}
+
+@test "probe P5: odd lines: missing route, mangled header, CRLF, no final newline, slug replaced" {
+    offmain alpha; offmain beta; f="$BATS_TEST_TMPDIR/answers.txt"
+    printf '%s\n' "== alpha" '   Q-001  pick-a-name:  [1]' '   Q-002  you: terminal     [2]' "==$BATS_TEST_TMPDIR/beta" '   Q-002  you: terminal     run-the-paste: for-beta' > "$f"
+    af "$f" --dry-run
+    echo "status=$status"; echo "$output"
+    printf '== alpha\r\n   Q-001  you: judgment     pick-a-name: [1]\r\n   Q-002  you: terminal     run-the-paste: done' > "$f"
+    af "$f" --dry-run
+    echo "crlf status=$status"; echo "$output"
+    false
+}
+
+snap() { ( cd "$W" && find . \( -type f -o -type d \) -printf '%p %T@ %i\n' | sort; find . -type f -exec sha256sum {} + | sort -k2 ); }
+@test "probe P6: dry-run with main checked out, snapshot without any git call" {
+    for shape in main wt; do
+        rm -rf "$BATS_TEST_TMPDIR/alpha" "$BATS_TEST_TMPDIR/wt"; : > "$BOARD_REGISTRY"
+        onmain alpha "$shape"; f="$BATS_TEST_TMPDIR/answers.txt"
+        printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' > "$f"
+        sleep 1
+        before="$(snap; W="$BATS_TEST_TMPDIR/alpha" snap)"
+        af "$f" --dry-run
+        after="$(snap; W="$BATS_TEST_TMPDIR/alpha" snap)"
+        echo "[$shape] dry status=$status"; echo "$output"
+        [ "$before" = "$after" ] && echo "[$shape] UNCHANGED" || { echo "[$shape] CHANGED"; diff <(echo "$before") <(echo "$after") || true; }
+    done
+    false
+}
+
+@test "probe P7: line 1 written with its checkout behind (3), line 2 stops with exit>1: which exit code, is there a footer?" {
+    onmain alpha; offmain beta; f="$BATS_TEST_TMPDIR/answers.txt"
+    m="$BATS_TEST_TMPDIR/shims"; mkdir "$m"
+    printf '#!/bin/sh\ncase "$*" in *docs/working/questions.md) exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v mv)" > "$m/mv"
+    printf '#!/bin/sh\ncase "$1:$PWD" in hash-object:*/beta) echo "fatal: shim" >&2; exit 128 ;; esac\nexec "%s" "$@"\n' "$(command -v git)" > "$m/git"; chmod +x "$m/mv" "$m/git"
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== beta" '   Q-001  you: judgment     pick-a-name: [2]' '   Q-002  you: terminal     run-the-paste: done' > "$f"
+    PATH="$m:$PATH" af "$f"
+    echo "status=$status"; echo "$output"; echo "--- runs.log:"; cat "$HOME/.local/state/claude-board/runs.log"
+    false
+}

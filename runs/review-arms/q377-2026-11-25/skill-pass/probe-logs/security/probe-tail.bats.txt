@@ -1,0 +1,53 @@
+
+af() { A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"; board "$BOARD" answer-file "$@"; }
+
+@test "P1: an inherited DRY=1 / WANT_SLUG does not make a single answer a dry run or stale-guarded" {
+    offmain alpha; A0="$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main)"
+    DRY=1 WANT_SLUG=wrong-slug board "$BOARD" answer alpha Q-001 '[1]'
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [ "$(git -C "$BATS_TEST_TMPDIR/alpha" rev-parse main~1)" = "$A0" ]
+}
+
+@test "P2: an unedited listing line whose repo slug holds ': ' parses as an answer and is refused by the slug guard" {
+    offmain alpha
+    a="$BATS_TEST_TMPDIR/alpha"
+    entry Q-005 'pick: [1] yes' 'you: judgment' OPEN >> "$a/docs/working/questions.md"
+    ( cd "$a" && bash "$QS" index >/dev/null && bash "$QS" check >/dev/null ); commit "$a"
+    board; printf '%s\n' "$output" > "$BATS_TEST_TMPDIR/answers.txt"
+    grep -n 'Q-005' "$BATS_TEST_TMPDIR/answers.txt"
+    af "$BATS_TEST_TMPDIR/answers.txt"
+    echo "$output"
+    [[ "$output" == *"NOT WRITTEN to $a: slug differs: the line says pick, Q-005 on main is pick: [1] yes"* ]]
+    [ "$(git -C "$a" rev-parse main)" = "$A0" ]
+}
+
+@test "P3: a header naming an unregistered repo is refused; nothing is written there" {
+    offmain alpha; mkrepo beta
+    # beta registered too; then drop it from the registry
+    grep -v '/beta$' "$BOARD_REGISTRY" > "$BOARD_REGISTRY.new"; mv "$BOARD_REGISTRY.new" "$BOARD_REGISTRY"
+    b0="$(git -C "$BATS_TEST_TMPDIR/beta" rev-parse main)"
+    printf '== %s\n   Q-001  you: judgment     pick-a-name: [1]\n' "$BATS_TEST_TMPDIR/beta" > "$BATS_TEST_TMPDIR/answers.txt"
+    af "$BATS_TEST_TMPDIR/answers.txt"
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"no registry line is"* ]]
+    [ "$(git -C "$BATS_TEST_TMPDIR/beta" rev-parse main)" = "$b0" ]
+}
+
+@test "P4: answer exiting >1 unmoved after an exit-3 line aborts the run: exit 1, no footer, base temp dir left behind" {
+    onmain alpha; mkrepo beta; f="$BATS_TEST_TMPDIR/answers.txt"
+    m="$BATS_TEST_TMPDIR/mvshim"; mkdir "$m"
+    printf '#!/bin/sh\ncase "$*" in *docs/working/questions.md) exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v mv)" > "$m/mv"; chmod +x "$m/mv"
+    # git hash-object fails (exit 128) only inside beta, so answer stops under set -e before any write there.
+    printf '#!/bin/sh\ncase "$PWD" in */beta) case "$*" in *hash-object*) exit 128 ;; esac ;; esac\nexec "%s" "$@"\n' "$(command -v git)" > "$m/git"; chmod +x "$m/git"
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== beta" '   Q-001  you: judgment     pick-a-name: [2]' \
+        "== beta" '   Q-002  you: terminal     run-the-paste: done' > "$f"
+    PATH="$m:$PATH" af "$f"
+    echo "status=$status"; echo "$output"
+    ls -d "$BATS_TEST_TMPDIR"/claude-board.* 2>/dev/null | sed 's/^/LEFTOVER /'
+    ls -R "$BATS_TEST_TMPDIR"/claude-board.* 2>/dev/null | head -20
+    [ "$status" -eq 1 ]
+    [[ "$output" != *"written, "*"not written"* ]]
+    [ -n "$(ls -d "$BATS_TEST_TMPDIR"/claude-board.* 2>/dev/null)" ]
+}

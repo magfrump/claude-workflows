@@ -1,0 +1,12 @@
+status=0
+--stdout
+WRITTEN to /tmp/bats-run-UVjPgn/test/3/alpha: Q-001 · pick-a-name on main at 5e95eff2328e
+Q-001: [1] (owner, board 2026-11-25)
+The cycle's reader reads it as keep. The repo's dev cycle reads it at its next iteration.
+
+1 written, 0 not written, 0 ignored lines; exit 0
+--stderr
+mkdir: cannot create directory '/tmp/bats-run-UVjPgn/test/3/home/.local/state/claude-board': File exists
+board: the answer is written, but the run log could not be appended to
+mkdir: cannot create directory '/tmp/bats-run-UVjPgn/test/3/home/.local/state/claude-board': File exists
+board: could not append to the run log

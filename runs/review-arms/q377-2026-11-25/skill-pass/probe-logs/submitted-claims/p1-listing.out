@@ -1,0 +1,11 @@
+
+== /tmp/bats-run-UVjPgn/test/1/alpha
+   UNREADABLE (questions.sh check: ✗ questions.md: malformed entry heading: ### Q-010 · has:colon)
+
+== /tmp/bats-run-UVjPgn/test/1/beta
+   main 2026-11-25 · 1 open watch
+   Q-001  you: judgment     pick-a-name
+   Q-002  you: terminal     run-the-paste
+
+2 projects, 2 open for you, 1 unreadable or refused; exit 1
+To answer: board.sh answer PROJECT Q-NNN TEXT (PROJECT: the path above, or its last part).
