@@ -36,3 +36,6 @@ Policy: review
 - `skills/dev-cycle/SKILL.md`: the cycle's own merge-entry text is another unit's.
 - Re-reviewing merged work: the five review-fix loops are their own briefs (the board's is `docs/working/briefs/2026-11-26-board-review-fix-loop.md`).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+
+Dispatched: 1
+Applied: Q-385=redispatch

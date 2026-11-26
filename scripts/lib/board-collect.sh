@@ -7,22 +7,51 @@
 # are board.sh's header.
 #
 # Sourced, never run, by board.sh from its own directory, after
-# lib/dev-cycle-read.sh (resolve_main, main_entry, entry_why, check_answer,
-# realday, isweekly).
+# lib/dev-cycle-read.sh (resolve_main, main_by_name, main_entry, entry_why,
+# check_answer, realday, isweekly, FENCE_AWK and ANSWER_AWK). Reads board.sh's
+# QS, HF, TODAY, REG, TMP and REC.
 #
 # Records: $TMP/N.rec for registry line N, each record NUL-ended, its fields
 # tab-joined, type first (only the last field may hold a tab), in the order
-# the listing shows them:
-#   head PATH                  the project's registry line
-#   unreadable TEXT            why the project could not be read (the record before it is the last)
+# the listing shows them. No record holds a line break (rec). Both renderers
+# refuse the same records (render_text in board.sh, records() in
+# lib/board-html.py; a case in test/scripts/board.bats feeds both the same
+# files): one with no field, a type not listed here, a main record whose day
+# is empty or whose count is not digits, an entry record with fewer than four
+# fields, an end record that is not a count, and a last record cut short. A
+# project with neither an end record nor an unreadable one is named by
+# board.sh's loop (the read ended with no reason recorded):
+#   head PATH                  the project's registry line; always first, and
+#                              written by board.sh's loop before the read starts
+#   unreadable TEXT            an alarm: why the project, or one line of it
+#                              (feedback, weekly), could not be read or shown
 #   main DAY WATCHES           main's last-commit date and the open watch count
-#   feedback TEXT / weekly TEXT  that line, as the listing shows it
+#   feedback TEXT / weekly TEXT  that line, as the listing shows it (never an
+#                              alarm: a failed one is an unreadable record)
 #   entry ID ROUTE OPENED SLUG one open entry shown; OPENED is its Opened:
 #                              date (YYYY-MM-DD), empty when it has none
 #   end SHOWN                  the read finished, with SHOWN entries shown
+# Everything a view needs about a project is in its records: it counts as
+# unreadable when it has an unreadable record or one a renderer refuses, and
+# its shown entries are the end record's SHOWN. One file crosses the per-repo
+# subshell beside them: $TMP/fb-uncompared (feedback() found no harness repo;
+# the footer's note).
 
-# One record onto $REC (see above).
-rec() { local IFS=$'\t'; printf '%s\0' "$*" >> "$REC"; }
+# One record onto $REC (see above). A record is one line of the listing, so
+# one holding a line break is not written: text a repo sets (a file name, a
+# path) would print after the break as a line of its own, which answer-file
+# would read back as an entry line (D4). An unreadable record goes in its
+# place (it names the feedback or weekly line when it was one), which also
+# counts the project as unreadable. collect_repo catches the one known source, the checkout's path,
+# before it gets here.
+rec() {
+  local IFS=$'\t'
+  if [[ "$*" == *$'\n'* ]]; then
+    local what="a line"; [[ "$1" != feedback && "$1" != weekly ]] || what="the $1 line"
+    set -- unreadable "UNREADABLE: $what of this project held a line break and is not shown (look for the break in a path, a file name or a git setting of this repo or of the harness repo)"
+  fi
+  printf '%s\0' "$*" >> "$REC"
+}
 
 # First line of $1 holding a refusal (✗), else its first line; temp paths read
 # as the repo's own.
@@ -64,8 +93,8 @@ open_rows() { printf '%s\n' "$QOPEN" | awk -F'  +' 'NF { print $1 "\t" $2 "\t" $
 
 # The Opened: date of entry $1 in questions file $2 (main's copy), read by the
 # dev cycle's own entry parser (ANSWER_AWK's third line), so the grammar is
-# read in one place (S3); empty for an entry not in that file (a watch) or with
-# no YYYY-MM-DD date. An awk failure returns 1, which fails the caller's
+# read in one place (S3); empty for an entry not in that file or with no
+# YYYY-MM-DD date (a watch never gets here: collect_repo counts it and moves on). An awk failure returns 1, which fails the caller's
 # rows+= assignment and so stops the read (errexit), never a silent "".
 opened_of() {
   local r
@@ -117,7 +146,7 @@ feedback() {
   [[ -z "$CWWHY" ]] || { echo "   feedback NOT COMPARED: $CWWHY"; return 1; }
   # -I: no PYTHON* variables, current directory or script directory on sys.path.
   out="$(python3 -I "$HF" pending "$TMP/$1/hf.md" "$CW" "$TOP/$f" "${STORED[@]}" 2>&1)" || rc=$?
-  [[ ( $rc -eq 0 || $rc -eq 3 ) && -n "$out" ]] || out="feedback UNREADABLE: harness-feedback.py pending stopped (exit $rc): ${out##*$'\n'}"
+  [[ ( $rc -eq 0 || $rc -eq 3 ) && -n "$out" ]] || { out="feedback UNREADABLE: harness-feedback.py pending stopped (exit $rc): ${out##*$'\n'}"; rc=1; }
   echo "   ${out%%$'\n'*}"; [[ $rc -eq 0 ]]
 }
 # The weekly line: main's latest docs/working/weekly/YYYY-MM-DD.md that is a
@@ -143,20 +172,26 @@ weekly() {
   x="${l##*/}"; echo "   weekly: $TOP/$l (${x%.md})$s"
 }
 
-# One project's records into $REC. Runs in its own subshell (it cds and sets
-# MAIN_*); returns 3 after recording why the project is unreadable.
+# What collect_repo returns after recording why the project is unreadable. Not
+# 3, nor any status a failing command gives: a bare command that fails under
+# errexit stops the read with its own status and no reason recorded, and
+# board.sh's loop names that stop itself. No command in the read's path is
+# known to exit 87 (the same reasoning as NOPE in lib/board-answer.sh).
+RECORDED=87
+# One project's records into $REC, after the head board.sh's loop wrote. Runs
+# in its own subshell (it cds and sets MAIN_*); returns RECORDED after
+# recording why the project is unreadable.
 collect_repo() {
-  local n="$1" p="$2" d="$TMP/$1" id route slug r day x watches=0 shown=0
+  local n="$1" p="$2" d="$TMP/$1" id route slug r day x t watches=0 shown=0
   local -a rows=()
   mkdir "$d"
-  rec head "$p"
   cd -- "$p"
   if ! resolve_main || ! main_by_name; then
-    rec unreadable "UNREADABLE: no branch named main or master (nor origin/HEAD's), so no default branch to read"; return 3
+    rec unreadable "UNREADABLE: no branch named main or master (nor origin/HEAD's), so no default branch to read"; return "$RECORDED"
   fi
-  read_main "$d" || { rec unreadable "$WHY"; return 3; }
+  read_main "$d" || { rec unreadable "$WHY"; return "$RECORDED"; }
   while IFS=$'\t' read -r id route slug; do
-    [[ -n "$slug" ]] || { rec unreadable "UNREADABLE (questions.sh open: a line that is not ID, route and slug: $id)"; return 3; }
+    [[ -n "$slug" ]] || { rec unreadable "UNREADABLE (questions.sh open: a line that is not ID, route and slug: $id)"; return "$RECORDED"; }
     case "$route" in
       deferred|trigger) watches=$((watches + 1)); continue ;;
       you:*)
@@ -166,7 +201,7 @@ collect_repo() {
         case "$r" in
           "open $id") ;;
           keep\ *|drop\ *|done\ *|unrecognized\ *) continue ;;
-          *) rec unreadable "UNREADABLE $id (check_answer: $r)"; return 3 ;;
+          *) rec unreadable "UNREADABLE $id (check_answer: $r)"; return "$RECORDED" ;;
         esac ;;
     esac
     # Any other route (agent, say) is shown as printed rather than hidden.
@@ -174,23 +209,36 @@ collect_repo() {
     shown=$((shown + 1))
   done < <(open_rows)
   if ! day="$(git log -1 --format=%cd --date=short "$MAIN_SHA")" || [[ -z "$day" ]]; then
-    rec unreadable "UNREADABLE: the date of $MAIN's last commit could not be read"; return 3
+    rec unreadable "UNREADABLE: the date of $MAIN's last commit could not be read"; return "$RECORDED"
   fi
   rec main "$day" "$watches"
   TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || TOP="$p"
   # feedback and weekly print their line indented, as the listing shows it.
-  x="$(feedback "$n")" || : > "$TMP/$n.bad"; [[ -z "$x" ]] || rec feedback "${x#   }"
-  x="$(weekly "$n")" || : > "$TMP/$n.bad"; [[ -z "$x" ]] || rec weekly "${x#   }"
+  if [[ "$TOP" == *$'\n'* ]]; then
+    # The checkout's path goes into both lines below, and feedback() keeps only
+    # the first line of what pending prints, so rec's guard would never see
+    # that one: it would show an ingest command cut at the break (D4).
+    rec unreadable "UNREADABLE: the checkout's path, as git gives it, holds a line break (core.worktree in the repo's git config?), so the feedback and weekly lines are not shown"
+  else
+    # A line that failed (its function returned 1) is recorded as unreadable, so
+    # a renderer knows an alarm by the record's type, never by its wording.
+    for t in feedback weekly; do
+      x="$("$t" "$n")" || t=unreadable
+      [[ -z "$x" ]] || rec "$t" "${x#   }"
+    done
+  fi
   for x in "${rows[@]}"; do rec entry "$x"; done
   rec end "$shown"
-  echo "$shown" > "$TMP/$n.count"
 }
 
 # A registry line with a trailing CR and surrounding blanks dropped.
 trim() { local l="${1%$'\r'}"; l="${l#"${l%%[! $'\t']*}"}"; printf '%s' "${l%"${l##*[! $'\t']}"}"; }
 
 # The harness repo (choice 3 of the 2026-11-20 board-feedback research): one by git common dir with
-# ingest's marker and the script on main; one a file, the other a non-file, refuses.
+# ingest's marker and the script on main; one a file and the other there but not a
+# regular file (a symlink, a directory, a submodule) refuses. A path under a
+# symlinked guides/ or scripts/ reads as not there at all, so such a repo is
+# passed over (the guide says so).
 # Sets CW, CWKEY, CWWHY and STORED (main's stored feedback copies).
 find_harness() {
   local line r k hn=0
