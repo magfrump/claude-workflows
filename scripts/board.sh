@@ -31,17 +31,21 @@
 # with main checked out is behind it, and the repair is printed; 2 the run
 # refused before reading any repo (a missing file beside this script, no perl
 # or python3, no registry or one that cannot be read, no temp directory, bad
-# arguments, a today that is not a real date, or html's OUT a directory or in
-# no directory); html: 1 also when the page was not written (any old page is
-# left as it was).
+# arguments, an answers file that is not a readable file, a today that is not
+# a real date, or html's OUT a directory or in no directory); html: 1 also
+# when the page was not written (any old page is left as it was).
 #
 # Trust (H1): the repos are container-writable, so nothing from them runs here.
 # questions.sh, harness-feedback.py and the libs are the copies beside it (the installed,
-# install-reviewed ones on the host), every git call runs under the lib's
-# git_harden (python3 runs with -I), only git objects are read (no working tree, so no filter runs;
+# install-reviewed ones on the host), every git call made in a repo runs under
+# the lib's git_harden (the two before it, for git's own variable names and the
+# owner's identity, run from / on purpose; python3 runs with -I), only git
+# objects are read (no working tree, so no filter runs;
 # the in-place write's one index update runs against an empty work tree, so
 # git's racy-entry re-hash of other files cannot run a clean filter either),
-# and everything printed passes through the lib's scrub. It assumes the
+# and everything printed once the arguments are checked passes through the
+# lib's scrub (the refusals before that hold only this script's paths and the
+# owner's own arguments). It assumes the
 # owner's PATH holds no `.` or empty entry, since commands run with a repo as
 # the current directory.
 # shellcheck disable=SC2015  # A && B || C: C is the refusal when either fails
@@ -60,7 +64,8 @@ die() { echo "board: $*" >&2 || :; exit 2; }  # || :: a message that cannot be w
 for f in "$QS" "$LIB" "$HF" "$COLLECT" "$ANSWER" "$AFILE_LIB" "$HTMLR"; do
   [[ -f "$f" ]] || die "refusing to run: $f is missing (questions.sh, harness-feedback.py, lib/dev-cycle-read.sh, lib/board-collect.sh, lib/board-answer.sh, lib/board-answer-file.sh and lib/board-html.py must sit beside board.sh)"
 done
-[[ $# -eq 0 || ( $# -eq 4 && "$1" == answer ) || ( $# -le 2 && "$1" == html ) \
+# html takes no flag: an OUT starting with - (--help, --dry-run) is a slip, not a file name (./-x names one).
+[[ $# -eq 0 || ( $# -eq 4 && "$1" == answer ) || ( $# -le 2 && "$1" == html && "${2-}" != -* ) \
    || ( "$1" == answer-file && ( $# -eq 2 || ( $# -eq 3 && "$3" == --dry-run ) ) ) ]] \
   || die "usage: board.sh, board.sh answer PROJECT Q-NNN TEXT, board.sh answer-file FILE [--dry-run], or board.sh html [OUT]"
 [[ "${1-}" != answer || "$3" =~ ^Q-[0123456789]+$ ]] || die "not a question ID (Q- and digits): $3"
@@ -94,6 +99,9 @@ if [[ "${1-}" == html ]]; then
   [[ ! -d "$OUT" ]] || die "refusing to run: the page's path $OUT is a directory"
   [[ -d "${OUT%/*}/" ]] || die "refusing to run: the page's directory ${OUT%/*}/ does not exist"
 fi
+# The registry's path too, so a relative BOARD_REGISTRY names the same file a
+# relative OUT or FILE would (it used to be read after the cd, against /).
+REG="${BOARD_REGISTRY:-$HOME/.config/claude-board/repos}"; [[ "$REG" == /* ]] || REG="$PWD/$REG"
 # Away from every repo before the first git call, so no repo's config is read
 # unhardened; then drop an inherited GIT_DIR and the like, and harden.
 cd /
@@ -114,34 +122,51 @@ if [[ $# -eq 4 || "${1:-}" == answer-file ]]; then
   done
 fi
 git_harden
-REG="${BOARD_REGISTRY:-$HOME/.config/claude-board/repos}"
 [[ -f "$REG" ]] || die "no registry at $REG: write one absolute repo path per line (guides/cross-project-board.md)"
 [[ -r "$REG" ]] || die "refusing to run: the registry $REG cannot be read"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/claude-board.XXXXXX")" || die "refusing to run: no temp directory could be made under ${TMPDIR:-/tmp}"
-trap 'rm -rf -- "$TMP"' EXIT
+# RUN_TMP, not TMP: answer-file points TMP at one directory per line while that
+# line's answer runs, and an exit then must still remove the whole run's.
+RUN_TMP="$TMP"
+trap 'rm -rf -- "$RUN_TMP"' EXIT
 # A line the loop prints that is not a project's: printed, and kept for the page.
 RECS=(); : > "$TMP/notes"
 say() { printf '%s\n' "$1"; printf '%s\0' "$1" >> "$TMP/notes"; }
 
-# The listing from one project's records ($1, lib/board-collect.sh's format);
-# a project whose read stopped before any record prints nothing. Returns 1
-# after naming a record it does not know, having printed the rest.
+# The listing from one project's records ($1, lib/board-collect.sh's format).
+# The loop below writes the head record itself, so a read that stopped at once
+# still prints its head and the stop. A record this cannot read (a type it
+# does not know, a main or entry record of the wrong shape, a last record cut
+# short: the cases lib/board-html.py refuses the page for) prints an
+# UNREADABLE line in the block and returns 1, the other records printed.
+# The lines printed here and the footer's are also what
+# lib/board-answer-file.sh reads back (board_line, entry_line): a line kind
+# added or reworded here changes what an answers file skips, and the case
+# "answer-file: every line the listing and the page's run print ..." in
+# test/scripts/board.bats fails until that file knows it.
 render_text() {
-  local r t v id route rc=0
+  local r="" t v id route rc=0 T=$'\t' why
   [[ -f "$1" ]] || return 0
   while IFS= read -r -d '' r; do
-    t="${r%%$'\t'*}"; v="${r#*$'\t'}"
+    t="${r%%$'\t'*}"; v="${r#*$'\t'}"; why=""
     case "$t" in
       head) printf '\n== %s\n' "$v" ;;
       unreadable|feedback|weekly) printf '   %s\n' "$v" ;;
-      main) id="${v%%$'\t'*}"; v="${v#*$'\t'}"
-        printf '   main %s · %d open watch%s\n' "$id" "$v" "$([[ $v -eq 1 ]] || echo es)" ;;
-      entry) id="${v%%$'\t'*}"; v="${v#*$'\t'}"; route="${v%%$'\t'*}"; v="${v#*$'\t'}"  # past OPENED (the page's)
-        printf '   %s  %-16s  %s\n' "$id" "$route" "${v#*$'\t'}" ;;
+      main) if [[ "$v" =~ ^[^${T}]+${T}[0123456789]+$ ]]; then
+          id="${v%%$'\t'*}"; v="${v#*$'\t'}"
+          printf '   main %s · %d open watch%s\n' "$id" "$v" "$([[ $v -eq 1 ]] || echo es)"
+        else why="a main record of the wrong shape"; fi ;;
+      entry) if [[ "$v" == *$'\t'*$'\t'*$'\t'* ]]; then
+          id="${v%%$'\t'*}"; v="${v#*$'\t'}"; route="${v%%$'\t'*}"; v="${v#*$'\t'}"  # past OPENED (the page's)
+          printf '   %s  %-16s  %s\n' "$id" "$route" "${v#*$'\t'}"
+        else why="an entry record of the wrong shape"; fi ;;
       end) [[ "$v" != 0 ]] || echo "   nothing open for you" ;;
-      *) echo "board: $1 holds a record of unknown type $t" >&2; rc=1 ;;
+      *) why="a record of a type it does not know" ;;
     esac
+    [[ -z "$why" ]] || { echo "   UNREADABLE: the board could not read its own record of this project ($why)"; rc=1; }
   done < "$1"
+  # read leaves a last record with no NUL after it in r.
+  [[ -z "$r" ]] || { echo "   UNREADABLE: the board could not read its own record of this project (the last record is cut short)"; rc=1; }
   return "$rc"
 }
 
@@ -167,9 +192,16 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   if [[ -n "$why" ]]; then say "REGISTRY LINE $n: $why: $line"; bad=$((bad + 1)); continue; fi
   projects=$((projects + 1))
   REC="$TMP/$n.rec"; RECS+=("$REC")
+  rec head "$line"  # here, not in collect_repo: a read that stops at once still has its head
   # Not under if or ||, which would switch errexit off inside the subshell.
   set +e; ( set -e; collect_repo "$n" "$line" ); rc=$?; set -e
-  [[ $rc -eq 0 || $rc -eq 3 ]] || rec unreadable "UNREADABLE: the board stopped reading this repo (exit $rc)"
+  # A stop is named whatever its status: collect_repo returns 3 after recording
+  # why, but a bare command failing with 3 under errexit stops it the same way,
+  # so 3 counts as "the reason is recorded" only when the last record is one.
+  if [[ $rc -ne 0 ]]; then
+    last="$(tr '\0' '\n' < "$REC" | tail -n 1)"
+    [[ $rc -eq 3 && "${last%%$'\t'*}" == unreadable ]] || rec unreadable "UNREADABLE: the board stopped reading this repo (exit $rc)"
+  fi
   render_text "$REC" || : > "$TMP/$n.bad"
   if [[ $rc -ne 0 ]]; then
     bad=$((bad + 1))

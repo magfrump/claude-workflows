@@ -7,19 +7,29 @@
 # are board.sh's header.
 #
 # Sourced, never run, by board.sh from its own directory, after
-# lib/dev-cycle-read.sh (resolve_main, main_entry, entry_why, check_answer,
-# realday, isweekly).
+# lib/dev-cycle-read.sh (resolve_main, main_by_name, main_entry, entry_why,
+# check_answer, realday, isweekly, FENCE_AWK and ANSWER_AWK). Reads board.sh's
+# QS, HF, TODAY, REG, TMP and REC.
 #
 # Records: $TMP/N.rec for registry line N, each record NUL-ended, its fields
 # tab-joined, type first (only the last field may hold a tab), in the order
-# the listing shows them:
-#   head PATH                  the project's registry line
-#   unreadable TEXT            why the project could not be read (the record before it is the last)
+# the listing shows them. No record holds a line break (rec). Both renderers
+# refuse a type not listed here and a main or entry record of another shape:
+#   head PATH                  the project's registry line; always first, and
+#                              written by board.sh's loop before the read starts
+#   unreadable TEXT            an alarm: why the project, or one line of it
+#                              (feedback, weekly), could not be read or shown
 #   main DAY WATCHES           main's last-commit date and the open watch count
-#   feedback TEXT / weekly TEXT  that line, as the listing shows it
+#   feedback TEXT / weekly TEXT  that line, as the listing shows it (never an
+#                              alarm: a failed one is an unreadable record)
 #   entry ID ROUTE OPENED SLUG one open entry shown; OPENED is its Opened:
 #                              date (YYYY-MM-DD), empty when it has none
 #   end SHOWN                  the read finished, with SHOWN entries shown
+# Beside the records, three files cross the per-repo subshell: $TMP/N.count
+# (SHOWN again, for the footer's total), $TMP/N.bad (the project counts as
+# unreadable though its read finished: an alarm line, or a record a renderer
+# refused) and $TMP/fb-uncompared (feedback() found no harness repo; the
+# footer's note).
 
 # One record onto $REC (see above). A record is one line of the listing, so
 # one holding a line break is not written: text a repo sets (a path through
@@ -76,8 +86,8 @@ open_rows() { printf '%s\n' "$QOPEN" | awk -F'  +' 'NF { print $1 "\t" $2 "\t" $
 
 # The Opened: date of entry $1 in questions file $2 (main's copy), read by the
 # dev cycle's own entry parser (ANSWER_AWK's third line), so the grammar is
-# read in one place (S3); empty for an entry not in that file (a watch) or with
-# no YYYY-MM-DD date. An awk failure returns 1, which fails the caller's
+# read in one place (S3); empty for an entry not in that file or with no
+# YYYY-MM-DD date (a watch never gets here: collect_repo counts it and moves on). An awk failure returns 1, which fails the caller's
 # rows+= assignment and so stops the read (errexit), never a silent "".
 opened_of() {
   local r
@@ -158,10 +168,9 @@ weekly() {
 # One project's records into $REC. Runs in its own subshell (it cds and sets
 # MAIN_*); returns 3 after recording why the project is unreadable.
 collect_repo() {
-  local n="$1" p="$2" d="$TMP/$1" id route slug r day x watches=0 shown=0
+  local n="$1" p="$2" d="$TMP/$1" id route slug r day x t watches=0 shown=0
   local -a rows=()
   mkdir "$d"
-  rec head "$p"
   cd -- "$p"
   if ! resolve_main || ! main_by_name; then
     rec unreadable "UNREADABLE: no branch named main or master (nor origin/HEAD's), so no default branch to read"; return 3
@@ -191,8 +200,12 @@ collect_repo() {
   rec main "$day" "$watches"
   TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || TOP="$p"
   # feedback and weekly print their line indented, as the listing shows it.
-  x="$(feedback "$n")" || : > "$TMP/$n.bad"; [[ -z "$x" ]] || rec feedback "${x#   }"
-  x="$(weekly "$n")" || : > "$TMP/$n.bad"; [[ -z "$x" ]] || rec weekly "${x#   }"
+  # A line that failed (its function returned 1) is recorded as unreadable, so
+  # a renderer knows an alarm by the record's type, never by its wording.
+  for t in feedback weekly; do
+    x="$("$t" "$n")" || { t=unreadable; : > "$TMP/$n.bad"; }
+    [[ -z "$x" ]] || rec "$t" "${x#   }"
+  done
   for x in "${rows[@]}"; do rec entry "$x"; done
   rec end "$shown"
   echo "$shown" > "$TMP/$n.count"

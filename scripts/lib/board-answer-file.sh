@@ -2,9 +2,12 @@
 # board-answer-file.sh: `board.sh answer-file FILE [--dry-run]`, the answers
 # from one file shaped like the board's own listing (unit 2 of
 # docs/working/design-2026-11-23-board-html-and-answers-file.md; record:
-# docs/working/research-2026-11-24-board-answer-file.md). This file only
-# parses: every answered line goes through lib/board-answer.sh's run_answer,
-# with all of answer's checks, so the board keeps one write path (S3).
+# docs/working/research-2026-11-24-board-answer-file.md). This file parses,
+# refuses a project and ID answered on two lines (before answer, so with no
+# run-log line of their own), counts the results and writes the run's own
+# run-log line; every other answered line goes through lib/board-answer.sh's
+# run_answer, with all of answer's checks, so the board keeps one write path
+# (S3).
 #
 # Sourced, never run, by board.sh from its own directory, after
 # lib/board-answer.sh (run_answer, answer_line, project_line, log_run, nope) and
