@@ -38,6 +38,23 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   2026-11-13: those two records merged with the small-records review unit (00e2e663, Done);
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
+- **Agent: measure a full code-review pass against one reviewer** (filed 2026-11-25, on the
+  owner's answer Q-377 [4], "measure now"; Q-377 is the archived entry on build loops
+  reviewing below the recorded policy). Motive: nine of the last ten code merges were
+  reviewed by one hand-briefed reviewer per pass, not the code-review skill, and none ran
+  the final pass at three fact-check runs (`docs/working/research-2026-11-25-fact-check-policy-practice.md`,
+  section 2). The owner will choose between restoring the policy and making the lighter
+  review the rule once the two are compared on the model in use; the last per-pass cost
+  figure is from August on an older model. This is also the go-ahead for the review
+  re-evaluation deferred on 2026-10-20, in this form only: one run, a full skill pass
+  against one reviewer. First step: a research brief that names the change or changes both
+  reviews read, states a token estimate before anything runs, then reports for each side
+  the tokens spent and the findings made, and which findings would have changed what
+  merged. Its result goes to the owner as a new `you: judgment` entry whose options are
+  Q-377's [2] restore, [3] make practice the rule, and hold; the research doc's "For the
+  dev cycle" section gives the goal and paths for [2] and [3]. Not in scope without a
+  further answer: changing any fact-check count, or the lite-review question deferred the
+  same day.
 
 ## In flight
 
@@ -88,7 +105,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 - **Three notes from the dev-cycle skill unit's review (8a9f9a84), none recurring yet:** `scripts/questions.sh index` drops every line after a stray index start marker with no end marker; `scripts/questions.sh check` does not know the `- **At the next release:**` line, so a misspelt one is skipped in silence; and the merge entry quotes the gate's `--check` lines as printed, whose `rubric` line can carry a branch's own text. Signal: one finding each, from that unit's review passes. All gate code.
 - **A step that reads a merged unit's research doc for what it leaves the cycle.** Signal: the same unit's note: its "For the dev cycle" section (a watch's line, Ideas, sentences in the owner's doc) reaches the cycle only if the session that collects the brief reads it; on 2026-11-25 seven units left such sections and each was applied by hand. Would change: step 6 or 7 of `skills/dev-cycle/SKILL.md` (gate code).
 - **The dev cycle's shared reader does not let a failed stderr filter set a script's exit status.** Signal: the security pass of the board-answer loop's review (noted at 35a3cd54, rated Medium, older than that branch): `scrub_reexec` in `scripts/lib/dev-cycle-read.sh` pipes stderr through a filter, and under pipefail the filter's failure on an unwritable stderr can make `board.sh` exit 1 for an answer that is written. Would change: one line there, with a test (gate code, a review unit). Held by the second brainstorm of 2026-11-25 until the four judgment entries opened that day are answered.
-- **Fact-check report files or a runs-per-pass line in the rubric.** Signal: the fact-check research (e80b11b7). It depends on an owner answer still open (Q-377, the entry on build loops reviewing below the recorded policy), so nothing is built until then. 2026-11-25: the other half of this line, a tested script for a watch on the live-verify gap, moved to Next item 2 when the owner answered Q-379 with [1].
+- **Fact-check report files or a runs-per-pass line in the rubric.** Signal: the fact-check research (e80b11b7). It depends on which review practice the owner chooses, so nothing is built until then: the owner answered Q-377 (the archived entry on build loops reviewing below the recorded policy) with [4], measure first, and the choice follows the measurement filed under Now. 2026-11-25: the other half of this line, a tested script for a watch on the live-verify gap, moved to Next item 2 when the owner answered Q-379 with [1].
 - **Four small notes from the build loops of 2026-11-25, none recurring yet:** a count of distinct harness lines across report stamps compared at landing (the re-stamp loop, d09d197f); the digest's pattern for friction the owner named also matching "the user's feedback" (the Ideas audit, 61041892); `cc-push --help`'s examples ending in a note (the guides loop, ab54f388; a host tool); a signal between the board moving a repo's main and noting it (the board-answer loop, 35a3cd54). Signal: one note each.
 - **The record's `1.` line gives the health check's warning count.** Signal: test-strategy's 24 "harness changed since generation" warnings came back with 58efb632, and the full runs at iterations 2026-11-24-2032, 2107 and 2026-11-25-0452 recorded "passed" without them; iteration 2026-11-25-0947 filed them. Would change: one field in the record template of `skills/dev-cycle/SKILL.md` (gate code, a review unit).
 - **Say whether generated output counts toward the unit size cap, and record the in-loop size re-check.** Signal: step 2 at iteration 2026-11-25-0947. By pr-prep step 1a's own count the board split (7df8055c) changed 928 lines outside `docs/`, with no `Size:` line, split or waiver, and earlier iterations recorded "no waiver" without counting it; four data-only units (report output, review-arm runs) pass 800 on the literal count. That is one code unit past 800 in 14 days; a second before 2026-12-08 fires decision-log row 62's trigger (two waivers in 14 days). Would change: `workflows/pr-prep.md` step 1a (a review unit: `workflows/` never self-merges).
