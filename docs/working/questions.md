@@ -28,9 +28,9 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-376](#q-376--roadmap-ideas-owner-calls) | you: judgment | Twenty-eight roadmap Ideas need a word from you before a build loop may touch them. Take my default for eac... | 2026-11-25 |
 | [Q-377](#q-377--review-below-recorded-policy) | you: judgment | Build loops review their own work more lightly than the policy you set: one general reviewer per pass, and ... | 2026-11-25 |
-| [Q-378](#q-378--merge-gate-2026-11-25-board-answer-paste-on-early-stop-35a3cd548afc) | you: judgment | Merge the fix that makes the board's `answer` command print the text to paste whenever it stops before writ... | 2026-11-25 |
+| [Q-378](#q-378--merge-gate-2026-11-25-board-answer-paste-on-early-stop-35a3cd548afc) | you: judgment | Q-378: [1] | 2026-11-25 |
 | [Q-379](#q-379--live-verify-hook-misses-loop-commits) | you: judgment | The hook that asks for a `Live-verified:` trailer does not see commits made by build loops or by the dev cy... | 2026-11-25 |
-| [Q-380](#q-380--merge-gate-2026-11-25-dev-cycle-owner-facing-fixes-d6a4516914bd) | you: judgment | Merge four fixes to the dev-cycle skill as they stand, or send the branch back to lose its largest part fir... | 2026-11-25 |
+| [Q-380](#q-380--merge-gate-2026-11-25-dev-cycle-owner-facing-fixes-d6a4516914bd) | you: judgment | Q-380: [3] | 2026-11-25 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-374](#q-374--image-lag) | you: terminal | Install the release that carries both board features you approved: the HTML page (`board.sh html`, Q-372) a... | 2026-11-24 |
 <!-- index:end -->
@@ -38,7 +38,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-380 · merge-gate-2026-11-25-dev-cycle-owner-facing-fixes-d6a4516914bd
-**Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** ANSWERED
+Q-380: [3]
 
 Merge four fixes to the dev-cycle skill as they stand, or send the branch back to lose its largest part first, as I would?
 
@@ -175,7 +176,8 @@ The hook that asks for a `Live-verified:` trailer does not see commits made by b
 - **If the answer differs:** nothing is redone. The research doc's last section sketches the brief for each option and lists the bypass families a change to the hook must cover.
 
 ### Q-378 · merge-gate-2026-11-25-board-answer-paste-on-early-stop-35a3cd548afc
-**Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** ANSWERED
+Q-378: [1]
 
 Merge the fix that makes the board's `answer` command print the text to paste whenever it stops before writing your answer?
 
@@ -348,7 +350,7 @@ Install the release that carries both board features you approved: the HTML page
 **If you say no:** sessions keep running the image built from main c7ad320b (the release you installed for Q-367). The board in the image stays text-only, with no `html` or `answer-file` command. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** 9a4e67d8b80662e3c526c9d9064b39aa8d3ab137
+- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** c6d131389f2df87994c9d659a8eeea81c730751f
 - **Merged without your review:**
   - fb75ff9e "Merge branch 'fix/restamp-test-strategy-reports' (build-loop self-merge)": one line changed in each of five report stamp files of the `test-strategy` skill's tests (the harness hash), so the health check stops printing 24 stale-report warnings on every run. No report was regenerated and no code changed; the image carries no `test/` file a session runs as a gate.
   - 61041892 "Merge branch 'docs/roadmap-ideas-audit' (build-loop self-merge)": one research doc under `docs/` (the audit of the roadmap's Ideas behind Q-376) and its brief's status line. The image carries none of `docs/`.
@@ -362,14 +364,14 @@ Install the release that carries both board features you approved: the HTML page
   - 8d89a32b "Merge branch 'feat/board-html' (build-loop approved merge)": `board.sh html [OUT]` writes a static, read-only HTML page of the cross-project board (Waiting on you, Playable, Active, Parked), with no JavaScript and no external resources.
   - 33abb585 "Merge branch 'feat/board-answer-file' (build-loop approved merge)": `board.sh answer-file FILE [--dry-run]` answers questions across all projects from one saved board listing, through the existing `answer` checks.
   - Both put files under `scripts/lib/`, which the gate counts as its own code by path, so the image counts as behind even though no gate script uses them.
-- **Routine merges:** 31 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..9a4e67d8b80662e3c526c9d9064b39aa8d3ab137`
+- **Routine merges:** 32 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..c6d131389f2df87994c9d659a8eeea81c730751f`
 - **Paths changed outside `docs/`:** `guides/README.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/claude-config-security-checkup.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/parallel-sessions.md`, `guides/skill-trigger-guide.md`, `guides/test-hermeticity.md`, `guides/validation-gates.md`, `scripts/board.sh`, `scripts/lib/board-answer-file.sh`, `scripts/lib/board-answer.sh`, `scripts/lib/board-collect.sh`, `scripts/lib/board-html.py`, `test/guides-paste-check.bats`, `test/guides-paste-check.py`, `test/hooks/guard-trusted-writes.bats`, `test/hooks/hermetic-git.bash`, `test/hooks/hermetic-git.bats`, `test/hooks/live-verify-gate.bats`, `test/hooks/log-usage.bats`, `test/scripts/board.bats`, `test/skills/test-strategy/output/tc-ts1-installment-split.py.stamp`, `test/skills/test-strategy/output/tc-ts2-webhook-client.go.stamp`, `test/skills/test-strategy/output/tc-ts3-nightly-export-schedule.py.stamp`, `test/skills/test-strategy/output/tc-ts4-token-cache.ts.stamp`, `test/skills/test-strategy/output/tc-ts5-order-sync.py.stamp` (and 37 under `docs/`, which the image does not carry).
 
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "9a4e67d8b80662e3c526c9d9064b39aa8d3ab137:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "c6d131389f2df87994c9d659a8eeea81c730751f:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
