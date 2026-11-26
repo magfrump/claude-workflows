@@ -55,9 +55,10 @@
 #     it, or a non-ASCII byte under git's default core.quotePath) is listed,
 #     though the hook, which reads the quoted name, cannot match it and asks
 #     no trailer for it;
-#   - a change to what the hook gates that names neither pattern variable is
-#     not seen: the scan judges by the two patterns alone (see patterns below
-#     for what it refuses and what it cannot see).
+#   - a change to what the hook gates that its two pattern lines and the two
+#     lines applying them do not show is not seen: the scan judges by the two
+#     patterns alone (see patterns below for what it refuses and what it
+#     cannot see; the suite pins the hook's code against such a change).
 #
 # Git runs hardened (git_harden in lib/dev-cycle-read.sh: no user or system
 # config, no replace refs, no transport), after an inherited GIT_DIR and the
@@ -105,9 +106,12 @@ git merge-base --is-ancestor "$CUR" "$TIP" || die "the cursor $CUR is not an anc
 # applies it, written whole as the hook writes it today,
 # VAR="$(printf '%s\n' "$files" | grep -E "$NAME" | sort -u)". Any other line
 # that names it, and a missing or second line of either kind, refuses. What
-# the reader cannot see is a change that names neither variable: a name built
-# at run time or reached through eval, a nameref or a sourced file, and a new
-# line that gates files some other way.
+# the reader cannot see: whether those two lines run (a set line in a branch
+# never taken, an applying line in a function never called), which variable
+# an applying line feeds (two of them swapped), and any change that names
+# neither pattern variable (a name built at run time or reached through eval,
+# a nameref or a sourced file, a new line that gates files some other way).
+# The suite's last case pins a digest of the hook's code against all of these.
 HOOK=hooks/live-verify-gate.sh
 PAT_E=""; PAT_H=""
 patterns() {  # $1 commit, $2 what to call it, $3 a hint for the refusal (called in this shell, so die ends the script)
@@ -144,7 +148,7 @@ patterns() {  # $1 commit, $2 what to call it, $3 a hint for the refusal (called
 # matched as it was compiled above, never joined into one expression, so a
 # file either end gates is judged by the same pattern text the hook applied
 # (with bash's regex engine here, grep -E in the hook).
-patterns "$TIP" "$MAIN's tip" " (the scan has to be taught the hook's new form before it can run again: keep the old cursor)"; RE_E="$PAT_E"; RE_H="$PAT_H"
+patterns "$TIP" "$MAIN's tip" " (fix the hook, or teach the scan its new form, before the scan can run again: keep the old cursor)"; RE_E="$PAT_E"; RE_H="$PAT_H"
 patterns "$CUR" "the cursor" " (this refusal of the cursor's hook repeats on every run: start from a later commit whose hook the scan reads, and look at the commits between by hand)"
 RE_E2=""; RE_H2=""; CHANGED=""
 [[ "$PAT_E" == "$RE_E" ]] || { RE_E2="$PAT_E"; CHANGED=1; }

@@ -150,7 +150,7 @@ refused() {
     change "x" "$E"; local x="$SHA"; git rm -q hooks/live-verify-gate.sh; commit_all "drop the hook"
     scan; refused "hooks/live-verify-gate.sh cannot be read from main's tip $(git rev-parse HEAD)"
     # Each variant is a whole hook: the two lines that set the patterns (e, h), the two that apply them
-    # as the real hook does (ue, uh), and one thing wrong. Its refusal names the count, the line or the pattern.
+    # as the real hook does (ue, uh), with something wrong or missing. Its refusal names the count, the line or the pattern.
     local n e="enforcement='^a'" h="host_tools='^x'" nl=$'\n' hooks=() whys=()   # not i: bats' run sets it
     local ue='b="$(printf '\''%s\n'\'' "$files" | grep -E "$enforcement" | sort -u)"' uh='t="$(printf '\''%s\n'\'' "$files" | grep -E "$host_tools" | sort -u)"'
     local rest="$nl$h$nl$ue$nl$uh" at="of hooks/live-verify-gate.sh at main's tip" odd="names enforcement in a way the scan does not model"
@@ -179,7 +179,7 @@ refused() {
     for n in "${!hooks[@]}"; do
         printf '%s\n' "${hooks[$n]}" > hooks/live-verify-gate.sh; commit_all "hook $n"
         scan; refused "${whys[$n]}"
-        refused "(the scan has to be taught the hook's new form before it can run again: keep the old cursor)"
+        refused "(fix the hook, or teach the scan its new form, before the scan can run again: keep the old cursor)"
     done
     # What the reader follows: the four lines, with the names in comment lines too.
     printf '%s\n' "# enforcement='^old' was the pattern" "$e" "  # host_tools= is next" "$h" "$ue" "$uh" > hooks/live-verify-gate.sh
@@ -287,7 +287,8 @@ EOF
 
 @test "the hook's code is the code the scan was written against" {
     # The scan judges by the hook's two patterns alone, so this pins everything else the hook does: its
-    # text without comment and blank lines and with the two pattern values blanked. If it fails, the hook's
+    # text without comment lines and blank lines and with the two pattern values blanked (a comment at the
+    # end of a code line is part of that line, so editing one moves the digest too). If it fails, the hook's
     # code changed. Check that the hook still gates by those two patterns and nothing else (the script's
     # header, "What it leaves out"), teach the script's reader any new form, then put the new digest here.
     local now
