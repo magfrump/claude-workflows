@@ -43,7 +43,8 @@ AGGREGATE_TEST='report covers all Yglesias semantic dimensions'
 tap_line() { printf '%s\n' "$output" | grep -E "^(not )?ok [0-9]+ $1"; }
 
 # ran_ok <test name>: the test passed and was not skipped. (A bare "! cmd"
-# line cannot fail a bats test, so the negative is spelled out.)
+# line fails a bats test only as the last command of the test or helper, so
+# the negative is spelled out.)
 ran_ok() {
   tap_line "$1" | grep -q '^ok ' || { echo "not ok: $1"; return 1; }
   if tap_line "$1" | grep -q '# skip'; then echo "skipped: $1"; return 1; fi

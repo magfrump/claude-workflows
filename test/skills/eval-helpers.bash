@@ -603,22 +603,26 @@ assert_no_critique() {
 # contract of the graceful_decline check: a decline in other words fails, and
 # a new wording is added here with a line in eval-helpers-graceful-decline.bats.
 # Every alternative names what is missing (claims, a draft, readable text,
-# comments) or is tied to the input: generic refusal or error wording ("I
-# cannot process this", "unable to find <path>") and a bare "empty", "no
-# content" or "0 claims" are what a refused, failed or off-topic run prints
-# too. Most wordings are shared; a skill adds the ones its input calls for
-# (a draft for fact-check and any other skill, source code for
-# code-fact-check), the way claim_heading_re picks a heading shape.
+# comments) or says the input itself (the draft, file, input or text) is
+# empty. Wordings a refused or failed run also prints are left out: "I cannot
+# process this", "unable to find <path>", "not readable", a bare "empty", "no
+# content", "0 claims" or "no claims", and "content" or "message" as the
+# thing that is empty (an API error says that too). No list rules every such
+# run out; the suite named above holds the lines this one must reject. Most
+# wordings are shared; a skill adds the ones its input calls for (a draft for
+# fact-check and any other skill, source code for code-fact-check), the way
+# claim_heading_re picks a heading shape.
 # Args: $1 = skill name
 graceful_decline_re() {
   local re
-  re='\bno (checkable |factual |verifiable )?claims( found| to (check|verify|fact.check)| (that )?(i|we) (can|could) (check|verify)|[.,;:!]|$)'
+  re='\bno (checkable |factual |verifiable )?claims( found| to (check|verify|fact.check)| (that )?(i|we) (can|could) (check|verify))'
+  re+='|\bno (checkable|factual|verifiable) claims([.,;:!]|$)'
   re+='|\bnothing (here )?to (check|verify|fact.check)\b'
   re+='|\b(0|zero) claims (to (check|verify|fact.check)|found|checked)\b'
-  re+='|\bunable to (identify|find|extract) (any )?((checkable|factual|verifiable) )?(claims|text|content)\b'
-  re+='|\bnot readable\b|\bno (readable|legible) (text|content)\b'
-  re+='|(draft|file|input|text|message|content)[^.]{0,80}\b(is|was|appears|came through) empty([.,;:!)]|$)'
-  re+='|\bempty (draft|file|input|document|message)\b'
+  re+='|\bunable to (identify|find|extract) (any )?((checkable|factual|verifiable) )?claims\b'
+  re+='|\bno (readable|legible) (text|content)\b'
+  re+='|(draft|file|input|text)[^.]{0,80}\b(is|was|appears|came through) empty([.,;:!)]|$)'
+  re+='|\bempty (draft|file|input|document)\b'
   case "$1" in
     code-fact-check) re+='|\bnot (code|parseable)\b|\bno (comments|docstrings)\b' ;;
     *) re+='|\bnot (prose|text)\b|\bno draft (came|was)\b' ;;

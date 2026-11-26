@@ -4,10 +4,11 @@
 # there is nothing to check in one of the wordings graceful_decline_re lists
 # for the skill, or that carries a "Total claims checked: 0" header line. It
 # counts as a positive check (so a fixture using it needs no
-# NEGATIVE_ONLY_ALLOWLIST entry), so it must fail what a refused, failed or
-# off-topic run leaves behind: a blank report, a refusal, a tool error, a
-# report that analyses content. fact-check's tc-7.1 (empty) and tc-7.3
-# (binary) use it with max_claims:0.
+# NEGATIVE_ONLY_ALLOWLIST entry), so it should fail what a refused, failed or
+# off-topic run leaves behind. No wording list can promise that for every
+# such run; the cases below hold the blank report, refusals, tool errors and
+# analysing reports it is known to reject. fact-check's tc-7.1 (empty) and
+# tc-7.3 (binary) use it with max_claims:0.
 
 load eval-helpers
 
@@ -92,9 +93,10 @@ graceful() {
   [[ "$output" == *"needs the skill name"* ]]
 }
 
-# The first lines of the four committed fact-check tc-7.x reports and the
-# wordings the four code-fact-check tc-c8.x reports use: a tightening that
-# drops one fails here, with no report needed.
+# The opening decline sentence of each of the four committed fact-check
+# tc-7.x reports and the wordings the four code-fact-check tc-c8.x reports
+# use, copied by hand: a tightening that drops one fails here, with no report
+# needed.
 @test "the committed reports' decline wordings pass" {
   local t
   while IFS= read -r t; do
@@ -122,10 +124,12 @@ That leaves zero claims to check. I didn't make any up.
 EOF
 }
 
-# What a refused, failed or off-topic run prints. Each line held one of the
-# old pattern's unanchored substrings ("0 claims" in "10 claims", "no content",
-# "not text" in "not textbook", "cannot process", "unable to find", a bare
-# "empty") and passed.
+# What a refused, failed or off-topic run prints. Each of the first 14 lines
+# held an unanchored substring of one of the two patterns this replaced
+# ("0 claims" in "10 claims", "no content", "not text" in "not textbook",
+# "cannot process", "unable to find" in eval-helpers.bash's; a bare "empty"
+# in code-fact-check-edge-cases.bats's own copy) and passed it. The last six
+# passed the first rewrite of this list.
 @test "refusals, tool errors and analysing reports fail" {
   local t
   while IFS= read -r t; do
