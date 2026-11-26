@@ -20,7 +20,9 @@ workflows/review-fix-loop.md pass `--mode fix-drift`; decision 030's
 2026-09-26 note). `full` is the default for a manual run only: nothing in the
 loop runs it, so a claim that the production review runs this mode, or that a
 Sonnet pass is "just a flag" on it, describes a mode no step calls.
-test/lite-review-fix-drift-prompt.bats pins that every call names fix-drift.
+test/lite-review-fix-drift-prompt.bats pins that every one-line call under
+workflows/, skills/, guides/, global-instructions/, scripts/, hooks/ and
+devcontainer-config/ names fix-drift (that suite's own cases run both modes).
 
 Backend notes (why the flags are what they are):
 - NOT --bare, although `claude -p --bare` is the obvious spelling of "a
