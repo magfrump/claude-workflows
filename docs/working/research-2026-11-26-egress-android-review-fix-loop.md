@@ -158,7 +158,34 @@ No behavioural change is planned, so there is no failing test to write first. `t
 
 ## Review rounds
 
-(filled in as the loop runs)
+The rubric is `docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md`; its iteration paragraphs carry each pass's agents, counts and tokens. What follows is what was done with the findings.
+
+**Iteration 1 of 3** (395,765 agent tokens; estimate 0.40M to 0.50M). `/code-review --loop-pass` over the two merge diffs at a96d25dc: one fact-check agent, the security and api-consistency critics, performance skipped as copy-only. Nothing behavioural: the profile grants what it granted (17 names for base plus android, no comment text), and the guide's two sentences on the `git add` guard hold by execution. 0 red, 7 amber, 8 green, and one wrong claim in a merged commit message (an `Accepted-immutable` override row). All seven ambers are about the unit's record of the probe, not about the probe: the profile said "Fronting: refused." without the limit of a four-Host test, cited the archive entry by words it does not use and called a transcription the "full record", called the 2026-09-23 test "the same test", gave the date the release was recorded as the date of "the fix that added this name" and cited decision 039 for it, and the guide filed the result under a lead-in naming another test.
+
+Fixed in efbaf62c (A1 to A6, C1 to C4, C6, C7), after the pre-mortem above and with the new composition case (c73e609d) in place first:
+
+- `android.txt`, comment lines only. The fronting paragraph says "Refused for the four Hosts tried", states that a 403 is "not for every tenant of the name's front end" as Q-045 says of its own, notes the missing direct comparison, quotes the archive entry's own words and says what the working doc holds. The name's addition is its own sentence (2026-10-20, decision log #76). Herald's result on the resolver pin moved to the `ROTATION.` paragraph with the pin's two dates; herald's one fact about this name (200 to all 79 probes) is recorded beside the name.
+- `guides/cc-isolated-usage.md`: the result joins the "Refuses (403) or ignores Host" bullet; the lead-in no longer names one test for every bullet; "A 403 here is a refusal for the Hosts tried".
+- `guides/validation-gates.md`: where an inherited `GIT_LITERAL_PATHSPECS=1` comes from, and the sentence "the child's files do not steer them" narrowed (a child-written `.gitignore` decides what the add stages; run by the critic and again here).
+
+Not fixed here, each with an override-log row: A7 and C5 (decision-log row 76, decision 039's state line and the firewall script's RESIDUAL comment: the cycle's and owner's files, or out of the brief's scope) are in "For the dev cycle"; C8 (two test counts in merged commit messages) is declined.
+
+Checks after the fixes: `init-firewall.sh --print-domains` for base plus android byte-identical to the run before the edit (`cmp`); no non-comment line changed; every line of the profile is a comment, a blank or a bare name; `scripts/run-tests.sh` on `test/cc-isolated-functions.bats`, `test/hooks/live-verify-gate.bats`, `test/init-firewall-rules.bats`, `test/guide-index-sync.bats` and `test/cross-reference-integrity.bats`: 362 of 362 ok. Size re-check: 69 code lines against main (limit about 800). Lite fix-drift check over `c4ffb10d..efbaf62c`: no findings. No early split: no red, and no Incorrect in the tree.
+
+Facts the fixes rest on, each read from its source in this session [observed]:
+
+| Fact in the new text | Source |
+|---|---|
+| Four Hosts, each 403 Forbidden, 2026-11-07, on the host with a `Host:` override and no direct column | `docs/working/history-terminal-entries-2026-11-18.md:7` and `:15`; the owner's untracked `docs/human-author/answers-11-7-26.txt` lines 10 to 14 in the shared checkout (read-only; not citable until committed) |
+| "the other half passed on 2026-11-07" | `docs/working/questions-archive.md:8763` |
+| "not that it would for every tenant" | `docs/working/questions-archive.md:1281-1282` (inside Q-045, which starts at `:1237`) |
+| 2026-09-23: five Hosts, a `direct=` column, `plugins.gradle.org` 403 for each | `docs/human-author/answers-9-23-26.txt:198-200` and `:228-232` |
+| The pin and the name in one commit of 2026-10-20 | `git log`: 9ad2de46d "fix(egress): pin the resolver to phase A's answers; android lists plugins-artifacts" |
+| Release recorded 2026-10-28, Q-214 | `docs/decisions/039-pin-resolver-to-phase-a.md:4`; `docs/working/questions-archive.md:4574` |
+| Row 76 records the name | `docs/decisions/log.md:99` |
+| Herald: 0 rejected addresses, 0 `FAIL sni=dl.google.com`, `:app:assembleDebug --refresh-dependencies`, BUILD SUCCESSFUL | `docs/human-author/answers-11-20-26.txt:7`, `:85-86`, `:91`, `:119` |
+| 79 probes of the name, all 200 | `docs/human-author/answers-11-20-26.txt:78` (the only code line for the name) |
+| The dev-cycle reader exports `GIT_LITERAL_PATHSPECS=1` | `scripts/lib/dev-cycle-read.sh:359` (`git_harden`); `scripts/lib/si-commit.sh:40` |
 
 ## Every finding and what was done
 
