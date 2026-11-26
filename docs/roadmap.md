@@ -98,6 +98,40 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    First step: (a) and (b) share no files and can be briefed together. Until (b) exists
    nothing checks for the gap. Not agent work: the sentence in `CLAUDE.md` that says the
    hook "refuses the commit otherwise" is the owner's to reword.
+3. **Build the five Ideas the owner said yes to in Q-376** (owner answers, 2026-11-25; Q-376
+   is the archived entry that asked for a word on 28 roadmap Ideas at once). Each is its own
+   unit, and each Idea's full text is under its title in Ideas, with the answer on its last
+   line. All five change files that never self-merge, so each ends in a merge entry:
+   (a) "Say whether generated output counts toward the unit size cap": write the answer
+   (generated report output and review-run data do not count) into `workflows/pr-prep.md`
+   step 1a;
+   (b) "An approval carries to a new tip whose change against main is unchanged": yes; a
+   divergent-design pass first, then the approved-merge path in `scripts/build-loop.sh` and
+   step 7 of the dev-cycle skill;
+   (c) "Union-merge the append-only review logs": a `merge=union` line in `.gitattributes`
+   for the append-only logs;
+   (d) "Give a decision's runtime-log trigger a readable route": let the cycle read the one
+   runtime log decision 039's trigger names, read-only;
+   (e) "Reader-test high-stakes owner entries before filing": yes, at the cost of one more
+   agent run and a delay for such an entry.
+   First step: (c) and (a) are a few lines each and share no files; brief them first.
+4. **No bundled owner entries: one decision per entry, answerable from one screen** (owner
+   feedback, 2026-11-25, in session, on Q-376: "this is a terrible way to present questions
+   to me--it completely ignores the one-at-a-time, give me all the context I need to answer on
+   one screen guidance"; they expected not to finish it "because it's too big a group").
+   Motive: the cycle filed 28 Ideas as one entry with lettered lines and defaults, as the
+   Ideas audit's research doc suggested; the global instructions already say one judgment per
+   entry. Two things followed: the owner answered 7 of 28 lines, and could not answer B12
+   because one sentence did not say what it was. An earlier signal from another repo:
+   philosophy-research F-007, "judgment-entry-buries-the-decision"
+   (`docs/working/feedback/philosophy-research.md`). A third thing the same answer showed:
+   the A lines said "nothing has pointed at these" without saying what had been searched,
+   and one (A4) was wrong once the other repos' feedback files were read. First step: a
+   brief for the dev-cycle skill's entry-filing rules (and `scripts/questions.sh check` if a
+   mechanical test is cheap): an entry carries one decision; when a research doc proposes
+   one entry for many, the cycle asks only the few that matter, one entry each, and lets
+   the rest take a recorded default without asking; a "no signal" claim names its sources.
+   Item 3(e) is the other half.
 
 ## Ideas
 
@@ -110,8 +144,10 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 - **The record's `1.` line gives the health check's warning count.** Signal: test-strategy's 24 "harness changed since generation" warnings came back with 58efb632, and the full runs at iterations 2026-11-24-2032, 2107 and 2026-11-25-0452 recorded "passed" without them; iteration 2026-11-25-0947 filed them. Would change: one field in the record template of `skills/dev-cycle/SKILL.md` (gate code, a review unit).
 - **Say whether generated output counts toward the unit size cap, and record the in-loop size re-check.** Signal: step 2 at iteration 2026-11-25-0947. By pr-prep step 1a's own count the board split (7df8055c) changed 928 lines outside `docs/`, with no `Size:` line, split or waiver, and earlier iterations recorded "no waiver" without counting it; four data-only units (report output, review-arm runs) pass 800 on the literal count. That is one code unit past 800 in 14 days; a second before 2026-12-08 fires decision-log row 62's trigger (two waivers in 14 days). Would change: `workflows/pr-prep.md` step 1a (a review unit: `workflows/` never self-merges).
   2026-11-25: asked in Q-376 (line B1).
+  2026-11-25: answered (Q-376 line B1; owner: "I'd lean toward reports not counting toward cap size"). Generated report output and review-run data do not count; code only, as the cycle counts today. Ready to brief: Next item 3(a). The 2026-12-08 date for a second code unit past 800 lines stands.
 
 - **An approval carries to a new tip whose change against main is unchanged.** Signal: Q-361 re-asked after Q-349 [1] for a pure merge of main. Would change: what an answer approves, so it needs a divergent-design pass and the owner's call before any build.
+  2026-11-25: the owner's call is given (Q-376 line B2: "yes absolutely"). Ready to brief, the divergent-design pass inside the unit: Next item 3(b).
 
 - **Gate-only changes approved by the release paste (area A's [5n])**: parked (Q-323 [2], owner in session
   2026-11-20: "I like the separate merge entries, reading 1-2 things at a time rather than all in a lump").
@@ -216,15 +252,19 @@ Unranked. Each names the signal that motivates it.
   port only), which partly refutes decision 017's finding 1. Needs a 017 amendment.
 
 - **Give a decision's runtime-log trigger a readable route.** Signal: decision 039's trigger names `/run/cc-sni-proxy/proxy.log`, which `--check-path` always refuses as untracked, so the cycle can only ever answer "cannot tell". Either a read-only runtime-log allowance, or the log's FAIL count in Q-255's paste. Gate code if the former.
+  2026-11-25: the owner chose the first route (Q-376 line B7: "let it read"): a read-only allowance for that one runtime log, not a line in the release paste. Ready to brief: Next item 3(d).
 - **Skip the health rerun for docs-only `other` commits.** Signal: adb22f4d cost a full run;
   effb8587 (2026-11-24, docs only) cost another.
 - **One more read when a review loop's last round changed gate code.** Signal: Q-271's
   release paste changed shape in each of three rounds, and the third went to the owner
   unread. A choice among remedies: flag for `divergent-design`.
+  2026-11-25: parked by the owner (Q-376 line B3: "Park the rest for now"). Nothing is built, and the cycle does not ask again unless the problem behind it comes back.
 - **Size a brief against what its review costs.** Signal: three small units on 2026-11-10
   each spent 1.3M to 2.0M subagent tokens on review. Feeds Q-270.
+  2026-11-25: parked by the owner (Q-376 line B4: "Park the rest for now"). Nothing is built, and the cycle does not ask again unless the problem behind it comes back. Its question (a lighter review for a small unit) is also what the measurement under Now decides (the owner's answer Q-377 [4]).
 - **The batch-routing reminder fires on a subagent's hand-back.** Signal: four hand-back
   reports on 2026-11-10 each got the "multiple independent tasks" reminder.
+  2026-11-25: Q-376 line A5 proposed dropping this; it is not dropped. The owner asked whether "no signal" covered other repos' harness feedback. The audit had not read those files; a read of all three in `docs/working/feedback/` (entries dated to 2026-11-20) found no entry on this. It stays until the owner says drop.
 
 - **Dropped 2026-10-30: Q-168's remote-name parsing branch** (`fix/q096b-exit-scan-remote-names`,
   75d08a94). Reason: Q-238 [1]. Every route it closes needs launch-time state, outside Q-172
@@ -240,6 +280,7 @@ Unranked. Each names the signal that motivates it.
   `failure-patterns.md`), so each landing needs a hand-built `merge/*` branch. A
   `merge=union` attribute for those files would land the rows without a merge branch.
   `.gitattributes` is a truth file and install.sh's archive reads it, so this is your call.
+  2026-11-25: the owner's call is given (Q-376 line B5: "yes"). Ready to brief: Next item 3(c).
 - **Move claude-home payload assembly behind a workflows-owned entrypoint (036 [11]).**
   Signal: Q-107. 036's second-consumer trigger fired, but the seam is not met. The seven
   source paths are in `install.sh:135`, and a second copy of the names, with no parity test, is in
@@ -269,27 +310,34 @@ Unranked. Each names the signal that motivates it.
   (rubric A5). `vis` passes U+202A–202E, U+2066–2069 and zero-width characters, so on some
   terminals a crafted line in a review diff can display reordered. Pre-existing; Q-106 only
   extends it to the settings diff. First step: extend `vis` in install.sh, with a test.
+  2026-11-25: parked by the owner (Q-376 line B9: "Park the rest for now"). Nothing is built, and the cycle does not ask again unless the problem behind it comes back.
 - **A launcher flag to refresh the cached Claude Code layer.** Signal: the doc-drift review
   (C3). A recreated container goes back to the image's Claude Code version until
   auto-update runs; something like `--probe-only --no-cache` would rebuild that layer.
+  2026-11-25: Q-376 line A1 proposed dropping this; it is not dropped. The owner asked whether "no signal" covered other repos' harness feedback. The audit had not read those files; a read of all three in `docs/working/feedback/` (entries dated to 2026-11-20) found no entry on this. It stays until the owner says drop.
 
 - **An audit-dimension menu, extendable per project.** Signal: your answer 3 (audits get an
   explicit trigger and a menu of dimensions, like the review critics); step 4b names
   triggers, and its only named dimension is D2's constraints one.
+  2026-11-25: Q-376 line A6 proposed dropping this; it is not dropped. The owner asked whether "no signal" covered other repos' harness feedback. The audit had not read those files; a read of all three in `docs/working/feedback/` (entries dated to 2026-11-20) found no entry on this. It stays until the owner says drop.
 - **Brainstorm confidence routing.** Signal: your answer 4 (ideas with no downside at 90%+
   confidence go to the roadmap, ~70% ones to the questions doc); the hard-constraints half
   is now D2's `docs/constraints.md`.
+  2026-11-25: parked by the owner (Q-376 line B8: "Park the rest for now"). Nothing is built, and the cycle does not ask again unless the problem behind it comes back.
 - **The rest of the build-loop audit.** Signal: plan D13 built only `--main-log`'s check of
   what moved main; re-running the N and S rules over past gate merges is not built.
+  2026-11-25: Q-376 line A3 proposed dropping this; it is not dropped. The owner asked whether "no signal" covered other repos' harness feedback. The audit had not read those files; a read of all three in `docs/working/feedback/` (entries dated to 2026-11-20) found no entry on this. It stays until the owner says drop.
 - **Build-loop future directions (plan D4, D5).** Signal: your 2026-10-04 walk-through. Send
   a refused self-merge back to its loop once before asking you; take the fixed floor itself
   from per-project settings.
   2026-11-25 (Ideas audit): the send-back half is built (723fae67, for a conflict with main and for a missing failure-pattern line); the per-project floor remains, asked in Q-376 (line A4).
+  2026-11-25: Q-376 line A4 proposed dropping the unbuilt half (a project's settings shrinking the list of paths that always need review) because "no repo has asked for it". That was wrong as worded, and it is not dropped: philosophy-research F-008 (2026-11-01, `docs/working/feedback/philosophy-research.md`) asked for a per-repo setting that marks floor directories as routine output, after the floor turned eight self-merge units into merge entries. That friction was fixed another way (`docs/thoughts/` left the floor's record list), so no friction is open today. It stays until the owner says drop.
 - **install.sh's archive honors replace refs.** Signal: U5's security review i2 F2:
   `repo_git` does not switch replace refs off and `git_state_gate` does not check
   `refs/replace/` (nor a `core.attributesFile` in the repository's or worktree's config, U5 final and narrow security F1), so `.manifest` can record a commit whose content the image does not
   hold (`docs/reviews/security-review-2026-10-14-u5-i2.md`). Q-156's paste refuses replace
   refs for its own release; a decision-035 boundary change, so its own unit.
+  2026-11-25: parked by the owner (Q-376 line B9: "Park the rest for now"). Nothing is built, and the cycle does not ask again unless the problem behind it comes back.
 - **live-verify-gate: commits it does not see (Q-089 B security F3-F5).** Signal: a
   `git commit <path>`, `-o` or `-i` commits unstaged gated changes with no trailer; a
   `git -C <dir> commit` (how orchestrators commit into `.claude/wt-*`) is checked against
@@ -304,6 +352,7 @@ Unranked. Each names the signal that motivates it.
   Signal: bless/`--list` use `config_dir()` while the pre-source check uses the launcher's own
   dir; every hint now names the right dir, but an installed copy could assert the two agree
   and refuse once on a mismatch.
+  2026-11-25: Q-376 line A2 proposed dropping this; it is not dropped. The owner asked whether "no signal" covered other repos' harness feedback. The audit had not read those files; a read of all three in `docs/working/feedback/` (entries dated to 2026-11-20) found no entry on this. It stays until the owner says drop.
 - **Scoped deep audit** (step 4b). Signal: cycle 2026-10-02's deep-audit triggers fired —
   8 router skills and the dev-cycle skill added in the window, and no earlier cycle record
   to compare the model with. Scope and timing are the user's; runs on its own branch.
@@ -356,14 +405,17 @@ Unranked. Each names the signal that motivates it.
   for `divergent-design`.
 - **Fixtures for dev-cycle and the 9 other unfixtured skills.** Signal: health check 9. The
   report-dependent half waits on Q-067.
+  2026-11-25: parked by the owner (Q-376 line B11: "Park the rest for now"). Nothing is built, and the cycle does not ask again unless the problem behind it comes back.
 - **Retire the stale idea-source row in `docs/dev-cycle.md`.** Signal: its only file is a
   March 2026 DD whose survivors have shipped.
 - **Author adjudication of Contested-Soundness rubric rows.** Signal: decision 028 T3 can't
   be decided without it (~6 rows, none adjudicated).
+  2026-11-25: Q-376 line B12 asked whether "fixed" on a contested row counts as the owner accepting the finding. The owner: "no, I don't know what that is". Read as: nothing counts as accepted, so decision 028's trigger is not closed off, and the Idea is parked with the rest. What it is was explained in session; the line as filed did not say.
 - **Narrow code-review's "default whenever a PR is prepared" description.** Signal: it
   overlaps the pr-prep router (override log, deferred from log row 66's review).
 - **Finish skill-format-audit F1: drop `when:` repo-wide and from
   `divergent-design-router.bats`.** Signal: override log, deferred from log row 66's review.
+  2026-11-25: parked by the owner (Q-376 line B11: "Park the rest for now"). Nothing is built, and the cycle does not ask again unless the problem behind it comes back.
 - **Review artifacts collide across branches.** Signal: merging the row-66 branch hit
   conflicts on `code-fact-check-report-r*.md` (undated, so any two branches collide) and
   add/add conflicts on `*-review-<date>.md` (any two branches reviewed the same day).
@@ -376,12 +428,14 @@ Unranked. Each names the signal that motivates it.
   so a self-merged `devcontainer-config/install.sh` or `test/` change reaches a host
   install unflagged. Either file the entry when `devcontainer-config/` differs too, or
   narrow the prose.
+  2026-11-25: parked by the owner (Q-376 line B6: "Park the rest for now"). Nothing is built, and the cycle does not ask again unless the problem behind it comes back.
 
 - **Reader-test high-stakes owner entries before filing** (brainstorm 2026-11-18). Signal: Q-278's
   misread (`docs/working/reader-testing/q278-2026-11-18/findings.md`, C1): both simulated readers
   caught the script's name and the owner did not. Light tier, against `docs/audiences/owner.md`, only
   for an entry that reopens a hard constraint or follows a misread; waits on the Q-278 rewrite's own
   test, which tries it once.
+  2026-11-25: the owner's call is given (Q-376 line B10: "yes"). Ready to brief: Next item 3(e). The same message is a second signal for it: Q-376 itself reached the owner as 28 lines in one entry, which they called "a terrible way to present questions to me", and one line (B12) they could not answer because it did not say what the thing was.
 - **Flag an entry whose subject is named once, then replaced by a near-synonym** (brainstorm
   2026-11-18). Signal: the owner profile's decider note on Q-278.
 - **Hold the reader-testing skills until a second real session** (brainstorm 2026-11-18). Signal:

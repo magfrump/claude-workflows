@@ -10958,5 +10958,12 @@ Twenty-eight roadmap Ideas need a word from you before a build loop may touch th
 - **Blocks:** nothing. No roadmap item waits on this.
 - **Interim:** all 28 stay in Ideas, unbuilt. B1's date stands either way.
 - **If the answer differs:** nothing is redone. A line you change is acted on in the next iteration.
+- **Recorded 2026-11-25** (owner, in session): "B1: I'd lean toward reports not counting toward cap size. B2: yes absolutely. B5: yes. B7: let it read. B10: yes. B12: no, I don't know what that is. Park the rest for now." What was done:
+  - **B1, B2, B5, B7, B10** are ready to build and are item 3 under Next in `docs/roadmap.md`. Each changes files that never self-merge, so each comes back to you as a merge entry.
+  - **B3, B4, B6, B8, B9, B11** are marked parked on their Ideas. B4's question is also what the measurement you asked for in Q-377 (a full review pass against one reviewer) decides.
+  - **B12:** read as "nothing counts as accepted"; parked. The line did not say what it was. In plain words: some review findings are marked "contested" when reviewers disagree on whether the reasoning is sound, and decision 028 (`docs/decisions/028-escalation-second-channel.md`) says to revisit that mechanism if you judge three such findings wrong. Five exist; build loops marked four "fixed" without your judging any. The question was whether a loop's fix counts as your judgment.
+  - **C1 to C8** wait, as their default says; their Ideas are unchanged.
+  - **A1 to A6 are not dropped.** You asked whether "these haven't come up" covered every repo's harness feedback. It did not: the audit read this repo's code, decision log, questions archive and idea log, and one triage of six feedback entries, not the feedback files themselves. Read now, all three files in `docs/working/feedback/` (belegarth-herald, behemoth-arsenal, philosophy-research; entries dated to 2026-11-20, so nothing later from those repos is covered): nothing on A1, A2, A3, A5 or A6. A4 was wrong as worded: philosophy-research F-008 (2026-11-01) asked for a per-repo setting of that kind; its friction was fixed another way, so none is open today. Each Idea carries this on its last line and stays until you say drop.
+  - **Your note on the format** ("this is a terrible way to present questions to me--it completely ignores the one-at-a-time, give me all the context I need to answer on one screen guidance") is item 4 under Next: no bundled owner entries.
 
 
