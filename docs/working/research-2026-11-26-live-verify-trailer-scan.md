@@ -215,6 +215,7 @@ The rubric is `docs/reviews/code-review-rubric-2026-11-26-live-verify-trailer-sc
 - da56d38e's commit message says "Size: 423 code lines against main". The count at that commit is 422: it was taken before a last rewrap of two header paragraphs.
 - **Iteration 2 of 3** (a loop pass over the fix commits, b134acce..3570f9eb): one fact-check run and the same three critics. 44 claims checked: 32 verified, 6 mostly accurate, 4 incorrect (two about the reader's rule as the comment and the doc worded it, two about counts in commit messages), 2 unverifiable. Critics: 2 Medium (both security), 2 Minor, 5 Informational. No red. One finding came back: the pattern reader, fixed in pass 1, still let other spellings of an assignment and a wider `grep` pass. The loop's rule for a finding that returns after a fix is to stop patching the same place and read deeper, and the deeper fix is the reader described in section 4, which lists what a line may say and refuses the rest. The other Medium was new in pass 1's fix: the two ends' patterns joined into one expression could fail to compile, or change meaning, where each compiled alone; they are now matched separately. About 518k tokens.
 - 3570f9eb's commit message says "three advisory rows are declined". Four were (C5, C6, C8, C9).
+- Iteration 2's fixes are in 824fe633. The fix-drift check over it raised one "unverified claim" note, on the line above; `git log -1 --format=%B 3570f9eb` holds the quoted words, so nothing changed.
 
 ## For the dev cycle
 
