@@ -3,7 +3,7 @@
 - **Goal**: Give three units that merged on 2026-11-20 after one hand-briefed reviewer per pass (40e34124, 7e0e6ce3, 9080c90e) the full review-fix loop they skipped, with every pass a `/code-review` run and every open red and amber row fixed or routed.
 - **Problem framing**: The code of three merges is on main with only one reviewer's read behind it, and the one measured case of that practice let three defects through. Considered and discarded: "re-review only the lines a later merge has not replaced" (nothing was replaced: every code line of the three units is still on main, see "What is still on main").
 - **Project state**: loop 3 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · the board's loop (loop 1) runs beside it on other files · not blocked (cite: docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md)
-- **Task status**: in-progress (research done, estimate stated, pass 1 next)
+- **Task status**: in-progress (pass 1 run and fixed; pass 2 next)
 
 Brief: `docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`, read at 649e7a0b. Branch `fix/questions-feedback-guard-review-fix-loop`. Merge policy: review.
 
@@ -22,7 +22,11 @@ The cycle's estimate was "about 2.2M for one unit's loop, more here since three 
 
 ### Actual
 
-Filled in as each pass ends (see "Passes").
+| Pass | Agents | Tokens |
+|---|---|---|
+| 1 | 12 | 1,617,963 (Q 600,344; F 541,032; G 476,587) |
+
+Pass 1 came in just under its estimate's low end (1.65M).
 
 ## What exists
 
@@ -131,15 +135,97 @@ Areas for pass 1:
 - Diff delivery: each area's diff is saved once in the scratch directory and every agent of a run reads that copy, then the enclosing files (the skill's "inline-diff-only" rung by size, delivered as a file so it is not pasted into each prompt; the A8 and Q-377 measurements and the last loop did the same).
 - Reports come back as messages, with every claim that is not Verified in full and Verified claims one line each; the rubric is the record.
 - Models: `opus` for every fact-check agent (the skill pins it) and every critic (the skill's default).
-- A plan doc is written once pass 1 says what there is to fix; no checkpoint doc, since the fixes are made in this session.
+- No separate plan or checkpoint doc: what there was to fix is the rubric's rows (`docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md`), each fixed in the same session in the order tests, code, docs, and the rollback is one `git revert` of this branch's merge commit (nothing is installed or migrated by it; the changed scripts reach other machines only at the next release's install).
+
+### What `check` does with a file the answer reader refuses whole (divergent design, Path C: a tentative pick)
+
+The finding (rubric row A8, from the security critic of pass 1): `questions.sh check` printed ✓ and nothing else for a `questions.md` that holds a code fence left open, a line the fence reader refuses (a fence inside a list item, say), or a question heading inside a fence. The dev cycle's answer reader (`check_answer` in `scripts/lib/dev-cycle-read.sh`, behind `build-loop.sh --check-answer`) reads no entry of such a file. It says so when it runs; `check` said nothing.
+
+Motive, tested first (constraint S5): is the benefit real? Partly. The answer reader refuses loudly at the point of use, so nothing is silently wrong; what is missing is that the command people run to validate the file gives no hint. For entries it cannot place, `check` already names each one.
+
+Prior pruning grep: no matches found for [fence, questions check, whole file] in `docs/decisions/*.md` "Pruned candidates" sections. Adjacent: decision log rows 69 and 81 (what the fence reader models) and FP-113 (a new gate that failed every existing clone).
+
+Candidates:
+
+1. `check` refuses the file (exit 1) in all three cases, as the answer reader does.
+2. `check` prints a ⚠ line naming the line and the consequence; exit code unchanged.
+3. `check` refuses a question heading inside a fence and an unclosed fence, and warns on a refused line.
+4. Leave `check` as it is and correct the comments.
+5. Make every reader of the file model fences (the entry readers too), so a fenced example is text everywhere.
+6. `check` runs the answer reader itself and prints its verdict.
+7. Take the fence reader back out of `check`.
+8. Refuse only when the file was changed after a cutoff date.
+
+| # | Verdict | Why |
+|---|---|---|
+| 4 | pruned, hard (H2) | a gate that knows its reader stopped and says nothing is not loud |
+| 7 | pruned | undoes 40e34124, which the owner's merge entry approved |
+| 5 | pruned, scope | rewrites `parse_entries`, `extract_entry` and `archive`'s split: a redesign, not a review fix (the brief rules out new features); the lib's own "quoted" message names this limit |
+| 6 | pruned | `check_answer` takes a question ID and reads the default branch's blob, not the working file |
+| 8 | pruned | a file has no opened date; git's would make `check` depend on history |
+| 1 | survives | strict on H2; fails `check` in every clone whose `questions.md` holds a list-item fence after its last entry, and the board then lists none of that repo's asks (rubric A17); it also contradicts the existing case that a fenced example passes |
+| 3 | survives | as 1 for two of the three shapes, with the same existing case to change |
+| 2 | survives | loud, names what the reader could not follow, changes no exit code and no existing case |
+
+No clear winner: 1 is the stricter reading of H2, 2 is the reading that does not repeat FP-113. The axis is "refuse what cannot be read whole" against "do not turn green clones red at the next install". The project states both (H2; FP-113 and constraint S10), so there is no stated preference between them here. **Tentative pick: 2**, by the tiebreaker that it can be tightened to 1 by one line later, while 1 cannot be loosened after other repos' gates have gone red. Implemented in 90f9cca8; the question is in this branch's marker for the cycle to file:
+
+Should `questions.sh check` refuse (exit 1) a `questions.md` that the dev cycle's answer reader reads no entry of, or keep the warning line it prints as of this branch?
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Keep the warning** (the pick) | `check` passes and prints one ⚠ line naming the line and the consequence | none | a file stays in a state where answers are not read until someone acts on the warning |
+| **[2] Refuse** | `check` exits 1 in the three cases, as the answer reader does | every repo whose file holds such a line fails its health check, and the board shows it unreadable, until the line is fixed by hand | green clones go red at the next install (failure pattern FP-113) |
+| **[3] Refuse two, warn one** | refuse an unclosed fence and a fenced question heading; warn on a fence line the reader refuses | as [2] for fewer files; one existing test case changes | as [2], on a smaller population |
 
 ## Passes
 
-Filled in as the loop runs.
+The rubric is the record of each pass (what ran, counts, tokens, every row). This section lists every finding with what was done, by rubric row.
+
+### Pass 1 (iteration 1 of 3, loop pass at f79dcd92)
+
+Three runs, twelve agents, 114 claims checked, 4 Incorrect (all prose), 20 Mostly accurate; critics: 7 Medium, 7 Inconsistent, and Low, Minor and Informational findings. Three rows red by the escalation rule. Nothing stopped early.
+
+| Row | Area | What it was | What was done |
+|---|---|---|---|
+| R1 | G | the `..` deny's respelling reason also printed for a symlink-only `..` path | fixed, 84688ecd |
+| R2 | Q | `migrate` split an entry at a fenced heading line and deleted part of it | fixed, 90f9cca8 |
+| R3 | F | the printed `rename` command failed from a subdirectory | fixed, 847b9f6f |
+| A1 to A7 | G | a non-string path crashed the hook; the Bash clause; the `(..)` name; two docstrings; the lite review's header and test comment | fixed, 84688ecd |
+| A8 | Q | `check` passed in silence a file the answer reader refuses | fixed as a warning, 90f9cca8 (tentative pick above) |
+| A9, A11, A13, A15, A16 | Q | five comments or usage lines that said more than the code does | fixed, 90f9cca8 |
+| A10 | Q | `migrate` reported success on a file `check` refuses | fixed (a `!` line per entry), 90f9cca8 |
+| A12, A14 | Q | a citation with no file behind it; four branches no case could fail | fixed, ce09a4ea |
+| A17, A18, A19 | Q | the board's reading of exit 1; no migration line and a borrowed date; no lock | routed (below) |
+| A20, A21, A23 | F | a half copy after a failed write; a fork taken for a rename; refusals with no next step | fixed, 847b9f6f |
+| A22 | F | the idea log replaced from a stale read | routed (below) |
+| A24 to A29 | F | four docstrings, one comment, one guide sentence | fixed, 847b9f6f |
+| A30 to A32 | F | three cases that could not fail for what their titles say | fixed, 58ad8be9 |
+| C1, C5, C13, C18, C20, C21 | G, F | advisory rows that were cheap | fixed (f9a2e9eb, 847b9f6f) |
+| C4, C14 | G, F | advisory | the guides fixed; the rest declined or routed |
+| C2, C7, C8, C9, C11, C12, C15, C16, C19, C22, C24 | all | advisory | declined, each with an override-log row |
+| C3, C6, C10, C17, C23, C25 | all | advisory, outside this brief's files | routed (below) |
+
+Output changes in `scripts/questions.sh`, named for brief criterion 6: `migrate` gains one refusal (stderr, exit 1, nothing written) and one `!` line per entry left outside `## Open` (stdout); `check` gains one ⚠ line (stderr, exit unchanged). No existing line changed. `bash scripts/lib/migrations.sh check` exits 0: the header's "Entry grammar" block, the registry's fingerprint source, is untouched (which is also why its line 26 was not corrected, row C10).
+
+Existing bats cases changed, each named in its commit: "closeout A10" in `test/lite-review-fix-drift-prompt.bats` (reads one more directory, accepts `--mode=`), and two expected lines of "rename: an old name's copy is refused by ingest and pending, renamed, then ingested ..." in `test/scripts/harness-feedback.bats` (the refusal's new last clause; the last line of `rename` names the removed copy).
+
+File sizes, all over the ~400-line cap before this loop (constraint S8): `scripts/questions.sh` 942 to 1,005; `scripts/harness-feedback.py` 655 to 683; `hooks/guard-trusted-writes.py` 584 to 592. Size count after pass 1: 538 changed code lines against main.
+
+Failure patterns: FP-197 (R2), FP-198 (A1), FP-199 (R3).
 
 ## For the dev cycle
 
-Filled in at the end: anything routed and not fixed.
+Routed and not fixed; each has an override-log row dated 2026-11-26 under this branch's name.
+
+1. **The board reads a misplaced entry as an unreadable repo** (rubric A17). `check` now exits 1 for an owner entry outside `## Open`, and `scripts/lib/board-collect.sh:54` turns any exit 1 into UNREADABLE and lists none of that repo's asks. For the board's loop: tell a placement refusal from a file that cannot be read, or say in the board's guide that it hides the repo.
+2. **The placement rule has no migration line, and its date is decision 040's** (rubric A18). Entries misfiled between 2026-10-30 and 2026-11-20 are refused at the next install, not warned. Needs `scripts/lib/migrations.sh` (out of this brief) and a decision on the rule's own date.
+3. **No writer of the questions files or the idea log takes a lock** (rubric A19, A22). `migrate`, `index`, `archive` and `harness-feedback.py rename` read a file, then rename a rewrite over it; an append by another session in between is lost. One item: a lock every writer takes, or a re-read before the rename.
+4. **`migrate` could move owner entries left under a stale heading into `## Open`** (rubric A10's wider half). Today it names them and `check` refuses them, so the dev cycle's migration step hands the migration to the owner. A new feature, so not built here.
+5. **Whether `check` should refuse a file the answer reader refuses** (rubric A8): the question above, also in this branch's marker.
+6. **The guard has no opinion on NotebookEdit, and any uncaught exception in it exits 1** (rubric C3, C6). Both older than 9080c90e; the first needs `hooks/wiring.json`'s matcher, the second is a design call (a deny on every hook bug).
+7. **Text that could not be corrected here** (rubric C4, C10): `hooks/wiring.json:38-40` still says the file tools' HARD tier defers with no word on the `..` deny; `scripts/questions.sh:26` says `migrate` "moves them out losslessly" and sits inside the block the migration registry fingerprints; the global instructions' "Append, don't block" does not say entries go under `## Open`.
+8. **For the board's loop** (rubric C17, C25, and the two board lines 7e0e6ce3 changed): `guides/cross-project-board.md:47` gives no next step for two of its four withheld states, and says only the two renamed states get a rename command, though a stored `NAME.md` of another Project whose entries lead the file's gets one too; `pending`'s withheld-command lines use two tenses. `test/scripts/board.bats`'s changed line matches the script.
+9. **`rename` edits the middle of the idea log** (rubric C23): `scripts/build-loop.sh:2609` takes only appends to that file at landing, so a `rename` commit made through a build loop would be refused (read, not run).
 
 ## Files read
 
