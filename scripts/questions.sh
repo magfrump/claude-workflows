@@ -26,16 +26,19 @@
 # them in questions.md; `migrate` moves them out losslessly.
 #
 # Usage:
-#   ~/.claude/scripts/questions.sh check      validate both files (exit 1 on problems); an entry in
-#                                             questions.md outside its `## Open` section is named with
-#                                             its heading (warned if opened before LEGACY_BEFORE)
+#   ~/.claude/scripts/questions.sh check      validate both files (exit 1 on problems); an owner entry in
+#                                             questions.md outside `## Open` is named with its heading,
+#                                             or with why it could not be placed (only warned if opened
+#                                             before 2026-10-30, LEGACY_BEFORE below)
 #   ~/.claude/scripts/questions.sh index      regenerate the index tables in place
 #   ~/.claude/scripts/questions.sh archive    move ANSWERED entries to the archive, reindex
 #   ~/.claude/scripts/questions.sh next-id    print the next free Q-NNN
 #   ~/.claude/scripts/questions.sh open       list live entries and open watches, one per line (ID, route, slug)
-#   ~/.claude/scripts/questions.sh migrate    move agent/deferred/trigger entries out of questions.md,
-#                                             then drop each `##` heading there (never Index or Open)
-#                                             left with nothing but blank lines under it
+#   ~/.claude/scripts/questions.sh migrate    move agent/deferred/trigger entries out of questions.md
+#                                             (refused, with nothing written, when one holds a heading
+#                                             line inside a code fence), then drop each `##` heading
+#                                             there (never Index or Open) left with nothing but blank
+#                                             lines under it, and name each entry left outside `## Open`
 #   ~/.claude/scripts/questions.sh init       create empty live/archive/watching files if absent
 #   ~/.claude/scripts/questions.sh counts --since YYYY-MM-DD [--until YYYY-MM-DD]
 #                                             the weekly digest's ask counter for that window
@@ -194,7 +197,9 @@ VALID_ROUTES="$(IFS='|'; echo "${ROUTES[*]}")"
 # it on, it is refused. Older entries exist that only the owner may move, and
 # refusing them would turn the health check red at the merge. Backdating
 # Opened: evades it, a deliberate act this does not defend against
-# (docs/working/research-2026-10-29-questions-watching-file.md).
+# (docs/working/research-2026-10-29-questions-watching-file.md). The same date
+# splits warning from refusal for an owner entry outside `## Open` and for an
+# entry check cannot place (section_problem).
 LEGACY_BEFORE='2026-10-30'
 
 # route_home ROUTE: its ROUTE_HOME (empty for an owner or unknown route).
@@ -292,9 +297,12 @@ extract_entry() {
 }
 
 # --- The dev cycle's reader lib: FENCE_AWK (check, migrate), ANSWER_AWK (counts) ---
-# One fence model for every reader of these files (repo S3): the lib's, which
-# --check-answer already applies to questions.md. Missing, the command stops
-# and names it (H2) rather than reading sections without fences.
+# One fence model for the readers that model fences (repo S3): the lib's, which
+# --check-answer already applies to questions.md. Here those are the section
+# readers (entry_sections, live_without_empty_headings) and split_by_fence;
+# the entry readers (parse_entries, extract_entry, live_without_entry) read
+# every line as text. Missing, the command stops and names it (H2) rather than
+# reading sections without fences.
 # need_lib COMMAND WHY WHAT-IS-SKIPPED
 need_lib() {
     local lib
@@ -307,10 +315,14 @@ need_lib() {
 # --- Each entry's section: "ID<TAB>h<TAB>heading" or "ID<TAB>u<TAB>why" ---
 # The heading is the last `## ` line above the entry (empty above the first),
 # both read outside code fences (FENCE_AWK), so a fenced `## ` line opens no
-# section and a fenced `### Q-` line is no entry and is not printed. An entry
-# the reader cannot place is printed with u: after a line FENCE_AWK refuses
-# ("odd LINE CODE", CODE as oddwhy takes it), or inside a fence that never
-# closes ("open LINE", the fence's first line). Needs need_lib first.
+# section and a `### Q-` line in a fence that closes gets no line here (the
+# entry readers still take it for an entry). An entry the reader cannot place
+# is printed with u: at or after a line FENCE_AWK refuses ("odd LINE CODE",
+# CODE as oddwhy takes it; this reason wins when both apply), or inside a
+# fence that never closes ("open LINE", the fence's first line). Last comes
+# one line "*<TAB>f<TAB>why" when the dev cycle's answer reader would read no
+# entry of the file (check_answer in the lib): why is one of those two, or
+# "quoted LINE", the first `### Q-` line inside a fence. Needs need_lib first.
 entry_sections() {
     awk "$FENCE_AWK"'
         { l = $0; sub(/\r$/, "", l); was = infence; f = fence(l) }
@@ -320,19 +332,24 @@ entry_sections() {
             id = l; sub(/^### /, "", id); split(id, p, " · ")
             if (!f) print p[1] "\th\t" head
             else if (odd) print p[1] "\tu\todd " odd " " oddwhy
-            else pend[++np] = p[1]
+            else { pend[++np] = p[1]; if (!quoted) quoted = NR }
         }
         END {
             if (infence) for (i = 1; i <= np; i++) print pend[i] "\tu\t" (odd ? "odd " odd " " oddwhy : "open " fline)
+            if (odd) print "*\tf\todd " odd " " oddwhy
+            else if (infence) print "*\tf\topen " fline
+            else if (quoted) print "*\tf\tquoted " quoted
         }
     ' "$1"
 }
 
-# unplaced_why WHY: entry_sections' u reason, in words.
+# unplaced_why WHY: entry_sections' u or f reason, in words.
 unplaced_why() {
     local w="$1"
     if [[ "$w" == open\ * ]]; then
         echo "the code fence opened at line ${w#open } is never closed"
+    elif [[ "$w" == quoted\ * ]]; then
+        echo "line ${w#quoted } is a question heading inside a code fence"
     else
         w="${w#odd }"
         echo "line ${w%% *} $(oddwhy "${w#* }")"
@@ -341,7 +358,7 @@ unplaced_why() {
 
 # section_problem RC FILE ID OPENED TEXT: report an entry that is not where
 # its file's sections say it should be (TEXT says how), as an error, or only a
-# warning when it was opened before LEGACY_BEFORE: entries filed by hand under
+# warning when it was opened before LEGACY_BEFORE: entries appended under
 # a stale heading exist in older projects (behemoth-arsenal F-001), and
 # refusing them all at once would fail every such clone's check at the next
 # install (failure pattern FP-113). Prints the new rc.
@@ -376,7 +393,15 @@ cmd_check() {
             # Into a variable first, so a reader that fails is reported, not
             # read as a file whose entries have no section to check.
             if secs="$(entry_sections "$file")"; then
-                while IFS=$'\t' read -r id kind text; do [[ -n "$id" ]] && sect[$id]="$kind$text"; done <<<"$secs"
+                while IFS=$'\t' read -r id kind text; do
+                    [[ -n "$id" ]] || continue
+                    if [[ "$kind" != f ]]; then sect[$id]="$kind$text"
+                    elif [[ "$file" == "$LIVE" ]]; then
+                        # Not refused: such files exist in older projects (FP-113), and
+                        # each entry the reader could not place is named below.
+                        echo "  ⚠ $(basename "$file"): $(unplaced_why "$text"); the dev cycle reads no answer from this file until that is fixed (build-loop.sh --check-answer)" >&2
+                    fi
+                done <<<"$secs"
             else
                 echo "  ✗ $(basename "$file"): its sections could not be read, so where each entry sits is unchecked" >&2; rc=1
             fi
@@ -633,7 +658,8 @@ listing_with_entry() {
 # (behemoth-arsenal F-001). Any other line under it, prose included, keeps
 # it: nothing but a heading and blank lines is ever dropped. Headings are read
 # outside code fences (FENCE_AWK); a line it refuses, and all after it, count
-# as content, so a file it cannot read loses no heading. Needs need_lib first.
+# as content, so no heading at or after that line is dropped (one above it
+# still is). Needs need_lib first.
 live_without_empty_headings() {
     awk -v list="${1:-0}" "$FENCE_AWK"'
         { l = $0; sub(/\r$/, "", l); f = fence(l) }
@@ -646,13 +672,44 @@ live_without_empty_headings() {
     ' "$LIVE"
 }
 
+# split_by_fence: "ID<TAB>LINE" for each entry of the live file that the entry
+# readers would cut wrong. They take every `### Q-` line for an entry's start
+# and every `## ` line for its end, in a code fence or not; LINE is such a
+# line inside a fence (FENCE_AWK; a line after one it refuses is not counted,
+# its fence state being unknown), and ID the entry it would start or cut
+# short. Needs need_lib first.
+split_by_fence() {
+    awk "$FENCE_AWK"'
+        { l = $0; sub(/\r$/, "", l); f = fence(l) && !odd }
+        l ~ /^### Q-[0-9]+ / {
+            if (f && cur != "") print cur "\t" NR
+            cur = l; sub(/^### /, "", cur); split(cur, p, " · "); cur = p[1]
+            if (f) print cur "\t" NR
+            next
+        }
+        l ~ /^## / { if (f && cur != "") print cur "\t" NR; cur = "" }
+    ' "$LIVE"
+}
+
 cmd_migrate() {
-    local moved=0 id route status home entry heads h
+    local moved=0 id route status home entry heads h cuts kind
+    local -A cut=()
     require_files
     need_lib migrate "its FENCE_AWK finds the code fences" "stopped before reading either file"
     assert_write_targets
     assert_write_target "$LISTING" "${QUESTIONS_LIVE:-}"
     [[ ! -e "$LISTING" || -f "$LISTING" ]] || die "refusing to write: $LISTING is not a regular file"
+    # Before the first write: an entry to move that the readers below would cut
+    # at a fenced heading line is refused, since half of it would move and the
+    # heading drop would then take the first line left behind for an empty
+    # heading. Into a variable first, so a reader that fails stops the run.
+    cuts="$(split_by_fence)" || die "migrate could not read $LIVE for fenced heading lines; nothing written"
+    while IFS=$'\t' read -r id h; do [[ -z "$id" ]] || cut[$id]="$h"; done <<<"$cuts"
+    while IFS=$'\t' read -r id route _; do
+        if [[ -n "$(route_home "$route")" && -n "${cut[$id]-}" ]]; then
+            die "migrate would split $id: line ${cut[$id]} of $LIVE is a heading line inside a code fence, which the entry readers take for where an entry starts or ends; move $id by hand, or take that line out of the fence. Nothing written"
+        fi
+    done < <(parse_entries "$LIVE")
     entry="$(mktemp)"; MIGRATE_TMP="$entry"
     trap 'rm -f -- "$MIGRATE_TMP"' EXIT
     while IFS=$'\t' read -r id route _ status _ _; do
@@ -693,6 +750,12 @@ cmd_migrate() {
     if [[ -e "$LISTING" ]]; then
         echo "  ! agent work waits in $LISTING: fold it into docs/roadmap.md, then delete it"
     fi
+    # What is left outside ## Open is the owner's: check refuses it (or warns),
+    # and no subcommand moves it, so a run that ends in ✓ says so.
+    while IFS=$'\t' read -r id kind h; do
+        [[ "$kind" == h && ! "$h" =~ ^\#\#\ Open[[:space:]]*$ ]] || continue
+        echo "  ! $id is not under ## Open (it sits $([[ -n "$h" ]] && echo "under '$h'" || echo 'above every ## heading')): move it there by hand, or check names it"
+    done < <(entry_sections "$LIVE")
 }
 
 # The live file's entries, then watching.md's not closed (ANSWERED) ones: the
