@@ -139,6 +139,7 @@ refused() {
     scan "$o"; refused "the cursor $o is not an ancestor of main's tip $SHA"
     scan nope; refused "the cursor nope does not name a commit"
     scan "$(git rev-list --max-parents=0 HEAD)"; refused "hooks/live-verify-gate.sh cannot be read from the cursor"
+    refused "(a refusal at the cursor repeats on every run: start from a later commit"
     scan "$(git rev-parse 'HEAD^{tree}')"; refused "does not name a commit"
     scan --output=x; refused "usage: "; [ ! -e x ]
     run --separate-stderr bash "$SCAN"; refused "usage: "
@@ -146,23 +147,36 @@ refused() {
 }
 
 @test "a hook the scan cannot read on main refuses and names what is wrong" {
-    change "x" "$E"; git rm -q hooks/live-verify-gate.sh; commit_all "drop the hook"
+    change "x" "$E"; local x="$SHA"; git rm -q hooks/live-verify-gate.sh; commit_all "drop the hook"
     scan; refused "hooks/live-verify-gate.sh cannot be read from main's tip $(git rev-parse HEAD)"
-    local n ok="host_tools='^x'" hooks=() whys=()   # not i: bats' run sets it
-    hooks+=("$ok"); whys+=("has 0 lines that assign enforcement")
-    hooks+=("enforcement='^a'"$'\n'"enforcement='^b'"$'\n'"$ok"); whys+=("has 2 lines that assign enforcement")
-    hooks+=("enforcement='^a'"$'\n'"enforcement+='|^b'"$'\n'"$ok"); whys+=("has 2 lines that assign enforcement")
-    hooks+=("enforcement='^a'"$'\n'"  enforcement=\"\$enforcement|^b\""$'\n'"$ok"); whys+=("has 2 lines that assign enforcement")
-    hooks+=("export enforcement='^a'"$'\n'"$ok"); whys+=("has 1 lines that assign enforcement, and the scan needs exactly one, of the form enforcement='PATTERN' at column 0")
-    hooks+=("enforcement=\"^a\""$'\n'"$ok"); whys+=("has 1 lines that assign enforcement, and")
-    hooks+=("enforcement=''"$'\n'"$ok"); whys+=("has 1 lines that assign enforcement, and")
-    hooks+=("enforcement='^a('"$'\n'"$ok"); whys+=("the enforcement pattern in hooks/live-verify-gate.sh at main's tip")
-    hooks+=("enforcement='^a'"); whys+=("has 0 lines that assign host_tools")
+    # Each variant is a whole hook; its refusal names the count, the line or the pattern.
+    local n e="enforcement='^a'" h="host_tools='^x'" nl=$'\n' hooks=() whys=()   # not i: bats' run sets it
+    local form="lines of the form enforcement='PATTERN' at column 0" odd="names enforcement in a way the scan does not model"
+    hooks+=("$h"); whys+=("has 0 $form")
+    hooks+=("$e${nl}enforcement='^b'$nl$h"); whys+=("has 2 $form")
+    hooks+=("$e${nl}enforcement+='|^b'$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
+    hooks+=("$e$nl  enforcement=\"\$enforcement|^b\"$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
+    hooks+=("$e${nl}printf -v enforcement '%s' '^b'$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
+    hooks+=("$e${nl}read -r enforcement < f$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
+    hooks+=("$e${nl}enforcement[0]='^b'$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
+    hooks+=("$e${nl}t=\"\$(grep -E \"\$enforcement|^b\" f)\"$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
+    hooks+=("export $e$nl$h"); whys+=("line 1 of hooks/live-verify-gate.sh at main's tip")
+    hooks+=("$e  # the gated set$nl$h"); whys+=("line 1 of hooks/live-verify-gate.sh at main's tip")
+    hooks+=("enforcement=\"^a\"$nl$h"); whys+=("$odd (it reads one enforcement='PATTERN' line at column 0 and allows grep -E \"\$enforcement\")")
+    hooks+=("enforcement=''$nl$h"); whys+=("$odd")
+    hooks+=("enforcement='^a('$nl$h"); whys+=("the enforcement pattern in hooks/live-verify-gate.sh at main's tip")
+    hooks+=("$e"); whys+=("has 0 lines of the form host_tools='PATTERN' at column 0")
     mkdir -p hooks
     for n in "${!hooks[@]}"; do
         printf '%s\n' "${hooks[$n]}" > hooks/live-verify-gate.sh; commit_all "hook $n"
         scan; refused "${whys[$n]}"
     done
+    # What the reader allows: the name in comment lines, and the hook's own grep -E "$NAME" use.
+    printf '%s\n' "# enforcement='^old' was the pattern" "$e" "  # host_tools= is next" "$h" \
+        't="$(printf "%s\n" "$files" | grep -E "$enforcement" | sort -u)"' 'u="$(grep -E "$host_tools" f)"' > hooks/live-verify-gate.sh
+    commit_all "a hook the reader follows"
+    # Its patterns gate nothing here; the cursor's (the real hook) gate the first commit's file.
+    scan; found "missing $x Live-verified $E"; [ "${lines[4]}" = "$NOTE4" ] || { show; return 1; }
 }
 
 @test "an empty range scans nothing and hands the cursor back" {
@@ -183,8 +197,11 @@ refused() {
     scan; found "missing $a Live-verified $E"; summary 2 1
     [ "${#lines[@]}" -eq 6 ] && [ "${lines[4]}" = "$NOTE4" ] || { show; return 1; }
     # From the narrowed hook on, an egress change is not gated at either end, and no fourth note prints.
-    C0="$(git rev-parse HEAD)"; change "an egress list, ungated now" "$E"
+    local narrowed; narrowed="$(git rev-parse HEAD)"; C0="$narrowed"; change "an egress list, ungated now" "$E"
     scan; found; summary 1 0; [ "${#lines[@]}" -eq 4 ] || { show; return 1; }
+    # Widened again: the tip's pattern gates what the cursor's does not.
+    cp "$REPO_ROOT/hooks/live-verify-gate.sh" hooks/; commit_all "the hook gates the egress lists again"
+    scan "$narrowed"; found "missing $SHA Live-verified $E"; [ "${lines[4]}" = "$NOTE4" ] || { show; return 1; }
 }
 
 @test "the tip is fixed before the scan: a commit that lands meanwhile waits for the next run" {
@@ -213,13 +230,16 @@ EOF
     git checkout -q main; git merge -q --allow-unrelated-histories -m "Merge island" island
     git init -q -b main "$BATS_TEST_TMPDIR/elsewhere"
     printf '#!/bin/sh\n: > "%s"\n' "$BATS_TEST_TMPDIR/ran" > "$BATS_TEST_TMPDIR/driver"; chmod +x "$BATS_TEST_TMPDIR/driver"
-    # Controls, one setting at a time. git's own rename detection names only a rename's new path.
+    # Controls, each with only its own setting changed. git's own rename detection names only a rename's new path.
     [ "$(git log -1 --name-only --format= "$r")" = src/tool.sh ]
-    git config log.showRoot false; [ -z "$(git log -1 --name-only --format= "$SHA")" ]   # a root's files are hidden
-    git config log.showRoot true; git config diff.relative true; cd src
-    [ -z "$(git log -1 --name-only --format= "$a")" ]   # from src/, names outside it are dropped
-    git config log.showRoot false; git config diff.external "$BATS_TEST_TMPDIR/driver"
+    git config diff.external "$BATS_TEST_TMPDIR/driver"
     git log -1 -p --ext-diff "$r" > /dev/null && rm "$BATS_TEST_TMPDIR/ran"   # the driver runs when git is asked to use it
+    git config --unset diff.external; git config log.showRoot false
+    [ -z "$(git log -1 --name-only --format= "$SHA")" ]   # a root's files are hidden
+    git config --unset log.showRoot; git config diff.relative true; cd src
+    [ -z "$(git log -1 --name-only --format= "$a")" ]   # from src/, names outside it are dropped
+    # All three at once for the scan.
+    git config log.showRoot false; git config diff.external "$BATS_TEST_TMPDIR/driver"
     GIT_DIR="$BATS_TEST_TMPDIR/elsewhere/.git" scan
     ANY_ORDER=1 found "missing $SHA Live-verified devcontainer-config/install.sh" "missing $r Host-tool-tested $T" "missing $a Live-verified $E"
     summary 4 3

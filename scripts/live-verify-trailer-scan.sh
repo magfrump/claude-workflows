@@ -26,12 +26,12 @@
 # printf %q writes it under LC_ALL=C (one shell word, printable ASCII).
 #
 # What it reads. The two patterns are the enforcement= and host_tools= lines
-# of hooks/live-verify-gate.sh as the default branch's tip holds it, never the
-# checkout's copy. They judge every commit in the range, whatever the hook
-# gated when the commit was made. Where the cursor's commit holds other
-# patterns, a file that either end gates is judged and a note says so, so a
-# pattern narrowed between the two still covers what it gated at the cursor.
-# A commit has a trailer when a line of its message below the subject
+# of hooks/live-verify-gate.sh as the default branch's tip holds it and as the
+# cursor's commit holds it, never the checkout's copy. A file that either
+# end's pattern gates is judged, in every commit of the range, whatever the
+# hook gated when that commit was made; a note says when the two ends differ.
+# So a pattern narrowed between the two still covers what it gated at the
+# cursor. A commit has a trailer when a line of its message below the subject
 # paragraph starts with Live-verified: or Host-tool-tested: (that case,
 # column 0). The line's place and its value are not judged: loops write it
 # above the Co-Authored-By block, where git's own trailer reader (last
@@ -48,9 +48,12 @@
 #     the two ends are read);
 #   - a line below the subject that starts with the trailer's name in a
 #     sentence counts as the trailer;
-#   - a gated file whose name git would print quoted (a non-ASCII byte, a
-#     tab, a quote) is listed, though the hook, which reads the quoted name,
-#     cannot match it and asks no trailer for it.
+#   - a gated file whose name git would print quoted (a tab or a quote in
+#     it, or a non-ASCII byte under git's default core.quotePath) is listed,
+#     though the hook, which reads the quoted name, cannot match it and asks
+#     no trailer for it;
+#   - a pattern the hook sets or widens through eval, a nameref or a sourced
+#     file is not seen (every other spelling refuses, see patterns below).
 #
 # Git runs hardened (git_harden in lib/dev-cycle-read.sh: no user or system
 # config, no replace refs, no transport), after an inherited GIT_DIR and the
@@ -65,6 +68,7 @@
 # hook's patterns unreadable at the tip or at the cursor, git failing, or
 # output the reader cannot parse), with the reason on stderr and nothing on
 # stdout. One status for every refusal, bad usage included, as board.sh has.
+# A refusal that names the cursor repeats on every run from that cursor.
 set -euo pipefail
 export LC_ALL=C
 die() { echo "live-verify-trailer-scan: could not scan: $*" >&2 || :; exit 2; }
@@ -86,32 +90,49 @@ TIP="$MAIN_SHA"  # fixed here: everything below reads this commit, whatever land
 CUR="$(git rev-parse --verify --quiet --end-of-options "$1^{commit}" 2>/dev/null)" || die "the cursor $1 does not name a commit"
 git merge-base --is-ancestor "$CUR" "$TIP" || die "the cursor $CUR is not an ancestor of $MAIN's tip $TIP"
 
-# The hook's two patterns, from a commit. Exactly one line of the hook may
-# assign each name, as NAME='PATTERN' at column 0. Any other line that assigns
-# it (indented, +=, after export) is a form this reader does not model, so the
-# scan refuses instead of judging by half a pattern.
+# The hook's two patterns, from a commit, into PAT_E and PAT_H. The reader
+# follows the hook's text only as far as it can check, and anything else
+# stops the scan. Outside comment lines, each name may appear on one line of
+# the form NAME='PATTERN' at column 0, and elsewhere only as grep -E "$NAME".
+# So a second assignment in any spelling (+=, indented, read, printf -v) and
+# a grep with more than the pattern in it both refuse. What it cannot see: a
+# name set through eval, a nameref or a file the hook sources.
 HOOK=hooks/live-verify-gate.sh
-PATTERN=""
-pattern() {  # $1 variable name, $2 commit, $3 what to call it; sets PATTERN (called in this shell, so die ends the script)
-  local hook line found=() rc=0
-  hook="$(git cat-file blob "$2:$HOOK" 2>/dev/null)" || die "$HOOK cannot be read from $3 $2"
+PAT_E=""; PAT_H=""
+patterns() {  # $1 commit, $2 what to call it, $3 a hint for the refusal (called in this shell, so die ends the script)
+  local hook line name word use n=0 rc
+  local -A pat=() count=([enforcement]=0 [host_tools]=0)
+  hook="$(git cat-file blob "$1:$HOOK" 2>/dev/null)" || die "$HOOK cannot be read from $2 $1$3"
   while IFS= read -r line; do
-    [[ ! "$line" =~ (^|[^A-Za-z0-9_])$1\+?= ]] || found+=("$line")
+    n=$((n + 1))
+    [[ ! "$line" =~ ^[[:space:]]*# ]] || continue
+    for name in enforcement host_tools; do
+      word="(^|[^A-Za-z0-9_])$name([^A-Za-z0-9_]|\$)"; use="grep -E \"\$$name\""
+      [[ "$line" =~ $word ]] || continue
+      if [[ "$line" =~ ^$name=\'([^\']+)\'$ ]]; then
+        pat[$name]="${BASH_REMATCH[1]}"; count[$name]=$((count[$name] + 1))
+      elif [[ "${line//"$use"/}" =~ $word ]]; then
+        die "line $n of $HOOK at $2 $1 names $name in a way the scan does not model (it reads one $name='PATTERN' line at column 0 and allows $use)$3"
+      fi
+    done
   done <<<"$hook"
-  [[ ${#found[@]} -eq 1 && "${found[0]}" =~ ^$1=\'([^\']+)\'$ ]] \
-    || die "$HOOK at $3 $2 has ${#found[@]} lines that assign $1, and the scan needs exactly one, of the form $1='PATTERN' at column 0"
-  PATTERN="${BASH_REMATCH[1]}"
-  # shellcheck disable=SC2319  # the condition's own status is the point: 2 is a pattern that does not compile
-  [[ "" =~ $PATTERN ]] || rc=$?
-  [[ "$rc" -le 1 ]] || die "the $1 pattern in $HOOK at $3 $2 is not a regular expression bash can compile"
+  for name in enforcement host_tools; do
+    [[ "${count[$name]}" -eq 1 ]] || die "$HOOK at $2 $1 has ${count[$name]} lines of the form $name='PATTERN' at column 0, and the scan needs exactly one$3"
+    rc=0
+    # shellcheck disable=SC2319  # the condition's own status is the point: 2 is a pattern that does not compile
+    [[ "" =~ ${pat[$name]} ]] || rc=$?
+    [[ "$rc" -le 1 ]] || die "the $name pattern in $HOOK at $2 $1 is not a regular expression bash can compile$3"
+  done
+  PAT_E="${pat[enforcement]}"; PAT_H="${pat[host_tools]}"
 }
-# The tip's patterns, each joined with the cursor's where that one differs
-# (CHANGED), so a file either end gates is judged.
-CHANGED=""
-pattern enforcement "$TIP" "$MAIN's tip"; RE_E="$PATTERN"
-pattern host_tools "$TIP" "$MAIN's tip"; RE_H="$PATTERN"
-pattern enforcement "$CUR" "the cursor"; [[ "$PATTERN" == "$RE_E" ]] || { RE_E="($RE_E)|($PATTERN)"; CHANGED=1; }
-pattern host_tools "$CUR" "the cursor"; [[ "$PATTERN" == "$RE_H" ]] || { RE_H="($RE_H)|($PATTERN)"; CHANGED=1; }
+# The tip's patterns, and the cursor's where they differ (CHANGED). Each is
+# matched as it was compiled above, never joined into one expression, so a
+# file either end gates is judged by the same pattern the hook applied.
+patterns "$TIP" "$MAIN's tip" ""; RE_E="$PAT_E"; RE_H="$PAT_H"
+patterns "$CUR" "the cursor" " (a refusal at the cursor repeats on every run: start from a later commit whose hook the scan reads, and look at the commits between by hand)"
+RE_E2=""; RE_H2=""; CHANGED=""
+[[ "$PAT_E" == "$RE_E" ]] || { RE_E2="$PAT_E"; CHANGED=1; }
+[[ "$PAT_H" == "$RE_H" ]] || { RE_H2="$PAT_H"; CHANGED=1; }
 
 # One pass. -z: each commit is "\001SHA\002PARENTS\002BODY\003" then NUL, then
 # its names, each ending in NUL; the first follows a newline (a merge's follows
@@ -144,8 +165,8 @@ for t in "${toks[@]}"; do
   t="${t#$'\n'}"
   [[ -n "$t" ]] || continue
   [[ -n "$sha" ]] || die "git log printed a path before any commit"
-  if [[ "$t" =~ $RE_E ]]; then e+=("$t"); fi
-  if [[ "$t" =~ $RE_H ]]; then h+=("$t"); fi
+  if [[ "$t" =~ $RE_E ]] || [[ -n "$RE_E2" && "$t" =~ $RE_E2 ]]; then e+=("$t"); fi
+  if [[ "$t" =~ $RE_H ]] || [[ -n "$RE_H2" && "$t" =~ $RE_H2 ]]; then h+=("$t"); fi
 done
 flush
 [[ "$n" -eq "$COUNT" ]] || die "git log printed $n commits where rev-list counts $COUNT in $CUR..$TIP"
