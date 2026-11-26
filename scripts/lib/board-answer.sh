@@ -2,11 +2,13 @@
 # board-answer.sh: the cross-project board's write half, `board.sh answer
 # PROJECT Q-NNN TEXT`. Split out of board.sh (brief 2026-11-23-board-split,
 # docs/working/research-2026-11-23-board-split.md); the design and trust notes
-# are board.sh's header, and board.sh runs answer in a subshell and maps its
-# exit.
+# are board.sh's header; run_answer below runs answer in a subshell and maps
+# its exit, for board.sh and for lib/board-answer-file.sh.
 #
 # Sourced, never run, by board.sh from its own directory, after
 # lib/dev-cycle-read.sh and lib/board-collect.sh (read_main, open_rows, trim).
+# Reads board.sh's REG, IDENT, TMP, PROJ, QID and TEXT, and DRY and WANT_SLUG
+# (set only for lib/board-answer-file.sh's lines).
 
 # One run-log line, $1 after the time; none on a dry run (DRY, answer-file).
 log_run() {
@@ -258,7 +260,7 @@ answer() {
     || nope "the entry's header line does not end in **Status:** OPEN"
   [[ $(wc -c < "$d/new") -eq $(($(wc -c < "$d/questions.md") + ${#LINE} + 5)) ]] \
     && awk "$ALLOW_AWK" "$d/questions.md" "$d/new" || nope "the rewritten file changes more than the answer line and Status"
-  if [[ -n "${DRY:-}" ]]; then  # every check passed; the first write is next
+  if [[ -n "${DRY:-}" ]]; then  # every check before the first write passed; the checks on the new commit and the compare-and-swap are not run
     printf 'WOULD WRITE to %s: %s on %s%s\n%s\n' "$p" "$slug" "$MAIN" "${W:+, in place in $R}" "$LINE"; exit 0
   fi
   # Plumbing only: no checkout, status or filter; a temporary index outside the repo.
