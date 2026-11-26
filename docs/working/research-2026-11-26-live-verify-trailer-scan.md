@@ -206,6 +206,13 @@ Pre-mortem fallback (pr-prep step 1c): the step's own command does not fire, bec
 
 **Review plan and token estimate, written before the first pass.** Each pass is a `/code-review` run. Pass 1 is a loop pass over the whole branch: one fact-check run, then the security, performance and API-consistency critics (4 agents). The last pass runs without `--loop-pass`: three fact-check runs, the same three critics and, if a critic routes endorsement claims, one more fact-check on those (7 agents). If pass 1's fixes are large, a loop pass over the fix commits sits between them (4 agents). Estimate: about 1.3 million tokens for two passes and 1.8 million for three. The basis is the earlier loop on this hook's tests, which used about 1.7 million over 13 agent runs.
 
+## 9. Review record
+
+The rubric is `docs/reviews/code-review-rubric-2026-11-26-live-verify-trailer-scan.md`; it holds every finding and what was done with it.
+
+- **Iteration 1 of 3** (a loop pass, the whole branch at b134acce): one fact-check run, then the security, performance and API-consistency critics. 52 claims checked: 38 verified, 10 mostly accurate, 4 incorrect (all four about docs or a test comment). Critics: 2 Medium (both security: the pattern reader let a second assignment pass unseen, and a pattern narrowed inside the range hid earlier commits), 1 Low, 3 Minor, 7 Informational. No red. Fixed in da56d38e, which changes the script's behaviour in those two places; the fix-drift check over it found nothing. About 578k tokens.
+- da56d38e's commit message says "Size: 423 code lines against main". The count at that commit is 422: it was taken before a last rewrap of two header paragraphs.
+
 ## For the dev cycle
 
 **The watch's check.** Run from any directory of the main checkout:
