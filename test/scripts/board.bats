@@ -929,6 +929,71 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     [ "$status" -eq 0 ] && [[ "$output" == *"WRITTEN to $a: Q-001"* ]] && [ "$(git -C "$a" rev-parse main~1)" = "$BEFORE" ] || { echo "$output"; false; }
 }
 
+# ---- lines answer-file must not pass over or misplace (docs/working/research-2026-11-26-board-review-fix-loop.md: D2, D3, D4) ----
+
+@test "answer-file: an entry line whose last column is no slug and has no colon is an IGNORED LINE, never skipped (D2)" {
+    offmain alpha; f="$BATS_TEST_TMPDIR/answers.txt"
+    # The colon left out, beside one good line.
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' '   Q-002  you: terminal     run-the-paste[2]' > "$f"
+    af "$f"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"IGNORED LINE 3: Q-002  you: terminal     run-the-paste[2]"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-001 · pick-a-name"* && "$output" == *"1 written, 0 not written, 1 ignored line; exit 1" ]] || { echo "$output"; false; }
+    moved alpha
+    # The answer typed over the slug, the route left out, and a capital in the slug: none is an unanswered entry.
+    printf '%s\n' "== alpha" '   Q-002  you: terminal     [2]' '   Q-002  run-the-paste:  [2]' '   Q-002  you: terminal     Run-the-paste' > "$f"
+    af "$f"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"IGNORED LINE 2: Q-002  you: terminal     [2]"*"IGNORED LINE 3: Q-002  run-the-paste:  [2]"*"IGNORED LINE 4: Q-002  you: terminal     Run-the-paste"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"0 written, 0 not written, 3 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    still alpha
+    # The slug class is questions.sh check's heading rule: a stated copy (that script is not the board's), so compare them.
+    c="$(sed -n "s/^SLUG='\([^']*\)'.*/\1/p" "$REPO_ROOT/scripts/lib/board-answer-file.sh")"
+    [ -n "$c" ] && grep -qF -- "\\ ·\\ $c\$ ]]" "$QS" || { echo "the slug class [$c] is not the one in questions.sh check's heading rule"; false; }
+}
+
+@test "answer-file: a line starting == that is no header is an IGNORED LINE and ends the project above it; the answers below go nowhere until a good header (D3)" {
+    offmain alpha; offmain beta; f="$BATS_TEST_TMPDIR/answers.txt"
+    printf '%s\n' "== $BATS_TEST_TMPDIR/alpha" '   Q-001  you: judgment     pick-a-name' "==$BATS_TEST_TMPDIR/beta" \
+        '   Q-002  you: terminal     run-the-paste: for-beta' "== beta" '   Q-001  you: judgment     pick-a-name: [1]' > "$f"
+    for dry in --dry-run ""; do
+        # shellcheck disable=SC2086  # no argument when empty
+        af "$f" $dry
+        [ "$status" -eq 1 ] || { echo "$output"; false; }
+        [[ "$output" == *"IGNORED LINE 3: not a == PATH header, so the lines below it answer nothing until the next header: ==$BATS_TEST_TMPDIR/beta"* ]] || { echo "$output"; false; }
+        [[ "$output" == *"IGNORED LINE 4: an answer below the bad header on line 3: Q-002  you: terminal     run-the-paste: for-beta"* ]] || { echo "$output"; false; }
+        [[ "$output" != *"to $BATS_TEST_TMPDIR/alpha"* && "$output" != *"to alpha"* ]] || { echo "$output"; false; }
+        still alpha
+    done
+    [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-001 · pick-a-name"* && "$output" == *"1 written, 0 not written, 2 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    moved beta
+    # == alone is no header either, and with no good header after it nothing is answered.
+    printf '%s\n' "== alpha" "==" '   Q-002  you: terminal     run-the-paste: done' > "$f"; af "$f"
+    [ "$status" -eq 1 ] && [[ "$output" == *"IGNORED LINE 2: not a == PATH header"*"IGNORED LINE 3: an answer below the bad header on line 2: "* ]] || { echo "$output"; false; }
+    [[ "$output" == *"holds no answered line"* && "$output" == *"0 written, 0 not written, 2 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    still alpha
+}
+
+@test "a line break in a path the repo sets (core.worktree) never prints as a line of its own: that line is UNREADABLE (exit 1), the page shows the alarm, and answer-file on the saved listing writes nothing (D4)" {
+    offmain alpha; r="$BATS_TEST_TMPDIR/alpha"
+    git -C "$r" checkout -q main; mkdir -p "$r/docs/working/weekly"; echo w > "$r/docs/working/weekly/2026-11-13.md"; commit "$r"; git -C "$r" checkout -q work
+    evil="$r/x"$'\n''   Q-001  you: judgment     pick-a-name: [1] forged'
+    mkdir -- "$evil"; git -C "$r" config core.worktree "$evil"
+    BOARD_TODAY=2026-11-20 board "$BOARD" html "$BATS_TEST_TMPDIR/page.html"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" != *forged* ]] || { echo "$output"; false; }
+    [[ "$output" == *$'\n'"   UNREADABLE: a weekly line of this project held a line break and is not shown"* ]] || { echo "$output"; false; }
+    # The questions still list, and the project counts as unreadable.
+    [[ "$output" == *$'\n'"   Q-001  you: judgment     pick-a-name"$'\n'"   Q-002  you: terminal     run-the-paste"$'\n'* ]] || { echo "$output"; false; }
+    [[ "$output" == *"1 project, 2 open for you, 1 unreadable or refused; exit 1"* ]] || { echo "$output"; false; }
+    ! grep -q forged "$BATS_TEST_TMPDIR/page.html"
+    grep -q '<p class="alarm">UNREADABLE: a weekly line of this project held a line break' "$BATS_TEST_TMPDIR/page.html"
+    printf '%s\n' "$output" > "$BATS_TEST_TMPDIR/listing.txt"
+    af "$BATS_TEST_TMPDIR/listing.txt"
+    [ "$status" -eq 1 ] && [[ "$output" == *"holds no answered line"* && "$output" != *WRITTEN* ]] || { echo "$output"; false; }
+    still alpha
+}
+
 # ---- a stop before the write that is no refusal (docs/working/research-2026-11-25-board-answer-paste-on-early-stop.md) ----
 
 @test "answer: a stop with status 1 that is no refusal is NOT WRITTEN with the line to paste, once; answer-file prints it for that line and goes on" {
