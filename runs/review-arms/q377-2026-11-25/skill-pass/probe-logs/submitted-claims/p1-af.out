@@ -1,0 +1,3 @@
+board: /tmp/bats-run-UVjPgn/test/1/listing.txt holds no answered line (an entry line with : TEXT after its slug, below a == PATH header)
+
+0 written, 0 not written, 0 ignored lines; exit 1

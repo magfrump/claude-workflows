@@ -1,0 +1,3 @@
+WRITTEN to /tmp/bats-run-UVjPgn/test/2/alpha: Q-001 · pick-a-name on main at 5e95eff2328e
+Q-001: [1] (owner, board 2026-11-25)
+The cycle's reader reads it as keep. The repo's dev cycle reads it at its next iteration.

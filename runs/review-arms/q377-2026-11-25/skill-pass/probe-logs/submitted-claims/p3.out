@@ -1,0 +1,6 @@
+K=1 status=0 total_ms=209 per_answer_ms=209 objdirs_before=0 after=5 footer=1 written, 0 not written, 0 ignored lines; exit 0
+K=5 status=0 total_ms=1099 per_answer_ms=219 objdirs_before=0 after=25 footer=5 written, 0 not written, 0 ignored lines; exit 0
+K=20 status=0 total_ms=4546 per_answer_ms=227 objdirs_before=0 after=78 footer=20 written, 0 not written, 0 ignored lines; exit 0
+K=40 status=0 total_ms=10548 per_answer_ms=263 objdirs_before=0 after=133 footer=40 written, 0 not written, 0 ignored lines; exit 0
+P3b packed objdirs=0 dry-run mean_ms=179
+P3b loose objdirs=256 dry-run mean_ms=424

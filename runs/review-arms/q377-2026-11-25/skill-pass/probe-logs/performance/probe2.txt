@@ -1,0 +1,5 @@
+1..2
+K=10 status=0 ms=3569 tail=10 written, 0 not written, 0 ignored lines; exit 0
+ok 1 size200-k10
+K=10 status=0 ms=2266 tail=10 written, 0 not written, 0 ignored lines; exit 0
+ok 2 size40-k10

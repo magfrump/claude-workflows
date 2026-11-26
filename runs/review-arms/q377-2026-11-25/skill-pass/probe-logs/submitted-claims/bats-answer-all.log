@@ -1,0 +1,15 @@
+1..14
+ok 1 a board library missing beside the script refuses the listing and the answer (exit 2), and writes nothing
+ok 2 an entry check_answer cannot read makes the repo UNREADABLE, never empty
+ok 3 answer writes one answers-class commit on main that the cycle's readers read
+ok 4 an entry the owner's answers file answers is off the listing, and answer names the file (brief 2026-11-20-answers-file-route)
+ok 5 answer prints the line instead, and moves nothing, for each case it cannot write safely
+ok 6 an answer with backslashes and quotes is written byte for byte
+ok 7 answer writes in place when main is checked out and its questions.md is clean
+ok 8 in place, a file write that fails after main moved says main has the answer and names the repair (exit 3)
+ok 9 answer-file: the saved listing, answered after two slugs, writes both through answer across projects; every other line is skipped
+ok 10 answer-file: a typo or an answer before any header is an IGNORED LINE (exit 1); the good line is still written
+ok 11 answer-file: a slug that differs from main's (an older listing) is refused with the paste line; nothing moves
+ok 12 answer-file: one project and ID answered twice (by name and by path) refuses both; another answer still lands
+ok 13 answer-file --dry-run runs every check and writes nothing: no commit, no object, no run-log line
+ok 14 answer-file: exit 3 (written, checkout behind) outranks 1 (a line not written); bad arguments or no file refuse (exit 2)

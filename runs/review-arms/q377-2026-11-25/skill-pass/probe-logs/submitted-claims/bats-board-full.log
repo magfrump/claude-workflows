@@ -1,0 +1,52 @@
+1..51
+ok 1 lists main's open you: entries, the watch count and date, a footer and a run-log line
+ok 2 reads main's commit, not the checked-out branch or the working tree
+ok 3 a repo with no questions doc on main is named, the others still list, and the exit is 1
+ok 4 questions.sh check failing makes the repo UNREADABLE with its first refusal line
+ok 5 a refusal line followed by a long check output is reported once (FP-175)
+ok 6 an unknown route is refused by name
+ok 7 a repo with no main or master by name is refused
+ok 8 bad registry lines are named by line number; comments and blank lines are skipped
+ok 9 no registry, or questions.sh or the lib missing beside the script, refuses the run
+ok 10 a board library missing beside the script refuses the listing and the answer (exit 2), and writes nothing
+ok 11 the listing's blocks, byte for byte: entries in order, one watch or several, nothing open
+ok 12 a read that stops part way shows the project's head and the stop, no partial entries, and counts it unreadable
+ok 13 board.sh calls no LLM and no network tool (the no-LLM guard is armed)
+ok 14 an entry check_answer cannot read makes the repo UNREADABLE, never empty
+ok 15 the run log failing makes the exit 1, and the footer says so
+ok 16 repo config that runs commands never fires, and repo text is scrubbed (installed as executable)
+ok 17 answer writes one answers-class commit on main that the cycle's readers read
+ok 18 an entry the owner's answers file answers is off the listing, and answer names the file (brief 2026-11-20-answers-file-route)
+ok 19 answer prints the line instead, and moves nothing, for each case it cannot write safely
+ok 20 a symlink in the git directory refuses the write, and nothing lands through it
+ok 21 planted hooks and a local core.hooksPath do not fire on the write
+ok 22 a compare-and-swap lost to a racing commit on main refuses and leaves main where the race put it
+ok 23 repository shapes the checks do not model refuse: a bare HEAD on main, a slash in the branch, a reftable, config hooks
+ok 24 an answer with backslashes and quotes is written byte for byte
+ok 25 answer writes in place when main is checked out and its questions.md is clean
+ok 26 in place, a modified questions.md, a staged change or index flag, a merge under way or a symlinked docs/ or file refuses and changes nothing
+ok 27 in place, a symlink at W's .git, git dir, index or HEAD reflog refuses, and nothing lands through it
+ok 28 in place, a file write that fails after main moved says main has the answer and names the repair (exit 3)
+ok 29 in place, a clean filter in the repo never runs, though writing W's index re-checks racily clean entries
+ok 30 feedback: entries not on the harness repo's main are counted with the ingest command; then all copied; none without a file
+ok 31 feedback: a project file failing check is UNREADABLE with its first problem, the questions still list, exit 1
+ok 32 feedback: a changed signature or a stored copy under another file name withholds the command (the other states: harness-feedback.bats)
+ok 33 feedback: a stored copy failing check, or two with one Project, or a non-file there, is NOT COMPARED on every project, exit 1
+ok 34 feedback: with no harness repo registered, one footer line and the exit unchanged; with two, NOT COMPARED
+ok 35 a block's lines in order, byte for byte: main, feedback, weekly, then the entries
+ok 36 weekly: the latest edition on main with its date; none without the directory; none yet when empty
+ok 37 weekly: a symlinked directory, a non-directory parent or a latest edition that is not a file is UNREADABLE, never an older one
+ok 38 weekly: a future-dated edition is skipped and named, and the latest on or before today is shown
+ok 39 weekly: only a future-dated edition is none yet plus the skip; a skipped one is named even when the shown one is UNREADABLE
+ok 40 weekly: an impossible date is not an edition, neither shown nor skipped
+ok 41 weekly: a day whose local midnight a clock change skips is still a real date
+ok 42 weekly: unpinned, today is the local date; a BOARD_TODAY that is not a real date refuses the run
+ok 43 feedback: pending failing in an unmodelled way (an uncaught error) is UNREADABLE with its last line, never a count
+ok 44 feedback: the harness half-readable on main is NOT COMPARED, not 'no harness'; a subdirectory line of it counts once; new and changed share a line
+ok 45 feedback: a bare or worktree registration of the harness is found and counts once, with no git noise; a symlinked scripts/ is no harness
+ok 46 answer-file: the saved listing, answered after two slugs, writes both through answer across projects; every other line is skipped
+ok 47 answer-file: a typo or an answer before any header is an IGNORED LINE (exit 1); the good line is still written
+ok 48 answer-file: a slug that differs from main's (an older listing) is refused with the paste line; nothing moves
+ok 49 answer-file: one project and ID answered twice (by name and by path) refuses both; another answer still lands
+ok 50 answer-file --dry-run runs every check and writes nothing: no commit, no object, no run-log line
+ok 51 answer-file: exit 3 (written, checkout behind) outranks 1 (a line not written); bad arguments or no file refuse (exit 2)

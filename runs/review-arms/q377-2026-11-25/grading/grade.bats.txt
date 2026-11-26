@@ -1,0 +1,91 @@
+#!/usr/bin/env bats
+# @category slow
+# scripts/board.sh, the cross-project board's listing (unit 1) and answer
+# commit (unit 2, docs/working/research-2026-11-12-host-board-answer-commit.md;
+# unit 3, in place, docs/working/research-2026-11-12-host-board-answer-in-place.md): fixture repos
+# under BATS_TEST_TMPDIR, HOME inside it, the registry from BOARD_REGISTRY, and
+# a shim for each network tool that leaves a sentinel, which every case checks
+# is absent (H3). Design: docs/working/research-2026-11-12-host-board-listing.md.
+bats_require_minimum_version 1.5.0
+
+setup() {
+    REPO_ROOT="${PROBE_ROOT:?}"
+    # shellcheck disable=SC2046  # one variable name per line
+    unset $(git rev-parse --local-env-vars)
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+    export HOME="$BATS_TEST_TMPDIR/home" BOARD_REGISTRY="$BATS_TEST_TMPDIR/repos"
+    mkdir -p "$HOME"
+    export TMPDIR="$BATS_TEST_TMPDIR"
+    SENTINEL="$BATS_TEST_TMPDIR/network-called"
+    S="$BATS_TEST_TMPDIR/shim"; mkdir -p "$S"
+    for b in claude curl wget gh; do
+        printf '#!/bin/sh\necho "%s $*" >> "%s"\nexit 97\n' "$b" "$SENTINEL" > "$S/$b"; chmod +x "$S/$b"
+    done
+    export PATH="$S:$PATH"
+    BOARD="$REPO_ROOT/scripts/board.sh"
+    QS="$REPO_ROOT/scripts/questions.sh"
+}
+
+board() {
+    run bash "${1:-$BOARD}" "${@:2}"
+    [ ! -e "$SENTINEL" ] || { echo "a network tool was called:"; cat "$SENTINEL"; return 1; }
+}
+
+commit() { git -C "$1" add -A && git -C "$1" -c user.name=t -c user.email=t@example.invalid commit -qm "${2:-c}"; }
+
+# entry ID SLUG ROUTE STATUS
+entry() { printf '\n### %s · %s\n**Needs:** %s · **Opened:** 2026-11-01 · **Status:** %s\n\nWhat now?\n' "$@"; }
+
+# A repo on BRANCH (default main) with a questions doc: Q-001 and Q-002 open
+# for the owner, Q-003 ANSWERED but not yet archived, one open watch.
+mkrepo() {
+    local r="$BATS_TEST_TMPDIR/$1"
+    git init -q -b "${2:-main}" "$r"
+    ( cd "$r" && bash "$QS" init >/dev/null
+      { entry Q-001 pick-a-name 'you: judgment' OPEN; entry Q-002 run-the-paste 'you: terminal' OPEN
+        entry Q-003 already-done 'you: judgment' ANSWERED; printf '\nQ-003: [1]\n'; } >> docs/working/questions.md
+      w=docs/working/watching.md
+      { sed '/^## Closed/,$d' "$w"; entry Q-004 wait-for-release trigger OPEN; printf '\n## Closed\n'; } > "$w.new" && mv "$w.new" "$w"
+      bash "$QS" index >/dev/null && bash "$QS" check >/dev/null 2>&1 )
+    commit "$r"
+    echo "$r" >> "$BOARD_REGISTRY"
+}
+
+
+
+
+
+
+
+
+
+show() { echo "status=$status"; echo "$output"; }
+
+@test "G1 (F2): a typo with no colon and no blank after the slug column, beside one good line" {
+    mkrepo alpha; mkrepo beta
+    f="$BATS_TEST_TMPDIR/answers.txt"
+    printf '== %s\n   main 2026-11-12 · 1 open watch\n   Q-001  you: judgment     pick-a-name: [1]\n   Q-002  you: terminal     run-the-paste[2]\n' "$BATS_TEST_TMPDIR/alpha" > "$f"
+    board "" answer-file "$f"
+    show
+    echo "--- alpha main log:"; git -C "$BATS_TEST_TMPDIR/alpha" log --oneline main | head -3
+    echo "--- Q-002 answered on main? $(git -C "$BATS_TEST_TMPDIR/alpha" show main:docs/working/questions.md | grep -c '^Q-002:' || true)"
+    false
+}
+
+@test "G2 (F2): the answer typed over the slug, and a line with the route missing" {
+    mkrepo alpha
+    f="$BATS_TEST_TMPDIR/answers.txt"
+    printf '== %s\n   Q-002  you: terminal     [2]\n   Q-001  pick-a-name:  [1]\n' "$BATS_TEST_TMPDIR/alpha" > "$f"
+    board "" answer-file "$f"
+    show
+    false
+}
+
+@test "G3 (F4): a mangled == header; the line below it" {
+    mkrepo alpha; mkrepo beta
+    f="$BATS_TEST_TMPDIR/answers.txt"
+    printf '== %s\n   Q-001  you: judgment     pick-a-name\n==%s\n   Q-002  you: terminal     run-the-paste: for-beta\n' "$BATS_TEST_TMPDIR/alpha" "$BATS_TEST_TMPDIR/beta" > "$f"
+    board "" answer-file "$f" --dry-run
+    show
+    false
+}

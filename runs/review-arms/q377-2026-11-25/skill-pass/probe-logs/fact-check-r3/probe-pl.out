@@ -1,0 +1,9 @@
+2026-11-26T07:36:34Z
+func-without-return-0 rc 1
+PROJ=alpha P=[/y/alpha] M=2
+PROJ=/x/alpha/ P=[/x/alpha/] M=1
+PROJ=/x/alpha P=[] M=0
+PROJ=beta P=[/z/beta] M=1
+PROJ=gamma P=[/x/gamma] M=1
+PROJ=nope P=[] M=0
+project_line probe rc 0

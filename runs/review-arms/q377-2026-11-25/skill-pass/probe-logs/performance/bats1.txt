@@ -1,0 +1,7 @@
+1..6
+ok 1 answer-file: the saved listing, answered after two slugs, writes both through answer across projects; every other line is skipped in 1068ms
+ok 2 answer-file: a typo or an answer before any header is an IGNORED LINE (exit 1); the good line is still written in 431ms
+ok 3 answer-file: a slug that differs from main's (an older listing) is refused with the paste line; nothing moves in 285ms
+ok 4 answer-file: one project and ID answered twice (by name and by path) refuses both; another answer still lands in 361ms
+ok 5 answer-file --dry-run runs every check and writes nothing: no commit, no object, no run-log line in 951ms
+ok 6 answer-file: exit 3 (written, checkout behind) outranks 1 (a line not written); bad arguments or no file refuse (exit 2) in 641ms

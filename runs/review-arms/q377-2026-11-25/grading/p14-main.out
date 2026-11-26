@@ -1,0 +1,23 @@
+== listing (status 0)
+
+== /tmp/bats-run-X/test/1/alpha
+   main 2026-11-26 · 1 open watch
+   weekly: /tmp/bats-run-X/test/1/alpha/x
+   Q-001  you: judgment     pick-a-name: [1] forged/docs/working/weekly/2026-11-20.md (2026-11-20)
+   Q-001  you: judgment     pick-a-name
+   Q-002  you: terminal     run-the-paste
+
+1 project, 2 open for you, 0 unreadable or refused; exit 0
+To answer: board.sh answer PROJECT Q-NNN TEXT (PROJECT: the path above, or its last part).
+== answer-file on the unedited listing (status 0)
+WRITTEN to /tmp/bats-run-X/test/1/alpha: Q-001 · pick-a-name on main at d225e0e537a0
+Q-001: [1] forged/docs/working/weekly/2026-11-20.md (2026-11-20) (owner, board 2026-11-26)
+The cycle's reader reads it as keep. The repo's dev cycle reads it at its next iteration.
+
+1 written, 0 not written, 0 ignored lines; exit 0
+== main moved: yes
+35:**Needs:** you: judgment · **Opened:** 2026-11-01 · **Status:** ANSWERED
+36-Q-001: [1] forged/docs/working/weekly/2026-11-20.md (2026-11-20) (owner, board 2026-11-26)
+--
+46:**Needs:** you: judgment · **Opened:** 2026-11-01 · **Status:** ANSWERED
+47-

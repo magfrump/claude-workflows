@@ -1,0 +1,35 @@
+2026-11-26T07:37:03Z
+main:scripts/board.sh 161
+main:scripts/lib/board-answer.sh 239
+main:scripts/lib/board-collect.sh 198
+  174 scripts/board.sh
+  275 scripts/lib/board-answer.sh
+  198 scripts/lib/board-collect.sh
+   94 scripts/lib/board-answer-file.sh
+  741 total
+
+e69bb568 docs(board): answer-file in the guide; research record
+Confidence: high
+Notes: exit order 3 > 1 > 0 written down as the spec asks.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LnnDaGTbWamAG1G42pHnSZ
+
+54b7b020 feat(board): answer-file FILE [--dry-run], a saved listing's answers across projects
+scripts/lib/board-answer-file.sh parses a file shaped like the board's
+listing (== PATH headers, entry lines with ": TEXT" after the slug) and sends
+each answered line through run_answer, the one write path, now shared with
+board.sh answer in lib/board-answer.sh. answer gains two optional inputs set
+only by answer-file: WANT_SLUG (the stale-file guard, compared with the
+entry's slug on main in the same read as the write) and DRY (stop after every
+check, before the first object is written). Duplicates are refused by
+project (its registry line) and ID; any other line prints IGNORED LINE N.
+Exit 3 > 1 > 0.
+
+Confidence: high
+Notes: an IGNORED line, or a file with no answered line, counts as not
+written (exit 1), so a typo never passes as a clean run.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LnnDaGTbWamAG1G42pHnSZ
+

@@ -1,0 +1,4 @@
+1..3
+ok 1 no registry, or questions.sh or the lib missing beside the script, refuses the run
+ok 2 a board library missing beside the script refuses the listing and the answer (exit 2), and writes nothing
+ok 3 weekly: unpinned, today is the local date; a BOARD_TODAY that is not a real date refuses the run

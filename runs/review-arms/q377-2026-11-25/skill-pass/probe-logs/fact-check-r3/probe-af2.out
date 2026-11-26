@@ -1,0 +1,5 @@
+NOT WRITTEN to beta: the board stopped (exit 2) before moving beta's main
+Paste this into that repo's session instead:
+Q-001: one (owner, board 2026-11-25)
+TRAP TMP=/tmp/claude-1000/-workspace/99be37fe-f3b3-40e0-9c02-7906117fda32/scratchpad/q377/skill-scratch/fact-check-r3/tmp-af/f4
+shell exit 1

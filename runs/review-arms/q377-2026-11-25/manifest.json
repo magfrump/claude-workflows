@@ -1,0 +1,103 @@
+{
+  "experiment": "Q-377 measurement: one full code-review skill pass against one hand-briefed reviewer (roadmap item 'Agent: measure a full code-review pass against one reviewer', on the owner's answer Q-377 [4])",
+  "date": "2026-11-25",
+  "plan": "docs/working/research-2026-11-25-skill-pass-vs-one-reviewer.md (plan and estimate committed at 753c9f0f, before any dispatch)",
+  "subject": {
+    "branch": "feat/board-answer-file",
+    "range": "ad2dcd30..e69bb568",
+    "commit": "e69bb568",
+    "merged_at": "33abb585 (branch tip 2798b011), 2026-11-24",
+    "files": 6,
+    "insertions": 361,
+    "deletions": 27,
+    "diff_bytes": 40874
+  },
+  "method": "Each side reviewed its own clone holding only the history of e69bb568 (git fetch of that commit into an empty repository, in the session scratchpad). Tokens = subagent_tokens from each task notification, written to token-ledger.md at notification time. The orchestrating session's own tokens are not counted.",
+  "sides": {
+    "one_reviewer": {
+      "original_2026_11_24": {
+        "model": "claude-opus-5-5",
+        "source": "the build loop's transcript: the reviewer's last API call (input + cache creation + cache read + output)",
+        "tokens": 113709,
+        "tool_uses": 14,
+        "duration_s": 227,
+        "brief": "one-reviewer/original-brief-2026-11-24.txt",
+        "report": "one-reviewer/original-report-2026-11-24.md"
+      },
+      "fresh_2026_11_25": {
+        "model": "claude-fable-5-2 (inherited from the session)",
+        "tokens": 148954,
+        "tool_uses": 15,
+        "duration_s": 405,
+        "brief": "the original brief with the worktree and scratch paths changed and one sentence added (\"It is a standalone clone: read no repository outside it (not /workspace).\")",
+        "report": "one-reviewer/report-2026-11-25.md",
+        "probe": "one-reviewer/probe-2026-11-25.bats.txt"
+      }
+    },
+    "skill_pass": {
+      "setup": "skills/code-review/SKILL.md as installed (identical to the repo's at 13c1c792). Standalone pass, no --loop-pass: k=3 fact-check (opus), Stage 1.5 gate (no critic skipped), four critics in parallel (opus), Stage 2.5 on 14 submitted claims (opus, k=1), Stage 3 by the orchestrating session.",
+      "delivery_mode": "inline-diff-only (diff plus enclosing files 157,806 bytes, about 39.5k tokens, over the 25k budget)",
+      "shared_block_bytes": 44069,
+      "shared_block_stage2_bytes": 61763,
+      "critics": [
+        "security",
+        "performance",
+        "api-consistency",
+        "architecture"
+      ],
+      "critics_skipped": {},
+      "contextual_critics_not_selected": {
+        "test-strategy": "the diff changes tests with the source",
+        "tech-debt-triage": "6 files and 388 changed lines, under both thresholds",
+        "dependency-upgrade": "no manifest changed",
+        "ui-visual-review": "no UI code"
+      },
+      "tokens": {
+        "fc_r1": 182616,
+        "fc_r2": 193839,
+        "fc_r3": 174617,
+        "stage1_total": 551072,
+        "security": 155180,
+        "performance": 118255,
+        "api_consistency": 125534,
+        "architecture": 133800,
+        "stage2_total": 532769,
+        "core_total": 1083841,
+        "stage2_5_submitted_claims": 183277,
+        "total_tokens": 1267118
+      },
+      "agents": 8,
+      "tool_uses": 186,
+      "rubric": "skill-pass/code-review-rubric-2026-11-25-feat-board-answer-file.md",
+      "rubric_rows": {
+        "red": 3,
+        "amber": 12,
+        "green": 10,
+        "confirmed_good": 5
+      }
+    }
+  },
+  "estimate": {
+    "skill_pass": "0.9M to 1.3M",
+    "one_reviewer": "0.11M to 0.15M",
+    "stop_line_skill_pass": 1600000,
+    "stop_line_reached": false,
+    "all": "1.2M to 1.65M"
+  },
+  "grading": "grading/ (the orchestrating session's own re-runs against the reviewed commit, the merged tip 2798b011 and main 13c1c792)",
+  "review_of_writeup": {
+    "what": "one code-fact-check run over results.md at 0c250706",
+    "model": "claude-opus-5-5",
+    "tokens": 287792,
+    "tool_uses": 76,
+    "duration_s": 829,
+    "verdicts": {
+      "verified": 37,
+      "mostly_accurate": 13,
+      "incorrect": 3,
+      "unverifiable": 2
+    },
+    "report": "review-of-writeup/code-fact-check-report.md"
+  },
+  "all_agents_tokens": 1703864
+}

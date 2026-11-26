@@ -1,0 +1,9 @@
+1..4
+K=1 status=0 ms=214 tail=1 written, 0 not written, 0 ignored lines; exit 0
+ok 1 k1
+K=5 status=0 ms=1083 tail=5 written, 0 not written, 0 ignored lines; exit 0
+ok 2 k5
+K=20 status=0 ms=4912 tail=20 written, 0 not written, 0 ignored lines; exit 0
+ok 3 k20
+K=40 status=0 ms=11087 tail=40 written, 0 not written, 0 ignored lines; exit 0
+ok 4 k40
