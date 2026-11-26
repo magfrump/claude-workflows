@@ -383,9 +383,11 @@ def _is_soft_path(cand: Path) -> bool:
 
 def classify_path(fp: str) -> str:
     """"hard" (a deny rule names this string: defer), "hard-dotdot" (a `..`
-    spelling that is HARD as given or once folded, whatever file it really
-    names; no deny rule is known to name it: deny, with the respelling text),
-    "hard-resolved" (HARD only after resolve(): deny), "soft", or "none"."""
+    spelling that is HARD as given or once folded, under the config dir as
+    written or resolved, whatever file it really names; no deny rule is known
+    to name it: deny, with the respelling text), "hard-resolved" (any other
+    path that is HARD: as given under the config dir's resolved form, or only
+    after resolve(): deny), "soft", or "none"."""
     p = Path(os.path.expanduser(str(fp)))
     # pathlib already collapses `//` and `/./`; normpath also folds `..` lexically,
     # so `~/.claude/x/../CLAUDE.md` is seen as `~/.claude/CLAUDE.md` (R4).
@@ -400,9 +402,14 @@ def classify_path(fp: str) -> str:
     # is known to name it. Deny it here instead. This also denies a `..` spelling
     # whose kernel target is SOFT or ordinary (e.g. `hooks/../skills/s/SKILL.md`);
     # the deny text tells the caller to respell it without `..`.
+    dotdot = ".." in p.parts
     for cand in (p, norm):
         if _is_hard(cand, [CONFIG_DIR]):
-            return "hard-dotdot" if ".." in p.parts else "hard"
+            return "hard-dotdot" if dotdot else "hard"
+    # The same `..` case spelled by the config dir's resolved form: it reads as a
+    # policy file once folded, and its real target need not be one.
+    if dotdot and any(_is_hard(cand, GLOBAL_DIRS) for cand in (p, norm)):
+        return "hard-dotdot"
     # (b) Only via the config dir's resolved form, only after resolve(), or onto the
     # target of a symlinked global entry (R4): no deny rule names this string.
     for cand in cands:
@@ -562,12 +569,14 @@ def main():
         # Both deny classes: no deny rule names this spelling, so a defer would be
         # no gate at all, and an ask is wrong for a HARD target. Deny outright.
         # N15: do not point at the config-dir spelling: permissions.deny blocks it.
+        # Both reasons name the file by its folded form: a path ending in `..`
+        # has no name of its own.
+        name = Path(os.path.normpath(os.path.expanduser(fp))).name
         if tier == "hard-dotdot":
-            # N13: the `..` spelling reads as a protected file (named here by its
-            # folded form), but its real target may be an ordinary one, so name
-            # the respelling route. A `..` path that is HARD only once resolved is
-            # "hard-resolved": folding it by hand would name another file.
-            name = Path(os.path.normpath(os.path.expanduser(fp))).name
+            # N13: the `..` spelling reads as a protected file, but its real
+            # target may be an ordinary one, so name the respelling route. A `..`
+            # path that is HARD only once resolved is "hard-resolved": folding it
+            # by hand would name another file.
             emit("deny", f"This path ({name}) is spelled with `..` and reads as a "
                          "global hook, settings or CLAUDE.md, so Claude's file tools will not "
                          "edit it by that spelling. If the real file is not one of those, "
@@ -575,7 +584,7 @@ def main():
                          "make the change outside Claude, in your own editor or shell, and "
                          "review it there.")
         if tier == "hard-resolved":
-            emit("deny", f"This path is a live protected policy file ({Path(fp).name}: a global "
+            emit("deny", f"This path is a live protected policy file ({name}: a global "
                          "hook, settings or CLAUDE.md, reached here by its real path or through a "
                          "symlink), so Claude's file tools cannot edit it. Don't use Bash for it "
                          "either: make the change outside Claude, in your own editor or shell, "
