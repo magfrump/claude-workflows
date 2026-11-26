@@ -854,7 +854,7 @@ new tip still gets its own merge entry.
   names a failed read ("could not be read", "listed" or "compared"): that one is the
   environment's, as below. Any other refusal (no identity, MAIN_WT's state, a moved main, a failed read)
   is the environment's, not the loop's: recorded, named in the final message, and tried
-  again next iteration (for files in the main checkout, with the terminal entry below when it files one). The `rubric` lines (last, after the path lines) are advisory: they
+  again next iteration. The `rubric` lines (last, after the path lines) are advisory: they
   change no verdict, so a `merged` line still lands past an `open` red; the record quotes
   them under the `merged` line, with the `**How it was reviewed:**` line (below), and the final message names each one but `clean` and
   the docs-only `none`. An `unread` line naming a failed read ("could not be read", "listed",
@@ -908,59 +908,10 @@ verdict and adds no check.
 **A merge refused for files in the main checkout.** When `--merge`, with or without
 `--approved`, refuses with `holds an untracked or ignored PATH, a path the merge adds` or
 `holds PATH, where the merge adds a directory`, the retry each iteration stays, and the
-owner, whose files they are, gets one `you: terminal` entry, slug `main-checkout-files`
-(an open one is left as it is while its briefs and files are this iteration's, rewritten
-when they differ, and never joined by a second; one still open when no brief is left
-for it is named in the record and the final message, for the owner's `done`; its paste stays apart from
-any other terminal entry's, since it runs in one checkout and frees a merge). DEF_WT is
-the worktree the refusal is about, the one with the default branch checked out: MAIN_WT,
-or the one `git -C MAIN_WT worktree list` shows on that branch. The gate names one file
-per run, so list them all with one read-only call for each brief refused, written as it
-stands but for its last
-three words: DEF_WT, the PATH of every `path` line whose S is `A`, and of every one whose
-S is `D` (each list joined by `:` after a leading `:`; a PATH without its trailing `
-(symlink)` or ` (gitlink)`; a PATH enters only if it uses letters, digits, `.`, `_`, `-`
-and `/` and nothing else, a `?` or any other being left out and counted; a DEF_WT that
-fails the same rule, or does not start with `/`, means no call and no entry: the record
-and the final message say why):
-`sh -c 'if cd "$1"; then l="$2"; while test -n "$l"; do p="${l%%:*}"; case "$l" in *:*) l="${l#*:}";; *) l="";; esac; b=""; q="$p"; while case "$q" in */*) true;; *) false;; esac; do q="${q%/*}"; x=""; if test -L "./$q"; then x=1; elif test -d "./$q"; then :; elif test -e "./$q"; then x=1; fi; if test -n "$x"; then case ":$3:" in *":$q:"*) ;; *) b="$q";; esac; fi; done; o=""; if test -z "$p"; then :; elif test -n "$b"; then o="$b"; elif test -e "./$p" || test -L "./$p"; then o="$p"; fi; if test -z "$o"; then :; elif t="$(git --no-pager -c core.fsmonitor=false ls-files -- "./$o")" && test -z "$t"; then printf "%s\n" "$o"; else printf "%s\n" "$o (tracked)"; fi; done | sort -u; else exit 1; fi' _ 'DEF_WT' ':ADDED:ADDED' ':DELETED:DELETED'`
-It prints what the gate would refuse for, each once: a file, link or directory at an
-added path, or, in its place, the highest file or link sitting where the merge needs a
-directory (a link to a directory included: what lies behind it is not this checkout's to
-move). A line ending ` (tracked)` (the call's own mark, never stripped like the gate's
-two) is one the index tracks something at or under, by `git ls-files`, or one git could
-not say of: in practice a directory the merge itself replaces with a file, which the
-gate's refusal miscalls untracked and no paste clears, since moving it aside leaves a
-tracked change. A brief whose call prints such a line is left out of the entry whole:
-the record and the final message name it as waiting on the gate's own test, with one
-agent work item for that test (the Rules' three homes) unless one names it. A call that
-exits non-zero is never read as nothing in the way: when a list is too long to pass as
-one word (128 KiB; the shell says the argument list is too long), run the call once for
-each part of the added paths, with the deleted ones whole, and join the output, each line
-once; a brief whose call still fails is left out too, and the record and the final
-message say why. With no brief left there is no entry.
-The entry gives its one-line question (move these files aside so the merges below can
-land?), its `**If you say no:**` line (the briefs stay unmerged, retried each iteration),
-the briefs that wait, each with its `refuse` line and any merge entry's ID, the files in
-backticks, the count left out (`git -C DEF_WT status --short --ignored` shows those), what
-the paste does, that on the host each DEF_WT the entry shows becomes the checkout's
-path there, the paste, alone on one line of a fenced block, its `**Send back:**` line
-(`Q-NNN: done`), and its `**Interim:**` line (the merge is retried each iteration; the
-held copies are the owner's to delete or move back once it has landed).
-The paste is written as it stands but for its last three words: DEF_WT, the DATE-HHMM of
-the iteration that writes it, and the files joined by `:` after a leading `:`:
-`sh -c 'case "$#" in 3) case "$0$1$2$3" in *[[:cntrl:]]*) echo "nothing moved: the paste was broken into lines";; *) eval "$0";; esac;; *) echo "nothing moved: the paste needs its four quoted words on one line";; esac' 'if cd "$1"; then d=".worktrees/held-$2"; l="$3"; while test -n "$l"; do p="${l%%:*}"; case "$l" in *:*) l="${l#*:}";; *) l="";; esac; k=""; q="$p"; while case "$q" in */*) true;; *) false;; esac; do q="${q%/*}"; if test -L "./$q"; then k="$q"; fi; done; if test -z "$p"; then :; elif test -n "$k"; then echo "NOT moved, it lies behind the link $k: $p"; elif test -e "$d/$p" || test -L "$d/$p"; then echo "left, already held: $p"; elif test -e "./$p" || test -L "./$p"; then if mkdir -p -- "$d/$(dirname -- "./$p")" && mv -- "./$p" "$d/$p"; then echo "moved to $d: $p"; else echo "NOT moved: $p"; fi; else echo "not there: $p"; fi; done; else echo "nothing moved: this shell cannot enter $1"; fi' 'DEF_WT' 'DATE-HHMM' ':PATH:PATH'`
-It moves each named file that is there, keeping it, to `.worktrees/held-DATE-HHMM/` under
-the same relative path in DEF_WT (in MAIN_WT that folder is under WTB, which git ignores; in
-another worktree the held files show as untracked, which refuses nothing), printing one
-line per file; it deletes and overwrites nothing, leaves a file already held where it is,
-and moves nothing that lies behind a link. Keep its shape: the files are one word that is
-only cut at `:`, never parsed, and the first quoted word runs the second, which is the
-same text every time, only when exactly three words follow it and none of the four holds
-a control character, so a copy broken into lines does what the whole line does or moves
-nothing, and runs no file it names. DEF_WT's other states (a tracked change, a merge or
-rebase under way) get no entry: step 9's land refuses for the same state, so the
-iteration is a stop and nothing it files could land.
+cycle files by hand one `you: terminal` entry that names each refused path as the gate
+printed it and each brief that waits, its one paste moving those files aside, deleting
+nothing and moving nothing git tracks, an open such entry being rewritten only when it
+does not yet name them, and never joined by a second.
 
 A `refuse state` line from `--merge` or `--check` is a stop (the Rules), not a brief's
 verdict. An entry filed as blocked or stopped is `you: judgment`, slug `blocked-STEM-N` or
@@ -1002,7 +953,7 @@ entry's own answer, or a file it cannot read, prints a `skip` naming both or the
 - A merge entry: `keep` runs `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full
   one the entry names, never the branch's live tip. MAIN_WT's state, no identity or a
   moved main is retried next iteration and named in the final message, the ID left off
-  `Applied:` (for files in the main checkout, with the terminal entry above when it files one); any other refusal is filed as `stopped`, its lines the reason, but for an
+  `Applied:`; any other refusal is filed as `stopped`, its lines the reason, but for an
   auto send-back (above), whose item is then `Q-NNN=redispatch`. `drop` closes the brief; `done` re-dispatches it, naming the ID; `unrecognized`: the
   record and the final message. An answer the user gave in session is read here once
   step 9 has landed it (as `--answered`), so it merges in the next iteration, like one they
