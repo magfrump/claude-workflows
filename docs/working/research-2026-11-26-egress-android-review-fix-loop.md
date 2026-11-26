@@ -178,7 +178,7 @@ Facts the fixes rest on, each read from its source in this session [observed]:
 |---|---|
 | Four Hosts, each 403 Forbidden, 2026-11-07, on the host with a `Host:` override and no direct column | `docs/working/history-terminal-entries-2026-11-18.md:7` and `:15`; the owner's untracked `docs/human-author/answers-11-7-26.txt` lines 10 to 14 in the shared checkout (read-only; not citable until committed) |
 | "the other half passed on 2026-11-07" | `docs/working/questions-archive.md:8763` |
-| "not that it would for every tenant" | `docs/working/questions-archive.md:1281-1282` (inside Q-045, which starts at `:1237`) |
+| "not that it would for every tenant" | `docs/working/questions-archive.md:1279-1280` (inside Q-045, which starts at `:1237`) |
 | 2026-09-23: five Hosts, a `direct=` column, `plugins.gradle.org` 403 for each | `docs/human-author/answers-9-23-26.txt:198-200` and `:228-232` |
 | The pin and the name in one commit of 2026-10-20 | `git log`: 9ad2de46d "fix(egress): pin the resolver to phase A's answers; android lists plugins-artifacts" |
 | Release recorded 2026-10-28, Q-214 | `docs/decisions/039-pin-resolver-to-phase-a.md:4`; `docs/working/questions-archive.md:4574` |
