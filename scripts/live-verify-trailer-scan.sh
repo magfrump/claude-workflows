@@ -72,7 +72,8 @@
 # hook's patterns unreadable at the tip or at the cursor, git failing, or
 # output the reader cannot parse), with the reason on stderr and nothing on
 # stdout; any other failure also ends in 2 (a trap sees to it), a write to
-# stdout that fails part-way among them. One status for every refusal, bad
+# stdout that fails part-way among them, unless a signal kills the script,
+# which ends in that signal's status. One status for every refusal, bad
 # usage included, as board.sh has for the refusals it makes before it reads a
 # repository. A refusal of the cursor's hook repeats on every run from that
 # cursor.
@@ -131,7 +132,7 @@ patterns() {  # $1 commit, $2 what to call it, $3 a hint for the refusal (called
   done <<<"$hook"
   for name in enforcement host_tools; do
     [[ "${sets[$name]}" -eq 1 ]] || die "$HOOK at $2 $1 has ${sets[$name]} lines of the form $name='PATTERN' at column 0, and the scan needs exactly one$3"
-    [[ "${uses[$name]}" -eq 1 ]] || die "$HOOK at $2 $1 has ${uses[$name]} lines that apply $name as the scan models it, and the scan needs exactly one$3"
+    [[ "${uses[$name]}" -eq 1 ]] || die "$HOOK at $2 $1 has ${uses[$name]} lines that apply $name as the scan models it (VAR=\"\$(printf '%s\\n' \"\$files\" | grep -E \"\$$name\" | sort -u)\"), and the scan needs exactly one$3"
     rc=0
     # shellcheck disable=SC2319  # the condition's own status is the point: 2 is a pattern that does not compile
     [[ "" =~ ${pat[$name]} ]] || rc=$?
@@ -143,7 +144,7 @@ patterns() {  # $1 commit, $2 what to call it, $3 a hint for the refusal (called
 # matched as it was compiled above, never joined into one expression, so a
 # file either end gates is judged by the same pattern text the hook applied
 # (with bash's regex engine here, grep -E in the hook).
-patterns "$TIP" "$MAIN's tip" ""; RE_E="$PAT_E"; RE_H="$PAT_H"
+patterns "$TIP" "$MAIN's tip" " (the scan has to be taught the hook's new form before it can run again: keep the old cursor)"; RE_E="$PAT_E"; RE_H="$PAT_H"
 patterns "$CUR" "the cursor" " (this refusal of the cursor's hook repeats on every run: start from a later commit whose hook the scan reads, and look at the commits between by hand)"
 RE_E2=""; RE_H2=""; CHANGED=""
 [[ "$PAT_E" == "$RE_E" ]] || { RE_E2="$PAT_E"; CHANGED=1; }

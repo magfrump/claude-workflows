@@ -179,6 +179,7 @@ refused() {
     for n in "${!hooks[@]}"; do
         printf '%s\n' "${hooks[$n]}" > hooks/live-verify-gate.sh; commit_all "hook $n"
         scan; refused "${whys[$n]}"
+        refused "(the scan has to be taught the hook's new form before it can run again: keep the old cursor)"
     done
     # What the reader follows: the four lines, with the names in comment lines too.
     printf '%s\n' "# enforcement='^old' was the pattern" "$e" "  # host_tools= is next" "$h" "$ue" "$uh" > hooks/live-verify-gate.sh
@@ -282,4 +283,14 @@ EOF
     change "x" "$E"; local before; before="$(ls -lAR --time-style=full-iso "$R")"
     scan; found "missing $SHA Live-verified $E"
     [ "$(ls -lAR --time-style=full-iso "$R")" = "$before" ] && [ -z "$(git status --porcelain)" ]
+}
+
+@test "the hook's code is the code the scan was written against" {
+    # The scan judges by the hook's two patterns alone, so this pins everything else the hook does: its
+    # text without comment and blank lines and with the two pattern values blanked. If it fails, the hook's
+    # code changed. Check that the hook still gates by those two patterns and nothing else (the script's
+    # header, "What it leaves out"), teach the script's reader any new form, then put the new digest here.
+    local now
+    now="$(grep -vE '^[[:space:]]*(#|$)' "$REPO_ROOT/hooks/live-verify-gate.sh" | sed -E "s/^(enforcement|host_tools)='[^']*'\$/\\1=''/" | git hash-object --stdin)"
+    [ "$now" = 77c07e9eabdc0e010ebea89b7886bddd9b08fe61 ] || { echo "the hook's code changed: its digest is now $now"; return 1; }
 }

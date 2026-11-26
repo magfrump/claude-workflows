@@ -265,10 +265,10 @@ for six days while every root-run probe reported a healthy boundary (#43 refuted
 
 The hook checks a commit as the command runs, and it misses some: a commit made from
 another directory, for one. `scripts/live-verify-trailer-scan.sh CURSOR` is the check
-after the fact. It lists the commits on main after `CURSOR` that change a gated file and
-carry no trailer of that file's kind, and prints the cursor for the next run. It is
-written as the check for a dev cycle watch on that gap; `--help` says what it lists and
-what it leaves out.
+after the fact. It lists the commits on the default branch (main) after `CURSOR` that
+change a gated file and carry no trailer of that file's kind, and prints the cursor for
+the next run. It is written as the check for a dev cycle watch on that gap; `--help`
+says what it lists and what it leaves out.
 
 ### What each layer can and cannot prove
 
