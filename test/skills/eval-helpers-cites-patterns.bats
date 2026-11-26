@@ -18,6 +18,7 @@ cites() {
   [[ "$key" == *"cites_pattern:"* ]] || { echo "no cites_pattern for $skill/$fixture"; return 2; }
   pattern="${key#*cites_pattern:}"
   pattern="${pattern%%;;*}"
+  # shellcheck disable=SC2034  # read by assert_report_cites
   REPORT_CONTENT="$3"
   assert_report_cites "$pattern" "$BATS_TEST_DIRNAME/$skill/fixtures/$fixture"
 }

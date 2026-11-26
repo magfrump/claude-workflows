@@ -19,10 +19,11 @@ SKILL="fact-check"
 # Sets REPORT_CONTENT, CLAIM_COUNT, REPORT_PATH.
 # Skips if the report hasn't been generated yet (scripts/run-tests.sh drops this
 # suite, like *-format/*-eval, when no generated reports exist at all).
-# Fails when generate-reports.bash left <fixture>.failed: every assertion below
-# is absence-only (no claims, no verdicts, no critique), so a dead run's empty
-# or junk report would otherwise pass all of them — the same fail-closed rule
-# eval_fixture applies.
+# Fails when generate-reports.bash left <fixture>.failed (load_eval_report
+# does; the check below it is a second look at the same marker): all but the
+# graceful-handling assertion are absence-only (no claims, no verdicts, no
+# critique), so a dead run's junk report would otherwise pass those — the same
+# fail-closed rule eval_fixture applies.
 load_edge_report() {
   load_eval_report "$SKILL" "$1"
   local failed_marker="${REPORT_PATH%.report.md}.failed"
@@ -54,7 +55,8 @@ assert_no_verdicts() {
 }
 
 # assert_graceful_output lives in eval-helpers.bash, shared with the
-# graceful_decline check in fact-check/expected-verdicts.bash.
+# graceful_decline check in fact-check/expected-verdicts.bash and with
+# code-fact-check-edge-cases.bats; it takes the skill, whose wordings it reads.
 
 # --- tc-7.1: Empty file ---
 
@@ -75,7 +77,7 @@ assert_no_verdicts() {
 
 @test "tc-7.1 empty: output indicates graceful handling" {
   load_edge_report "tc-7.1-empty.md"
-  assert_graceful_output
+  assert_graceful_output "$SKILL"
 }
 
 @test "tc-7.1 empty: no critique language" {
@@ -102,7 +104,7 @@ assert_no_verdicts() {
 
 @test "tc-7.2 no-claims: output indicates graceful handling" {
   load_edge_report "tc-7.2-no-claims.md"
-  assert_graceful_output
+  assert_graceful_output "$SKILL"
 }
 
 @test "tc-7.2 no-claims: no critique language" {
@@ -129,7 +131,7 @@ assert_no_verdicts() {
 
 @test "tc-7.3 binary: output indicates graceful handling" {
   load_edge_report "tc-7.3-binary-content.md"
-  assert_graceful_output
+  assert_graceful_output "$SKILL"
 }
 
 @test "tc-7.3 binary: no critique language" {
@@ -156,7 +158,7 @@ assert_no_verdicts() {
 
 @test "tc-7.4 extremely-short: output indicates graceful handling" {
   load_edge_report "tc-7.4-extremely-short.md"
-  assert_graceful_output
+  assert_graceful_output "$SKILL"
 }
 
 @test "tc-7.4 extremely-short: no critique language" {

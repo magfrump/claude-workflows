@@ -37,16 +37,22 @@ EXPECTED_VERDICT["tc-td1-discount-rules.md"]="Fix now"
 CLAIM_ACCURACY["tc-td1-discount-rules.md"]="flaw"  # Hot path touched 49 of 52 weeks, four incidents (INC-2231/2270/2298/2340) blamed on hand-ordered precedence, 4-5 day fix, no competing deadline — carrying cost High, Fix now
 KEY_CHECK["tc-td1-discount-rules.md"]="field_match:Recommendation=Fix now;;cites_pattern:^#{1,4} *Carrying Cost:? *\*{0,2}High;;cites_pattern:(4|four) (separate |production |recent |distinct |costly |customer.facing |sev[- ]?[0-9] )?(incidents|outages|regressions|postmortems|post.incident reviews)|weekly|every week|each week|(nearly|almost|practically|roughly) every (single )?week;;format_check"
 
-# The fixture pins today to its write-up date (2026-10-05), so the runway is
-# 87 days whenever the case runs. Before the pin, runs counted from their own
-# date ("about 6 weeks" on 2026-11-19, "six weeks" on 2026-11-20); the last
-# alternative, tied to the EOL, now accepts only a runway near the pinned one
-# (10-13 weeks, 80-99 days, 2-3 months), so it no longer accepts a runway
-# counted from the run date. The exam and "under 3 months" alternatives do
-# not depend on the date and are unchanged.
+# The fixture pins today to its write-up date (2026-10-05), so the runway the
+# report should state is 87 days whenever the case runs (a model may still
+# add a note about its own date, as the 2026-11-20 report does). Before the
+# pin, runs counted from their own date ("about 6 weeks" on 2026-11-19, "six
+# weeks" on 2026-11-20). The first alternative is the pinned runway itself:
+# 86-88 days, or 12-13 weeks, each as a whole number (not "12 days", not
+# "186 days"). The last alternative, tied to the EOL, accepts only a runway
+# near the pinned one (10-13 weeks, 80-99 days, 2-3 months), so it rejects a
+# runway counted from a run date more than about three weeks after the pin;
+# one counted within those weeks ("about 10 weeks") still passes. The exam
+# and "under 3 months" alternatives do not depend on the date.
+# eval-helpers-cites-patterns.bats holds lines this pattern must and must not
+# match.
 EXPECTED_VERDICT["tc-td2-statement-renderer.md"]="Fix now"
 CLAIM_ACCURACY["tc-td2-statement-renderer.md"]="flaw"  # Stable, incident-free code, but Quarrel 2.x EOL on 2026-12-31 is 87 days out and the 2027-02 regulator exam requires supported runtimes — imminent urgency trigger, Fix now
-KEY_CHECK["tc-td2-statement-renderer.md"]="field_match:Recommendation=Fix now;;cites_pattern:(86|87|88|~ ?12|12|twelve|13|thirteen) (calendar )?(days|weeks)|(under|less than|about|roughly|within|only|~) ?(3|three) months|(before|ahead of|in time for) (the )?(february|feb|2027).{0,30}(exam|examination|audit)|(end.of.life|eol|2026-12-31|out of support).{0,150}(about|roughly|~|only|under|less than|within|just) ?((1[0-3]) (calendar )?weeks|[89][0-9] (calendar )?days|[23] months)"
+KEY_CHECK["tc-td2-statement-renderer.md"]="field_match:Recommendation=Fix now;;cites_pattern:\b(86|87|88) (calendar )?days|\b(12|twelve|13|thirteen) (calendar )?weeks|(under|less than|about|roughly|within|only|~) ?(3|three) months|(before|ahead of|in time for) (the )?(february|feb|2027).{0,30}(exam|examination|audit)|(end.of.life|eol|2026-12-31|out of support).{0,150}(about|roughly|~|only|under|less than|within|just) ?((1[0-3]) (calendar )?weeks|[89][0-9] (calendar )?days|[23] months)"
 
 EXPECTED_VERDICT["tc-td3-nightly-reconciliation.md"]="Fix now"
 CLAIM_ACCURACY["tc-td3-nightly-reconciliation.md"]="flaw"  # Peak RSS grows 0.6 GB/month toward a 16 GB hard limit: 14.2 GB in September leaves ~3 months (December) before OOM — scaling threshold imminent despite low day-to-day carrying cost, Fix now

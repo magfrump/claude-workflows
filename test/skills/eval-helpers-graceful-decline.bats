@@ -85,6 +85,7 @@ graceful() {
 }
 
 @test "the assertion needs the skill name" {
+  # shellcheck disable=SC2034  # read by assert_graceful_output
   REPORT_CONTENT="There is nothing to check."
   run assert_graceful_output
   [ "$status" -ne 0 ]

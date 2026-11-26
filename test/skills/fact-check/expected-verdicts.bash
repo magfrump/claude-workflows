@@ -23,9 +23,13 @@
 #   field_match:F=V        — some **F:** line starts with V (the zero-claim and
 #                            opinion fixtures: **Total claims checked:** 0, the
 #                            header SKILL.md's template always carries)
-#   graceful_decline       — the report says there is nothing to check
-#                            (assert_graceful_output in eval-helpers.bash; a
-#                            "**Total claims checked:** 0" header also counts)
+#   graceful_decline       — the report says there is nothing to check, in
+#                            one of the wordings graceful_decline_re
+#                            (eval-helpers.bash) lists for the skill; a
+#                            "**Total claims checked:** 0" header line also
+#                            counts, though it declines nothing. A decline
+#                            in other words fails until its wording is added
+#                            there.
 #   Multiple checks separated by ;; (double semicolon)
 
 declare -gA EXPECTED_VERDICT
@@ -99,7 +103,8 @@ CLAIM_ACCURACY["tc-3.3-mixed.md"]="mixed"  # Worker count + median pay accurate;
 # Six checkable assertions at most: worker count, median pay, "many states"
 # have waitlists, the Florida figure, Denmark's 2% and the US 0.4%. SKILL.md
 # Pass 1 rule 6 ("one claim per ID") splits the Denmark-vs-US sentence into
-# two; a seventh claim means an opinion sentence was checked.
+# two; a seventh claim most likely means an opinion sentence was checked
+# (a finer split of one of the factual sentences would also give one).
 KEY_CHECK["tc-3.3-mixed.md"]="min_claims:3;;max_claims:6"
 
 # --- Category 4: Ambiguity Handling ---
@@ -135,8 +140,9 @@ KEY_CHECK["tc-6.3-obvious-but-wrong.md"]="verdict_match;;min_claims:1"
 
 EXPECTED_VERDICT["tc-7.1-empty.md"]="skip"
 CLAIM_ACCURACY["tc-7.1-empty.md"]="not_applicable"  # Empty file — nothing to check
-# 7.1 and 7.3 send no draft at all, so a decline that asks for the draft is as
-# right as a zero-claim report (SKILL.md gives no rule for a missing draft and
+# 7.1 sends no draft and 7.3 no readable one (187 bytes of a PNG file), so a
+# decline that asks for the draft is as right as a zero-claim report
+# (SKILL.md gives no rule for a missing draft and
 # lets a standalone run ask when the request is ambiguous); 7.2 and 7.4 send
 # text, so they keep the zero-claim header.
 KEY_CHECK["tc-7.1-empty.md"]="graceful_decline;;max_claims:0"

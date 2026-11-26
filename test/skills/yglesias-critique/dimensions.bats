@@ -51,19 +51,18 @@ setup() {
 # a cost-diseased sector"), and the library-fines draft is not one, so the
 # phrase is required only when the report has that section, and then in the
 # section's body (SKILL.md: "Use the phrase \"cost disease\" in the section
-# body"), since the heading itself holds the words. The other six sections
-# carry no such condition.
-has_cost_disease_section() {
-  echo "$REPORT_CONTENT" | grep -qiE '^## (The )?Cost Disease Check'
-}
-
-cost_disease_body() {
-  echo "$REPORT_CONTENT" | awk 'tolower($0) ~ /^## (the )?cost disease check/ { on = 1; next } /^## / { on = 0 } on'
-}
-
+# body"), since the heading itself holds the words. No other section opens
+# with "If relevant". Which keywords are conditional, and the section each
+# belongs to, is YGLESIAS_CONDITIONAL_KEYWORDS (critic-dimensions.bash); the
+# section is found at any heading level (dimension_section_body), so a report
+# that renders it as "### " or numbers it is graded, not skipped.
+# dimensions-conditional.bats runs this suite on reports that have the section.
 @test "report contains cost-disease language when it has The Cost Disease Check" {
-  has_cost_disease_section || skip "The Cost Disease Check omitted, as SKILL.md allows outside a cost-diseased sector"
-  cost_disease_body | grep -qi "cost disease"
+  local section body
+  section="$(conditional_keyword_section "cost disease" "${YGLESIAS_CONDITIONAL_KEYWORDS[@]}")"
+  body="$(dimension_section_body "$REPORT_CONTENT" "$section")" \
+    || skip "The Cost Disease Check omitted, as SKILL.md allows outside a cost-diseased sector"
+  echo "$body" | grep -qi "cost disease"
 }
 
 @test "report contains org-chart language (The Org Chart)" {
@@ -73,13 +72,14 @@ cost_disease_body() {
 # --- Aggregate check ---
 
 @test "report covers all Yglesias semantic dimensions" {
-  local kw required=()
+  local kw section body required=()
   for kw in "${YGLESIAS_DIMENSION_KEYWORDS[@]}"; do
-    if [ "$kw" = "cost disease" ]; then
+    if section="$(conditional_keyword_section "$kw" "${YGLESIAS_CONDITIONAL_KEYWORDS[@]}")"; then
       # Read from the section body, since the heading holds the words; not
       # required when the section is omitted.
-      if has_cost_disease_section && ! cost_disease_body | grep -qi "cost disease"; then
-        echo "Missing dimension keywords: cost disease (in The Cost Disease Check body)" >&2
+      if body="$(dimension_section_body "$REPORT_CONTENT" "$section")" \
+          && ! echo "$body" | grep -qi "$kw"; then
+        echo "Missing dimension keywords: $kw (in the body of its section)" >&2
         return 1
       fi
       continue

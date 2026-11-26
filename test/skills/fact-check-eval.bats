@@ -81,7 +81,7 @@ setup() {
   eval_fixture "$SKILL" "tc-3.2-predictions.md"
 }
 
-@test "tc-3.3: mixed — checks only checkable claims (3-5)" {
+@test "tc-3.3: mixed — checks only checkable claims (3-6)" {
   eval_fixture "$SKILL" "tc-3.3-mixed.md"
 }
 

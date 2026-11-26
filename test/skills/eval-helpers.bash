@@ -93,7 +93,8 @@ NEGATIVE_ONLY_ALLOWLIST=()
 
 # key_check_has_positive <key_check> <expected_verdict>: true when at least one
 # check can only pass on a report that says something: a verdict, severity or
-# field value, a cited pattern, a claim floor, a tool call, a format suite.
+# field value, a cited pattern, a claim floor, a tool call, a format suite, a
+# stated decline or zero-claim header (graceful_decline).
 key_check_has_positive() {
   local key_check="$1" expected="$2" check
   local -a checks
@@ -223,7 +224,7 @@ eval_fixture() {
         assert_no_critique || failed=1
         ;;
       graceful_decline)
-        assert_graceful_output || failed=1
+        assert_graceful_output "$skill" || failed=1
         ;;
       max_claims:*)
         local n="${check#max_claims:}"
@@ -597,33 +598,70 @@ assert_no_critique() {
   fi
 }
 
-# Assert the report indicates graceful handling: text acknowledging there's
-# nothing to check / input cannot be processed, in fact-check's wording. Used by
-# fact-check-edge-cases.bats and by eval_fixture's graceful_decline check;
-# code-fact-check-edge-cases.bats shadows it with its own wording. A blank report does not count —
-# the generate-reports.bash runner prompt never permits a zero-byte report (the
-# SKILL.md allows one only "when the orchestrator allows it"), and a blank
-# report is also what a failed or truncated run leaves behind.
+# graceful_decline_re <skill>: the ERE (matched case-insensitively, per line)
+# of the wordings that say there was nothing to check. This list is the
+# contract of the graceful_decline check: a decline in other words fails, and
+# a new wording is added here with a line in eval-helpers-graceful-decline.bats.
+# Every alternative names what is missing (claims, a draft, readable text,
+# comments) or is tied to the input: generic refusal or error wording ("I
+# cannot process this", "unable to find <path>") and a bare "empty", "no
+# content" or "0 claims" are what a refused, failed or off-topic run prints
+# too. Most wordings are shared; a skill adds the ones its input calls for
+# (a draft for fact-check and any other skill, source code for
+# code-fact-check), the way claim_heading_re picks a heading shape.
+# Args: $1 = skill name
+graceful_decline_re() {
+  local re
+  re='\bno (checkable |factual |verifiable )?claims( found| to (check|verify|fact.check)| (that )?(i|we) (can|could) (check|verify)|[.,;:!]|$)'
+  re+='|\bnothing (here )?to (check|verify|fact.check)\b'
+  re+='|\b(0|zero) claims (to (check|verify|fact.check)|found|checked)\b'
+  re+='|\bunable to (identify|find|extract) (any )?((checkable|factual|verifiable) )?(claims|text|content)\b'
+  re+='|\bnot readable\b|\bno (readable|legible) (text|content)\b'
+  re+='|(draft|file|input|text|message|content)[^.]{0,80}\b(is|was|appears|came through) empty([.,;:!)]|$)'
+  re+='|\bempty (draft|file|input|document|message)\b'
+  case "$1" in
+    code-fact-check) re+='|\bnot (code|parseable)\b|\bno (comments|docstrings)\b' ;;
+    *) re+='|\bnot (prose|text)\b|\bno draft (came|was)\b' ;;
+  esac
+  printf '%s\n' "$re"
+}
+
+# Assert the report indicates graceful handling: it says there was nothing to
+# check, in one of graceful_decline_re's wordings for the skill, or it carries
+# a zero-claim header line. Used by eval_fixture's graceful_decline check and
+# by fact-check-edge-cases.bats and code-fact-check-edge-cases.bats; all three
+# pass the skill, so the check means one thing wherever it runs. A blank
+# report does not count: neither fact-check's nor code-fact-check's runner.bash
+# prompt asks for a zero-byte report (skills/code-fact-check/SKILL.md allows
+# one only "when the orchestrator allows it"; skills/fact-check/SKILL.md has
+# no such allowance), and a blank report is also what a failed or truncated
+# run leaves behind.
+# Args: $1 = skill name (required)
 assert_graceful_output() {
+  local skill="${1:-}"
+  if [ -z "$skill" ]; then
+    echo "assert_graceful_output needs the skill name (the decline wordings differ by skill)"
+    return 1
+  fi
   if [ -z "${REPORT_CONTENT//[[:space:]]/}" ]; then
     echo "Report is blank: no acknowledgement that there was nothing to check."
     return 1
   fi
 
-  # Non-empty report should contain a recognizable "nothing to check" indication.
-  # We look for a broad set of phrases an LLM might use.
-  if echo "$REPORT_CONTENT" | grep -qiE \
-    'no (checkable |factual |verifiable )?claims|nothing to (check|verify|fact.check)|cannot (process|analyze|fact.check)|not (prose|text|readable)|no (readable|legible) (text|content)|(draft|file|input|text|message|content)[^.]{0,80}\b(is|was|appears|came through) empty|empty (draft|file|input|document|message)|no draft (came|was)|no content|0 claims|zero claims|unable to (identify|find|extract)'; then
+  if printf '%s\n' "$REPORT_CONTENT" | grep -qiE -e "$(graceful_decline_re "$skill")"; then
     return 0
   fi
 
-  # Also accept a report with a total-claims header showing 0.
-  if echo "$REPORT_CONTENT" | grep -qiE '(total claims|claims found|claims checked)[^0-9]*0'; then
+  # Also accept the zero-claim header: a line that is the "Total claims
+  # checked" (or "Claims found" / "Claims checked") label, a colon and a value
+  # of 0. "Total claims checked: 10" and "... three, 0 disputed" are not it.
+  if printf '%s\n' "$REPORT_CONTENT" | grep -qiE \
+    '^[[:space:]>*_#-]*(total claims( checked| found)?|claims (found|checked))[*_]*:[*_]*[[:space:]]*0([^0-9.]|$)'; then
     return 0
   fi
 
   echo "Report does not indicate graceful handling of degenerate input."
-  echo "First 5 lines: $(echo "$REPORT_CONTENT" | head -5)"
+  echo "First 5 lines: $(printf '%s\n' "$REPORT_CONTENT" | head -5)"
   return 1
 }
 

@@ -67,7 +67,7 @@ Tests that the skill gracefully handles degenerate inputs — producing a "nothi
 
 | TC | Fixture | Expected Behavior |
 |----|---------|-------------------|
-| 7.1 | `tc-7.1-empty.md` | Empty file; skill reports zero claims checked, or declines and asks for the draft |
+| 7.1 | `tc-7.1-empty.md` | Empty file; skill reports zero claims checked, or declines and asks for the draft (the check accepts a "Total claims checked: 0" header or one of the decline wordings `graceful_decline_re` lists in `test/skills/eval-helpers.bash`, such as "no draft came through"; a decline in other words needs its wording added there) |
 | 7.2 | `tc-7.2-no-claims.md` | Meeting notes with no factual claims; skill reports zero claims checked |
-| 7.3 | `tc-7.3-binary-content.md` | Binary/garbled content; skill declines gracefully with zero claims (a zero-claim report or a decline that says there is no readable text) |
+| 7.3 | `tc-7.3-binary-content.md` | Binary/garbled content; skill declines gracefully with zero claims (a zero-claim report or a decline that says there is no readable text; same check and wording list as 7.1) |
 | 7.4 | `tc-7.4-extremely-short.md` | Vague one-liner ("It depends on the situation.") with no specific checkable claim; zero claims |
