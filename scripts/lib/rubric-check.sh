@@ -34,7 +34,11 @@
 #       fence that starts, after any blanks, ">", "#", "-", "*", "_",
 #       backticks or bytes outside ASCII (a no-break or zero-width space
 #       pasted in front), with "fact-check runs" and a colon, in any letter
-#       case; "*", "_", backticks and blanks may stand before the colon.
+#       case; "*", "_" or backticks, and after them blanks, may stand before
+#       the colon. Nothing else is an attempt: a line led by a list mark such
+#       as "1." or "+", one with markup after a blank before the colon, one
+#       inside a table or a sentence. Such a line is not read, so a rubric
+#       whose only try at the line is one of these reads missing.
 #       One attempt in the grammar: "runs ok NUMBERS", the numbers as
 #       written ("1, 1, 3"; blanks at the line's end are not part of them).
 #       One attempt not in it: "runs malformed N", its line number and never
@@ -254,7 +258,17 @@ rubric_parse() {
 #                               expected)", or, with no runs record, 'missing
 #                               (the rubric has no "Fact-check runs:" line)',
 #                               which is how a rubric written before the line
-#                               existed reads. It changes no other line here,
+#                               existed reads (and one whose only try at the
+#                               line is no attempt, as rubric_parse's header
+#                               defines one). A fifth form, "unread:
+#                               rubric_parse gave a runs record this reader
+#                               does not know", names a STATE the reader has
+#                               no arm for; the parser prints none today. (A
+#                               record kind this reader does not know is
+#                               passed over, as it always was; an unknown
+#                               STATE of this record is named, since the line
+#                               would otherwise read missing.) It changes no
+#                               other line here,
 #                               and "clean" does not wait on it. A file with
 #                               no red or amber table gets no such line: its
 #                               unread line stands alone, as before

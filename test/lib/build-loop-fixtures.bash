@@ -79,8 +79,8 @@ tip() {
 # lines (brief 2026-11-14-merge-rubric-gate), which come last, out of $output
 # and $lines into $rubric, so a case about the other lines reads them as
 # before; the rubric cases read $rubric. The "fact-check-runs" lines among
-# them (brief 2026-11-26-code-review-every-pass: one per rubric read, after
-# its other lines) move on into $fcruns the same way, so the older rubric
+# them (brief 2026-11-26-code-review-every-pass: one per rubric read that has
+# a red or amber table, after its other lines) move on into $fcruns the same way, so the older rubric
 # cases read $rubric as before; RAWOUT keeps the output as printed, for the
 # case that checks where those lines come.
 # shellcheck disable=SC2154,SC2034  # bats sets output and lines; rubric, fcruns and RAWOUT are read by the suites

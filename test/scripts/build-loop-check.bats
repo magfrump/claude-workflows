@@ -1491,7 +1491,7 @@ rubric $B: clean $N: 1 red and 0 amber rows, none open
 rubric $B: unread $Q: not a regular file in the tip of feat/x" ] || { echo "$rubric"; return 1; }
 }
 
-@test "rubric: a Fact-check runs line that is not the format's is named malformed with its line number, never read as missing or as numbers; one in a code fence, in a table or mid-sentence is no attempt at the line; 0, 99, one number, blanks at the line's end and a CRLF end are read (brief 2026-11-26-code-review-every-pass)" {
+@test "rubric: a near-miss the reader takes for an attempt at the Fact-check runs line is named malformed with its line number, never read as numbers; one in a code fence, in a table, mid-sentence, behind a list mark or with markup after a blank before the colon is no attempt and reads missing; 0, 99, one number, blanks at the line's end and a CRLF end are read (brief 2026-11-26-code-review-every-pass)" {
     while IFS= read -r l; do
         [ "$(fcp 'Commit: abc1234' "$l" '' "${T[@]}")" = "malformed | 2" ] || { echo "not malformed: [$l]: $(fcp 'Commit: abc1234' "$l" '' "${T[@]}")"; return 1; }
     done <<'LINES'
@@ -1524,7 +1524,7 @@ LINES
     [ "$(fcp 'Commit: abc1234' $'\xC2\xA0Fact-check runs: 1, 3' '' "${T[@]}")" = "malformed | 2" ]
     [ "$(fcp 'Fact-check runs: 1, 3' $'\xE2\x80\x8BFact-check runs: 3' '' "${T[@]}")" = "repeated | 1, 2 | 2" ]
     # No attempt at the line: these read as missing (no "runs" record).
-    for l in '| Fact-check runs: | 3 |' 'The Fact-check runs: 1, 3' 'Fact-check run: 1' 'Fact-check runs 1, 3' 'Fact-check reruns: 1'; do
+    for l in '| Fact-check runs: | 3 |' 'The Fact-check runs: 1, 3' 'Fact-check run: 1' 'Fact-check runs 1, 3' 'Fact-check reruns: 1' '1. Fact-check runs: 1, 3' '+ Fact-check runs: 1, 3' 'Fact-check runs *: 1, 3'; do
         [ "$(fcp "$l" '' "${T[@]}")" = "-" ] || { echo "read as an attempt: [$l]"; return 1; }
     done
     [ "$(fcp 'Commit: abc1234' '' '```' 'Fact-check runs: 1, 3' '```' '' '~~~text' '**Fact-check runs:** 9' '~~~' '' "${T[@]}")" = "-" ]

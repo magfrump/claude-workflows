@@ -1,9 +1,9 @@
 # Research: build loops run the code-review skill on every review pass
 
-- **Goal**: A build loop's review-fix loop runs the code-review skill (`/code-review`) for every review pass, with `--loop-pass` on every pass but the final confirming one, and each rubric says how many fact-check runs each pass made, on one fixed line the merge-time rubric check prints in the merge entry or reports missing.
+- **Goal**: A build loop's review-fix loop runs the code-review skill (`/code-review`) for every review pass, with `--loop-pass` on every pass but the final confirming one, and each rubric says how many fact-check runs each pass made, on one fixed line that the merge-time rubric check prints, and the dev cycle quotes where it records the merge, or that the check reports missing.
 - **Problem framing**: Nothing a build loop is told names the skill, so loops reviewed each pass with one hand-briefed reviewer and nobody saw it at merge time. Considered and discarded: "the skill's own text is unclear about the run counts" (the prior research, `docs/working/research-2026-11-25-fact-check-policy-practice.md` section 1, found the skill, decision 031 and decision-log row 63 agree; the gap is that the loop's instructions and pr-prep step 3a do not send a loop to the skill with the flag).
 - **Project state**: one sentence in the loop prompt, one bullet in pr-prep, one line in the rubric format and its reader in the advisory rubric check · the first of the two roadmap items the owner's answer Q-384 [1] started (the other is the five re-review loops) · not blocked (cite: docs/working/briefs/2026-11-26-code-review-every-pass.md)
-- **Task status**: in-progress (review passes 1 and 2 done and their findings fixed; the confirming pass next)
+- **Task status**: complete (built; three review passes, the last the confirming one; see "Review record")
 
 Words used here. A **pass** is one review round over the branch. A **fact-check run** is one agent running the `code-fact-check` skill in the code-review skill's Stage 1. A **loop pass** is a pass run with `--loop-pass` (one fact-check run); the **confirming pass** is the last one, run without the flag (three runs). The **rubric check** is `scripts/lib/rubric-check.sh`, whose advisory `rubric BRIEF: ...` lines end the output of `scripts/build-loop.sh --check` and `--merge`.
 
@@ -287,7 +287,7 @@ Revised after review pass 1. (1) Rubric row A1: the first build printed the line
 
 - **Kind word**: `fact-check-runs`, not `runs`: a merge entry is read without this doc, and the word matches the rubric's line.
 - **Where the reader looks**: any line outside a code fence, not only the header block (design choice 1's mitigation).
-- **What counts as an attempt at the line**: a line that starts, after any blanks, `>`, `#`, `-`, `*`, `_`, backticks or bytes outside ASCII (a pasted no-break or zero-width space; added after review pass 1, row C6), with "fact-check runs" and a colon, in any letter case, where `*`, `_`, backticks and blanks may stand before the colon; exactly that is then held to the grammar, so `**Fact-check runs:** 1, 3` reads `malformed`, not `missing`.
+- **What counts as an attempt at the line**: a line that starts, after any blanks, `>`, `#`, `-`, `*`, `_`, backticks or bytes outside ASCII (a pasted no-break or zero-width space; added after review pass 1, row C6), with "fact-check runs" and a colon, in any letter case, where `*`, `_` or backticks, and after them blanks, may stand before the colon; exactly that is then held to the grammar, so `**Fact-check runs:** 1, 3` reads `malformed`, not `missing`. A line behind a list mark such as `1.` or `+`, or with markup after a blank before the colon, is no attempt and reads `missing` (the confirming pass's rows A16 and C15: the lib's header says so, and the matcher was left as that pass read it).
 - **Is 0 allowed**: yes. A pass that ran no fact-check should be able to say so; a grammar starting at 1 would push it to leave the line out.
 - **Who owns the printed words**: the shell (`rubric_lines`), all of them since review pass 1. The parser prints a `runs` record only when it saw an attempt, so `missing` is the reader's default and there is no branch for "the parser said nothing".
 - **Tests of older cases**: `unrubric` moves the new lines into `$fcruns`, as it moved the `rubric` lines into `$rubric`, so the older cases stay as written; one new case reads the whole output in order.
@@ -298,7 +298,7 @@ Revised after review pass 1. (1) Rubric row A1: the first build printed the line
 
 ## What the change adds to every loop prompt
 
-One line, 538 bytes (456 as first built; review passes 1 and 2 corrected its last clause), directly under the "Run research-plan-implement" line: each review pass is a `/code-review` run, `--loop-pass` on every pass but the confirming one, never one hand-briefed reviewer, and the rubric's line lists each pass's count. Constraint S2 (no new mandatory agent dispatch per pass, at most about 30 lines of always-loaded context, unless the design states the measured delta and why it pays): the line count is 1; the dispatch it restores is priced in the brief's Motive (1,267,118 tokens for a full pass against 148,954 for one reviewer on a unit of 390 lines, `runs/review-arms/q377-2026-11-25/results.md` section 2), and the owner chose it with that figure (Q-384 [1], decision-log row 90).
+One line, 555 bytes (456 as first built; each of the three review passes corrected its last clause), directly under the "Run research-plan-implement" line: each review pass is a `/code-review` run, `--loop-pass` on every pass but the confirming one, never one hand-briefed reviewer, and the rubric's line lists each pass's count. Constraint S2 (no new mandatory agent dispatch per pass, at most about 30 lines of always-loaded context, unless the design states the measured delta and why it pays): the line count is 1; the dispatch it restores is priced in the brief's Motive (1,267,118 tokens for a full pass against 148,954 for one reviewer on a unit of 390 lines, `runs/review-arms/q377-2026-11-25/results.md` section 2), and the owner chose it with that figure (Q-384 [1], decision-log row 90).
 
 ## Token estimate for this branch's own review (written before the first pass)
 
@@ -319,11 +319,11 @@ The unit is 253 changed lines outside `docs/` by pr-prep step 1a's count (the pl
 
 Implementation order: `1 → 2 → [3, 4, 5] → 6`.
 
-**Size estimate**: about 140 lines outside `docs/`, under the 400-line unit cap (as built: 253, of which 179 are tests; 290 after review pass 1's fixes, by the size re-check). No file passes 500 lines that was under it; `scripts/build-loop.sh` (2865 lines) gains 12 lines and loses 1, and `test/scripts/build-loop-check.bats` (1438) gains 121, both already over, as the brief directs ("in the suite that already covers the check").
+**Size estimate**: about 140 lines outside `docs/`, under the 400-line unit cap (as built: 253, of which 179 are tests; 290 after review pass 1's fixes and 307 after the confirming pass's, by the size re-check). No file passes 500 lines that was under it; `scripts/build-loop.sh` (2865 lines) gains 12 lines and loses 1, and `test/scripts/build-loop-check.bats` (1438) gains 121, both already over, as the brief directs ("in the suite that already covers the check").
 
 **Estimated context cost**: Research ~110k, Implementation ~40k, Review ~150k in this session (plus the subagent tokens estimated above).
 
-**Actual context cost (post-implementation)**: __
+**Actual context cost (post-implementation)**: Research ~120k, Implementation ~50k, Review about three times the estimate in this session (three passes of reports read and merged); the subagents' tokens are in "Review record".
 
 **Test specification** (from the `test-strategy` skill's gap enumeration, run inline; no separate report file)
 
@@ -378,7 +378,21 @@ What not to test: the wording of `rubric.md`'s paragraph beyond its grammar sent
 
 ## Review record
 
-Filled in by the review-fix loop; the rubric is `docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md`.
+The rubric is `docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md`; its opening paragraphs and rows hold each pass and each finding. In short:
+
+| Pass | How it ran | Fact-check runs | What it found | Subagent tokens |
+|---|---|---|---|---|
+| 1 | `/code-review --loop-pass`, the whole branch (no earlier rubric), five critics | 1 | no red, 9 amber, 13 consider | 988k (160k of it the override-log scan) |
+| 2 | `/code-review --loop-pass`, the fixes since pass 1 | 1 | 1 red (a rule in the rubric format), 6 amber; short-circuit, so no critics | 180k |
+| 3 | `/code-review`, the confirming pass: the whole branch, five critics, Stage 2.5 | 3 | no red, 6 amber, 13 consider; three routed claims Verified by execution | 1,425k |
+
+The rubric's own line reads `Fact-check runs: 1, 1, 3`. In all, 2,593k subagent tokens, against the estimate above of 1.4M to 2.1M for a two-pass loop plus 0.3M to 0.5M for each fix round: the top of that range, with a third pass the estimate did not price as a pass of its own.
+
+No pass was clean, and the loop used its three iterations (the review-fix loop's cap). The confirming pass's six ambers are wording: a comment, a test helper's comment, a test's name, two sentences of the rubric format, pr-prep step 3a, one clause of the prompt line, this doc's Goal line, and three citations in the rubric. They were fixed after that pass with no change to what the code does (the lib differs from what the pass read in comment lines only), and no pass has read those fixes; the rubric carries no `Loop closed at` line for that reason. The fix-commit drift check (`scripts/lite-review.py --mode fix-drift`) ran after each fix commit: no findings after pass 1; two "unverified claim" notes after pass 2, both checked and true (the paragraph an override-log row names exists as named; `bats --count` gives 206 and 224); its result after pass 3's fix commit is in the message of the commit that follows it.
+
+Declined findings have rows in `docs/reviews/override-log.md` (PR ref `feat/code-review-every-pass`). What is left for other units, all outside this brief's scope: the dev-cycle skill's wording for the new kind of line, its final-message rule, its landings list and the guard that goes with them; `skills/code-review/SKILL.md` naming the line beside its marker rules; and two notes on code this branch did not change (control bytes of a Status cell reaching an `open` line; a tab in a row's ID cell). The ready marker lists them for the cycle.
+
+`scripts/health-check.sh` failed once on this branch, before pass 1 (shellcheck SC2154 on the new helper `fcris`, fixed by a directive in 34f0bf9c), and passed at `6c431b84`, the commit the confirming pass read. It is run once more on the branch's last change before the handoff; the ready marker's body has that result.
 
 ## Files read
 

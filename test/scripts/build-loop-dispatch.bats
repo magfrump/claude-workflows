@@ -77,7 +77,7 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     for w in "Each review pass of that loop is a run of the code-review skill (/code-review), for a small unit too, never one hand-briefed reviewer in its place" \
         "pass --loop-pass on every pass but the final confirming one, which runs without it and makes three fact-check runs (decision-log row 63)" \
         "Each pass adds its count to your rubric's \"Fact-check runs:\" line (skills/code-review/references/rubric.md)" \
-        "for a rubric it reads, the gate prints it, or says it is missing, malformed or repeated"; do
+        "for a rubric with a red or amber table, the gate prints it, or says it is missing, malformed or repeated"; do
         [[ "$l" == *"$w"* ]] || { echo "missing: $w"; echo "got: $l"; show; return 1; }
     done
     done
