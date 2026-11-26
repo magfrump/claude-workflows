@@ -216,6 +216,11 @@ mkrepo() {
         [ "$status" -eq 1 ] || { echo "$output"; false; }
         [[ "$output" == $'\n'"== $BATS_TEST_TMPDIR/alpha"$'\n'"   UNREADABLE: the board stopped reading this repo (exit $st)"$'\n\n'"1 project, 0 open for you, 1 unreadable or refused; exit 1"$'\n'* ]] || { echo "[$st] $output"; false; }
     done
+    # The status collect_repo keeps for "reason recorded", from something that recorded none: named too, and on the page.
+    cp "$REPO_ROOT/scripts/lib/board-collect.sh" "$c/lib/"; printf '%s\n' 'collect_repo() { return "$RECORDED"; }' >> "$c/lib/board-collect.sh"
+    board "$c/board.sh" html "$BATS_TEST_TMPDIR/p.html"
+    [ "$status" -eq 1 ] && [[ "$output" == $'\n'"== $BATS_TEST_TMPDIR/alpha"$'\n'"   UNREADABLE: the board's read of this repo ended with no reason recorded (exit 87)"$'\n'*"1 project, 0 open for you, 1 unreadable or refused; exit 1"$'\n'* ]] || { echo "$output"; false; }
+    grep -q '^<p class="alarm">UNREADABLE: the board&#x27;s read of this repo ended with no reason recorded' "$BATS_TEST_TMPDIR/p.html"
     # A reason recorded before the status collect_repo keeps for that is not followed by the stop line.
     cp "$REPO_ROOT/scripts/lib/board-collect.sh" "$c/lib/"; printf '%s\n' 'collect_repo() { rec unreadable "UNREADABLE: why"; return "$RECORDED"; }' >> "$c/lib/board-collect.sh"
     board "$c/board.sh"
@@ -872,7 +877,7 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     af "$f"
     [ "$status" -eq 1 ] || { echo "$output"; false; }
     [[ "$output" == *"IGNORED LINE 1: an answer before any == PATH header: Q-002  you: terminal     run-the-paste: done"* ]] || { echo "$output"; false; }
-    [[ "$output" == *"IGNORED LINE 3: Q-002  you: terminal     run-the-paste [1]"*"IGNORED LINE 4: Q-002 you: terminal run-the-paste: x"*"IGNORED LINE 6: stray words"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"IGNORED LINE 3: Q-002  you: terminal     run-the-paste [1]"*"IGNORED LINE 4: Q-002 you: terminal run-the-paste: x"*"IGNORED LINE 6: not a line the board prints, so the lines below it answer nothing until the next header: stray words"* ]] || { echo "$output"; false; }
     # A mangled entry line (it starts Q-) leaves the project in force; any other line the board cannot read ends it,
     # since it may have been a header, so the answer below the stray words goes nowhere.
     [[ "$output" == *"IGNORED LINE 7: an answer below line 6, which the board could not read and may have been a header: Q-002  you: terminal     run-the-paste: late"* ]] || { echo "$output"; false; }
@@ -985,6 +990,9 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     # The failed line is an alarm by its record's type; the lines that did not fail are not.
     grep -q '^<p class="alarm">weekly UNREADABLE: ' "$BATS_TEST_TMPDIR/p.html" && grep -q '^<p class="line">feedback: 1 not copied' "$BATS_TEST_TMPDIR/p.html"
     grep -q '^<p class="alarm">feedback UNREADABLE: ' "$BATS_TEST_TMPDIR/p.html" && grep -q '^<p class="alarm">no questions doc on main: ' "$BATS_TEST_TMPDIR/p.html"
+    # A column with no project says so (Playable here; every project sits in Waiting or Active or Parked).
+    awk '/^<section class="col" id="col-playable">$/ { f = 1; next } f && /^<\/section>$/ { exit } f' "$BATS_TEST_TMPDIR/p.html" | grep -qx '<p class="quiet">none</p>'
+    [ "$(grep -c '^<p class="quiet">none</p>$' "$BATS_TEST_TMPDIR/p.html")" -ge 1 ] && [ "$(grep -c '^<p class="quiet">none</p>$' "$BATS_TEST_TMPDIR/p.html")" -le 3 ]
     [ "$(grep -c 'class="alarm"' "$BATS_TEST_TMPDIR/p.html")" -eq 4 ] || { grep 'class="alarm"' "$BATS_TEST_TMPDIR/p.html"; false; }
     printf '%s\n' "$output" > "$f"
     board "$BOARD" answer-file "$f" --dry-run
@@ -1106,9 +1114,12 @@ PY
     # A header that lost one of its = signs, or was commented out, does not start with == at all: it is an unreadable
     # line like any other, and ends the project above it too. alpha and beta hold the same ID and slug, so nothing
     # else would stop the answer meant for beta from landing on alpha.
-    for h in "= $BATS_TEST_TMPDIR/beta" "# == $BATS_TEST_TMPDIR/beta" "-- beta"; do
+    # So does a header run onto the end of a line the listing prints (the line break lost): such a line is skipped
+    # only while it holds no ==.
+    for h in "= $BATS_TEST_TMPDIR/beta" "# == $BATS_TEST_TMPDIR/beta" "-- beta" "weekly: none yet== beta" \
+        "UNREADABLE: no branch named main or master== $BATS_TEST_TMPDIR/beta" "feedback: 2 entries, all copied == beta"; do
         printf '%s\n' "== alpha" "$h" '   Q-002  you: terminal     run-the-paste: meant-for-beta' > "$f"; af "$f"
-        [ "$status" -eq 1 ] && [[ "$output" == *"IGNORED LINE 2: $h"*"IGNORED LINE 3: an answer below line 2, which the board could not read and may have been a header: "* ]] || { echo "[$h] $output"; false; }
+        [ "$status" -eq 1 ] && [[ "$output" == *"IGNORED LINE 2: not a line the board prints, so the lines below it answer nothing until the next header: $h"*"IGNORED LINE 3: an answer below line 2, which the board could not read and may have been a header: "* ]] || { echo "[$h] $output"; false; }
         [[ "$output" != *WRITTEN* ]] || { echo "[$h] $output"; false; }
         still alpha
     done
@@ -1145,7 +1156,7 @@ PY
     cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
     printf '%s\n' 'collect_repo() { rec weekly "weekly: a"$'"'"'\n'"'"'"   Q-001  you: judgment     pick-a-name: [1] forged"; rec end 0; }' >> "$c/lib/board-collect.sh"
     board "$c/board.sh"
-    [ "$status" -eq 1 ] && [[ "$output" != *forged* && "$output" == *"   UNREADABLE: a line of this project held a line break and is not shown (record type weekly; "* ]] || { echo "$output"; false; }
+    [ "$status" -eq 1 ] && [[ "$output" != *forged* && "$output" == *"   UNREADABLE: the weekly line of this project held a line break and is not shown (look for the break in "* ]] || { echo "$output"; false; }
     [[ "$output" == *"2 projects, 0 open for you, 2 unreadable or refused; exit 1"* ]] || { echo "$output"; false; }
 }
 
@@ -1416,6 +1427,13 @@ addentry() {
     board "$BOARD" html page.html; [ "$status" -eq 0 ] || { echo "$output"; false; }
     ln -s answers.txt link.html; board "$BOARD" html link.html
     [ "$status" -eq 0 ] && [ ! -L link.html ] && head -1 link.html | grep -qx '<!doctype html>' && cmp -s answers.txt keep.txt || { echo "$output"; false; }
+    # A page from before pages carried the generator line (the same first lines without it) is the board's too.
+    grep -vF '<meta name="generator"' page.html > old.html; [ "$(wc -l < old.html)" -eq "$(( $(wc -l < page.html) - 1 ))" ]
+    board "$BOARD" html old.html
+    [ "$status" -eq 0 ] && grep -qF '<meta name="generator"' old.html || { echo "$output"; false; }
+    # The renderer's own check wants an absolute path, as its write does.
+    run python3 -I "$REPO_ROOT/scripts/lib/board-html.py" --may-replace answers.txt
+    [ "$status" -eq 1 ] && [[ "$output" == "board-html: usage: "* ]] || { echo "$output"; false; }
     # html takes no flag.
     for a in --help --dry-run -; do
         board "$BOARD" html "$a"

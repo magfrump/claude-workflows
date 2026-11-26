@@ -55,11 +55,14 @@ RULE = ("Each project sits in the first column it matches: Waiting on you, any o
 FIELDS = {"head": 1, "unreadable": 1, "main": 2, "feedback": 1, "weekly": 1,
           "entry": 4, "end": 1}
 # Every page starts with these lines, the last of them the page's mark; a file
-# at OUT that does not start with exactly them is not replaced (ours()).
+# at OUT that does not start with exactly them is not replaced (ours()). A
+# page written before the mark existed starts with the same lines but for the
+# mark, then the title: it is the board's too, and is replaced.
 MARK = '<meta name="generator" content="claude-workflows board.sh html">'
 TOP = ["<!doctype html>", '<html lang="en">', "<head>", '<meta charset="utf-8">',
        '<meta name="viewport" content="width=device-width, initial-scale=1">',
        '<meta name="color-scheme" content="light dark">', MARK]
+TITLE = "<title>Project board</title>"
 WEEKLY = re.compile(r"^weekly: (/.*/docs/working/weekly/(\d{4}-\d{2}-\d{2})\.md) \(\2\)(;|$)")
 
 
@@ -94,7 +97,7 @@ def records(path):
         if len(f) != FIELDS[t]:
             raise Refused(f"{path}: a {t} record has {len(f)} fields, not {FIELDS[t]}")
         if t == "main" and not (f[0] and re.fullmatch("[0-9]+", f[1])):
-            raise Refused(f"{path}: a main record that is not a day and a count in digits")
+            raise Refused(f"{path}: a main record with no day, or a count that is not digits")
         if t == "end" and not re.fullmatch("[0-9]+", f[0]):
             raise Refused(f"{path}: an end record that is not a count")
         out.append((t, f))
@@ -215,7 +218,7 @@ h1{font-size:1.3rem;margin:0 0 4px}h2{font-size:1rem;margin:0 0 8px}h3{font-size
 @media (max-width:560px){.board{grid-template-columns:minmax(0,1fr)}}
 .col{min-width:0}.card{background:var(--card);border:1px solid var(--line);border-radius:6px;
 padding:10px;margin-bottom:10px}
-.card p{margin:4px 0}.path,.quiet,.age,.muted{color:var(--muted)}.path{font-size:.85rem}
+.card p,.col>.quiet{margin:4px 0}.path,.quiet,.age,.muted{color:var(--muted)}.path{font-size:.85rem}
 .alarm{background:var(--alarm-bg);color:var(--alarm-fg);padding:4px 6px;border-radius:4px;font-weight:600}
 ul{margin:6px 0;padding-left:18px}li{margin:2px 0}.route{color:var(--accent)}
 code,pre{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace}
@@ -226,7 +229,7 @@ a{color:var(--accent)}footer{color:var(--muted);font-size:.9rem}
 
 def page(out_counts, today, notes, projects):
     h = TOP + [
-         "<title>Project board</title>", f"<style>{CSS}</style>", "</head>", "<body>", "<main>",
+         TITLE, f"<style>{CSS}</style>", "</head>", "<body>", "<main>",
          f"<h1>Project board, {esc(today.isoformat())}</h1>",
          f'<p class="muted">{esc(out_counts)}</p>']
     for n in notes:
@@ -251,16 +254,21 @@ def page(out_counts, today, notes, projects):
 def ours(out):
     """Whether OUT may be replaced: nothing there, a symlink (the rename
     replaces the link, never what it points at), or a regular file that starts
-    with the lines every page starts with (TOP, the mark among them). A file
-    that only quotes the mark is not a page. Opened without blocking and
-    checked to be a regular file before any read: a FIFO or a terminal would
-    otherwise hold the run."""
+    with the lines every page starts with (TOP, the mark among them; or, for a
+    page from before the mark, the same lines without it and then the title).
+    A file that only quotes the mark is not a page. Opened without blocking
+    and checked to be a regular file before any read: a FIFO or a terminal
+    would otherwise hold the run."""
     if os.path.islink(out) or not os.path.lexists(out):
         return True
     want = ("\n".join(TOP) + "\n").encode()
+    old = ("\n".join(TOP[:-1] + [TITLE]) + "\n").encode()
     fd = os.open(out, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
-        return stat.S_ISREG(os.fstat(fd).st_mode) and os.read(fd, len(want)) == want
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            return False
+        head = os.read(fd, max(len(want), len(old)))
+        return head.startswith(want) or head.startswith(old)
     finally:
         os.close(fd)
 
@@ -291,10 +299,13 @@ def may_replace(out):
 
 
 def main(argv):
-    if len(argv) == 3 and argv[1] == "--may-replace":
+    usage = "usage: board-html.py --may-replace OUT, or board-html.py OUT TODAY COUNTS NOTES REC..."
+    if argv[1:2] == ["--may-replace"]:
+        if len(argv) != 3 or not os.path.isabs(argv[2]):
+            raise Refused(usage + " (OUT absolute)")
         return may_replace(argv[2])
     if len(argv) < 5:
-        raise Refused("usage: board-html.py OUT TODAY COUNTS NOTES REC...")
+        raise Refused(usage)
     out, today, counts, notes_path, recs = argv[1], day(argv[2]), argv[3], argv[4], argv[5:]
     if not os.path.isabs(out) or today is None:
         raise Refused("OUT must be absolute and TODAY a YYYY-MM-DD date")

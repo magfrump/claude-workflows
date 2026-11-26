@@ -16,9 +16,11 @@
 # the listing shows them. No record holds a line break (rec). Both renderers
 # refuse the same records (render_text in board.sh, records() in
 # lib/board-html.py; a case in test/scripts/board.bats feeds both the same
-# files): one with no field, a type not listed here, a main record that is not
-# a day and a count in digits, an entry record with fewer than four fields, an
-# end record that is not a count, and a last record cut short:
+# files): one with no field, a type not listed here, a main record whose day
+# is empty or whose count is not digits, an entry record with fewer than four
+# fields, an end record that is not a count, and a last record cut short. A
+# project with neither an end record nor an unreadable one is named by
+# board.sh's loop (the read ended with no reason recorded):
 #   head PATH                  the project's registry line; always first, and
 #                              written by board.sh's loop before the read starts
 #   unreadable TEXT            an alarm: why the project, or one line of it
@@ -38,14 +40,15 @@
 # One record onto $REC (see above). A record is one line of the listing, so
 # one holding a line break is not written: text a repo sets (a file name, a
 # path) would print after the break as a line of its own, which answer-file
-# would read back as an entry line (D4). An unreadable record naming the
-# record's type goes in its place, which also counts the project as
-# unreadable. collect_repo catches the one known source, the checkout's path,
+# would read back as an entry line (D4). An unreadable record goes in its
+# place (it names the feedback or weekly line when it was one), which also
+# counts the project as unreadable. collect_repo catches the one known source, the checkout's path,
 # before it gets here.
 rec() {
   local IFS=$'\t'
   if [[ "$*" == *$'\n'* ]]; then
-    set -- unreadable "UNREADABLE: a line of this project held a line break and is not shown (record type $1; look for the break in a path, a file name or a git setting of this repo or of the harness repo)"
+    local what="a line"; [[ "$1" != feedback && "$1" != weekly ]] || what="the $1 line"
+    set -- unreadable "UNREADABLE: $what of this project held a line break and is not shown (look for the break in a path, a file name or a git setting of this repo or of the harness repo)"
   fi
   printf '%s\0' "$*" >> "$REC"
 }

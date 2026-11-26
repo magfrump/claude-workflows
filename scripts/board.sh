@@ -103,7 +103,7 @@ if [[ "${1-}" == html ]]; then
   # A file already there is replaced only when it is a page the board wrote.
   # The renderer knows its own page (one place for the mark) and is asked
   # here, before any repo is read; it asks itself again when it writes.
-  err="$(python3 -I "$HTMLR" --may-replace "$OUT" 2>&1)" || die "refusing to run: ${err#board-html: }"
+  err="$(python3 -I "$HTMLR" --may-replace "$OUT" 2>&1)" || { err="${err##*$'\n'}"; die "refusing to run: ${err#board-html: }"; }
 fi
 # The registry's path and the temp directory's too, so a relative
 # BOARD_REGISTRY or TMPDIR names what a relative OUT or FILE would (both used
@@ -143,15 +143,16 @@ say() { printf '%s\n' "$1"; printf '%s\0' "$1" >> "$TMP/notes"; }
 
 # The listing from one project's records ($1, lib/board-collect.sh's format,
 # which lists what a renderer refuses). Sets RT_SHOWN to the entries shown
-# (the end record's count; 0 for a read that stopped) and RT_BAD to 1 when the
-# project counts as unreadable: it has an unreadable record, or one this
-# cannot read, which prints an UNREADABLE line in its place. The lines printed
+# (the end record's count; 0 for a read that stopped), RT_END to 1 when the
+# read finished (an end record) and RT_BAD to 1 when the project counts as
+# unreadable: it has an unreadable record, or one this cannot read, which
+# prints an UNREADABLE line in its place. The lines printed
 # here and the footer's are what lib/board-answer-file.sh reads back
 # (board_line, entry_line): a line kind added or reworded here needs that
 # function to know it, and every alarm starts with a word it already skips.
 render_text() {
   local r="" t v id route T=$'\t' why
-  RT_SHOWN=0; RT_BAD=""
+  RT_SHOWN=0; RT_END=""; RT_BAD=""
   while IFS= read -r -d '' r; do
     t="${r%%$'\t'*}"; v="${r#*$'\t'}"; why=""
     [[ "$r" == *$'\t'* ]] || t=""  # a record with no field is none of the types
@@ -168,7 +169,7 @@ render_text() {
           printf '   %s  %-16s  %s\n' "$id" "$route" "${v#*$'\t'}"
         else why="an entry record of the wrong shape"; fi ;;
       end) if [[ "$v" =~ ^[0123456789]+$ ]]; then
-          RT_SHOWN="$v"; [[ "$v" != 0 ]] || echo "   nothing open for you"
+          RT_SHOWN="$v"; RT_END=1; [[ "$v" != 0 ]] || echo "   nothing open for you"
         else why="an end record that is not a count"; fi ;;
       "") why="a record with no field" ;;
       *) why="a record of a type it does not know" ;;
@@ -208,6 +209,13 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   # status but 0 is a stop nothing has named yet.
   [[ $rc -eq 0 || $rc -eq $RECORDED ]] || rec unreadable "UNREADABLE: the board stopped reading this repo (exit $rc)"
   render_text "$REC"
+  # A read with neither an end record nor a reason (RECORDED from something
+  # that recorded nothing) is named here, so no project is counted as read on a
+  # status alone, and the page, which reads the same records, shows the line.
+  if [[ -z "$RT_END$RT_BAD" ]]; then
+    x="UNREADABLE: the board's read of this repo ended with no reason recorded (exit $rc)"
+    rec unreadable "$x"; printf '   %s\n' "$x"; RT_BAD=1
+  fi
   total=$((total + RT_SHOWN)); [[ -z "$RT_BAD" ]] || bad=$((bad + 1))
 done < "$REG"
 

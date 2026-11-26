@@ -3,14 +3,16 @@
 # from one file shaped like the board's own listing (unit 2 of
 # docs/working/design-2026-11-23-board-html-and-answers-file.md; record:
 # docs/working/research-2026-11-24-board-answer-file.md). This file parses,
-# refuses a project and ID answered on two lines (before answer, so with no
-# run-log line of their own), counts the results and writes the run's own
-# run-log line; every other answered line goes through lib/board-answer.sh's
-# run_answer, with all of answer's checks, so the board keeps one write path
-# (S3).
+# reads a project's main to check the lines left unanswered against it
+# (main_rows), refuses a project and ID answered on two lines (before answer,
+# so with no run-log line of their own), counts the results and writes the
+# run's own run-log line; every other answered line goes through
+# lib/board-answer.sh's run_answer, with all of answer's checks, so the board
+# keeps one write path (S3).
 #
 # Sourced, never run, by board.sh from its own directory, after
-# lib/board-answer.sh (run_answer, answer_line, project_line, log_run, nope) and
+# lib/dev-cycle-read.sh (resolve_main, main_by_name), lib/board-answer.sh
+# (run_answer, answer_line, project_line, log_run, nope) and
 # lib/board-collect.sh (trim, read_main, open_rows). board.sh sets AFILE (the
 # file's real path) and DRY (non-empty for --dry-run).
 #
@@ -21,8 +23,10 @@
 # main, its route and slug are main's), and every other line the listing
 # prints. Anything else prints `IGNORED LINE N: ...`. Such a line also ends
 # the project above it unless it starts `Q-` (a mangled entry line): it may
-# have been a header (`==PATH`, `= PATH`, a header half deleted), and an
-# answer below it must not go to the project above.
+# have been a header (`==PATH`, `= PATH`, a header run onto the line before
+# it), and an answer below it must not go to the project above. The guide has
+# the rules in full (guides/cross-project-board.md, "Answering several at
+# once"); the comments below give each branch's reason only.
 
 # The slug class of questions.sh check's heading rule ("malformed entry
 # heading"). A stated copy: that script is run, never sourced, and is not the
@@ -45,6 +49,11 @@ board_line() {
 # slug, tab-separated (open_rows); nothing when $1 is not one registry line or
 # its main cannot be read (answer says why, for each line that answers there).
 # A subshell: it cds and sets MAIN_*.
+# TODO: the third statement of "find a project's main and read its open rows"
+# (answer in lib/board-answer.sh, collect_repo in lib/board-collect.sh), and
+# the only one that says nothing when the read fails. One shared reader that
+# sets WHY belongs in lib/board-collect.sh; this function would then say why
+# a project's lines were not checked (rubric A40 of the 2026-11-26 loop).
 main_rows() (
   PROJ="$1"; project_line
   [[ $M -eq 1 && "$P" == /* ]] && cd -- "$P" || exit 0
@@ -60,6 +69,7 @@ main_rows() (
 # checks it against main); returns 2 for a line that is neither.
 entry_line() {
   local rest
+  E_TEXT=""
   [[ "$1" =~ ^(Q-[0123456789]+)\ \ +([^ ].*)$ ]] || return 2
   E_ID="${BASH_REMATCH[1]}"; rest="${BASH_REMATCH[2]}"
   # The route column (it may hold one blank, `you: judgment`), then the slug.
@@ -92,15 +102,14 @@ answer_file() {
       fi
       continue
     fi
-    board_line "$l" && continue
+    # A line the listing prints is passed over, unless it holds == : a header
+    # run onto the end of one (a line break lost) must not be skipped with it.
+    if board_line "$l" && [[ "$l" != *==* ]]; then continue; fi
     rc=0; entry_line "$l" || rc=$?
     if [[ $rc -eq 1 ]]; then
-      # Shaped like an entry left unanswered. A slug-shaped answer typed over
-      # the slug (`done`), onto it (`run-the-paste2`) or after a lost route
-      # has that shape too, so when the ID is open on the project's main the
-      # line must be the one the board prints for it: main's route and slug.
-      # An ID main does not list as open is passed over (a listing saved
-      # before that entry was answered), as is a line under no known project.
+      # Shaped like an entry left unanswered, which a slug-shaped answer typed
+      # over or onto the slug is too: checked against main's row for the ID,
+      # when main_rows has one (R6).
       [[ -n "$proj" ]] || continue
       [[ -n "${rows["$proj"]+x}" ]] || rows["$proj"]="$(main_rows "$proj")" || :
       while IFS=$'\t' read -r i r s; do
@@ -118,11 +127,14 @@ answer_file() {
       ig=$((ig + 1)); continue
     fi
     if [[ $rc -ne 0 ]]; then
-      printf 'IGNORED LINE %d: %s\n' "$n" "$l"; ig=$((ig + 1))
-      # Not an entry line the board can read. Unless it starts as one (Q-), it
-      # may be what is left of a header (`= PATH`, one = lost), so it ends the
-      # project above it like a bad header does.
-      [[ "$l" == Q-* ]] || { proj=""; badh="$n"; badk="line $n, which the board could not read and may have been a header"; }
+      ig=$((ig + 1))
+      # Unless it starts as an entry line (Q-), it may be what is left of a
+      # header, so it ends the project above it like a bad header does (R7).
+      if [[ "$l" == Q-* ]]; then printf 'IGNORED LINE %d: %s\n' "$n" "$l"
+      else
+        proj=""; badh="$n"; badk="line $n, which the board could not read and may have been a header"
+        printf 'IGNORED LINE %d: not a line the board prints, so the lines below it answer nothing until the next header: %s\n' "$n" "$l"
+      fi
       continue
     fi
     # The same project (by its registry line, when exactly one matches) and ID.
