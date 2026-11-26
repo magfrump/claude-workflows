@@ -3,7 +3,7 @@
 - **Goal**: A build loop's review-fix loop runs the code-review skill (`/code-review`) for every review pass, with `--loop-pass` on every pass but the final confirming one, and each rubric says how many fact-check runs each pass made, on one fixed line the merge-time rubric check prints in the merge entry or reports missing.
 - **Problem framing**: Nothing a build loop is told names the skill, so loops reviewed each pass with one hand-briefed reviewer and nobody saw it at merge time. Considered and discarded: "the skill's own text is unclear about the run counts" (the prior research, `docs/working/research-2026-11-25-fact-check-policy-practice.md` section 1, found the skill, decision 031 and decision-log row 63 agree; the gap is that the loop's instructions and pr-prep step 3a do not send a loop to the skill with the flag).
 - **Project state**: one sentence in the loop prompt, one bullet in pr-prep, one line in the rubric format and its reader in the advisory rubric check · the first of the two roadmap items the owner's answer Q-384 [1] started (the other is the five re-review loops) · not blocked (cite: docs/working/briefs/2026-11-26-code-review-every-pass.md)
-- **Task status**: in-progress (research and plan written; tests next)
+- **Task status**: in-progress (built, plan steps 1 to 5 committed; review-fix loop next)
 
 Words used here. A **pass** is one review round over the branch. A **fact-check run** is one agent running the `code-fact-check` skill in the code-review skill's Stage 1. A **loop pass** is a pass run with `--loop-pass` (one fact-check run); the **confirming pass** is the last one, run without the flag (three runs). The **rubric check** is `scripts/lib/rubric-check.sh`, whose advisory `rubric BRIEF: ...` lines end the output of `scripts/build-loop.sh --check` and `--merge`.
 
@@ -292,11 +292,11 @@ It never changes `clean`, a verdict or an exit status. A superseded rubric and a
 
 ## What the change adds to every loop prompt
 
-One line, 467 bytes, directly under the "Run research-plan-implement" line: each review pass is a `/code-review` run, `--loop-pass` on every pass but the confirming one, never one hand-briefed reviewer, and the rubric's line lists each pass's count. Constraint S2 (no new mandatory agent dispatch per pass, at most about 30 lines of always-loaded context, unless the design states the measured delta and why it pays): the line count is 1; the dispatch it restores is priced in the brief's Motive (1,267,118 tokens for a full pass against 148,954 for one reviewer on a unit of 390 lines, `runs/review-arms/q377-2026-11-25/results.md` section 2), and the owner chose it with that figure (Q-384 [1], decision-log row 90).
+One line, 456 bytes, directly under the "Run research-plan-implement" line: each review pass is a `/code-review` run, `--loop-pass` on every pass but the confirming one, never one hand-briefed reviewer, and the rubric's line lists each pass's count. Constraint S2 (no new mandatory agent dispatch per pass, at most about 30 lines of always-loaded context, unless the design states the measured delta and why it pays): the line count is 1; the dispatch it restores is priced in the brief's Motive (1,267,118 tokens for a full pass against 148,954 for one reviewer on a unit of 390 lines, `runs/review-arms/q377-2026-11-25/results.md` section 2), and the owner chose it with that figure (Q-384 [1], decision-log row 90).
 
 ## Token estimate for this branch's own review (written before the first pass)
 
-The unit is about 140 changed lines outside `docs/`. Pass 1, `/code-review --loop-pass`, full branch (no earlier rubric): one fact-check run, the three core critics and whatever the skill selects, about 0.5M to 0.8M tokens. The confirming pass, no flag: three fact-check runs and the full panel, about 0.9M to 1.3M. A two-pass loop: 1.4M to 2.1M. Each fix round between them adds a delta loop pass, about 0.3M to 0.5M. Basis: the 1.27M measured for a full pass on 390 lines, scaled down a little for size, since most of a critic's cost is reading context, not the diff.
+The unit is 253 changed lines outside `docs/` by pr-prep step 1a's count (the plan guessed about 140; the test cases came to 179 of the 253). Pass 1, `/code-review --loop-pass`, full branch (no earlier rubric): one fact-check run, the three core critics and whatever the skill selects, about 0.5M to 0.8M tokens. The confirming pass, no flag: three fact-check runs and the full panel, about 0.9M to 1.3M. A two-pass loop: 1.4M to 2.1M. Each fix round between them adds a delta loop pass, about 0.3M to 0.5M. Basis: the 1.27M measured for a full pass on 390 lines, scaled down a little for size, since most of a critic's cost is reading context, not the diff.
 
 ## Plan
 
@@ -313,7 +313,7 @@ The unit is about 140 changed lines outside `docs/`. Pass 1, `/code-review --loo
 
 Implementation order: `1 → 2 → [3, 4, 5] → 6`.
 
-**Size estimate**: about 140 lines outside `docs/`, under the 400-line unit cap. No file passes 500 lines that was under it; `scripts/build-loop.sh` (2865 lines) grows by about 8 and `test/scripts/build-loop-check.bats` (1438) by about 45, both already over, as the brief directs ("in the suite that already covers the check").
+**Size estimate**: about 140 lines outside `docs/`, under the 400-line unit cap (as built: 253, of which 179 are tests; `Size: 253 code lines against main`). No file passes 500 lines that was under it; `scripts/build-loop.sh` (2865 lines) grows by 11 and `test/scripts/build-loop-check.bats` (1438) by 113, both already over, as the brief directs ("in the suite that already covers the check").
 
 **Estimated context cost**: Research ~110k, Implementation ~40k, Review ~150k in this session (plus the subagent tokens estimated above).
 
@@ -325,16 +325,16 @@ Conventions: bats, one throwaway git repo per case (`test/lib/build-loop-fixture
 
 Untested paths the change touches (line numbers as built):
 
-- **G1** — `scripts/lib/rubric-check.sh:209-213` — one attempt that matches the grammar prints its numbers — not covered
-- **G2** — `scripts/lib/rubric-check.sh:278,304` — no attempt at the line: `missing`, `clean` still printed — not covered
-- **G3** — `scripts/lib/rubric-check.sh:213` — one attempt that fails the grammar (bold, list mark, no space after a comma, words, a leading zero, three digits, a trailing note, no number, lower case): `malformed line N` — not covered
-- **G4** — `scripts/lib/rubric-check.sh:210-212` — two or more attempts, well formed or not: `repeated` with the line numbers — not covered
-- **G5** — `scripts/lib/rubric-check.sh:141-146` — an attempt inside a code fence is not read — not covered
-- **G6** — `scripts/lib/rubric-check.sh:213` — boundary values accepted: `0`, `99`, one number, trailing blanks, a CRLF line end — not covered
-- **G7** — `scripts/lib/rubric-check.sh:304` — the line is printed last for its rubric, beside open rows and beside the no-table `unread` line, verdict `ok` — not covered
-- **G8** — `scripts/lib/rubric-check.sh:268-277` — a superseded rubric and one that is not a regular file get no such line — not covered
+- **G1** — `scripts/lib/rubric-check.sh:218-220` — one attempt that matches the grammar prints its numbers — not covered
+- **G2** — `scripts/lib/rubric-check.sh:295,326` — no attempt at the line: `missing`, `clean` still printed — not covered
+- **G3** — `scripts/lib/rubric-check.sh:220` — one attempt that fails the grammar (bold, list mark, no space after a comma, words, a leading zero, three digits, a trailing note, no number, lower case): `malformed line N` — not covered
+- **G4** — `scripts/lib/rubric-check.sh:221-224` — two or more attempts, well formed or not: `repeated` with the line numbers — not covered
+- **G5** — `scripts/lib/rubric-check.sh:142-147` — an attempt inside a code fence is not read — not covered
+- **G6** — `scripts/lib/rubric-check.sh:105` — boundary values accepted: `0`, `99`, one number, trailing blanks, a CRLF line end — not covered
+- **G7** — `scripts/lib/rubric-check.sh:326` — the line is printed last for its rubric, beside open rows and beside the no-table `unread` line, verdict `ok` — not covered
+- **G8** — `scripts/lib/rubric-check.sh:284-293` — a superseded rubric and one that is not a regular file get no such line — not covered
 - **G9** — `scripts/lib/landings.sh:91-93` — the digest's landings section prints the line for a landing's rubric — not covered
-- **G10** — `scripts/build-loop.sh:2152` — the prompt prints the sentence on `--start` and on `--prompt` — not covered
+- **G10** — `scripts/build-loop.sh:2161` — the prompt prints the sentence on `--start` and on `--prompt` — not covered
 - **G11** — `test/skills/code-review/rubric-current-format.md:2` — the format's worked example is read by the parser as written — not covered
 - **G12** — `workflows/pr-prep.md:181` — step 3a names the flag and quotes row 63 — not covered
 
@@ -362,7 +362,7 @@ What not to test: the wording of `rubric.md`'s paragraph beyond its grammar sent
 | The older rubric cases pass only because the helper hides the new lines, and their position is never checked | one case compares the raw `--check` output, in order, with no helper filtering |
 | A new kind slips past the skill's wording unnoticed | the guard names seven kinds and which one is unworded; an eighth fails it |
 
-`/pre-mortem`: not triggered (about 140 lines, no trust boundary, no irreversible step, and no file matching `hooks/live-verify-gate.sh`'s enforcement or host-tool patterns, which name `devcontainer-config/` paths only). `/architecture-review`: its trigger is met by the letter (the files span `scripts/`, `workflows/`, `skills/` and `test/`); not run at plan time, because no module boundary, dependency direction or data model changes and the skill's own description says to skip a diff like that. The one contract change, a new kind of advisory line in `--check`'s output, is design choice 2 above and is read by the API-consistency critic in each review pass.
+`/pre-mortem`: not triggered at plan time (about 140 lines planned, no trust boundary, no irreversible step, and no file matching `hooks/live-verify-gate.sh`'s enforcement or host-tool patterns, which name `devcontainer-config/` paths only). `/architecture-review`: its trigger is met by the letter (the files span `scripts/`, `workflows/`, `skills/` and `test/`); not run at plan time, because no module boundary, dependency direction or data model changes and the skill's own description says to skip a diff like that. The one contract change, a new kind of advisory line in `--check`'s output, is design choice 2 above and is read by the API-consistency critic in each review pass. pr-prep's own fallback check for a pre-mortem (its step 1c) is not among the steps a build loop is told to run (Step 0 and the review-fix loop); its count takes every changed line, this doc's 400 included, and so would read 665.
 
 **Risks**. The dev-cycle skill's wording gap (above). Loops may still skip the skill: the prompt line is prose, and prose failed here before; what is new is that the merge entry now shows `missing` when they do. The count is the loop's own report (H4), so a wrong number is possible and nothing checks it against agents started.
 
