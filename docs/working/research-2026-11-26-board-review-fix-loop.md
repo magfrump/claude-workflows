@@ -179,11 +179,11 @@ Constraint S7 is the line in `docs/constraints.md` that says a cost cut in the r
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
-| **[1] The units and the fixes** (picked here) | The final pass re-reads all the reviewed units' code as it stands, split in file groups when large | About 2.8M tokens for the board, against 1.3M | Tokens spent on a second and third look at code the first pass called clean |
+| **[1] The units and the fixes** (picked here) | The final pass re-reads the reviewed units' code as it stands, with the fixes (a unit that already had a three-run pass is read only where it changed since) | About 1.6M tokens for the board, against 1.3M (first put at 2.8M; see "Plan change before iteration 2") | Tokens spent on a second and third look at code the first pass called clean |
 | **[2] The fixes only** | The final pass reads the loop's own diff; unchanged code keeps its one first-pass look | Nothing more | A defect only a second draw finds stays on main (the measurement found one such in three draws) |
-| **[3] The units and the fixes, one pass** | As [1] without the split | About 1.7M for the board | Each agent reads about 2,000 changed lines; thinner per line than the skill plans for |
+| **[3] Every unit again, in file groups** | As [1], but a unit that already had a three-run pass is read whole again, and a large scope is split into passes | About 3.2M for the board | Tokens spent re-reading code two three-run passes have already read |
 
-Interim: [1] for this loop, as picked above. If the answer differs: nothing here is redone (the tokens are spent); loops 2 to 5 follow the answer.
+Interim: [1] for this loop, as picked above and narrowed under "Plan change before iteration 2". If the answer differs: nothing here is redone (the tokens are spent); loops 2 to 5 follow the answer.
 
 Pruned candidates. How to read: each entry is `[candidate]: reason`. [1]: gives the three units no first pass. [2]: past the large-diff rule for a saving of one fact-check run. [3]: a full panel for the weekly unit's 85 lines. [5]: scopes by file, not by the merge diffs the brief names. [6]: no `--loop-pass` on a first pass. [7]: five panels. [11]: neither the branch nor the units. [13]: four rubrics where the brief asks for one.
 
@@ -317,7 +317,14 @@ Changes to existing test cases (brief AC6), each for a named reason: two renamed
 
 Size after iteration 1: 465 code lines against main (pr-prep step 1a's count; the loop's limit is about 800).
 
-Token estimate, revised after iteration 1: the first passes cost about 150k an agent whatever the scope's size, so the final pass in two file groups is now put at about 3.2M (not 2.6M to 3.0M) and the loop at about 5.7M, under the 6.0M stop.
+Token estimate, revised after iteration 1: the first passes cost about 150k an agent whatever the scope's size, so a final pass in two file groups would be about 3.2M (not 2.6M to 3.0M) and the loop about 5.7M, close to the 6.0M stop.
+
+**Plan change before iteration 2 (design choice 1, the final pass's scope).** The tentative pick stands (the final confirming pass reads the units' code as it stands, not only the fixes), but it runs as one pass, not two file groups. The reason is what the write-side group would have re-read: `scripts/lib/board-answer-file.sh` and the `answer-file` unit's changes had their three-run pass with every critic on 2026-11-25 (the carried rubric), and `run_answer` had one in the early-stop loop; the rest of `scripts/lib/board-answer.sh` is code the split moved byte for byte (P1's fact-check compared the three versions by execution) from units older than this loop's four. So the final pass reads, at three fact-check runs with every critic:
+
+- the read side as it stands at the branch's head: `scripts/board.sh`, `scripts/lib/board-collect.sh`, `scripts/lib/board-html.py`, with their guide sections and tests (the split, html and weekly units with the fixes); and
+- this branch's whole diff (`git diff main...HEAD`), which holds every change to the write side since its own three-run pass, and the loop's records.
+
+Every unit then has a first pass and a three-run pass with the full panel, and each fix is read at three runs. Estimate for the final pass: about 1.6M (three fact-check runs, six critics, one run on the critics' claims); the loop: about 4.2M with an iteration-3 loop pass. This is over the skill's ~1,000-changed-lines rule for one pass (constraint C4, soft): the read side is about 750 code lines plus the branch's 465, and iteration 1 showed agents covering units of 600 to 930 changed lines in one pass. The question for the owner keeps its three options; option [1]'s cost for the board is now about 1.6M, not 2.8M.
 
 ## Rollback
 
