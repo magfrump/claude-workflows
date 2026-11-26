@@ -329,20 +329,20 @@ Implementation order: `1 → 2 → [3, 4, 5] → 6`.
 
 Conventions: bats, one throwaway git repo per case (`test/lib/build-loop-fixtures.bash`), exact-output assertions through `rubis`, prose pins by substring.
 
-Untested paths the change touches (line numbers as built):
+Untested paths the change touches (named by function and branch, not by line number: the lines moved with each review fix):
 
-- **G1** — `scripts/lib/rubric-check.sh:221-222,323` — one attempt that matches the grammar prints its numbers — not covered
-- **G2** — `scripts/lib/rubric-check.sh:299,337` — no attempt at the line: `missing`, `clean` still printed — not covered
-- **G3** — `scripts/lib/rubric-check.sh:222,324` — one attempt that fails the grammar (bold, list mark, no space after a comma, words, a leading zero, three digits, a trailing note, no number, lower case): `malformed line N` — not covered
-- **G4** — `scripts/lib/rubric-check.sh:223-225,325` — two or more attempts, well formed or not: `repeated` with the line numbers — not covered
-- **G5** — `scripts/lib/rubric-check.sh:145-150` — an attempt inside a code fence is not read — not covered
-- **G6** — `scripts/lib/rubric-check.sh:108` — boundary values accepted: `0`, `99`, one number, trailing blanks, a CRLF line end — not covered
-- **G7** — `scripts/lib/rubric-check.sh:337` — the line is printed last for its rubric, beside open rows and beside the no-table `unread` line, verdict `ok` — not covered
-- **G8** — `scripts/lib/rubric-check.sh:289-298,337` — a superseded rubric, one that is not a regular file and (since review pass 1) a file with no red or amber table get no such line — not covered
-- **G9** — `scripts/lib/landings.sh:91-93` — the digest's landings section prints the line for a landing's rubric — not covered
-- **G10** — `scripts/build-loop.sh:2162` — the prompt prints the sentence on `--start` and on `--prompt` — not covered
-- **G11** — `test/skills/code-review/rubric-current-format.md:2` — the format's worked example is read by the parser as written — not covered
-- **G12** — `workflows/pr-prep.md:181` — step 3a names the flag and quotes row 63 — not covered
+- **G1** — `scripts/lib/rubric-check.sh`, `rubric_parse`'s one-attempt branch and `rubric_lines`' `ok` arm — one attempt that matches the grammar prints its numbers — not covered
+- **G2** — `scripts/lib/rubric-check.sh`, `rubric_lines`' default for `fcr` — no attempt at the line: `missing`, `clean` still printed — not covered
+- **G3** — `scripts/lib/rubric-check.sh`, `rubric_parse`'s one-attempt branch and `rubric_lines`' `malformed` arm — one attempt that fails the grammar (bold, list mark, no space after a comma, words, a leading zero, three digits, a trailing note, no number, lower case): `malformed line N` — not covered
+- **G4** — `scripts/lib/rubric-check.sh`, `rubric_parse`'s several-attempts branch and `rubric_lines`' `repeated` arm — two or more attempts, well formed or not: `repeated` with the line numbers — not covered
+- **G5** — `scripts/lib/rubric-check.sh`, `rubric_parse`'s fence handling above the `$FCA` test — an attempt inside a code fence is not read — not covered
+- **G6** — `scripts/lib/rubric-check.sh`, `$FCG` — boundary values accepted: `0`, `99`, one number, trailing blanks, a CRLF line end — not covered
+- **G7** — `scripts/lib/rubric-check.sh`, the last statement of `rubric_lines`' per-file loop — the line is printed last for its rubric, beside open rows, verdict `ok` — not covered
+- **G8** — `scripts/lib/rubric-check.sh`, `rubric_lines`' `continue` paths and its `notab` test — a superseded rubric, one that is not a regular file and (since review pass 1) a file with no red or amber table get no such line — not covered
+- **G9** — `scripts/lib/landings.sh`, `landings_section`'s call of `rubric_lines` — the digest's landings section prints the line for a landing's rubric — not covered
+- **G10** — `scripts/build-loop.sh`, `loop_prompt` — the prompt prints the sentence on `--start` and on `--prompt` — not covered
+- **G11** — `test/skills/code-review/rubric-current-format.md`, line 2 — the format's worked example is read by the parser as written — not covered
+- **G12** — `workflows/pr-prep.md`, step 3a's Code review bullet — step 3a names the flag and quotes row 63 — not covered
 
 | Test case | Expected behavior | Level | Diagnostic expectation |
 |---|---|---|---|
