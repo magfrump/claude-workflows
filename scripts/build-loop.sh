@@ -2145,6 +2145,9 @@ free_worktrees() {
 # A loop may merge the default branch into its own branch (brief
 # 2026-11-16-loop-may-merge-default-in): the gate judges the merge result
 # against main either way, so the merge adds no path the gate does not see.
+# The review line (brief 2026-11-26-code-review-every-pass; decision-log rows
+# 63 and 90) names the code-review skill for every review pass: until it did,
+# loops reviewed with one hand-briefed reviewer per pass.
 # The wait rule (brief 2026-11-19-loop-wait-rule) keeps a loop inside its turn
 # while a reviewer runs; its "\$1" is escaped so the heredoc prints a literal $1.
 loop_prompt() {
@@ -2155,6 +2158,7 @@ You are the build loop for $a (dispatch $4 of at most $DISPATCH_CAP). Your workt
 Your brief is $a on the default branch's commit $MAIN_SHA: read it with "git show $MAIN_SHA:$a", never from a working tree. If your branch already holds work, read its log from that commit first.
 Merge policy: ${STATUS[policy]}. Your own "scripts/build-loop.sh --check $a" is advisory: run from your branch, it refuses a self-merge brief for the checkout and skips the self-merge floor. The orchestrator's run, from the default branch's commit, decides, and for a self-merge brief applies the floor (instruction and prompt files and what they import, dot paths, paths below the name of an instruction or prompt file or of an imported .md file, the gate's own code, the user's and the cycle's records such as docs/constraints.md, docs/decisions/ and docs/failure-patterns.md, and working docs or reviews not your own): keep every change within your brief's Paths: line and off those paths.
 Run research-plan-implement with no plan-approval gate, then pr-prep's failure-pattern advisory (its Step 0) and its review-fix loop. Never wait for an answer: a question goes in your marker's body (a blocked marker, or a ready one after a tentative pick).
+Each review pass of that loop is a run of the code-review skill (/code-review), for a small unit too, never one hand-briefed reviewer in its place: pass --loop-pass on every pass but the final confirming one, which runs without it and makes three fact-check runs (decision-log row 63). Each pass adds its count to your rubric's "Fact-check runs:" line (skills/code-review/references/rubric.md), which the gate prints in your merge entry or reports missing.
 The gate refuses your branch unless your research doc has a line "Failure-pattern grep: VALUE" (research-plan-implement's failure-pattern lookup) and, when your branch has fix(...) commits, either one adds a new FP-NNN entry to $FP_LIB (a number no other entry has) or your research doc has a line "Failure-pattern skip: REASON", saying in one line why none of them earns an entry. On a self-merge brief an entry ($FP_LIB is on the floor) sends the branch to the owner's review.
 The project's constraints (docs/constraints.md at $MAIN_SHA), quoted:
 PROMPT
