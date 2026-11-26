@@ -1444,6 +1444,7 @@ rubric $B: open $RB carried:A9 amber: R2"
 # those lines, each without its "rubric BRIEF: fact-check-runs " start.
 # fcp LINE...: rubric_parse's "runs" record for a file of LINE... ("-" when it
 # prints none), without the record's first field. T: a clean rubric's table.
+# shellcheck disable=SC2154  # fcruns is set by unrubric (test/lib/build-loop-fixtures.bash)
 fcris() {
     chk "$B"; local got; got="$(sed "s|^rubric $B: fact-check-runs ||" <<<"$fcruns")"
     [ "$status" -eq 0 ] && [[ "${lines[0]}" == "ok $B "* ]] && [ "$got" = "$1" ] && [ -z "$stderr" ] || { echo "want: $1"; echo "got: $got"; show; return 1; }
