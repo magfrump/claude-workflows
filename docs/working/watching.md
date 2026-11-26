@@ -22,6 +22,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-276](#q-276--q272-return-with-data) | deferred | Return the run-or-refuse question (Q-272: what the test-confinement script does when it has only its weak t... | 2026-11-11 |
 | [Q-322](#q-322--quarterly-threat-model-walkthrough-due) | deferred | Q-322: met — the owner's T12 verdict came first (Q-327 [2], `docs/human-author/answers-11-20-26.txt` line... | 2026-11-19 |
 | [Q-351](#q-351--threat-model-walkthrough-2027-q1-due) | deferred | Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` entry when it falls due (Q-3... | 2026-11-20 |
+| [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Weigh again whether the cycle writes self-merge briefs for hooks, host scripts and enforcement files, unles... | 2026-11-25 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Should merge approval be reopened? The design record picked no change on 2026-11-06, and this watch holds i... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -34,6 +35,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-346](#q-346--loop-idle-on-unanswered-tool-call) | trigger | Reopen philosophy-research's harness feedback F-020 (a background subagent blocks silently on a write that ... | 2026-11-20 |
 | [Q-347](#q-347--second-toolchain-cache-loss) | trigger | Bring back a per-project cache volume (belegarth-herald's harness feedback F-013: toolchain caches wiped on... | 2026-11-20 |
 | [Q-355](#q-355--decision-040-asks-per-day) | trigger | Q-355: met — its third condition: among the 32 merge entries opened from 2026-11-20 to 2026-11-25 (counte... | 2026-11-20 |
+| [Q-381](#q-381--asks-load-after-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-11-25 |
 <!-- index:end -->
 
 ## Open
@@ -172,6 +174,33 @@ Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` e
 - **Condition:** the first cycle iteration on or after 2027-02-20.
 - **When it fires:** refresh the table from the decision records and questions files since the last walkthrough (a research brief like the first), file the entry, and open the next quarter's watch. Then close this one.
 - **Interim:** nothing is scheduled; Q-350 is the current walkthrough.
+
+### Q-381 · asks-load-after-rerun
+**Needs:** trigger · **Opened:** 2026-11-25 · **Status:** OPEN
+
+Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was answered "no change" twice: `docs/working/research-2026-11-20-reopen-040-asks-per-day.md`, then `docs/working/research-2026-11-25-rerun-040-asks-research.md` (below, "the second doc").
+
+- **Read:** the second doc, section 3 (each number and its command) and section 7 (the decision).
+- **When condition 1 is read:** at every step 3 (watched questions) that runs.
+- **When conditions 2 to 4 are read:** at the first step 3 that runs and finds, on main, a weekly digest file `docs/working/weekly/DATE.md` with DATE later than 2026-11-20 that no dated line in this entry names. The files dated 2026-11-20 and earlier are never read. With more than one such file, each is read in that step, oldest DATE first. Each reading adds one dated line to this entry, met or not: the file, C, T, D1, D2, M, L, R, B and the entry IDs counted in B. If a command below fails, no line is added, the cycle record says why, and the reading is tried again at the next step 3 that runs.
+- **C, T, D1 and D2:** C is the commit that added the digest file: `git log --first-parent --diff-filter=A --format=%H -1 main -- docs/working/weekly/DATE.md`. T is `git rev-parse main` at the reading. D1 and D2 are the two dates in the parentheses `(D1 to D2)` of the digest file's first line. In two cases the dated line says `cannot tell` and nothing is counted for that digest, then or later: that line holds no such pair; D2 is fewer than 6 days after D1. The cycle record says so in one clause, so a dropped week is visible. A longer window is counted whole, against the same bars. If T's author date (`git show -s --format=%as T`) is not later than D2, the window is not over: no line is added, and the reading is tried again at the next step 3 that runs.
+- **Condition 1, the owner's word:** a sentence the owner wrote on or after this entry's Opened date says the asks, the merge entries or reading them are too many, too long or a burden. It counts only when quoted in the closing line with its file and line, from one of: an answer line, or the owner's note under it, in `docs/working/questions.md` or `docs/working/questions-archive.md` on main; a file under `docs/human-author/` in the main checkout, tracked or not, whose name holds a date on or after the Opened date (names there carry month, day and year, as in `answers-11-24-26.txt`); a cycle record under `docs/working/cycles/` that quotes the owner. A sentence in a questions file is dated by the author date of the commit that added its line to main. An option number alone is not such a sentence. Nor is a remark about one named entry (its length, its wording) that does not also speak of asks or merge entries in general.
+- **Condition 2, merge entries per landing:** L is 20 or more and M divided by L is over 0.75. M is the number in the `merge` row, `Opened` column, of `scripts/questions.sh counts --since D1 --until D2`, run in the reading's checkout. L is the number of lines of `git log --first-parent --format='%as %s' T` whose first field is a date from D1 to D2, both included, as git prints it, and whose subject ends with `(build-loop approved merge)` or `(build-loop self-merge)`. A branch asked twice counts twice in M, and an entry still open counts in M. A merge made by hand under another subject is not in L. With L under 20 the condition is not met. By these commands the four digest windows from 2026-10-23 to 2026-11-19 give 14 for 16, 15 for 16, 8 for 24 and 20 for 32.
+- **Condition 3, blocking entries left open:** B is 2 or more. B counts the entries of `docs/working/questions.md` at C (`git show C:docs/working/questions.md`; an entry runs from its `### Q-381 ·` heading to the next `### ` heading) that have both of these. First, a `**Needs:**` line that holds `you: judgment`, `**Status:** OPEN` and an `**Opened:**` date on or before the date five days before D2. Second, at least one line starting `- **Blocks:**` whose text after that label, lower-cased, starts with neither `nothing` nor `none`. An answer the owner gave that is not on main at C leaves the entry open, and it counts. So far: B is 0 at each of the four digests.
+- **Condition 4, choices outnumber merges:** R is 8 or more and R is over M. R is the number in the `real choice` row, `Opened` column, of the same `counts` run that gave M. So far: 3 against 14, 2 against 15, 6 against 8, 12 against 20.
+- **When it fires:** file one agent work item on the roadmap: rerun the second doc's sections 3, 4 and 6, with the same commands, on the window of the digest whose reading met the condition. For condition 1 the window is that of the latest weekly digest on main together with the days after it up to the sentence's date, and the item quotes the owner's sentence. The item carries this entry's Interim until the rerun lands.
+- **Interim:** while this watch is open, its four conditions stand in for decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" (decision 040: the questions doc holds only what waits on the owner). The cycle's pass over revisit triggers (its step 2) records that trigger as answered by the two research docs and this watch, even on days with more than five asks, and does not reopen the decision on it. Watch Q-262 (merge entries per weekly digest) is separate and stays as it is.
+
+### Q-382 · self-merge-briefs-after-review-answer
+**Needs:** deferred · **Opened:** 2026-11-25 · **Status:** OPEN
+
+Weigh again whether the cycle writes self-merge briefs for hooks, host scripts and enforcement files, unless the owner's answer to Q-377 (the entry on build loops reviewing below the recorded policy) holds that question or puts it off. That is candidate [7] of `docs/working/research-2026-11-25-rerun-040-asks-research.md`, alone and with its candidate [13] (moving the cross-project board's library out of `scripts/lib/`).
+
+- **Read:** that doc, sections 5 to 7.
+- **When it is read:** at every step 3 (watched questions) that runs.
+- **Met when:** `docs/working/questions-archive.md` on main holds a line starting `### Q-377 ·`. The closing line quotes, whole, the first line under that heading that starts `Q-377:`.
+- **When met:** if the quoted line goes on, after `Q-377:` and one space, with `[1]`, `[4]` or `withdrawn`, file nothing: the owner has then chosen to hold or put off the question of how much review a loop owes, so candidate [7] stays not chosen, and the iteration's final message says so in one line. On any other quoted line (`[2]`, `[3]`, or words with no option number at that place) file one agent work item on the roadmap, research only: weigh candidate [7], alone and with [13], in the light of the quoted answer, and of Q-379 (the entry on the live-verify hook not seeing loop commits) if that is answered too, on the latest weekly digest's window.
+- **Interim:** no rule changes. Where the cycle writes `Policy: review` for a brief the self-merge floor would let self-merge, that is its own caution, not a rule, and it writes its reason in the brief.
 
 ## Closed
 
