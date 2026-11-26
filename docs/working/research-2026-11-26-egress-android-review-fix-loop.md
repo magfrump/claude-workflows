@@ -216,11 +216,11 @@ Facts the fixes rest on, each read from its source in this session [observed]:
 - **Four rows are in text older than the units** (A16 to A18, A20), found because the final pass read the paragraphs whole: two fixed (the ACCEPTED RISK opening, the guide's GitHub Pages phrase), two routed (the "one afternoon" twin in the firewall script; the guide's Gate 1e section).
 - **Records** (A14, A15): this section's "For the dev cycle" was still a placeholder while rows cited its items; the rubric's Author notes quoted wording later commits replaced. Both fixed (the section below; the rubric's "How to read a Fixed row").
 
-Fixed in the final fix commit (A12, A14 to A16, A18, A19, C19, C20, C22 to C24, C26), each wording taken from the critics' own replacements where they gave one. Accepted as immutable, with override-log rows: two clauses of this branch's commit messages (A13). Deferred with override-log rows: A17, A20. Declined: C25. Acknowledged: C21, C27.
+Fixed 54d2de34 (A12, A14 to A16, A18, A19, C19, C20, C22 to C24, C26), each wording taken from the critics' own replacements where they gave one. Accepted as immutable, with override-log rows: two clauses of this branch's commit messages (A13). Deferred with override-log rows: A17, A20. Declined: C25. Acknowledged: C21, C27.
 
 Checks after the fixes: the composition for base plus android is byte-identical to the run before any edit (`cmp`); no non-comment line changed; every line of the profile is a comment, a blank or a bare name; `scripts/health-check.sh` on the tree with these fixes: exit 0, "All checks passed." (its BATS section: 2,984 cases ok, none failing; its shellcheck gate passed). Size re-check: 99 code lines against the merge base with main (limit about 800). **These fixes have had no review pass**: the cap of three iterations is used.
 
-Facts added in the final fix commit, each read from its source in this session [observed]:
+Facts added in 54d2de34, each read from its source in this session [observed]:
 
 | Fact in the new text | Source |
 |---|---|
@@ -230,6 +230,17 @@ Facts added in the final fix commit, each read from its source in this session [
 | On 2026-11-20 the proxy reached the name at `104.16.72.101` and `104.16.73.101`, the addresses it also used for `plugins.gradle.org` and `services.gradle.org` | `docs/human-author/answers-11-20-26.txt:30-33`, `:44-45` |
 | Gates 1b to 1d read the branch's diff; Gate 1e runs `bats test/` in the worktree, when no earlier gate rejected, `test/` exists and bats is installed | `scripts/self-improvement.sh:1315-1316`, `:1320`, `:1336`, `:1364`, `:1385-1389` |
 | The wording "allowlists by destination IP and the SNI proxy narrows the NAME ..., but not the Host header inside it" is the newer profile's | `devcontainer-config/egress/claude-config.txt:21-23` |
+
+## Verification
+
+Run in this worktree on the branch's final tree (54d2de34 plus the record edits of the last commit); outputs kept in the session's scratchpad, not committed:
+
+- `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So no suite ran confined; the brief's fallback applies (the runner plus the hermeticity lint).
+- `scripts/hermeticity-lint --root .`: exit 0, "155 test file(s) checked, no unstubbed network spawns."
+- `scripts/health-check.sh`: exit 0, "All checks passed." Its BATS section ran the suites through `scripts/run-tests.sh` (2,984 cases ok, none failing), among them the ones that read the egress profiles (`test/cc-isolated-functions.bats` with the new case, `test/init-firewall-rules.bats`, `test/hooks/live-verify-gate.bats`, `test/install-host.bats`, `test/cc-verify.bats`); its shellcheck gate passed. The same check passed on the tree of 54d2de34 before that commit was made.
+- Composition: `init-firewall.sh --print-domains` for base plus android, byte-identical (`cmp`) to the run made before any edit of the profile; `git diff fdf0f7a4..HEAD -- devcontainer-config/egress/android.txt` has no changed line that is not a comment.
+- Lite fix-drift check over `8f6f1b0c..54d2de34`: no findings (its output, whole: `lite-review [fix-drift]: FINDINGS: NONE (11468 out-tokens)`).
+- No probe of this session or its agents is still running (checked with `ps` before the last health check).
 
 ## Every finding and what was done
 
@@ -248,14 +259,14 @@ Row IDs are the rubric's (`docs/reviews/code-review-rubric-2026-11-26-fix-egress
 | A9 (P2) | ACCEPTED RISK still said "refused" with no limit | Fixed 2fdc37e8; its pointer replaced (C22) |
 | A10 (P2) | Guide named `.gitignore` alone | Fixed 2fdc37e8 |
 | A11 (P2) | Record cited lines off by two | Fixed 2fdc37e8 |
-| A12 (P3) | "the check did not see the pool move": wrong, the probe's answers come from the pin | Fixed in the final fix commit |
+| A12 (P3) | "the check did not see the pool move": wrong, the probe's answers come from the pin | Fixed 54d2de34 |
 | A13 (P3) | Two clauses of this branch's commit messages | Accepted as immutable; two override-log rows |
-| A14 (P3) | "For the dev cycle" cited before it was written | Fixed in the final fix commit |
-| A15 (P3) | Rubric notes quoted superseded wording; A1's clause stated as fact | Fixed in the final fix commit |
-| A16 (P3) | "allowlists by destination IP, not SNI/Host" (older text) | Fixed in the final fix commit |
+| A14 (P3) | "For the dev cycle" cited before it was written | Fixed 54d2de34 |
+| A15 (P3) | Rubric notes quoted superseded wording; A1's clause stated as fact | Fixed 54d2de34 |
+| A16 (P3) | "allowlists by destination IP, not SNI/Host" (older text) | Fixed 54d2de34 |
 | A17 (P3) | "one afternoon" for a 30-minute probe (older text, with a twin in the firewall script) | Deferred: item 2 |
-| A18 (P3) | Guide: "any GitHub Pages site" (older text) | Fixed in the final fix commit |
-| A19 (P3) | Guide: the Gate 1e clause and the reason given for the pinning | Fixed in the final fix commit |
+| A18 (P3) | Guide: "any GitHub Pages site" (older text) | Fixed 54d2de34 |
+| A19 (P3) | Guide: the Gate 1e clause and the reason given for the pinning | Fixed 54d2de34 |
 | A20 (P3) | Guide's Gate 1e section lags the code (older text) | Deferred: item 4 |
 | C1 (P1) | Herald's rotation result under the fronting label | Fixed efbaf62c |
 | C2 (P1) | Herald's one fact about the name left out | Fixed efbaf62c |
@@ -275,14 +286,14 @@ Row IDs are the rubric's (`docs/reviews/code-review-rubric-2026-11-26-fix-egress
 | C16 (P2) | "the dev-cycle reader" names no file | Fixed 2fdc37e8 |
 | C17 (P2) | Bullet shape; quotation; prefix twice | Fixed 2fdc37e8 |
 | C18 (P2) | Two unrecorded outputs behind this branch's commit messages | Declined (immutable); override-log row |
-| C19 (P3) | The fronting gap, a third time; the shared-address fact | Fixed in the final fix commit |
-| C20 (P3) | How the helper inherits the export | Fixed in the final fix commit |
+| C19 (P3) | The fronting gap, a third time; the shared-address fact | Fixed 54d2de34 |
+| C20 (P3) | How the helper inherits the export | Fixed 54d2de34 |
 | C21 (P3) | Coverage note on the new case; one untested line shape | Acknowledged, with a revisit trigger |
-| C22 (P3) | ACCEPTED RISK's pointer led to another test's limits | Fixed in the final fix commit |
-| C23 (P3) | The case's name claims "no comment text" | Comment fixed in the final fix commit; name kept |
-| C24 (P3) | Label's citation form | Fixed in the final fix commit |
+| C22 (P3) | ACCEPTED RISK's pointer led to another test's limits | Fixed 54d2de34 |
+| C23 (P3) | The case's name claims "no comment text" | Comment fixed 54d2de34; name kept |
+| C24 (P3) | Label's citation form | Fixed 54d2de34 |
 | C25 (P3) | Paste cited without its path | Declined; override-log row |
-| C26 (P3) | Bullet clause order | Fixed in the final fix commit |
+| C26 (P3) | Bullet clause order | Fixed 54d2de34 |
 | C27 (P3) | Records that cannot be checked from the tree | Acknowledged; item 3 |
 | (none) | e7f23333's merged message misstates the roadmap (P1) | Accepted as immutable; override-log row |
 
@@ -315,6 +326,19 @@ workflows/research-plan-implement.md
 workflows/pr-prep.md
 workflows/review-fix-loop.md
 scripts/lib/rubric-check.sh
+scripts/lib/si-commit.sh
+scripts/lib/dev-cycle-read.sh
+scripts/self-improvement.sh
+scripts/lite-review.py
+scripts/health-check.sh
+docs/working/feedback/herald-probe.sh
+docs/human-author/answers-9-23-26.txt
+docs/human-author/answers-11-20-26.txt
+docs/decisions/039-pin-resolver-to-phase-a.md
+devcontainer-config/egress/claude-config.txt
+devcontainer-config/egress/lean.txt
+skills/code-review/references/chat-synthesis.md
+skills/code-review/references/override-log.md
 
 ## For the dev cycle
 
