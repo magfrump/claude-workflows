@@ -1270,15 +1270,18 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
     s="$(tr '\n' ' ' < "$K" | tr -s ' ')"
     a="$(sect '### 7. Collect')"
-    # Item 1 is one sentence (the owner's answer Q-380 [3] took its listing call, its paste and its named entry out):
-    # the two refusals that name a file, the retry kept, one entry at a time, written by hand, whose paste deletes
-    # nothing and moves nothing tracked.
+    # Item 1 is one sentence (the owner's answer Q-380 [3] took its listing call, its paste and the rules for its
+    # entry out): the two refusals that name a file, the retry kept, one entry at a time, found by its slug and
+    # written by hand, whose paste quotes each path, never holds a path the gate printed as "?", deletes and
+    # overwrites nothing, and moves nothing tracked or behind a link.
     for f in "**A merge refused for files in the main checkout.** When ${q}--merge$q, with or without ${q}--approved$q, refuses with ${q}holds an untracked or ignored PATH, a path the merge adds$q or ${q}holds PATH, where the merge adds a directory$q, the retry each iteration stays" \
-        "and the cycle files by hand one ${q}you: terminal$q entry that names each refused path as the gate printed it and each brief that waits" \
-        "its one paste moving those files aside, deleting nothing and moving nothing git tracks, an open such entry being rewritten only when it does not yet name them, and never joined by a second. A ${q}refuse state$q line"; do want "$a" "$f" || return 1; done
-    # The skill writes no paste for it: the release paste is still its only sh -c line, and the entry has no slug.
+        "and the cycle files by hand one ${q}you: terminal$q entry, slug ${q}main-checkout-files$q, that names each refused path as the gate printed it (one it printed as ${q}?$q: in words, never in the paste) and each brief that waits" \
+        "its one paste moving those files aside, each path in single quotes, deleting and overwriting nothing and moving nothing that git tracks or that lies behind a link" \
+        "an open such entry being rewritten only when it does not yet name them, and never joined by a second. A ${q}refuse state$q line"; do want "$a" "$f" || return 1; done
+    # The skill writes no paste for it: the release paste is still the only line of the skill that holds a backtick
+    # and then sh -c, and the removed mechanism's names are gone (the slug stays: a later iteration finds the entry by it).
     [ "$(grep -c "${q}sh -c '" "$K")" -eq 1 ] || { echo "the skill holds a second sh -c line:"; grep -n "${q}sh -c '" "$K" | cut -c1-120; return 1; }
-    for f in main-checkout-files DEF_WT held- ':ADDED'; do ! grep -qF -- "$f" "$K" || { echo "item 1's removed text is back: $f"; return 1; }; done
+    for f in DEF_WT held-DATE ':ADDED' ':PATH:PATH'; do ! grep -qF -- "$f" "$K" || { echo "item 1's removed text is back: $f"; return 1; }; done
     # The two refusal lines the sentence quotes are the gate's own.
     for f in 'holds an untracked or ignored $(showpath "$p"), a path the merge adds"' 'holds $(showpath "$q"), where the merge adds a directory"'; do
         grep -qF -- "$f" "$REPO_ROOT/scripts/build-loop.sh" || { echo "build-loop.sh no longer prints: $f"; return 1; }; done
@@ -1288,7 +1291,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "A ${q}clean$q line: the committed rubric, by its path and its red and amber counts, none open." \
         "An ${q}open$q or ${q}stale$q line: the rubric by its path, with the row that is open and its status, or the count of fix commits that follow it." \
         "An ${q}unread$q line: \"the gate could not check PATH: REASON\", the REASON the line's own words after the PATH, a ${q}line N$q among them (with no PATH, \"the gate could not check the rubrics: REASON\"); one naming a failed read (above) adds \"this time\", the environment's." \
-        "${q}unread$q lines alone, none of them naming a line or the rubric's commits, on a branch whose ${q}path$q lines name a path outside ${q}docs/$q: the same words without the count." \
+        "${q}unread$q lines alone (with or without ${q}superseded$q ones), none of them naming a line or the rubric's commits, on a branch whose ${q}path$q lines name a path outside ${q}docs/$q: their own clauses, then \"so no review record is committed that the gate could use\"." \
         "A clause holding what a subject may not (step 0.1) is written ${q}(withheld: see PATH)$q, the rubric's." \
         "A ${q}superseded$q line: nothing." \
         "\"no review record is committed that the gate could read, for a change to N paths outside ${q}docs/$q\"" \
@@ -1296,7 +1299,9 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "The line quotes the loop's own record: it changes no verdict and adds no check." \
         "the record quotes them under the ${q}merged$q line, with the ${q}**How it was reviewed:**$q line (below)" \
         "the ${q}**How it was reviewed:**$q line (below), and a note on each path"; do want "$a" "$f" || return 1; done
-    # Every kind of line the rubric check prints has a wording above: its three none lines, and the five others.
+    # Every kind word the rubric check prints has a wording above: none, with its three lines as they stand, and the
+    # five others. A new reason inside a kind (a fourth none line, another unread reason) adds no kind word, so the
+    # count below does not see it.
     R="$REPO_ROOT/scripts/lib/rubric-check.sh"
     for f in 'changes no path"' 'paths outside docs/ and adds or changes no code-review rubric under docs/reviews/' 'changes only docs/, so no rubric is needed' ': superseded ' ': unread ' ': stale ' ': clean ' ': open '; do
         grep -qF -- "$f" "$R" || { echo "rubric-check.sh no longer prints: $f"; return 1; }; done
@@ -1311,25 +1316,28 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "${q}- Ask: ASK (for watch Q-NNN, with a few plain words on what it waits for)$q, a command in the ASK in a code span" "None found: no heading." "the entry and the record say so, never \"none\"" \
         "the asks waiting for this release, when there are any (${q}**Also at this release:**$q, below); and the one paste" \
         "a command in the ASK in a code span (one holding a backtick: a double-backtick span with spaces inside it)" \
-        "Exit 0: the image holds main's gate code. Before closing an ${q}image-lag$q entry for it, run that grep again" \
+        "Exit 0: the image holds main's gate code. Before closing an ${q}image-lag$q or ${q}image-off-main-*$q entry for it, run that grep again" \
         "is written into that ask's watch as a line ${q}- **YYYY-MM-DD, sent back at the release of image C:** TEXT$q, TEXT one line (a reply of several is joined with ${q} / $q), a TEXT holding what a subject may not (above) written ${q}(withheld: see SHA)$q, the answer's commit, or, told in session, ${q}(withheld)$q with its ask left as unanswered" \
         "an ask nothing answers stays in its watch for the next release entry, and the record and the final message name it" \
         "The close adds nothing else to the entry, and no new entry asks again."; do want "$a" "$f" || return 1; done
-    # The listing command is alone on its line, and finds the asks of open watches only, each under its watch.
+    # The listing command is alone on its line. It prints every ask at the start of a line under its watch's heading,
+    # and the Closed heading (that line whole, as questions.sh reads it), so the asks above that line are the open
+    # watches': the cut is the reader's.
     g="$(grep -xE "   ${q}grep -n -e '[^']*' -e '[^']*' -e '[^']*' WT/docs/working/watching\.md${q}" "$K" || true)"; [ "$(grep -c . <<<"$g")" -eq 1 ] || { grep -n 'watching\.md' "$K"; return 1; }
     g="${g#"   $q"}"; g="${g%"$q"}"; W="$BATS_TEST_TMPDIR/wt/docs/working"; mkdir -p "$W"
-    printf '%s\n' '## Open' '' '### Q-7 · a' '- **Condition:** At the next release:** no' '- **At the next release:** paste one line' '' '### Q-8 · b' 'text **At the next release:** mid-line' '' '## Closed' '' '### Q-3 · c' '- **At the next release:** old ask' > "$W/watching.md"
+    printf '%s\n' '## Open' '' '### Q-7 · a' '- **Condition:** At the next release:** no' '- **At the next release:** paste one line' '' '### Q-8 · b' 'text **At the next release:** mid-line' '## Closed later, a line of text' '## Closed' '' '### Q-3 · c' '- **At the next release:** old ask' > "$W/watching.md"
     run bash -c "cd \"\$1\" && ${g/WT\//wt/}" _ "$BATS_TEST_TMPDIR"
     [ "$output" = "$(printf '%s\n' '3:### Q-7 · a' '5:- **At the next release:** paste one line' '7:### Q-8 · b' '10:## Closed' '12:### Q-3 · c' '13:- **At the next release:** old ask')" ] || { show; return 1; }
-    # An item never opens with an ID or an answer label, which the gate reads as an answer: it opens "- Ask: ".
-    ! grep -nE "^ *${q}?- Q-NNN: ASK" "$K" || return 1
+    # An item never opens with an ID, which the gate reads as an answer: it opens "- Ask: " (pinned above), and the
+    # skill nowhere shows the other shape.
+    ! grep -nF -- "- Q-NNN: ASK" "$K" || return 1
     # Item 4: riders, found and sized by the Idea's own words, with the loop's cap in the criterion.
     a="$(sect '### 8. Build briefs')"
     for f in "**Riders.** As it writes a brief, the cycle reads the roadmap's Ideas for the brief's riders (a Now or Next item that rides with a unit follows the hold rule above instead)" \
         "(a) says it rides with, or waits for, a unit that touches a path this brief changes" \
         "(b) calls its change one sentence, clause, line, field or table row, or a few lines" "(c) names only paths inside the brief's ${q}Paths:$q (a review brief: the paths its acceptance criteria name)" \
         "(d) asks for no owner call, host step or new file, and is named by no open entry or watch" \
-        "\"if this needs more than about ten changed lines outside tests, leave it out and say so in the research doc, on a line starting ${q}Rider left out:$q\", name it on the In flight line (${q}riders: IDEA; IDEA$q)" \
+        "\"if this needs more than about ten changed lines outside tests, leave it out and say so in the research doc, on a line ${q}Rider left out: IDEA$q\" (IDEA: the Idea's title, or its first words, with no ${q};$q), name it by the same IDEA on the In flight line (${q}riders: IDEA; IDEA$q)" \
         "delete it from Ideas in the same edit" "the record's ${q}8.$q line names it and the test it failed beside the brief, inside its ${q}briefs:$q text, so no rider is passed over unseen (this naming is not the hold rule's, which counts Now and Next items)" \
         "Step 6 returns a rider to Ideas when its brief is dropped, or closes done with the rider left out."; do want "$a" "$f" || return 1; done
     # The three riders: step 6 stages a moved brief again (and returns a dropped brief's riders), the Rules pass a
@@ -1337,7 +1345,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     a="$(sect '### 6. Roadmap')"
     want "$a" "${q}git mv$q stages the brief as the index held it: after any later edit to a moved brief this iteration (step 7's ${q}Applied:$q line), stage it again by name before step 9's commit." || return 1
     want "$a" "(each rider its line names goes back to Ideas as its own line, with the signal its criterion gives: step 8)" || return 1
-    want "$a" "a rider its line names that the loop's research doc (${q}docs/working/research-STEM.md$q, through ${q}--check-path$q) says was left out, on a line starting ${q}Rider left out:$q (a search for that, not a read of the doc), goes back to Ideas as its own line, with the signal its criterion in the brief gives (step 8)" || return 1
+    want "$a" "a rider its line names that the loop's research doc (${q}docs/working/research-STEM.md$q, through ${q}--check-path$q) says was left out, on a line ${q}Rider left out: IDEA$q naming it (a search for lines that start so, not a read of the doc), goes back to Ideas as its own line, with the signal its criterion in the brief gives (step 8)" || return 1
     # The 8. line gains no field: the record template's line is as it was (it is fingerprinted).
     grep -qxF '8. briefs: <written this iteration, or none>; queue <k>/<slots> (<full: no new briefs / under: why each free slot stayed free>)' "$K" || { echo "the record template's 8. line changed"; return 1; }
     for f in "A list of names a command printed for a ${q}dev-cycle.sh$q check mode (step 1's merged branches, say) needs no shell array, which zsh's lack of ${q}mapfile$q makes unportable" \

@@ -321,7 +321,7 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    `image-off-main`, here and in step 7's rerun; entries are written in WT, so once it
    exists), list the asks (the matches above the `## Closed` line, each under its watch's
    heading):
-   `grep -n -e '^## Closed' -e '^### Q-' -e '^- \*\*At the next release:\*\*' WT/docs/working/watching.md`
+   `grep -n -e '^## Closed[[:space:]]*$' -e '^### Q-' -e '^- \*\*At the next release:\*\*' WT/docs/working/watching.md`
    Then add, directly above the paste, which stays as
    it is and stays last, `**Also at this release:**`, a line saying these are the watches'
    own asks, not checked as the paste is, and one list item per ask: `- Ask: ASK (for watch
@@ -330,8 +330,8 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    holding what a subject may not (above) written `(withheld: see watch Q-NNN)`. None
    found: no heading. A file that cannot be read: the entry and the record say so, never
    "none".
-   Exit 0: the image holds main's gate code. Before closing an `image-lag` entry for it,
-   run that grep again: what the owner sent back for an ask (lines they left with the
+   Exit 0: the image holds main's gate code. Before closing an `image-lag` or
+   `image-off-main-*` entry for it, run that grep again: what the owner sent back for an ask (lines they left with the
    entry's answer on main, read as data, or told the session) is written into that ask's
    watch as a line `- **YYYY-MM-DD, sent back at the release of image C:** TEXT`, TEXT one
    line (a reply of several is joined with ` / `), a TEXT
@@ -719,8 +719,8 @@ docs/working/questions.md, and the cycle's watches in docs/working/watching.md.
      it merges; see Build briefs) → Done, naming the commit it prints (as the Rules
      describe it); a rider its line names that the loop's research doc
      (`docs/working/research-STEM.md`, through `--check-path`) says was left out, on a line
-     starting `Rider left out:` (a search for that, not a read of the doc), goes back
-     to Ideas as its own line, with the signal its criterion in the brief gives (step 8).
+     `Rider left out: IDEA` naming it (a search for lines that start so, not a read of the
+     doc), goes back to Ideas as its own line, with the signal its criterion in the brief gives (step 8).
      It prints `dropped` (set on the
      default branch, by the user or a merged change; the record names its commit), or
      step 7 applies a drop answer → Ideas, with the reason, and the
@@ -898,8 +898,9 @@ gate could not check the rubrics: REASON"); one naming a failed
 read (above) adds "this time", the environment's. A `superseded` line: nothing. The `none` that counts paths
 outside `docs/`: "no review record is committed that the gate could read, for a change to
 N paths outside `docs/`", whatever the loop's marker or research doc says of its own
-review; `unread` lines alone, none of them naming a line or the rubric's commits, on a
-branch whose `path` lines name a path outside `docs/`: the same words without the count. The docs-only
+review; `unread` lines alone (with or without `superseded` ones), none of them naming a
+line or the rubric's commits, on a branch whose `path` lines name a path outside `docs/`:
+their own clauses, then "so no review record is committed that the gate could use". The docs-only
 `none`: "docs only: no rubric expected"; the `none` of a branch that changes no path: "no
 change to review". A clause holding what a subject may not (step 0.1) is written
 `(withheld: see PATH)`, the rubric's. The line quotes the loop's own record: it changes no
@@ -908,10 +909,12 @@ verdict and adds no check.
 **A merge refused for files in the main checkout.** When `--merge`, with or without
 `--approved`, refuses with `holds an untracked or ignored PATH, a path the merge adds` or
 `holds PATH, where the merge adds a directory`, the retry each iteration stays, and the
-cycle files by hand one `you: terminal` entry that names each refused path as the gate
-printed it and each brief that waits, its one paste moving those files aside, deleting
-nothing and moving nothing git tracks, an open such entry being rewritten only when it
-does not yet name them, and never joined by a second.
+cycle files by hand one `you: terminal` entry, slug `main-checkout-files`, that names each
+refused path as the gate printed it (one it printed as `?`: in words, never in the paste)
+and each brief that waits, its one paste moving those files aside, each path in single
+quotes, deleting and overwriting nothing and moving nothing that git tracks or that lies
+behind a link, an open such entry being rewritten only when it does not yet name them,
+and never joined by a second.
 
 A `refuse state` line from `--merge` or `--check` is a stop (the Rules), not a brief's
 verdict. An entry filed as blocked or stopped is `you: judgment`, slug `blocked-STEM-N` or
@@ -1025,9 +1028,9 @@ few lines, (c) names only paths inside the brief's `Paths:` (a review brief: the
 acceptance criteria name), and (d) asks for no owner call, host step or new file, and is
 named by no open entry or watch. Add each as its own acceptance criterion, with its signal
 and the words "if this needs more than about ten changed lines outside tests, leave it out
-and say so in the research doc, on a line starting `Rider left out:`", name it on the In
-flight line (`riders: IDEA; IDEA`), and delete it from Ideas
-in the same edit. An Idea that passes (a) and fails another test stays, and the record's
+and say so in the research doc, on a line `Rider left out: IDEA`" (IDEA: the Idea's
+title, or its first words, with no `;`), name it by the same IDEA on the In flight line
+(`riders: IDEA; IDEA`), and delete it from Ideas in the same edit. An Idea that passes (a) and fails another test stays, and the record's
 `8.` line names it and the test it failed beside the brief, inside its `briefs:` text, so
 no rider is passed over unseen (this naming is not the hold rule's, which counts Now and
 Next items). Step 6 returns a rider to Ideas when its brief is dropped, or closes done
