@@ -3,7 +3,7 @@
 - **Goal**: A build loop's review-fix loop runs the code-review skill (`/code-review`) for every review pass, with `--loop-pass` on every pass but the final confirming one, and each rubric says how many fact-check runs each pass made, on one fixed line that the merge-time rubric check prints, and the dev cycle quotes where it records the merge, or that the check reports missing.
 - **Problem framing**: Nothing a build loop is told names the skill, so loops reviewed each pass with one hand-briefed reviewer and nobody saw it at merge time. Considered and discarded: "the skill's own text is unclear about the run counts" (the prior research, `docs/working/research-2026-11-25-fact-check-policy-practice.md` section 1, found the skill, decision 031 and decision-log row 63 agree; the gap is that the loop's instructions and pr-prep step 3a do not send a loop to the skill with the flag).
 - **Project state**: one sentence in the loop prompt, one bullet in pr-prep, one line in the rubric format and its reader in the advisory rubric check · the first of the two roadmap items the owner's answer Q-384 [1] started (the other is the five re-review loops) · not blocked (cite: docs/working/briefs/2026-11-26-code-review-every-pass.md)
-- **Task status**: complete (built; three review passes, the last the confirming one; see "Review record")
+- **Task status**: complete (built; three review passes, the last the confirming one; see "Review record"). A second dispatch merged the default branch in and reviewed the result; see "Dispatch 2"
 
 Words used here. A **pass** is one review round over the branch. A **fact-check run** is one agent running the `code-fact-check` skill in the code-review skill's Stage 1. A **loop pass** is a pass run with `--loop-pass` (one fact-check run); the **confirming pass** is the last one, run without the flag (three runs). The **rubric check** is `scripts/lib/rubric-check.sh`, whose advisory `rubric BRIEF: ...` lines end the output of `scripts/build-loop.sh --check` and `--merge`.
 
@@ -393,6 +393,120 @@ No pass was clean, and the loop used its three iterations (the review-fix loop's
 Declined findings have rows in `docs/reviews/override-log.md` (PR ref `feat/code-review-every-pass`). What is left for other units, all outside this brief's scope: the dev-cycle skill's wording for the new kind of line, its final-message rule, its landings list and the guard that goes with them; `skills/code-review/SKILL.md` naming the line beside its marker rules; and two notes on code this branch did not change (control bytes of a Status cell reaching an `open` line; a tab in a row's ID cell). The ready marker lists them for the cycle.
 
 `scripts/health-check.sh` failed once on this branch, before pass 1 (shellcheck SC2154 on the new helper `fcris`, fixed by a directive in 34f0bf9c), and passed at `6c431b84`, the commit the confirming pass read. It is run once more on the branch's last change before the handoff; the ready marker's body has that result.
+
+## Dispatch 2: the default branch merged in, and the review run again
+
+**Why a second dispatch.** The owner approved the merge of `e062a15b` (Q-385 [1], the merge entry for this brief). The gate then refused that tip: the branch conflicted with the default branch, which had moved while the entry waited. The loop was sent back with the merge rule every loop prompt carries: merge the default branch in, resolve within the brief's scope, "then re-run pr-prep's review-fix loop and the tests your brief names".
+
+**The merge** (`d9b4b047`, `git merge --no-edit refs/heads/main`, main at `4d80b423`). Between the old merge base `7a8be113` and `4d80b423`, main changed 28 paths. Two of them are paths this branch also changes:
+
+- `docs/reviews/override-log.md`: the one conflict. Both sides added rows at the end of the same table, main 49 and this branch 15. Resolution: both kept, main's 49 first and this branch's 15 below them. Checked: `git diff 4d80b423 d9b4b047 --numstat -- docs/reviews/override-log.md` prints `15	0`, so no row of main's is changed or dropped, and the 15 rows are the ones `e062a15b` had.
+- This brief: merged by git with no conflict. Main added its `Dispatched:` and `Applied:` lines; this branch's `Status: done` stands.
+
+No file under `scripts/`, `skills/`, `test/` or `workflows/` that this branch changes was changed on main, so the branch's code is byte for byte what `e062a15b` had. The seven suites of rubric row C14 pass on the merge commit (224 cases).
+
+### Design choice 3: what the re-run of the review consists of
+
+Divergent design, seeded with the constraints quoted in the loop prompt and the brief's criteria. Words: the **delta** is what this branch itself changed since the confirming pass's stamp `6c431b84`: the wording fixes of `ce8a908b`, the brief's Status line, this section, and the merge's one resolution.
+
+**Prior pruning grep**: `grep -B 1 -A 20 "Pruned candidates" docs/decisions/*.md | rg -i "after a merge|merge of main|re-review|confirming pass|delta pass|merged main"` printed nothing. Prior pruning grep: no matches found for [review after a merge of main, confirming pass, delta pass].
+
+**Candidates**
+
+0. What the loop did at its cap in dispatch 1 (the prior choice): no further pass; the fix-drift check alone reads the last fixes.
+1. Do nothing: tests only, since the merge resolution is mechanical.
+2. One delta loop pass: `/code-review --loop-pass`, one fact-check run, the range the skill's Step 1 gives a loop a later session continues.
+3. One confirming pass: `/code-review` with no flag, the whole branch against the new main, three fact-check runs, the full panel.
+4. A delta loop pass, then a confirming pass.
+5. A whole new loop: a full-branch loop pass, fixes, then a confirming pass.
+6. One hand-briefed reviewer on the merge diff.
+7. A confirming pass with `--range` set to the delta: three runs, small scope.
+8. Ideal if effort were free: confirming passes repeated until one is clean, with no cap.
+
+Health check: 0 and 1 are one cluster (no pass); 2, 3, 4 and 7 vary scope and run count; 5 and 8 vary how many passes; 6 changes who reviews. Three dimensions (scope, run count, reviewer) are covered.
+
+**Constraints**
+
+- E1 (hard, the loop prompt's merge rule): after the merge, pr-prep's review-fix loop runs again. success: the rubric records at least one pass made after `d9b4b047`.
+- E2 (hard, brief criterion 8 and decision-log rows 63 and 90): every pass is a `/code-review` run; `--loop-pass` on every pass but the last, which makes three fact-check runs. success: the rubric's `Fact-check runs:` line ends in `3` unless a later pass read only fixes made after that pass.
+- E3 (hard, `workflows/review-fix-loop.md`): at most three iterations in this re-run.
+- E4 (soft, repo S2 and S7): no pass whose reading a cheaper pass in the same plan already covers.
+- E5 (soft, repo S10): the owner's second look at this merge needs no extra round trip.
+- E6 (soft, pr-prep 3d): the confirming pass runs "without `--range`", over the whole diff (`skills/code-review/SKILL.md` Step 1: it "keeps the full-branch default").
+
+**Match and prune**
+
+| # | Candidate | E1 | E2 | E3 | E4 | E5 | E6 |
+|---|---|---|---|---|---|---|---|
+| 3 | one confirming pass | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| 4 | delta pass, then confirming | ✓ | ✓ | ✓ | ~ | ✓ | ✓ |
+| 2 | one delta loop pass | ✓ | ✗ | ✓ | ✓ | ~ | ✓ |
+| 7 | confirming pass on the delta | ✓ | ~ | ✓ | ✓ | ~ | ✗ |
+| 5 | a whole new loop | ✓ | ✓ | ✓ | ⚠ | ✓ | ✓ |
+| 0/1 | no pass | ✗ | ✗ | ✓ | ✓ | ✗ | ✓ |
+| 6 | one hand-briefed reviewer | ✗ | ✗ | ✓ | ✓ | ✗ | ✓ |
+| 8 | repeat until clean | ✓ | ✓ | ✗ | ⚠ | ✓ | ✓ |
+
+Survivors: [3], [4], [5].
+
+**Tradeoff**
+
+| Approach | Effort (subagent tokens, estimated) | Risk | Coverage | Key downside |
+|---|---|---|---|---|
+| [3] one confirming pass | 1.3M to 1.6M | low | 3/3 hard | a red found in the delta is fixed after the pass and needs one more delta pass |
+| [4] delta pass, then confirming | 1.6M to 2.2M | low | 3/3 hard | the delta is read twice, the second time by a stronger pass |
+| [5] a whole new loop | 2.3M to 2.9M | low | 3/3 hard | the unchanged branch is read twice more |
+
+Hypotheses. [3]: if chosen, the one pass reads the delta and the whole branch at three runs, and at most one further delta pass follows; counter-evidence is a red in the delta, which makes [4] the cheaper order in hindsight. [4]: the confirming pass comes back clean because the delta pass cleared the fixes first; counter-evidence is a confirming pass with ambers outside the delta, as all three passes of dispatch 1 had. [5]: the same as [4] at a higher price; counter-evidence is the same.
+
+Stress tests. *Invert the thesis* (argue for [2], the cheapest pass): the branch's code is unchanged since the owner's approval, the whole branch was read at three runs one commit before the fixes, and a delta pass costs about a quarter of a confirming one. What stops it: the loop's last full read was not clean, so the loop still owes the pass "run to declare the branch clean" (`skills/code-review/SKILL.md`, Step 1), and ending on a one-run pass by this loop's own judgment is the lighter practice this brief exists to end. Stays pruned; no glyph changed. *Boring alternative* ([0/1]): pruned by the merge rule's own words. *Expectation rule* (pr-prep 3d: the flag goes on "any pass you expect to be followed by a fix"): no pass of this branch has been clean, so a fix may well follow the confirming pass. That argues for [4]. Against it: on a delta this small the confirming pass reads everything the delta pass would, with three runs in place of one and the whole panel, so [4]'s first pass buys only an earlier look at a red in a small delta (`ce8a908b` adds 105 lines and removes 31, most of them in the rubric and this doc). Mitigation taken from it: if the confirming pass finds a red, the fix gets a delta loop pass of its own before the handoff.
+
+```
+┌─ DECISION: what the review re-run after the merge consists of ─────────┐
+│ 3 candidates survived step-3 pruning · scored on the step-4 axes       │
+└────────────────────────────────────────────────────────────────────────┘
+
+  legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
+
+   #    approach                    effort          risk     coverage     key downside
+  ───  ─────────────────────────  ──────────────  ───────  ───────────  ───────────────────────────
+   3 ★ one confirming pass        ● 1.3M-1.6M     ● low    ● 3/3 hard   ◐ a red needs one more delta pass (mitig.)
+   4   delta pass, then confirm   ◐ 1.6M-2.2M     ● low    ● 3/3 hard   ○ the delta is read twice
+   5   a whole new loop           ○ 2.3M-2.9M     ● low    ● 3/3 hard   ○ unchanged code read twice more
+
+╭─ [3] one confirming pass   ★ recommended ───────────────────────────────╮
+│ effort    one /code-review run, no flag, whole branch    risk   low     │
+│ coverage  3/3 hard · 3/3 soft                                           │
+│ hypothesis  If chosen, one pass reads the delta and the whole branch    │
+│             at three runs; counter-evidence = a red in the delta,       │
+│             which would have made a delta pass first the cheaper order. │
+│ stress-tests applied                                                    │
+│   · Invert the thesis → [2] stays pruned (the loop owes a confirming    │
+│     pass; ending on one run is the practice this brief ends)            │
+│   · Expectation rule → a red found by the pass gets its own delta       │
+│     loop pass before the handoff                                        │
+│ key downside  ambers it finds are fixed after it, and those fixes are   │
+│               read by the fix-drift check, not by a pass, unless a      │
+│               further pass is run                                       │
+╰─────────────────────────────────────────────────────────────────────────╯
+  (any other candidate's card: ask by its #)
+
+▶ recommend [3] one confirming pass · confidence 80%
+```
+
+**Decision (Path A)**: [3]. It meets every hard constraint and costs less than [4] and [5], which meet the same ones; no question goes to the owner for this choice. The pass is `/code-review` with no flag over `main...HEAD`, three fact-check runs, the full panel and Stage 2.5. If it is clean it writes `Loop closed at`. If it finds a red, the fix is read by a `--loop-pass` on the delta. If it finds ambers only, they are fixed and the fix-drift check reads the fixes, as at the end of dispatch 1; whether a delta pass then reads them too is decided on what the fixes touch, and recorded in "Review record, dispatch 2". See alternatives considered → below.
+
+**Pruned candidates and why**. Each entry is `[candidate]: one-line reason for discard`. [0], [1]: no pass, against the merge rule. [2]: the loop would end on a one-run pass with its last full read not clean (E2). [6]: the practice the brief ends. [7]: the confirming pass runs without `--range`. [8]: no cap. [4]: the delta read twice for no added coverage. [5]: about a million tokens more than [3] for the same closing pass. Prior pruning grep: no matches found for [review after a merge of main, confirming pass, delta pass].
+
+**Stress-test mitigations**. How to read: *Expectation rule* mitigation — a red found by the confirming pass is fixed and the fix read by a delta loop pass before the handoff.
+
+**Revisit triggers**. Each entry is an observable that should reopen this choice. If the confirming pass finds a red inside the delta. If the cycle's roadmap item on why review-fix loops end at the cap changes what a loop does after a confirming pass that is not clean. If merges of the default branch into a ready branch become common enough that their review cost is measured.
+
+**The iteration counter, one line.** The loop of dispatch 1 ended at its third iteration on exit condition 1 of `workflows/review-fix-loop.md` (no red open, every amber fixed or acknowledged with a trigger) and was handed off; this re-run is a new run of pr-prep's step 3 with its own counter, so its pass is "Iteration 1 of 3". The rubric file is the same dated file and carries no `Loop closed at` line, so for the skill's Step 1 and for the `Fact-check runs:` line the file's loop goes on: this pass adds its number to the line and does not write it afresh.
+
+### Token estimate, dispatch 2 (written before the pass)
+
+One confirming pass: 1.3M to 1.6M subagent tokens. Basis: the confirming pass of dispatch 1 measured 1,425k on this branch at `6c431b84`; the branch has since gained the fixes of `ce8a908b` (105 lines added, 31 removed) and this section. Each delta loop pass that follows a fix, if one is needed: 0.2M to 0.5M (pass 2 measured 180k with no critics).
 
 ## Files read
 
