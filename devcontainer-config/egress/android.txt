@@ -16,7 +16,7 @@
 # Google Maven (google()) — AndroidX, the Android Gradle Plugin, Google libraries.
 #
 # ACCEPTED RISK (like the `llm` profile's, called out deliberately): the firewall
-# allowlists by destination IP, not SNI/Host (init-firewall.sh resolves A records and
+# allowlists by destination IP, not by HTTP Host (init-firewall.sh resolves A records and
 # matches on dst). These hostnames resolve to Google Front End IPs, which are
 # SNI-routed, so admitting them implicitly trusts the whole GFE-hosted Google surface
 # — including *writable* endpoints like storage.googleapis.com — as a potential
@@ -29,9 +29,9 @@
 # Google-hosted tenants still works through these two names. storage.googleapis.com
 # was not probed directly. In the same test Maven Central's two names and the two
 # Gradle names then listed (services. and plugins.gradle.org) answered 403 to each
-# of the five Hosts tried; DOMAIN FRONTING below says what a 403 does and does not
-# show. Kept under this ACCEPTED RISK by decision on 2026-09-23 (Q-052 [1]):
-# Android builds need google(), and the profile is opt-in.
+# of the five Hosts tried: a refusal for those Hosts, not for every tenant of those
+# front ends, as Q-045 itself says. Kept under this ACCEPTED RISK by decision on
+# 2026-09-23 (Q-052 [1]): Android builds need google(), and the profile is opt-in.
 #
 # ROTATION. dl.google.com answers from a pool that moved across five /24s in one
 # afternoon (herald probe, 2026-10-17). init-firewall.sh pins each exact name in the
@@ -39,10 +39,12 @@
 # connects to an admitted address. Before that, 65% of connects failed between runs.
 # The pin was committed on 2026-10-20; its release was recorded on 2026-10-28
 # (questions-archive Q-214). Herald's check of 2026-11-20 (Q-255, recorded as passed)
-# found it holding: 0 rejected addresses, 0 `FAIL sni=dl.google.com`, and
-# `:app:assembleDebug --refresh-dependencies` finished BUILD SUCCESSFUL. In that
-# window dl.google.com's answers stayed within one /24, so the check did not see
-# the pool move.
+# found it in effect: 0 rejected addresses, 0 `FAIL sni=dl.google.com`, and
+# `:app:assembleDebug --refresh-dependencies` finished BUILD SUCCESSFUL. The probe
+# resolved through the container's resolver, which answers each exact name from
+# its pin, so the check shows every connect going to an admitted address; it
+# cannot show whether the upstream pool moved in that window. The pin's own
+# residuals are in decision 039.
 dl.google.com
 maven.google.com
 
@@ -68,15 +70,19 @@ services.gradle.org
 # proxy admitted no other connection to the name in that window, so the check did
 # not exercise an artifact download through it.
 #
-# DOMAIN FRONTING (host test 2026-11-07, Q-255). Refused for the four Hosts tried:
-# the test sent SNI plugins-artifacts.gradle.org with Host www.google.com,
-# www.python.org, www.cloudflare.com and github.com, and each got 403 Forbidden (the
-# probe command and a one-line record of the result are in
+# DOMAIN FRONTING (host test 2026-11-07, questions-archive Q-255). Refused for the
+# four Hosts tried: the test sent SNI plugins-artifacts.gradle.org with Host
+# www.google.com, www.python.org, www.cloudflare.com and github.com, and each got
+# 403 Forbidden (the probe command and a one-line record of the result are in
 # docs/working/history-terminal-entries-2026-11-18.md). That is a refusal for those
 # Hosts, not for every tenant of the name's front end (Q-045 says the same of its
-# own 403s). The test had no direct comparison, and which of the four Hosts, if any,
-# that front end serves is not on record, so it may say little about co-tenants.
-# plugins.gradle.org got 403 in a similar test on 2026-09-23 (Q-045: five Hosts,
-# each with a direct comparison).
+# own 403s). The test had no direct comparison and tried no Host shown to be served
+# by that front end, so a front end that routes by Host among its own tenants would
+# also have refused all four; the test does not rule that out. On 2026-11-20 the
+# proxy reached the name at the two addresses it also used for plugins.gradle.org
+# and services.gradle.org (104.16.72.101, 104.16.73.101; the output pasted for
+# Q-255), so the name added no address then; a shared address does not show a
+# shared Host policy. plugins.gradle.org got 403 in a similar test on 2026-09-23
+# (Q-045: five Hosts, each with a direct comparison).
 plugins.gradle.org
 plugins-artifacts.gradle.org

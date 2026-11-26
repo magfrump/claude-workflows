@@ -3,7 +3,7 @@
 - **Goal**: Give two small units that merged on one-reviewer passes (65c65bc5, the Android egress profile's probe-result comment and its guide bullet; f96bdadd, one paragraph of `guides/validation-gates.md`) the review-fix loop they skipped, with every pass a `/code-review` run and every red and amber row fixed or routed.
 - **Problem framing**: The two units' text is on main after one hand-briefed reviewer each, with no rubric, so nobody knows whether a skill pass would have found more. Considered and discarded: "the profile may allow a host it should not", which would be a firewall audit; the units changed no host line, so the question here is what their comments and guide lines claim, and whether those claims hold.
 - **Project state**: this branch delivers the loop's rubric, its record and any fixes · loop 4 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · not blocked (cite: docs/working/briefs/2026-11-26-egress-android-review-fix-loop.md)
-- **Task status**: in-progress (research and plan written; pass 1 next)
+- **Task status**: complete (three passes run; the loop ended at the cap, not on two clean passes; every red and amber row is fixed or routed; the last fix commit has had no review pass)
 
 Brief: `docs/working/briefs/2026-11-26-egress-android-review-fix-loop.md` at fdf0f7a4. Branch: `fix/egress-android-review-fix-loop`. Policy: review.
 
@@ -43,6 +43,8 @@ The sources the unit's comment cites [observed that they exist; whether the comm
 ## Gotchas
 
 Failure-pattern grep: FP-081, FP-139, FP-140, FP-142 (see Prior failures section)
+
+Failure-pattern skip: the three fix(...) commits reword comment lines, guide prose and one test comment; no code or allowlist behaviour was wrong, so no bug was root-caused (a candidate entry for the cycle to weigh is in "For the dev cycle", item 6).
 
 - Command: `grep -inE 'egress|android|fronting|stale-comment|comment-claims|guide-says|doc-drift|pathspec' docs/failure-patterns.md`.
 - Subagents' shells start in another checkout (`/workspace`, which other sessions switch); every agent brief gives this worktree's absolute path and tells the agent to `cd` there in each command.
@@ -95,7 +97,7 @@ Size estimate: fixes of a few comment and guide lines; the rubric about 120 line
 
 Estimated context cost: the agents' cost is the token estimate above; this session about 400k across research, three syntheses and the record.
 
-Actual context cost (post-implementation): __
+Actual context cost (post-implementation): agents 1,979,598 tokens (pass 1: 395,765; pass 2: 407,220; pass 3: 1,176,613), against about 1.7M expected and a range of 1.5M to 1.95M; this session not measured (it re-read the code-review skill on each pass and wrote three syntheses, more than the 400k guessed).
 
 ### If a fix touches `android.txt`
 
@@ -176,7 +178,7 @@ Checks after the fixes: `init-firewall.sh --print-domains` for base plus android
 
 **Re-fire, flagged (divergence detection in `workflows/review-fix-loop.md`): A1's fourth limit came back as C9.** Pass 1's row named four limits of the 2026-11-07 test; efbaf62c stated three. The deeper read: the fourth (only a Host the name's own front end serves tests co-tenant routing) needs a fact no record in the repo holds, namely which front end the name sits on. The addresses in herald's paste (`104.16.72.101`, `104.16.73.101`, shared that day with `plugins.gradle.org` and `services.gradle.org`) are on record; whose range that is is not, and this session's belief that it is one CDN's shared edge is from memory, unverified in a sandbox with no egress. So the fix does not assert it: the profile now says "which of the four Hosts, if any, that front end serves is not on record, so it may say little about co-tenants", and the probe in "For the dev cycle" uses Hosts whose addresses herald's paste shows in neighbouring ranges, with a direct column.
 
-Fixed in 2fdc37e8 (A8 to A11, C9, C10, C12 to C14, C16, C17): the ACCEPTED RISK sentence says which names answered 403 to the five Hosts and points to the fronting paragraph; that paragraph is labelled `DOMAIN FRONTING (host test 2026-11-07, Q-255).` after a separator line, as lean's is; herald's two results carry their limits (the pool did not move in the window; HEAD requests for the root path, no artifact download exercised); the count cites the pasted output. The guide's lead-in exception is "where a result names its own test", and the result is a clause of its bullet with "no direct comparison". `guides/validation-gates.md` names `.gitattributes` and nested repos beside `.gitignore`, says what follows from Gate 1e testing the worktree, and names `git_harden` as the exporter.
+Fixed in 2fdc37e8 (A8 to A11, C9, C10, C12 to C14, C16, C17): the ACCEPTED RISK sentence says which names answered 403 to the five Hosts and points to the fronting paragraph; that paragraph is labelled `DOMAIN FRONTING (host test 2026-11-07, Q-255).` after a separator line, as lean's is; herald's two results carry their limits (HEAD requests for the root path, no artifact download exercised; and a third, "the pool did not move in the window", which pass 3 found wrong: rubric A12); the count cites the pasted output. The guide's lead-in exception is "where a result names its own test", and the result is a clause of its bullet with "no direct comparison". `guides/validation-gates.md` names `.gitattributes` and nested repos beside `.gitignore`, says what follows from Gate 1e testing the worktree, and names `git_harden` as the exporter.
 
 Not fixed here, each with an override-log row: C11 (an exact-set case per profile) and C15 (the lib header's line, with the structural half of C10) are in "For the dev cycle"; C18 (two unrecorded outputs behind this branch's own commit messages) is declined, with the lite check's output now quoted above.
 
@@ -187,7 +189,7 @@ Facts added in 2fdc37e8, each read from its source in this session [observed]:
 | Fact in the new text | Source |
 |---|---|
 | In the 2026-09-23 test the two Maven Central names and `services.gradle.org`, `plugins.gradle.org` answered 403 to every one of five Hosts | `docs/working/questions-archive.md:1275` (Q-045's table: "refuses", "403 for every target") and `:1279` ("Five targets were tried") |
-| `dl.google.com`'s answers stayed in one /24 in herald's window | `docs/human-author/answers-11-20-26.txt:20-23` (four addresses, all `192.178.142.x`) and `:50` (4 distinct answers) |
+| `dl.google.com`'s answers stayed in one /24 in herald's window (true of the paste; the inference 2fdc37e8 drew from it, that the check did not see the pool move, was wrong, since the probe's answers come from the pin: rubric A12) | `docs/human-author/answers-11-20-26.txt:20-23` (four addresses, all `192.178.142.x`) and `:50` (4 distinct answers) |
 | Each probe was a HEAD request for the root path | `docs/working/feedback/herald-probe.sh:25` (`curl -s -o /dev/null -I ... "https://$n/"`) |
 | The proxy admitted no other connection to the name in the window | `docs/human-author/answers-11-20-26.txt:30-31` (40 + 39 = 79 admitted) against `:78` (79 probes) |
 | Gate 1e runs `bats test/` in the worktree | `scripts/self-improvement.sh:1388-1389` |
@@ -207,9 +209,83 @@ Facts the fixes rest on, each read from its source in this session [observed]:
 | 79 probes of the name, all 200 | `docs/human-author/answers-11-20-26.txt:78` (the only code line for the name) |
 | The dev-cycle reader exports `GIT_LITERAL_PATHSPECS=1` | `scripts/lib/dev-cycle-read.sh:359` (`git_harden`); `scripts/lib/si-commit.sh:40` |
 
+**Iteration 3 of 3** (the final confirming pass; 1,176,613 agent tokens against an estimate of 0.85M to 1.0M; 1,979,598 for the loop). `/code-review` with no `--loop-pass`, reviewed at 8f6f1b0c: three fact-check replicates, the security, api-consistency and performance critics, one run on ten routed claims. Not clean: 0 red, 9 amber (A12 to A20), 9 green (C19 to C27), nothing behavioural.
+
+- **A12, the one wrong sentence the loop itself wrote.** Pass 2's fix for C12 said of herald's check "dl.google.com's answers stayed within one /24, so the check did not see the pool move". Two replicates of three, and then both the security and the api-consistency critic, showed the inference is wrong: the probe's `dig` goes through the container's resolver, and the pin makes that resolver answer each exact name from its `host-record` lines without forwarding, so the answers are the pinned addresses whatever the upstream pool does (the paste's 40 distinct answers are its 40 `host-record` lines). Where it came from: pass 2's fact-check offered "the pool did not rotate in the window" as a caveat, the security critic repeated it, and this session wrote it into the profile without reading `herald-probe.sh:21-22` against `init-firewall.sh:221-222`. Read in this session before the fix [observed]: both files, and the paste's counts (12+6+4+2+2+2+2+2 and eight 1s make 40; `grep -c host-record` printed 40).
+- **The fronting gap re-fired a third time (A1, C9, C19), flagged per divergence detection.** The fix that should hold states the gap as a property of the test, not of the front end: it "tried no Host shown to be served by that front end, so a front end that routes by Host among its own tenants would also have refused all four". The shared-address fact from herald's paste is added with what it does not show.
+- **Four rows are in text older than the units** (A16 to A18, A20), found because the final pass read the paragraphs whole: two fixed (the ACCEPTED RISK opening, the guide's GitHub Pages phrase), two routed (the "one afternoon" twin in the firewall script; the guide's Gate 1e section).
+- **Records** (A14, A15): this section's "For the dev cycle" was still a placeholder while rows cited its items; the rubric's Author notes quoted wording later commits replaced. Both fixed (the section below; the rubric's "How to read a Fixed row").
+
+Fixed in the final fix commit (A12, A14 to A16, A18, A19, C19, C20, C22 to C24, C26), each wording taken from the critics' own replacements where they gave one. Accepted as immutable, with override-log rows: two clauses of this branch's commit messages (A13). Deferred with override-log rows: A17, A20. Declined: C25. Acknowledged: C21, C27.
+
+Checks after the fixes: the composition for base plus android is byte-identical to the run before any edit (`cmp`); no non-comment line changed; every line of the profile is a comment, a blank or a bare name; `scripts/health-check.sh` on the tree with these fixes: exit 0, "All checks passed." (its BATS section: 2,984 cases ok, none failing; its shellcheck gate passed). Size re-check: 99 code lines against the merge base with main (limit about 800). **These fixes have had no review pass**: the cap of three iterations is used.
+
+Facts added in the final fix commit, each read from its source in this session [observed]:
+
+| Fact in the new text | Source |
+|---|---|
+| The probe resolves through the container's resolver | `docs/working/feedback/herald-probe.sh:21-22` |
+| That resolver answers each exact name from its pin and does not forward | `devcontainer-config/init-firewall.sh:221-222` |
+| Decision 039 lists the pin's residuals | `docs/decisions/039-pin-resolver-to-phase-a.md:26-33` |
+| On 2026-11-20 the proxy reached the name at `104.16.72.101` and `104.16.73.101`, the addresses it also used for `plugins.gradle.org` and `services.gradle.org` | `docs/human-author/answers-11-20-26.txt:30-33`, `:44-45` |
+| Gates 1b to 1d read the branch's diff; Gate 1e runs `bats test/` in the worktree, when no earlier gate rejected, `test/` exists and bats is installed | `scripts/self-improvement.sh:1315-1316`, `:1320`, `:1336`, `:1364`, `:1385-1389` |
+| The wording "allowlists by destination IP and the SNI proxy narrows the NAME ..., but not the Host header inside it" is the newer profile's | `devcontainer-config/egress/claude-config.txt:21-23` |
+
 ## Every finding and what was done
 
-(filled in as the loop runs)
+Row IDs are the rubric's (`docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md`), which has each finding in full, its source and its evidence. P1, P2, P3 are the passes.
+
+| Row | Finding, in short | What was done |
+|---|---|---|
+| A1 (P1) | "Fronting: refused." without the limits of a four-Host test | Fixed efbaf62c; its fourth limit re-fired as C9 and C19 |
+| A2 (P1) | Citation used words the archive entry does not; "full record" for a transcription | Fixed efbaf62c |
+| A3 (P1) | "the same test" for a different one | Fixed efbaf62c |
+| A4 (P1) | Release-recorded date given as the date the name was added; decision 039 cited for it | Fixed efbaf62c |
+| A5 (P1) | Guide lead-in named one test above another's result; bullet labelled by time | Fixed efbaf62c; reworded again (C14, C26) |
+| A6 (P1) | Two dates for one event across guide and profile | Fixed efbaf62c |
+| A7 (P1) | Decision-log row 76 still says the probe is queued | Deferred: "For the dev cycle", item 2 |
+| A8 (P2) | The count of 79 cited an entry that does not hold it | Fixed 2fdc37e8 |
+| A9 (P2) | ACCEPTED RISK still said "refused" with no limit | Fixed 2fdc37e8; its pointer replaced (C22) |
+| A10 (P2) | Guide named `.gitignore` alone | Fixed 2fdc37e8 |
+| A11 (P2) | Record cited lines off by two | Fixed 2fdc37e8 |
+| A12 (P3) | "the check did not see the pool move": wrong, the probe's answers come from the pin | Fixed in the final fix commit |
+| A13 (P3) | Two clauses of this branch's commit messages | Accepted as immutable; two override-log rows |
+| A14 (P3) | "For the dev cycle" cited before it was written | Fixed in the final fix commit |
+| A15 (P3) | Rubric notes quoted superseded wording; A1's clause stated as fact | Fixed in the final fix commit |
+| A16 (P3) | "allowlists by destination IP, not SNI/Host" (older text) | Fixed in the final fix commit |
+| A17 (P3) | "one afternoon" for a 30-minute probe (older text, with a twin in the firewall script) | Deferred: item 2 |
+| A18 (P3) | Guide: "any GitHub Pages site" (older text) | Fixed in the final fix commit |
+| A19 (P3) | Guide: the Gate 1e clause and the reason given for the pinning | Fixed in the final fix commit |
+| A20 (P3) | Guide's Gate 1e section lags the code (older text) | Deferred: item 4 |
+| C1 (P1) | Herald's rotation result under the fronting label | Fixed efbaf62c |
+| C2 (P1) | Herald's one fact about the name left out | Fixed efbaf62c |
+| C3 (P1) | Citation of a dated working doc | Fixed efbaf62c (archive entry cited first) |
+| C4 (P1) | Mixed-case label | Fixed efbaf62c; label changed again (C13, C24) |
+| C5 (P1) | Decision 039's state line and the firewall script's RESIDUAL comment | Deferred: item 2 |
+| C6 (P1) | Where an inherited `GIT_LITERAL_PATHSPECS=1` comes from | Fixed efbaf62c; reworded (C16, C20) |
+| C7 (P1) | "the child's files do not steer them" | Fixed efbaf62c; reworded (A10, A19) |
+| C8 (P1) | Two test counts in merged commit messages | Declined (immutable); override-log row |
+| C9 (P2) | Re-fire of A1's fourth limit | Fixed 2fdc37e8; re-fired as C19 |
+| C10 (P2) | Gate 1e tests the worktree, the merge carries the commit | Guide clause fixed 2fdc37e8 (reworded, A19); structural half deferred: item 4 |
+| C11 (P2) | The composition case guards `android.txt` only | Deferred: item 5 |
+| C12 (P2) | Herald's results read stronger than their source | Fixed 2fdc37e8; one of its two sentences was wrong (A12) |
+| C13 (P2) | Label form and separator | Fixed 2fdc37e8 |
+| C14 (P2) | Guide lead-in's exception misread | Fixed 2fdc37e8 |
+| C15 (P2) | The lib header still states the claim in full | Deferred: item 4 |
+| C16 (P2) | "the dev-cycle reader" names no file | Fixed 2fdc37e8 |
+| C17 (P2) | Bullet shape; quotation; prefix twice | Fixed 2fdc37e8 |
+| C18 (P2) | Two unrecorded outputs behind this branch's commit messages | Declined (immutable); override-log row |
+| C19 (P3) | The fronting gap, a third time; the shared-address fact | Fixed in the final fix commit |
+| C20 (P3) | How the helper inherits the export | Fixed in the final fix commit |
+| C21 (P3) | Coverage note on the new case; one untested line shape | Acknowledged, with a revisit trigger |
+| C22 (P3) | ACCEPTED RISK's pointer led to another test's limits | Fixed in the final fix commit |
+| C23 (P3) | The case's name claims "no comment text" | Comment fixed in the final fix commit; name kept |
+| C24 (P3) | Label's citation form | Fixed in the final fix commit |
+| C25 (P3) | Paste cited without its path | Declined; override-log row |
+| C26 (P3) | Bullet clause order | Fixed in the final fix commit |
+| C27 (P3) | Records that cannot be checked from the tree | Acknowledged; item 3 |
+| (none) | e7f23333's merged message misstates the roadmap (P1) | Accepted as immutable; override-log row |
+
 
 ## Files read
 
@@ -242,4 +318,27 @@ scripts/lib/rubric-check.sh
 
 ## For the dev cycle
 
-(filled in at the end)
+Nothing below was fixed here; each item names who can act. Items 1 and 3 need the owner; the rest are agent work for the roadmap.
+
+1. **One host probe, a single paste (the owner's terminal).** What the sandbox cannot show: whether the front end behind `plugins-artifacts.gradle.org` routes a request by its `Host` header to another site it serves. The 2026-11-07 test tried four Hosts with no direct comparison, and no record says that front end serves any of them, so its four 403s do not settle it (rubric rows A1, C9, C19). Paste on the host, outside any container:
+
+   ```bash
+   b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }
+   for tgt in plugins-artifacts.gradle.org plugins.gradle.org registry.npmjs.org repo.maven.apache.org www.cloudflare.com; do printf '%-30s fronted=[%s] direct=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)" "$(probe "https://$tgt/")"; done; rm -f "$b"
+   ```
+
+   How to read it. The first line is the control: the name's own Host, so `fronted=` and `direct=` should match. For the other four, a `fronted=` that matches that line's `direct=` (same status and title) means the front end routed by Host to another site: fronting works through the name, the profile's DOMAIN FRONTING paragraph and the guide's bullet move it from "refuses" to "routes by Host", and the owner decides whether it stays under an accepted risk, as the Google names do. A refusal on all four beside a 200 `direct=` means refused for these too. Why these Hosts: all are names the profiles already allow, so the paste sends nothing to a site a sandbox could not already reach; herald's paste of 2026-11-20 shows `plugins.gradle.org` on the name's own two addresses and `registry.npmjs.org` and `repo.maven.apache.org` in neighbouring ranges (`104.16.x`, `104.18.x`). That those ranges are one provider's shared edge is this session's belief from memory, not verified in the sandbox (no egress); the `direct=` column makes the result readable either way.
+
+2. **Records and comments outside this brief's reach that still state the old facts** (rubric A7, A17, C5). `docs/decisions/log.md:99` (row 76: "The fronting probe for the new name is queued with the release") and `docs/decisions/039-pin-resolver-to-phase-a.md:4` ("live result not on record, tracked in Q-255") are the cycle's and the owner's; for 039 the security critic's wording is "pin in effect; rotation not observed", not "confirmed". `devcontainer-config/init-firewall.sh:1248-1252` (the RESIDUAL comment names no 2026-11-07 result and says "refused (403)" with no limit), `:223-224` ("one afternoon", where the records say a 30-minute probe, the twin of the profile's `android.txt:36-37`, to change together) and `devcontainer-config/egress/lean.txt:16` ("release. refused (403)", the same unqualified form) are enforcement files: their unit needs a `Live-verified:` trailer and the bypass-family pre-mortem.
+
+3. **The owner's answer files are untracked** (rubric A2, C27). `docs/human-author/answers-11-7-26.txt` sits untracked in the owner's checkout, with several other answers files. Until it is committed, the 2026-11-07 result is citable only through an agent's transcription (`docs/working/history-terminal-entries-2026-11-18.md:7`). This session read lines 10 to 14 of it, read-only: four lines `fronted=[403 <title>403 Forbidden]`, matching the transcription.
+
+4. **The commit helper and Gate 1e** (rubric C10, C15, A20). `si_commit_child_work`'s `git add -A` honours the child's `.gitignore`, `.gitattributes` and nested repos (`scripts/lib/si-commit.sh:99`), Gate 1e runs `bats test/` in the worktree (`scripts/self-improvement.sh:1388-1389`), and nothing refuses paths left behind, so a Gate 1e pass can rest on a file the commit does not carry. A unit: the helper or the gate refuses when untracked or ignored paths remain after the commit, with a case for it; the lib header's line "so nothing the child could write may steer them" (`scripts/lib/si-commit.sh:28-29`) reworded to match; and the guide's Gate 1e section (`guides/validation-gates.md:126`, `:130`) brought up to the code (it passes on baseline-only failures; the fail message is "bats tests failed (new failures introduced by this task)").
+
+5. **An exact-set composition case per profile** (rubric C11). The new case pins `android.txt` only; a lost `#` in `base.txt` is hidden by `comm -13`, the other profiles have none, and the one older pin (`test/init-firewall-rules.bats:427-444`) sits in another file with another hook. One case that loops over the profiles, in one file.
+
+6. **A candidate failure-pattern entry, for the cycle to weigh** (this branch records a skip instead, to keep `docs/failure-patterns.md` free of a same-position conflict with the other loops running now): `symptom:egress-profile-probe-record-said-more-than-its-sources-show-refused-without-the-hosts-tried-and-a-limit-inferred-from-answers-the-pin-itself-served cause:unverified-claim fix:verify-the-artifact ref:docs/working/research-2026-11-26-egress-android-review-fix-loop.md`.
+
+7. **The re-bless.** This branch's comment edits change `android.txt`'s hash again. The unit's own edit already waits on the next release's install (watch Q-167, the watch that asks for the fresh bless's hint lines), so this is the same re-bless, not a new host step.
+
+8. **Cost, for the loops still to run.** A docs-and-comments unit of about 50 lines cost 1.98M agent tokens over three passes: the final pass alone 1.18M, because three fact-check replicates cost about 220k each on a small scope with a long list of records to read.

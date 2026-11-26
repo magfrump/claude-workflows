@@ -1016,23 +1016,25 @@ happens to share an address with an allowlisted one (a Cloudflare neighbour of
   - **Routes by Host (fronting works):** the Google front end behind
     `dl.google.com` and `maven.google.com` (so the Google-hosted surface,
     writable `storage.googleapis.com` included, is reachable in principle);
-    `elan.lean-lang.org` (any GitHub Pages site); `reservoir.lean-lang.org`
+    `elan.lean-lang.org` (across GitHub Pages, read from its error pages: no
+    Pages site was fetched); `reservoir.lean-lang.org`
     (served an unrelated third-party site). The two lean names were removed from
     the profile on 2026-09-23 (Q-051); the Google names stay under an accepted
     risk (Q-052).
   - **Refuses (403) or ignores Host:** `repo.maven.apache.org`,
     `repo1.maven.org`, `services.gradle.org`, `plugins.gradle.org`,
-    `release.lean-lang.org`; `releases.lean-lang.org` serves its default page
-    for any Host; `plugins-artifacts.gradle.org` (added to `android` on
-    2026-10-20 as the plugin portal's redirect target) got 403 for each of four
-    foreign Hosts (`www.google.com`, `www.python.org`, `www.cloudflare.com`,
+    `release.lean-lang.org`; `plugins-artifacts.gradle.org` (added to `android`
+    on 2026-10-20 as the plugin portal's redirect target) got 403 for each of
+    four foreign Hosts (`www.google.com`, `www.python.org`, `www.cloudflare.com`,
     `github.com`) in a host test on 2026-11-07 that had no direct comparison
-    (questions-archive Q-255).
+    (questions-archive Q-255); `releases.lean-lang.org` serves its default page
+    for any Host.
   - **Refuses a different account:** `lakecache.blob.core.windows.net` returned
     `AccountNotFound` for another storage account's Host (Q-053).
 
   A 403 here is a refusal for the Hosts tried (five on 2026-09-23, four on
-  2026-11-07), not for every tenant of those front ends. The 2026-09-23 test
+  2026-11-07), not for every tenant of those front ends: a front end that routes
+  by Host among its own tenants refuses a foreign Host too. The 2026-09-23 test
   covered only the `android` and `lean` names; `base`'s names were not tested.
   Closing the residual needs TLS interception, which the design rules out.
 - Root inside the container. The firewall script's own fetch and its two general

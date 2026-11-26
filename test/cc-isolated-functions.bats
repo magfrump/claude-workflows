@@ -701,7 +701,8 @@ firewall() {
   # android.txt carries long comment blocks (probe results, accepted risks). A
   # comment line that lost its `#` in an edit would be composed as an allowlist
   # entry, so the names the profile adds are pinned here: a deliberate change to
-  # the list changes this case with it.
+  # the list changes this case with it. A lost `#` that leaves a line base already
+  # composes (or a second copy of a listed name) adds nothing and is not caught.
   : > "$TEST_TMPDIR/profile"
   run firewall
   [ "$status" -eq 0 ]
