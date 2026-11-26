@@ -569,8 +569,9 @@ def main():
         # Both deny classes: no deny rule names this spelling, so a defer would be
         # no gate at all, and an ask is wrong for a HARD target. Deny outright.
         # N15: do not point at the config-dir spelling: permissions.deny blocks it.
-        # Both reasons name the file by its folded form: a path ending in `..`
-        # has no name of its own.
+        # Both reasons name the file by its folded form, which is its own last
+        # segment unless the path ends in `..` (either class can), and then the
+        # folder that `..` leads to.
         name = Path(os.path.normpath(os.path.expanduser(fp))).name
         if tier == "hard-dotdot":
             # N13: the `..` spelling reads as a protected file, but its real

@@ -3,7 +3,7 @@
 - **Goal**: Give three units that merged on 2026-11-20 after one hand-briefed reviewer per pass (40e34124, 7e0e6ce3, 9080c90e) the full review-fix loop they skipped, with every pass a `/code-review` run and every open red and amber row fixed or routed.
 - **Problem framing**: The code of three merges is on main with only one reviewer's read behind it, and the one measured case of that practice let three defects through. Considered and discarded: "re-review only the lines a later merge has not replaced" (nothing was replaced: every code line of the three units is still on main, see "What is still on main").
 - **Project state**: loop 3 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · the board's loop (loop 1) runs beside it on other files · not blocked (cite: docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md)
-- **Task status**: in-progress (pass 1 run and fixed; pass 2 next)
+- **Task status**: in-progress (passes 1 and 2 run and fixed; the final confirming pass next)
 
 Brief: `docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`, read at 649e7a0b. Branch `fix/questions-feedback-guard-review-fix-loop`. Merge policy: review.
 
@@ -25,8 +25,9 @@ The cycle's estimate was "about 2.2M for one unit's loop, more here since three 
 | Pass | Agents | Tokens |
 |---|---|---|
 | 1 | 12 | 1,617,963 (Q 600,344; F 541,032; G 476,587) |
+| 2 | 2 | 442,674 (fact-check 259,564; security 183,110) |
 
-Pass 1 came in just under its estimate's low end (1.65M).
+Pass 1 came in just under its estimate's low end (1.65M). Pass 2 came in just under its low end too (0.45M), with two agents where five were planned: it stopped after the fact-check found two defects in behaviour, as the skill's first-red rule has a loop pass do, and only the security critic ran.
 
 ## What exists
 
@@ -212,6 +213,26 @@ Existing bats cases changed, each named in its commit: "closeout A10" in `test/l
 File sizes, all over the ~400-line cap before this loop (constraint S8): `scripts/questions.sh` 942 to 1,005; `scripts/harness-feedback.py` 655 to 683; `hooks/guard-trusted-writes.py` 584 to 592. Size count after pass 1: 538 changed code lines against main.
 
 Failure patterns: FP-197 (R2), FP-198 (A1), FP-199 (R3).
+
+### Pass 2 (iteration 2 of 3, loop pass at f8b25b80)
+
+One run on `f79dcd92..f8b25b80` (pass 1's fix commits), two agents. 79 claims: 4 Incorrect, 4 Mostly accurate, 1 Unverifiable. Two of the Incorrect verdicts were defects in pass 1's own fixes, so the pass stopped early (once per loop) and the performance and api-consistency critics and the tech-debt triage did not run; the security critic confirmed both.
+
+| Row | What it was | What was done |
+|---|---|---|
+| R4 | `migrate`'s new refusal counted nothing after a line the fence reader refuses, so the half-move of R2 still went through there | fixed, 81147a4d (the refusal follows fences and open comments itself; an entry holding a fence line it cannot follow is refused too) |
+| R5 | under a symlinked config dir, a `..` path spelled by the dir's real path got the live-file reason, false when its target is ordinary | fixed, 81147a4d |
+| A33 | the warning of A8 said "until that is fixed" where the answer reader reads the default branch, and skipped the archive | fixed, 81147a4d |
+| A34, A35 | two comments pass 1 had corrected only in part | fixed, 81147a4d |
+| C26, C30 | the fix-drift result had no output behind it; a read inside a loop's process substitution | the output is quoted in the rubric; the new loop fixed, the older one declined |
+| C27, C28, C29 | advisory, from the security critic | declined, each with an override-log row |
+| three commit-message claims | 84688ecd, 847b9f6f, f8b25b80 | cannot be edited; an `Accepted-immutable` override-log row each |
+
+R4 and R5 are re-fires of R2 and R1 (the review-fix loop's divergence rule). In both, the first fix leaned on something that stops short of the input: the lib's `fence()` reads nothing after the first line it refuses, and the first class test looked at the config dir as written only. The second fixes go to the cause and have cases that fail under the first fix.
+
+Output changes in `scripts/questions.sh` in pass 2 (brief criterion 6): the refusal's text gains "or an open comment" and a second form for a fence line that cannot be followed; `check`'s warning is reworded and can name `questions-archive.md`. Both lines are this branch's own; `bash scripts/lib/migrations.sh check` exits 0 and this repo's files pass `check` with no warning.
+
+File sizes after pass 2: `scripts/questions.sh` 1,024; `hooks/guard-trusted-writes.py` 601; `scripts/harness-feedback.py` 683. Size count: 660 changed code lines against main. Failure pattern: FP-200 (R4).
 
 ## For the dev cycle
 
