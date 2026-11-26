@@ -39,6 +39,21 @@ section() {
     || fail "fixture line 1 is not 'Commit: <sha>' (references/rubric.md)"
 }
 
+@test "fixture carries one Fact-check runs line in the format's grammar, in the header block; rubric.md states that grammar once" {
+  # Brief 2026-11-26-code-review-every-pass. scripts/lib/rubric-check.sh reads the line
+  # (test/scripts/build-loop-check.bats runs its parser over this fixture).
+  [ "$(echo "$FIXTURE_CONTENT" | grep -c '^Fact-check runs:')" -eq 1 ] \
+    || fail "fixture does not have exactly one 'Fact-check runs:' line"
+  echo "$FIXTURE_CONTENT" | sed -n '1,/^# Code Review Rubric/p' \
+    | grep -qE '^Fact-check runs: (0|[1-9][0-9]?)(, (0|[1-9][0-9]?))*$' \
+    || fail "fixture's 'Fact-check runs:' line is not above the heading, or not 'N, N, ...'"
+  local ref="$BATS_TEST_DIRNAME/../../skills/code-review/references/rubric.md"
+  [ "$(grep -c 'Grammar, exact:' "$ref")" -eq 1 ] \
+    || fail "references/rubric.md does not state the line's grammar exactly once"
+  grep -qF '`Fact-check runs: N, N, ...`' "$ref" \
+    || fail "references/rubric.md does not name the line as 'Fact-check runs: N, N, ...'"
+}
+
 @test "fixture has all nine rubric sections" {
   local h
   for h in 'Must Fix' 'Must Address' 'Consider' 'Considered Overrides' \

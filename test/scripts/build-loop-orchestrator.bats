@@ -1305,7 +1305,11 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     R="$REPO_ROOT/scripts/lib/rubric-check.sh"
     for f in 'changes no path"' 'paths outside docs/ and adds or changes no code-review rubric under docs/reviews/' 'changes only docs/, so no rubric is needed' ': superseded ' ': unread ' ': stale ' ': clean ' ': open '; do
         grep -qF -- "$f" "$R" || { echo "rubric-check.sh no longer prints: $f"; return 1; }; done
-    [ "$(grep -o '"rubric \$a: [a-z]*' "$R" | LC_ALL=C sort -u | wc -l)" -eq 6 ] || { echo "rubric-check.sh prints a kind of line the skill has no wording for:"; grep -o '"rubric \$a: [a-z]*' "$R" | LC_ALL=C sort -u; return 1; }
+    # A seventh kind, fact-check-runs (brief 2026-11-26-code-review-every-pass), has no wording above yet: that brief
+    # leaves skills/dev-cycle/SKILL.md to another unit, and a merge entry quotes the line as --check prints it. It is
+    # named here, so an eighth kind still fails this count. ("[a-z]*" reads it as "fact".)
+    grep -qF -- '"rubric $a: fact-check-runs ' "$R" || { echo "rubric-check.sh no longer prints: fact-check-runs"; return 1; }
+    [ "$(grep -o '"rubric \$a: [a-z]*' "$R" | LC_ALL=C sort -u | wc -l)" -eq 7 ] || { echo "rubric-check.sh prints a kind of line the skill has no wording for:"; grep -o '"rubric \$a: [a-z]*' "$R" | LC_ALL=C sort -u; return 1; }
     # Item 3: one list, in the watches; read when the release paste is written into an entry and before a close.
     a="$(sect '### 0. Start and digest')"
     for f in "**What waits for the next release** is one list: every line ${q}- **At the next release:** ASK$q in a watch above the ${q}## Closed$q heading of ${q}docs/working/watching.md$q" \

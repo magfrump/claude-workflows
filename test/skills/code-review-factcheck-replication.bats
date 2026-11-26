@@ -185,6 +185,23 @@ stage1_flat() {
     || fail "the merge step does not protect losing replicates' annotations"
 }
 
+@test "pr-prep step 3a makes the loop's first pass a /code-review --loop-pass run and quotes decision-log row 63 for the run counts" {
+  # Brief 2026-11-26-code-review-every-pass: step 3a named a bare /code-review, and
+  # nine of ten build loops then reviewed each pass with one hand-briefed reviewer.
+  local prep="$REPO_ROOT/workflows/pr-prep.md" a
+  a="$(grep -E '^- \*\*Code review\*\*' "$prep")" || fail "pr-prep step 3a has no Code review bullet"
+  [ "$(printf '%s\n' "$a" | wc -l)" -eq 1 ] || fail "pr-prep has more than one Code review bullet"
+  printf '%s\n' "$a" | grep -qF '(`/code-review --loop-pass`)' \
+    || fail "step 3a does not run the first pass as /code-review --loop-pass"
+  printf '%s\n' "$a" | grep -qF 'never one hand-briefed reviewer in its place' \
+    || fail "step 3a does not rule out one hand-briefed reviewer"
+  # The quote is row 63's own words, held to the log.
+  local q='`--loop-pass` passes stay k=1. The final pass is the one run without `--loop-pass`; the flag alone sets k'
+  printf '%s\n' "$a" | grep -qF "$q" || fail "step 3a does not quote decision-log row 63"
+  grep -E '^\| 63 \|' "$REPO_ROOT/docs/decisions/log.md" | grep -qF "$q" \
+    || fail "the words step 3a quotes are not in decision-log row 63"
+}
+
 @test "replicate escalations aggregate into an Escalations section" {
   stage1 | grep -qiE '## Escalations' \
     || fail "no Escalations section required in the merged report"
