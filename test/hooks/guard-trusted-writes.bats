@@ -21,6 +21,7 @@
 # temp dir, so nothing here reads or writes the real ~/.claude or /tmp taint.
 
 load ../lib/hermetic-env
+load hermetic-git
 
 pin_hermetic_locale
 
@@ -35,6 +36,10 @@ setup() {
   # The config dir defaults to $HOME/.claude; an inherited CLAUDE_CONFIG_DIR
   # (the sandbox sets one) would make the temp ~/.claude non-global.
   unset CLAUDE_CONFIG_DIR
+  # The worktree cases build real repositories: no git setting of the caller's
+  # reaches them, and none of their commits lands in an inherited GIT_DIR
+  # (hermetic-git.bash).
+  pin_hermetic_git
 }
 
 teardown() {

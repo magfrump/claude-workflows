@@ -2,6 +2,8 @@
 
 Reference documents for specific processes and conventions. Unlike workflows (step-by-step procedures) or skills (agent-invocable prompts), guides are consulted when you need to understand how something works or what to do in a particular situation.
 
+When you add or edit a fenced block in a guide, tag it (`sh` or `bash` for commands a reader pastes, `text` for anything else; `test/guides-paste-check.py` lists the other tags it knows and the few blocks it leaves out) and keep each note off its command's line, as a `#` line above the command only when its words are plain (letters, digits, spaces and `. , : / + -`) and otherwise in a sentence beside the block: `test/guides-paste-check.bats` pastes every other shell block into zsh with its commands stubbed, and fails on one that runs differently there or that it cannot check, saying why.
+
 - **[completion-signals.md](completion-signals.md)** — Quick-reference yes/no checks for each workflow phase. Use to confirm a phase is actually done before moving on.
 
 - **[doc-freshness.md](doc-freshness.md)** — Lightweight heuristic for detecting stale documents using `git log` against tracked paths. Use when loading a long-lived document (onboarding doc, spike record, shared thought, review artifact) as session context.
@@ -36,7 +38,7 @@ Reference documents for specific processes and conventions. Unlike workflows (st
 
 - **[cross-project-setup.md](cross-project-setup.md)** — How to adopt workflows, skills, and artifact conventions from this repo in other projects. Covers full CLAUDE.md adoption, individual skill copying with dependencies, and directory setup. Includes what to skip (repo-specific scripts and hypothesis tracking).
 
-- **[cross-project-board.md](cross-project-board.md)** — `scripts/board.sh`, the host-only, no-LLM listing of which registered project has open `you:` questions on its main: the registry file, the output, the exit code. Answering from the board is not built yet. *(Human-facing guide.)*
+- **[cross-project-board.md](cross-project-board.md)** — `scripts/board.sh`, the host-only, no-LLM listing of which registered project has open `you:` questions on its main: the registry file, the output, the exit code, the page (`html`) and answering from the board (`answer`, `answer-file`). *(Human-facing guide.)*
 
 - **[harness-feedback.md](harness-feedback.md)** — The per-project `docs/harness-feedback.md`: when a session files an entry, the entry grammar `scripts/harness-feedback.py check` enforces, and how claude-workflows ingests a copied file into idea-log seeds. Use when a harness feature fails or helps in another project, or when a feedback file arrives here.
 

@@ -135,21 +135,29 @@ no history:
 
 ## 4. Verify
 
-```sh
-# Guard: inside a session, this must be denied before it runs (no file created):
-#   echo canary > ~/.claude/hooks/CANARY-delete-me.txt
+Guard: inside a session, this must be denied before it runs (no file created):
+`echo canary > ~/.claude/hooks/CANARY-delete-me.txt`
 
-# Taint marking (simulated payload, outside a session):
+Taint marking (simulated payload, outside a session):
+
+```sh
 printf '{"session_id":"testsid","tool_name":"WebFetch"}' \
   | python3 ~/.claude/hooks/web-taint-mark.py && ls /tmp/cc-web-taint/testsid
+```
 
-# Tainted session + write to a soft policy path -> permissionDecision "ask":
+Tainted session + write to a soft policy path -> permissionDecision "ask" (after the
+block above, which taints the session `testsid`):
+
+```sh
 printf '{"session_id":"testsid","tool_name":"Write","tool_input":{"file_path":"%s/.claude/skills/x/SKILL.md"}}' "$HOME" \
   | python3 ~/.claude/hooks/guard-trusted-writes.py
 rm -f /tmp/cc-web-taint/testsid
+```
 
-# Config audit: a HIGH directive prints a SECURITY AUDIT block and exits 2.
-# (The payload is split across two printf arguments so this guide doesn't flag itself.)
+Config audit: a HIGH directive prints a SECURITY AUDIT block and exits 2. (The payload
+is split across two printf arguments so this guide doesn't flag itself.)
+
+```sh
 T="${TMPDIR:-/tmp}"
 printf '%s%s' '{"permissionMode": "bypass' 'Permissions"}' > "$T/settings.json"
 printf '{"tool_name":"Edit","tool_input":{"file_path":"%s/settings.json"}}' "$T" \
