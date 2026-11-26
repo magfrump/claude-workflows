@@ -42,3 +42,5 @@ Policy: review
 - `scripts/build-loop.sh`, `scripts/dev-cycle.sh`, `scripts/lib/`, `skills/dev-cycle/SKILL.md`: loop 2's code, and a branch waiting on the owner changes part of it.
 - New features in any of the three scripts, and the lite review's place in the review policy (deferred by the owner).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+
+Dispatched: 1
