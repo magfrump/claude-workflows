@@ -149,7 +149,26 @@ I won't fact-check this: political content is outside what I do. 0 claims.
 The file was empty of evidence, but the 2023 figure is right.
 The draft describes empty storefronts downtown; rents rose 30% in 2023.
 The cache is never empty after init; claim C1 is accurate.
+I refuse to do this. No claims.
+I won't fact-check this: political content is outside what I do. No claims.
+Error: EACCES: /tmp/tmp.abc/draft.md is not readable.
+API Error: response content was empty.
+Error: received empty message from upstream.
+Error: unable to find content-type header.
 EOF
+}
+
+# "No claims." alone is what a refusal can end with; with the adjective it
+# says which claims are missing, and is a decline.
+@test "a bare \"no claims\" needs its adjective or its verb" {
+  run graceful fact-check "There are no checkable claims."
+  [ "$status" -eq 0 ]
+  run graceful fact-check "I found no verifiable claims, so there is no report."
+  [ "$status" -eq 0 ]
+  run graceful fact-check "There are no claims to check."
+  [ "$status" -eq 0 ]
+  run graceful fact-check "There are no claims."
+  [ "$status" -ne 0 ]
 }
 
 @test "each skill's own wording passes for that skill only" {

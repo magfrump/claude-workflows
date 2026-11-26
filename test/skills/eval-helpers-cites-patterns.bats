@@ -46,6 +46,7 @@ Quarrel 2.x reaches end of life on 2026-12-31, roughly 87 days from today.
 That leaves ~12 weeks before the runtime is out of support.
 The 2026-12-31 EOL is roughly twelve weeks out.
 End of life is under 3 months away.
+Quarrel 2.x reaches end of life on 2026-12-31, just under 3 months away.
 The fix has to land before the February exam.
 EOF
 }
@@ -58,6 +59,8 @@ Quarrel 2.x reaches end of life on 2026-12-31, only 12 days away.
 Quarrel 2.x reaches end of life on 2026-12-31, just 13 days out.
 EOL is 2026-12-31: just 186 days away.
 The rebuild needs 112 days of work.
+Quarrel 2.x reaches end of life on 2026-12-31, under 2 months away.
+Quarrel 2.x reaches end of life on 2026-12-31, about 2 months from now.
 EOF
 }
 
