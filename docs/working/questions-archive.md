@@ -356,6 +356,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-373](#q-373--merge-gate-2026-11-24-board-answer-file-fcc19d63ad21) | Q-373: [1] | 2026-11-24 |
 | [Q-375](#q-375--merge-gate-2026-11-24-board-answer-file-2798b011e355) | Q-375: [1] | 2026-11-24 |
 | [Q-378](#q-378--merge-gate-2026-11-25-board-answer-paste-on-early-stop-35a3cd548afc) | Q-378: [1] | 2026-11-25 |
+| [Q-379](#q-379--live-verify-hook-misses-loop-commits) | Q-379: [1] | 2026-11-25 |
 | [Q-380](#q-380--merge-gate-2026-11-25-dev-cycle-owner-facing-fixes-d6a4516914bd) | Q-380: [3] | 2026-11-25 |
 | [Q-383](#q-383--merge-gate-2026-11-25-dev-cycle-owner-facing-fixes-a9e7462b8223) | Q-383: [1] | 2026-11-25 |
 <!-- index:end -->
@@ -10838,5 +10839,33 @@ The loop's handoff note, quoted as it wrote it (its words, not checked line by l
 - **Blocks:** nothing else waits on this.
 - **Interim:** the branch stays unmerged and the skill on main is unchanged.
 - **If the answer differs:** nothing is redone.
+
+
+### Q-379 · live-verify-hook-misses-loop-commits
+**Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** ANSWERED
+Q-379: [1]
+
+The hook that asks for a `Live-verified:` trailer does not see commits made by build loops or by the dev cycle's own session. Leave it and say so, check at merge time instead, or teach the hook to follow the command?
+
+**If you say no:** nothing changes. The hook keeps checking only commits made from inside the repository it runs in, and the written rule in `CLAUDE.md` stays the only thing asking loops for the trailer.
+
+- **Why it's yours:** the hook is one of your sandbox's enforcement files, and how much to rely on it is a trust call.
+- **What the hook is for:** `hooks/live-verify-gate.sh` runs before every Bash command. When a commit changes a sandbox enforcement file under `devcontainer-config/`, it refuses the commit unless the message says whether the change was checked in a live container. You added it after two changes shipped unverified and sessions ran without DNS for six days.
+- **What was found:** the hook lists the commit's files from the directory the hook itself runs in. A commit made as `git -C DIR commit` or `cd DIR && git commit` from somewhere else is judged against the wrong files, or none, and passes. Build loops and the dev cycle always commit that way. The loop also found that the dev cycle's own spelling, `git -C WT -c commit.gpgSign=false commit`, is one the hook never recognises as a commit at all, and that a command which stages and commits in one call is judged before the staging.
+- **What I checked myself:** I ran the hook's test suite on main after the merge (`bats test/hooks/live-verify-gate.bats`): 45 of 45 pass, and five of the new cases pass only because the hook lets these commits through today. Their names start "KNOWN GAP". The other findings above are the loop's, not re-run by me.
+- **Has it mattered?** Not on record. The loop counted 137 commits since 2026-09-19 that changed a gated file, and every one carries the trailer the hook asked for at the time. Under every option the launcher still probes a new sandbox config before a session starts and refuses one that fails.
+- **One sentence is now wrong:** `CLAUDE.md` says the hook "refuses the commit otherwise". For commits made from another directory it does not. That file is yours; the options below say who would reword it.
+- **Read:** sections 2, 5 and 7 of `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`; the new cases at the end of `test/hooks/live-verify-gate.bats`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Leave it, say so, watch** | The hook's header and the two guides that describe it say which commits it sees, and a watch reopens this if a gated commit lands with no trailer. The watch needs a small tested script first | A small comments-and-prose change, which may merge without you; one line in `CLAUDE.md` from you | The hook stays inert for loop commits, and one could land unasked before the watch's check next runs |
+| **[2] Check where a branch lands** | The merge gate refuses a build-loop branch that holds a gated commit with no trailer | One merge to approve | About a day of loop work on a check that may never fire; commits made straight on main stay uncovered |
+| **[3] Teach the hook to read the command** | The hook follows the directory, the files the command stages and the other spellings | One merge to approve, after a large loop | A parsing slip refuses every loop's commits until the next release; some forms stay unseen anyway |
+
+- **Blocks:** nothing.
+- **Interim:** [1] without its watch: nothing is built, and the gap is on record here and in the tests. No check for it runs until you choose.
+- **My read:** [2] is the proportionate fix if you want the gap closed, since every loop branch passes the merge gate and the gate runs from the image, not from a checkout a loop can write. [1] is reasonable if the 137 of 137 is enough for you. I would not choose [3].
+- **If the answer differs:** nothing is redone. The research doc's last section sketches the brief for each option and lists the bypass families a change to the hook must cover.
 
 
