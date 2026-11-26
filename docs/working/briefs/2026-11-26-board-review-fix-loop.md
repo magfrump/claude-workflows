@@ -45,3 +45,5 @@ Policy: review
 - New board features, and the two cosmetic notes the answers-file review left (`html --dry-run` writing a file of that name; the "(nothing open)" line showing as an ignored line) unless a pass marks one red or amber.
 - The other four loops' code: `scripts/dev-cycle.sh`, `scripts/build-loop.sh`, `scripts/questions.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/rubric-check.sh`, the hooks, the egress profiles and the report fixtures.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+
+Dispatched: 1
