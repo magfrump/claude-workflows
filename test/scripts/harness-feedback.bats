@@ -488,12 +488,12 @@ signals() { grep -o '(signal: harness feedback [^)]*)' docs/working/idea-log.md;
     printf '%s\n' "$F3" >> "$GOOD"
     before="$(cat docs/working/idea-log.md)"
     run -1 python3 "$HF" ingest "$GOOD"
-    [ "$output" = "refused: its entries are stored under Project old-name ($FB/old-name.md), so ingest would store and seed them twice; if the project was renamed, run scripts/harness-feedback.py rename $FB/old-name.md example-app; nothing written" ]
+    [ "$output" = "refused: its entries are stored under Project old-name ($FB/old-name.md), so ingest would store and seed them twice; if the project was renamed, run scripts/harness-feedback.py rename $FB/old-name.md example-app, else restore its Project line; nothing written" ]
     [ "$(cat docs/working/idea-log.md)" = "$before" ] && [ ! -e "$FB/example-app.md" ]
     pending "$GOOD" "$FB"/*.md
     [[ "$output" == *"stored under Project old-name ($FB/old-name.md); renamed? No command:"* ]]
     run -0 python3 "$HF" rename "$FB/old-name.md" example-app
-    [ "$output" = "renamed $FB/old-name.md (Project old-name) to $FB/example-app.md (Project example-app): 2 seeds rekeyed; commit the copy and docs/working/idea-log.md together" ]
+    [ "$output" = "renamed $FB/old-name.md (Project old-name) to $FB/example-app.md (Project example-app): 2 seeds rekeyed; commit the removed $FB/old-name.md, the copy and docs/working/idea-log.md together" ]
     [ ! -e "$FB/old-name.md" ] && grep -qx 'Project: example-app' "$FB/example-app.md"
     grep -qx 'Project: kept-in-body' "$FB/example-app.md"
     pending "$GOOD" "$FB"/*.md
