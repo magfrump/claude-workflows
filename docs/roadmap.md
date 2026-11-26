@@ -104,6 +104,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   brief on the loop's own review instructions, which changes two of its files
   (`scripts/build-loop.sh`, `scripts/lib/rubric-check.sh`); loops 3 to 5 take the next free
   slots, in that order.
+  2026-11-26 (iteration 2130): loop 3 is briefed and In flight
+  (`docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`), in the slot
+  the code-review-every-pass loop freed. Loop 2 now waits on Q-385, that brief's merge entry.
 
 ## In flight
 
@@ -132,12 +135,22 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   2026-11-26 (iteration 1931): briefed. Brief `docs/working/briefs/2026-11-26-code-review-every-pass.md`
   (review: one merge entry). The standing rule above (every brief names the review in its
   acceptance criteria) holds until this merges and a release carries it.
+  2026-11-26 (iteration 2130): the loop handed off ready at e062a15b; the gate's check passed,
+  and the merge is asked in Q-385 (the merge entry for this brief).
 - **The board's full review-fix loop** (loop 1 of five in the Now item "Agent: full review-fix
   loops for the changes that merged on one-reviewer passes"; the owner's answer Q-384 [1],
   the archived entry that followed the review measurement). Motive: `answer-file` and `html`
   reach the owner's host with the next release, and three defects in `answer-file` are known.
   First step: failing tests for the three defects, then a first code-review pass for the three
   units that have had none. Brief `docs/working/briefs/2026-11-26-board-review-fix-loop.md`
+  (review: one merge entry).
+- **The review-fix loop for the questions script, the feedback script and the write guard**
+  (loop 3 of five in the Now item "Agent: full review-fix loops for the changes that merged on
+  one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
+  review measurement). Motive: three merges of 2026-11-20 (40e34124, 7e0e6ce3, 9080c90e) were
+  reviewed by one reviewer per pass; one changes the gate's own questions script and one a hook
+  that judges writes. First step: a first code-review pass over the three merge diffs as they
+  stand on main. Brief `docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`
   (review: one merge entry).
 - **A tested script that lists gated commits on main with no trailer** (step (b) of Next item
   2, "The live-verify hook: say which commits it sees, and watch the gap"; the owner's answer
