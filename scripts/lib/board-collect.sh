@@ -21,8 +21,20 @@
 #                              date (YYYY-MM-DD), empty when it has none
 #   end SHOWN                  the read finished, with SHOWN entries shown
 
-# One record onto $REC (see above).
-rec() { local IFS=$'\t'; printf '%s\0' "$*" >> "$REC"; }
+# One record onto $REC (see above). A record is one line of the listing, so
+# one holding a line break is not written: text a repo sets (a path through
+# core.worktree, say) would print after the break as a line of its own, which
+# answer-file would read back as an entry line (D4). An unreadable record
+# naming the line's type goes in its place, and the project counts as
+# unreadable ($TMP/N.bad, which board.sh reads after rendering).
+rec() {
+  local IFS=$'\t'
+  if [[ "$*" == *$'\n'* ]]; then
+    : > "${REC%.rec}.bad"
+    set -- unreadable "UNREADABLE: a $1 line of this project held a line break and is not shown (look for one in a path, a file name or a git setting of the repo)"
+  fi
+  printf '%s\0' "$*" >> "$REC"
+}
 
 # First line of $1 holding a refusal (✗), else its first line; temp paths read
 # as the repo's own.

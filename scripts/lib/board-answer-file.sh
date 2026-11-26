@@ -13,8 +13,15 @@
 #
 # The format: a line `== PATH` sets the project (PATH as answer's PROJECT) for
 # the lines below it; an entry line `Q-NNN  ROUTE  SLUG: TEXT` answers Q-NNN
-# with TEXT. Skipped: blank lines, an entry line with no `: TEXT`, and every
-# other line the listing prints. Anything else prints `IGNORED LINE N: ...`.
+# with TEXT. Skipped: blank lines, an entry line that ends at its slug (an
+# entry left unanswered), and every other line the listing prints. Anything
+# else prints `IGNORED LINE N: ...`, and a line starting `==` that is no
+# header also ends the project above it.
+
+# The slug class of questions.sh check's heading rule ("malformed entry
+# heading"). A stated copy: that script is run, never sourced, and is not the
+# board's to edit; test/scripts/board.bats compares the two.
+SLUG='[a-z0-9-]+'
 
 # Whether $1 (a trimmed line) is a line the listing prints that answers nothing.
 board_line() {
@@ -29,8 +36,9 @@ board_line() {
 }
 
 # One trimmed entry line $1 split on the listing's two-blank columns: sets
-# E_ID, E_SLUG and E_TEXT and returns 0 for an answer; returns 1 for an entry
-# with no `: TEXT` (skipped); returns 2 for a line that is neither.
+# E_ID, E_SLUG and E_TEXT and returns 0 for an answer (a colon after the slug,
+# even with nothing after it, which answer then refuses as empty); returns 1
+# for an entry left unanswered (skipped); returns 2 for a line that is neither.
 entry_line() {
   local rest
   [[ "$1" =~ ^(Q-[0123456789]+)\ \ +([^ ].*)$ ]] || return 2
@@ -39,23 +47,40 @@ entry_line() {
   [[ "$rest" == *"  "* ]] || return 2
   rest="${rest#*  }"; rest="${rest#"${rest%%[! ]*}"}"
   if [[ "$rest" != *:* ]]; then
-    [[ "$rest" =~ ^[^[:space:]]+$ ]] && return 1 || return 2
+    # Unanswered only when the column is a slug and nothing else: a typo that
+    # drops the colon (`run-the-paste[2]`, or `[2]` typed over the slug) is
+    # not passed over (D2).
+    [[ "$rest" =~ ^$SLUG$ ]] && return 1 || return 2
   fi
   E_SLUG="${rest%%:*}"; E_TEXT="${rest#*:}"; E_TEXT="${E_TEXT#"${E_TEXT%%[! $'\t']*}"}"
   [[ "$E_SLUG" =~ ^[^[:space:]]+$ ]] || return 2
 }
 
 answer_file() {
-  local raw l n=0 i k proj="" base="$TMP" rc st=0 w=0 nw=0 ig=0 lines
+  local raw l n=0 i k proj="" badh="" base="$TMP" rc st=0 w=0 nw=0 ig=0 lines
   local -a lns=() projs=() ids=() slugs=() texts=() keys=()
   local -A seen=()
   while IFS= read -r raw || [[ -n "$raw" ]]; do
     n=$((n + 1)); l="$(trim "$raw")"
-    if [[ "$l" =~ ^==\ +(.+)$ ]]; then proj="${BASH_REMATCH[1]}"; continue; fi
+    if [[ "$l" == "=="* ]]; then
+      # A header, or a line that set out to be one (`==PATH`, the blank lost):
+      # that one ends the project above it, so the answers below it go to no
+      # project until a good header, never to the one above (D3).
+      if [[ "$l" =~ ^==\ +(.+)$ ]]; then proj="${BASH_REMATCH[1]}"; badh=""
+      else
+        proj=""; badh="$n"; ig=$((ig + 1))
+        printf 'IGNORED LINE %d: not a == PATH header, so the lines below it answer nothing until the next header: %s\n' "$n" "$l"
+      fi
+      continue
+    fi
     board_line "$l" && continue
     rc=0; entry_line "$l" || rc=$?
     [[ $rc -ne 1 ]] || continue
-    if [[ $rc -eq 0 && -z "$proj" ]]; then printf 'IGNORED LINE %d: an answer before any == PATH header: %s\n' "$n" "$l"; ig=$((ig + 1)); continue; fi
+    if [[ $rc -eq 0 && -z "$proj" ]]; then
+      k="before any == PATH header"; [[ -z "$badh" ]] || k="below the bad header on line $badh"
+      printf 'IGNORED LINE %d: an answer %s: %s\n' "$n" "$k" "$l"
+      ig=$((ig + 1)); continue
+    fi
     [[ $rc -eq 0 ]] || { printf 'IGNORED LINE %d: %s\n' "$n" "$l"; ig=$((ig + 1)); continue; }
     # The same project (by its registry line, when exactly one matches) and ID.
     PROJ="$proj"; project_line
