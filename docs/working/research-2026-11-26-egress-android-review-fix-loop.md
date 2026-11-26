@@ -1,0 +1,173 @@
+# Research: a full review-fix loop for the Android egress profile change and one guide line
+
+- **Goal**: Give two small units that merged on one-reviewer passes (65c65bc5, the Android egress profile's probe-result comment and its guide bullet; f96bdadd, one paragraph of `guides/validation-gates.md`) the review-fix loop they skipped, with every pass a `/code-review` run and every red and amber row fixed or routed.
+- **Problem framing**: The two units' text is on main after one hand-briefed reviewer each, with no rubric, so nobody knows whether a skill pass would have found more. Considered and discarded: "the profile may allow a host it should not", which would be a firewall audit; the units changed no host line, so the question here is what their comments and guide lines claim, and whether those claims hold.
+- **Project state**: this branch delivers the loop's rubric, its record and any fixes · loop 4 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · not blocked (cite: docs/working/briefs/2026-11-26-egress-android-review-fix-loop.md)
+- **Task status**: in-progress (research and plan written; pass 1 next)
+
+Brief: `docs/working/briefs/2026-11-26-egress-android-review-fix-loop.md` at fdf0f7a4. Branch: `fix/egress-android-review-fix-loop`. Policy: review.
+
+## What exists
+
+The two units, as merge diffs outside `docs/` [observed, `git diff SHA^1 SHA -- . ':!docs'`]:
+
+| Unit | Merge | Changed | What it says |
+|---|---|---|---|
+| `fix/egress-android-probe-results` | 65c65bc5 | `devcontainer-config/egress/android.txt` +8 −3 (comment lines 56 to 63 as they stand); `guides/cc-isolated-usage.md` +9 −7 (lines 1028 to 1036) | The "Fronting: NOT YET PROBED" comment above `plugins-artifacts.gradle.org` now records two results: a host test of 2026-11-07 (four foreign `Host` headers, all 403) and herald's check of 2026-11-20. The guide's "Not yet probed" bullet says the same. No host line changed. |
+| `docs/validation-gates-literal-pathspecs` | f96bdadd | `guides/validation-gates.md` +1 −1 (one paragraph, line 33) | Gate 1a's "Who commits" paragraph gains two sentences on `GIT_LITERAL_PATHSPECS=0` on the commit helper's one `git add`. |
+
+Since the merges [observed, `git diff SHA HEAD -- FILE`]: `android.txt` is unchanged. `guides/cc-isolated-usage.md` changed in other sections only (the pasted-examples units), not in lines 1005 to 1040. `guides/validation-gates.md`'s paragraph gained one more sentence (c28aa4b3, the `env -u` variables), placed before the unit's two sentences; that sentence had its own review loop (`docs/reviews/code-review-rubric-2026-11-25-guides-pasted-examples.md`), so here it is context.
+
+How the profile is read [observed]:
+
+- `devcontainer-config/init-firewall.sh:55-76`, `compose_domains`: `base` plus the profiles named in `/etc/cc-egress-profile`; each must be a readable `$EGRESS_DIR/NAME.txt`, else exit with "unknown egress profile"; then `grep -hvE '^[[:space:]]*(#|$)' FILES | sort -u`. So a `#` line or a blank line is dropped and every other line is an allowlist entry, `domain[:port[,port...]]`, validated later by `parse_entry`. A comment line cannot allow a host; a line that loses its `#` becomes one.
+- `--print-domains` prints that composition; `test/cc-isolated-functions.bats:645-698` runs it against the real files under `devcontainer-config/egress/` (`CC_EGRESS_DIR="$CONFIG_SRC/egress"`). The case "an android project gets Google Maven, Maven Central, and Gradle on top of base" asserts `dl.google.com`, `repo.maven.apache.org` and `services.gradle.org`; it does not name `plugins.gradle.org` or `plugins-artifacts.gradle.org`.
+- `devcontainer-config/cc-isolated.sh:157` lists `egress/*.txt` among the enforcement files it hashes for the bless; any byte change, a comment included, changes the hash, and the next release's install re-blesses.
+- `hooks/live-verify-gate.sh:83`: `egress/` is in the `enforcement` pattern. A comment-only edit passes without a trailer (`test/hooks/live-verify-gate.bats`, "a comment-only edit to an egress list passes without a trailer"); a changed non-comment line needs `Live-verified:`.
+
+The sources the unit's comment cites [observed that they exist; whether the comment matches them is the review's job]: `docs/working/questions-archive.md` Q-255 (line 8755), `docs/working/history-terminal-entries-2026-11-18.md` (Q-255 before its rewrite), `docs/human-author/answers-11-20-26.txt` (the owner's pasted output), decision 039 (`docs/decisions/039-pin-resolver-to-phase-a.md`), decision-log row 76.
+
+## Invariants
+
+- No host line of `android.txt` changes unless a pass marks one red and a probe result supports the change (brief, out of scope: "Adding hosts no probe result supports"). Guard: `git diff fdf0f7a4..HEAD -- devcontainer-config/egress/android.txt | rg '^[+-][^#+-]'` prints nothing, and the `--print-domains` cases pass.
+- The comment grammar `compose_domains` depends on: every prose line in the profile starts with `#` [observed, `init-firewall.sh:76`]. A wrapped comment line that loses its `#` would be read as a domain and fail `parse_entry` at container start.
+- `guides/validation-gates.md` describes `scripts/lib/si-commit.sh` as it is; the lib is not this loop's to change.
+- Other loops running now own `guides/cross-project-board.md`, `guides/harness-feedback.md` and `guides/devcontainer-setup.md`; the cycle and the owner own the roadmap, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` and `docs/decisions/`.
+
+## Prior art
+
+- Loop 1 of the five, the board's (`fix/board-review-fix-loop`, its research doc and `docs/reviews/code-review-rubric-2026-11-26-fix-board-review-fix-loop.md`): the rubric's shape for code already on main (scope line, `Fact-check runs:` line, one paragraph per iteration, agents' reports returned as messages so the rubric is the saved record), and its measured cost of about 120k to 270k tokens an agent whatever the scope's size.
+- `docs/reviews/code-review-rubric-2026-11-25-guides-pasted-examples.md`: a docs-only loop of three passes (one, three and one fact-check runs, two critics, performance skipped as copy-only): about 1.7M tokens.
+- The unit's own record: `docs/working/research-2026-11-24-egress-android-probe-results.md` and `docs/working/research-2026-11-23-validation-gates-literal-pathspecs.md`.
+
+## Gotchas
+
+Failure-pattern grep: FP-081, FP-139, FP-140, FP-142 (see Prior failures section)
+
+- Command: `grep -inE 'egress|android|fronting|stale-comment|comment-claims|guide-says|doc-drift|pathspec' docs/failure-patterns.md`.
+- Subagents' shells start in another checkout (`/workspace`, which other sessions switch); every agent brief gives this worktree's absolute path and tells the agent to `cd` there in each command.
+- `docs/reviews/override-log.md` is 387 KB. It was scanned by pattern for this scope (the three files, `fronting`, `plugins-artifacts`, `si-commit`, `LITERAL_PATHSPEC`, `Q-255`, `herald`, the guide's lines 950 to 1099), not read end to end: no row matched.
+- The sandbox has no egress: no agent can test whether a host answers or fronts. A claim about what a host does is checked against the owner's recorded output, never re-run (brief AC6).
+- The rubric keeps one file for the loop, named for 2026-11-26, even if a pass runs after midnight UTC (brief AC4: "one rubric file for this loop").
+
+### Prior failures
+
+- FP-081 (UDP egress not blocked by a socket patch), FP-139 (`base` carried telemetry hosts nobody opted into), FP-140 (allowlist not port-scoped), FP-142 (the share dir was node-writable, so the agent could replace an egress profile). All four are boundary bugs in the firewall or its files, none about a comment or guide line stating a result. What they imply here: a fix that touched a host line would be in the class these record (boundary too wide), which is why the plan refuses one without a probe result and a pre-mortem.
+
+## Token estimate (brief AC7)
+
+Stated before the first pass. Agent cost here is close to fixed per agent, not per changed line: the board's loop measured 118k to 266k an agent on 600 to 1,500-line scopes, and the docs-only loop of 2026-11-25 135k to 220k on about 200 lines. So a 50-line unit saves by needing fewer agents, not cheaper ones.
+
+| Pass | Agents | Estimate |
+|---|---|---|
+| 1, `--loop-pass` over the two merge diffs | 1 fact-check, security (forced: the scope reads an enforcement file), api-consistency; performance skipped if the gate allows (copy-only) | 0.40M to 0.50M |
+| 2, `--loop-pass` over pass 1's fixes (only if pass 1 is not clean) | 1 fact-check, security if the fixes touch `android.txt`, api-consistency only on evidence | 0.25M to 0.45M |
+| Final confirming pass, no `--loop-pass`: the units' code as it stands with the fixes | 3 fact-check, security, api-consistency, one run on the critics' routed claims | 0.85M to 1.0M |
+
+Expected: about 1.7M for three passes (1.5M to 1.95M), about 1.4M if pass 1 is clean and the final pass follows it directly. That is under the 2.2M the cycle estimates for a 390-line unit, by about a quarter, not by the unit's size ratio: the saving is the three or four critics a docs-and-comments scope does not select (performance, architecture, tech-debt, ui), while the three fact-check runs of the final pass cost what they cost anywhere. Not counted: this session's own reading and writing. Checkpoint rule: past 2.4M of agent tokens the loop stops dispatching and routes what is left.
+
+## Design choices
+
+No choice here has three or more viable options; one-line notes:
+
+- **Pass order when pass 1 is not clean** (two options): (a) loop pass, fix, loop pass over the fixes, then the final confirming pass; (b) loop pass, fix, the final confirming pass, then a loop pass over its fixes (the board's order). Chosen: (a). It is the order `skills/code-review/SKILL.md` Step 1 states ("every earlier pass in the loop, including the first of 2-clean's two clean passes, takes the delta range"), and the only one that can end on two clean passes inside the cap of three, which the brief names as the normal end. (b) paid off on the board because its final pass read 1,500 lines at three runs; here pass 1 already reads all 50.
+- **Pass 1's cut**: one pass over both units, not one per unit: together they are about 50 lines, far under the skill's 1,000-line split rule.
+- **Critics**: the skill's gate decides after Stage 1. Security runs on every pass that reads the profile (brief AC3 and the skill's enforcement-file rule). Expected skips: performance (copy-only).
+- **Where agents' reports go**: returned as messages and recorded in the rubric (the build loop's rule; prior art above), not saved as `docs/reviews/` files under shared names other loops also write.
+- **Scope of the final pass**: given by the brief (AC3): the units' code as it stands together with this loop's fixes.
+
+## Plan
+
+Approach: the review comes first, since the loop's fixes are whatever its passes find. Each pass is a `/code-review` run by this session as orchestrator, with a frozen shared-context file (the diffs, the enclosing text, the claims that most need checking) that every agent of the pass reads by path. Findings are fixed in the units' own files, or routed in "For the dev cycle".
+
+Steps:
+
+1. Commit this doc (this commit).
+2. Iteration 1: `/code-review --loop-pass`, scope the two merge diffs read against the tree at fdf0f7a4. Write the rubric (`docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md`).
+3. Fix or route every red and amber row; a new test case first for any fix a test can cover; affected suites; the lite fix-drift check over the fix commits.
+4. Iteration 2: `/code-review --loop-pass --range <rubric stamp>..HEAD` over the fixes (skipped if pass 1 was clean; then the final pass is iteration 2).
+5. Iteration 3: the final confirming pass (no `--loop-pass`, three fact-check runs, the full panel the gate selects) over the units' code as it stands with the fixes. Fix or route what it finds; if it finds anything, say plainly that the loop ended at the cap.
+6. Verification (brief AC8), the brief's status line, the marker.
+
+Implementation order: `1 → 2 → 3 → 4 → 5 → 6`.
+
+Size estimate: fixes of a few comment and guide lines; the rubric about 120 lines; this doc about 250. No file nears 500 lines by this work (`guides/cc-isolated-usage.md` is already over 1,000 and is not grown beyond a line or two).
+
+Estimated context cost: the agents' cost is the token estimate above; this session about 400k across research, three syntheses and the record.
+
+Actual context cost (post-implementation): __
+
+### If a fix touches `android.txt`
+
+- Comment-only: the commit carries `Live-verified: no` and its reason (brief AC5) although the gate would pass it without, and the pre-mortem below is filled in before the edit.
+- A host line: not planned. It needs a red row and a probe result that supports it; without the result it is routed, with the one host probe named as a single paste in "For the dev cycle" (brief AC6), and a widening states its residual risk (constraint S1: a relaxation that states its residual risk is a valid design).
+
+### Test specification
+
+No behavioural change is planned, so there is no failing test to write first. `test-strategy` was not run as a skill: a comment-and-guide scope has no untested code path of its own (no gaps surfaced; manual specification follows). If pass 1's critics name a coverage gap in the profile's composition test, it becomes a case here before any fix.
+
+| Test case | Expected behavior | Level | Diagnostic expectation |
+|---|---|---|---|
+| The existing `--print-domains` cases in `test/cc-isolated-functions.bats` after any edit of `android.txt` | pass; the composed list is byte-identical to fdf0f7a4's | integration | `diff` of the two compositions |
+| `test/hooks/live-verify-gate.bats` | pass (the gate's reading of a comment-only edit is unchanged) | integration | bats output |
+
+### Failure modes considered
+
+| Failure mode | Guard |
+|---|---|
+| A reworded comment line loses its `#` and becomes an allowlist entry (or a parse failure at container start) | `--print-domains` for `android` compared byte for byte with fdf0f7a4's before the commit |
+| A fix "corrects" a recorded host result from memory instead of from the owner's pasted output | every corrected fact is quoted from its source file with a line number in this doc's findings table |
+| A fix edits a file another running loop owns | the brief's out-of-scope list; `git diff --stat fdf0f7a4..HEAD` checked before the marker |
+| A finding outside the two units' diffs is fixed here and grows the unit | routed in "For the dev cycle" unless a pass marks it red in the profile itself |
+
+`/pre-mortem`: not triggered at plan time (no enforcement-file change is planned; under 500 lines; no trust boundary moved). It is triggered, and written into this doc before the edit, if step 3 changes `android.txt`. `/architecture-review`: not triggered (one module of text, no structure).
+
+### Risks
+
+- The final pass may find rows after the cap's last fix slot; then the last fixes have had no pass, and the marker says so.
+- Fact-check verdicts on a recorded host result rest on the owner's pasted files; a verdict cannot be better than those records.
+
+### Rollback
+
+`git revert -m 1 <this branch's merge commit>` undoes the loop's fixes, rubric and record; nothing else needs undoing, since the branch changes text only (comments, guide lines, review records). A reverted `android.txt` comment changes the payload hash again, so the next release's `devcontainer-config/install.sh` re-blesses either way.
+
+## Review rounds
+
+(filled in as the loop runs)
+
+## Every finding and what was done
+
+(filled in as the loop runs)
+
+## Files read
+
+Last verified: 2026-11-26
+devcontainer-config/egress/android.txt
+devcontainer-config/egress/*.txt
+devcontainer-config/init-firewall.sh
+devcontainer-config/cc-isolated.sh
+guides/cc-isolated-usage.md
+guides/validation-gates.md
+hooks/live-verify-gate.sh
+test/cc-isolated-functions.bats
+test/hooks/live-verify-gate.bats
+docs/working/research-2026-11-24-egress-android-probe-results.md
+docs/working/research-2026-11-23-validation-gates-literal-pathspecs.md
+docs/working/briefs/closed/2026-11-24-egress-android-probe-results.md
+docs/working/questions-archive.md
+docs/working/history-terminal-entries-2026-11-18.md
+docs/decisions/log.md
+docs/constraints.md
+docs/failure-patterns.md
+docs/reviews/override-log.md
+docs/reviews/code-review-rubric-2026-11-25-guides-pasted-examples.md
+skills/code-review/SKILL.md
+skills/code-review/references/rubric.md
+workflows/research-plan-implement.md
+workflows/pr-prep.md
+workflows/review-fix-loop.md
+scripts/lib/rubric-check.sh
+
+## For the dev cycle
+
+(filled in at the end)
