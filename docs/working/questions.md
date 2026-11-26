@@ -27,39 +27,11 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-376](#q-376--roadmap-ideas-owner-calls) | you: judgment | Twenty-eight roadmap Ideas need a word from you before a build loop may touch them. Take my default for eac... | 2026-11-25 |
-| [Q-377](#q-377--review-below-recorded-policy) | you: judgment | Build loops review their own work more lightly than the policy you set: one general reviewer per pass, and ... | 2026-11-25 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-374](#q-374--image-lag) | you: terminal | Install the release that carries the four changes you approved: the board's HTML page (`board.sh html`, Q-3... | 2026-11-24 |
 <!-- index:end -->
 
 ## Open
-
-### Q-377 · review-below-recorded-policy
-**Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** OPEN
-
-Build loops review their own work more lightly than the policy you set: one general reviewer per pass, and no final three-run check. Leave that as it is for now, restore the policy, make the lighter review the rule, or measure first?
-
-**If you say no:** nothing changes. Loops keep reviewing the way they do today, and the finding waits with the review re-evaluation you deferred on 2026-10-20.
-
-- **Why it's yours:** it is your policy and your tokens. The first is how much review a change gets before it merges; the second is what that review costs.
-- **What was found:** you noted on 2026-10-20 that every review pass seemed to run three fact-checks (a fact-check is one agent checking a change's comments and docs against its code). A build loop counted the last ten merges that changed code (`docs/working/research-2026-11-25-fact-check-policy-practice.md`, section 2). None ran more than the policy. Nine of the ten did not use the code-review skill at all: each pass was one reviewer briefed by hand, with no separate fact-check and no panel of critics (security, performance and so on). None of the ten ran the final confirming pass at three runs.
-- **The policy on record:** one fact-check run on each pass, and three on the final confirming pass. That is decision 031 (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`) as changed by your answer of 2026-09-28, which is row 63 of `docs/decisions/log.md`.
-- **What I checked myself:** three of the ten review records say so in their own words, for example "one fresh general-purpose reviewer, single pass (k=1), no sub-critic panel" (`docs/reviews/code-review-rubric-2026-11-20-answers-file-route.md`). The other seven rows are the loop's count, not mine.
-- **What this means for merges you approved:** the three board units you merged on 2026-11-24 (the split, the HTML page, the answers file) were each reviewed this way. Their records are honest about it, but a "rubric clean" line has meant one reader's pass, not the skill's full review.
-- **Where the loops' reasons point:** the few records that explain the lighter review cite a small diff, or constraint S2 in `docs/constraints.md` (add no new agent run per pass unless it is shown to pay). No written rule allows it.
-- **Read:** section 2 of the research doc (the table of ten merges), then section 4 (what each remedy would cost).
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] Hold** | Nothing changes now. The finding goes into the review re-evaluation you deferred | None | Loops keep merging on one reviewer's read, below the policy on record |
-| **[2] Restore the policy** | The build loop's instructions name the code-review skill for every pass, and each merge entry shows the runs per pass | One merge to approve, and more review tokens per loop (a full pass cost about 0.8 to 1.1 million tokens when last measured, in August, on an older model) | Tokens go on passes a later re-evaluation may cut |
-| **[3] Make practice the rule** | The review workflow says a small unit may be reviewed by one reviewer per pass | One merge to approve | Small units never get a repeated fact-check or the critic panel |
-| **[4] Measure now** | One run compares a full skill pass with one reviewer on the model in use, then you choose | That run's tokens, and one more answer from you | The run costs more than the choice was worth |
-
-- **Blocks:** nothing.
-- **Interim:** [1], the loop's own pick, since it costs nothing and rules out none of the others. From now on each merge entry I write says in one line how the unit was reviewed, taken from its review record.
-- **If the answer differs:** nothing is redone. [2] and [3] each become one build brief; the research doc's last section gives the goal and paths for both.
-- **Overlap with Q-376:** line B4 there asks whether a small unit should get a lighter review, with "park" as the default. Small units already get one. [3] here is a yes to B4; if you take Q-376's defaults, this entry still stands on its own.
 
 ### Q-376 · roadmap-ideas-owner-calls
 **Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** OPEN

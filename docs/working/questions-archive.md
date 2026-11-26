@@ -355,6 +355,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-372](#q-372--merge-gate-2026-11-24-board-html-caeebb892cf4) | Q-372: [1] | 2026-11-24 |
 | [Q-373](#q-373--merge-gate-2026-11-24-board-answer-file-fcc19d63ad21) | Q-373: [1] | 2026-11-24 |
 | [Q-375](#q-375--merge-gate-2026-11-24-board-answer-file-2798b011e355) | Q-375: [1] | 2026-11-24 |
+| [Q-377](#q-377--review-below-recorded-policy) | Q-377: [4] | 2026-11-25 |
 | [Q-378](#q-378--merge-gate-2026-11-25-board-answer-paste-on-early-stop-35a3cd548afc) | Q-378: [1] | 2026-11-25 |
 | [Q-379](#q-379--live-verify-hook-misses-loop-commits) | Q-379: [1] | 2026-11-25 |
 | [Q-380](#q-380--merge-gate-2026-11-25-dev-cycle-owner-facing-fixes-d6a4516914bd) | Q-380: [3] | 2026-11-25 |
@@ -10868,5 +10869,34 @@ The hook that asks for a `Live-verified:` trailer does not see commits made by b
 - **My read:** [2] is the proportionate fix if you want the gap closed, since every loop branch passes the merge gate and the gate runs from the image, not from a checkout a loop can write. [1] is reasonable if the 137 of 137 is enough for you. I would not choose [3].
 - **If the answer differs:** nothing is redone. The research doc's last section sketches the brief for each option and lists the bypass families a change to the hook must cover.
 - **Recorded 2026-11-25** (owner, in session: "Q-379: [1]"): leave the hook as it is, say which commits it sees, and watch. This matches the interim, so nothing is redone. What follows is agent work, filed as item 2 under Next in `docs/roadmap.md`: a comments-and-prose change to the hook's header and the two guides that describe it, then a small tested script that lists commits changing a gated file with no trailer, then a watch in `docs/working/watching.md` that uses the script. Until the script exists no check for the gap runs. The sentence in `CLAUDE.md` ("refuses the commit otherwise") is still yours to reword; the session's final message gave a paste-ready line.
+
+
+### Q-377 · review-below-recorded-policy
+**Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** ANSWERED
+Q-377: [4]
+
+Build loops review their own work more lightly than the policy you set: one general reviewer per pass, and no final three-run check. Leave that as it is for now, restore the policy, make the lighter review the rule, or measure first?
+
+**If you say no:** nothing changes. Loops keep reviewing the way they do today, and the finding waits with the review re-evaluation you deferred on 2026-10-20.
+
+- **Why it's yours:** it is your policy and your tokens. The first is how much review a change gets before it merges; the second is what that review costs.
+- **What was found:** you noted on 2026-10-20 that every review pass seemed to run three fact-checks (a fact-check is one agent checking a change's comments and docs against its code). A build loop counted the last ten merges that changed code (`docs/working/research-2026-11-25-fact-check-policy-practice.md`, section 2). None ran more than the policy. Nine of the ten did not use the code-review skill at all: each pass was one reviewer briefed by hand, with no separate fact-check and no panel of critics (security, performance and so on). None of the ten ran the final confirming pass at three runs.
+- **The policy on record:** one fact-check run on each pass, and three on the final confirming pass. That is decision 031 (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`) as changed by your answer of 2026-09-28, which is row 63 of `docs/decisions/log.md`.
+- **What I checked myself:** three of the ten review records say so in their own words, for example "one fresh general-purpose reviewer, single pass (k=1), no sub-critic panel" (`docs/reviews/code-review-rubric-2026-11-20-answers-file-route.md`). The other seven rows are the loop's count, not mine.
+- **What this means for merges you approved:** the three board units you merged on 2026-11-24 (the split, the HTML page, the answers file) were each reviewed this way. Their records are honest about it, but a "rubric clean" line has meant one reader's pass, not the skill's full review.
+- **Where the loops' reasons point:** the few records that explain the lighter review cite a small diff, or constraint S2 in `docs/constraints.md` (add no new agent run per pass unless it is shown to pay). No written rule allows it.
+- **Read:** section 2 of the research doc (the table of ten merges), then section 4 (what each remedy would cost).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Hold** | Nothing changes now. The finding goes into the review re-evaluation you deferred | None | Loops keep merging on one reviewer's read, below the policy on record |
+| **[2] Restore the policy** | The build loop's instructions name the code-review skill for every pass, and each merge entry shows the runs per pass | One merge to approve, and more review tokens per loop (a full pass cost about 0.8 to 1.1 million tokens when last measured, in August, on an older model) | Tokens go on passes a later re-evaluation may cut |
+| **[3] Make practice the rule** | The review workflow says a small unit may be reviewed by one reviewer per pass | One merge to approve | Small units never get a repeated fact-check or the critic panel |
+| **[4] Measure now** | One run compares a full skill pass with one reviewer on the model in use, then you choose | That run's tokens, and one more answer from you | The run costs more than the choice was worth |
+
+- **Blocks:** nothing.
+- **Interim:** [1], the loop's own pick, since it costs nothing and rules out none of the others. From now on each merge entry I write says in one line how the unit was reviewed, taken from its review record.
+- **If the answer differs:** nothing is redone. [2] and [3] each become one build brief; the research doc's last section gives the goal and paths for both.
+- **Overlap with Q-376:** line B4 there asks whether a small unit should get a lighter review, with "park" as the default. Small units already get one. [3] here is a yes to B4; if you take Q-376's defaults, this entry still stands on its own.
 
 
