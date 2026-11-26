@@ -3,7 +3,7 @@
 - **Goal**: Give three units that merged on 2026-11-20 after one hand-briefed reviewer per pass (40e34124, 7e0e6ce3, 9080c90e) the full review-fix loop they skipped, with every pass a `/code-review` run and every open red and amber row fixed or routed.
 - **Problem framing**: The code of three merges is on main with only one reviewer's read behind it, and the one measured case of that practice let three defects through. Considered and discarded: "re-review only the lines a later merge has not replaced" (nothing was replaced: every code line of the three units is still on main, see "What is still on main").
 - **Project state**: loop 3 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · the board's loop (loop 1) runs beside it on other files · not blocked (cite: docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md)
-- **Task status**: in-progress (passes 1 and 2 run and fixed; the final confirming pass next)
+- **Task status**: complete (three passes run, the loop's cap; the final pass was not clean and its findings are fixed but read by no further pass)
 
 Brief: `docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`, read at 649e7a0b. Branch `fix/questions-feedback-guard-review-fix-loop`. Merge policy: review.
 
@@ -26,8 +26,10 @@ The cycle's estimate was "about 2.2M for one unit's loop, more here since three 
 |---|---|---|
 | 1 | 12 | 1,617,963 (Q 600,344; F 541,032; G 476,587) |
 | 2 | 2 | 442,674 (fact-check 259,564; security 183,110) |
+| 3 | 8 | 1,721,367 (three fact-check runs 993,500; four critics 594,824; submitted claims 133,043) |
+| **Loop** | **22** | **3,782,004** |
 
-Pass 1 came in just under its estimate's low end (1.65M). Pass 2 came in just under its low end too (0.45M), with two agents where five were planned: it stopped after the fact-check found two defects in behaviour, as the skill's first-red rule has a loop pass do, and only the security critic ran.
+Pass 1 came in just under its estimate's low end (1.65M). Pass 2 came in just under its low end too (0.45M), with two agents where five were planned: it stopped after the fact-check found two defects in behaviour, as the skill's first-red rule has a loop pass do, and only the security critic ran. Pass 3 came in about 0.22M over its estimate's high end (1.5M): each fact-check run read the whole scope with the records and cost about 330k, where the estimate took 200k to 250k from the measured pass. The loop as a whole is inside its estimate (3.3M to 4.3M).
 
 ## What exists
 
@@ -41,7 +43,7 @@ Each unit's code diff was read as `git diff SHA^1 SHA -- . ':!docs'`. [observed]
 | 7e0e6ce3 `fix/ingest-project-rename` | `scripts/harness-feedback.py`, `test/scripts/harness-feedback.bats`, `guides/harness-feedback.md`, one line each of `guides/cross-project-board.md` and `test/scripts/board.bats` | 408 added, 35 removed | the script and its suite are unchanged since this merge. The guide's lines from this unit are intact; 41b33eba (`docs/guides-pasted-examples`) later changed only the "How to file" code block above them. The two board lines belong to the board's loop and are read, not edited |
 | 9080c90e `fix/six-still-true-rows` | `hooks/guard-trusted-writes.py`, `scripts/lite-review.py`, `scripts/questions.sh`, and their three suites | 141 added, 23 removed | the hook and `lite-review.py` are unchanged since this merge. Its `questions.sh` hunks (the header comment on write targets and `assert_write_target`'s `.git/` refusal) are intact under 40e34124, which merged later and changed other hunks. `test/hooks/guard-trusted-writes.bats` gained five lines from 11202839 (`test/hook-tests-that-cannot-fail`), outside this unit's cases |
 
-Merge order on main: 9080c90e, then 7e0e6ce3 and 40e34124. The brief's note that `scripts/questions.sh` "gained `counts`" later does not hold: `counts` predates all three units, and 40e34124 only moved its lib lookup into `need_lib`.
+Merge order on main: 9080c90e, then 40e34124, then 7e0e6ce3. The brief's note that `scripts/questions.sh` "gained `counts`" later does not hold: `counts` predates all three units, and 40e34124 only moved its lib lookup into `need_lib`.
 
 ### What each unit does
 
@@ -54,7 +56,7 @@ Merge order on main: 9080c90e, then 7e0e6ce3 and 40e34124. The brief's note that
 - `docs/reviews/code-review-rubric-2026-11-20-ingest-project-rename.md`: two one-reviewer passes; five ambers (four fixed, A1 Won't-Fix with a revisit trigger: `pending` reads no idea log), four green rows.
 - `docs/reviews/code-review-rubric-2026-11-20-six-still-true-rows.md`: two one-reviewer passes; three ambers fixed; C5 (`docs -> .GIT` on a case-insensitive filesystem) and C6 (only `init` exercises the `.git/` refusal) Won't-Fix.
 - 40e34124 has no rubric file; its one review round is in its research doc (`docs/working/research-2026-11-20-questions-check-section.md`) and commit e7f48ca1.
-- `docs/reviews/override-log.md` (387 KB) was searched by the five code paths, not read in full. Rows that can match this scope: 2026-09-21 N2, A8 and A7 (Defer: Bash write shapes the guard does not see; `scripts/` linked whole), 2026-10-12 two `questions.sh` index rows (marker lines in prose; the summary line), and the six 2026-11-20 `fix/six-still-true-rows` rows. They are handed to every reviewer as considered overrides.
+- `docs/reviews/override-log.md` (387 KB) was searched by the five code paths, not read in full. Rows that can match this scope: 2026-09-21 N2, A8 and A7 (Defer: Bash write shapes the guard does not see; `scripts/` linked whole), 2026-10-12 two `questions.sh` index rows (marker lines in prose; the summary line), and the five 2026-11-20 `fix/six-still-true-rows` rows (with one 2026-11-25 row of another branch that the selected line range took in). The eleven are handed to every reviewer as considered overrides.
 
 ## Invariants
 
@@ -140,7 +142,7 @@ Areas for pass 1:
 
 ### What `check` does with a file the answer reader refuses whole (divergent design, Path C: a tentative pick)
 
-The finding (rubric row A8, from the security critic of pass 1): `questions.sh check` printed ✓ and nothing else for a `questions.md` that holds a code fence left open, a line the fence reader refuses (a fence inside a list item, say), or a question heading inside a fence. The dev cycle's answer reader (`check_answer` in `scripts/lib/dev-cycle-read.sh`, behind `build-loop.sh --check-answer`) reads no entry of such a file. It says so when it runs; `check` said nothing.
+The finding (rubric row A8, from the security critic of pass 1): `questions.sh check` printed ✓ and nothing else for a `questions.md` that holds a code fence left open, a line the fence reader refuses (a fence inside a list item, say), or a question heading inside a fence. The dev cycle's answer reader (`check_answer` in `scripts/lib/dev-cycle-read.sh`, behind `scripts/dev-cycle.sh --check-answer`) reads no entry of such a file. It says so when it runs; `check` said nothing.
 
 Motive, tested first (constraint S5): is the benefit real? Partly. The answer reader refuses loudly at the point of use, so nothing is silently wrong; what is missing is that the command people run to validate the file gives no hint. For entries it cannot place, `check` already names each one.
 
@@ -232,13 +234,43 @@ R4 and R5 are re-fires of R2 and R1 (the review-fix loop's divergence rule). In 
 
 Output changes in `scripts/questions.sh` in pass 2 (brief criterion 6): the refusal's text gains "or an open comment" and a second form for a fence line that cannot be followed; `check`'s warning is reworded and can name `questions-archive.md`. Both lines are this branch's own; `bash scripts/lib/migrations.sh check` exits 0 and this repo's files pass `check` with no warning.
 
-File sizes after pass 2: `scripts/questions.sh` 1,024; `hooks/guard-trusted-writes.py` 601; `scripts/harness-feedback.py` 683. Size count: 660 changed code lines against main. Failure pattern: FP-205 (R4), FP-200 before the merge of main.
+File sizes at 81147a4d, pass 2's fix commit: `scripts/questions.sh` 1,024; `hooks/guard-trusted-writes.py` 601; `scripts/harness-feedback.py` 683; size count 660 changed code lines against main. The comment reworded in the commit after it (90f42cfc) made the hook 602 lines and the count 661. Failure pattern: FP-205 (R4), FP-200 before the merge of main.
+
+### Pass 3 (iteration 3 of 3, the final confirming pass at bf2856a3)
+
+One run on the whole scope after a merge of main (49973d5d, which the gate's check asked for): three fact-check runs on one brief, four critics, one run on the critics' five submitted claims; eight agents. Not clean: one red and sixteen ambers, all fixed after the pass and read by no further pass, since three iterations is the loop's cap.
+
+| Row | What it was | What was done |
+|---|---|---|
+| R6 | `migrate`'s refusal followed fences and comments with a reader of its own (pass 2's fix) and four more shapes got through: the third firing of R2 | fixed, 95ec963b: the refusal asks the lib's fence reader alone and refuses an entry to move at or after the first line that reader refuses |
+| A36 | `check`'s warning named an option that does not exist | fixed, 95ec963b |
+| A37, A38 | a comment and a refusal text in `questions.sh` | fixed, 95ec963b |
+| A39, A40 | `pending` exited 2 where its usage says 3; `rename`'s last line named an unwritten idea log | fixed, 95ec963b |
+| A41 | a case title's untested half | fixed, d8af3662 |
+| A42 to A47 | six sentences or names in the guard's reasons, docstring and comments | fixed, 95ec963b |
+| A48 to A51 | four statements in this doc, the rubric and the override rows | fixed with the record of the pass |
+| C32, C33, C42, C43 | advisory, cheap | fixed (95ec963b, d8af3662) |
+| C34, C44, C45, C46 | advisory | declined, each with an override-log row |
+| C31, C35 to C41 | advisory, design or another loop's code | routed (below) |
+| three commit-message claims | 81147a4d, f8b25b80, 90f42cfc | cannot be edited; an `Accepted-immutable` override-log row each |
+
+What R6's fix gives up, for the owner to see: before this loop `migrate` moved entries whatever the file held. It now refuses an entry to move when the questions file has, in or above that entry, a line the dev cycle's fence reader refuses (a code fence inside a list item or indented, an HTML comment left open at the end of its line, a carriage return inside a line). The refusal names the entry, the line and the reason, and writes nothing. A repository with such a line above its last `agent`, `deferred` or `trigger` entry cannot run the decision-040 migration until that line is fixed, so the dev cycle's migration step will hand it to the owner once. The alternative, a reader of our own that follows such lines, was tried in pass 2 and let four shapes through.
+
+Output changes in pass 3 (brief criterion 6): in `scripts/questions.sh`, `migrate`'s refusal has two texts ("migrate would split ID", "migrate will not move ID"), `check`'s warning names `scripts/dev-cycle.sh --check-answer`, and the `!` line ends "check names it until then"; all three lines are this branch's own, and `bash scripts/lib/migrations.sh check` exits 0. In `scripts/harness-feedback.py`, `pending` exits 3 with its NOT COMPARED or UNREADABLE line for a file it may not open (it exited 2), and `rename`'s last line leaves out the idea log when no seed was rekeyed; no line the board's suite pins changes.
+
+Existing bats cases changed in pass 3: none of main's; this branch's own "migrate's refusal still sees ..." case from pass 2 is rewritten (its last part, that an entry below a refused line migrates, was the fourth shape), and its "check warns ..." and "migrate names each owner entry ..." cases follow the two reworded lines.
+
+File sizes now: `scripts/questions.sh` 1,020; `scripts/harness-feedback.py` 689; `hooks/guard-trusted-writes.py` 614. Failure pattern: FP-206 (R6).
+
+How the loop ended: at its cap. The review-fix loop's rule is two clean passes or three iterations; pass 1 and pass 2 each found reds, and the final pass found one more, so no pass was clean. The final pass's findings are fixed and checked by the suites, by a mutant per new case and by the fix-drift check. A fourth pass is the owner's to ask for.
+
+Verification (brief criterion 8): `scripts/confine-tests.sh --probe` exits 3; its first line is "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the touched suites ran through `scripts/run-tests.sh` with the hermeticity lint.
 
 ## For the dev cycle
 
 Routed and not fixed; each has an override-log row dated 2026-11-26 under this branch's name.
 
-1. **The board reads a misplaced entry as an unreadable repo** (rubric A17). `check` now exits 1 for an owner entry outside `## Open`, and `scripts/lib/board-collect.sh:54` turns any exit 1 into UNREADABLE and lists none of that repo's asks. For the board's loop: tell a placement refusal from a file that cannot be read, or say in the board's guide that it hides the repo.
+1. **The board reads a misplaced entry as an unreadable repo** (rubric A17). `check` now exits 1 for an owner entry outside `## Open`, and `scripts/lib/board-collect.sh` (line 54 at f79dcd92, line 83 since this branch merged main) turns any exit 1 into UNREADABLE and lists none of that repo's asks. For the board's loop: tell a placement refusal from a file that cannot be read, or say in the board's guide that it hides the repo.
 2. **The placement rule has no migration line, and its date is decision 040's** (rubric A18). Entries misfiled between 2026-10-30 and 2026-11-20 are refused at the next install, not warned. Needs `scripts/lib/migrations.sh` (out of this brief) and a decision on the rule's own date.
 3. **No writer of the questions files or the idea log takes a lock** (rubric A19, A22). `migrate`, `index`, `archive` and `harness-feedback.py rename` read a file, then rename a rewrite over it; an append by another session in between is lost. One item: a lock every writer takes, or a re-read before the rename.
 4. **`migrate` could move owner entries left under a stale heading into `## Open`** (rubric A10's wider half). Today it names them and `check` refuses them, so the dev cycle's migration step hands the migration to the owner. A new feature, so not built here.
@@ -247,6 +279,10 @@ Routed and not fixed; each has an override-log row dated 2026-11-26 under this b
 7. **Text that could not be corrected here** (rubric C4, C10): `hooks/wiring.json:38-40` still says the file tools' HARD tier defers with no word on the `..` deny; `scripts/questions.sh:26` says `migrate` "moves them out losslessly" and sits inside the block the migration registry fingerprints; the global instructions' "Append, don't block" does not say entries go under `## Open`.
 8. **For the board's loop** (rubric C17, C25, and the two board lines 7e0e6ce3 changed): `guides/cross-project-board.md:47` gives no next step for two of its four withheld states, and says only the two renamed states get a rename command, though a stored `NAME.md` of another Project whose entries lead the file's gets one too; `pending`'s withheld-command lines use two tenses. `test/scripts/board.bats`'s changed line matches the script.
 9. **`rename` edits the middle of the idea log** (rubric C23): `scripts/build-loop.sh:2609` takes only appends to that file at landing, so a `rename` commit made through a build loop would be refused (read, not run).
+10. **`rename`'s two writes** (rubric C31, C39): it writes the new copy, then the idea log; a run killed between the two leaves a state the next `ingest` seeds twice. Writing the log first, or a lock (item 3), is a change to its whole undo path.
+11. **Debt the final pass's triage named** (rubric C35 to C38, C40): the entry-heading grammar written out five times in `questions.sh`; two kinds of reader over one file format (the root of R2, R4 and R6; the fix here refuses where they could disagree, it does not unify them); the three code files' size against constraint S8, which is the owner's call (`questions.sh` 1,020 lines, `harness-feedback.py` 689, the guard 614); `ingest` and `pending` deciding the same refusals in two places; the guard's reasons written by hand per class.
+12. **For the board's loop** (rubric C41): the board reads only `check`'s exit code and first refusal line, so the warning of rubric A8 never reaches it.
+13. **A 040 migration can now be refused** (rubric R6): see "What R6's fix gives up" under pass 3. If the dev cycle's migration step hands a repository to the owner with a "migrate will not move" line, the remedy is in the line (fix the named line, or move the entry by hand).
 
 ## Files read
 

@@ -302,10 +302,10 @@ extract_entry() {
 # One fence model for the readers that model fences (repo S3): the lib's, which
 # --check-answer already applies to questions.md. Here those are the section
 # readers (entry_sections, live_without_empty_headings), split_by_fence and
-# counts' answer reader. The entry
-# readers (parse_entries, extract_entry, live_without_entry, and what is built
-# on them: archive, watching_with_entry) read every line as text. Missing, the
-# command stops and names it (H2) rather than reading sections without fences.
+# counts' answer reader. The entry readers (parse_entries, extract_entry,
+# live_without_entry, and archive, which is built on them) and
+# watching_with_entry read every line as text. Missing, the command stops and
+# names it (H2) rather than reading sections without fences.
 # need_lib COMMAND WHY WHAT-IS-SKIPPED
 need_lib() {
     local lib
