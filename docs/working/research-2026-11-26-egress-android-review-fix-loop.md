@@ -102,6 +102,31 @@ Actual context cost (post-implementation): __
 - Comment-only: the commit carries `Live-verified: no` and its reason (brief AC5) although the gate would pass it without, and the pre-mortem below is filled in before the edit.
 - A host line: not planned. It needs a red row and a probe result that supports it; without the result it is routed, with the one host probe named as a single paste in "For the dev cycle" (brief AC6), and a widening states its residual risk (constraint S1: a relaxation that states its residual risk is a valid design).
 
+### Pre-mortem for the `android.txt` comment edit (plan change after pass 1, written before the edit)
+
+Pass 1's ambers A1 to A4 and greens C1 to C4 are all in the profile's comment blocks, so step 3 edits an enforcement file, comment lines only. `CLAUDE.md` asks a plan that changes one for a pre-mortem that lists the bypass families.
+
+Assume the edit merged and went wrong. Three stories:
+
+1. A reflowed comment line lost its `#`. `compose_domains` keeps every line that is not a comment or blank, so the stray text became an allowlist entry; `parse_entry` refused it at container start and every `android` session failed to launch until the next release, or, had the stray line been shaped like a host name, the profile quietly allowed one more host.
+2. The reworded block again said more than its record: the "refused" result was read as "this name cannot front", a maintainer skipped the cross-tenant probe, and a session steered by outside text used the name to reach another tenant of the same front end.
+3. The edit changed the payload hash a second time before the first re-bless; the owner, shown two comment-only diffs in one bless, approved without reading, and a later real host change rode through on the same habit.
+
+Bypass families within the project's threat model (constraint S1 in `docs/constraints.md`: gates defend against honest slips by a same-uid loop, concurrency between sessions and outside parties' text, not a deliberately hostile loop):
+
+| Family | Covered? | By what |
+|---|---|---|
+| A comment line read as an entry (a lost `#`, a wrapped line starting with a host-shaped word) | covered | the new case "the android profile adds exactly its seven names to base, and no comment text" (fails on a mutant of line 57); `--print-domains` for base and android compared byte for byte with fdf0f7a4's before the commit; the changed-non-comment-line grep prints nothing |
+| A host line changed along with the comments (an editing slip in the same hunk) | covered | the same three checks; `hooks/live-verify-gate.sh` would also demand a trailer for a non-comment change |
+| The record overstates its evidence (story 2) | covered as far as wording can: each corrected fact is quoted from its source with a line number in the findings table; the limit of the 403 result is stated in the comment; the probe that would settle it is named in "For the dev cycle" | not mechanically checkable; the next two review passes read the new wording |
+| Outside parties' text reaching the profile (a probed host's response body copied into the file) | covered | only status codes and the host names from the owner's own probe command are copied, never a response body; they sit on `#` lines |
+| A second session or loop editing `android.txt` at the same time | covered | no other open brief names the file (`rg -l 'egress/android' docs/working/briefs/*.md` lists only this brief); git refuses a conflicting merge and the orchestrator's `--check` reports it |
+| Re-bless fatigue (story 3) | covered by the existing mechanism | the install shows the payload diff once per release; this edit and the unit's own land in the same next release, so it is one re-bless, not a new host step (constraint S10) |
+| The gate's logic sourced from what the loop can write (constraint H1) | not applicable to this edit | the edit adds no gate and no hook; the commit carries `Live-verified: no` with its reason although the gate's comment-only rule would pass it without |
+| A hostile loop, branch or commit, or planted git config, hooks or refs | out of scope (S1), listed once | not designed against |
+
+No family is uncovered, so the design does not change: comment lines only, the trailer on the commit, and the composition compared before and after.
+
 ### Test specification
 
 No behavioural change is planned, so there is no failing test to write first. `test-strategy` was not run as a skill: a comment-and-guide scope has no untested code path of its own (no gaps surfaced; manual specification follows). If pass 1's critics name a coverage gap in the profile's composition test, it becomes a case here before any fix.
