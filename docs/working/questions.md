@@ -26,68 +26,11 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-376](#q-376--roadmap-ideas-owner-calls) | you: judgment | Twenty-eight roadmap Ideas need a word from you before a build loop may touch them. Take my default for eac... | 2026-11-25 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-374](#q-374--image-lag) | you: terminal | Install the release that carries the four changes you approved: the board's HTML page (`board.sh html`, Q-3... | 2026-11-24 |
 <!-- index:end -->
 
 ## Open
-
-### Q-376 · roadmap-ideas-owner-calls
-**Needs:** you: judgment · **Opened:** 2026-11-25 · **Status:** OPEN
-
-Twenty-eight roadmap Ideas need a word from you before a build loop may touch them. Take my default for each (drop 6, park 14, wait on 8), or name the lines to change?
-
-**If you say no:** nothing is built, dropped or parked. All 28 stay in the roadmap's Ideas as they are, and the cycle does not ask again unless the problem behind one comes back.
-
-- **Why it's yours:** each line is a choice about your own time, your files or your host machine, or a fact only you have.
-- **Where this came from:** today a build loop checked all 80 roadmap Ideas against the code (`docs/working/research-2026-11-25-roadmap-ideas-audit.md`). Nineteen were already built or out of date and have left the list. Three that need nothing from you are being built now. These 28 are the ones a loop cannot start without you.
-- **Read:** in that doc, the table under "An owner call, or a fact only the owner has, comes first" names the files each would change. `docs/roadmap.md`, section Ideas, has each Idea's full text under the title quoted below.
-
-**A. Drop unless you object** (nothing has pointed at these since they were filed):
-
-- A1. "A launcher flag to refresh the cached Claude Code layer": a flag to rebuild the sandbox image's Claude Code layer on demand. Claude Code's own auto-update already brings a recreated container up to date.
-- A2. "One owner for 'the install dir' in cc-isolated": make the sandbox launcher and its install check agree on one directory in code. Every hint it prints already names the right directory.
-- A3. "The rest of the build-loop audit": run today's merge rules over past build-loop merges. No past merge is known that today's gate would refuse.
-- A4. "Build-loop future directions", the half not built: let a project's settings shorten the list of paths that always need your review. No repo has asked for it.
-- A5. "The batch-routing reminder fires on a subagent's hand-back": the "this reads as multiple tasks" reminder also appears when a subagent reports back. The review override log (`docs/reviews/override-log.md`) records that as intended.
-- A6. "An audit-dimension menu, extendable per project": a per-project menu of things a deep audit checks. No full deep audit has been asked for yet.
-
-**B. A choice only you can make** (default: park, so nothing is built and the Idea is marked parked with this answer):
-
-- B1. "Say whether generated output counts toward the unit size cap": do generated test reports and review-run data count toward the size limits you set for one unit of work (about 400 changed lines before review and about 800 during it; decision-log row 62 in `docs/decisions/log.md`)? Parked means the cycle keeps counting code only, as it does today. This line has a date: the board split merged at 928 lines on 2026-11-24, and a second code unit past 800 before 2026-12-08 reopens the size rule whatever you answer here.
-- B2. "An approval carries to a new tip whose change against main is unchanged": when a branch you approved only merges main in, may your approval carry over without a second entry? It changes what your answer approves.
-- B3. "One more read when a review loop's last round changed gate code": allow a fourth review round, past the cap of three, when the third changed the merge gate's own code?
-- B4. "Size a brief against what its review costs": should a small unit get a lighter review? This overlaps the review re-evaluation you deferred on 2026-10-20.
-- B5. "Union-merge the append-only review logs": add a `merge=union` line to `.gitattributes`, so two branches that both append to the same review log merge without one being sent back to its loop?
-- B6. "The release entry misses self-merges outside gate code": file a release entry whenever the sandbox's config directory (`devcontainer-config/`) changes too, which means more terminal entries for you, or narrow the sentence in `docs/dev-cycle.md` that promises it?
-- B7. "Give a decision's runtime-log trigger a readable route": decision 039 (pinning the sandbox's DNS answers, `docs/decisions/039-pin-resolver-to-phase-a.md`) can only be re-checked from a log file the cycle may not read. Let the cycle read that one file, or add one line to each release paste?
-- B8. "Brainstorm confidence routing": you once said ideas at about 70% confidence should go to the questions doc. Since decision 040 (`docs/decisions/040-questions-doc-owner-only.md`) that doc holds only your decisions. Should those ideas go to the roadmap instead?
-- B9. "Show bidi and zero-width characters in install review diffs" and "install.sh's archive honors replace refs": two hardening items for the installer. Are they in scope, or cases that need a deliberately hostile author, which constraint S1 in `docs/constraints.md` (security measures stay proportionate) sets aside?
-- B10. "Reader-test high-stakes owner entries before filing": run simulated readers on an entry like this one before it reaches you, at the cost of an extra agent run and a delay each time?
-- B11. "Fixtures for dev-cycle and the 9 other unfixtured skills" and "Finish skill-format-audit F1": both need new evaluation report runs, which spend your usage quota (about 180 runs for the second). Which skills, and now or at the next regeneration?
-- B12. "Author adjudication of Contested-Soundness rubric rows": five review findings were marked contested, and four are now marked fixed. Does "fixed" count as you accepting the finding? If yes, the trigger on contested findings in decision 028 (`docs/decisions/028-escalation-second-channel.md`) cannot fire on them.
-
-**C. A fact or a step only you have** (default: wait, so the Idea stays as it is):
-
-- C1. "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt": one check on your host. Does a hook that answers "ask" override a deny rule on today's Claude Code?
-- C2. "The hook reads project settings from its working directory's git root": how does Claude Code itself pick the project directory? It is a lookup outside the sandbox.
-- C3. "Record out-of-cycle session answers through `--answered`": do you mind one full health-check run after an answer you commit by hand? If not, this is dropped.
-- C4. "The board treats a repo with no `docs/working/` as not tracked": has a second such repo appeared on your board?
-- C5. "Hold the reader-testing skills until a second real session": has a second real reader-testing session happened in another repo?
-- C6. "Repeat the self-answer measurement in another repo": which repo, if any?
-- C7. "Usage log records host vs container": is a recurring read of the usage log on your host worth it? It is the only way to tell whether work is drifting back to the host, which is a trigger of decision 015 (the sandbox decision, `docs/decisions/015-cc-process-isolation-docker-devcontainer.md`).
-- C8. "Retire the stale idea-source row in `docs/dev-cycle.md`": that file is yours, and the edit removes one table row.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] Defaults** | The six A lines leave Ideas as dropped, the fourteen B Ideas are marked parked, the eight C Ideas wait | About 5 minutes to skim | A dropped Idea whose problem returns is filed again from its new signal |
-| **[2] Defaults, with changes** | As [1], except the lines you name, for example `[2] A3 keep, B5 yes, C3 no, C4 no` | 10 to 15 minutes | A "yes" becomes a build brief, and one on the review path costs you a merge entry later |
-| **[3] Leave them all** | Nothing is dropped or parked; all 28 stay in Ideas | None | The list stays long, and the cycle passes over these each time it looks for work |
-
-- **Blocks:** nothing. No roadmap item waits on this.
-- **Interim:** all 28 stay in Ideas, unbuilt. B1's date stands either way.
-- **If the answer differs:** nothing is redone. A line you change is acted on in the next iteration.
 
 ### Q-374 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-11-24 · **Status:** OPEN
