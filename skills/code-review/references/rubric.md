@@ -27,6 +27,23 @@ starts a new loop with full-branch scope and removes both marker lines (same dat
 are owned by SKILL.md: Step 1's loop-pass default range and the first-red short-circuit's
 once-per-loop bound.
 
+Below the `Commit:` line and any marker line, above the `# Code Review Rubric` heading, the
+file has one more line, `Fact-check runs: N, N, ...`: one number for each review pass made
+so far, in pass order, each the count of Stage 1 fact-check runs (replicates) that pass
+made. SKILL.md's Stage 1 sets that count (1 on a `--loop-pass`, 3 on any other run), so two
+loop passes and a confirming pass read `Fact-check runs: 1, 1, 3` and a standalone review
+reads `Fact-check runs: 3`. The Stage 2.5 submitted-claims pass is not counted, and a pass
+that made no fact-check run writes `0`. Grammar, exact: `Fact-check runs:` at the start of
+the line, one space, then whole numbers from 0 to 99 with no leading zero, separated by a
+comma and one space, and nothing else on the line (no bold, no list mark, no note). Each pass
+adds its number at the end and changes no earlier one. The line appears once and no pass
+removes it: a new loop on the same file keeps adding to it, and a new dated file copies it
+with the `Commit:` stamp. `scripts/build-loop.sh --check` and `--merge` print the line among
+their advisory `rubric` lines, so a merge entry shows it; a rubric without the line prints
+as `missing`, and one whose line breaks the grammar or appears twice is named
+(`scripts/lib/rubric-check.sh`). It is the loop's own count: nothing checks it against the
+agents a pass started, and no merge waits on it.
+
 Why date-stamped rather than overwritten: the rubric is the only durable record of what a
 review actually surfaced. Overwriting it means the pipeline's own output history — the
 substrate for calibrating critic precision, and for noticing that a finding was waived
