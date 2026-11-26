@@ -25,7 +25,8 @@ FILE defaults to docs/harness-feedback.md in the git toplevel of the current
 directory ($PWD outside a repository). ingest and rename write into the toplevel of the
 current directory, never through a symbolic link or outside that toplevel.
 Exit: 0 ok, 1 refused (problems listed), 2 usage, an unreadable file or a
-failed write; pending exits 3 when a file cannot be read or compared.
+failed write; pending exits 3 when FILE or a STORED copy cannot be read or
+compared.
 """
 
 import datetime
@@ -570,9 +571,12 @@ def cmd_rename(args):
             raise
     if dest != src_abs:
         os.unlink(src_abs)
-    what = "the copy" if dest == src_abs else f"the removed {rel_old}, the copy"
+    # Name what this run changed, and nothing else: the log only if a seed did.
+    what = ([f"the removed {rel_old}"] if dest != src_abs else []) + ["the copy"] \
+        + ([IDEA_LOG] if n else [])
+    what = what[0] if len(what) == 1 else ", ".join(what[:-1]) + f" and {what[-1]} together"
     print(f"renamed {rel_old} (Project {old_project}) to {rel_new} (Project {name}): "
-          f"{n} seeds rekeyed; commit {what} and {IDEA_LOG} together")
+          f"{n} seeds rekeyed; commit {what}")
     return 0
 
 
@@ -602,6 +606,8 @@ def cmd_pending(args):
             text = read_text(path)
         except Usage as exc:
             return None, str(exc).replace(path, name, 1)
+        except OSError as exc:   # a file this process may not open
+            return None, f"{name}: {exc.strerror}"
         project, entries, problems = parse(text)
         if problems:
             return None, f"{name}: {problems[0]}"

@@ -36,11 +36,10 @@
 #   ~/.claude/scripts/questions.sh open       list live entries and open watches, one per line (ID, route, slug)
 #   ~/.claude/scripts/questions.sh migrate    move agent/deferred/trigger entries out of questions.md
 #                                             (refused, with nothing written, when one holds a heading
-#                                             line inside a column-0 code fence or an open comment, or
-#                                             a fence line that is not a plain column-0 one), then drop
-#                                             each `##` heading there (never Index or Open) left with
-#                                             nothing but blank lines under it, and name each entry
-#                                             left outside `## Open`
+#                                             line inside a code fence, or holds or comes after a line
+#                                             the fence reader refuses), then drop each `##` heading
+#                                             there (never Index or Open) left with nothing but blank
+#                                             lines under it, and name each entry left outside `## Open`
 #   ~/.claude/scripts/questions.sh init       create empty live/archive/watching files if absent
 #   ~/.claude/scripts/questions.sh counts --since YYYY-MM-DD [--until YYYY-MM-DD]
 #                                             the weekly digest's ask counter for that window
@@ -201,7 +200,8 @@ VALID_ROUTES="$(IFS='|'; echo "${ROUTES[*]}")"
 # Opened: evades it, a deliberate act this does not defend against
 # (docs/working/research-2026-10-29-questions-watching-file.md). The same date
 # splits warning from refusal for an owner entry outside `## Open` and for an
-# entry check cannot place (section_problem).
+# entry of questions.md that check cannot place (section_problem); one it
+# cannot place in watching.md is refused whatever its date.
 LEGACY_BEFORE='2026-10-30'
 
 # route_home ROUTE: its ROUTE_HOME (empty for an owner or unknown route).
@@ -301,8 +301,8 @@ extract_entry() {
 # --- The dev cycle's reader lib: FENCE_AWK (check, migrate), ANSWER_AWK (counts) ---
 # One fence model for the readers that model fences (repo S3): the lib's, which
 # --check-answer already applies to questions.md. Here those are the section
-# readers (entry_sections, live_without_empty_headings) and counts' answer
-# reader; split_by_fence follows fences with the lib's own helpers. The entry
+# readers (entry_sections, live_without_empty_headings), split_by_fence and
+# counts' answer reader. The entry
 # readers (parse_entries, extract_entry, live_without_entry, and what is built
 # on them: archive, watching_with_entry) read every line as text. Missing, the
 # command stops and names it (H2) rather than reading sections without fences.
@@ -404,7 +404,7 @@ cmd_check() {
                     # the default branch. Not refused: such files exist in older
                     # projects (FP-113), and an entry of the live file that could
                     # not be placed is named below.
-                    echo "  ⚠ $(basename "$file"): $(unplaced_why "$text"); while the default branch's copy of this file is like this, the dev cycle reads no answer (build-loop.sh --check-answer)" >&2
+                    echo "  ⚠ $(basename "$file"): $(unplaced_why "$text"); while the default branch's copy of this file is like this, the dev cycle reads no answer (scripts/dev-cycle.sh --check-answer)" >&2
                 fi
             done <<<"$secs"
         else
@@ -677,32 +677,28 @@ live_without_empty_headings() {
 }
 
 # split_by_fence: "ID<TAB>LINE<TAB>KIND" for each entry of the live file that
-# the entry readers would cut wrong. They take every `### Q-` line for an
-# entry's start and every `## ` line for its end, whatever it sits in. KIND h:
-# LINE is such a line inside a column-0 code fence, or inside an HTML comment
-# left open on an earlier line, and ID the entry it would start or cut short.
-# KIND x: LINE, in entry ID, is a fence line that is not a plain column-0 one
-# (in a list item, indented), so where its fence ends, and the entry with it,
-# cannot be told. Fences are followed with the lib's opens() and closes(), not
-# fence(): that stops reading at the first line it refuses, and a file with
-# such a line in an entry that stays must still migrate. Needs need_lib first.
+# the entry readers could cut wrong, by the lib's fence reader and no model of
+# our own (S3; two such models were tried here and each let a shape through).
+# The entry readers take every `### Q-` line for an entry's start and every
+# `## ` line for its end, whatever it sits in. KIND h: LINE is such a line
+# that fence() says is inside a code fence (one left open included), and ID
+# the entry it would start and the entry it would cut short. KIND o CODE:
+# LINE is the first line fence() refuses (CODE as oddwhy takes it). It reads
+# nothing after such a line, so where an entry that holds it, or starts after
+# it, begins and ends cannot be told: ID is each of those. An entry wholly
+# above that line, with no h line in it, is not printed. Needs need_lib first.
 split_by_fence() {
     awk "$FENCE_AWK"'
-        function hit(id, kind) { if (id != "") print id "\t" NR "\t" kind }
-        {
-            l = $0; sub(/\r$/, "", l)
-            if (infc) { f = 1; if (closes(l)) infc = 0 }
-            else if (opens(l)) { infc = 1; f = 1 }
-            else if (incom) { f = 1; if (index(l, "-->")) incom = 0 }
-            else { f = 0; if (fenceish(l)) hit(cur, "x"); else if (opencomment(l)) incom = 1 }
-        }
+        function hit(id, n, kind) { if (id != "") print id "\t" n "\t" kind }
+        { l = $0; sub(/\r$/, "", l); was = odd; f = fence(l) }
+        odd && !was { hit(cur, odd, "o " oddwhy) }
         l ~ /^### Q-[0-9]+ / {
-            if (f) hit(cur, "h")
+            if (f && !odd) hit(cur, NR, "h")
             cur = l; sub(/^### /, "", cur); split(cur, p, " · "); cur = p[1]
-            if (f) hit(cur, "h")
+            if (odd) hit(cur, odd, "o " oddwhy); else if (f) hit(cur, NR, "h")
             next
         }
-        l ~ /^## / { if (f) hit(cur, "h"); cur = "" }
+        !odd && l ~ /^## / { if (f) hit(cur, NR, "h"); else cur = "" }
     ' "$LIVE"
 }
 
@@ -714,7 +710,7 @@ cmd_migrate() {
     assert_write_targets
     assert_write_target "$LISTING" "${QUESTIONS_LIVE:-}"
     [[ ! -e "$LISTING" || -f "$LISTING" ]] || die "refusing to write: $LISTING is not a regular file"
-    # Before the first write: an entry to move that the readers below would cut
+    # Before the first write: an entry to move that the readers below could cut
     # wrong (split_by_fence) is refused, since half of it would move and the
     # heading drop would then take the first line left behind for an empty
     # heading. Both reads into a variable first, so one that fails stops the run.
@@ -723,11 +719,11 @@ cmd_migrate() {
     while IFS=$'\t' read -r id h kind; do [[ -z "$id" || -n "${cut[$id]-}" ]] || cut[$id]="$h $kind"; done <<<"$cuts"
     while IFS=$'\t' read -r id route _; do
         [[ -n "$id" && -n "$(route_home "$route")" && -n "${cut[$id]-}" ]] || continue
-        h="${cut[$id]% *}"
-        if [[ "${cut[$id]}" == *\ x ]]; then
-            die "migrate would split $id: line $h of $LIVE is a fence line the fence reader cannot follow (not a plain column-0 fence), so where $id ends cannot be told; move $id by hand, or put that fence at column 0. Nothing written"
+        h="${cut[$id]%% *}"; kind="${cut[$id]#* }"
+        if [[ "$kind" == o\ * ]]; then
+            die "migrate will not move $id: line $h of $LIVE $(oddwhy "${kind#o }"), and the fence reader reads nothing after such a line, so where $id starts or ends cannot be told; fix that line, or move $id by hand. Nothing written"
         fi
-        die "migrate would split $id: line $h of $LIVE is a heading line inside a code fence or an open comment, which the entry readers take for where an entry starts or ends; move $id by hand, or take that line out of it. Nothing written"
+        die "migrate would split $id: line $h of $LIVE is a heading line inside a code fence, which the entry readers take for where an entry starts or ends; move $id by hand, or take that line out of the fence. Nothing written"
     done <<<"$ents"
     entry="$(mktemp)"; MIGRATE_TMP="$entry"
     trap 'rm -f -- "$MIGRATE_TMP"' EXIT
@@ -773,7 +769,7 @@ cmd_migrate() {
     # and no subcommand moves it, so a run that ends in ✓ says so.
     while IFS=$'\t' read -r id kind h; do
         [[ "$kind" == h && ! "$h" =~ ^\#\#\ Open[[:space:]]*$ ]] || continue
-        echo "  ! $id is not under ## Open (it sits $([[ -n "$h" ]] && echo "under '$h'" || echo 'above every ## heading')): move it there by hand, or check names it"
+        echo "  ! $id is not under ## Open (it sits $([[ -n "$h" ]] && echo "under '$h'" || echo 'above every ## heading')): move it there by hand; check names it until then"
     done < <(entry_sections "$LIVE")
 }
 

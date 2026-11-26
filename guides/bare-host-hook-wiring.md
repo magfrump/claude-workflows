@@ -93,7 +93,8 @@ defers for the file tools instead of returning "ask", because a hook "ask" silen
 overrides `permissions.deny` (Claude Code issue #39344). Wire the hook without these
 rules and that tier does nothing for Edit/Write (decision 023 amendment B). One spelling
 is not left to the rules: a path that reads as one of that tier and has a `..` segment in
-it is denied by the guard itself, with a reason that says to respell it without `..`. The guard's
+it is denied by the guard itself, with a reason that says to respell it without `..` if the
+real file is not one of that tier, and to make the change outside Claude if it is. The guard's
 matcher must include `Bash`, or its Bash write-detection branch never runs.
 
 **Still on the old symlink install? Its checkout copies can't be edited with Claude's file tools.**

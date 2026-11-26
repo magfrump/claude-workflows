@@ -19,7 +19,8 @@ Two tiers of policy path:
             covered  = the path AS GIVEN, with no `..` segment, names a HARD entry
                        (under the config dir, or ~/CLAUDE.md) as the deny rules spell it. A deny rule
                        names that string, so the hook DEFERS to it. A spelling with
-                       `..` whose folded form (normpath) is HARD is DENIED by the
+                       `..` whose folded form (normpath) is HARD, under the config
+                       dir as written or resolved, is DENIED by the
                        hook instead (N13): the kernel follows a symlink before it
                        applies `..`, so `~/.claude/skills/../CLAUDE.md` with a linked
                        skills/ writes outside the config dir, and whether a deny rule
@@ -382,12 +383,14 @@ def _is_soft_path(cand: Path) -> bool:
         return True
 
 def classify_path(fp: str) -> str:
-    """"hard" (a deny rule names this string: defer), "hard-dotdot" (a `..`
-    spelling that is HARD as given or once folded, under the config dir as
-    written or resolved, whatever file it really names; no deny rule is known
-    to name it: deny, with the respelling text), "hard-resolved" (any other
-    path that is HARD: as given under the config dir's resolved form, or only
-    after resolve(): deny), "soft", or "none"."""
+    """"hard" (a deny rule names this string: defer), "hard-dotdot" (an absolute
+    or `~` spelling with `..` that is HARD as given or once folded: under the
+    config dir as written or resolved, or the home directory's CLAUDE.md,
+    whatever file it really names; no deny rule is known to name it: deny,
+    with the respelling text), "hard-resolved" (any other path that is HARD:
+    as given under the config dir's resolved form, or only after resolve(),
+    which is where every relative path that is HARD lands: deny), "soft", or
+    "none"."""
     p = Path(os.path.expanduser(str(fp)))
     # pathlib already collapses `//` and `/./`; normpath also folds `..` lexically,
     # so `~/.claude/x/../CLAUDE.md` is seen as `~/.claude/CLAUDE.md` (R4).
@@ -558,41 +561,50 @@ def main():
         fp = ti.get("file_path") or ti.get("path") or ""
         if not fp:
             defer()
-        # A value that is not a string is judged, and named in the reasons below,
-        # by its string form: Path(5) raises, and a hook that exits 1 blocks nothing.
+        # A value that is not a string (and not empty or false, which deferred
+        # above) is judged, and named in the reasons below, by its string form:
+        # Path(5) raises, and a hook that exits 1 blocks nothing.
         fp = str(fp)
         tier = classify_path(fp)
         if tier == "hard":
             # DO NOT "ask": that would override your permissions.deny (#39344).
             # Defer and let the deny rule, which names this path, block it.
             defer()
-        # Both deny classes: no deny rule names this spelling, so a defer would be
-        # no gate at all, and an ask is wrong for a HARD target. Deny outright.
+        # Both deny classes: no deny rule is known to name this spelling, so a
+        # defer could be no gate at all, and an ask is wrong for a HARD target.
+        # Deny outright.
         # N15: do not point at the config-dir spelling: permissions.deny blocks it.
-        # Both reasons name the file by its folded form, which is its own last
-        # segment unless the path ends in `..` (either class can), and then the
-        # folder that `..` leads to.
-        name = Path(os.path.normpath(os.path.expanduser(fp))).name
+        # Every reason names the file by its folded, absolute form: its own last
+        # segment unless the path ends in `..` (any class can, relative or not),
+        # and then the folder that `..` leads to.
+        try:
+            name = Path(os.path.abspath(os.path.expanduser(fp))).name
+        except Exception:   # no cwd to anchor a relative path
+            name = Path(fp).name
         if tier == "hard-dotdot":
-            # N13: the `..` spelling reads as a protected file, but its real
-            # target may be an ordinary one, so name the respelling route. A `..`
-            # path that is HARD only once resolved is "hard-resolved": folding it
-            # by hand would name another file.
+            # N13: the `..` spelling reads as a protected file, or passes through
+            # the global hooks folder, but its real target may be an ordinary
+            # file, so name the respelling route. A `..` path that is HARD only
+            # once resolved is "hard-resolved": a relative one, or one that
+            # reaches the file through a symlink, which folded by hand would
+            # name another file.
             emit("deny", f"This path ({name}) is spelled with `..` and reads as a "
-                         "global hook, settings or CLAUDE.md, so Claude's file tools will not "
+                         "global hook, settings or CLAUDE.md (or as a path through the global "
+                         "hooks folder), so Claude's file tools will not "
                          "edit it by that spelling. If the real file is not one of those, "
                          "spell its path without `..`. If it is, don't use Bash for it either: "
                          "make the change outside Claude, in your own editor or shell, and "
                          "review it there.")
         if tier == "hard-resolved":
             emit("deny", f"This path is a live protected policy file ({name}: a global "
-                         "hook, settings or CLAUDE.md, reached here by its real path or through a "
-                         "symlink), so Claude's file tools cannot edit it. Don't use Bash for it "
+                         "hook, settings or CLAUDE.md, reached here by a spelling other than "
+                         "its usual one: its real path, a symlink or a relative path), so "
+                         "Claude's file tools cannot edit it. Don't use Bash for it "
                          "either: make the change outside Claude, in your own editor or shell, "
                          "and review it there.")
         if tier == "soft" and tainted:
             emit("ask", f"This session fetched web content and this write targets a trusted-policy "
-                        f"file ({Path(fp).name}). Review it for injected instructions before allowing."
+                        f"file ({name}). Review it for injected instructions before allowing."
                         + fetch_summary(TAINT_DIR / sid))
         defer()
 
