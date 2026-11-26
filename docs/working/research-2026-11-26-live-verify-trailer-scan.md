@@ -3,7 +3,7 @@
 - **Goal**: Add `scripts/live-verify-trailer-scan.sh`, a small read-only script that lists every commit on main after a cursor that changes a file `hooks/live-verify-gate.sh` gates and carries no trailer of that file's kind, so the dev cycle can watch for what the hook does not see.
 - **Problem framing**: The hook does not check commits made by build loops or the dev cycle (they commit from another directory), the owner chose to leave it and watch (Q-379 [1], the archived entry on that gap), and the watch has no check until a tested script exists. Considered and discarded: "the check belongs at the merge gate, where it could refuse" (that was the earlier question's option [2], which the owner did not pick).
 - **Project state**: the script, its bats suite and one guide paragraph · step (b) of roadmap Next item 2, "The live-verify hook: say which commits it sees, and watch the gap" · not blocked (cite: docs/working/briefs/2026-11-26-live-verify-trailer-scan.md)
-- **Task status**: in-progress (research and plan written; tests next, then the script)
+- **Task status**: in-progress (script, suite and guide paragraph committed; review-fix loop next)
 
 Words used here. The **hook** is `hooks/live-verify-gate.sh`, which Claude Code runs before every Bash command. It refuses a `git commit` that changes a **gated file** unless the message carries a trailer: `Live-verified:` for the sandbox's enforcement files under `devcontainer-config/`, `Host-tool-tested:` for the host-only tools there. The **earlier research** is `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`, which found the gap and listed what this script must do. The **range** is `d5fa26c1..07f29623`: from the commit that listed `cc-verify.sh` as a host tool (2026-10-20) to main's tip when this was measured, 2,073 commits, 700 of them merges. Constraint IDs (H1, S3 and so on) are lines of `docs/constraints.md`.
 
@@ -133,7 +133,7 @@ Steps, each one commit:
 5. Run the script on this repo from d5fa26c1; put the output in section 7; write "For the dev cycle".
 6. Review-fix loop (pr-prep), then the brief's status line.
 
-Implementation order: `1 → 2 → 3 → [4, 5] → 6`. Size: about 360 changed lines outside `docs/`, under the 400 cap. Estimated context cost: research 150k, implementation 60k, review as section 8 states. Actual context cost (post-implementation): filled in at the end of section 8.
+Implementation order: `1 → 2 → 3 → [4, 5] → 6`. Size: about 360 changed lines outside `docs/`, under the 400 cap. Estimated context cost: research 150k, implementation 60k, review as section 8 states. Actual context cost (post-implementation): in section 9, once the review has run.
 
 Test specification. The brief's criterion 5 lists the cases, so the test-strategy skill was not run; the table is the specification. Every case builds its own repository; a failure prints the status, both output streams and the fixture's log.
 
@@ -169,6 +169,55 @@ Failure modes considered. `/pre-mortem`: not triggered (no enforcement file, hoo
 | A trailer in the wrong place satisfies the scan | the subject, mid-line, indent, case and colon case; the other-kind case |
 
 Risks: the trailer rule is looser than the brief's sentence (section 1; the ready marker says so); a clean two-sided merge of one gated file is listed and needs a look when it happens; the patterns judge old commits by today's hook, so a file gated only since some date is asked for a trailer on commits older than that if the cursor is set before it.
+
+## 7. The run on this repo
+
+Command, from this branch's worktree, with main's tip at 07f29623: `bash scripts/live-verify-trailer-scan.sh d5fa26c1`. It exited 0 in about 0.6 seconds and printed four lines:
+
+```
+note: a commit that changes only comments or blank lines in a gated file is listed too; the hook asks those for no trailer
+note: a merge is listed only for gated files its result holds unlike every parent; a clean merge of two sides' changes to one file is such a result
+note: a trailer is a line below the subject that starts with its name and a colon; its place and its value are not judged
+scanned d5fa26c153f2cd902644ab62505b8fc3f14a73c3..07f296235003c3934c1c99732ce4f2d28cc90bf2 commits=2073 missing=0 next-cursor=07f296235003c3934c1c99732ce4f2d28cc90bf2
+```
+
+**The script agrees with the hand count.** The earlier research found no gated commit lacking its trailer from d5fa26c1 up to 33237cf9. That commit is an ancestor of the tip scanned here, so this range holds that one, and the script lists no commit in it.
+
+Each line it printed:
+
+- The three `note:` lines are fixed text, printed on every successful scan. They say how to read a `missing` line, and there was none.
+- `scanned …` is the summary: the range as two full commit ids, `commits=2073` (every commit the tip has and d5fa26c1 lacks, the 700 merges among them), `missing=0`, and the tip again as the cursor for the next run.
+
+**Check that the suite can fail.** Twenty one-line changes to the script, one at a time, each turned at least one case red: dropping `--no-relative`, `--no-renames` or the `log.showRoot` pin; reading merges not at all or against the first parent; reading the subject with the body; resolving main again for the log call; reading the hook from the checkout; keeping an inherited `GIT_DIR`; dropping the shallow, ancestor, header-shape or header-count check; swapping the two trailers; letting either trailer serve host tools; printing paths unquoted; accepting the current branch for main; accepting several pattern lines; accepting the name anywhere in the body; and printing a line before the scan has finished.
+
+## 8. pr-prep record
+
+Step 0 (environment scan): clean tree; 4 files, 578 added lines, 370 of them outside `docs/` (the 400 cap is counted there); no `fix(...)` commit on the branch at that point.
+
+Pre-mortem fallback (pr-prep step 1c): the step's own command does not fire, because it finds a `docs/working/pre-mortem-*.md` that belongs to another branch. Judged by hand instead: no pre-mortem for this branch exists, and the diff is over 500 lines only with this doc counted. `/pre-mortem` was not run: the change adds a read-only script that nothing blocks on, and section 6's table names five failures with their guards.
+
+**Review plan and token estimate, written before the first pass.** Each pass is a `/code-review` run. Pass 1 is a loop pass over the whole branch: one fact-check run, then the security, performance and API-consistency critics (4 agents). The last pass runs without `--loop-pass`: three fact-check runs, the same three critics and, if a critic routes endorsement claims, one more fact-check on those (7 agents). If pass 1's fixes are large, a loop pass over the fix commits sits between them (4 agents). Estimate: about 1.3 million tokens for two passes and 1.8 million for three. The basis is the earlier loop on this hook's tests, which used about 1.7 million over 13 agent runs.
+
+## For the dev cycle
+
+**The watch's check.** Run from any directory of the main checkout:
+
+```
+bash scripts/live-verify-trailer-scan.sh 07f296235003c3934c1c99732ce4f2d28cc90bf2
+```
+
+- **Cursor to start from: 07f296235003c3934c1c99732ce4f2d28cc90bf2.** Section 7's run scanned everything up to that commit and listed nothing. Keep the cursor in the watch's entry; after each run that exits 0, replace it with the `next-cursor=` value of the last line.
+- **Exit 0 and `missing=0`**: nothing landed without its trailer. Store the new cursor.
+- **Exit 0 and one or more `missing` or `missing-merge` lines**: look at each commit before reopening the Idea "live-verify-gate: commits it does not see". Three kinds of line are not the gap: a change of comments or blank lines only (the hook asks no trailer for it), a clean merge of two sides' changes to one gated file, and a commit older than the day its file was first gated. Any other line is a gated change that landed with the question unasked. Store the new cursor either way, or the same lines print again.
+- **Exit 2**: the scan did not run; stderr says why. Keep the old cursor and say in the cycle's record that the watch was not checked. The one cause to expect is a change to the form of the hook's `enforcement=` or `host_tools=` line, which the script refuses to guess at.
+- **Which copy runs.** `scripts/` in the main checkout has the script from this merge on. `~/.claude/scripts/live-verify-trailer-scan.sh` is the image's root-owned copy and exists from the next release; it gives the same answer and is the copy a loop cannot edit.
+
+**One thing the owner may want to know, not a question.** The script counts any line below the subject that starts with the trailer's name, because git's own trailer block holds only 2 of the 28 trailers in the range (section 1). If strict git trailers are wanted one day, the commit format the loops follow has to change first; that would be a roadmap Idea, and nothing here waits on it.
+
+**Seen, not acted on** (outside this brief's paths):
+
+- bats' `run` overwrites a caller's variable named `i`. A suite that loops with `for i` around `run` and indexes an expectation by `$i` afterwards checks the wrong one. I did not look for such loops in other suites.
+- `test/lib/build-loop-fixtures.bash` defines helpers this suite does not use (`settings`, `brief`, `work`, `tip`); loading it is still the shortest way to the same hermetic fixture the build-loop suites use.
 
 ## Rollback
 
