@@ -35,6 +35,10 @@
 # afternoon (herald probe, 2026-10-17). init-firewall.sh pins each exact name in the
 # resolver to the addresses it admitted (decision 039), so the SNI proxy always
 # connects to an admitted address. Before that, 65% of connects failed between runs.
+# The pin was committed on 2026-10-20; its release was recorded on 2026-10-28
+# (questions-archive Q-214). Herald's check of 2026-11-20 (Q-255, recorded as passed)
+# found it holding: 0 rejected addresses, 0 `FAIL sni=dl.google.com`, and
+# `:app:assembleDebug --refresh-dependencies` finished BUILD SUCCESSFUL.
 dl.google.com
 maven.google.com
 
@@ -53,13 +57,17 @@ services.gradle.org
 # it 303-redirects artifact downloads to plugins-artifacts.gradle.org (verified
 # 2026-10-17, kotlin-gradle-plugin 2.0.21 POM). Exact-name SNI means the redirect
 # target must be listed too. Without it, any plugin found only on the portal fails.
-# Fronting: refused. A host test on 2026-11-07 sent SNI plugins-artifacts.gradle.org
-# with Host www.google.com, www.python.org, www.cloudflare.com and github.com, and
-# all four got 403 Forbidden (questions-archive Q-255, first half; full record in
-# docs/working/history-terminal-entries-2026-11-18.md). plugins.gradle.org refused
-# the same test (403, 2026-09-23). Herald's check of 2026-11-20 (Q-255, recorded
-# as passed) found the 2026-10-28 resolver-pin fix that added this name (decision
-# 039, ROTATION above) holding: 0 rejected addresses, 0 `FAIL sni=dl.google.com`,
-# and a debug build that finished BUILD SUCCESSFUL.
+# plugins-artifacts.gradle.org was added on 2026-10-20 (decision log #76), in the
+# commit that added the resolver pin (ROTATION above). From inside herald's sandbox
+# it answered 200 to all 79 of herald's probes on 2026-11-20 (questions-archive Q-255).
+# FRONTING. Refused for the four Hosts tried. A host test on 2026-11-07 sent SNI
+# plugins-artifacts.gradle.org with Host www.google.com, www.python.org,
+# www.cloudflare.com and github.com, and all four got 403 Forbidden
+# (questions-archive Q-255, "the other half passed on 2026-11-07"; the probe command
+# and a one-line record of the result are in
+# docs/working/history-terminal-entries-2026-11-18.md). That is a refusal for those
+# Hosts, not for every tenant of the name's front end (Q-045 says the same of its
+# own 403s), and the test had no direct comparison. plugins.gradle.org got 403 in a
+# similar test on 2026-09-23 (Q-045: five Hosts, each with a direct comparison).
 plugins.gradle.org
 plugins-artifacts.gradle.org
