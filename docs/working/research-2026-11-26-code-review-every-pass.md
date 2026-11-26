@@ -3,7 +3,7 @@
 - **Goal**: A build loop's review-fix loop runs the code-review skill (`/code-review`) for every review pass, with `--loop-pass` on every pass but the final confirming one, and each rubric says how many fact-check runs each pass made, on one fixed line the merge-time rubric check prints in the merge entry or reports missing.
 - **Problem framing**: Nothing a build loop is told names the skill, so loops reviewed each pass with one hand-briefed reviewer and nobody saw it at merge time. Considered and discarded: "the skill's own text is unclear about the run counts" (the prior research, `docs/working/research-2026-11-25-fact-check-policy-practice.md` section 1, found the skill, decision 031 and decision-log row 63 agree; the gap is that the loop's instructions and pr-prep step 3a do not send a loop to the skill with the flag).
 - **Project state**: one sentence in the loop prompt, one bullet in pr-prep, one line in the rubric format and its reader in the advisory rubric check · the first of the two roadmap items the owner's answer Q-384 [1] started (the other is the five re-review loops) · not blocked (cite: docs/working/briefs/2026-11-26-code-review-every-pass.md)
-- **Task status**: in-progress (built, plan steps 1 to 5 committed; review-fix loop next)
+- **Task status**: in-progress (review pass 1 done and its findings fixed; the confirming pass next)
 
 Words used here. A **pass** is one review round over the branch. A **fact-check run** is one agent running the `code-fact-check` skill in the code-review skill's Stage 1. A **loop pass** is a pass run with `--loop-pass` (one fact-check run); the **confirming pass** is the last one, run without the flag (three runs). The **rubric check** is `scripts/lib/rubric-check.sh`, whose advisory `rubric BRIEF: ...` lines end the output of `scripts/build-loop.sh --check` and `--merge`.
 
@@ -36,8 +36,10 @@ Words used here. A **pass** is one review round over the branch. A **fact-check 
 
 Failure-pattern grep: FP-016, FP-064, FP-080, FP-083, FP-088, FP-188 (see Prior failures section)
 
+Failure-pattern skip: the one fix(...) commit answers review findings on this branch's own unmerged change (wording, a test guard's pattern, the form of an advisory line); none is a root-caused bug in merged code
+
 - A new kind word in `rubric-check.sh` fails the six-kinds guard in `build-loop-orchestrator.bats`, by design: the guard exists so the dev-cycle skill has a wording for every kind. The skill is out of this brief's scope ("the cycle's own merge-entry text is another unit's"), so the guard is updated to name the seventh kind as one the skill has no wording for yet, and the gap is reported in the marker body for the cycle to file.
-- Recent rubrics do not all follow the template: of the last 14 files in `docs/reviews/` named `*code-review-rubric-2026-11-2*`, 11 open with `Commit:` and 3 open with a heading [observed, `head -1` over each]. A reader tied to line 2, or to the template's status line, would miss honest variants; it reads the line anywhere outside a code fence.
+- Recent rubrics do not all follow the template: of the last 14 files in `docs/reviews/` named `*code-review-rubric-2026-11-2*`, taken in name order, 11 open with `Commit:` and 3 open with a heading (10 and 4 when the 14 are the latest by commit time) [observed, `head -1` over each]. A reader tied to line 2, or to the template's status line, would miss honest variants; it reads the line anywhere outside a code fence.
 - No rubric in `docs/reviews/` has a line that the reader would take for the new one (`rg -n -i '^[\s>*_\x60#-]*fact-check runs[*_\x60]*\s*:' docs/reviews` prints nothing) [observed], so every rubric written before this change reads as missing, never as malformed.
 - `scripts/confine-tests.sh --probe` exits 3 here; its first line is "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." Per the brief, the suites run through `scripts/run-tests.sh` with `scripts/hermeticity-lint --root .`.
 
@@ -117,7 +119,7 @@ Survivors: [3] (which is candidate 0 made exact), [2], [5], [6].
 
 Hypotheses. [3]: if chosen, at least 8 of the first 10 build-loop merges that change code after this lands print a `fact-check-runs PATH:` line with numbers, not `missing`; counter-evidence is 3 or more of the 10 printing `missing` or `malformed` while their research doc says the skill ran. [2]: the same outcome, and no rubric with a short-circuit marker on line 3; counter-evidence is one rubric where the two lines swap. [5]: the same outcome for template-shaped rubrics only; counter-evidence is one Findings-table rubric printing `missing`. [6]: the same outcome; counter-evidence is one multi-pass rubric where the line is no longer last.
 
-Stress tests. *Invert the thesis* (argue for [5]): "Use this exact format" makes a loop copy the template, so a line inside it is likelier to be written. What the files show: 11 of the last 14 rubrics carry `Commit:` on line 1, which is also outside the template, so loops do follow the header rule; no glyph changed. *Boring alternative* (candidate 1): prose is what the prior research could not count ("Any later read of this question has the rubric's prose and nothing else"); stays pruned. *Revealed preferences*: 3 of those 14 rubrics open with a heading, not `Commit:`. A reader that looked only at the header block would call a line placed lower `missing`; mitigation: the reader takes the line anywhere outside a fence, and the format still says where to put it.
+Stress tests. *Invert the thesis* (argue for [5]): "Use this exact format" makes a loop copy the template, so a line inside it is likelier to be written. What the files show: 11 of the last 14 rubrics by name (10 by commit time) carry `Commit:` on line 1, which is also outside the template, so loops do follow the header rule; no glyph changed. *Boring alternative* (candidate 1): prose is what the prior research could not count ("Any later read of this question has the rubric's prose and nothing else"); stays pruned. *Revealed preferences*: 3 of those 14 rubrics open with a heading, not `Commit:`. A reader that looked only at the header block would call a line placed lower `missing`; mitigation: the reader takes the line anywhere outside a fence, and the format still says where to put it.
 
 ```
 ┌─ DECISION: where the rubric's "Fact-check runs:" line sits ────────────┐
@@ -152,13 +154,15 @@ Stress tests. *Invert the thesis* (argue for [5]): "Use this exact format" makes
 ▶ recommend [3] header block, below the markers · confidence 85%
 ```
 
-**Decision (Path A)**: [3]. The line goes below the `Commit:` line and any marker line, above the `# Code Review Rubric` heading. Each pass appends its number; no pass removes the line; a new loop on the same file keeps appending; a new dated file copies it. See alternatives considered → below.
+**Decision (Path A)**: [3]. The line goes below the `Commit:` line and any marker line, above the `# Code Review Rubric` heading. Each pass of a loop appends its number, and a new dated file within the loop copies the line. See alternatives considered → below.
+
+Revised after review pass 1 (rubric row C1): as first built, no pass ever removed the line and a new loop kept appending. Two critics pointed out that the marker lines beside it are reset at a loop boundary, so a branch with two loops would read `1, 3, 1, 1, 3` with nothing marking where the first ends. The line now counts one loop: a pass that starts a new loop writes it afresh.
 
 **Pruned candidates and why**. Each entry is `[candidate]: one-line reason for discard`. [1]: no fixed line, so nothing the gate can print. [2]: the skill puts marker lines directly under the stamp. [4]: a field is not a line, and Findings-table rubrics have no status line. [5]: not copied by the new-dated-file rule; three files change for no gain. [6]: appended passes bury a footer. [7]: a table, not one line. [8]: loops stopped committing report files on 2026-11-19. [9], [10]: not in the rubric the owner reads. [11]: displaces `Commit:` from line 1, which the skill's range reads. [12]: transcripts are not committed objects (H1, H3).
 
 **Stress-test mitigations**. How to read: *Revealed preferences* mitigation — the reader is not tied to the header block, since 3 of 14 recent rubrics have no header block.
 
-**Revisit triggers**. Each entry is an observable that should reopen this choice. If 3 or more of the first 10 code merges after this lands print `missing` while the loop ran the skill. If the rubric template is restructured so the header block goes away. If a rubric shows the line twice because a new loop restarted it.
+**Revisit triggers**. Each entry is an observable that should reopen this choice. If 3 or more of the first 10 code merges after this lands print `missing` while the loop ran the skill. If the rubric template is restructured so the header block goes away. If a rubric shows the line twice because a new loop wrote a second one instead of replacing the first.
 
 ## Design choice 2: how the check reports the line
 
@@ -262,14 +266,16 @@ Stress tests. *Invert the thesis* (argue for [4], reuse `unread`): no new kind, 
 ▶ recommend [2] one new kind, always printed · confidence 85%
 ```
 
-**Decision (Path A)**: [2]. For each rubric read, after its other lines, `rubric_lines` prints one line of kind `fact-check-runs`:
+**Decision (Path A)**: [2]. For each rubric read that has a red or amber table, after its other lines, `rubric_lines` prints one line of kind `fact-check-runs`:
 
-- `rubric BRIEF: fact-check-runs PATH: 1, 1, 3` (the numbers as written);
+- `rubric BRIEF: fact-check-runs PATH: 1, 1, 3 (the loop's own count, not checked)` (the numbers as written);
 - `rubric BRIEF: fact-check-runs PATH: missing (the rubric has no "Fact-check runs:" line)`;
 - `rubric BRIEF: fact-check-runs PATH: malformed line N: not "Fact-check runs: N, N, ..." (whole numbers from 0 to 99, a comma and one space between them)`;
-- `rubric BRIEF: fact-check-runs PATH: repeated on lines N and M, where one line is expected`.
+- `rubric BRIEF: fact-check-runs PATH: repeated on lines N, M (K lines, where one is expected)`.
 
-It never changes `clean`, a verdict or an exit status. A superseded rubric and a file that could not be read or parsed get no such line (the `superseded` or `unread` line already says the file was not read). See alternatives considered → below.
+It never changes `clean`, a verdict or an exit status. A superseded rubric, a file that could not be read or parsed and a file with no red or amber table get no such line (the `superseded` or `unread` line already says what was not read). See alternatives considered → below.
+
+Revised after review pass 1. (1) Rubric row A1: the first build printed the line for every rubric read, a file with no table included. The dev-cycle skill answers "`unread` lines alone" with "so no review record is committed that the gate could use" (`skills/dev-cycle/SKILL.md:901-903`), and a second line beside that `unread` line would have made "alone" untrue, changing an outcome of a skill this brief may not edit. A file with no table now gets no line. (2) Row C5: the count is printed with the words "the loop's own count, not checked", so a merge entry that quotes the line does not lend it the gate's authority. (3) Row C2: the parser's record now carries a state word (`runs ok NUMBERS`, `runs malformed N`, `runs repeated LINES K`) and `rubric_lines` owns every printed word.
 
 **Pruned candidates and why**. Each entry is `[candidate]: one-line reason for discard`. [1], [3], [5], [9]: nothing printed for a missing line (D1). [4], [10]: an old rubric would read as an error (D2). [6]: floods the entry and edits lines the skill words. [7]: one line for several rubrics. [8]: two kinds for one fact. [11]: a verdict keyed on the loop's own report (H4). [12]: report files are no longer committed. [13]: nothing safe to print verbatim for a malformed line.
 
@@ -281,9 +287,9 @@ It never changes `clean`, a verdict or an exit status. A superseded rubric and a
 
 - **Kind word**: `fact-check-runs`, not `runs`: a merge entry is read without this doc, and the word matches the rubric's line.
 - **Where the reader looks**: any line outside a code fence, not only the header block (design choice 1's mitigation).
-- **What counts as an attempt at the line**: a line that starts, after any blanks, `>`, `#`, `-`, `*`, `_` or backticks, with "fact-check runs" and a colon, in any letter case; exactly that is then held to the grammar, so `**Fact-check runs:** 1, 3` reads `malformed`, not `missing`.
+- **What counts as an attempt at the line**: a line that starts, after any blanks, `>`, `#`, `-`, `*`, `_`, backticks or bytes outside ASCII (a pasted no-break or zero-width space; added after review pass 1, row C6), with "fact-check runs" and a colon, in any letter case, where `*`, `_`, backticks and blanks may stand before the colon; exactly that is then held to the grammar, so `**Fact-check runs:** 1, 3` reads `malformed`, not `missing`.
 - **Is 0 allowed**: yes. A pass that ran no fact-check should be able to say so; a grammar starting at 1 would push it to leave the line out.
-- **Who owns the word `missing`**: the shell. The parser prints a `runs` record only when it saw an attempt, so there is no branch for "the parser said nothing".
+- **Who owns the printed words**: the shell (`rubric_lines`), all of them since review pass 1. The parser prints a `runs` record only when it saw an attempt, so `missing` is the reader's default and there is no branch for "the parser said nothing".
 - **Tests of older cases**: `unrubric` moves the new lines into `$fcruns`, as it moved the `rubric` lines into `$rubric`, so the older cases stay as written; one new case reads the whole output in order.
 - **The fixture**: `test/skills/code-review/rubric-current-format.md` gains the line, and one case runs the parser over it, so the example, the grammar and the reader are held together.
 - **Prompt text**: its own line after the "Run research-plan-implement" line, not appended to it: +1 line (see below).
@@ -292,7 +298,7 @@ It never changes `clean`, a verdict or an exit status. A superseded rubric and a
 
 ## What the change adds to every loop prompt
 
-One line, 456 bytes, directly under the "Run research-plan-implement" line: each review pass is a `/code-review` run, `--loop-pass` on every pass but the confirming one, never one hand-briefed reviewer, and the rubric's line lists each pass's count. Constraint S2 (no new mandatory agent dispatch per pass, at most about 30 lines of always-loaded context, unless the design states the measured delta and why it pays): the line count is 1; the dispatch it restores is priced in the brief's Motive (1,267,118 tokens for a full pass against 148,954 for one reviewer on a unit of 390 lines, `runs/review-arms/q377-2026-11-25/results.md` section 2), and the owner chose it with that figure (Q-384 [1], decision-log row 90).
+One line, 515 bytes (456 as first built; review pass 1 corrected its last clause), directly under the "Run research-plan-implement" line: each review pass is a `/code-review` run, `--loop-pass` on every pass but the confirming one, never one hand-briefed reviewer, and the rubric's line lists each pass's count. Constraint S2 (no new mandatory agent dispatch per pass, at most about 30 lines of always-loaded context, unless the design states the measured delta and why it pays): the line count is 1; the dispatch it restores is priced in the brief's Motive (1,267,118 tokens for a full pass against 148,954 for one reviewer on a unit of 390 lines, `runs/review-arms/q377-2026-11-25/results.md` section 2), and the owner chose it with that figure (Q-384 [1], decision-log row 90).
 
 ## Token estimate for this branch's own review (written before the first pass)
 
@@ -313,7 +319,7 @@ The unit is 253 changed lines outside `docs/` by pr-prep step 1a's count (the pl
 
 Implementation order: `1 → 2 → [3, 4, 5] → 6`.
 
-**Size estimate**: about 140 lines outside `docs/`, under the 400-line unit cap (as built: 253, of which 179 are tests; `Size: 253 code lines against main`). No file passes 500 lines that was under it; `scripts/build-loop.sh` (2865 lines) grows by 11 and `test/scripts/build-loop-check.bats` (1438) by 113, both already over, as the brief directs ("in the suite that already covers the check").
+**Size estimate**: about 140 lines outside `docs/`, under the 400-line unit cap (as built: 253, of which 179 are tests; 290 after review pass 1's fixes, by the size re-check). No file passes 500 lines that was under it; `scripts/build-loop.sh` (2865 lines) gains 12 lines and loses 1, and `test/scripts/build-loop-check.bats` (1438) gains 121, both already over, as the brief directs ("in the suite that already covers the check").
 
 **Estimated context cost**: Research ~110k, Implementation ~40k, Review ~150k in this session (plus the subagent tokens estimated above).
 
@@ -325,30 +331,30 @@ Conventions: bats, one throwaway git repo per case (`test/lib/build-loop-fixture
 
 Untested paths the change touches (line numbers as built):
 
-- **G1** — `scripts/lib/rubric-check.sh:218-220` — one attempt that matches the grammar prints its numbers — not covered
-- **G2** — `scripts/lib/rubric-check.sh:295,326` — no attempt at the line: `missing`, `clean` still printed — not covered
-- **G3** — `scripts/lib/rubric-check.sh:220` — one attempt that fails the grammar (bold, list mark, no space after a comma, words, a leading zero, three digits, a trailing note, no number, lower case): `malformed line N` — not covered
-- **G4** — `scripts/lib/rubric-check.sh:221-224` — two or more attempts, well formed or not: `repeated` with the line numbers — not covered
-- **G5** — `scripts/lib/rubric-check.sh:142-147` — an attempt inside a code fence is not read — not covered
-- **G6** — `scripts/lib/rubric-check.sh:105` — boundary values accepted: `0`, `99`, one number, trailing blanks, a CRLF line end — not covered
-- **G7** — `scripts/lib/rubric-check.sh:326` — the line is printed last for its rubric, beside open rows and beside the no-table `unread` line, verdict `ok` — not covered
-- **G8** — `scripts/lib/rubric-check.sh:284-293` — a superseded rubric and one that is not a regular file get no such line — not covered
+- **G1** — `scripts/lib/rubric-check.sh:221-222,323` — one attempt that matches the grammar prints its numbers — not covered
+- **G2** — `scripts/lib/rubric-check.sh:299,337` — no attempt at the line: `missing`, `clean` still printed — not covered
+- **G3** — `scripts/lib/rubric-check.sh:222,324` — one attempt that fails the grammar (bold, list mark, no space after a comma, words, a leading zero, three digits, a trailing note, no number, lower case): `malformed line N` — not covered
+- **G4** — `scripts/lib/rubric-check.sh:223-225,325` — two or more attempts, well formed or not: `repeated` with the line numbers — not covered
+- **G5** — `scripts/lib/rubric-check.sh:145-150` — an attempt inside a code fence is not read — not covered
+- **G6** — `scripts/lib/rubric-check.sh:108` — boundary values accepted: `0`, `99`, one number, trailing blanks, a CRLF line end — not covered
+- **G7** — `scripts/lib/rubric-check.sh:337` — the line is printed last for its rubric, beside open rows and beside the no-table `unread` line, verdict `ok` — not covered
+- **G8** — `scripts/lib/rubric-check.sh:289-298,337` — a superseded rubric, one that is not a regular file and (since review pass 1) a file with no red or amber table get no such line — not covered
 - **G9** — `scripts/lib/landings.sh:91-93` — the digest's landings section prints the line for a landing's rubric — not covered
-- **G10** — `scripts/build-loop.sh:2161` — the prompt prints the sentence on `--start` and on `--prompt` — not covered
+- **G10** — `scripts/build-loop.sh:2162` — the prompt prints the sentence on `--start` and on `--prompt` — not covered
 - **G11** — `test/skills/code-review/rubric-current-format.md:2` — the format's worked example is read by the parser as written — not covered
 - **G12** — `workflows/pr-prep.md:181` — step 3a names the flag and quotes row 63 — not covered
 
 | Test case | Expected behavior | Level | Diagnostic expectation |
 |---|---|---|---|
-| present, absent (closes G1, G2, G7) | `fact-check-runs PATH: 1, 1, 3` after `clean`; without the line `missing (...)` and `clean` unchanged; raw output order checked once | integration (`--check` in a throwaway repo) | wanted and got lines, the whole output |
+| present, absent (closes G1, G2, G7) | `fact-check-runs PATH: 1, 1, 3 (the loop's own count, not checked)` after `clean`; without the line `missing (...)` and `clean` unchanged; raw output order checked once | integration (`--check` in a throwaway repo) | wanted and got lines, the whole output |
 | malformed (closes G3, G5, G6) | each near-miss prints `malformed line N`; a fenced line reads `missing`; `0`, `99`, trailing blanks and CRLF are read | integration | the variant that failed and the got line |
-| repeated (closes G4) | two lines, either form: `repeated on lines N and M` | integration | wanted and got |
-| not read (closes G8) | a superseded file and a symlink print no `fact-check-runs` line | integration | `$fcruns` |
-| the fixture through `rubric_parse` (closes G11) | record `runs` with `1, 3` | unit | the parser's records |
+| repeated (closes G4) | two lines, either form: `repeated on lines N, M (K lines, where one is expected)` | integration | wanted and got |
+| not read (closes G8) | a superseded file, a symlink and a file with no table print no `fact-check-runs` line | integration | `$fcruns` |
+| the fixture through `rubric_parse` (closes G11) | record `runs`, `ok`, `1, 3` | unit | the parser's records |
 | landings (closes G9) | section holds `rubric fact-check-runs PATH: missing (` | integration | the section |
 | prompt (closes G10) | `--start` and `--prompt` print the sentence | integration | the missing substring |
-| kind words | seven kinds, `fact-check-runs` named as the unworded one | contract | the kinds found |
-| format and pr-prep pins (closes G12) | the fixture has one line matching the grammar; `rubric.md` states the grammar once; step 3a names `/code-review --loop-pass` and quotes row 63 | contract | the text searched |
+| kind words | the seven kind words, read whole and held to a list; `fact-check-runs` named as the unworded one | contract | the kinds found |
+| format and pr-prep pins (closes G12) | the fixture has one such line, above the heading; `rubric.md` states the grammar once; step 3a names `/code-review --loop-pass` and quotes row 63 | contract | the text searched |
 
 What not to test: the wording of `rubric.md`'s paragraph beyond its grammar sentence (prose, checked by the fact-check runs of the review); the dev-cycle skill's handling of the new kind (out of scope; reported in the marker body).
 
@@ -360,9 +366,9 @@ What not to test: the wording of `rubric.md`'s paragraph beyond its grammar sent
 | A near-miss (`**Fact-check runs:** 1, 3`) reads as `missing`, so a loop that ran the skill looks as if it did not report | the malformed case lists the near-misses and wants `malformed line N` |
 | The prompt sentence breaks the heredoc or prints an expanded variable | the dispatch case reads the sentence from the printed prompt; the text has no `$`, backtick or backslash |
 | The older rubric cases pass only because the helper hides the new lines, and their position is never checked | one case compares the raw `--check` output, in order, with no helper filtering |
-| A new kind slips past the skill's wording unnoticed | the guard names seven kinds and which one is unworded; an eighth fails it |
+| A new kind slips past the skill's wording unnoticed | the guard holds the kind words, read whole, to a list of seven and says which one is unworded; any other kind fails it |
 
-`/pre-mortem`: not triggered at plan time (about 140 lines planned, no trust boundary, no irreversible step, and no file matching `hooks/live-verify-gate.sh`'s enforcement or host-tool patterns, which name `devcontainer-config/` paths only). `/architecture-review`: its trigger is met by the letter (the files span `scripts/`, `workflows/`, `skills/` and `test/`); not run at plan time, because no module boundary, dependency direction or data model changes and the skill's own description says to skip a diff like that. The one contract change, a new kind of advisory line in `--check`'s output, is design choice 2 above and is read by the API-consistency critic in each review pass. pr-prep's own fallback check for a pre-mortem (its step 1c) is not among the steps a build loop is told to run (Step 0 and the review-fix loop); its count takes every changed line, this doc's 400 included, and so would read 665.
+`/pre-mortem`: not triggered at plan time (about 140 lines planned, no trust boundary, no irreversible step, and no file matching `hooks/live-verify-gate.sh`'s enforcement or host-tool patterns, which name `devcontainer-config/` paths only). `/architecture-review`: its trigger is met by the letter (the files span `scripts/`, `workflows/`, `skills/` and `test/`); not run at plan time, because no module boundary, dependency direction or data model changes and the skill's own description says to skip a diff like that. The one contract change, a new kind of advisory line in `--check`'s output, is design choice 2 above and is read by the API-consistency critic in each review pass. pr-prep's own fallback check for a pre-mortem (its step 1c) is not among the steps a build loop is told to run (Step 0 and the review-fix loop); its count takes every changed line, this doc's 412 at the time included, and so read 665 before the review.
 
 **Risks**. The dev-cycle skill's wording gap (above). Loops may still skip the skill: the prompt line is prose, and prose failed here before; what is new is that the merge entry now shows `missing` when they do. The count is the loop's own report (H4), so a wrong number is possible and nothing checks it against agents started.
 

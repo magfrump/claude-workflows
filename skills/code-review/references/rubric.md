@@ -35,14 +35,17 @@ loop passes and a confirming pass read `Fact-check runs: 1, 1, 3` and a standalo
 reads `Fact-check runs: 3`. The Stage 2.5 submitted-claims pass is not counted, and a pass
 that made no fact-check run writes `0`. Grammar, exact: `Fact-check runs:` at the start of
 the line, one space, then whole numbers from 0 to 99 with no leading zero, separated by a
-comma and one space, and nothing else on the line (no bold, no list mark, no note). Each pass
-adds its number at the end and changes no earlier one. The line appears once and no pass
-removes it: a new loop on the same file keeps adding to it, and a new dated file copies it
-with the `Commit:` stamp. `scripts/build-loop.sh --check` and `--merge` print the line among
-their advisory `rubric` lines, so a merge entry shows it; a rubric without the line prints
-as `missing`, and one whose line breaks the grammar or appears twice is named
-(`scripts/lib/rubric-check.sh`). It is the loop's own count: nothing checks it against the
-agents a pass started, and no merge waits on it.
+comma and one space, and nothing else on the line (no bold, no list mark, no note; blanks at
+the line's end are ignored). The line appears once. Each pass of a loop adds its number at
+the end and changes no earlier one, and a new dated file within the loop copies the line
+with the `Commit:` stamp. The line counts one loop, as the marker lines mark one: a pass
+that starts a new loop (the first on a branch, one that finds `Loop closed at`, or one whose
+file opens with the Carried forward table) writes the line afresh with its own number.
+`scripts/build-loop.sh --check` and `--merge` print the line among their advisory `rubric`
+lines, marked as the loop's own count, and the dev cycle quotes those lines where it records
+the merge; a rubric without the line prints as `missing`, and one whose line breaks the
+grammar or appears twice is named (`scripts/lib/rubric-check.sh`). Nothing checks the count
+against the agents a pass started, and no merge waits on it.
 
 Why date-stamped rather than overwritten: the rubric is the only durable record of what a
 review actually surfaced. Overwriting it means the pipeline's own output history — the
