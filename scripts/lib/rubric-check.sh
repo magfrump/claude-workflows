@@ -25,6 +25,20 @@
 #       read, a carried row naming no row of FILE, or a code fence left open.
 #   none
 #       FILE has no red or amber table at all.
+#   runs WHAT
+#       FILE's "Fact-check runs:" line (brief 2026-11-26-code-review-every-pass):
+#       how many fact-check runs each review pass made, as the loop wrote it.
+#       skills/code-review/references/rubric.md states the line's grammar,
+#       this comment how it is read, and test/scripts/build-loop-check.bats
+#       pins both. An attempt at the line is any line outside a code fence
+#       that starts, after any blanks, ">", "#", "-", "*", "_" or backticks,
+#       with "fact-check runs" and a colon, in any letter case ("*", "_" and
+#       backticks may stand before the colon). One attempt in the grammar:
+#       WHAT is its numbers as written ("1, 1, 3"). One attempt not in it:
+#       "malformed line N: ...", never its text. Two or more, well formed or
+#       not: "repeated on lines N, M (K lines, where one is expected)", the
+#       first five numbered. No attempt: no runs record (rubric_lines then
+#       says missing).
 # A table belongs to a tier when the nearest heading above it names 🔴 or
 # "Must Fix" (red), 🟡 or "Must Address" (amber), or when it has its own Tier
 # column (red, amber, yellow, a mark or the Must words; green, 🟢 and
@@ -87,6 +101,9 @@ rubric_parse() {
     my $NEG = qr/\b(unresolved|partly|partially|partial|half|except|remains|not yet|not fixed|not resolved|still open|pending|reopened|in part|mostly|for the most part|wip|work in progress|tbd)\b|\b(next|follow-up) (prs?|pull requests?|releases?|branch|pass|iteration|round)\b|\bfor\b[^;:.,()]*\bonly\b|\bonly for\b|^\W*(fixed|resolved)\s*(:|\?|\xE2\x80\x94|-)\s*(no|nope)\b(?!\s+[a-z])/;
     my $RID = qr/^[A-Z]{1,3}[0-9]+[a-z0-9]*\z/;   # a row ID, as the Now cell of a carried row names one
     my ($carry, $nwix) = (0, -1);
+    my $FCA = qr/^[\s>*_`#-]*fact-check runs[*_`]*\s*:/i;   # an attempt at the Fact-check runs line
+    my $FCG = qr/^Fact-check runs: ((?:0|[1-9][0-9]?)(?:, (?:0|[1-9][0-9]?))*)[ \t]*\z/;   # rubric.md, its grammar
+    my @fcr;
     my $SUCC = qr/(?:superseded by|\xE2\x86\x92)\s*\**([A-Z]{1,3}[0-9]+[a-z0-9]*)\b/;
     sub cells { my $l = shift; $l =~ s/\\\|/\//g; $l =~ s/^\s*\|//; $l =~ s/\|\s*$//; return map { my $c = $_; $c =~ s/^\s+|\s+$//g; $c } split(/\|/, $l, -1); }
     sub plain { my $c = lc shift; $c =~ s/[*_`]//g; $c =~ s/^\s+|\s+$//g; return $c; }
@@ -127,6 +144,7 @@ rubric_parse() {
         next;
       }
       if ($l =~ /^\s{0,3}(`{3,}|~{3,})/) { $fence = "$1\t$n"; $hdr = undef; next; }
+      push @fcr, [$n, $l] if $l =~ $FCA;   # read on: the line is also a heading or prose to the table reader
       if ($l =~ /^(#{1,6})\s/) {
         my $lev = length $1; my $h = lc $l;
         my $t = ($l =~ $RED || $h =~ /must fix/) ? "red" : ($l =~ $AMB || $h =~ /must address/) ? "amber" : undef;
@@ -197,6 +215,13 @@ rubric_parse() {
     print join("\t", "row", @{$rows{$_}}[0 .. 4]), "\n" for @order;
     print "bad\t$_\n" for @bad;
     print "none\n" unless $tables;
+    if (@fcr == 1) {
+      my ($ln, $t) = @{$fcr[0]};
+      print "runs\t", ($t =~ $FCG ? $1 : "malformed line $ln: not \"Fact-check runs: N, N, ...\" (whole numbers from 0 to 99, a comma and one space between them)"), "\n";
+    } elsif (@fcr > 1) {
+      my @ln = map { $_->[0] } @fcr;
+      print "runs\trepeated on lines ", join(", ", @ln[0 .. (@ln > 5 ? 4 : $#ln)]), (@ln > 5 ? ", ..." : ""), " (", scalar(@ln), " lines, where one is expected)\n";
+    }
   ' "$1"
 }
 
@@ -219,10 +244,20 @@ rubric_parse() {
 #                               (commits on BRANCH, not on BASE, that the last
 #                               commit changing PATH does not contain)
 #   clean PATH: R red and A amber rows, none open
+#   fact-check-runs PATH: WHAT  last for each rubric read, always: the
+#                               rubric's "Fact-check runs:" line, WHAT being
+#                               rubric_parse's runs record (the numbers, or
+#                               "malformed line N: ..." or "repeated on lines
+#                               ..."), or 'missing (the rubric has no
+#                               "Fact-check runs:" line)', which is how a
+#                               rubric written before the line existed reads.
+#                               The loop's own count, printed and not checked:
+#                               it changes no other line here, and "clean"
+#                               does not wait on it
 # or, with no rubric, one "none: WHY" line. A PATH outside pathform's
 # characters prints as "?". A failed read is an unread line, never silence.
 rubric_lines() {
-  local a="$1" br="$2" sha="$3" base="${6:-$MAIN_SHA}" i p b f k d code=0 last nfix out tier id cl st q x ok nred namb
+  local a="$1" br="$2" sha="$3" base="${6:-$MAIN_SHA}" i p b f k d code=0 last nfix out tier id cl st q x ok nred namb fcr
   local -n rl_ps="$4" rl_ss="$5"
   local -A newest=() ndate=() qdone=()
   local files=() rows=() sold=() sslug=()
@@ -257,7 +292,7 @@ rubric_lines() {
       *) echo "rubric $a: unread $p: could not be read"; continue ;;
     esac
     if ! rubric_parse "$GATE_TMP/rub" > "$GATE_TMP/rubp"; then echo "rubric $a: unread $p: could not be parsed"; continue; fi
-    ok=1; nred=0; namb=0; rows=()
+    ok=1; nred=0; namb=0; rows=(); fcr='missing (the rubric has no "Fact-check runs:" line)'
     while IFS=$'\t' read -r k tier id cl st q; do
       case "$k" in
         row)
@@ -278,6 +313,7 @@ rubric_lines() {
           [[ "$cl" != open ]] || { ok=""; rows+=("rubric $a: open $p $id $tier: $st"); } ;;
         bad) ok=""; rows+=("rubric $a: unread $p line $tier: $id") ;;
         none) ok=""; rows+=("rubric $a: unread $p: no red or amber table (a heading naming 🔴 Must Fix or 🟡 Must Address, or a Tier column)") ;;
+        runs) fcr="$tier" ;;   # the record's one field after its name
       esac
     done < "$GATE_TMP/rubp"
     [[ ${#rows[@]} -eq 0 ]] || printf '%s\n' "${rows[@]}"
@@ -287,5 +323,6 @@ rubric_lines() {
       if [[ "$nfix" -gt 0 ]]; then ok=""; echo "rubric $a: stale $p: $nfix fix(...) commits on $br follow its last change in ${last:0:12}"; fi
     else ok=""; echo "rubric $a: unread $p: its commits on $br could not be listed, so whether fixes follow it is unknown"; fi
     [[ -z "$ok" ]] || echo "rubric $a: clean $p: $nred red and $namb amber rows, none open"
+    echo "rubric $a: fact-check-runs $p: $fcr"
   done
 }

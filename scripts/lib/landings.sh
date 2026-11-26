@@ -49,7 +49,7 @@ showpath() { if [[ "$1" =~ ^[$NAMECHARS]+$ ]]; then printf '%s' "$1"; else print
 # which a change here may not edit: brief out of scope). Paths, not subjects:
 # a docs(...) commit can change a skill. Each landing prints its SHA and
 # subject, its code paths (up to 8) and every line rubric_lines prints for
-# it (open, unread, stale, clean, superseded, or none: why none was read),
+# it (open, unread, stale, clean, fact-check-runs, superseded, or none: why none was read),
 # with fix commits counted against its first parent; a root commit's rubric
 # prints unread for that count, which has no parent to start from. A commit
 # whose paths or message cannot be read is named on a "Not read" line and

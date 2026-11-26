@@ -485,7 +485,13 @@
 #                 or file it cannot read; "stale PATH: K fix(...) commits on
 #                 BRANCH follow its last change in SHA12" (branch commits
 #                 the last commit changing PATH does not contain); "clean
-#                 PATH: R red and A amber rows, none open"; or, with no
+#                 PATH: R red and A amber rows, none open"; and last for
+#                 each rubric read, always, "fact-check-runs PATH: WHAT",
+#                 the rubric's "Fact-check runs:" line (how many fact-check
+#                 runs each review pass made, by the loop's own count,
+#                 printed and not checked): its numbers as written, or
+#                 "missing (...)", "malformed line N: ..." or "repeated on
+#                 lines ..."; or, with no
 #                 rubric, one "none: WHY", counting the paths outside docs/
 #                 when there are any. PATH is "?" unless every character is
 #                 one pathform allows (showpath).
