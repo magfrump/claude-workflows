@@ -38,28 +38,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   2026-11-13: those two records merged with the small-records review unit (00e2e663, Done);
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
-- **Agent: build loops run the code-review skill on every review pass** (filed 2026-11-26,
-  on the owner's answer Q-384 [1], "restore the policy"; Q-384 is the archived entry that
-  followed the review measurement). Motive: nine of the last ten code merges were reviewed
-  by one hand-briefed reviewer per pass, with no final pass at three fact-check runs
-  (`docs/working/research-2026-11-25-fact-check-policy-practice.md`, section 2). The policy
-  on record is decision 031 as amended by decision-log row 63: one fact-check run on each
-  loop pass, three on the final confirming pass, and the critics the skill selects. The
-  owner chose it with the price in front of them: about 1.27M tokens for a full pass, and
-  about 2M for a loop on a unit of 390 lines
-  (`runs/review-arms/q377-2026-11-25/results.md`, sections 2 and 5). First step: one brief,
-  from row [2] of that research doc's "For the dev cycle" section. The build loop's
-  instructions (`scripts/build-loop.sh`, the heredoc that says "its review-fix loop") say
-  each review pass is a `/code-review` run, with `--loop-pass` on every pass but the
-  confirming one; pr-prep step 3a (`workflows/pr-prep.md`) says the same of the first pass,
-  quoting decision-log row 63 and not this item; the rubric format
-  (`skills/code-review/references/rubric.md`) gains one fixed line, `Fact-check runs: 1, 1, 3`,
-  which the merge-time rubric check (`scripts/lib/rubric-check.sh`) prints in the merge
-  entry, or reports missing. Policy: review (the gate's own code, and `workflows/`). That
-  brief changes nothing until it merges and a release carries it, so until then **every
-  brief the cycle writes names the review in its acceptance criteria**: each review pass is
-  a `/code-review` run (`--loop-pass` on every pass but the last, which makes three
-  fact-check runs), and the rubric says how many fact-check runs each pass made.
 - **Agent: full review-fix loops for the changes that merged on one-reviewer passes** (filed
   2026-11-26, on the same answer: "and run full review-fix-loops on the changes that skipped
   it"). Motive: in the one such change the measurement read, the review before merge let
@@ -121,9 +99,53 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   10M to 14M tokens. A loop is about 2.2M (a first loop pass of 0.2M to 0.7M, up to 0.7M
   for each pass after a fix, 1.3M for the final pass), and loop 1 reads three units.
   Policy: review for loops 1 to 4 (host scripts, gate code, a hook, an enforcement file).
+  2026-11-26 (iteration 1931): loop 1 (the board) is briefed and In flight
+  (`docs/working/briefs/2026-11-26-board-review-fix-loop.md`). Loop 2 waits for the In flight
+  brief on the loop's own review instructions, which changes two of its files
+  (`scripts/build-loop.sh`, `scripts/lib/rubric-check.sh`); loops 3 to 5 take the next free
+  slots, in that order.
 
 ## In flight
 
+- **Agent: build loops run the code-review skill on every review pass** (filed 2026-11-26,
+  on the owner's answer Q-384 [1], "restore the policy"; Q-384 is the archived entry that
+  followed the review measurement). Motive: nine of the last ten code merges were reviewed
+  by one hand-briefed reviewer per pass, with no final pass at three fact-check runs
+  (`docs/working/research-2026-11-25-fact-check-policy-practice.md`, section 2). The policy
+  on record is decision 031 as amended by decision-log row 63: one fact-check run on each
+  loop pass, three on the final confirming pass, and the critics the skill selects. The
+  owner chose it with the price in front of them: about 1.27M tokens for a full pass, and
+  about 2M for a loop on a unit of 390 lines
+  (`runs/review-arms/q377-2026-11-25/results.md`, sections 2 and 5). First step: one brief,
+  from row [2] of that research doc's "For the dev cycle" section. The build loop's
+  instructions (`scripts/build-loop.sh`, the heredoc that says "its review-fix loop") say
+  each review pass is a `/code-review` run, with `--loop-pass` on every pass but the
+  confirming one; pr-prep step 3a (`workflows/pr-prep.md`) says the same of the first pass,
+  quoting decision-log row 63 and not this item; the rubric format
+  (`skills/code-review/references/rubric.md`) gains one fixed line, `Fact-check runs: 1, 1, 3`,
+  which the merge-time rubric check (`scripts/lib/rubric-check.sh`) prints in the merge
+  entry, or reports missing. Policy: review (the gate's own code, and `workflows/`). That
+  brief changes nothing until it merges and a release carries it, so until then **every
+  brief the cycle writes names the review in its acceptance criteria**: each review pass is
+  a `/code-review` run (`--loop-pass` on every pass but the last, which makes three
+  fact-check runs), and the rubric says how many fact-check runs each pass made.
+  2026-11-26 (iteration 1931): briefed. Brief `docs/working/briefs/2026-11-26-code-review-every-pass.md`
+  (review: one merge entry). The standing rule above (every brief names the review in its
+  acceptance criteria) holds until this merges and a release carries it.
+- **The board's full review-fix loop** (loop 1 of five in the Now item "Agent: full review-fix
+  loops for the changes that merged on one-reviewer passes"; the owner's answer Q-384 [1],
+  the archived entry that followed the review measurement). Motive: `answer-file` and `html`
+  reach the owner's host with the next release, and three defects in `answer-file` are known.
+  First step: failing tests for the three defects, then a first code-review pass for the three
+  units that have had none. Brief `docs/working/briefs/2026-11-26-board-review-fix-loop.md`
+  (review: one merge entry).
+- **A tested script that lists gated commits on main with no trailer** (step (b) of Next item
+  2, "The live-verify hook: say which commits it sees, and watch the gap"; the owner's answer
+  Q-379 [1], the archived entry on the hook not seeing loop commits). Motive: until it exists
+  nothing checks for the gap, and the watch (step (c)) needs it. First step: tests on fixture
+  repositories for `scripts/live-verify-trailer-scan.sh`. Brief
+  `docs/working/briefs/2026-11-26-live-verify-trailer-scan.md` (self-merge: a new read-only
+  script, its test and one guide paragraph).
 
 ## Next
 
@@ -162,7 +184,11 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    script: reopen the Idea "live-verify-gate: commits it does not see" if a gated commit
    lands with no trailer.
    First step: (a) and (b) share no files and can be briefed together. Until (b) exists
-   nothing checks for the gap. Not agent work: the sentence in `CLAUDE.md` that says the
+   nothing checks for the gap.
+   2026-11-26 (iteration 1931): (b) is briefed and In flight, as a self-merge brief
+   (`docs/working/briefs/2026-11-26-live-verify-trailer-scan.md`); one slot was free, and (b)
+   is the step the watch waits on. (a) takes a later slot: it changes the hook's header, an
+   enforcement file, so it ends in a merge entry. Not agent work: the sentence in `CLAUDE.md` that says the
    hook "refuses the commit otherwise" is the owner's to reword.
 3. **Build the five Ideas the owner said yes to in Q-376** (owner answers, 2026-11-25; Q-376
    is the archived entry that asked for a word on 28 roadmap Ideas at once). Each is its own
@@ -200,6 +226,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    Item 3(e) is the other half.
 
 ## Ideas
+
+Unranked. Each names the signal that motivates it.
 
 - **A tested script for a merge refused for files in the main checkout.** Signal: the owner's answer to Q-380 ([3], with the cycle's note: item 1 of the dev-cycle skill unit became one sentence, and its mechanism "a roadmap Idea for a tested script in its own unit"); the refusals of 2026-11-20 and 2026-11-21. Today the cycle writes that terminal entry by hand. The unit would have the gate print every file in the way and the filled-in paste, tested as a script; it would also fix the gate's test that calls a tracked directory "untracked" when a merge turns it into a file (reproduced in the unit's review). Starting material is on the branch's history at d6a45169. Gate code, a review unit; build on a third such refusal.
 - **Three notes from the dev-cycle skill unit's review (8a9f9a84), none recurring yet:** `scripts/questions.sh index` drops every line after a stray index start marker with no end marker; `scripts/questions.sh check` does not know the `- **At the next release:**` line, so a misspelt one is skipped in silence; and the merge entry quotes the gate's `--check` lines as printed, whose `rubric` line can carry a branch's own text. Signal: one finding each, from that unit's review passes. All gate code.
@@ -286,6 +314,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   (`docs/working/research-2026-11-25-guides-paste-check-test.md`, design choice 1), soft constraint
   S10 is listed among the reasons option [10] "fails", beside two hard ones. Both picks stand.
   Same class as 43762305: loops prune with soft lines; the same sample takes both.
+  2026-11-21 (iteration 2026-11-21-0815): step 4b fired on 3422221b (Q-358, `skills/dev-cycle/SKILL.md` steps 0.2 and 7: answers files read as the owner's answer); the same sample takes it.
+  2026-11-26 (iteration 2026-11-26-1931): step 4b fired twice. On `skills/dev-cycle/SKILL.md` as 8a9f9a84 changed it (Q-383: the "How it was reviewed" line, the "At the next release:" list, riders, the hand-written terminal entry). And on a drift finding in that unit's research doc (`docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md`, design choice 3): option [10] is pruned on soft constraint S8 alone and option [8] partly on soft S2; in design choice 1, option [13] on a brief line and soft S10. The picks stand. Same class as before: loops prune with soft lines; the same sample takes both.
 - **Record out-of-cycle session answers through `--answered`.** Signal: 4306aa88 (the owner's
   Q-281..284 answers, recorded on a hand branch) read as `other` in `--main-log`, making
   iteration 2026-11-13-2237 a full cycle with a health run.
@@ -299,10 +329,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   repo appears.
 - **Keep a release entry's live-check history in a linked working doc.** Signal: iteration
   2026-11-12-1944 rewrote Q-273's release notes around four dated paragraphs it had to keep.
-  2026-11-21 (iteration 2026-11-21-0815): step 4b fired on 3422221b (Q-358, `skills/dev-cycle/SKILL.md` steps 0.2 and 7: answers files read as the owner's answer); the same sample takes it.
-
-Unranked. Each names the signal that motivates it.
-
 - **Repeat the self-answer measurement in another repo.** Signal: the owner's note on
   Q-274 (2026-11-11): "I do expect this repo to be unusually hard to answer questions in,
   so a survey of other repos might change the numbers." The measurement doc
