@@ -107,6 +107,12 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   2026-11-26 (iteration 2130): loop 3 is briefed and In flight
   (`docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`), in the slot
   the code-review-every-pass loop freed. Loop 2 now waits on Q-385, that brief's merge entry.
+  2026-11-26 (iteration 2143): loop 1 is ready and waits on Q-386, its merge entry. Loop 4
+  (the Android egress profile) is briefed and In flight
+  (`docs/working/briefs/2026-11-26-egress-android-review-fix-loop.md`). From loop 4 on, each
+  brief says the final confirming pass reads the reviewed code as it stands with the fixes,
+  the reading the board's loop picked and the cycle takes from the owner's Q-384 words.
+  The board's loop spent 4.73M tokens, so the estimate above (10M to 14M for all five) is low.
 
 ## In flight
 
@@ -144,6 +150,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   First step: failing tests for the three defects, then a first code-review pass for the three
   units that have had none. Brief `docs/working/briefs/2026-11-26-board-review-fix-loop.md`
   (review: one merge entry).
+  2026-11-26 (iteration 2143): the loop handed off ready at 2d8e0818 (eight blocking findings
+  fixed, at the review cap); the gate's check passed, and the merge is asked in Q-386 (the
+  merge entry for this brief).
 - **The review-fix loop for the questions script, the feedback script and the write guard**
   (loop 3 of five in the Now item "Agent: full review-fix loops for the changes that merged on
   one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
@@ -152,6 +161,13 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   that judges writes. First step: a first code-review pass over the three merge diffs as they
   stand on main. Brief `docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`
   (review: one merge entry).
+- **The review-fix loop for the Android egress profile change and one guide line** (loop 4 of
+  five in the Now item "Agent: full review-fix loops for the changes that merged on
+  one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
+  review measurement). Motive: 65c65bc5 changed an enforcement file (which hosts a sandbox
+  session can reach) on one fact-check review with no rubric. First step: a first code-review
+  pass, the security critic included. Brief
+  `docs/working/briefs/2026-11-26-egress-android-review-fix-loop.md` (review: one merge entry).
 - **A tested script that lists gated commits on main with no trailer** (step (b) of Next item
   2, "The live-verify hook: say which commits it sees, and watch the gap"; the owner's answer
   Q-379 [1], the archived entry on the hook not seeing loop commits). Motive: until it exists
