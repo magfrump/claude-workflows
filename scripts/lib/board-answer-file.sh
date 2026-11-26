@@ -11,15 +11,18 @@
 #
 # Sourced, never run, by board.sh from its own directory, after
 # lib/board-answer.sh (run_answer, answer_line, project_line, log_run, nope) and
-# lib/board-collect.sh (trim). board.sh sets AFILE (the file's real path) and
-# DRY (non-empty for --dry-run).
+# lib/board-collect.sh (trim, read_main, open_rows). board.sh sets AFILE (the
+# file's real path) and DRY (non-empty for --dry-run).
 #
 # The format: a line `== PATH` sets the project (PATH as answer's PROJECT) for
 # the lines below it; an entry line `Q-NNN  ROUTE  SLUG: TEXT` answers Q-NNN
-# with TEXT. Skipped: blank lines, an entry line that ends at its slug (an
-# entry left unanswered), and every other line the listing prints. Anything
-# else prints `IGNORED LINE N: ...`, and a line starting `==` that is no
-# header also ends the project above it.
+# with TEXT. Skipped: blank lines, an entry line left unanswered (its last
+# column is a slug and nothing else, and when its ID is open on the project's
+# main, its route and slug are main's), and every other line the listing
+# prints. Anything else prints `IGNORED LINE N: ...`. Such a line also ends
+# the project above it unless it starts `Q-` (a mangled entry line): it may
+# have been a header (`==PATH`, `= PATH`, a header half deleted), and an
+# answer below it must not go to the project above.
 
 # The slug class of questions.sh check's heading rule ("malformed entry
 # heading"). A stated copy: that script is run, never sourced, and is not the
@@ -38,53 +41,90 @@ board_line() {
   [[ "$l" == "To answer: board.sh answer "* || "$l" =~ ^board:\ the\ registry\ .*\ lists\ no\ project$ ]]
 }
 
+# The open entries of project $1 on its main, one a line as ID, route and
+# slug, tab-separated (open_rows); nothing when $1 is not one registry line or
+# its main cannot be read (answer says why, for each line that answers there).
+# A subshell: it cds and sets MAIN_*.
+main_rows() (
+  PROJ="$1"; project_line
+  [[ $M -eq 1 && "$P" == /* ]] && cd -- "$P" || exit 0
+  resolve_main && main_by_name || exit 0
+  d="$(mktemp -d "$TMP/rows.XXXXXX")" && read_main "$d" || exit 0
+  open_rows
+) 2>/dev/null
+
 # One trimmed entry line $1 split on the listing's two-blank columns: sets
-# E_ID, E_SLUG and E_TEXT and returns 0 for an answer (a colon after the slug,
-# even with nothing after it, which answer then refuses as empty); returns 1
-# for an entry left unanswered (skipped); returns 2 for a line that is neither.
+# E_ID, E_ROUTE, E_SLUG and E_TEXT and returns 0 for an answer (a colon after
+# the slug, even with nothing after it, which answer then refuses as empty);
+# returns 1 for a line shaped like an entry left unanswered (answer_file then
+# checks it against main); returns 2 for a line that is neither.
 entry_line() {
   local rest
   [[ "$1" =~ ^(Q-[0123456789]+)\ \ +([^ ].*)$ ]] || return 2
   E_ID="${BASH_REMATCH[1]}"; rest="${BASH_REMATCH[2]}"
   # The route column (it may hold one blank, `you: judgment`), then the slug.
   [[ "$rest" == *"  "* ]] || return 2
-  rest="${rest#*  }"; rest="${rest#"${rest%%[! ]*}"}"
+  E_ROUTE="${rest%%  *}"; rest="${rest#*  }"; rest="${rest#"${rest%%[! ]*}"}"
   if [[ "$rest" != *:* ]]; then
     # Unanswered only when the column is a slug and nothing else: a typo that
     # drops the colon (`run-the-paste[2]`, or `[2]` typed over the slug) is
     # not passed over (D2).
-    [[ "$rest" =~ ^$SLUG$ ]] && return 1 || return 2
+    E_SLUG="$rest"; [[ "$rest" =~ ^$SLUG$ ]] && return 1 || return 2
   fi
   E_SLUG="${rest%%:*}"; E_TEXT="${rest#*:}"; E_TEXT="${E_TEXT#"${E_TEXT%%[! $'\t']*}"}"
   [[ "$E_SLUG" =~ ^[^[:space:]]+$ ]] || return 2
 }
 
 answer_file() {
-  local raw l n=0 i k proj="" badh="" base="$TMP" rc st=0 w=0 nw=0 ig=0 lines
+  local raw l n=0 i k r s proj="" badh="" badk="" base="$TMP" rc st=0 w=0 nw=0 ig=0 lines
   local -a lns=() projs=() ids=() slugs=() texts=() keys=()
-  local -A seen=()
+  local -A seen=() rows=()
   while IFS= read -r raw || [[ -n "$raw" ]]; do
     n=$((n + 1)); l="$(trim "$raw")"
     if [[ "$l" == "=="* ]]; then
       # A header, or a line that set out to be one (`==PATH`, the blank lost):
       # that one ends the project above it, so the answers below it go to no
       # project until a good header, never to the one above (D3).
-      if [[ "$l" =~ ^==\ +(.+)$ ]]; then proj="${BASH_REMATCH[1]}"; badh=""
+      if [[ "$l" =~ ^==\ +(.+)$ ]]; then proj="${BASH_REMATCH[1]}"; badh=""; badk=""
       else
-        proj=""; badh="$n"; ig=$((ig + 1))
+        proj=""; badh="$n"; badk="the bad header on line $n"; ig=$((ig + 1))
         printf 'IGNORED LINE %d: not a == PATH header, so the lines below it answer nothing until the next header: %s\n' "$n" "$l"
       fi
       continue
     fi
     board_line "$l" && continue
     rc=0; entry_line "$l" || rc=$?
-    [[ $rc -ne 1 ]] || continue
+    if [[ $rc -eq 1 ]]; then
+      # Shaped like an entry left unanswered. A slug-shaped answer typed over
+      # the slug (`done`), onto it (`run-the-paste2`) or after a lost route
+      # has that shape too, so when the ID is open on the project's main the
+      # line must be the one the board prints for it: main's route and slug.
+      # An ID main does not list as open is passed over (a listing saved
+      # before that entry was answered), as is a line under no known project.
+      [[ -n "$proj" ]] || continue
+      [[ -n "${rows["$proj"]+x}" ]] || rows["$proj"]="$(main_rows "$proj")" || :
+      while IFS=$'\t' read -r i r s; do
+        [[ "$i" == "$E_ID" ]] || continue
+        [[ "$r" == "$E_ROUTE" && "$s" == "$E_SLUG" ]] || {
+          printf 'IGNORED LINE %d: not the line the board prints for %s (route %s, slug %s), and no : TEXT after the slug: %s\n' "$n" "$i" "$r" "$s" "$l"
+          ig=$((ig + 1)); }
+        break
+      done <<< "${rows["$proj"]}"
+      continue
+    fi
     if [[ $rc -eq 0 && -z "$proj" ]]; then
-      k="before any == PATH header"; [[ -z "$badh" ]] || k="below the bad header on line $badh"
+      k="before any == PATH header"; [[ -z "$badh" ]] || k="below $badk"
       printf 'IGNORED LINE %d: an answer %s: %s\n' "$n" "$k" "$l"
       ig=$((ig + 1)); continue
     fi
-    [[ $rc -eq 0 ]] || { printf 'IGNORED LINE %d: %s\n' "$n" "$l"; ig=$((ig + 1)); continue; }
+    if [[ $rc -ne 0 ]]; then
+      printf 'IGNORED LINE %d: %s\n' "$n" "$l"; ig=$((ig + 1))
+      # Not an entry line the board can read. Unless it starts as one (Q-), it
+      # may be what is left of a header (`= PATH`, one = lost), so it ends the
+      # project above it like a bad header does.
+      [[ "$l" == Q-* ]] || { proj=""; badh="$n"; badk="line $n, which the board could not read and may have been a header"; }
+      continue
+    fi
     # The same project (by its registry line, when exactly one matches) and ID.
     PROJ="$proj"; project_line
     k="$([[ $M -eq 1 ]] && printf '%s' "$P" || printf '?%s' "$proj") $E_ID"

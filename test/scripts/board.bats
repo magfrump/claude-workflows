@@ -209,15 +209,15 @@ mkrepo() {
     run cat "$HOME/.local/state/claude-board/runs.log"
     [[ "$output" == *" projects=1 open=0 unreadable=1 exit=1" ]]
     # A stop before anything is read still prints the head, and a stop is named whatever its status: 3 is what
-    # collect_repo returns after recording a reason, and a bare command failing with 3 has recorded none.
+    # collect_repo used to return after recording a reason, and a bare command failing with 3 has recorded none.
     for st in 5 3; do
         cp "$REPO_ROOT/scripts/lib/board-collect.sh" "$c/lib/"; printf 'collect_repo() { return %s; }\n' "$st" >> "$c/lib/board-collect.sh"
         board "$c/board.sh"
         [ "$status" -eq 1 ] || { echo "$output"; false; }
         [[ "$output" == $'\n'"== $BATS_TEST_TMPDIR/alpha"$'\n'"   UNREADABLE: the board stopped reading this repo (exit $st)"$'\n\n'"1 project, 0 open for you, 1 unreadable or refused; exit 1"$'\n'* ]] || { echo "[$st] $output"; false; }
     done
-    # A reason recorded before a return of 3 is not followed by the stop line.
-    cp "$REPO_ROOT/scripts/lib/board-collect.sh" "$c/lib/"; printf '%s\n' 'collect_repo() { rec unreadable "UNREADABLE: why"; return 3; }' >> "$c/lib/board-collect.sh"
+    # A reason recorded before the status collect_repo keeps for that is not followed by the stop line.
+    cp "$REPO_ROOT/scripts/lib/board-collect.sh" "$c/lib/"; printf '%s\n' 'collect_repo() { rec unreadable "UNREADABLE: why"; return "$RECORDED"; }' >> "$c/lib/board-collect.sh"
     board "$c/board.sh"
     [ "$status" -eq 1 ] && [[ "$output" == $'\n'"== $BATS_TEST_TMPDIR/alpha"$'\n'"   UNREADABLE: why"$'\n\n'"1 project, "* ]] || { echo "$output"; false; }
 }
@@ -768,7 +768,8 @@ wk() { local a="$1"; shift; mkdir -p "$a/docs/working/weekly"; for d in "$@"; do
     # behind) the date differs from UTC's at any moment, and with an edition
     # for each date the line shows which one the board took as today. Tried
     # again when a date rolled over during the run.
-    for try in 1 2 3; do
+    done=""
+    for _ in 1 2 3; do
         u="$(date -u +%F)"; z=XXX-14; l="$(TZ=$z date +%F)"
         [ "$l" != "$u" ] || { z=XXX12; l="$(TZ=$z date +%F)"; }
         git -C "$a" rm -rq docs/working/weekly; wk "$a" "$u" "$l"
@@ -776,9 +777,9 @@ wk() { local a="$1"; shift; mkdir -p "$a/docs/working/weekly"; for d in "$@"; do
         TZ=$z board
         [ "$(date -u +%F)" = "$u" ] && [ "$(TZ=$z date +%F)" = "$l" ] || continue
         [ "$l" != "$u" ] && [ "$status" -eq 0 ] && [[ "$output" == *"$want"$'\n'* ]] || { echo "[$z, local $l, UTC $u] $output"; false; }
-        break
+        done=1; break
     done
-    [ "$try" -lt 3 ] || { echo "the date rolled over on every try"; false; }
+    [ -n "$done" ] || { echo "the date rolled over on every try"; false; }
     for t in 2026-13-01 2026-11-2 tomorrow; do
         BOARD_TODAY="$t" board
         [ "$status" -eq 2 ] && [[ "$output" == "board: refusing to run: today's date ($t) is not a real YYYY-MM-DD date" ]] || { echo "[$t] $output"; false; }
@@ -790,6 +791,12 @@ wk() { local a="$1"; shift; mkdir -p "$a/docs/working/weekly"; for d in "$@"; do
     c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"; cp "$BOARD" "$QS" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"; printf 'import sys\nprint("Traceback (most recent call last):")\nsys.exit("KeyError: x")\n' > "$c/harness-feedback.py"
     board "$c/board.sh"
     [ "$status" -eq 1 ] && [ "$(fbline beta)" = "feedback UNREADABLE: harness-feedback.py pending stopped (exit 1): KeyError: x" ] || { echo "$output"; false; }
+    # A run that prints nothing is no result either, even when it exits 0: the line is an alarm and the project counts.
+    : > "$c/harness-feedback.py"
+    board "$c/board.sh" html "$BATS_TEST_TMPDIR/p.html"
+    [ "$status" -eq 1 ] && [ "$(fbline beta)" = "feedback UNREADABLE: harness-feedback.py pending stopped (exit 0): " ] || { echo "$output"; false; }
+    [[ "$output" == *"2 projects, 4 open for you, 1 unreadable or refused; exit 1"* ]] || { echo "$output"; false; }
+    grep -q '^<p class="alarm">feedback UNREADABLE: harness-feedback.py pending stopped (exit 0)' "$BATS_TEST_TMPDIR/p.html"
 }
 
 @test "feedback: the harness half-readable on main is NOT COMPARED, not 'no harness'; a subdirectory line of it counts once; new and changed share a line" {
@@ -861,12 +868,15 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
 @test "answer-file: a typo or an answer before any header is an IGNORED LINE (exit 1); the good line is still written" {
     offmain alpha; f="$BATS_TEST_TMPDIR/answers.txt"
     printf '%s\n' '   Q-002  you: terminal     run-the-paste: done' "== alpha" '   Q-002  you: terminal     run-the-paste [1]' \
-        'Q-002 you: terminal run-the-paste: x' 'stray words' '   Q-001  you: judgment     pick-a-name: [1]' > "$f"
+        'Q-002 you: terminal run-the-paste: x' '   Q-001  you: judgment     pick-a-name: [1]' 'stray words' '   Q-002  you: terminal     run-the-paste: late' > "$f"
     af "$f"
     [ "$status" -eq 1 ] || { echo "$output"; false; }
     [[ "$output" == *"IGNORED LINE 1: an answer before any == PATH header: Q-002  you: terminal     run-the-paste: done"* ]] || { echo "$output"; false; }
-    [[ "$output" == *"IGNORED LINE 3: Q-002  you: terminal     run-the-paste [1]"*"IGNORED LINE 4: Q-002 you: terminal run-the-paste: x"*"IGNORED LINE 5: stray words"* ]] || { echo "$output"; false; }
-    [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-001 · pick-a-name"* && "$output" == *"1 written, 0 not written, 4 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    [[ "$output" == *"IGNORED LINE 3: Q-002  you: terminal     run-the-paste [1]"*"IGNORED LINE 4: Q-002 you: terminal run-the-paste: x"*"IGNORED LINE 6: stray words"* ]] || { echo "$output"; false; }
+    # A mangled entry line (it starts Q-) leaves the project in force; any other line the board cannot read ends it,
+    # since it may have been a header, so the answer below the stray words goes nowhere.
+    [[ "$output" == *"IGNORED LINE 7: an answer below line 6, which the board could not read and may have been a header: Q-002  you: terminal     run-the-paste: late"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/alpha: Q-001 · pick-a-name"* && "$output" != *"Q-002: late"* && "$output" == *"1 written, 0 not written, 5 ignored lines; exit 1" ]] || { echo "$output"; false; }
     moved alpha
     # A file with no answered line at all says so, exit 1.
     printf '== alpha\n   Q-002  you: terminal     run-the-paste\n' > "$f"; af "$f"
@@ -956,40 +966,47 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
 @test "answer-file: every line the listing and the page's run print is skipped when read back, none IGNORED; a failed weekly line is an alarm on the page" {
     mkcw; mkrepo beta; mkrepo quiet; b="$BATS_TEST_TMPDIR/beta"; q="$BATS_TEST_TMPDIR/quiet"; f="$BATS_TEST_TMPDIR/listing.txt"
     # beta: a feedback line and a weekly line with its skip note. quiet: nothing open, and a weekly directory that is a file.
+    # cw: a weekly directory with no edition. gamma: a feedback file that fails its check. bare: no questions doc.
     hfile "$b/docs/harness-feedback.md" beta F-001; wk "$b" 2026-11-13 2027-01-01
+    mkdir -p "$CW/docs/working/weekly"; echo x > "$CW/docs/working/weekly/notes.md"; commit "$CW"
+    mkrepo gamma; echo junk > "$BATS_TEST_TMPDIR/gamma/docs/harness-feedback.md"; commit "$BATS_TEST_TMPDIR/gamma"
+    git init -q -b main "$BATS_TEST_TMPDIR/bare"; echo x > "$BATS_TEST_TMPDIR/bare/x"; commit "$BATS_TEST_TMPDIR/bare"; echo "$BATS_TEST_TMPDIR/bare" >> "$BOARD_REGISTRY"
     ( cd "$q" && sed -i 's/^\(\*\*Needs:\*\* you: .* · \*\*Status:\*\*\) OPEN$/\1 ANSWERED/' docs/working/questions.md
       printf '\nQ-001: [1]\nQ-002: done\n' >> docs/working/questions.md; echo x > docs/working/weekly
       bash "$QS" index >/dev/null && bash "$QS" check >/dev/null ); commit "$q"
     echo "$BATS_TEST_TMPDIR/nowhere" >> "$BOARD_REGISTRY"
     BOARD_TODAY=2026-11-20 board "$BOARD" html "$BATS_TEST_TMPDIR/p.html"
     [ "$status" -eq 1 ] || { echo "$output"; false; }
-    for want in '   main 20' '   feedback: 1 not copied' '   weekly: ' '; skipped future-dated ' '   weekly UNREADABLE: ' '   nothing open for you' \
-        '   Q-001  you: judgment     pick-a-name' 'REGISTRY LINE 4: not a directory: ' 'board: wrote the page ' ' unreadable or refused; exit 1' 'To answer: board.sh answer '; do
+    for want in '   main 20' '   feedback: 1 not copied' '   weekly: /' '; skipped future-dated ' '   weekly UNREADABLE: ' '   weekly: none yet' \
+        '   feedback UNREADABLE: ' '   no questions doc on main: ' '   nothing open for you' \
+        '   Q-001  you: judgment     pick-a-name' 'REGISTRY LINE 6: not a directory: ' 'board: wrote the page ' ' unreadable or refused; exit 1' 'To answer: board.sh answer '; do
         [[ "$output" == *"$want"* ]] || { echo "the run printed no line with [$want]:"; echo "$output"; false; }
     done
     # The failed line is an alarm by its record's type; the lines that did not fail are not.
     grep -q '^<p class="alarm">weekly UNREADABLE: ' "$BATS_TEST_TMPDIR/p.html" && grep -q '^<p class="line">feedback: 1 not copied' "$BATS_TEST_TMPDIR/p.html"
-    [ "$(grep -c 'class="alarm"' "$BATS_TEST_TMPDIR/p.html")" -eq 2 ] || { grep 'class="alarm"' "$BATS_TEST_TMPDIR/p.html"; false; }
+    grep -q '^<p class="alarm">feedback UNREADABLE: ' "$BATS_TEST_TMPDIR/p.html" && grep -q '^<p class="alarm">no questions doc on main: ' "$BATS_TEST_TMPDIR/p.html"
+    [ "$(grep -c 'class="alarm"' "$BATS_TEST_TMPDIR/p.html")" -eq 4 ] || { grep 'class="alarm"' "$BATS_TEST_TMPDIR/p.html"; false; }
     printf '%s\n' "$output" > "$f"
     board "$BOARD" answer-file "$f" --dry-run
     [ "$status" -eq 1 ] && [[ "$output" != *IGNORED* && "$output" == *"holds no answered line"* && "$output" == *"0 would be written, 0 would not, 0 ignored lines; exit 1" ]] || { echo "$output"; false; }
 }
 
-@test "the page drops the characters the listing's scrub drops: the two sets, kept in two languages, agree code point by code point" {
+@test "the page drops the characters the listing's scrub drops: the two sets, kept in two languages, agree on every code point of each range and its neighbours" {
     d="$BATS_TEST_TMPDIR/sets"; mkdir "$d"
     # One line per code point, a<char>b: every C0, DEL and C1 control, the bidi and separator ranges and their
-    # neighbours, the tag block and its neighbours, and three the scrub's comment says it keeps.
+    # neighbours, the whole tag block and its neighbours, and three the scrub's comment says it keeps. Not NUL
+    # (no record holds one) and not the rest of Unicode, which neither set names.
     run python3 -I - "$REPO_ROOT/scripts/lib/board-html.py" "$d" <<'PY'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("bh", sys.argv[1]); bh = importlib.util.module_from_spec(spec); spec.loader.exec_module(bh)
 cps = [c for c in range(0x00, 0xA1) if c != 0x0A] + list(range(0x200B, 0x2011)) + list(range(0x2026, 0x2030)) \
-    + list(range(0x2064, 0x206B)) + [0x061C, 0x00AD, 0xFFF9, 0xDFFFF, 0xE0000, 0xE0001, 0xE007F, 0xE0080]
+    + list(range(0x2064, 0x206B)) + [0x061C, 0x00AD, 0xFFF9] + list(range(0xDFFFF, 0xE0082))
 lines = ["a" + chr(c) + "b" for c in cps if c]
 open(sys.argv[2] + "/in", "w", encoding="utf-8").write("\n".join(lines) + "\n")
 open(sys.argv[2] + "/page", "w", encoding="utf-8").write("\n".join(bh.DROP.sub("", bh.cut(l)) for l in lines) + "\n")
 print(len(lines))
 PY
-    [ "$status" -eq 0 ] && [ "$output" -gt 180 ] || { echo "$output"; false; }
+    [ "$status" -eq 0 ] && [ "$output" -eq 316 ] || { echo "$output"; false; }
     # shellcheck source=/dev/null
     ( source "$REPO_ROOT/scripts/lib/dev-cycle-read.sh" && scrub < "$d/in" > "$d/listing" )
     cmp "$d/listing" "$d/page" || { diff <(od -c "$d/listing") <(od -c "$d/page") | head -20; false; }
@@ -1052,6 +1069,20 @@ PY
     [[ "$output" == *"IGNORED LINE 2: Q-002  you: terminal     [2]"*"IGNORED LINE 3: Q-002  run-the-paste:  [2]"*"IGNORED LINE 4: Q-002  you: terminal     Run-the-paste"* ]] || { echo "$output"; false; }
     [[ "$output" == *"0 written, 0 not written, 3 ignored lines; exit 1" ]] || { echo "$output"; false; }
     still alpha
+    # Slug-shaped text is no answer either when main has the entry open under another route or slug: an answer typed
+    # over the slug, text typed onto it, and a lost route whose answer lands in the slug column.
+    printf '%s\n' "== alpha" '   Q-002  you: terminal     done' '   Q-002  you: terminal     run-the-paste2' '   Q-002  run-the-paste:  done' \
+        '   Q-001  you: judgment     pick-a-name: [2]' > "$f"
+    af "$f" --dry-run
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"IGNORED LINE 2: not the line the board prints for Q-002 (route you: terminal, slug run-the-paste), and no : TEXT after the slug: Q-002  you: terminal     done"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"IGNORED LINE 3: not the line the board prints for Q-002 "*"IGNORED LINE 4: not the line the board prints for Q-002 "*"1 would not, 3 ignored lines; exit 1" ]] || { echo "$output"; false; }
+    # Passed over, as before: the line as the board prints it, an entry main no longer lists (an older listing), and
+    # entry lines under a header that names no registered project.
+    printf '%s\n' "== alpha" '   Q-002  you: terminal     run-the-paste' '   Q-009  you: judgment     long-gone' "== nowhere" '   Q-002  you: terminal     done' > "$f"
+    af "$f" --dry-run
+    [ "$status" -eq 1 ] && [[ "$output" != *IGNORED* && "$output" == *"holds no answered line"* ]] || { echo "$output"; false; }
+    still alpha
     # The slug class is questions.sh check's heading rule: a stated copy (that script is not the board's), so compare them.
     c="$(sed -n "s/^SLUG='\([^']*\)'.*/\1/p" "$REPO_ROOT/scripts/lib/board-answer-file.sh")"
     [ -n "$c" ] && grep -qF -- "\\ ·\\ $c\$ ]]" "$QS" || { echo "the slug class [$c] is not the one in questions.sh check's heading rule"; false; }
@@ -1072,6 +1103,15 @@ PY
     done
     [[ "$output" == *"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-001 · pick-a-name"* && "$output" == *"1 written, 0 not written, 2 ignored lines; exit 1" ]] || { echo "$output"; false; }
     moved beta
+    # A header that lost one of its = signs, or was commented out, does not start with == at all: it is an unreadable
+    # line like any other, and ends the project above it too. alpha and beta hold the same ID and slug, so nothing
+    # else would stop the answer meant for beta from landing on alpha.
+    for h in "= $BATS_TEST_TMPDIR/beta" "# == $BATS_TEST_TMPDIR/beta" "-- beta"; do
+        printf '%s\n' "== alpha" "$h" '   Q-002  you: terminal     run-the-paste: meant-for-beta' > "$f"; af "$f"
+        [ "$status" -eq 1 ] && [[ "$output" == *"IGNORED LINE 2: $h"*"IGNORED LINE 3: an answer below line 2, which the board could not read and may have been a header: "* ]] || { echo "[$h] $output"; false; }
+        [[ "$output" != *WRITTEN* ]] || { echo "[$h] $output"; false; }
+        still alpha
+    done
     # == alone is no header either, and with no good header after it nothing is answered.
     printf '%s\n' "== alpha" "==" '   Q-002  you: terminal     run-the-paste: done' > "$f"; af "$f"
     [ "$status" -eq 1 ] && [[ "$output" == *"IGNORED LINE 2: not a == PATH header"*"IGNORED LINE 3: an answer below the bad header on line 2: "* ]] || { echo "$output"; false; }
@@ -1080,23 +1120,33 @@ PY
 }
 
 @test "a line break in a path the repo sets (core.worktree) never prints as a line of its own: that line is UNREADABLE (exit 1), the page shows the alarm, and answer-file on the saved listing writes nothing (D4)" {
-    offmain alpha; r="$BATS_TEST_TMPDIR/alpha"
-    git -C "$r" checkout -q main; mkdir -p "$r/docs/working/weekly"; echo w > "$r/docs/working/weekly/2026-11-13.md"; commit "$r"; git -C "$r" checkout -q work
+    mkcw; offmain alpha; r="$BATS_TEST_TMPDIR/alpha"
+    git -C "$r" checkout -q main; mkdir -p "$r/docs/working/weekly"; echo w > "$r/docs/working/weekly/2026-11-13.md"
+    hfile "$r/docs/harness-feedback.md" alpha F-001; commit "$r"; git -C "$r" checkout -q work
     evil="$r/x"$'\n''   Q-001  you: judgment     pick-a-name: [1] forged'
     mkdir -- "$evil"; git -C "$r" config core.worktree "$evil"
     BOARD_TODAY=2026-11-20 board "$BOARD" html "$BATS_TEST_TMPDIR/page.html"
     [ "$status" -eq 1 ] || { echo "$output"; false; }
     [[ "$output" != *forged* ]] || { echo "$output"; false; }
-    [[ "$output" == *$'\n'"   UNREADABLE: a weekly line of this project held a line break and is not shown"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"== $r"$'\n'"   main "*$'\n'"   UNREADABLE: the checkout's path, as git gives it, holds a line break (core.worktree in the repo's git config?), so the feedback and weekly lines are not shown"$'\n'"   Q-001  you: judgment     pick-a-name"$'\n'* ]] || { echo "$output"; false; }
+    # Neither line is shown in part: no ingest command cut at the break, no weekly path.
+    [[ "$output" != *"not copied"* && "$output" != *"weekly: "* ]] || { echo "$output"; false; }
     # The questions still list, and the project counts as unreadable.
     [[ "$output" == *$'\n'"   Q-001  you: judgment     pick-a-name"$'\n'"   Q-002  you: terminal     run-the-paste"$'\n'* ]] || { echo "$output"; false; }
-    [[ "$output" == *"1 project, 2 open for you, 1 unreadable or refused; exit 1"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"2 projects, 4 open for you, 1 unreadable or refused; exit 1"* ]] || { echo "$output"; false; }
     if grep -q forged "$BATS_TEST_TMPDIR/page.html"; then echo "the page holds the forged text"; false; fi
-    grep -q '<p class="alarm">UNREADABLE: a weekly line of this project held a line break' "$BATS_TEST_TMPDIR/page.html"
+    grep -q '<p class="alarm">UNREADABLE: the checkout&#x27;s path, as git gives it, holds a line break' "$BATS_TEST_TMPDIR/page.html"
     printf '%s\n' "$output" > "$BATS_TEST_TMPDIR/listing.txt"
     af "$BATS_TEST_TMPDIR/listing.txt"
     [ "$status" -eq 1 ] && [[ "$output" == *"holds no answered line"* && "$output" != *WRITTEN* ]] || { echo "$output"; false; }
     still alpha
+    # Any other record that held a line break is not written either: the writer itself refuses it, whatever its type.
+    c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
+    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
+    printf '%s\n' 'collect_repo() { rec weekly "weekly: a"$'"'"'\n'"'"'"   Q-001  you: judgment     pick-a-name: [1] forged"; rec end 0; }' >> "$c/lib/board-collect.sh"
+    board "$c/board.sh"
+    [ "$status" -eq 1 ] && [[ "$output" != *forged* && "$output" == *"   UNREADABLE: a line of this project held a line break and is not shown (record type weekly; "* ]] || { echo "$output"; false; }
+    [[ "$output" == *"2 projects, 0 open for you, 2 unreadable or refused; exit 1"* ]] || { echo "$output"; false; }
 }
 
 # ---- a stop before the write that is no refusal (docs/working/research-2026-11-25-board-answer-paste-on-early-stop.md) ----
@@ -1337,16 +1387,30 @@ addentry() {
     [ ! -e "$BATS_TEST_TMPDIR/nodir" ]
 }
 
-@test "html: a file at OUT that is no page of the board's is left as it is (exit 1); a symlink there is replaced; an OUT shaped like a flag is refused (exit 2)" {
+@test "html: a file at OUT that is no page of the board's is left as it is, refused before any repo is read (exit 2); a symlink there is replaced; an OUT shaped like a flag is refused" {
     mkrepo alpha; mkdir "$BATS_TEST_TMPDIR/here"; cd "$BATS_TEST_TMPDIR/here"
     # html for answer-file, one word's slip: the owner's answers file is not turned into a page.
     printf '== alpha\n   Q-001  you: judgment     pick-a-name: [1]\n' > answers.txt; cp answers.txt keep.txt; : > empty.html
     for f in answers.txt empty.html; do
         board "$BOARD" html "$f"
-        [ "$status" -eq 1 ] && [[ "$output" == *"board: the page was not written to $BATS_TEST_TMPDIR/here/$f: board-html: $BATS_TEST_TMPDIR/here/$f exists and is not a page board.sh html wrote, so it is left as it is"* ]] || { echo "$output"; false; }
-        [[ "$output" == *"   Q-001  you: judgment     pick-a-name"$'\n'* && "$output" != *"wrote the page"* ]] || { echo "$output"; false; }
+        [ "$status" -eq 2 ] && [[ "$output" == "board: refusing to run: $BATS_TEST_TMPDIR/here/$f exists and is not a page board.sh html wrote, so it is left as it is (move it away, or give another path)" ]] || { echo "$output"; false; }
     done
     cmp -s answers.txt keep.txt && [ ! -s empty.html ] && [ "$(ls -A | sort | tr '\n' ' ')" = "answers.txt empty.html keep.txt " ]
+    # Nor a file that only holds the page's mark (the renderer's own source does), notes that quote a whole page
+    # below a line of their own, a file that cannot be read, or a FIFO, which is refused without waiting on it
+    # (a plain open of one waits for a writer: the run would hang).
+    board "$BOARD" html page.html; [ "$status" -eq 0 ] || { echo "$output"; false; }
+    cp "$REPO_ROOT/scripts/lib/board-html.py" renderer.py; cp renderer.py renderer.keep; echo secret > locked.html; chmod 000 locked.html; mkfifo pipe.html
+    { echo "notes on the page:"; cat page.html; } > notes.html; cp notes.html notes.keep
+    for f in renderer.py pipe.html notes.html; do
+        run timeout 30 bash "$BOARD" html "$f"
+        [ "$status" -eq 2 ] && [[ "$output" == "board: refusing to run: $BATS_TEST_TMPDIR/here/$f exists and is not a page board.sh html wrote, so it is left as it is"* ]] || { echo "[$f: $status] $output"; false; }
+    done
+    board "$BOARD" html locked.html
+    [ "$status" -eq 2 ] && [[ "$output" == "board: refusing to run: $BATS_TEST_TMPDIR/here/locked.html exists and cannot be read (Permission denied), so it is left as it is"* ]] || { echo "$output"; false; }
+    chmod 600 locked.html
+    cmp -s renderer.py renderer.keep && cmp -s notes.html notes.keep && [ -p pipe.html ] && [ "$(cat locked.html)" = secret ] && [ ! -e "$SENTINEL" ]
+    rm renderer.py renderer.keep pipe.html locked.html notes.html notes.keep
     # A page the board wrote is replaced, and so is a symlink (the link, never the file it names).
     board "$BOARD" html page.html; [ "$status" -eq 0 ] || { echo "$output"; false; }
     board "$BOARD" html page.html; [ "$status" -eq 0 ] || { echo "$output"; false; }
@@ -1355,30 +1419,34 @@ addentry() {
     # html takes no flag.
     for a in --help --dry-run -; do
         board "$BOARD" html "$a"
-        [ "$status" -eq 2 ] && [[ "$output" == *"usage: board.sh, "* ]] && [ ! -e "./$a" ] || { echo "[$a] $output"; false; }
+        [ "$status" -eq 2 ] && [[ "$output" == "board: html takes no flag: $a (./$a names a file of that name)" ]] && [ ! -e "./$a" ] || { echo "[$a] $output"; false; }
     done
     board "$BOARD" html ./-x.html; [ "$status" -eq 0 ] && [ -f ./-x.html ] || { echo "$output"; false; }
-    # A relative BOARD_REGISTRY names a file in the caller's directory, as a relative OUT does.
-    cp "$BOARD_REGISTRY" reg; BOARD_REGISTRY=reg board
-    [ "$status" -eq 0 ] && [[ "$output" == *"== $BATS_TEST_TMPDIR/alpha"* ]] || { echo "$output"; false; }
+    # A relative BOARD_REGISTRY or TMPDIR names a file or directory in the caller's directory, as a relative OUT does.
+    cp "$BOARD_REGISTRY" reg; mkdir tmp; BOARD_REGISTRY=reg TMPDIR=tmp board
+    [ "$status" -eq 0 ] && [[ "$output" == *"== $BATS_TEST_TMPDIR/alpha"* ]] && [ -z "$(ls -A tmp)" ] || { echo "$output"; false; }
+    # The write asks again: a file that turns up at OUT after the first check is still not replaced (exit 1).
+    run python3 -I "$REPO_ROOT/scripts/lib/board-html.py" "$PWD/answers.txt" 2026-11-20 counts /dev/null
+    [ "$status" -eq 1 ] && [[ "$output" == "board-html: $BATS_TEST_TMPDIR/here/answers.txt exists and is not a page board.sh html wrote"* ]] && cmp -s answers.txt keep.txt || { echo "$output"; false; }
 }
 
 @test "html: a render or write that fails leaves the old page as it was and no temp file, and exits 1" {
     mkrepo alpha; d="$BATS_TEST_TMPDIR/pages"; mkdir "$d"
-    # The old page: one the board wrote (it holds the page's mark), or the board would not replace it at all.
-    old="$(printf '<!doctype html>\n%s\nold' "$(grep -o '<meta name="generator"[^>]*>' "$REPO_ROOT/scripts/lib/board-html.py")")"; printf '%s\n' "$old" > "$d/board.html"
+    # The old page: one the board wrote (it starts as every page does), or the board would not replace it at all.
+    BOARD_TODAY=2026-11-01 board "$BOARD" html "$d/board.html"; [ "$status" -eq 0 ] || { echo "$output"; false; }
+    old="$(cat "$d/board.html")"; [[ "$old" == *"Project board, 2026-11-01"* ]]
     c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
     cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
     # A record the page does not know: the render refuses before any file exists.
-    printf '%s\n' 'collect_repo() { rec bogus x; rec end 0; echo 0 > "$TMP/$1.count"; }' >> "$c/lib/board-collect.sh"
+    printf '%s\n' 'collect_repo() { rec bogus x; rec end 0; }' >> "$c/lib/board-collect.sh"
     board "$c/board.sh" html "$d/board.html"
     [ "$status" -eq 1 ] && [[ "$output" == *"board: the page was not written to $d/board.html: board-html: "*"unknown type 'bogus'"* ]] || { echo "$output"; false; }
     # The listing names it in the project's block, and counts the project.
     [[ "$output" == *$'\n'"== $BATS_TEST_TMPDIR/alpha"$'\n'"   UNREADABLE: the board could not read its own record of this project (a record of a type it does not know)"$'\n'*"1 project, 0 open for you, 1 unreadable or refused; exit 1"* ]] || { echo "$output"; false; }
     [ "$(cat "$d/board.html")" = "$old" ] && [ "$(ls -A "$d")" = board.html ]
     # A main or entry record of the wrong shape, and a last record cut short: the listing refuses them as the page does.
-    for fake in 'rec main 2026-11-01' 'rec entry Q-001 "you: judgment" slug' 'printf "end\t0" >> "$REC"'; do
-        cp "$REPO_ROOT/scripts/lib/board-collect.sh" "$c/lib/"; printf 'collect_repo() { %s; echo 0 > "$TMP/$1.count"; }\n' "$fake" >> "$c/lib/board-collect.sh"
+    for fake in 'rec main 2026-11-01' 'rec main 2026-11-01 many' 'rec main "" 3' 'rec entry Q-001 "you: judgment" slug' 'rec end many' 'printf "end\0" >> "$REC"' 'printf "end\t0" >> "$REC"'; do
+        cp "$REPO_ROOT/scripts/lib/board-collect.sh" "$c/lib/"; printf 'collect_repo() { %s; }\n' "$fake" >> "$c/lib/board-collect.sh"
         board "$c/board.sh" html "$d/board.html"
         [ "$status" -eq 1 ] && [[ "$output" == *"   UNREADABLE: the board could not read its own record of this project ("*"board: the page was not written to $d/board.html: board-html: "* ]] || { echo "[$fake] $output"; false; }
         [[ "$output" != *"open watch"* && "$output" != *"   Q-001"* ]] || { echo "[$fake] $output"; false; }
@@ -1409,6 +1477,6 @@ PY
     [[ "$output" == "refused: [Errno 28] No space left on device" ]] || { echo "$output"; false; }
     [ "$(cat "$d/board.html")" = "$old" ] && [ "$(ls -A "$d")" = board.html ]
     # And a good run replaces it whole.
-    board "$BOARD" html "$d/board.html"
-    [ "$status" -eq 0 ] && head -1 "$d/board.html" | grep -qx '<!doctype html>' && [ "$(ls -A "$d")" = board.html ]
+    BOARD_TODAY=2026-11-02 board "$BOARD" html "$d/board.html"
+    [ "$status" -eq 0 ] && head -1 "$d/board.html" | grep -qx '<!doctype html>' && grep -q 'Project board, 2026-11-02' "$d/board.html" && [ "$(ls -A "$d")" = board.html ]
 }

@@ -2,6 +2,7 @@
 """board-html.py: the cross-project board as one static HTML page.
 
 Run by board.sh html, never by hand, as
+    python3 -I board-html.py --may-replace OUT    (before any repo is read)
     python3 -I board-html.py OUT TODAY COUNTS NOTES REC...
 OUT is the page's absolute path, TODAY the board's date (YYYY-MM-DD), COUNTS
 the footer's counts, NOTES a file of NUL-ended lines the board printed outside
@@ -10,9 +11,11 @@ lib/board-collect.sh's format (its header), in registry order. The page is
 rendered from those records, never from the text listing (S3), and written
 atomically: a temp file beside OUT, then a rename over it, so a failed run
 leaves any old page as it was and no partial file. A file already at OUT is
-replaced only when it is a page this script wrote (it holds MARK): any other
-file is the owner's, and is refused (`board.sh html answers.txt` for
-`answer-file answers.txt` is one word's slip). Exit 0 written, 1 not
+replaced only when it reads as a page this script wrote (a regular file that
+starts with the page's own first lines, TOP): anything else there is
+the owner's, and is refused (`board.sh html answers.txt` for
+`answer-file answers.txt` is one word's slip): --may-replace answers that
+alone (exit 0 yes, 1 no), and the write asks again. Exit 0 written, 1 not
 (the reason on stderr). Design: unit 3 of
 docs/working/design-2026-11-23-board-html-and-answers-file.md; the choices:
 docs/working/research-2026-11-24-board-html.md.
@@ -26,6 +29,7 @@ import datetime
 import html
 import os
 import re
+import stat
 import sys
 import tempfile
 import urllib.parse
@@ -50,8 +54,12 @@ RULE = ("Each project sits in the first column it matches: Waiting on you, any o
 # Fields after the type, per record type; the last field may hold a tab.
 FIELDS = {"head": 1, "unreadable": 1, "main": 2, "feedback": 1, "weekly": 1,
           "entry": 4, "end": 1}
-# Every page holds this line near its top; a file at OUT without it is not replaced.
+# Every page starts with these lines, the last of them the page's mark; a file
+# at OUT that does not start with exactly them is not replaced (ours()).
 MARK = '<meta name="generator" content="claude-workflows board.sh html">'
+TOP = ["<!doctype html>", '<html lang="en">', "<head>", '<meta charset="utf-8">',
+       '<meta name="viewport" content="width=device-width, initial-scale=1">',
+       '<meta name="color-scheme" content="light dark">', MARK]
 WEEKLY = re.compile(r"^weekly: (/.*/docs/working/weekly/(\d{4}-\d{2}-\d{2})\.md) \(\2\)(;|$)")
 
 
@@ -74,13 +82,21 @@ def records(path):
     if raw and not raw.endswith(b"\0"):
         raise Refused(f"{path}: the last record is not NUL-ended")
     out = []
+    # The refusals are render_text's (board.sh), record for record; the list is
+    # in lib/board-collect.sh's header.
     for r in raw.split(b"\0")[:-1] if raw else []:
-        t, _, rest = r.decode("utf-8", "replace").partition("\t")
+        t, tab, rest = r.decode("utf-8", "replace").partition("\t")
+        if not tab:
+            raise Refused(f"{path} holds a record with no field")
         if t not in FIELDS:
             raise Refused(f"{path} holds a record of unknown type {DROP.sub('', t)!r}")
         f = rest.split("\t", FIELDS[t] - 1)
         if len(f) != FIELDS[t]:
             raise Refused(f"{path}: a {t} record has {len(f)} fields, not {FIELDS[t]}")
+        if t == "main" and not (f[0] and re.fullmatch("[0-9]+", f[1])):
+            raise Refused(f"{path}: a main record that is not a day and a count in digits")
+        if t == "end" and not re.fullmatch("[0-9]+", f[0]):
+            raise Refused(f"{path}: an end record that is not a count")
         out.append((t, f))
     return out
 
@@ -209,9 +225,7 @@ a{color:var(--accent)}footer{color:var(--muted);font-size:.9rem}
 
 
 def page(out_counts, today, notes, projects):
-    h = ["<!doctype html>", '<html lang="en">', "<head>", '<meta charset="utf-8">',
-         '<meta name="viewport" content="width=device-width, initial-scale=1">',
-         '<meta name="color-scheme" content="light dark">', MARK,
+    h = TOP + [
          "<title>Project board</title>", f"<style>{CSS}</style>", "</head>", "<body>", "<main>",
          f"<h1>Project board, {esc(today.isoformat())}</h1>",
          f'<p class="muted">{esc(out_counts)}</p>']
@@ -220,9 +234,8 @@ def page(out_counts, today, notes, projects):
     h.append('<div class="board">')
     for key, title in COLUMNS:
         h += [f'<section class="col" id="col-{key}">', f"<h2>{esc(title)}</h2>"]
-        for p in projects:
-            if p["col"] == key:
-                h += card(p, today)
+        cards = [x for p in projects if p["col"] == key for x in card(p, today)]
+        h += cards or ['<p class="quiet">none</p>']
         h.append("</section>")
     h += ["</div>", "<h2>Answers file</h2>",
           '<p class="muted">Copy the block below into a file, add <code>: TEXT</code> after the '
@@ -237,11 +250,19 @@ def page(out_counts, today, notes, projects):
 
 def ours(out):
     """Whether OUT may be replaced: nothing there, a symlink (the rename
-    replaces the link, never what it points at), or a page holding MARK."""
+    replaces the link, never what it points at), or a regular file that starts
+    with the lines every page starts with (TOP, the mark among them). A file
+    that only quotes the mark is not a page. Opened without blocking and
+    checked to be a regular file before any read: a FIFO or a terminal would
+    otherwise hold the run."""
     if os.path.islink(out) or not os.path.lexists(out):
         return True
-    with open(out, "rb") as f:
-        return MARK.encode() in f.read(4096)
+    want = ("\n".join(TOP) + "\n").encode()
+    fd = os.open(out, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        return stat.S_ISREG(os.fstat(fd).st_mode) and os.read(fd, len(want)) == want
+    finally:
+        os.close(fd)
 
 
 def write(out, text):
@@ -258,15 +279,26 @@ def write(out, text):
             os.unlink(tmp)
 
 
+def may_replace(out):
+    try:
+        mine = ours(out)
+    except OSError as e:
+        raise Refused(f"{out} exists and cannot be read ({e.strerror}), so it is left as it is "
+                      "(move it away, or give another path)")
+    if not mine:
+        raise Refused(f"{out} exists and is not a page board.sh html wrote, so it is left as it is "
+                      "(move it away, or give another path)")
+
+
 def main(argv):
+    if len(argv) == 3 and argv[1] == "--may-replace":
+        return may_replace(argv[2])
     if len(argv) < 5:
         raise Refused("usage: board-html.py OUT TODAY COUNTS NOTES REC...")
     out, today, counts, notes_path, recs = argv[1], day(argv[2]), argv[3], argv[4], argv[5:]
     if not os.path.isabs(out) or today is None:
         raise Refused("OUT must be absolute and TODAY a YYYY-MM-DD date")
-    if not ours(out):
-        raise Refused(f"{out} exists and is not a page board.sh html wrote, so it is left as it is "
-                      "(move it away, or give another path)")
+    may_replace(out)
     with open(notes_path, "rb") as f:
         notes = [n.decode("utf-8", "replace") for n in f.read().split(b"\0")[:-1]]
     projects = [project(r, today) for r in recs]
