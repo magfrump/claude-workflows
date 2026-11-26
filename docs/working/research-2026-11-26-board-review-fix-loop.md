@@ -3,7 +3,7 @@
 - **Goal**: The board's code, as it stands on main, gets the full review-fix loop its four units skipped: every pass a `/code-review` run, every open red and amber row fixed or routed, and the three known defects in `answer-file` (D2, D3, D4) fixed, tests first.
 - **Problem framing**: Four board units merged after review by one hand-briefed reviewer per pass, and the one unit a full pass later read had three defects on main; the loop re-reviews all four against main and fixes what it finds. Considered and discarded: "fix the three known defects and stop" (the motive is the owner's answer Q-384, which asks for the full loop on every change that skipped it, and two of the three known defects were found by only one draw each, so more are likely).
 - **Project state**: this branch delivers the fixes, their tests, the guide change and one rubric for the loop · loop 1 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · not blocked (cite: docs/working/briefs/2026-11-26-board-review-fix-loop.md)
-- **Task status**: in-progress (iteration 2 done: the final confirming pass's rows fixed or routed; iteration 3, a loop pass over those fixes, is next)
+- **Task status**: complete (three iterations run; the loop ended at its cap with every red and amber row fixed or routed; iteration 3's fix commit has had no review pass)
 
 Brief: `docs/working/briefs/2026-11-26-board-review-fix-loop.md` (read at 7a8be113). Branch `fix/board-review-fix-loop`, dispatched at 7a8be113. Policy: review.
 
@@ -275,7 +275,7 @@ Steps (each one commit):
 
 Implementation order: `1 → 2 → 3 → 4 → 5 → 6 → 7` (the first passes of step 4 run while 1 to 3 are written).
 
-Size estimate: about 20 code lines and 45 test lines before review fixes; no file near the cap. Estimated context cost: agents about 5.0M (table above); this session: research about 200k, implementation about 60k, review orchestration about 250k. Actual context cost (post-implementation): __
+Size estimate: about 20 code lines and 45 test lines before review fixes; no file near the cap. Estimated context cost: agents about 5.0M (table above); this session: research about 200k, implementation about 60k, review orchestration about 250k. Actual context cost (post-implementation): agents 4,727,120 (iteration 1: 1,946,356; iteration 2: 1,798,939; iteration 3: 981,825), against 5.0M estimated; this session's own use was not metered.
 
 ### Test specification
 
@@ -332,7 +332,7 @@ Every unit then has a first pass and a three-run pass with the full panel, and e
 
 - Red, fixed in 06cdbbec. R7 (security, High, executed): a header mangled in a way that does not start `==` (`= PATH`) left the project above in force, so the answer below went to that repo; D3's fix had covered only `==` lines. R6 (fact-check, one replicate of three, and API consistency): slug-shaped typos (`done` over the slug, `run-the-paste2`, a lost route) were skipped silently; the first iteration had deferred one form of this as C34. R5 (fact-check, security, API, performance, architecture): the page check added for A21 hung on a FIFO at `OUT`, passed any file that quoted the mark, and refused only after the whole read.
 - Amber, fixed in 06cdbbec: the two readers of the record format still differed on one record (A26); a project's state sat in its records, two side files and a status with two meanings (A29, A30: now the records and one status of the collector's own); the guide promised an alarm the code did not give for a feedback line (A28); a comment claimed more for the read-back case than it checks (A27, with A2's note); four smaller wording rows (A31 to A34, A36). A35 is the first fix commit's message, which cites green rows by wrong numbers: it cannot be edited. A37 is a critic's own claim ("linear"), narrowed by the run on routed claims; no repo text carries it.
-- Green: 7 fixed (C36, C37, C38, C41, C42 in part, C49, and C34 and C35 of iteration 1, which the final pass reopened), 8 declined or deferred with override-log rows (C39, C40, C43 to C48).
+- Green: 6 of the pass's 14 fixed (C36, C37, C38, C41, C42 in part, C49), 8 declined or deferred with override-log rows (C39, C40, C43 to C48); and two of iteration 1's rows, which the final pass reopened, fixed (C34, C35).
 - The hypothesis recorded for design choice 1 held: the final pass raised red and amber rows in code no fix had touched (R7 in `answer_file`'s handling of unreadable lines; A33 in `find_harness`; A31 and A32 in guide text from the units), so a final pass over the fixes alone would not have found them. Five of its six Incorrect verdicts, though, were on prose the first iteration's fixes had added (tech-debt-triage's item 2).
 
 Design choices made in iteration 2 (divergent design, each Path A, short fields; the constraints are those of design choices 1 and 2, with the brief's "keep the exit statuses the guide documents"):
@@ -342,9 +342,34 @@ Design choices made in iteration 2 (divergent design, each Path A, short fields;
 - **Choice 5, how the loop learns that the collector recorded its reason (A29).** Candidates: (1) status 3, as at main; (2) status 3 and a last record of type `unreadable` (iteration 1); (3) a `stop` record type; (4) a marker file beside the records; (5) a status of the collector's own. Pruned: (1) and (2) give one value two meanings; (3) adds a type both renderers must learn; (4) adds a side file where A30 removes two. **Chosen: (5)**, `RECORDED=87`, the pattern `NOPE` already uses in `scripts/lib/board-answer.sh` (S3). Revisit: a command in the read's path that can exit 87.
 - **Choice 6, where the "may this file be replaced" check runs (R5).** Candidates: (1) in the renderer at write time only (iteration 1); (2) in `board.sh`, with the mark written there too; (3) `board.sh` asks the renderer before the read, and the renderer asks itself again at the write; (4) require a `.html` suffix. Pruned: (1) refuses after the whole read, with exit 1 where the other bad-`OUT` cases give 2; (2) puts the mark in two files (S3); (4) protects no existing `.html` file and breaks `BOARD_HTML=page`. **Chosen: (3)**: one place knows what a page is, and the refusal comes first. Cost: one more start of `python3` per `html` run (about 8 ms).
 
-Changes to existing test cases in iteration 2 (brief AC6): "answer-file: a typo or an answer before any header ..." puts its good answer above the stray words and expects the answer below them refused (R7 changes that behaviour on purpose); "html: a render or write that fails ..." starts from a page the board wrote and feeds four more malformed records (R5, A26); the fake reads in three cases drop their `N.count` writes and one returns `RECORDED` (A29, A30); "feedback: pending failing ..." gains the run that prints nothing (C49). 70 of 70 pass at 06cdbbec.
+Changes to existing test cases in iteration 2 (brief AC6): "answer-file: a typo or an answer before any header ..." puts its good answer above the stray words and expects the answer below them refused (R7 changes that behaviour on purpose); "html: a render or write that fails ..." starts from a page the board wrote and feeds four more malformed records (R5, A26); the two fake reads of "html: a render or write that fails ..." drop their `N.count` writes, and the fake read of "a read that stops part way ..." returns `RECORDED` (A29, A30); "feedback: pending failing ..." gains the run that prints nothing (C49). 70 of 70 pass at 06cdbbec.
 
-Size after iteration 2: 702 code lines against main (the loop's limit is about 800).
+Size after iteration 2: 702 code lines against main (pr-prep step 1a's count again: lines added plus lines removed outside `docs/`, guide and tests included; the loop's limit is about 800).
+
+**Iteration 3 of 3** (a loop pass over `13562ca9..5ddd40f6`; 981,825 agent tokens; 4,727,120 for the loop against the 5.0M estimated). One fact-check run and six critics on the final pass's fixes. Not clean: 1 red, 8 amber, 10 green (R8, A38 to A45, C50 to C59), fixed in 0a15ed00 but for A40 (acknowledged) and three green rows (declined).
+
+- R8 (API consistency, Breaking, executed): R5's stricter page check refused a page written before pages carried the generator line, and since the check moved before the read that stopped the whole run. Such a page is now accepted.
+- A38 (security, Medium, executed): a header run onto the end of a line the listing prints was skipped with that line, so R7's rule never saw it.
+- A39 (architecture, security, fact-check): A29's own status was trusted with no record behind it; a read that leaves neither an end record nor a reason is now named and counted.
+- A40 (architecture, tech-debt-triage): `main_rows`, added for R6, is a third copy of "read a project's main", and silent when the read fails. Acknowledged with a TODO, not fixed: see "For the dev cycle".
+- A41 to A44: wording (what an ignored line does to the lines below it; "not a day"; two guide sentences; two figures in this doc).
+
+**How the loop ended.** At the cap of three iterations, by the review-fix loop's first exit condition (no red row open, every amber row fixed or acknowledged with a note), not on two clean passes: no pass of this loop was clean. Each iteration's review found less than the one before by count of red and amber rows (iteration 1: 4 red carried or added and 25 amber; iteration 2: 3 and 12; iteration 3: 1 and 8), but each also found a defect in the fixes of the one before (R5 in A21's fix; R8 in R5's; A39 in A29's). The last fix commit, 0a15ed00, has been read by no review pass. It has its cases (70 of 70 pass), six mutants of it each fail a case, and the lite fix-drift check over it returned one unverified-claim finding, which was checked and is true (the guide's "a symlink to a directory is refused as a directory is": `scripts/board.sh` tests `-d`, which follows the link).
+
+The lite fix-drift check was not run after iteration 1's fixes (an omission): the final pass's three fact-check runs read those fixes. It ran after iteration 2's (no findings) and iteration 3's (above).
+
+Size at the end: 760 code lines against main (pr-prep step 1a's count; the loop's limit is about 800).
+
+## Verification
+
+Run at 0a15ed00, in this worktree, outputs kept in the session's scratchpad (not committed):
+
+- `scripts/run-tests.sh test/scripts/board.bats`: 70 of 70, exit 0 (62 cases at 7a8be113; 8 added, 10 changed as named under "Review rounds").
+- `scripts/hermeticity-lint --root .`: exit 0.
+- `shellcheck -x -S warning` on `scripts/board.sh`, the three bash libs and `test/scripts/board.bats`: no output. `scripts/health-check.sh` runs shellcheck over the whole repo; its result is in the line below.
+- `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the suite ran unconfined through `scripts/run-tests.sh`, with the hermeticity lint (brief AC8).
+- `scripts/health-check.sh`: exit 0, "All checks passed" (the whole gate, shellcheck over the repo included), run at 0a15ed00 with this doc, the rubric and the override log as the next commit has them but for this section's last edits and the brief's status line.
+- Line counts: `scripts/board.sh` 243, `scripts/lib/board-answer-file.sh` 182, `scripts/lib/board-answer.sh` 305, `scripts/lib/board-collect.sh` 260, `scripts/lib/board-html.py` 325 (the cap is about 400).
 
 ## Rollback
 
@@ -382,3 +407,141 @@ docs/reviews/code-review-rubric-2026-11-24-feat-board-html.md
 docs/reviews/code-review-rubric-2026-11-25-fix-board-answer-paste-on-early-stop.md (head)
 docs/roadmap.md (the item this brief comes from)
 hooks/live-verify-gate.sh (the enforcement lists)
+scripts/lib/dev-cycle-read.sh (check_answer's reads, as context for the passes)
+scripts/build-loop.sh (--check, the rubric lines)
+skills/code-review/references/override-log.md
+docs/reviews/code-review-rubric-2026-11-26-fix-board-review-fix-loop.md
+
+## Every finding and what was done
+
+112 rows: 8 red (all fixed), 45 amber (36 fixed, 3 acknowledged with a revisit trigger, 2 declined, 4 on commit messages that cannot be edited), 59 green (23 fixed, 30 declined, 6 deferred). The rubric (`docs/reviews/code-review-rubric-2026-11-26-fix-board-review-fix-loop.md`) has each row whole, with its source and note; `docs/reviews/override-log.md` has a row for each one declined (49 rows for this branch, two of them struck). The text below is cut from the rubric's cells.
+
+| Row | Finding | What was done |
+|---|---|---|
+| R1 | `run_answer` turned errexit back on after the `answer` subshell, so on the "the board stopped" path the whole `answer-file` run ended | Fixed on main before this loop: 693117be in the unit, then 777d4e0e (dcb63ad5) |
+| R2 | D2: an entry line whose last column has no blank and no colon was read as an unanswered entry and skipped with nothing printed | Fixed 8ff0974f: unanswered only when the column is a slug by `questions.sh check`'s class |
+| R3 | D4: a line break in a repo's `core.worktree` reached the listing through the `weekly` line's `$TOP` | Fixed 8ff0974f: `rec` writes no record holding a line break |
+| R4 | D3: a line starting `==` that is no valid header printed `IGNORED LINE` but left the project above it in force, so the answers below it were written … | Fixed 8ff0974f: such a line clears the project until a good header; test 7478f401 |
+| R5 | The page's "may this file be replaced" check (added for A21) opened whatever sat at `OUT` | Fixed 06cdbbec: `OUT` is opened without blocking and must be a regular file that starts with … |
+| R6 | An answers-file line shaped as an entry left unanswered was skipped whenever its last column was slug-shaped, so `done` typed over the slug, … | Fixed 06cdbbec: while an entry's ID is open on the project's main, a line left unanswered must … |
+| R7 | An answers-file header mangled in any way that does not start `==` (`= PATH`, one `=` lost; `# == PATH` | Fixed 06cdbbec: any line the board cannot read that does not start `Q-` ends the project above … |
+| R8 | A page written by the board before pages carried the generator line (main's `html` writes such a page) was refused as "not a page board.sh html … | Fixed 0a15ed00: a regular file that starts with the same first lines without the mark, then … |
+| A1 | `answer_file` points the global `TMP` at one directory per line, and the EXIT trap read `TMP`, so an exit while a line ran left the run's temp … | Fixed 0a8fb381 |
+| A2 | The listing's format is printed in one place (`render_text`, the footer) and parsed by hand-written patterns in another (`board_line`, `entry_line`), … | Acknowledged |
+| A3 | "`--dry-run` runs every check" (guide, the comment at the dry-run exit, a test name): it runs the checks before the first write | Fixed 0a8fb381 |
+| A4 | The guide's "Each answer goes through `answer` itself" and the lib header's "This file only parses" | Fixed 0a8fb381 |
+| A5 | Two header blocks described the code before the unit: `scripts/board.sh`'s exit-2 list left out the unreadable answers file | Fixed 0a8fb381 |
+| A6 | The `answer-file` research record's Verification line pointed to a commit log that records no test run | Fixed on main before this loop |
+| A7 | Sentences R1 made false (the record's "the loop can call it under `set +e`", the guide's "`3` ... | Fixed on main before this loop |
+| A8 | `entry_line`'s comment said it returns 1 for "an entry with no `: TEXT`"; `slug:` with nothing after it returns 0 and is refused as an empty answer | Fixed 8ff0974f |
+| A9 | The guide gave the footer as "`I ignored lines`"; the code prints `1 ignored line` for one | Fixed 0a8fb381 |
+| A10 | The test name "... refuses the listing and the answer ..." left out the `answer-file` mode the case checks | Fixed 0a8fb381 |
+| A11 | Commit 54b7b020's message says "any other line prints IGNORED LINE N", "Exit 3 > 1 > 0" and "stop after every check" | Accepted-immutable |
+| A12 | A critic's endorsement, refuted: per-answer cost does grow with the loop. Each written answer adds loose git objects, and `gitdir_link` forks one … | Acknowledged |
+| A13 | A read that stops before its first record printed its `UNREADABLE` line under the project above, with no head, and gave the page a card with no path | Fixed 0a8fb381 |
+| A14 | The Trust paragraph and the guide: "every git call runs under the lib's git_harden" and "everything printed passes through the lib's scrub". | Fixed 0a8fb381 |
+| A15 | A status of 3 from the per-repo read was taken as "the reason is recorded": a bare command failing with 3 under errexit left the project's head with … | Fixed 0a8fb381 |
+| A16 | The record format has two readers that refuse different things: the page checks field counts, the final NUL and the type | Fixed 0a8fb381 |
+| A17 | Whether a feedback or weekly line is an alarm was not in its record: the collector knew (a return code, `$TMP/N.bad`), and the page guessed again … | Fixed 0a8fb381 |
+| A18 | The guide: the page "never shows anything the listing does not". It adds each entry's `Opened:` date and age, and cuts long fields at a different byte | Fixed 0a8fb381 |
+| A19 | `opened_of`'s comment: "empty for an entry not in that file (a watch)". A watch never reaches `opened_of` | Fixed 0a8fb381 |
+| A20 | The test name "weekly: unpinned, today is the local date" claimed more than the case checked: a board that took the UTC date passed it | Fixed 0a8fb381 |
+| A21 | `board.sh html` replaced any existing file at `OUT` with the page. `html my-answers.txt`, typed for `answer-file my-answers.txt`, turned the owner's … | Fixed 0a8fb381 |
+| A22 | A relative `BOARD_HTML` or `OUT` is taken from the caller's directory; a relative `BOARD_REGISTRY` was read after `cd /`, so `BOARD_REGISTRY=reg` … | Fixed 0a8fb381 |
+| A23 | The page keeps its own copy of the scrub's drop set and line cut (code points in Python, bytes in Perl), held in step only by a comment on one side | Fixed 0a8fb381 |
+| A24 | Two dated research records are stale against main: the split's lists the entry record as `entry ID ROUTE SLUG` (it gained `OPENED` with the page) | Won't-Fix |
+| A25 | Commit 06cfbfc5's message gives `scripts/board.sh` 159 lines; it had 160 | Accepted-immutable |
+| A26 | The two readers of the record format still refused different records: the listing wanted a `main` record's count in digits and its day non-empty | Fixed 06cdbbec |
+| A27 | `render_text`'s comment said the read-back case "fails until that file knows" any line kind added or reworded. | Fixed 06cdbbec |
+| A28 | The guide said a feedback line holding a line break is replaced by the `UNREADABLE: … held a line break` line. | Fixed 06cdbbec |
+| A29 | `unreadable` meant both "the read stopped, here is why" and "one line failed", and A15's fix read a last `unreadable` record as the first | Fixed 06cdbbec |
+| A30 | "This project is unreadable" was held in three channels (the read's status, `$TMP/N.bad`, the records) with five writers, and its shown count in two … | Fixed 06cdbbec |
+| A31 | The guide's list of the `UNREADABLE` forms a project can show read as complete; the collector records four more | Fixed 06cdbbec |
+| A32 | The guide: "every other line the board prints" is skipped by `answer-file`. Two of the board's error lines (`board | Fixed 06cdbbec |
+| A33 | `find_harness`'s comment: "one a file, the other a non-file, refuses". A path under a symlinked `guides/` or `scripts/` reads as not there, and such … | Fixed 06cdbbec |
+| A34 | The new case's name said the two drop sets "agree code point by code point"; it fed 190 sampled points, and a mutant that removed U+E0041 from the … | Fixed 06cdbbec |
+| A35 | Commit 0a8fb381's message cites green rows by numbers this rubric does not use (C23, C33, C34, C14, C15, C29 for C21, C31, C32, C7, C13, C27) and … | Accepted-immutable |
+| A36 | The lib's header said a skipped entry line "ends at its slug"; the code skipped any line whose last column was slug-shaped | Fixed 06cdbbec |
+| A37 | A critic's endorsement, narrowed: the page's renderer does "work linear in the number of records". | Won't-Fix |
+| A38 | `answer-file` skips a line the listing prints by its first words, before the rule that an unreadable line ends the project (R7) | Fixed 0a15ed00 |
+| A39 | A29's fix trusted the collector's own status: a status of 87 with nothing recorded printed the project's head alone, exit 0, "0 unreadable", while … | Fixed 0a15ed00 |
+| A40 | `main_rows` (added for R6) is a third statement of "find a project's main and read its open rows", beside `answer` and `collect_repo`, and the only … | Acknowledged |
+| A41 | The bare `IGNORED LINE N: LINE` now had two fates under one wording: a line starting `Q-` is ignored alone, any other ends the project above it, and … | Fixed 0a15ed00 |
+| A42 | The record list said both readers refuse "a main record that is not a day and a count in digits" | Fixed 0a15ed00 |
+| A43 | Two guide sentences from iteration 2: "A symlink at `OUT` is the one exception" (a symlink to a directory is refused as a directory), and "Every such … | Fixed 0a15ed00 |
+| A44 | The research doc's iteration-2 record: "the fake reads in three cases drop their `N.count` writes" (both writes sat in one case), and "7 fixed" … | Fixed in the commit that adds this row |
+| A45 | Commit 06cdbbec's message repeats A44's "three cases" and A42's "not a day and a count", and says R6 adds "one read of a project's main per answers … | Accepted-immutable |
+| C1 | Each answered line gets its own temp directory with a full copy of the project's questions docs, removed only at exit | Won't-Fix: each write moves main, so each line re-reads; A1's fix makes the removal certain. |
+| C2 | Each answered line re-reads and re-checks its project's doc set, and the registry is scanned twice a line | Won't-Fix: required, as the critic said. Override-log row |
+| C3 | `--dry-run` is accepted only as the last argument and has no `-n` | Won't-Fix: the board has no flag parser; one fixed form. Override-log row |
+| C4 | "Answers file" also names the owner's `docs/human-author/answers-NAME` files | Won't-Fix: the guide's section title and the usage line make the sense plain. Override-log row |
+| C5 | On `--dry-run`, a refused line still prints "Paste this into that repo's session instead" | Won't-Fix: the refusal is `answer`'s own, unchanged by the mode (S3). Override-log row |
+| C6 | The write core branches on flags only one caller sets (`DRY`, `WANT_SLUG`) | Won't-Fix: two flags, both reset by `board.sh` before use. Override-log row |
+| C7 | The three files share about fifteen globals and the new lib's header lists two | Fixed 0a8fb381: each lib's header lists what it reads from `board.sh` |
+| C8 | No test covered either "the board stopped" branch | Fixed on main before this loop (693117be, 3caf60e9) |
+| C9 | Two registry lines that reach one repo are not seen as a duplicate: the first is written, the second refused as already answered | Won't-Fix: the second refusal is printed with its reason. Override-log row |
+| C10 | The record's `Branch:` line could not be checked in the measurement's clone | Won't-Fix: an effect of the measurement's clone; the branch merged at 33abb585. |
+| C11 | The split's research record: "113 calls matching" cannot be re-counted; no call log is committed | Won't-Fix: history; the fact-check's own comparison reached the same result. Override-log row |
+| C12 | The no-network guard grepped the bash files but not `scripts/lib/board-html.py`, and misses quoted or indirect names | Fixed 0a8fb381: the case also greps the renderer for modules that open a socket or run a … |
+| C13 | Counts cross the per-repo subshell in side files no comment listed; `N.count` repeats the `end` record | Fixed 0a8fb381 (the header listed them), then 06cdbbec (A30): `N.count` and `N.bad` are gone |
+| C14 | `trim` lives in the reading half and the write half uses it; the run-log path is written in two files | Won't-Fix: no behaviour depends on it. Override-log row |
+| C15 | A project's head now prints only after its whole read, not before it | Won't-Fix: about 0.16 s a repo; records before rendering is the split's design. |
+| C16 | `wt_scan` is a hand-kept copy of the worktree scan in `land` (`scripts/build-loop.sh`); nothing compares them | Deferred: the other copy is gate code in another loop's file. Revisit trigger |
+| C17 | `behind` reads `answer`'s locals through bash's dynamic scope | Won't-Fix: its two callers are inside `answer`. Override-log row |
+| C18 | The registry's line grammar is written in three readers | Won't-Fix: one `trim` and one comment rule; harmless differences. Override-log row |
+| C19 | An exception in the renderer outside the three it handles would exit 1 through a traceback, its last line shown with no `board-html:` prefix | Won't-Fix: exit 1, the old page kept, the exception named. Override-log row |
+| C20 | If `date` cannot run for the newest edition, the weekly walk skips it and shows an older one with exit 0 | Deferred: `realday` is another loop's file. Revisit trigger |
+| C21 | `html` took any second argument as the page's path: `--help`, `--dry-run`, `-` | Fixed 0a8fb381: an `OUT` starting with `-` is refused, exit 2 |
+| C22 | The run log does not tell an `html` run, or a page not written, from a listing | Won't-Fix: the page's failure is printed and sets the exit. Override-log row |
+| C23 | The page highlights the exit-neutral "feedback not compared" note but not the exit-neutral weekly skip note | Won't-Fix: documented in the guide. Override-log row |
+| C24 | One `weekly UNREADABLE` line mixes a repo-relative path with an absolute one | Won't-Fix: each form follows its own precedent. Override-log row |
+| C25 | The page gets the weekly link by parsing the printed line with a regex; only the link with no skip note is tested | Deferred. Revisit trigger: the weekly line's wording changes. Override-log row |
+| C26 | `template()` prints the listing's entry-line format a third time (Python pads by characters, bash by bytes; routes are ASCII by `questions.sh check`) | Won't-Fix: a byte-for-byte case holds the pair. Override-log row |
+| C27 | No case pinned `opened_of`'s "an awk failure stops the read"; the board relies on the third line of `ANSWER_AWK`'s output, which the lib does not … | Fixed 0a8fb381: new case "an Opened: date that cannot be read stops the project's read ..." … |
+| C28 | The column rule is stated in code, in the page's footer and in the guide; 7 is a bare literal | Won't-Fix: code and footer sit in one file and a case checks the boundary. Override-log row |
+| C29 | `opened_of` re-parses the live questions file once per shown entry, in the listing too, for a date `check_answer` has just parsed | Deferred: the cheap fix is in `check_answer` (another loop's file). Revisit trigger |
+| C30 | The tests copy the list of board libs by hand (seven times at 7a8be113) | Deferred. Revisit trigger: the next file added beside `board.sh`. Override-log row. |
+| C31 | A long registry note at the top of the page (outside any card) made the whole page scroll sideways on a phone | Fixed 0a8fb381: the wrap rule is on `body`, with `word-break:break-word` beside it |
+| C32 | The page has no `main` landmark and its column sections have no accessible name | Fixed 0a8fb381 in part: `<main>`. The sections stay unnamed (the heading outline is sound). |
+| C33 | The scrollable answers block cannot be focused, so a keyboard user of Safari cannot scroll it | Won't-Fix: the block's lines are under 80 columns unless a path is long. Override-log row |
+| C34 | New with the D2 fix: text typed straight onto a slug that leaves it a slug (`run-the-paste2`, no colon) still reads as an entry left unanswered | Fixed 06cdbbec (R6): the final pass found the class wider and rated it a defect, so the … |
+| C35 | New with the D4 fix: with a harness repo registered, the feedback line of a repo whose top-level path holds a line break is cut at the break (one … | Fixed 06cdbbec (A28): the guide promised an alarm here, so the path is caught in … |
+| C36 | The local-date case's retry loop judged by its loop counter, so it would fail falsely when the first two tries rolled over a date and the third passed | Fixed 06cdbbec: a flag set on success |
+| C37 | An `OUT` shaped like a flag got the generic usage line, with no reason | Fixed 06cdbbec: `html takes no flag: --help (./--help names a file of that name)` |
+| C38 | A relative `TMPDIR` was resolved against `/`, where `OUT`, the answers file and now `BOARD_REGISTRY` resolve against the caller's directory (stood at … | Fixed 06cdbbec |
+| C39 | The bare `IGNORED LINE N: LINE` gives no reason and no fix, and the D2 typos land in it | Won't-Fix: three existing cases pin the wording, and the guide lists what lands there. |
+| C40 | `BOARD_HTML=-x` and `html ""` are accepted (the flag rule covers the argument only; an empty argument takes the default) | Won't-Fix: a variable cannot be a mistyped flag, and every override falls back when empty. |
+| C41 | An empty column on the page shows only its heading, so "nothing waiting on you" is left to infer (stood since the page was added) | Fixed 06cdbbec: an empty column says `none` |
+| C42 | Rules restated in a comment, the guide and a docstring drift: five of this pass's six Incorrect claims sat in prose the first iteration's fixes had … | Fixed 06cdbbec in part: `render_text`'s comment keeps the rule and a pointer, and the record … |
+| C43 | The tests inject faults by appending shell text to copies of the libs (9 sites, 5 at main) and copy the lib list by hand (8 times) | Deferred with C30: a `libcopy` and an `inject` helper. Revisit trigger |
+| C44 | The case that ties the slug class to `questions.sh check`'s compares the two spellings, not which slugs each accepts | Won't-Fix: it fails loudly on any edit of that line, which is the moment to look. |
+| C45 | One record type carries a line's kind and its severity: a failed weekly line is an `unreadable` record, so the page shows it with the alarms at the … | Won't-Fix: the order within a card is the page's own (alarms first), as for every unreadable … |
+| C46 | Two modules now write a project's record file: the loop writes the head and the stop line, `collect_repo` the rest | Won't-Fix: A13's fix needs the head written where a stop cannot skip it. Override-log row |
+| C47 | A relative `BOARD_REGISTRY` is now read from the caller's directory (A22), so with the variable exported and the owner's shell inside a checkout, a … | Won't-Fix: the residual risk is stated here; the default registry is outside every repo. |
+| C48 | A repo's `core.worktree` steers `TOP`, and so the weekly link's target and the path in the feedback line's command | Won't-Fix: listed once, as the critic did. Override-log row |
+| C49 | With alarms now told by record type, a `pending` run that exits 0 with no output printed `feedback UNREADABLE | Fixed 06cdbbec: that branch returns 1, so the line is an alarm and the project counts |
+| C50 | `board.sh` read the renderer's refusal two ways: the whole output with the prefix stripped before the read, the last line with the prefix kept at the … | Fixed 0a15ed00: both take the last line. The write's message keeps the `board-html:` prefix, … |
+| C51 | The line-break line named the collector's record type ("record type weekly"), a name the owner sees nowhere else | Fixed 0a15ed00: "the weekly line of this project held a line break ...", or "a line" for any … |
+| C52 | `--may-replace` was missing from the renderer's usage text and took a relative path, which its write refuses | Fixed 0a15ed00 |
+| C53 | The footer's total is the `end` record's count, while both views draw the entry records: the record stream holds the number twice | Won't-Fix: one writer (`collect_repo`) writes both from the same counter. Override-log row |
+| C54 | `main_rows` adds one read of a project's main per header text with a line left unanswered, on a dry run too | Won't-Fix: the price of R6's check, about a quarter of a second a project. Revisit trigger |
+| C55 | The answers-file rules were written out in the lib's header, two inline comments and the guide, and one copy had already drifted (C42's class, in new … | Fixed 0a15ed00: the inline comments give each branch's reason only |
+| C56 | The empty column's `none` took the browser's default paragraph margins, not the cards' spacing | Fixed 0a15ed00 |
+| C57 | Command substitution strips trailing line breaks, so a `core.worktree` that ends in one passes the new check and names a shorter path | Won't-Fix: listed once. Override-log row |
+| C58 | "Size: 702 code lines" named no counting method | Fixed in the commit that adds this row: the research doc names pr-prep step 1a's command … |
+| C59 | No case checked that an empty column says `none`; `entry_line` left an earlier line's text in `E_TEXT` on a line it returned 1 for (unused there) | Fixed 0a15ed00: the read-back case checks the column; `E_TEXT` is cleared first |
+
+## For the dev cycle
+
+Routed here and not fixed on this branch. None is an open red or amber row without a note.
+
+1. **A question for the owner** (design choice 1; plain text and the options table are under "The question, for the cycle to file" above): when a review-fix loop reviews code already on main, what does its final confirming pass read? This loop read the units' code as it stands plus the fixes, in one pass (about 1.8M tokens); the answer sets what loops 2 to 5 do.
+2. **Iteration 3's fix commit (0a15ed00) has had no review pass.** The loop's cap was reached. If the owner wants one, it is a loop pass over `5ddd40f6..0a15ed00` (about 110 changed code lines; about 0.9M tokens by this loop's passes).
+3. **One reader for "a project's main and its open rows"** (rubric A40, acknowledged; TODO at `main_rows` in `scripts/lib/board-answer-file.sh`). `answer`, `collect_repo` and `main_rows` each state the chain; `main_rows` says nothing when the read fails, so a slug-shaped typo under a project whose main cannot be read passes unread. A unit of its own: it changes `answer`'s read path.
+4. **One table for the listing's line grammar** (rubric A2, acknowledged): `render_text` prints the lines and `board_line` and `entry_line` in `scripts/lib/board-answer-file.sh` parse them by hand; a read-back case and `board_line`'s prefixes tie them today.
+5. **In files other loops own** (this loop could not edit them): `scrub`'s comment in `scripts/lib/dev-cycle-read.sh` names no second copy of its drop set, and `scripts/lib/board-html.py` holds one (rubric A23; a case compares them); `realday` there cannot tell "not a real day" from "`date` could not run", so the weekly walk can show an older edition (C20); `check_answer` re-reads both questions files for every entry, about 7.5 s of an 11.8 s listing at a 1.1 MB questions file with 40 open entries, and already holds the `Opened:` date `opened_of` parses again (C29); `wt_scan` in `scripts/lib/board-answer.sh` is a hand-kept copy of the worktree scan in `land` (`scripts/build-loop.sh`) with nothing comparing them (C16).
+6. **Test helpers** (C30, C43, deferred): the board's cases copy the lib list by hand (9 times now) and inject faults by appending shell text to copies of the libs (10 sites); a `libcopy` and an `inject` helper before the next file is added beside `board.sh`.
+7. **Four endorsement claims are pending** (iteration 3's critics on `main_rows`: every git call in it runs hardened; it cannot stop the run or leak a repo's stderr; repo text from it reaches only `printf` arguments and comparisons; its temp directory goes with the run's). A loop pass runs no check of routed claims, and no later pass ran.
+8. **Not done in the passes:** the final pass's performance critic did not finish its 500-entry `html` comparison (it finished the listing at three sizes and `html` at two); the lite fix-drift check was not run after iteration 1's fixes.
+9. **Failure patterns FP-197 to FP-201** were added from this branch; another loop's branch may have taken the same numbers before this one lands.
+10. **The brief's two cosmetic notes:** `html --dry-run` no longer writes a file of that name (refused, rubric C21 and C37). The page's "(nothing open)" line still reads as an ignored line if pasted into an answers file; no pass marked it.
