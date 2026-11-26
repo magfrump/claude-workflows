@@ -36,6 +36,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-347](#q-347--second-toolchain-cache-loss) | trigger | Bring back a per-project cache volume (belegarth-herald's harness feedback F-013: toolchain caches wiped on... | 2026-11-20 |
 | [Q-355](#q-355--decision-040-asks-per-day) | trigger | Q-355: met — its third condition: among the 32 merge entries opened from 2026-11-20 to 2026-11-25 (counte... | 2026-11-20 |
 | [Q-381](#q-381--asks-load-after-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-11-25 |
+| [Q-387](#q-387--live-verify-trailer-gap) | trigger | Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit lands on main that changes ... | 2026-11-26 |
 <!-- index:end -->
 
 ## Open
@@ -191,6 +192,20 @@ Reopen the question of how many asks reach the owner if one of the four conditio
 - **Condition 4, choices outnumber merges:** R is 8 or more and R is over M. R is the number in the `real choice` row, `Opened` column, of the same `counts` run that gave M. So far: 3 against 14, 2 against 15, 6 against 8, 12 against 20.
 - **When it fires:** file one agent work item on the roadmap: rerun the second doc's sections 3, 4 and 6, with the same commands, on the window of the digest whose reading met the condition. For condition 1 the window is that of the latest weekly digest on main together with the days after it up to the sentence's date, and the item quotes the owner's sentence. The item carries this entry's Interim until the rerun lands.
 - **Interim:** while this watch is open, its four conditions stand in for decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" (decision 040: the questions doc holds only what waits on the owner). The cycle's pass over revisit triggers (its step 2) records that trigger as answered by the two research docs and this watch, even on days with more than five asks, and does not reopen the decision on it. Watch Q-262 (merge entries per weekly digest) is separate and stays as it is.
+
+### Q-387 · live-verify-trailer-gap
+**Needs:** trigger · **Opened:** 2026-11-26 · **Status:** OPEN
+
+Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit lands on main that changes a file `hooks/live-verify-gate.sh` gates (the hook that asks for a `Live-verified:` or `Host-tool-tested:` trailer on enforcement files and host tools) and carries no trailer of that file's kind.
+
+- **Read:** Q-379 in `docs/working/questions-archive.md` (the owner's answer [1]: leave the hook as it is, say so, watch) · `docs/working/research-2026-11-26-live-verify-trailer-scan.md`, section "For the dev cycle" (how to read each line the script prints) · the header of `scripts/live-verify-trailer-scan.sh` (what it leaves out and what it over-reports).
+- **When it is read:** at every step 3 (watched questions) that runs.
+- **Check:** from a checkout of main, `bash scripts/live-verify-trailer-scan.sh CURSOR`, under `timeout`, CURSOR being the `next-cursor` of the latest dated line in this entry. Each reading adds one dated line here: the script's last line (`scanned CURSOR..TIP commits=N missing=M next-cursor=TIP`). An exit status other than 0, or no `scanned` last line, means the watch was not checked: no line is added, the cycle record says why, and the reading is tried again at the next step 3 that runs.
+- **Met when:** a reading prints a `missing` or `missing-merge` line for a commit that, when read (`git show SHA`), changes more than comments or blank lines in the gated file it names. The script lists comment-only changes too, and the hook asks those for no trailer; such a line is noted in the dated line and does not meet the watch.
+- **When it fires:** file one `you: judgment` entry that quotes the commit and puts the choice Q-379 put off back to the owner (check trailers where a build-loop branch lands, or make the hook follow the commit's directory; both are sketched in `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`, "The fix brief"). Then close this watch.
+- **Interim:** the hook stays as it is. It does not see a commit made as `git -C DIR commit` or `cd DIR && git commit` from another directory, which is how every build loop and the dev cycle commit; such commits carry their trailer by the briefs' own rule.
+- **For briefs:** a brief that changes `hooks/live-verify-gate.sh` beyond its comment lines lists `scripts/live-verify-trailer-scan.sh` and `test/scripts/live-verify-trailer-scan.bats` in its paths: the suite pins a digest of the hook's code, and the script reads the hook's two pattern lines.
+- **2026-11-26 (iteration 2218 UTC), first reading:** `scanned 088bc6fa55eb9d291251d1d22045cddc60f8aaf0..f07263915e075d05f8f77d806c2ca45c1d065a20 commits=22 missing=0 next-cursor=f07263915e075d05f8f77d806c2ca45c1d065a20`. Before it, the build loop's own run from d5fa26c1 (2026-10-20, the day the last gated file was listed) to 088bc6fa listed nothing in 2083 commits.
 
 ## Closed
 
