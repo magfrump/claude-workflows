@@ -59,6 +59,28 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    no answered `you: walkthrough` entry, so "too few to decide". The three open questions
    are drafted in the loop's marker and held until another repo reports its own count,
    since the first (which project to try first) depends on which repos have walkthroughs.
+2. **The live-verify hook: say which commits it sees, and watch the gap** (owner answer,
+   2026-11-25: Q-379 [1], "leave it, say so, watch"; Q-379 is the archived entry on
+   `hooks/live-verify-gate.sh` not seeing commits made by build loops or the dev cycle).
+   Motive: the tests merged at 42e61464 show the hook does not check a commit made as
+   `git -C DIR commit` or `cd DIR && git commit` from another directory, which is how every
+   loop commits; all 137 gated commits since 2026-09-19 carry their trailer anyway, so the
+   owner chose to state the limit and watch, not to add enforcement. Three steps, each
+   sketched in `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`
+   ("For the dev cycle", under the tentative pick [1]):
+   (a) a comments-and-prose brief, no behaviour change: the hook's header and the two guides
+   that describe it (`guides/devcontainer-setup.md`, `guides/cc-isolated-usage.md`) say which
+   commits the hook sees and which it does not;
+   (b) a small tested script, its own brief, that lists commits on main changing a gated
+   file with no trailer of that file's kind; the research doc lists what it must do (read
+   the patterns from the hook on main, read names with `-z`, take and print a cursor, say
+   what it leaves out);
+   (c) once (b) has merged, a watch in `docs/working/watching.md` whose check is that
+   script: reopen the Idea "live-verify-gate: commits it does not see" if a gated commit
+   lands with no trailer.
+   First step: (a) and (b) share no files and can be briefed together. Until (b) exists
+   nothing checks for the gap. Not agent work: the sentence in `CLAUDE.md` that says the
+   hook "refuses the commit otherwise" is the owner's to reword.
 
 ## Ideas
 
@@ -66,7 +88,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 - **Three notes from the dev-cycle skill unit's review (8a9f9a84), none recurring yet:** `scripts/questions.sh index` drops every line after a stray index start marker with no end marker; `scripts/questions.sh check` does not know the `- **At the next release:**` line, so a misspelt one is skipped in silence; and the merge entry quotes the gate's `--check` lines as printed, whose `rubric` line can carry a branch's own text. Signal: one finding each, from that unit's review passes. All gate code.
 - **A step that reads a merged unit's research doc for what it leaves the cycle.** Signal: the same unit's note: its "For the dev cycle" section (a watch's line, Ideas, sentences in the owner's doc) reaches the cycle only if the session that collects the brief reads it; on 2026-11-25 seven units left such sections and each was applied by hand. Would change: step 6 or 7 of `skills/dev-cycle/SKILL.md` (gate code).
 - **The dev cycle's shared reader does not let a failed stderr filter set a script's exit status.** Signal: the security pass of the board-answer loop's review (noted at 35a3cd54, rated Medium, older than that branch): `scrub_reexec` in `scripts/lib/dev-cycle-read.sh` pipes stderr through a filter, and under pipefail the filter's failure on an unwritable stderr can make `board.sh` exit 1 for an answer that is written. Would change: one line there, with a test (gate code, a review unit). Held by the second brainstorm of 2026-11-25 until the four judgment entries opened that day are answered.
-- **A tested script for a watch on the live-verify gap, and fact-check report files or a runs-per-pass line in the rubric.** Signal: the hook-test loop's note at 335ad5dd and the fact-check research (e80b11b7). Each depends on an owner answer still open (the first only under Q-379 [1]; the second on Q-377), so nothing is built until then.
+- **Fact-check report files or a runs-per-pass line in the rubric.** Signal: the fact-check research (e80b11b7). It depends on an owner answer still open (Q-377, the entry on build loops reviewing below the recorded policy), so nothing is built until then. 2026-11-25: the other half of this line, a tested script for a watch on the live-verify gap, moved to Next item 2 when the owner answered Q-379 with [1].
 - **Four small notes from the build loops of 2026-11-25, none recurring yet:** a count of distinct harness lines across report stamps compared at landing (the re-stamp loop, d09d197f); the digest's pattern for friction the owner named also matching "the user's feedback" (the Ideas audit, 61041892); `cc-push --help`'s examples ending in a note (the guides loop, ab54f388; a host tool); a signal between the board moving a repo's main and noting it (the board-answer loop, 35a3cd54). Signal: one note each.
 - **The record's `1.` line gives the health check's warning count.** Signal: test-strategy's 24 "harness changed since generation" warnings came back with 58efb632, and the full runs at iterations 2026-11-24-2032, 2107 and 2026-11-25-0452 recorded "passed" without them; iteration 2026-11-25-0947 filed them. Would change: one field in the record template of `skills/dev-cycle/SKILL.md` (gate code, a review unit).
 - **Say whether generated output counts toward the unit size cap, and record the in-loop size re-check.** Signal: step 2 at iteration 2026-11-25-0947. By pr-prep step 1a's own count the board split (7df8055c) changed 928 lines outside `docs/`, with no `Size:` line, split or waiver, and earlier iterations recorded "no waiver" without counting it; four data-only units (report output, review-arm runs) pass 800 on the literal count. That is one code unit past 800 in 14 days; a second before 2026-12-08 fires decision-log row 62's trigger (two waivers in 14 days). Would change: `workflows/pr-prep.md` step 1a (a review unit: `workflows/` never self-merges).
@@ -260,6 +282,7 @@ Unranked. Each names the signal that motivates it.
   (read with `-z`); `diff.relative` with the hook run from a subdirectory drops paths
   (`--no-relative`). `docs/reviews/security-review-2026-10-14-q089b.md`, `-it3.md`.
   2026-11-25: its `git -C` clause was tested (42e61464, Done): the hook does not see such commits. The owner's choice of what follows is Q-379; the Idea's other clauses stay here.
+  2026-11-25: the owner answered Q-379 with [1] (leave the hook, say so, watch); the work is Next item 2. The watch it files reopens this Idea.
 - **One owner for "the install dir" in cc-isolated (Q-089 A1 architecture F1, rubric C1).**
   Signal: bless/`--list` use `config_dir()` while the pre-source check uses the launcher's own
   dir; every hint now names the right dir, but an installed copy could assert the two agree

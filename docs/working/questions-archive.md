@@ -10867,5 +10867,6 @@ The hook that asks for a `Live-verified:` trailer does not see commits made by b
 - **Interim:** [1] without its watch: nothing is built, and the gap is on record here and in the tests. No check for it runs until you choose.
 - **My read:** [2] is the proportionate fix if you want the gap closed, since every loop branch passes the merge gate and the gate runs from the image, not from a checkout a loop can write. [1] is reasonable if the 137 of 137 is enough for you. I would not choose [3].
 - **If the answer differs:** nothing is redone. The research doc's last section sketches the brief for each option and lists the bypass families a change to the hook must cover.
+- **Recorded 2026-11-25** (owner, in session: "Q-379: [1]"): leave the hook as it is, say which commits it sees, and watch. This matches the interim, so nothing is redone. What follows is agent work, filed as item 2 under Next in `docs/roadmap.md`: a comments-and-prose change to the hook's header and the two guides that describe it, then a small tested script that lists commits changing a gated file with no trailer, then a watch in `docs/working/watching.md` that uses the script. Until the script exists no check for the gap runs. The sentence in `CLAUDE.md` ("refuses the commit otherwise") is still yours to reword; the session's final message gave a paste-ready line.
 
 
