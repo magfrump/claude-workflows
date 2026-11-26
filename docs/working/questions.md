@@ -26,11 +26,38 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
+| [Q-384](#q-384--review-policy-after-measurement) | you: judgment | The measurement you asked for is done: a full code-review pass cost 8.5 times what one reviewer cost and fo... | 2026-11-26 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-374](#q-374--image-lag) | you: terminal | Install the release that carries the four changes you approved: the board's HTML page (`board.sh html`, Q-3... | 2026-11-24 |
 <!-- index:end -->
 
 ## Open
+
+### Q-384 · review-policy-after-measurement
+**Needs:** you: judgment · **Opened:** 2026-11-26 · **Status:** OPEN
+
+The measurement you asked for is done: a full code-review pass cost 8.5 times what one reviewer cost and found as many defects, though not the same ones. Restore the policy, make the lighter review the rule, or hold?
+
+**If you say no:** nothing changes. Build loops keep reviewing with one hand-briefed reviewer per pass, below the policy on record, and each merge entry keeps saying in one line how its unit was reviewed.
+
+- **Why it's yours:** it is your policy and your tokens, and you asked for this number before choosing (your answer `[4]` to Q-377, the archived entry on build loops reviewing below the recorded policy).
+- **What ran:** both sides read the same change, the board's `answer-file` command as it stood before its first review on 2026-11-24. One side was one reviewer given the loop's original brief word for word. The other was one full pass of the code-review skill: three fact-check runs (agents that check comments and docs against the code), four critics (security, performance, API consistency, architecture), and a last stage that checks the critics' own claims.
+- **Cost:** the full pass spent 1,267,118 tokens over 8 agents. One reviewer spent 148,954 today, and 113,709 when the loop ran it on 2026-11-24.
+- **What each found:** both sides found the one defect the loop fixed before merge; both briefs pointed at its code, so that one shows little. Three more defects are on main today that the review before merge let through; I re-ran each. Today's one reviewer found two of them: a typo'd answer dropped with nothing printed, and an answer written to the wrong project under a mistyped header. The full pass found the first of those and a third: text from a registered repo can end up written as your answer. It missed the mistyped header. It also produced nine rows on comments and docs that no longer match the code (a one-reviewer run raised five of them too), and one on design.
+- **How far to trust it:** this is one change and one run of each side, so it is a price and an example, not a rate. Today's reviewer ran on Fable 5.2 and the loop's on Opus 5.5, so the newer model may be why today's found more. Two cautions on the full pass's side. Its typo finding came from one of its three fact-check runs. Its third finding came from a step I added: the security critic had named the path as untested, and I sent it to the last stage to be run, which the skill does not ask for.
+- **None of the three defects has reached your host:** `answer-file` ships in the release that Q-374 (the open entry asking you to install it) is waiting on. Fixing them is on the roadmap as agent work.
+- **Read:** `runs/review-arms/q377-2026-11-25/results.md`, the short answer and then section 3 (the table of defects, side by side).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Restore the policy** | The build loop's instructions name the code-review skill for every pass, and each merge entry shows the fact-check runs per pass | One merge to approve. About 1.3M tokens for a full pass where a one-reviewer pass is about 0.15M; a whole loop on this unit would have come near 2M against the 0.31M it spent (arithmetic from the one pass, not measured) | Tokens go on passes that, on this change, found no more defects than one reviewer did |
+| **[2] Make the lighter review the rule** | The review workflow says a small unit may be reviewed by one reviewer per pass, and says what that reviewer's brief must carry | One merge to approve | Small units never get the critics. On this change the security critic, with the last stage, is what found the path from repo text to your answer |
+| **[3] Hold** | Nothing changes: practice stays as it is, below the policy on record | None | The record and the practice keep disagreeing, so a "rubric clean" line keeps meaning one reader's pass |
+
+- **My read: [2].** On this change the full pass bought documentation rows and one security path for 8.5 times the tokens, and missed a defect the single reviewer found. The security path is the part worth keeping, and it can be kept cheaply: the brief for [2] can require the reviewer's brief to carry the threat-model lines the security critic was given. If one change is too little to decide on, [3] costs nothing and a second change would cost about 1.4M tokens to measure.
+- **Blocks:** nothing.
+- **Interim:** [3]. Practice stays as it is, and each merge entry says how its unit was reviewed.
+- **If the answer differs:** nothing is redone. [1] and [2] each become one build brief; the goal and paths for both are in the last section of `docs/working/research-2026-11-25-fact-check-policy-practice.md` (the earlier count of how the last ten merges were reviewed).
 
 ### Q-374 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-11-24 · **Status:** OPEN

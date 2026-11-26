@@ -108,7 +108,7 @@ Read by defect: of the three defects on main today (D2, D3, D4), the review that
 - **The fact-check merge was done by a script** (`skill-pass/tools/fc_merge.py`) from a clustering I supplied: 65 clusters; on 38 of the 59 that more than one run raised, the runs that raised it gave the same verdict (64%).
 - **One sentence was added to the reviewer's brief**, telling it to read no repository outside its clone. The skill agents' shared context says the same.
 - **The review record is in this directory**, not under `docs/reviews/`, and nothing was appended to the override log.
-- **Probe logs.** The small ones are in `skill-pass/probe-logs/`; the larger files the reports cite under the session scratchpad are not kept. Every probe `.bats` file in this directory carries a `.txt` suffix, so no test runner picks it up (`grading/grade.bats.txt` fails on purpose, to print its output).
+- **Probe logs.** The small ones are in `skill-pass/probe-logs/`; the larger files the reports cite under the session scratchpad are not kept. Every probe `.bats` and `.sh` file in this directory carries a `.txt` suffix, so the repo's test runner and shellcheck gate leave it alone (`grading/grade.bats.txt` fails on purpose, to print its output).
 - No agent process was left running when the passes ended: `ps` showed none after the reviewer and after the last stage (its output was not kept).
 
 ## 7. Review of this write-up
