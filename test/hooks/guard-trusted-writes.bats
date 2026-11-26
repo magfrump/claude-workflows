@@ -510,6 +510,26 @@ install_layout() {
   [[ "$output" == *"This path (.claude) is spelled"* ]] || { echo "$output"; return 1; }
 }
 
+@test "N13: under a symlinked config dir, a '..' path spelled by the dir's real path gets the respelling text too" {
+  # Review pass 2, R5: such a path is HARD once folded, not once resolved, and
+  # its real target can be an ordinary file, which the live-file text denied.
+  mkdir -p "$TEST_TMPDIR/real/ch/hooks" "$TEST_TMPDIR/elsewhere/dir"
+  ln -s "$TEST_TMPDIR/real/ch" "$HOME/.claude"
+  ln -s "$TEST_TMPDIR/elsewhere/dir" "$TEST_TMPDIR/real/ch/x"
+  guard "$(file_payload Write "$TEST_TMPDIR/real/ch/x/../CLAUDE.md")"
+  assert_decision deny
+  [[ "$output" == *"without \`..\`"* && "$output" != *"live protected policy file"* ]] || { echo "$output"; return 1; }
+  guard "$(file_payload Write "$TEST_TMPDIR/real/ch/hooks/..")"
+  assert_decision deny
+  [[ "$output" == *"This path (ch) is spelled"* ]] || { echo "$output"; return 1; }
+  # A path that reaches a live hook only through a link, ending in `..`, is named by its folded form.
+  mkdir -p "$TEST_TMPDIR/real/ch/hooks/sub" "$TEST_TMPDIR/a"
+  ln -s "$TEST_TMPDIR/real/ch/hooks" "$TEST_TMPDIR/a/hk"
+  guard "$(file_payload Write "$TEST_TMPDIR/a/hk/sub/..")"
+  assert_decision deny
+  [[ "$output" == *"live protected policy file (hk:"* ]] || { echo "$output"; return 1; }
+}
+
 @test "N13: with a real config dir only the '..' rule denies: MultiEdit and Edit, path key, clean session" {
   # No install_layout: nothing is a symlink, so the resolved-path rules deny
   # nothing here and this case fails if the `..` rule goes back to a defer.
