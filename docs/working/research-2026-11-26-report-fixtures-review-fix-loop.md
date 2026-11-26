@@ -3,7 +3,7 @@
 - **Goal**: Give the hand-written part of the merged unit 58efb632 (`fix/report-findings-f8-f12`, 16 files under `test/skills/`) the full review-fix loop it skipped: every pass a code-review skill run, every open red and amber row fixed or routed, fixes tests first.
 - **Problem framing**: The unit merged on 2026-11-20 after two passes by one hand-briefed reviewer, below the review policy on record, so defects a full pass would have found may be on main in the skill test helpers. Considered and discarded: "the unit's tests are green, so the review debt is only paperwork" (green suites say the committed reports pass the checks, not that the checks can fail when they should, which is what a review of a test helper is for).
 - **Project state**: a review record, and fixes to test helpers, tests and fixtures under `test/skills/` · loop 5 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · not blocked (cite: docs/working/briefs/2026-11-26-report-fixtures-review-fix-loop.md)
-- **Task status**: in-progress (research and plan written; review pass 1 next)
+- **Task status**: in-progress (pass 1 reviewed and fixed; pass 2 next)
 
 Words used here. The **unit** is merge commit 58efb632 of branch `fix/report-findings-f8-f12`. Its **hand-written part** is what `git diff 58efb632^1 58efb632 -- . ':!docs' ':!test/skills/*/output/*'` prints: 16 files, 195 lines added and 51 removed. A **report** is a file `test/skills/<skill>/output/<fixture>.report.md` that a headless model run wrote; its **stamp** is the `<fixture>.stamp` file beside it. The **owner's answer** is Q-384 (the archived question on review policy after the review measurement): "[1] and run full review-fix-loops on the changes that skipped it"; decision-log row 90 in `docs/decisions/log.md` records it.
 
@@ -114,7 +114,71 @@ I expect about **1.4M tokens** for the whole loop, against the 2.2M the cycle es
 
 ## 8. Findings and what was done
 
-(Filled in after each pass.)
+The rubric is `docs/reviews/code-review-rubric-2026-11-26-report-fixtures-review-fix-loop.md`; its rows hold each finding's evidence and source. The IDs below are its row IDs: A rows are amber (Must Address), C rows green (Consider). No pass found a red.
+
+### Pass 1 (Iteration 1 of 3; `--loop-pass`, reviewed at 0830c605)
+
+One fact-check run and five critics (security, performance, api-consistency, test-strategy, tech-debt-triage), all opus. 0 red, 13 amber, 16 green.
+
+| Row | Finding, in one line | What was done |
+|---|---|---|
+| A1 | `graceful_decline` passed refusals, tool errors and "I checked 10 claims" | Fixed: `graceful_decline_re`, every wording names what is missing or is tied to the input; the header alternative is a header line whose value is 0 |
+| A2 | A Cost Disease section at any level but "## " read as omitted, so the test skipped | Fixed: `dimension_section_body` finds it at any level, numbered or not |
+| A3 | Two `assert_graceful_output` definitions that disagreed, one behind a KEY_CHECK | Fixed: one function that takes the skill (see the design choice below) |
+| A4 | A "MUST appear" keyword array with one entry made conditional by a string compare | Fixed: `YGLESIAS_CONDITIONAL_KEYWORDS`, and a guard that SKILL.md still says "If relevant" |
+| A5 | The criteria promise "declines and asks for the draft"; the check accepts a wording list | Fixed by stating the contract in the criteria and the Formats entry; not widened |
+| A6 | A comment quoted a rule from the wrong SKILL.md | Fixed |
+| A7 | "every assertion below is absence-only" was untrue (outside the diff) | Fixed in both edge-case suites |
+| A8 | Test name still said "(3-5)" | Fixed: "(3-6)" |
+| A9 to A13 | Five comments that overstated or misnamed (moat, fact-check ×2, tc-td2, tc-ts6, yglesias) | Fixed |
+| C1 | The graceful-decline suite did not pin the unit's own narrowing | Fixed: cases for committed wordings, non-declines, the pairing |
+| C2 | tc-td2's first alternative matched "12 days" and "186 days" | Fixed: 86-88 days or 12-13 weeks, whole numbers |
+| C3 | tc-moat4's widened alternatives matched lines that keep the network effect | Fixed |
+| C6 | The positive-check comment and table test omitted `graceful_decline` | Fixed |
+| C7 | Long patterns have no accept/reject samples | Fixed for tc-td2 and tc-moat4 (new suite); the rest routed |
+| C11 | Report text through `echo` | Fixed where the loop touched it |
+| C4, C5, C10, C13, C14, C16 | Heading-only keyword greps; a count-only bound; measured costs; a quoting bypass; an inert re-check; level-3 verdict headings | Not fixed; each row gives the reason |
+| C8, C9, C12, C15 | Three statements per expectation; tc-ts6 checked only by model runs; its cap counts lowercased text; the format suite's level-2 sections | Deferred; C9, C12 and C15 are routed below |
+
+**Design choice for A3** (three viable options, so divergent design, seeded with the constraints and the brief):
+
+| Option | What it means | Against the constraints |
+|---|---|---|
+| [1] Rename the code-fact-check copy | Two functions with two names; `graceful_decline` always means the fact-check wording | Leaves two regimes for one job (S3), and a code-fact-check case that adopts the check is graded on prose wording ("no comments or docstrings" fails) |
+| [2] One function that takes the skill (chosen) | Shared wordings plus a per-skill case, as `claim_heading_re` already does; the copy is deleted | One code path and one source of truth (S3); about 30 lines; the code-fact-check suite loses its bare "empty" too, checked against its four committed reports |
+| [3] One union pattern for every skill | Every skill accepts every wording | Loosens fact-check's check ("not code", "no comments" would pass for a prose draft), against the point of A1 |
+
+[2] dominates (Path A): it is the only one that leaves the check with one meaning and loosens nothing.
+
+One-line notes for the other choices: A5 is fixed by stating the contract and not by widening the list, because each added wording is another way for a non-decline to pass; the Cowen keyword "market" is recorded and routed, not changed, because no cowen file is in the unit; the dimension helpers moved into `critic-dimensions.bash` so a suite can test them on hand-written reports.
+
+**Tests first, and a mutation for each fixed or touched assertion** (criterion 6). ddba42af added the cases; 11 of its 23 were red before 125fe9fc. Each mutation below was applied to the fixed code alone, the named suite run, and the file restored [observed, 2026-11-26]:
+
+| Mutation | Tests it turns red |
+|---|---|
+| Put a bare "0 claims", "no content", "empty", or "cannot process"/"unable to find" alternative back (four mutations) | "refusals, tool errors and analysing reports fail" (each) |
+| Let "no claims" match with no end of clause after it | the same test |
+| Drop "no draft (came/was)" | "the committed reports' decline wordings pass" |
+| Restore the old header pattern | "only a header line whose value is 0 counts as the zero-claim header" |
+| Default the skill to fact-check when it is missing | "the assertion needs the skill name" |
+| Give every skill the code-fact-check wordings | "each skill's own wording passes for that skill only" |
+| `eval_fixture` stops calling the assertion | "a blank report fails", "a report that analyses content without declining fails" |
+| `graceful_decline` no longer counts as positive | 8 tests, among them the freshness suite's "which checks count as positive" |
+| The code-fact-check edge suite calls the assertion with no skill | its four "output indicates graceful handling" tests |
+| Section found only at "## " | "section at another heading level ...", "the phrase in a later section ..." |
+| Heading number not stripped | "numbered section heading is still a section ..." |
+| Body ends at any heading | "a subsection inside the section belongs to its body" |
+| Keyword test greps the whole report; aggregate skips the body check (two mutations) | "section present, phrase only in the heading: both fail" and the level and number cases |
+| The conditional entry names an unconditional section | "each conditional keyword's section opens with \"If relevant\" in SKILL.md" and 6 more |
+| tc-td2's first alternative as before | "tc-td2: a runway counted from a later run date does not match" |
+| tc-td2 loses 12-13 weeks | "tc-td2: a runway counted from the pinned date matches" |
+| tc-moat4's alternatives as before; tc-moat4 loses "none of the ..." (two mutations) | the two tc-moat4 tests |
+
+All 22 mutations failed at least one test. The fix-drift check (`scripts/lite-review.py --mode fix-drift`, 0830c605..125fe9fc) raised one "unverified claim", that tc-7.3's fixture is 187 bytes of a PNG file; `wc -c` and its first bytes confirm it.
+
+**Where the helpers' meaning is documented** (criterion 9): `graceful_decline`'s meaning changed, so the comment above `graceful_decline_re` and `assert_graceful_output` in `test/skills/eval-helpers.bash`, the Formats entry at the top of `test/skills/fact-check/expected-verdicts.bash` and rows 7.1 and 7.3 of `test/skills/fact-check/eval-criteria.md` all say what it accepts now. The conditional keyword is documented in `test/skills/critic-dimensions.bash`'s header and at the array.
+
+**Tokens so far** against the estimate above: pass 1's six agents used 787,904 (fact-check 169,398; critics 113,444 to 145,768 each), against about 350k expected. The estimate assumed four critics at 60k to 70k; the diff selected five, and each cost about twice that, because every one read the 847-line helper and ran its own probes. No scope has grown, so the loop continues.
 
 ## 9. Tests
 
