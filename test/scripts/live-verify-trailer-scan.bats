@@ -206,7 +206,8 @@ EOF
 }
 
 @test "a changed path the one-pass reader would take for a commit header refuses" {
-    change "a full header's shape, counted against rev-list" $'\001\001' $'\001'"$C0"$'\002\002\003'
+    # The gated file sorts after the false header, so a line was already found when the count stops the scan.
+    change "a full header's shape, counted against rev-list" $'\001\001' $'\001'"$C0"$'\002\002\003' "$E"
     scan; refused "git log printed 2 commits where rev-list counts 1"
     change "not a header's shape" $'\001a' $'\001b'
     scan; refused "a commit header the scan cannot read"
