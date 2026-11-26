@@ -929,6 +929,129 @@ still() { local w; [ "$1" = alpha ] && w="$A0" || w="$B0"; [ "$(git -C "$BATS_TE
     [ "$status" -eq 0 ] && [[ "$output" == *"WRITTEN to $a: Q-001"* ]] && [ "$(git -C "$a" rev-parse main~1)" = "$BEFORE" ] || { echo "$output"; false; }
 }
 
+# ---- a stop before the write that is no refusal (docs/working/research-2026-11-25-board-answer-paste-on-early-stop.md) ----
+
+@test "answer: a stop with status 1 that is no refusal is NOT WRITTEN with the line to paste, once; answer-file prints it for that line and goes on" {
+    offmain alpha; a="$BATS_TEST_TMPDIR/alpha"; f="$BATS_TEST_TMPDIR/answers.txt"; c="$BATS_TEST_TMPDIR/copy"; mkdir -p "$c/lib"
+    cp "$BOARD" "$QS" "$REPO_ROOT/scripts/harness-feedback.py" "$c/"; cp "$REPO_ROOT"/scripts/lib/{dev-cycle-read.sh,board-collect.sh,board-answer.sh,board-answer-file.sh,board-html.py} "$c/lib/"
+    # check_answer failing with status 1 for Q-002 only: under set -e answer stops with 1, the status board.sh exits with for a refusal.
+    printf '%s\n' 'eval "orig_$(declare -f check_answer)"; check_answer() { [ "$1" != Q-002 ] || return 1; orig_check_answer "$@"; }' >> "$c/lib/dev-cycle-read.sh"
+    BEFORE="$(git -C "$a" rev-parse main)"; board "$c/board.sh" answer alpha Q-002 'done'
+    refused alpha "the board stopped (exit 1) before moving alpha's main"
+    [[ "$output" == *"Paste this into that repo's session instead:"$'\n'"Q-002: done (owner, board "* ]] || { echo "$output"; false; }
+    [ "$(grep -c 'NOT WRITTEN' <<< "$output")" -eq 1 ] || { echo "$output"; false; }
+    # A refusal is still printed once, not a second time by the catch-all.
+    BEFORE="$(git -C "$a" rev-parse main)"; board "$c/board.sh" answer alpha Q-099 x; refused alpha "Q-099: no such entry"
+    [ "$(grep -c 'NOT WRITTEN' <<< "$output")" -eq 1 ] || { echo "$output"; false; }
+    printf '%s\n' "== alpha" '   Q-002  you: terminal     run-the-paste: done' '   Q-001  you: judgment     pick-a-name: [1]' > "$f"
+    A0="$(git -C "$a" rev-parse main)"; board "$c/board.sh" answer-file "$f"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: the board stopped (exit 1) before moving alpha's main"$'\n'"Paste this into that repo's session instead:"$'\n'"Q-002: done (owner, board "*"WRITTEN to $a: Q-001 · pick-a-name"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"1 written, 1 not written, 0 ignored lines; exit 1"* ]] && moved alpha || { echo "$output"; false; }
+    run cat "$HOME/.local/state/claude-board/runs.log"
+    [[ "$output" == *" answer Q-002 printed"*" answer Q-099 printed"*" answer Q-002 printed"*" answer Q-001 written"* ]] || { echo "$output"; false; }
+}
+
+@test "answer: a temp directory that cannot be made is NOT WRITTEN with the line to paste; answer-file goes on to the next line; none at all refuses the run (exit 2)" {
+    offmain alpha; offmain beta; a="$BATS_TEST_TMPDIR/alpha"; f="$BATS_TEST_TMPDIR/answers.txt"
+    # A mkdir that fails for the paths MKFAIL (a case pattern) names; any other mkdir runs as usual.
+    m="$BATS_TEST_TMPDIR/mkshim"; mkdir "$m"
+    # shellcheck disable=SC2016  # the shim expands $* and $MKFAIL when it runs
+    printf '#!/bin/sh\ncase "$*" in $MKFAIL) echo "mkdir: cannot create directory" >&2; exit 1 ;; esac\nexec "%s" "$@"\n' "$(command -v mkdir)" > "$m/mkdir"; chmod +x "$m/mkdir"
+    # answer's own directory, $TMP/a.
+    BEFORE="$(git -C "$a" rev-parse main)"; MKFAIL='*/claude-board.*/a' PATH="$m:$PATH" board "$BOARD" answer alpha Q-001 '[1]'
+    refused alpha "the board cannot make its temp directory $BATS_TEST_TMPDIR/claude-board."
+    [ "$(grep -c 'NOT WRITTEN' <<< "$output")" -eq 1 ] || { echo "$output"; false; }
+    # The same for one line of a file (line 2's directory is f2); the next line is written.
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== beta" '   Q-001  you: judgment     pick-a-name: [2]' > "$f"
+    MKFAIL='*/f2/a' PATH="$m:$PATH" af "$f"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: the board cannot make its temp directory "*"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "*"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-001 · pick-a-name"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"1 written, 1 not written, 0 ignored lines; exit 1"* ]] && still alpha && moved beta || { echo "$output"; false; }
+    # The line's own directory, which answer-file makes before answer runs.
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== beta" '   Q-002  you: terminal     run-the-paste: done' > "$f"
+    MKFAIL='*/f2' PATH="$m:$PATH" af "$f"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: the board cannot make its temp directory "*"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "*"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-002 · run-the-paste"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"1 written, 1 not written, 0 ignored lines; exit 1"* ]] && still alpha && moved beta || { echo "$output"; false; }
+    # No temp directory at all: the run refuses before reading any repo, for the answer and the listing alike.
+    BEFORE="$(git -C "$a" rev-parse main)"
+    TMPDIR="$BATS_TEST_TMPDIR/none" board "$BOARD" answer alpha Q-001 '[1]'
+    [ "$status" -eq 2 ] && [[ "$output" == *"refusing to run: no temp directory could be made under $BATS_TEST_TMPDIR/none"* ]] || { echo "$output"; false; }
+    TMPDIR="$BATS_TEST_TMPDIR/none" board
+    [ "$status" -eq 2 ] && [[ "$output" == *"refusing to run: no temp directory could be made under $BATS_TEST_TMPDIR/none"* ]] || { echo "$output"; false; }
+    [ "$(git -C "$a" rev-parse main)" = "$BEFORE" ]
+}
+
+@test "answer: a write the board cannot note in its temp directory is reported as written, never NOT WRITTEN; a message that cannot be written changes no verdict" {
+    offmain alpha; offmain beta; a="$BATS_TEST_TMPDIR/alpha"
+    # A git shim that, once the board's update-ref has moved main, puts a dangling
+    # symlink where the board's "moved" marker goes, so the marker cannot be made.
+    real="$(command -v git)"; g="$BATS_TEST_TMPDIR/gitshim"; mkdir "$g"
+    # shellcheck disable=SC2016  # the shim expands $*, $@ and $TMPDIR when it runs
+    printf '#!/bin/sh\ncase "$*" in *"update-ref -m board: answer"*) "%s" "$@" || exit; for d in "$TMPDIR"/claude-board.*; do ln -s "$d/none/x" "$d/moved"; done; exit 0 ;; esac\nexec "%s" "$@"\n' "$real" "$real" > "$g/git"; chmod +x "$g/git"
+    BEFORE="$(git -C "$a" rev-parse main)"
+    PATH="$g:$PATH" board "$BOARD" answer alpha Q-001 '[1]'
+    [ "$status" -eq 0 ] || { echo "$output"; false; }
+    [[ "$output" == *"alpha's main has the answer, but the board stopped after writing it (no file could be made in $BATS_TEST_TMPDIR/claude-board."* && "$output" != *"NOT WRITTEN"* ]] || { echo "$output"; false; }
+    [ "$(git -C "$a" rev-parse main~1)" = "$BEFORE" ]
+    # The same with a stderr that cannot be written (/dev/full): that message is lost, and
+    # the board's own exit is still 0, with no NOT WRITTEN. DEV_CYCLE_SCRUBBED puts the
+    # board's stderr straight on /dev/full; in the owner's run a scrub pipe sits between
+    # (scrub_reexec, lib/dev-cycle-read.sh), where the echo succeeds and the pipe's own
+    # failure can still make the exit 1 (the research doc's "Left" list), so these
+    # sub-cases cover the board's part only.
+    BEFORE="$(git -C "$a" rev-parse main)"
+    DEV_CYCLE_SCRUBBED=1 PATH="$g:$PATH" run bash -c 'exec bash "$@" 2>/dev/full' _ "$BOARD" answer alpha Q-002 'done'
+    [ ! -e "$SENTINEL" ] && [ "$status" -eq 0 ] && [[ "$output" != *"NOT WRITTEN"* ]] || { echo "$status: $output"; false; }
+    [ "$(git -C "$a" rev-parse main~1)" = "$BEFORE" ]
+    # A stop after main moved with the marker made (stdout cannot be written, so the
+    # WRITTEN line fails) and stderr unwritable too: still exit 0, the answer is on main.
+    b="$BATS_TEST_TMPDIR/beta"; BEFORE="$(git -C "$b" rev-parse main)"
+    DEV_CYCLE_SCRUBBED=1 run bash -c 'exec bash "$@" > /dev/full 2>&1' _ "$BOARD" answer beta Q-001 '[1]'
+    [ ! -e "$SENTINEL" ] && [ "$status" -eq 0 ] || { echo "$status: $output"; false; }
+    [ "$(git -C "$b" rev-parse main~1)" = "$BEFORE" ]
+    # A refusal whose run-log line and stderr message both fail is still printed once
+    # (the run log's directory is a file here), exit 1.
+    mkdir -p "$HOME/.local/state"; rm -rf "$HOME/.local/state/claude-board"; : > "$HOME/.local/state/claude-board"
+    BEFORE="$(git -C "$b" rev-parse main)"
+    DEV_CYCLE_SCRUBBED=1 run bash -c 'exec bash "$@" 2>/dev/full' _ "$BOARD" answer beta Q-099 x
+    [ ! -e "$SENTINEL" ] && refused beta "Q-099: no such entry"
+    [ "$(grep -c 'NOT WRITTEN' <<< "$output")" -eq 1 ] || { echo "$output"; false; }
+    # A refusal before any repo is read keeps its exit 2 when its message cannot be written.
+    DEV_CYCLE_SCRUBBED=1 BOARD_REGISTRY="$BATS_TEST_TMPDIR/no-registry" run bash -c 'exec bash "$@" 2>/dev/full' _ "$BOARD" answer beta Q-002 x
+    [ ! -e "$SENTINEL" ] && [ "$status" -eq 2 ] || { echo "$status: $output"; false; }
+}
+
+@test "answer: a directory that cannot be entered is NOT WRITTEN with the line to paste, and answer-file goes on to the next line; a registry that cannot be read refuses the run (exit 2)" {
+    [ "$(id -u)" -ne 0 ] || skip "root ignores the permissions this relies on"
+    offmain alpha; offmain beta; a="$BATS_TEST_TMPDIR/alpha"; f="$BATS_TEST_TMPDIR/answers.txt"
+    # The registry line is a directory, but cd into it fails (the mode goes back before anything is asserted).
+    BEFORE="$(git -C "$a" rev-parse main)"
+    chmod 000 "$a"; board "$BOARD" answer alpha Q-001 '[1]'; chmod 755 "$a"
+    refused alpha "the directory $a cannot be entered"
+    [ "$(grep -c 'NOT WRITTEN' <<< "$output")" -eq 1 ] || { echo "$output"; false; }
+    printf '%s\n' "== alpha" '   Q-001  you: judgment     pick-a-name: [1]' "== beta" '   Q-001  you: judgment     pick-a-name: [2]' > "$f"
+    A0="$BEFORE"; B0="$(git -C "$BATS_TEST_TMPDIR/beta" rev-parse main)"
+    chmod 000 "$a"; board "$BOARD" answer-file "$f"; chmod 755 "$a"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *"NOT WRITTEN to alpha: the directory $a cannot be entered"*"Paste this into that repo's session instead:"$'\n'"Q-001: [1] (owner, board "*"WRITTEN to $BATS_TEST_TMPDIR/beta: Q-001 · pick-a-name"* ]] || { echo "$output"; false; }
+    [[ "$output" == *"1 written, 1 not written, 0 ignored lines; exit 1"* ]] && still alpha && moved beta || { echo "$output"; false; }
+    # The registry is a file the board cannot read: the run refuses before reading any repo, in every mode.
+    BEFORE="$(git -C "$a" rev-parse main)"
+    for mode in list answer file; do
+        chmod 000 "$BOARD_REGISTRY"
+        case $mode in
+            list) board ;;
+            answer) board "$BOARD" answer alpha Q-001 '[1]' ;;
+            file) board "$BOARD" answer-file "$f" ;;
+        esac
+        chmod 644 "$BOARD_REGISTRY"
+        [ "$status" -eq 2 ] && [[ "$output" == *"refusing to run: the registry $BOARD_REGISTRY cannot be read"* && "$output" != *"NOT WRITTEN"* ]] || { echo "[$mode] $output"; false; }
+    done
+    [ "$(git -C "$a" rev-parse main)" = "$BEFORE" ]
+}
+
 # ---- the HTML page, board.sh html (docs/working/research-2026-11-24-board-html.md) ----
 
 # static PAGE: no script, no external resource or embed, no link but file:// ones.
