@@ -48,12 +48,16 @@
 #     the two ends are read);
 #   - a line below the subject that starts with the trailer's name in a
 #     sentence counts as the trailer;
+#   - a trailer the hook accepted but that is not at column 0 below the
+#     subject (in the subject, mid-line, indented) does not count, so that
+#     commit is listed;
 #   - a gated file whose name git would print quoted (a tab or a quote in
 #     it, or a non-ASCII byte under git's default core.quotePath) is listed,
 #     though the hook, which reads the quoted name, cannot match it and asks
 #     no trailer for it;
-#   - a pattern the hook sets or widens through eval, a nameref or a sourced
-#     file is not seen (every other spelling refuses, see patterns below).
+#   - a change to what the hook gates that names neither pattern variable is
+#     not seen: the scan judges by the two patterns alone (see patterns below
+#     for what it refuses and what it cannot see).
 #
 # Git runs hardened (git_harden in lib/dev-cycle-read.sh: no user or system
 # config, no replace refs, no transport), after an inherited GIT_DIR and the
@@ -67,8 +71,11 @@
 # branch found by name, CURSOR not a commit or not an ancestor of the tip, the
 # hook's patterns unreadable at the tip or at the cursor, git failing, or
 # output the reader cannot parse), with the reason on stderr and nothing on
-# stdout. One status for every refusal, bad usage included, as board.sh has.
-# A refusal that names the cursor repeats on every run from that cursor.
+# stdout; any other failure also ends in 2 (a trap sees to it), a write to
+# stdout that fails part-way among them. One status for every refusal, bad
+# usage included, as board.sh has for the refusals it makes before it reads a
+# repository. A refusal of the cursor's hook repeats on every run from that
+# cursor.
 set -euo pipefail
 export LC_ALL=C
 die() { echo "live-verify-trailer-scan: could not scan: $*" >&2 || :; exit 2; }
@@ -92,32 +99,39 @@ git merge-base --is-ancestor "$CUR" "$TIP" || die "the cursor $CUR is not an anc
 
 # The hook's two patterns, from a commit, into PAT_E and PAT_H. The reader
 # follows the hook's text only as far as it can check, and anything else
-# stops the scan. Outside comment lines, each name may appear on one line of
-# the form NAME='PATTERN' at column 0, and elsewhere only as grep -E "$NAME".
-# So a second assignment in any spelling (+=, indented, read, printf -v) and
-# a grep with more than the pattern in it both refuse. What it cannot see: a
-# name set through eval, a nameref or a file the hook sources.
+# stops the scan. Outside comment lines each name may appear on exactly two
+# lines: the one that sets it, NAME='PATTERN' at column 0, and the one that
+# applies it, written whole as the hook writes it today,
+# VAR="$(printf '%s\n' "$files" | grep -E "$NAME" | sort -u)". Any other line
+# that names it, and a missing or second line of either kind, refuses. What
+# the reader cannot see is a change that names neither variable: a name built
+# at run time or reached through eval, a nameref or a sourced file, and a new
+# line that gates files some other way.
 HOOK=hooks/live-verify-gate.sh
 PAT_E=""; PAT_H=""
 patterns() {  # $1 commit, $2 what to call it, $3 a hint for the refusal (called in this shell, so die ends the script)
   local hook line name word use n=0 rc
-  local -A pat=() count=([enforcement]=0 [host_tools]=0)
+  local -A pat=() sets=([enforcement]=0 [host_tools]=0) uses=([enforcement]=0 [host_tools]=0)
   hook="$(git cat-file blob "$1:$HOOK" 2>/dev/null)" || die "$HOOK cannot be read from $2 $1$3"
   while IFS= read -r line; do
     n=$((n + 1))
     [[ ! "$line" =~ ^[[:space:]]*# ]] || continue
     for name in enforcement host_tools; do
-      word="(^|[^A-Za-z0-9_])$name([^A-Za-z0-9_]|\$)"; use="grep -E \"\$$name\""
+      word="(^|[^A-Za-z0-9_])$name([^A-Za-z0-9_]|\$)"
+      use="\"\$(printf '%s\\n' \"\$files\" | grep -E \"\$$name\" | sort -u)\""
       [[ "$line" =~ $word ]] || continue
       if [[ "$line" =~ ^$name=\'([^\']+)\'$ ]]; then
-        pat[$name]="${BASH_REMATCH[1]}"; count[$name]=$((count[$name] + 1))
-      elif [[ "${line//"$use"/}" =~ $word ]]; then
-        die "line $n of $HOOK at $2 $1 names $name in a way the scan does not model (it reads one $name='PATTERN' line at column 0 and allows $use)$3"
+        pat[$name]="${BASH_REMATCH[1]}"; sets[$name]=$((sets[$name] + 1))
+      elif [[ "$line" =~ ^[A-Za-z_][A-Za-z0-9_]*= && "${line#*=}" == "$use" ]]; then
+        uses[$name]=$((uses[$name] + 1))
+      else
+        die "line $n of $HOOK at $2 $1 names $name in a way the scan does not model (it reads one $name='PATTERN' line at column 0 and one line that applies it, VAR=$use)$3"
       fi
     done
   done <<<"$hook"
   for name in enforcement host_tools; do
-    [[ "${count[$name]}" -eq 1 ]] || die "$HOOK at $2 $1 has ${count[$name]} lines of the form $name='PATTERN' at column 0, and the scan needs exactly one$3"
+    [[ "${sets[$name]}" -eq 1 ]] || die "$HOOK at $2 $1 has ${sets[$name]} lines of the form $name='PATTERN' at column 0, and the scan needs exactly one$3"
+    [[ "${uses[$name]}" -eq 1 ]] || die "$HOOK at $2 $1 has ${uses[$name]} lines that apply $name as the scan models it, and the scan needs exactly one$3"
     rc=0
     # shellcheck disable=SC2319  # the condition's own status is the point: 2 is a pattern that does not compile
     [[ "" =~ ${pat[$name]} ]] || rc=$?
@@ -127,9 +141,10 @@ patterns() {  # $1 commit, $2 what to call it, $3 a hint for the refusal (called
 }
 # The tip's patterns, and the cursor's where they differ (CHANGED). Each is
 # matched as it was compiled above, never joined into one expression, so a
-# file either end gates is judged by the same pattern the hook applied.
+# file either end gates is judged by the same pattern text the hook applied
+# (with bash's regex engine here, grep -E in the hook).
 patterns "$TIP" "$MAIN's tip" ""; RE_E="$PAT_E"; RE_H="$PAT_H"
-patterns "$CUR" "the cursor" " (a refusal at the cursor repeats on every run: start from a later commit whose hook the scan reads, and look at the commits between by hand)"
+patterns "$CUR" "the cursor" " (this refusal of the cursor's hook repeats on every run: start from a later commit whose hook the scan reads, and look at the commits between by hand)"
 RE_E2=""; RE_H2=""; CHANGED=""
 [[ "$PAT_E" == "$RE_E" ]] || { RE_E2="$PAT_E"; CHANGED=1; }
 [[ "$PAT_H" == "$RE_H" ]] || { RE_H2="$PAT_H"; CHANGED=1; }

@@ -51,7 +51,7 @@ summary() {
     local tip="${3:-$(git rev-parse refs/heads/main)}"
     [ "${lines[-1]}" = "scanned $C0..$tip commits=$1 missing=$2 next-cursor=$tip" ] || { echo "want: $*"; show; return 1; }
 }
-# refused TEXT: exit 2, nothing on stdout, and the reason line on stderr holds TEXT.
+# refused TEXT: exit 2, nothing on stdout, and on stderr a reason line with TEXT after its prefix.
 refused() {
     [ "$status" -eq 2 ] && [ -z "$output" ] && [[ $'\n'"$stderr" == *$'\nlive-verify-trailer-scan: could not scan: '*"$1"* ]] \
         || { echo "want: $1"; show; return 1; }
@@ -134,46 +134,54 @@ refused() {
     scan; found; summary 3 0
 }
 
-@test "a cursor that is not an ancestor, not a commit or not given refuses, with nothing on stdout" {
+@test "a cursor that is not an ancestor, not a commit, without a readable hook or not given refuses, with nothing on stdout" {
     git checkout -q -b other; change "elsewhere" src/b.txt; local o="$SHA"; git checkout -q main; change "x" "$E"
     scan "$o"; refused "the cursor $o is not an ancestor of main's tip $SHA"
     scan nope; refused "the cursor nope does not name a commit"
     scan "$(git rev-list --max-parents=0 HEAD)"; refused "hooks/live-verify-gate.sh cannot be read from the cursor"
-    refused "(a refusal at the cursor repeats on every run: start from a later commit"
+    refused "(this refusal of the cursor's hook repeats on every run: start from a later commit"
     scan "$(git rev-parse 'HEAD^{tree}')"; refused "does not name a commit"
     scan --output=x; refused "usage: "; [ ! -e x ]
     run --separate-stderr bash "$SCAN"; refused "usage: "
     run --separate-stderr bash "$SCAN" "$C0" extra; refused "usage: "
 }
 
-@test "a hook the scan cannot read on main refuses and names what is wrong" {
+@test "a hook the scan cannot follow on main refuses and names what is wrong; one it can follow is read" {
     change "x" "$E"; local x="$SHA"; git rm -q hooks/live-verify-gate.sh; commit_all "drop the hook"
     scan; refused "hooks/live-verify-gate.sh cannot be read from main's tip $(git rev-parse HEAD)"
-    # Each variant is a whole hook; its refusal names the count, the line or the pattern.
+    # Each variant is a whole hook: the two lines that set the patterns (e, h), the two that apply them
+    # as the real hook does (ue, uh), and one thing wrong. Its refusal names the count, the line or the pattern.
     local n e="enforcement='^a'" h="host_tools='^x'" nl=$'\n' hooks=() whys=()   # not i: bats' run sets it
-    local form="lines of the form enforcement='PATTERN' at column 0" odd="names enforcement in a way the scan does not model"
-    hooks+=("$h"); whys+=("has 0 $form")
-    hooks+=("$e${nl}enforcement='^b'$nl$h"); whys+=("has 2 $form")
-    hooks+=("$e${nl}enforcement+='|^b'$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
-    hooks+=("$e$nl  enforcement=\"\$enforcement|^b\"$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
-    hooks+=("$e${nl}printf -v enforcement '%s' '^b'$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
-    hooks+=("$e${nl}read -r enforcement < f$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
-    hooks+=("$e${nl}enforcement[0]='^b'$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
-    hooks+=("$e${nl}t=\"\$(grep -E \"\$enforcement|^b\" f)\"$nl$h"); whys+=("line 2 of hooks/live-verify-gate.sh at main's tip")
-    hooks+=("export $e$nl$h"); whys+=("line 1 of hooks/live-verify-gate.sh at main's tip")
-    hooks+=("$e  # the gated set$nl$h"); whys+=("line 1 of hooks/live-verify-gate.sh at main's tip")
-    hooks+=("enforcement=\"^a\"$nl$h"); whys+=("$odd (it reads one enforcement='PATTERN' line at column 0 and allows grep -E \"\$enforcement\")")
-    hooks+=("enforcement=''$nl$h"); whys+=("$odd")
-    hooks+=("enforcement='^a('$nl$h"); whys+=("the enforcement pattern in hooks/live-verify-gate.sh at main's tip")
-    hooks+=("$e"); whys+=("has 0 lines of the form host_tools='PATTERN' at column 0")
+    local ue='b="$(printf '\''%s\n'\'' "$files" | grep -E "$enforcement" | sort -u)"' uh='t="$(printf '\''%s\n'\'' "$files" | grep -E "$host_tools" | sort -u)"'
+    local rest="$nl$h$nl$ue$nl$uh" at="of hooks/live-verify-gate.sh at main's tip" odd="names enforcement in a way the scan does not model"
+    hooks+=("$h$nl$ue$nl$uh"); whys+=("has 0 lines of the form enforcement='PATTERN' at column 0")
+    hooks+=("$e${nl}enforcement='^b'$rest"); whys+=("has 2 lines of the form enforcement='PATTERN' at column 0")
+    hooks+=("$e${nl}enforcement+='|^b'$rest"); whys+=("line 2 $at")
+    hooks+=("$e$nl  enforcement=\"\$enforcement|^b\"$rest"); whys+=("line 2 $at")
+    hooks+=("$e${nl}printf -v enforcement '%s' '^b'$rest"); whys+=("line 2 $at")
+    hooks+=("$e${nl}read -r enforcement < f$rest"); whys+=("line 2 $at")
+    hooks+=("$e${nl}enforcement[0]='^b'$rest"); whys+=("line 2 $at")
+    hooks+=("export $e$rest"); whys+=("line 1 $at")
+    hooks+=("$e  # the gated set$rest"); whys+=("line 1 $at")
+    hooks+=("enforcement=\"^a\"$rest"); whys+=("$odd (it reads one enforcement='PATTERN' line at column 0 and one line that applies it, VAR=")
+    hooks+=("enforcement=''$rest"); whys+=("$odd")
+    # The line that applies a pattern: anything inside or beside the grep, a second such line, or none.
+    hooks+=("$e$nl$h${nl}b=\"\$(printf '%s\\n' \"\$files\" | grep -E \"\$enforcement|^b\" | sort -u)\"$nl$uh"); whys+=("line 3 $at")
+    hooks+=("$e$nl$h${nl}b=\"\$(printf '%s\\n' \"\$files\" | grep -E \"\$enforcement\" -v | sort -u)\"$nl$uh"); whys+=("line 3 $at")
+    hooks+=("$e$nl$h${nl}b=\"\$(printf '%s\\n' \"\$files\" | grep -E \"\$enforcement\"'|^b' | sort -u)\"$nl$uh"); whys+=("line 3 $at")
+    hooks+=("$e$nl$h${nl}b=\"\$(grep -E \"\$enforcement\" f)\"$nl$uh"); whys+=("line 3 $at")
+    hooks+=("$e$nl$h$nl$ue; true$nl$uh"); whys+=("line 3 $at")
+    hooks+=("$e$rest${nl}c${ue#b}"); whys+=("has 2 lines that apply enforcement as the scan models it")
+    hooks+=("$e$nl$h$nl$uh"); whys+=("has 0 lines that apply enforcement as the scan models it")
+    hooks+=("enforcement='^a('$rest"); whys+=("the enforcement pattern in hooks/live-verify-gate.sh at main's tip")
+    hooks+=("$e$nl$ue"); whys+=("has 0 lines of the form host_tools='PATTERN' at column 0")
     mkdir -p hooks
     for n in "${!hooks[@]}"; do
         printf '%s\n' "${hooks[$n]}" > hooks/live-verify-gate.sh; commit_all "hook $n"
         scan; refused "${whys[$n]}"
     done
-    # What the reader allows: the name in comment lines, and the hook's own grep -E "$NAME" use.
-    printf '%s\n' "# enforcement='^old' was the pattern" "$e" "  # host_tools= is next" "$h" \
-        't="$(printf "%s\n" "$files" | grep -E "$enforcement" | sort -u)"' 'u="$(grep -E "$host_tools" f)"' > hooks/live-verify-gate.sh
+    # What the reader follows: the four lines, with the names in comment lines too.
+    printf '%s\n' "# enforcement='^old' was the pattern" "$e" "  # host_tools= is next" "$h" "$ue" "$uh" > hooks/live-verify-gate.sh
     commit_all "a hook the reader follows"
     # Its patterns gate nothing here; the cursor's (the real hook) gate the first commit's file.
     scan; found "missing $x Live-verified $E"; [ "${lines[4]}" = "$NOTE4" ] || { show; return 1; }
