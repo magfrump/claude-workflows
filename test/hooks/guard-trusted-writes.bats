@@ -530,6 +530,23 @@ install_layout() {
   [[ "$output" == *"live protected policy file (hk:"* ]] || { echo "$output"; return 1; }
 }
 
+@test "the reasons name a relative path ending in '..' by the folder it leads to, the ask reason too" {
+  # Review pass 3, A42 and A46: normpath cannot fold a leading relative `..`,
+  # the ask reason still took the raw last segment, and the live-file reason
+  # said "its real path or through a symlink" of a relative path.
+  install_layout
+  mkdir -p "$PAYLOAD/hooks/sub"
+  cd "$HOME/.claude/hooks/sub"
+  guard '{"session_id":"clean","tool_name":"Write","tool_input":{"file_path":".."}}'
+  assert_decision deny
+  [[ "$output" == *"live protected policy file (hooks:"* && "$output" == *"its real path, a symlink or a relative path"* ]] || { echo "$output"; return 1; }
+  mkdir -p "$TEST_TMPDIR/proj/.claude/skills/s"
+  taint sess1
+  guard "$(file_payload Write "$TEST_TMPDIR/proj/.claude/skills/s/.." sess1)"
+  assert_decision ask
+  [[ "$output" == *"trusted-policy file (skills)"* ]] || { echo "$output"; return 1; }
+}
+
 @test "N13: with a real config dir only the '..' rule denies: MultiEdit and Edit, path key, clean session" {
   # No install_layout: nothing is a symlink, so the resolved-path rules deny
   # nothing here and this case fails if the `..` rule goes back to a defer.

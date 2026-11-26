@@ -742,3 +742,56 @@ signals() { grep -o '(signal: harness feedback [^)]*)' docs/working/idea-log.md;
     run -1 python3 "$HF" ingest "$GOOD"
     [[ "$output" == "refused: the stored copy $FB/b.md:"* ]]
 }
+
+# ---- review pass 3 (the same rubric) ----
+
+@test "pending does not compare, exit 3, when a stored copy cannot be opened" {
+    # A39: the usage text promises 3 for a file that cannot be read; a copy the
+    # process may not open raised past pending's own handler and exited 2.
+    make_repo
+    mkdir -p "$FB"; cp "$GOOD" "$FB/b.md"; chmod 000 "$FB/b.md"
+    pending "$GOOD" "$FB"/*.md
+    chmod 644 "$FB/b.md"
+    [ "$status" -eq 3 ] && [[ "$output" == "feedback NOT COMPARED: the stored copy "*"Permission denied"* ]] || { echo "$status $output"; return 1; }
+}
+
+@test "rename with no seed to rekey does not tell you to commit the idea log" {
+    # A40: the log is written only when a seed changes, and may not exist.
+    make_repo
+    rm docs/working/idea-log.md
+    mkdir -p "$FB"; sed 's/^Project: example-app$/Project: old-name/' "$GOOD" > "$FB/old-name.md"
+    run -0 python3 "$HF" rename "$FB/old-name.md" example-app
+    [ "$output" = "renamed $FB/old-name.md (Project old-name) to $FB/example-app.md (Project example-app): 0 seeds rekeyed; commit the removed $FB/old-name.md and the copy together" ] || { echo "$output"; return 1; }
+    [ ! -e docs/working/idea-log.md ]
+}
+
+@test "a Project line changed in place and then restored is ingested again" {
+    # A41: the older case's title says "until renamed or restored" and runs the rename only.
+    make_repo
+    mkdir -p "$FB"; sed 's/^Project: example-app$/Project: old-name/' "$GOOD" > "$FB/old-name.md"
+    run -0 python3 "$HF" ingest "$FB/old-name.md"
+    sed -i 's/^Project: old-name$/Project: example-app/' "$FB/old-name.md"
+    run -1 python3 "$HF" ingest "$FB/old-name.md"
+    sed -i 's/^Project: example-app$/Project: old-name/' "$FB/old-name.md"
+    printf '%s\n' "$F3" >> "$FB/old-name.md"
+    run -0 python3 "$HF" ingest "$FB/old-name.md"
+    [ "$output" = "ingested old-name: 1 new seeds, 2 already seeded; copy at $FB/old-name.md" ] || { echo "$output"; return 1; }
+}
+
+@test "replace_file with new never replaces a file that is already there" {
+    # No command reaches this (rename refuses a taken name first), so the
+    # function is called as rename calls it, with the target made in between.
+    make_repo
+    echo theirs > taken.md
+    run python3 -I -c '
+import importlib.machinery, importlib.util, sys
+spec = importlib.util.spec_from_loader("hf", importlib.machinery.SourceFileLoader("hf", sys.argv[1]))
+hf = importlib.util.module_from_spec(spec); spec.loader.exec_module(hf)
+try:
+    hf.replace_file("taken.md", "ours", new=True)
+except FileExistsError:
+    sys.exit(7)
+' "$HF"
+    [ "$status" -eq 7 ] || { echo "$status $output"; return 1; }
+    [ "$(cat taken.md)" = theirs ] && [ "$(ls -A | grep -c 'taken.md')" = 1 ]
+}
