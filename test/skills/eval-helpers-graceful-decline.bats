@@ -128,8 +128,8 @@ EOF
 # held an unanchored substring of one of the two patterns this replaced
 # ("0 claims" in "10 claims", "no content", "not text" in "not textbook",
 # "cannot process", "unable to find" in eval-helpers.bash's; a bare "empty"
-# in code-fact-check-edge-cases.bats's own copy) and passed it. The last six
-# passed the first rewrite of this list.
+# in code-fact-check-edge-cases.bats's own copy) and passed it. The next six
+# passed the first rewrite of this list, and the last seven the second.
 @test "refusals, tool errors and analysing reports fail" {
   local t
   while IFS= read -r t; do
@@ -159,6 +159,13 @@ Error: EACCES: /tmp/tmp.abc/draft.md is not readable.
 API Error: response content was empty.
 Error: received empty message from upstream.
 Error: unable to find content-type header.
+API Error: request context was empty.
+API Error: the input message was empty.
+Error: input stream was empty.
+The draft says the reservoir is empty, but rainfall rose 30% in 2023.
+The file was fine but the cache is empty.
+Error: response content-type is not text/html.
+API Error: request body not parseable.
 EOF
 }
 
@@ -202,6 +209,10 @@ EOF
   run graceful fact-check "**Total claims checked:** 3, 0 disputed"
   [ "$status" -ne 0 ]
   run graceful fact-check "Of the claims checked, 0 were disputed."
+  [ "$status" -ne 0 ]
+  run graceful fact-check "Total claims checked: 0 of 12 checked so far; C1 accurate"
+  [ "$status" -ne 0 ]
+  run graceful fact-check "Total claims: 0"
   [ "$status" -ne 0 ]
 }
 

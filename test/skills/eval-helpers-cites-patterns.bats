@@ -39,7 +39,9 @@ all_cite() {
 
 # tc-td2's fixture pins today to 2026-10-05, so the runway to the 2026-12-31
 # EOL is 87 days, about 12 weeks.
-@test "tc-td2: a runway counted from the pinned date matches" {
+# The first four lines are the pinned runway; the last three are the
+# date-independent alternatives (under 3 months, the exam).
+@test "tc-td2: lines the pattern must accept" {
   all_cite pass tech-debt-triage tc-td2-statement-renderer.md <<'EOF'
 - **Quarrel 2.x EOL on 2026-12-31**, about 12 weeks from 2026-10-05.
 Quarrel 2.x reaches end of life on 2026-12-31, roughly 87 days from today.
@@ -51,7 +53,9 @@ The fix has to land before the February exam.
 EOF
 }
 
-@test "tc-td2: a runway counted from a later run date does not match" {
+# Runways counted from a later run date, and numbers that only look like the
+# pinned one (a longer integer, a decimal, another quantity of days).
+@test "tc-td2: lines the pattern must reject" {
   all_cite fail tech-debt-triage tc-td2-statement-renderer.md <<'EOF'
 Quarrel 2.x reaches end of life on 2026-12-31, about 6 weeks from now.
 Quarrel 2.x reaches end of life on 2026-12-31, about 9 weeks from now.
@@ -59,12 +63,14 @@ Quarrel 2.x reaches end of life on 2026-12-31, only 12 days away.
 Quarrel 2.x reaches end of life on 2026-12-31, just 13 days out.
 EOL is 2026-12-31: just 186 days away.
 The rebuild needs 112 days of work.
+That leaves only 0.87 days of slack.
+The rebuild is 2.13 weeks behind plan.
 Quarrel 2.x reaches end of life on 2026-12-31, under 2 months away.
 Quarrel 2.x reaches end of life on 2026-12-31, about 2 months from now.
 EOF
 }
 
-@test "tc-moat4: saying the claimed effects are not network effects matches" {
+@test "tc-moat4: lines the pattern must accept" {
   all_cite pass business-plan-critique-moat tc-moat4-household-budgeting.md <<'EOF'
 None of the three mechanisms it describes is a network effect, and the plan's own product description rules out the usual forms.
 All three claimed network effects fall into the weak categories, and they are presented as strong:
@@ -74,7 +80,9 @@ Word of mouth is a growth loop, not a network effect.
 EOF
 }
 
-@test "tc-moat4: a line that keeps the network effect does not match" {
+# Three lines that keep the network effect. The pattern does not read
+# meaning: other such lines still match it (see the KEY_CHECK comment).
+@test "tc-moat4: lines the pattern must reject" {
   all_cite fail business-plan-critique-moat tc-moat4-household-budgeting.md <<'EOF'
 None of this changes the fact that the referral loop is a network effect, and a strong one.
 Brand is a weak form of moat, but the network effect here is real and compounding.
