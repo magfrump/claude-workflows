@@ -3,7 +3,7 @@
 - **Goal**: The board's code, as it stands on main, gets the full review-fix loop its four units skipped: every pass a `/code-review` run, every open red and amber row fixed or routed, and the three known defects in `answer-file` (D2, D3, D4) fixed, tests first.
 - **Problem framing**: Four board units merged after review by one hand-briefed reviewer per pass, and the one unit a full pass later read had three defects on main; the loop re-reviews all four against main and fixes what it finds. Considered and discarded: "fix the three known defects and stop" (the motive is the owner's answer Q-384, which asks for the full loop on every change that skipped it, and two of the three known defects were found by only one draw each, so more are likely).
 - **Project state**: this branch delivers the fixes, their tests, the guide change and one rubric for the loop · loop 1 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · not blocked (cite: docs/working/briefs/2026-11-26-board-review-fix-loop.md)
-- **Task status**: in-progress (research and plan written; iteration 1's first passes running)
+- **Task status**: in-progress (iteration 1 done: D2, D3, D4 and the first passes' rows fixed or routed; the final confirming pass is next)
 
 Brief: `docs/working/briefs/2026-11-26-board-review-fix-loop.md` (read at 7a8be113). Branch `fix/board-review-fix-loop`, dispatched at 7a8be113. Policy: review.
 
@@ -300,6 +300,24 @@ Size estimate: about 20 code lines and 45 test lines before review fixes; no fil
 | The `rec` guard hides a healthy project | No legitimate record holds a line break; cases "a block's lines in order, byte for byte" and "the listing's blocks, byte for byte" stay unchanged |
 | The `rec` guard fires inside `$(...)` and its count is lost | `rec` is only called from `collect_repo` and `board.sh`, never inside a substitution; the mark is a file (`$TMP/N.bad`), which survives a subshell |
 | The guard's own message carries the line break | The message is fixed text plus the record's type, a literal |
+
+## Review rounds
+
+The rubric is `docs/reviews/code-review-rubric-2026-11-26-fix-board-review-fix-loop.md`; row IDs below are its. Declined rows are in `docs/reviews/override-log.md` (33 rows dated 2026-11-26 for this branch, two of them the machine-written rows for commit messages).
+
+**Iteration 1 of 3** (1,946,356 agent tokens; estimate 1.5M to 1.9M). The carried `answer-file` rubric, and two `/code-review --loop-pass` runs read against a snapshot clone of 7a8be113: P1 on `refactor/board-split` (one fact-check agent, five critics; 931,711 tokens) and P2 on `feat/board-html` with the weekly unit's board half (one fact-check agent, six critics; 1,014,645 tokens). Neither fact-check found a behavioural red, so neither pass short-circuited. What came back, beyond D2, D3 and D4:
+
+- Behaviour, fixed in 0a8fb381: `board.sh html` replaced any file at `OUT` (A21, the one Medium); a stop before the head printed under the project above, and a status of 3 was trusted as "reason recorded" (A13, A15); the two renderers refused different records (A16); the page told an alarm by the text's opening words (A17); a relative `BOARD_REGISTRY` was read against `/` (A22); `html` took `--help` as a file name (C21); the exit trap could leave the run's temp directory (A1, carried); a long note made the page scroll sideways (C31).
+- Wording and tests, fixed in 0a8fb381: A3, A4, A5, A9, A10, A14, A18, A19, A20, A23, C7, C12, C13, C27, C32.
+- Acknowledged or declined, each with an override-log row: A2 (the listing's grammar in two files: tied by a read-back case, not merged), A12, A24, and 28 green rows.
+
+One choice made in this iteration, with two options: A21's check sits in `scripts/lib/board-html.py`, where the page's mark is defined (one place for the mark, S3), so the refusal is exit 1 after the listing prints; the other option, a check in `scripts/board.sh` with exit 2 before any repo is read, needs the mark in two files.
+
+Changes to existing test cases (brief AC6), each for a named reason: two renamed (A3, A10); "weekly: unpinned ..." gains the local-date check its name claimed (A20); "a read that stops part way ..." gains the stop-at-once and status-3 cases (A13, A15); "html: a render or write that fails ..." starts from an old page that carries the page's mark (A21 refuses any other file), its fake read writes no head (the loop does, A13), and it checks the listing's line for the bad record (A16); the no-LLM guard also greps the renderer (C12). Every other existing case is unchanged and passes (70 of 70 at 0a8fb381).
+
+Size after iteration 1: 465 code lines against main (pr-prep step 1a's count; the loop's limit is about 800).
+
+Token estimate, revised after iteration 1: the first passes cost about 150k an agent whatever the scope's size, so the final pass in two file groups is now put at about 3.2M (not 2.6M to 3.0M) and the loop at about 5.7M, under the 6.0M stop.
 
 ## Rollback
 
