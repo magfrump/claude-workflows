@@ -1491,7 +1491,7 @@ rubric $B: clean $N: 1 red and 0 amber rows, none open
 rubric $B: unread $Q: not a regular file in the tip of feat/x" ] || { echo "$rubric"; return 1; }
 }
 
-@test "rubric: a near-miss the reader takes for an attempt at the Fact-check runs line is named malformed with its line number, never read as numbers; one in a code fence, in a table, mid-sentence, behind a list mark or with markup after a blank before the colon is no attempt and reads missing; 0, 99, one number, blanks at the line's end and a CRLF end are read (brief 2026-11-26-code-review-every-pass)" {
+@test "rubric: a near-miss the reader takes for an attempt at the Fact-check runs line is named malformed with its line number, never read as numbers; one in a code fence, in a table, mid-sentence, behind a numbered list mark or a plus sign, or with markup after a blank before the colon, is no attempt and gives no runs record; 0, 99, one number, blanks at the line's end and a CRLF end are read (brief 2026-11-26-code-review-every-pass)" {
     while IFS= read -r l; do
         [ "$(fcp 'Commit: abc1234' "$l" '' "${T[@]}")" = "malformed | 2" ] || { echo "not malformed: [$l]: $(fcp 'Commit: abc1234' "$l" '' "${T[@]}")"; return 1; }
     done <<'LINES'

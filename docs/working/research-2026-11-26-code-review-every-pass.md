@@ -22,7 +22,7 @@ Words used here. A **pass** is one review round over the branch. A **fact-check 
 - The rubric check is advisory: its lines change no verdict and no exit status (`scripts/lib/rubric-check.sh:4-5`; `rubis` asserts `ok` and status 0 in every case) [observed].
 - The lines come last in `--check`'s output, after the path lines, so every earlier line keeps its index (`scripts/build-loop.sh:1711-1713`) [observed].
 - `rubric_parse` prints one record per line, fields joined by a tab, none empty; `rubric_lines` reads `row`, `bad` and `none` and ignores any other first field (`case "$k"` at line 262) [observed]. A new record kind therefore breaks no reader.
-- A rubric's first line stays `Commit: <sha>`: the skill's loop-pass default range reads it (`SKILL.md:117`) and `code-review-format-contract.bats:37` pins it in the fixture [observed]. Marker lines stay "directly under" it (`SKILL.md:770`).
+- A rubric's first line stays `Commit: <sha>`: the skill's loop-pass default range reads it (`SKILL.md:117`) and `code-review-format-contract.bats` pins it in the fixture (the case "fixture's first line is the Commit: stamp the loop-pass default range reads") [observed]. Marker lines stay "directly under" it (`SKILL.md:770`).
 - The loop prompt is an unquoted heredoc (`<<PROMPT`): a `$` or a backtick in added text would be expanded, and a line reading `PROMPT` would end it (FP-080).
 - No run count changes: decision 031 and row 63 stand as written (brief, out of scope).
 
@@ -40,7 +40,7 @@ Failure-pattern skip: the fix(...) commits answer review findings on this branch
 
 - A new kind word in `rubric-check.sh` fails the six-kinds guard in `build-loop-orchestrator.bats`, by design: the guard exists so the dev-cycle skill has a wording for every kind. The skill is out of this brief's scope ("the cycle's own merge-entry text is another unit's"), so the guard is updated to name the seventh kind as one the skill has no wording for yet, and the gap is reported in the marker body for the cycle to file.
 - Recent rubrics do not all follow the template: of the last 14 files in `docs/reviews/` named `*code-review-rubric-2026-11-2*`, taken in name order, 11 open with `Commit:` and 3 open with a heading (10 and 4 when the 14 are the latest by commit time) [observed, `head -1` over each]. A reader tied to line 2, or to the template's status line, would miss honest variants; it reads the line anywhere outside a code fence.
-- No rubric in `docs/reviews/` has a line that the reader would take for the new one (`rg -n -i '^[\s>*_\x60#-]*fact-check runs[*_\x60]*\s*:' docs/reviews` prints nothing) [observed], so every rubric written before this change reads as missing, never as malformed.
+- When this was written (at `539d7c86`), no rubric in `docs/reviews/` had a line that the reader would take for the new one (`rg -n -i '^[\s>*_\x60#-]*fact-check runs[*_\x60]*\s*:' docs/reviews` printed nothing; the pattern is the matcher's as first planned, before it also took a lead of bytes outside ASCII) [observed], so every rubric written before this change reads as missing, never as malformed. Since the merge of main in dispatch 2, two rubrics from other loops of 2026-11-26 carry the line, both in the grammar (`code-review-rubric-2026-11-26-live-verify-trailer-scan.md` and `code-review-rubric-2026-11-26-fix-board-review-fix-loop.md`); they put it below the heading, which the reader takes, since it reads the line anywhere outside a code fence.
 - `scripts/confine-tests.sh --probe` exits 3 here; its first line is "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." Per the brief, the suites run through `scripts/run-tests.sh` with `scripts/hermeticity-lint --root .`.
 
 ### Prior failures
@@ -87,7 +87,7 @@ Health check: 0, 2 and 3 are one cluster (the header block); 4 to 7 move within 
 - C6 (soft, repo S3): reuse the rubric, its carry rule and `rubric_parse`; one grammar.
 - C7 (soft, FP-064): the line survives a pass that rewrites the rubric and a new dated file mid-loop.
 - C8 (soft): readable in every rubric shape loops write (the template, the single Findings table), so tied to no template section.
-- C9 (soft, brief out of scope and repo S8): no change to the skill's marker rules, no growth of `SKILL.md`, little churn in the format-contract fixture.
+- C9 (soft, this loop's own choice: neither the brief nor S8 rules `skills/code-review/SKILL.md` out; the brief's criterion 9 names three files as the docs): no change to the skill's marker rules, no growth of `SKILL.md`, little churn in the format-contract fixture.
 
 **Match and prune**
 
@@ -298,7 +298,7 @@ Revised after review pass 1. (1) Rubric row A1: the first build printed the line
 
 ## What the change adds to every loop prompt
 
-One line, 555 bytes (456 as first built; each of the three review passes corrected its last clause), directly under the "Run research-plan-implement" line: each review pass is a `/code-review` run, `--loop-pass` on every pass but the confirming one, never one hand-briefed reviewer, and the rubric's line lists each pass's count. Constraint S2 (no new mandatory agent dispatch per pass, at most about 30 lines of always-loaded context, unless the design states the measured delta and why it pays): the line count is 1; the dispatch it restores is priced in the brief's Motive (1,267,118 tokens for a full pass against 148,954 for one reviewer on a unit of 390 lines, `runs/review-arms/q377-2026-11-25/results.md` section 2), and the owner chose it with that figure (Q-384 [1], decision-log row 90).
+One line, 555 bytes (456 as first built; each of the three review passes corrected its last clause), directly under the "Run research-plan-implement" line: each review pass is a `/code-review` run, `--loop-pass` on every pass but the confirming one, never one hand-briefed reviewer, and the rubric's line lists each pass's count. Constraint S2 (no new mandatory agent dispatch per pass, at most about 30 lines of always-loaded context, unless the design states the measured delta and why it pays): the line count is 1; the dispatch it restores is priced in the brief's Motive (1,267,118 tokens for a full pass against 148,954 for one reviewer on a unit of 390 lines, `runs/review-arms/q377-2026-11-25/results.md` section 2; the unit's size is in its section 5), and the owner chose it with that figure (Q-384 [1], decision-log row 90).
 
 ## Token estimate for this branch's own review (written before the first pass)
 
@@ -390,7 +390,7 @@ The rubric's own line reads `Fact-check runs: 1, 1, 3`. In all, 2,593k subagent 
 
 No pass was clean, and the loop used its three iterations (the review-fix loop's cap). The confirming pass's six ambers are wording: a comment, a test helper's comment, a test's name, two sentences of the rubric format, pr-prep step 3a, one clause of the prompt line, this doc's Goal line, and three citations in the rubric. They were fixed after that pass with no change to what the code does (the lib differs from what the pass read in comment lines only), and no pass has read those fixes; the rubric carries no `Loop closed at` line for that reason. The fix-commit drift check (`scripts/lite-review.py --mode fix-drift`) ran after each fix commit: no findings after pass 1; two "unverified claim" notes after pass 2, both checked and true (the paragraph an override-log row names exists as named; `bats --count` gives 206 and 224); its result after pass 3's fix commit is in the message of the commit that follows it.
 
-Declined findings have rows in `docs/reviews/override-log.md` (PR ref `feat/code-review-every-pass`). What is left for other units, all outside this brief's scope: the dev-cycle skill's wording for the new kind of line, its final-message rule, its landings list and the guard that goes with them; `skills/code-review/SKILL.md` naming the line beside its marker rules; and two notes on code this branch did not change (control bytes of a Status cell reaching an `open` line; a tab in a row's ID cell). The ready marker lists them for the cycle.
+Declined findings have rows in `docs/reviews/override-log.md` (PR ref `feat/code-review-every-pass`). What is left for other units: the dev-cycle skill's wording for the new kind of line, its final-message rule, its landings list and the guard that goes with them (that skill is outside this brief's scope); `skills/code-review/SKILL.md` naming the line beside its marker rules (left out by this loop's own choice, as constraint C9 above says; the brief does not rule that file out); and two notes on code this branch did not change (control bytes of a Status cell reaching an `open` line; a tab in a row's ID cell). The ready marker lists them for the cycle.
 
 `scripts/health-check.sh` failed once on this branch, before pass 1 (shellcheck SC2154 on the new helper `fcris`, fixed by a directive in 34f0bf9c), and passed at `6c431b84`, the commit the confirming pass read. It is run once more on the branch's last change before the handoff; the ready marker's body has that result.
 
@@ -507,6 +507,25 @@ Stress tests. *Invert the thesis* (argue for [2], the cheapest pass): the branch
 ### Token estimate, dispatch 2 (written before the pass)
 
 One confirming pass: 1.3M to 1.6M subagent tokens. Basis: the confirming pass of dispatch 1 measured 1,425k on this branch at `6c431b84`; the branch has since gained the fixes of `ce8a908b` (105 lines added, 31 removed) and this section. Each delta loop pass that follows a fix, if one is needed: 0.2M to 0.5M (pass 2 measured 180k with no critics).
+
+### Review record, dispatch 2
+
+| Pass | How it ran | Fact-check runs | What it found | Subagent tokens |
+|---|---|---|---|---|
+| 4 | `/code-review`, the confirming pass of this dispatch: the whole branch against `4d80b423`, five critics, Stage 2.5 | 3 | no red, 9 amber (A22 to A30), 10 consider (C28 to C37); three routed claims Verified by execution | 1,374,381 |
+
+Pass 4 came in at 1,374,381 subagent tokens, inside the estimate above (1.3M to 1.6M). It was not clean. Its nine ambers are all in records, one sentence of pr-prep, one comment and one test's name; no finding says the code does something it does not. What they were, in short:
+
+- pr-prep step 3a restated the skill's range rule and was found incomplete for the fourth time (A22). The restatement is removed; the sentence points at the skill's Step 1.
+- "A rubric with a red or amber table" also takes in a file whose only table has a Tier column and green rows (A30). The term is the lib's own from before this branch, so it stays, and the lib's header now says what it covers.
+- Six records had gone stale or loose: line numbers that moved (A23), notes that said "now" of text since reworded (A24), a line count (A25), the Gotchas bullet the merge of main overtook (A26), "behind a list mark" without its qualifier, in two records and a test's name (A27), and a byte count (A28).
+- One follow-up that dispatch 1's handoff note asked the cycle to file is withdrawn (A29): the older finding it revived, `bl_setup` not clearing an inherited `GIT_DIR`, was fixed on 2026-10-06.
+
+One correction to this doc's own reasoning (C36): dispatch 1 recorded that the brief puts `skills/code-review/SKILL.md` out of scope. It does not; leaving that file alone was this loop's choice. It stays a follow-up, now with its real reason, because adding a file to the change after the confirming pass would be scope drift (pr-prep step 3d).
+
+Declined findings of pass 4 have rows in `docs/reviews/override-log.md`: eight new rows. Six of this branch's earlier rows there are corrected (those for C1, C3, C7, C15 and C16, and the Accepted-immutable row).
+
+**Self-eval, one line.** pr-prep step 3a also lists `/self-eval` for a changed skill or workflow. Not run, in either dispatch: the change to `workflows/pr-prep.md` is one bullet and the change under `skills/` is one paragraph of a reference file, both read by every pass's fact-check and API-consistency critic, and a self-eval scores a whole workflow into `docs/reviews/self-eval-pr-prep.md`, a record from April about text this branch does not change.
 
 ## Files read
 

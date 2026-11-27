@@ -271,7 +271,11 @@ rubric_parse() {
 #                               other line here,
 #                               and "clean" does not wait on it. A file with
 #                               no red or amber table gets no such line: its
-#                               unread line stands alone, as before
+#                               unread line stands alone, as before. "No red
+#                               or amber table" is rubric_parse's none record,
+#                               so a table that has its own Tier column counts
+#                               as one whatever its rows hold, green rows
+#                               alone included
 # or, with no rubric, one "none: WHY" line. A PATH outside pathform's
 # characters prints as "?". A failed read is an unread line, never silence.
 rubric_lines() {
