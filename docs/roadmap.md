@@ -137,6 +137,11 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   its Rules, a rider for the next unit that changes `skills/dev-cycle/SKILL.md`; if a loop is
   still refused, brief option 2 of `docs/working/research-2026-11-20-loop-start-dir-research.md`
   (each removal moved to the next iteration) as a review brief.
+  2026-11-26 (iteration 2026-11-27-0012 UTC): first result. The loop dispatched at 2332 from
+  a parked shell (the send-back of the code-review-every-pass brief) shows no refused call
+  after that iteration's worktree was removed (`grep -c` over its transcript: 0; the six
+  dispatched the old way show 1 each). One loop is not enough to write the rule on; the next
+  two dispatches are counted the same way.
 - **Agent: find why review-fix loops end at the cap** (filed 2026-11-26, step 2; decision 031's
   revisit trigger "2-clean routinely fails to converge" fired;
   `docs/decisions/031-review-loop-tier-and-factcheck-policy.md`). Motive: the first three loops
