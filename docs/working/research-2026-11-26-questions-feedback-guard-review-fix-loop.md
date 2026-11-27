@@ -260,11 +260,11 @@ Output changes in pass 3 (brief criterion 6): in `scripts/questions.sh`, `migrat
 
 Existing bats cases changed in pass 3: none of main's; this branch's own "migrate's refusal still sees ..." case from pass 2 is rewritten (its last part, that an entry below a refused line migrates, was the fourth shape), and its "check warns ..." and "migrate names each owner entry ..." cases follow the two reworded lines.
 
-File sizes now: `scripts/questions.sh` 1,020; `scripts/harness-feedback.py` 689; `hooks/guard-trusted-writes.py` 614. Failure pattern: FP-206 (R6).
+File sizes now: `scripts/questions.sh` 1,020; `scripts/harness-feedback.py` 689; `hooks/guard-trusted-writes.py` 614. Size count at the end: 788 changed code lines against main, under the ~800 the review-fix loop allows after entry. Failure pattern: FP-206 (R6).
 
 How the loop ended: at its cap. The review-fix loop's rule is two clean passes or three iterations; pass 1 and pass 2 each found reds, and the final pass found one more, so no pass was clean. The final pass's findings are fixed and checked by the suites, by a mutant per new case and by the fix-drift check. A fourth pass is the owner's to ask for.
 
-Verification (brief criterion 8): `scripts/confine-tests.sh --probe` exits 3; its first line is "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the touched suites ran through `scripts/run-tests.sh` with the hermeticity lint.
+Verification (brief criterion 8): `scripts/confine-tests.sh --probe` exits 3; its first line is "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the touched suites ran through `scripts/run-tests.sh` with the hermeticity lint. `scripts/health-check.sh` exits 0 on the branch at 181a9872 ("All checks passed"); its first run failed on one shellcheck warning in a case this loop added, fixed in that commit. `scripts/build-loop.sh --check` on this brief prints `ok` and reads the rubric as clean.
 
 ## For the dev cycle
 
