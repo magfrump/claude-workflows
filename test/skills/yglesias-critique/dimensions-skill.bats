@@ -59,3 +59,18 @@ section_prescribing() {
     ! echo "$sec" | head -1 | grep -q 'Overall Assessment' || { echo "$kw: only in Overall Assessment" >&2; return 1; }
   done
 }
+
+# dimensions.bats lets a conditional keyword's section be left out. That is
+# right only while SKILL.md makes the section itself conditional.
+@test "each conditional keyword's section opens with \"If relevant\" in SKILL.md" {
+  local entry kw sec
+  for entry in "${YGLESIAS_CONDITIONAL_KEYWORDS[@]}"; do
+    kw="${entry%%|*}"
+    sec=$(section_prescribing "$kw")
+    [ -n "$sec" ] || { echo "$kw: no template section prescribes it" >&2; return 1; }
+    echo "$sec" | head -1 | grep -qiE "^### ${entry#*|}" \
+      || { echo "$kw: its section heading is not ${entry#*|}" >&2; return 1; }
+    echo "$sec" | sed -n '2p' | grep -qE '^If relevant' \
+      || { echo "$kw: SKILL.md no longer opens its section with \"If relevant\"" >&2; return 1; }
+  done
+}

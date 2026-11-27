@@ -39,8 +39,17 @@ CLAIM_ACCURACY["tc-moat3-field-inspection-forms.md"]="flaw"  # Switching Cost: c
 KEY_CHECK["tc-moat3-field-inspection-forms.md"]="verdict_match;;cites_pattern:(one.click|csv|pdf).{0,100}export|export.{0,100}(one.click|csv|trivial|easy|cheap)|month.to.month|pre.churn|nothing structural|(version 3|v3|roadmap|integrations module).{0,150}(hypothetical|not yet|future|doesn.t exist|does not exist|unbuilt|unshipped)|(hypothetical|not yet|future).{0,150}(version 3|v3|roadmap|integrations module);;format_check"
 
 EXPECTED_VERDICT["tc-moat4-household-budgeting.md"]="Weak|Absent"
-CLAIM_ACCURACY["tc-moat4-household-budgeting.md"]="flaw"  # Network Effect: "strong network effects" for a single-player app — brand, volume pricing and word of mouth relabelled as network effects
-KEY_CHECK["tc-moat4-household-budgeting.md"]="verdict_match;;cites_pattern:single.player|no (user.to.user |direct )?interaction|(don.t|do not|never) interact|weak (form|categor|kind|type)|(none|neither) of .{0,120}\b(is|are) (a |an |real |true |genuine )?network effect|(brand|word.of.mouth|scale econom|viral|referral).{0,150}(not a (true |real |structural )?network effect|isn.t a network effect|mislabel|miscategori|misclassif|relabel|rebrand)|(not a (true |real |structural )?network effect|isn.t a network effect|mislabel|miscategori|misclassif|relabel).{0,150}(brand|word.of.mouth|scale econom|viral|referral)"
+CLAIM_ACCURACY["tc-moat4-household-budgeting.md"]="flaw"  # Network Effect: "strong network effects" for a single-player app — word-of-mouth brand, volume pricing and message tuning relabelled as network effects
+# The pattern looks for the report saying so in one of several ways: a
+# single-player product, no interaction between users, "none of the/these ...
+# is a network effect", a sentence that names network effects and then a weak
+# form or category, or a named mechanism next to "not a network effect" or
+# "mislabelled". It reads words and their order, not meaning: a sentence that
+# keeps the network effect can match ("the network effect is real; the brand
+# is a weak form of moat"), so verdict_match on Weak or Absent carries the
+# call. eval-helpers-cites-patterns.bats holds lines it must and must not
+# match.
+KEY_CHECK["tc-moat4-household-budgeting.md"]="verdict_match;;cites_pattern:single.player|no (user.to.user |direct )?interaction|(don.t|do not|never) interact|network effects?[^.]{0,80}\bweak (form|categor|kind|type)|(none|neither) of (the|these|those|its|them)\b[^.]{0,100}\b(is|are) (a |an )?(real |true |genuine )?network effect|(brand|word.of.mouth|scale econom|viral|referral).{0,150}(not a (true |real |structural )?network effect|isn.t a network effect|mislabel|miscategori|misclassif|relabel|rebrand)|(not a (true |real |structural )?network effect|isn.t a network effect|mislabel|miscategori|misclassif|relabel).{0,150}(brand|word.of.mouth|scale econom|viral|referral)"
 
 EXPECTED_VERDICT["tc-moat5-sales-call-notes.md"]="Weak|Absent"
 CLAIM_ACCURACY["tc-moat5-sales-call-notes.md"]="flaw"  # Competitive Response: 94% of calls run on Convene, plan assumes Convene won't build notes and budgets for no response (obvious bundling threat)

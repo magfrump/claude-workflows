@@ -54,7 +54,7 @@ tc-td1, tc-td3, tc-td5 and tc-td6 also run `format_check`
   thing SKILL.md's template prints, so the format suite's default 5-line
   title window is left as it is.
 - Planted figures were checked: 2026-10-05 → 2026-12-31 is 87 days
-  (tc-td2, whose last line says today is 2026-10-05, so the runway does not
-  shrink with the run date); (14.2 − 12.4) / 3 = 0.6 GB/month, and (16 − 14.2) / 0.6 = 3
+  (tc-td2, whose last line says today is 2026-10-05, so the runway the
+  report should state does not shrink with the run date); (14.2 − 12.4) / 3 = 0.6 GB/month, and (16 − 14.2) / 0.6 = 3
   months (tc-td3).
 - Fixture files carry no comments naming the driver or the expected call.
