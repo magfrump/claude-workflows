@@ -793,5 +793,6 @@ except FileExistsError:
     sys.exit(7)
 ' "$HF"
     [ "$status" -eq 7 ] || { echo "$status $output"; return 1; }
-    [ "$(cat taken.md)" = theirs ] && [ "$(ls -A | grep -c 'taken.md')" = 1 ]
+    local left=(taken.md*)   # the file itself and no temp file beside it
+    [ "$(cat taken.md)" = theirs ] && [ "${#left[@]}" -eq 1 ]
 }
