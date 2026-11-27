@@ -7,8 +7,8 @@ the stub pre-flight: one short draft with stub markers, which must be skipped,
 and one short complete draft, which must not be.
 
 yglesias-critique does not grade, so there is no verdict or severity check.
-Every critique is told to use "scale", "money", "org chart", "cost disease" and
-so on in its fixed sections, so a pattern built on those words would pass on
+Every critique is told to use "scale", "money", "org chart" and so on in its
+fixed sections (and "cost disease" when it has that section), so a pattern built on those words would pass on
 any report. Each `cites_pattern` keys on the draft's own failure instead.
 
 ## Fixture → Expected Finding Map

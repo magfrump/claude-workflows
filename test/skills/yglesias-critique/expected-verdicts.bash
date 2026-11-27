@@ -8,8 +8,9 @@
 # the stub, and verdict_match / severity_match are never used. Checks:
 #
 #   cites_pattern:<ERE>  the report names the planted flaw. Every critique must
-#                        use "scale", "money", "org chart", "cost disease" etc.
-#                        in its fixed sections, so patterns key on the draft's
+#                        use "scale", "money", "org chart" etc. in its fixed
+#                        sections ("cost disease" when it has that section),
+#                        so patterns key on the draft's
 #                        specific failure (teacher transfers, capitalization
 #                        into prices, cost per mile...), never on those words.
 #   no_pattern:<ERE>     the report must not match (stub: no critique headings,

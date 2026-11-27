@@ -430,7 +430,7 @@ The missing ownership check lets any caller read the document.'
   local c
   for c in severity_match verdict_match "min_claims:1" "cites_pattern:x" "finding_match:High=x" \
       "field_match:R=x" format_check "tool_called:Read" "subagents_min:2" "mode1_equiv:2" web_search_used \
-      "claim_match:Stale=x" "cites_count:3=x"; do
+      "claim_match:Stale=x" "cites_count:3=x" graceful_decline; do
     run key_check_has_positive "no_pattern:y;$c" High
     [ "$status" -eq 0 ] || { echo "$c not counted as positive"; return 1; }
   done
