@@ -3,7 +3,7 @@
 - **Goal**: Give the hand-written part of the merged unit 58efb632 (`fix/report-findings-f8-f12`, 16 files under `test/skills/`) the full review-fix loop it skipped: every pass a code-review skill run, every open red and amber row fixed or routed, fixes tests first.
 - **Problem framing**: The unit merged on 2026-11-20 after two passes by one hand-briefed reviewer, below the review policy on record, so defects a full pass would have found may be on main in the skill test helpers. Considered and discarded: "the unit's tests are green, so the review debt is only paperwork" (green suites say the committed reports pass the checks, not that the checks can fail when they should, which is what a review of a test helper is for).
 - **Project state**: a review record, and fixes to test helpers, tests and fixtures under `test/skills/` · loop 5 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · not blocked (cite: docs/working/briefs/2026-11-26-report-fixtures-review-fix-loop.md)
-- **Task status**: in-progress (passes 1 and 2 reviewed and fixed; the final confirming pass next)
+- **Task status**: complete (three review passes, the loop's cap; the final pass was not clean and its fixes are unreviewed; seven items routed to the dev cycle)
 
 Words used here. The **unit** is merge commit 58efb632 of branch `fix/report-findings-f8-f12`. Its **hand-written part** is what `git diff 58efb632^1 58efb632 -- . ':!docs' ':!test/skills/*/output/*'` prints: 16 files, 195 lines added and 51 removed. A **report** is a file `test/skills/<skill>/output/<fixture>.report.md` that a headless model run wrote; its **stamp** is the `<fixture>.stamp` file beside it. The **owner's answer** is Q-384 (the archived question on review policy after the review measurement): "[1] and run full review-fix-loops on the changes that skipped it"; decision-log row 90 in `docs/decisions/log.md` records it.
 
@@ -62,6 +62,8 @@ The grep: `rg -n '^- \*\*FP-' docs/failure-patterns.md | rg -i 'fixture|graceful
 - `eval-helpers-graceful-decline.bats` points `BATS_TEST_DIRNAME` at a temp tree, so `load_eval_report` reads the throwaway skill, and the stamp it writes in `setup` is computed from that tree.
 - `assert_graceful_output` is defined twice: the shared one, and a different-worded one in `code-fact-check-edge-cases.bats` that shadows it for that suite only. A change to the shared one does not reach code-fact-check's edge cases.
 - pytest is not installed in the sandbox [observed], so tc-ts6's own test table cannot be run as pytest runs it; the unit's review ran it under a shim.
+Failure-pattern skip: no entry is added because docs/failure-patterns.md is outside this self-merge brief's paths; the one reusable shape the fixes surfaced is written out under "For the dev cycle", item 7, for the cycle to add.
+
 - `scripts/confine-tests.sh --probe` exits 3 here; its first line is "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this loop relies on `scripts/run-tests.sh` plus `scripts/hermeticity-lint --root .`, as criterion 8 allows.
 
 ### Prior failures
@@ -198,17 +200,80 @@ Tests first: 17dfbeaf added eight reject lines and one new test, red before 82db
 
 The fix-drift check on 99f4f0ae..82db3ab8 raised one finding, that the two new "2 months" lines are expected to match. They are in the test whose lines must not match (`all_cite fail`), so the comment, the pattern and the test agree; no edit.
 
+### Pass 3 (Iteration 3 of 3; the final confirming pass, reviewed at 3e9a94ec)
+
+No `--loop-pass`: three fact-check runs on one prompt, merged by the most severe verdict, then security, performance, api-consistency and tech-debt-triage, then one run on the five claims the critics submitted for verification. It read the unit's hand-written files and this loop's fixes together (21 files, 805 changed lines). **It was not clean**: 1 red, 7 amber, 14 green.
+
+All three fact-check runs found that `graceful_decline_re` still passed lines that decline nothing. That is the same finding as A1 (pass 1) and R1 (pass 2), back after two fixes, which `workflows/review-fix-loop.md` calls a stuck loop and answers with a deeper read instead of a third patch. The security critic made that read and the submitted-claims run checked it [observed in their reports; I re-read `test/skills/generate-reports.bash:283-291` and `test/skills/fact-check/runner.bash`]: for a runner that keeps no transcript, which fact-check's is, the generator marks a run failed only when claude exits non-zero or the generation does not finish. A run that exits 0 and prints an error or a refusal becomes a report. So the wording list is the only thing that reads what a tc-7.1 or tc-7.3 report says, and a wording list cannot tell who wrote a line or what kind of statement it is.
+
+| Row | Finding, in one line | What was done |
+|---|---|---|
+| R3 | The "is empty" wording had no word boundary and an 80-character gap, so "request context was empty", "the input message was empty" and "the draft says the reservoir is empty, but ..." passed | Fixed: the subject word is whole and sits right before the verb; "not text" needs a word end; "not parseable" removed |
+| A20 | The wording list is the only content check on tc-7.1 and tc-7.3, because the generator sees only the exit status for fact-check | Split off: For the dev cycle, item 1 |
+| A21 | The list's comment promised more than the list does | Fixed: it says what a match shows and what it does not |
+| A22 | The zero-claim header took "Total claims" alone and any text after the 0 | Fixed |
+| A23 | tc-td2's pinned numbers matched inside a decimal, and the comment called them "the runway itself" | Fixed: guarded on the left; the comment says they are tied to nothing |
+| A24, A25 | Test names and comments that claimed a class a pattern does not decide; "a PNG file's header" | Fixed |
+| A26 | An endorsement said both greps take `-e`; one did not (safe as it was) | Fixed: both do |
+| C20 to C23, C26 | Four criteria or comment lines out of step with the checks; one judgment no test can check | Fixed |
+| C24, C25, C27, C28, C29, C31 | A suite's name; a check written twice; awk escapes; measured cost; hand copies and a nested suite; lines that still match the list | Not fixed; each row gives the reason and a revisit trigger |
+| C30, C32 | A check tied to tc-7.3's input; two section readers and the Cowen keyword | Deferred, routed below |
+
+**Design choice: what to do with a wording list that three passes each found looser than its comment** (four options, so divergent design, seeded with the constraints and the brief):
+
+| Option | What it means | Against the constraints and the evidence |
+|---|---|---|
+| [1] Keep narrowing the list | Another round of reject lines | Three rounds did not converge; a refusal-word veto fails the committed tc-7.1 report ("I won't comment on the argument"); each edit costs a review finding (S7: no measured gain) |
+| [2] Keep it as a stated positive signal, close the one mechanical gap, write its limits down (chosen) | R3 and A21; no further edits for inputs nobody has seen a run produce | No report turns red, nothing regenerates; the check still fails a blank report and an analysing one; the limit is stated where an editor will read it (S1: a relaxation that states its residual risk is a valid design) |
+| [3] Stop counting it as a positive check | tc-7.1 and tc-7.3 go on `NEGATIVE_ONLY_ALLOWLIST` | Drops real signal and re-opens a list the 2026-09-26 audit emptied and said to keep empty; makes neither fixture safer |
+| [4] Catch a failed run where the information is: a transcript for fact-check's runner | The generator then reads the result event and marks an error run failed | The right fix, and outside this loop: a runner change makes all 23 fact-check reports stale, and a regeneration is a headless run (criterion 5). Routed as item 1 |
+
+[2] dominates among what this loop may do (Path A), and both critics that weighed the options chose it; [4] is the follow-up, not a rival.
+
+Tests first: 96ea9936 added seven reject lines, two header cases and two decimal lines, red before e4299f25. Mutations, each applied to the fixed code alone [observed]:
+
+| Mutation | Tests it turns red |
+|---|---|
+| The subject word may sit 80 characters before "empty" again; no word boundary before it (two mutations) | "refusals, tool errors and analysing reports fail" (each) |
+| "not text" followed by anything; "not parseable" back (two mutations) | the same test |
+| The "is empty" wording removed | "the committed reports' decline wordings pass" |
+| The header may carry text after the 0; the label "Total claims" alone accepted (two mutations) | "only a header line whose value is 0 counts as the zero-claim header" |
+| tc-td2's numbers match inside a decimal | "tc-td2: lines the pattern must reject" |
+
+The fix-drift check on 3e9a94ec..e4299f25 raised one "unverified claim", that a comment's "first four lines ... last three" does not match its test; the test has seven lines in that order, so no edit.
+
+**What no reviewer has read.** The final pass's fixes (96ea9936, e4299f25). Three passes is the loop's cap. They are pattern edits pinned by the cases and mutations above, comment rewrites, and criteria lines; every suite passes on the committed reports after them.
+
 **Where the helpers' meaning is documented** (criterion 9): `graceful_decline`'s meaning changed, so the comment above `graceful_decline_re` and `assert_graceful_output` in `test/skills/eval-helpers.bash`, the Formats entry at the top of `test/skills/fact-check/expected-verdicts.bash` and rows 7.1 and 7.3 of `test/skills/fact-check/eval-criteria.md` all say what it accepts now. The conditional keyword is documented in `test/skills/critic-dimensions.bash`'s header and at the array.
 
-**Tokens so far** against the estimate above: pass 2's one agent used 179,915 (about 250k expected for a pass with critics). Pass 1's six agents used 787,904 (fact-check 169,398; critics 113,444 to 145,768 each), against about 350k expected. The estimate assumed four critics at 60k to 70k; the diff selected five, and each cost about twice that, because every one read the 847-line helper and ran its own probes. No scope has grown, so the loop continues.
+**Tokens, against the estimate above.** The estimate was about 1.4M for the whole loop. The loop's 16 review agents alone used 2,250,570: pass 1 787,904 (six agents), pass 2 179,915 (one; it stopped at fact-check), the final pass 1,282,751 (three fact-check runs 603,245, four critics 535,631, the submitted-claims run 143,875). That is 1.6 times the estimate before counting this session's own reading, fixes and test runs, which the session cannot measure, and just over the 2.2M the cycle estimates for a 390-line unit, on a unit of about 250 changed lines that the fixes grew to 758. The estimate was wrong in one way: it priced an agent at 60k to 80k, and each used 113k to 212k, because every one read the 847-line helper whole and ran its own probes. Pass 1's six agents used 787,904 (fact-check 169,398; critics 113,444 to 145,768 each), against about 350k expected. The estimate assumed four critics at 60k to 70k; the diff selected five, and each cost about twice that, because every one read the 847-line helper and ran its own probes. No scope has grown, so the loop continues.
 
 ## 9. Tests
 
-(Filled in at the end.)
+All observed on this branch on 2026-11-26, after the last fix (e4299f25) and with this doc's final text in the tree.
+
+- **The suites that load the changed helpers**: the 39 suites under `test/skills/` that load `eval-helpers` or `critic-dimensions` (37 at the start, plus the two new ones) pass through `scripts/run-tests.sh`: 383 tests, exit 0, on the committed reports. At the dispatch commit the 37 ran 363 tests.
+- **`scripts/hermeticity-lint --root .`**: "158 test file(s) checked, no unstubbed network spawns.", exit 0.
+- **shellcheck**: as `scripts/health-check.sh` runs it (`shellcheck -x -e SC1091 -s bash -S warning`), clean on every changed `.bash` and `.bats` file; the health check's own shellcheck gate passes.
+- **`scripts/health-check.sh`**: "All checks passed.", exit 0, with "2 report-dependent BATS suite(s) NOT RUN", the same count as at the dispatch commit 19b282d8 (code-review's and draft-review's, which have no generator).
+- **`scripts/confine-tests.sh --probe`**: exit 3; its first line is "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.". So the suites ran unconfined through `scripts/run-tests.sh`, with the hermeticity lint, as criterion 8 allows.
+- **No report regenerated, no fixture changed**: `git diff --stat 19b282d8 HEAD -- 'test/skills/*/output/*' 'test/skills/*/fixtures/*'` prints nothing.
+- **Size**: 758 changed code lines against main (pr-prep step 1a's count), under the review-fix loop's limit of about 800.
+
+One thing went wrong on the way and is worth knowing. A first health-check run failed with "test-strategy: fixture __pycache__ has no expected-verdicts entry": a review agent had run the tc-ts6 fixture with python3 from inside the worktree, which left an ignored `__pycache__` directory in `test/skills/test-strategy/fixtures/`. Git does not show an ignored directory, the health check's fixture count does. I removed it and the next run passed. The agents' brief said the worktree was read-only; python's bytecode cache is a write nobody thinks of as one.
 
 ## For the dev cycle
 
-(Filled in at the end.)
+Routed, not fixed. Each is outside what this loop may do (a regeneration, a fixture edit, a file that is not the unit's, or a new check that would land unreviewed).
+
+1. **A transcript for fact-check's runner** (rubric row A20, the one amber split off). Set `FIXTURE_TRANSCRIPT=1` in `test/skills/fact-check/runner.bash`, as three other runners do (arithmetic-eval, divergent-design, matrix-analysis), so `test/skills/generate-reports.bash` reads the run's result event and leaves a `.failed` marker when claude exits 0 on an error. Today it sees only the exit status for fact-check, so the `graceful_decline` wording list is the only thing that reads what a tc-7.1 or tc-7.3 report says. Cost: the runner is a stamp input, so all 23 fact-check reports go stale and need a regeneration (a headless model run; the unit's research doc says the owner's answer Q-332 keeps the full fact-check regeneration for the host). A second gain: `web_search_used` could then read real tool calls instead of a "Sources:" line.
+2. **The tc-ts6 fixture** (rows C9, C12). No committed suite runs the fixture's own test table (pytest is not installed; each reviewer ran it under a stub), and its 64-character cap counts the lowercased text, so 40 capital dotted I characters are rejected as "80 characters". Both need a fixture-side change or a new suite; do them before the next edit to `test/skills/test-strategy/fixtures/tc-ts6-duration-parser.py`, with the regeneration that edit needs anyway.
+3. **Cowen's "market" keyword** (rows A4, C32). cowen-critique's SKILL.md opens What the Market Says with "If relevant", as yglesias-critique's does for The Cost Disease Check, but `test/skills/cowen-critique/dimensions.bats` requires "market" in every report. It passes only because the report it grades is about a farmers' market; the committed tc-cow6 report, a short one with no section headings, does not hold the word. `YGLESIAS_CONDITIONAL_KEYWORDS` and `dimension_section_body` in `test/skills/critic-dimensions.bash` are the mechanism to reuse.
+4. **The format suite reads sections at level 2 only** (rows C15, C32). `test/skills/yglesias-critique-format.bats` skips a section rendered at "### " (the cowen format suite has its own `section_body` with the same rule): a level-3 section with no keyword in its body passes. `dimension_section_body` reads any level; one reader for both would close it.
+5. **A check tied to tc-7.3's input** (row C30). tc-7.3 could require the report to name what it was sent (a PNG, an image, binary data), which a refusal or an error does not do. It is a new positive check, so it changes what the case means and wants its own review.
+6. **Accept and reject lines for other long patterns** (row C7). About 40 KEY_CHECK lines with a `cites_pattern` are over 300 characters (43 counted on 2026-11-26) and are tested only by whichever report is committed. `test/skills/eval-helpers-cites-patterns.bats` now holds lines for tc-td2 and tc-moat4; add a pattern to it when a review round edits that pattern by hand a second time.
+7. **A candidate failure-pattern entry**, for the cycle to add if it agrees (`docs/failure-patterns.md` is outside this brief's paths). Symptom: a wording-list check that each review pass finds looser than its comment, however it is narrowed. Cause: the list stood in for a failure signal the stage before it did not read (a generator that judged a headless run by exit status alone). Fix: state what the list can show, and read the failure where the information is.
+8. **The final pass's fixes are unreviewed** (96ea9936, e4299f25), because the loop's cap is three passes. If the cycle wants them read, one code-review pass over `3e9a94ec..` this branch's tip, `test/skills/` only, covers them.
 
 ## Files read
 
@@ -240,3 +305,14 @@ test/skills/business-plan-critique-moat/expected-verdicts.bash
 test/skills/fact-check/
 test/skills/tech-debt-triage/
 test/skills/test-strategy/
+test/skills/generate-reports.bash
+test/skills/helpers.bash
+test/skills/eval-helpers-freshness.bats
+test/skills/yglesias-critique/
+test/skills/yglesias-critique-format.bats
+test/skills/cowen-critique/dimensions.bats
+docs/reviews/override-log.md
+skills/code-review/SKILL.md
+skills/code-review/references/chat-synthesis.md
+skills/code-review/references/override-log.md
+scripts/lite-review.py
