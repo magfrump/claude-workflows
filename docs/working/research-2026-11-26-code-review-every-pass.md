@@ -527,6 +527,16 @@ Declined findings of pass 4 have rows in `docs/reviews/override-log.md`: eight n
 
 **Self-eval, one line.** pr-prep step 3a also lists `/self-eval` for a changed skill or workflow. Not run, in either dispatch: the change to `workflows/pr-prep.md` is one bullet and the change under `skills/` is one paragraph of a reference file, both read by every pass's fact-check and API-consistency critic, and a self-eval scores a whole workflow into `docs/reviews/self-eval-pr-prep.md`, a record from April about text this branch does not change.
 
+## Dispatch 3: the delta pass on pass 4's fixes
+
+**Why a third dispatch.** Dispatch 2 ended at `71c91903`, its fix commit for pass 4, with no marker: design choice 3 left open whether a delta pass reads pass 4's fixes, and the health check and the marker had not run. The default branch has since moved to `639ad062`; `git merge-tree` against it is clean and the advisory `--check` prints `ok`, so main is not merged in (the one path both sides changed is this brief, where main added its `Dispatched:` and `Applied:` lines).
+
+**The open choice, one line.** Pass 4's fixes touch one sentence of pr-prep step 3a (a re-fire's deeper fix, the sentence this brief's criterion 3 is about), so a delta pass reads them: `/code-review --loop-pass` over `c06241f6..71c91903`, the range the skill's Step 1 gives (iteration 2 of 3 of dispatch 2's re-run). A further confirming pass is not run unless this pass finds a red: design choice 3 already settled that a pass reading only fixes made after the last confirming pass may end the line (constraint E2 there).
+
+### Token estimate, dispatch 3 (written before the pass)
+
+0.25M to 0.45M subagent tokens: one fact-check run (Opus) and the critics Stage 1.5 keeps on a delta of 105 lines added and 33 removed, nearly all in records. Basis: pass 2, a delta pass of the same kind with no critics, measured 180k; each critic on passes 3 and 4 measured 100k to 165k.
+
 ## Files read
 
 Last verified: 2026-11-26
