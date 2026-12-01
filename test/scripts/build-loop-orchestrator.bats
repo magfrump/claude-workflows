@@ -484,6 +484,31 @@ shim() {
     ! grep -n 'attention-and-trust' "$K"
 }
 
+@test "SKILL.md files one decision per owner entry, answerable from one screen, and carries the three riders (brief 2026-11-26-dev-cycle-one-decision-entries)" {
+    K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    s="$(tr '\n' ' ' < "$K" | tr -s ' ')"
+    # The rule, once, in the Rules: split, many items, the test for "needs the owner", no-signal claims, one screen.
+    [ "$(grep -c '^- \*\*One decision per entry\*\*' "$K")" -eq 1 ] || return 1
+    for f in "One whose options split on two independent axes, or that lists several items each with its own answer, is split before it is filed" \
+        "file one entry for each item that needs the owner" "written on that item's roadmap line as ${q}Default DATE: WHAT${q}" \
+        "An item needs the owner when acting on it would change what is theirs" "rest on a fact only they have, and no answer or decision of theirs on record settles it" \
+        "names what was searched, the other repos' feedback files under ${q}docs/working/feedback/${q} included" \
+        "the options table come first, then the grammar's closing lines; text quoted verbatim (gate lines, a marker body) goes last" \
+        "with the words \"one line from you overrules any of them\""; do want "$s" "$f" || return 1; done
+    # Steps that filed bundles now point at the rule; the old bundling sentences are gone.
+    ! grep -nF 'never one entry per Idea' "$K" || return 1
+    ! grep -nF 'so [1] accepts the pick' "$K" || return 1
+    a="$(sect '### 7. Collect')"
+    for f in "a second decision no merge entry carries (the Rules' \"One decision per entry\")" "it gets its own ${q}you: judgment${q} entry, the loop's options with its pick as the interim" \
+        "The merge entry quotes the body below its table, and merging takes no side" "the TIP and ${q}--check${q}'s lines below the table" \
+        "then the options table, then ${q}--marker${q}'s lines verbatim"; do want "$a" "$f" || return 1; done
+    # Riders: review by choice (step 8), a count for directories the image does not hold (step 0.1), closed friction stays (step 6).
+    want "$(sect '### 8. Build briefs')" "says why in one sentence holding ${q}review by choice:${q}" || return 1
+    want "$(sect '### 0. Start and digest')" "the image does not hold, ${q}/opt/claude-workflows${q} showing those it does, give a count, not its paths" || return 1
+    want "$(sect '### 6. Roadmap')" "one whose own text calls its friction closed (fixed another way, nothing open), the ${q}6.${q} line giving that reason" || return 1
+}
+
 @test "SKILL.md's orchestrator runs plain git, with no hg wrapper, identity ritual, --state re-runs, pre-write --check-write, tree-equality check or main-log refuse stop (brief 2026-11-01-relax-dev-cycle-skill-prose)" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"
     # The removed rituals stay removed.
