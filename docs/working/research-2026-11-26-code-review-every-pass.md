@@ -529,13 +529,21 @@ Declined findings of pass 4 have rows in `docs/reviews/override-log.md`: eight n
 
 ## Dispatch 3: the delta pass on pass 4's fixes
 
-**Why a third dispatch.** Dispatch 2 ended at `71c91903`, its fix commit for pass 4, with no marker: design choice 3 left open whether a delta pass reads pass 4's fixes, and the health check and the marker had not run. The default branch has since moved to `639ad062`; `git merge-tree` against it is clean and the advisory `--check` prints `ok`, so main is not merged in (the one path both sides changed is this brief, where main added its `Dispatched:` and `Applied:` lines).
+**Why a third dispatch.** Dispatch 2 ended at `71c91903`, its fix commit for pass 4, with no marker: design choice 3 left open whether a delta pass reads pass 4's fixes, and the health check and the marker had not run. The default branch has since moved to `639ad062`; `git merge-tree` against it is clean and the advisory `--check`, run by this session at `71c91903`, printed `ok` with the merge's tree id and the two `rubric` lines (`clean`, and `fact-check-runs` with `1, 1, 3, 3`), so main is not merged in (the one path both sides changed is this brief, where main changed `Dispatched: 1` to `Dispatched: 2`).
 
-**The open choice, one line.** Pass 4's fixes touch one sentence of pr-prep step 3a (a re-fire's deeper fix, the sentence this brief's criterion 3 is about), so a delta pass reads them: `/code-review --loop-pass` over `c06241f6..71c91903`, the range the skill's Step 1 gives (iteration 2 of 3 of dispatch 2's re-run). A further confirming pass is not run unless this pass finds a red: design choice 3 already settled that a pass reading only fixes made after the last confirming pass may end the line (constraint E2 there).
+**The open choice, one line.** Pass 4's fixes touch one sentence of pr-prep step 3a (a re-fire's deeper fix, the sentence this brief's criterion 3 is about), so a delta pass reads them: `/code-review --loop-pass` over `c06241f6..HEAD` (`657d6aa4` when the pass ran, one research-doc commit past `71c91903`), the range the skill's Step 1 gives from the rubric's stamp (iteration 2 of 3 of dispatch 2's re-run). A further confirming pass is not run unless this pass finds a red: design choice 3 already settled that a pass reading only fixes made after the last confirming pass may end the line (constraint E2 there).
 
 ### Token estimate, dispatch 3 (written before the pass)
 
-0.25M to 0.45M subagent tokens: one fact-check run (Opus) and the critics Stage 1.5 keeps on a delta of 105 lines added and 33 removed, nearly all in records. Basis: pass 2, a delta pass of the same kind with no critics, measured 180k; each critic on passes 3 and 4 measured 100k to 165k.
+0.25M to 0.45M subagent tokens: one fact-check run (Opus) and the critics Stage 1.5 keeps on a delta of 105 lines added and 33 removed, nearly all in records. Basis: pass 2, a delta pass of the same kind with no critics, measured 180k; each critic on passes 3 and 4 measured 99k to 165k.
+
+### Review record, dispatch 3
+
+| Pass | How it ran | Fact-check runs | What it found | Subagent tokens |
+|---|---|---|---|---|
+| 5 | `/code-review --loop-pass` on `c06241f6..657d6aa4`; one fact-check run, then api-consistency (security and performance skipped by Stage 1.5: the diff's code is one comment and one test name) | 1 | no red, 2 amber (A31, A32), 4 consider (C38 to C41) | 279,786 |
+
+Pass 5 came in at 279,786 subagent tokens (fact-check 158,554, api-consistency 121,232), inside the estimate above. Every finding is in this section's own text, a commit message or a pointer's form; the fact-check found pass 4's fixes as their rows say (the lib comment and the test's name verified by execution, pr-prep 3a's pointer, counts and quotation statically). The two ambers and api-consistency's note on the range are fixed in this doc; api-consistency's Minor (the step 3a pointer has no link) is deferred to the next edit of that sentence, so pr-prep is not changed after the pass. The rubric's line now reads `1, 1, 3, 3, 1`: the last pass read only fixes made after the last confirming pass, the case constraint E2 of design choice 3 allows. Exit condition 1 of `workflows/review-fix-loop.md` holds (no red; every amber fixed), so the loop ends at iteration 2 of 3 with no `Loop closed at` line, since no confirming pass was clean.
 
 ## Files read
 
