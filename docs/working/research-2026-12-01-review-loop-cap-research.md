@@ -107,7 +107,7 @@ Where a number could not be read:
 - 19 (20%) are P.
 - 2 are U.
 - Of the 11 reds, 10 are F (three of them mixed) and one is P (the board's R7).
-- Sixteen of the 19 P rows came from final confirming passes. Those are the full-scope passes with three fact-check runs, and they re-read code already on main. Finding those rows is what the owner asked the re-review loops for (Q-384).
+- Seventeen of the 19 P rows came from confirming passes (counting every-pass pass 4). Those are the full-scope passes with three fact-check runs, and they re-read code already on main. Finding those rows is what the owner asked the re-review loops for (Q-384).
 
 **2. No finding was spurious.** No red or amber row in any loop was declined as wrong. The nearest cases:
 - greens whose premises later failed (egress C12, whose caveat a fix then wrote into the profile as fact, which became A12);
@@ -115,7 +115,7 @@ Where a number could not be read:
 
 Decision 031's revisit trigger fired on "2-clean routinely fails to converge (a spurious red keeps resetting the clean counter)". The second half, the named cause, does not hold. The trigger's named remedies are widening the comment-only demotion or adding fact-check runs back. They would not have changed these outcomes: none of the 11 re-review reds is a comment that misinforms only a reader (the class decision 031 demotes), and the final passes already ran three fact-check runs.
 
-**3. Every loop had a stuck-loop chain**, one finding back after two or more fixes. Divergence detection in `workflows/review-fix-loop.md` flagged each one:
+**3. Every loop had a stuck-loop chain**, one finding back after two or more fixes. Divergence detection in `workflows/review-fix-loop.md` flagged four of the five. The board loop's chains are recorded only as "a defect in the fixes of the one before" (its research doc, "How the loop ended") and were never flagged.
 
 | Loop | Chain | What each fix did |
 |---|---|---|
@@ -133,19 +133,19 @@ In each chain the deeper fix came in the last fix slot, the one no pass reads.
 - The record grows every pass, so each pass has more of it to read and to find wrong.
 
 **5. The fix-drift check did not catch what the next pass found.**
-- The check is the lite model call over each fix batch, which since decision 031's 2026-10-25 amendment also fact-checks prose the fix adds.
+- The check is the lite model call over each fix batch (the board's first batch was never checked), which since decision 031's 2026-10-25 amendment also fact-checks prose the fix adds.
 - Ten runs were followed by a review pass. Each time, that pass found F rows in the checked range that the check had not reported, including prose rows inside the check's own class:
   - egress A8 and A10 after a "FINDINGS: NONE", then A12 and A19 after a run with one unrelated finding;
   - report fixtures A14-A19;
   - every-pass R1 and A13-A15 after a "no findings";
   - questions R4, R5 and A33-A35 after a "FINDINGS: NONE".
-- In the fixtures loop the check "confirmed" a claim ("187 bytes of a PNG file") that the next fact-check marked only Mostly accurate (A17).
+- In the fixtures loop the check raised "187 bytes of a PNG file" as an unverified claim, and the loop confirmed it with `wc -c`; the next fact-check marked it only Mostly accurate (A17).
 - Decision 031's fourth revisit trigger reads: "if the fix-drift lite-check misses a fix-introduced defect that a full pass then catches — the drift gate is too narrow; widen it or accept the full-pass cost". That trigger has fired again on these loops.
 
 **6. The loops do not end on any clean pass, and the rules disagree on what "clean" needs.**
-- `skills/code-review/SKILL.md` says the loop "requires **2 consecutive clean passes** before merge" (Stage 1, and again under Important Reminders).
+- `skills/code-review/SKILL.md` Stage 1 says the loop "requires **2 consecutive clean passes** before merge"; Important Reminders pairs k=1 "with the 2-consecutive-clean rule".
 - The review-fix workflow's exit condition 1 needs no clean pass at all: no red open and every amber fixed or acknowledged. Every loop that exited cited it, or the cap.
-- With a cap of three, two consecutive clean passes means passes 2 and 3 are both clean. Pass 2 reads pass 1's fixes, and in all five loops pass 2 found rows in them. So 2-clean was out of reach in every loop by its second pass.
+- With a cap of three, two consecutive clean passes means two adjacent passes, and since no pass 1 was clean in any loop, passes 2 and 3. Pass 2 reads pass 1's fixes, and in all five loops pass 2 found rows in them. So 2-clean was out of reach in every loop by its second pass.
 - The every-pass unit also shows the counter leaking:
   - Its first dispatch ended its loop at iteration 3 by exit condition 1, with its last fix (ce8a908b) unread.
   - After a merge of main, the second dispatch counted its new pass as "Iteration 1 of 3" of a new run.
@@ -309,7 +309,19 @@ Why not ask the owner:
 
 ## Fact-check of this doc
 
-The brief asks for one run of the `code-fact-check` skill over this doc's claims about the rubrics and commits. It ran after this doc was written; what it found and what changed are recorded in the section below, "Fact-check result".
+The brief asks for one run of the `code-fact-check` skill over this doc's claims about the rubrics and commits. One agent ran it over the first draft (commit 93eae25b), reading each source at the commit the Sources table names and redoing the arithmetic. It checked 28 claims:
+- 22 Verified: every row of the per-pass table, the totals (97 rows; 56, 20, 19 and 2), the "7 of 11" count, the chains, the fix-drift runs, the sizes and unread commits, decision 031's triggers and pruned candidates, Q-389, and the every-pass counter restart.
+- 2 Incorrect, both corrected in this version:
+  - The draft said divergence detection flagged every chain; the board loop never flagged its chains.
+  - The draft said the fix-drift check "confirmed" the "187 bytes of a PNG file" claim; it raised it as unverified, and the loop confirmed it.
+- 4 Mostly accurate, all corrected:
+  - pre-existing rows from confirming passes: 17 of 19, not 16;
+  - the board's first fix batch had no fix-drift run;
+  - the SKILL.md quote appears in Stage 1 only, and Important Reminders words it differently;
+  - 2-clean within the cap could also be passes 1 and 2.
+- Two notes not changed:
+  - The board rubric gives the unread commit 0a15ed00 as "about 110 changed lines". The 158 here counts guides and tests too, from `git show --numstat`.
+  - No branch record was grepped for "split", a word too common to search; `escalate` and `abandon` are absent.
 
 ## For the dev cycle
 
