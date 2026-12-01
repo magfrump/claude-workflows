@@ -24,9 +24,9 @@ Read: `ANSWER_AWK` in `scripts/lib/dev-cycle-read.sh` (`--check-answer`, and `--
 
 - `--check-answer` finds the entry by its `### Q-NNN` heading, reads the first `**Needs:**` line for Status and Opened, and the first line, outside fences, that starts `Q-NNN:` (or `- Q-NNN:`) or `**Answer`; any `#`/`##`/`###` line outside a fence ends the entry. `--approved` compares only the heading text with `merge-[gate-]STEM-SHA12`.
 - `--cycle-diff` compares, per entry, only key lines: heading, Needs lines, answer lines (same labels), outside fences, in file order.
-- `questions.sh index` takes ID, route, Opened and slug from the heading and Needs lines.
+- `questions.sh index` takes ID, slug, route, Opened and Status from the heading and Needs lines, and its summary from the first prose line after them, which is the question in either order (it does not track fences).
 - Answers are written directly under the Needs line (Q-385, Q-386, Q-374 and step 0.1's close all do), so they precede every body line in either order.
-- Quoted material is either inside a fence (the `--check` lines, the marker body in Q-385/386/388) or `> `-prefixed (`--marker` prefixes every line with `> `, `scripts/build-loop.sh` lines 131, 1206, 1215; the `> Reason:` line), so no quoted line is a heading, a Needs line or an answer line, wherever it sits. Table rows start with `|`.
+- Quoted material is either inside a fence (the `--check` lines, the marker body in Q-385/386/388) or `> `-prefixed (`--marker` prefixes every line with `> `, an empty one with a bare `>`, `scripts/build-loop.sh` lines 131, 1206, 1215; the `> Reason:` line), so no quoted line is a heading, a Needs line or an answer line, wherever it sits. Table rows start with `|`.
 
 So moving the table above the quoted material changes no key line and no key-line order: none of the three readers sees a difference. No stop.
 
@@ -45,12 +45,16 @@ Pruned: 4 makes a finished merge wait on the user when a fail-closed alternative
 
 One-line notes on the other choices:
 - Where the rule lives: one Rules bullet after "Attention is the budget", pointed at from steps 3, 4b, 6 and 7 (S3). Step 8's pointer was not added: a pin in `test/scripts/build-loop-orchestrator.bats` holds its sentence whole, and the Rules bullet says it applies at every step that files an entry.
-- Where defaults go: on the item's roadmap line as `Default DATE: WHAT`, limited to moves the cycle makes alone (agent work, Done, left as it is), since "parked" and "Dropped" already need an owner answer in the digest's reading.
+- Where defaults go: after the signal on the item's roadmap line as `Default DATE: WHAT`, WHAT never saying parked or dropped (the digest reads those words before `Signal:`), limited to moves the cycle makes alone (agent work, Done, left as it is), since "parked" and "Dropped" already need an owner answer. A friction Idea takes no default: step 6 moves it to Now or files its entry.
 - The "needs the owner" test: changes what is theirs (named files, their host), spends their time or quota, reorders their stated priorities, or rests on a fact only they have, and no answer or decision on record settles it. Taken from the Q-376 "Why it's yours" line and the Rules' existing re-ranking rule.
 - Blocked entries: the orchestrator writes the loop's options as the table (the loop's numbers, attributed to the loop) above the quoted body, so the table is no longer inside the quote.
-- The `> Reason:` line of a blocked/stopped entry stays above the table: it is one line and the thing decided on.
+- The `> Reason:` line of a blocked/stopped entry stays above the table: it is one line and the thing decided on. The Rules name it as the one exception to "quoted text goes last" (review pass 1).
 - Step 4b: one entry per constraint the audit proposes to change, the rest kept.
 - Rider "review by choice:" sits after step 8's brief-lines block: inside it, it changes the `brief` convention's fingerprint (`scripts/lib/migrations.sh check` refused), and the sentence asks nothing of existing briefs.
+- Who reads the answer to a pick entry (review pass 1, all three reviewers): a roadmap Now item `- **Agent: apply Q-NNN, STEM's pick**` names the entry, so step 6's existing reading of items an open entry holds takes it up once answered. Not the brief's `Asked:` line: an `Asked:` item at TIP stops step 7 from merging the tip ("only has its answers read").
+- Owner words that settle an item come only from the default branch's questions files, answers files or `docs/decisions/`, quoted with PATH:LINE, never from a loop's branch or marker (security pass 1, finding 2); the final message names each applied answer beside the defaults.
+- The release entry's count rule keys on what the installer reads (`devcontainer-config/` and `CLAUDE_HOME_SRC` in `devcontainer-config/install.sh`), not on `/opt/claude-workflows`: keyed on the image, `global-instructions/CLAUDE.md`, installed as every session's instructions, would have been counted, not listed (security pass 1, finding 1).
+- `review by choice:` stays a sentence, not a key line: the brief asks for a sentence holding those words, and nothing reads it mechanically (API pass 1, F7, declined).
 
 ## Riders (criterion 7)
 
@@ -58,7 +62,7 @@ All three fit in their sentence: step 8 (`review by choice:`), step 0.1 (a count
 
 ## Size (criterion 8)
 
-`skills/dev-cycle/SKILL.md` goes from 1250 to 1274 lines: net +24 (43 added, 19 removed), under the 30-line aim. Most of it is the 16-line Rules bullet; step 6 and step 7's pick text shrank or held even.
+`skills/dev-cycle/SKILL.md` goes from 1250 to 1279 lines: net +29 after review pass 1 (+24 before it), under the 30-line aim. The 20-line Rules bullet is most of it (49 lines added, 20 removed).
 
 ## Invariants
 
