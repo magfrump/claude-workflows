@@ -150,6 +150,25 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   after that iteration's worktree was removed (`grep -c` over its transcript: 0; the six
   dispatched the old way show 1 each). One loop is not enough to write the rule on; the next
   two dispatches are counted the same way.
+
+- **Agent: review-fix loop fix discipline, record-finding tier, one exit rule** (filed 2026-12-01,
+  step 6, from the merged research 6453f6e3,
+  `docs/working/research-2026-12-01-review-loop-cap-research.md`, "For the dev cycle"). Motive:
+  of 97 red and amber rows the eleven re-review passes raised, 56 sat in lines the loop's own
+  fixes wrote and 20 in its own records; none was judged spurious, and all five loops had a
+  fix chain that narrowed a finding instead of removing its cause. So decision 031's trigger
+  fired, but not for the reason it names (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`).
+  First step: one review brief, about 40 lines: a fix-discipline section in
+  `workflows/review-fix-loop.md` (fewest lines per fix, no rule restated in a comment, records
+  cite code by path and name), linked from pr-prep step 3b; findings about the loop's own
+  records tiered Consider in `skills/code-review/references/rubric.md`; `skills/code-review/SKILL.md`
+  points to the workflow's exit rule instead of "2 consecutive clean passes", and the workflow says
+  the cap's counter carries across dispatches on one branch; a bats pin under `test/skills/`.
+  Hold: the In flight code-review-every-pass branch changes `workflows/pr-prep.md` and
+  `skills/code-review/references/rubric.md`; brief this once it merges. Also from the research:
+  decision 031's fourth trigger (the fix-drift check misses what the next pass finds) fired
+  again, ten of ten; `docs/decisions/` is the owner's file, so the brief's merge entry names it.
+
 ## In flight
 
 - **Agent: build loops run the code-review skill on every review pass** (filed 2026-11-26,
@@ -218,25 +237,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   cycle does with a loop's tentative-pick question. Three one-sentence riders ride with it
   (the three Ideas of the 2026-11-26 brainstorm that name this skill). Brief
   `docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md` (review: one merge entry).
-
-- **Agent: find why review-fix loops end at the cap** (filed 2026-11-26, step 2; decision 031's
-  revisit trigger "2-clean routinely fails to converge" fired;
-  `docs/decisions/031-review-loop-tier-and-factcheck-policy.md`). Motive: the first three loops
-  to finish under the restored review policy (the owner's Q-384 answer) all ended at the cap of
-  three iterations with no clean pass and a last fix commit no pass had read, as three of seven
-  did on 2026-11-25. By the loops' own notes the cause is not the one the trigger names (a
-  spurious blocking finding): each pass found real faults, several of them in the fixes of the
-  pass before. So the remedy the trigger names (demote more comment-only findings, or more
-  fact-check runs) does not fit, and the owner is not asked yet. First step, once the three
-  loops now running have handed off: a research brief, docs only. From the six rubrics and
-  research docs, tabulate for each pass what it found, how much of it sat in the previous
-  pass's fixes, and its tokens; then divergent design over what to change (smaller fix commits,
-  one light pass over the last fix, a higher cap for re-review loops, the status quo with the
-  unread commit named in the merge entry, as now). It ends in a recommendation, and in an
-  owner question only if the options left differ in what they cost the owner.
-  2026-12-01 (iteration 1858): briefed, docs only, as a self-merge research brief
-  (`docs/working/briefs/2026-12-01-review-loop-cap-research.md`); four of four finished
-  re-review loops ended at the cap (the questions/feedback/guard loop too, now Q-389).
 
 ## Next
 
@@ -644,6 +644,11 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Agent: find why review-fix loops end at the cap** (filed 2026-11-26, step 2): merged 6453f6e3
+  (self-merge, docs only). Research `docs/working/research-2026-12-01-review-loop-cap-research.md`;
+  brief `docs/working/briefs/closed/2026-12-01-review-loop-cap-research.md`. Path A: keep the cap
+  and the unread-last-commit note; add fix discipline and a record-finding tier (now a Now item);
+  no owner question.
 Items finished since the last cycle, with the merge.
 
 - **The review-fix loop for the report-findings change to the skill test helpers** (loop 5 of five in the Now item "Agent: full review-fix loops for the changes that merged on one-reviewer passes"; the owner's answer Q-384 [1]): merged c15072c9 (self-merge; `--check-brief` done at c15072c9). 21 files under `test/skills/`: three blocking findings and 25 of 26 lesser ones fixed, the last split off (a transcript for fact-check's runner). Reviewed in three code-review skill passes (fact-check runs 1, 1, 3), at the cap; the final pass's fixes (96ea9936, e4299f25) were read by no pass; 2.25M tokens. Brief `docs/working/briefs/closed/2026-11-26-report-fixtures-review-fix-loop.md`; research `docs/working/research-2026-11-26-report-fixtures-review-fix-loop.md` (its last section lists what it routed; the Idea "From the report-fixtures review-fix loop" carries it).
