@@ -218,7 +218,7 @@ Passes 1, 3 and 4: all core critics ran; no skips applied. Pass 5 (Stage 1.5, di
 
 | Critic | Reason | Signal |
 |---|---|---|
-| security-reviewer | copy-only diff: no string in an HTML, SQL, shell, regex, auth, error-message or URL context | `git diff --stat c06241f6..657d6aa4`: code changes are one comment clause in `scripts/lib/rubric-check.sh` and one `@test` name; no fact-check claim in the domain |
+| security-reviewer | copy-only diff: no string in an HTML, SQL, shell, regex, auth, error-message or URL context | `git diff --stat c06241f6..657d6aa4`: outside `docs/`, one comment clause in `scripts/lib/rubric-check.sh`, one `@test` name and one sentence of instruction text in `workflows/pr-prep.md`; no fact-check claim in the domain |
 | performance-reviewer | copy-only diff: no logic, loop, query or dependency change | same; no fact-check claim cites a cost |
 
 Pass 2:
