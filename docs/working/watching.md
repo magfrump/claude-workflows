@@ -197,6 +197,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-11-26 (iteration 2218 UTC), first reading:** `scanned 088bc6fa55eb9d291251d1d22045cddc60f8aaf0..f07263915e075d05f8f77d806c2ca45c1d065a20 commits=22 missing=0 next-cursor=f07263915e075d05f8f77d806c2ca45c1d065a20`. Before it, the build loop's own run from d5fa26c1 (2026-10-20, the day the last gated file was listed) to 088bc6fa listed nothing in 2083 commits.
 - **2026-11-26 (iteration 2253 UTC):** `scanned f07263915e075d05f8f77d806c2ca45c1d065a20..c55b3a95c796913794e040a8f0761e0e9d4ed5a1 commits=5 missing=0 next-cursor=c55b3a95c796913794e040a8f0761e0e9d4ed5a1`. Not met.
 - **2026-11-26 (iteration 2332 UTC):** `scanned c55b3a95c796913794e040a8f0761e0e9d4ed5a1..b375a6bfe9d3a1b5741514fbb814b081da2e6d03 commits=19 missing=0 next-cursor=b375a6bfe9d3a1b5741514fbb814b081da2e6d03`. Not met.
+- **2026-12-01 (iteration 2026-12-01-1858 UTC):** `scanned b375a6bfe9d3a1b5741514fbb814b081da2e6d03..26824ebefe9a97d955463af51f3679e9bf19b188 commits=24 missing=0 next-cursor=26824ebefe9a97d955463af51f3679e9bf19b188`. Not met.
 
 ## Closed
 

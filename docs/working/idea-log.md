@@ -387,3 +387,13 @@ Trigger: 11 ideas seeded since the second brainstorm of 2026-11-25, over the 10 
 - A review agent ran a fixture with python3 inside a loop's worktree and left an ignored `__pycache__` directory there, which git did not show and the health check then failed on: tell review agents to run fixtures from a copy, or have the health check's fixture count pass over bytecode directories (signal: the report-fixtures loop's marker at 7ce4be16)
 - A failure-pattern candidate: a wording list standing in for a failure signal the stage before it did not read (signal: the same marker; three review passes each found lines the list wrongly passed; `docs/failure-patterns.md` is the owner's record)
 - A `merge=union` line in `.gitattributes` would not reach the gate's merges: the gate reads no checkout's attributes and refuses `.git*` paths, so the Idea the owner said yes to needs a gate-side design first (signal: iteration 2026-11-27-0018 reading `scripts/build-loop.sh` near line 1278 before briefing roadmap Next 3, step (c); the override-log conflict of 2026-11-26 between two approved branches)
+
+## Brainstorm 2026-12-01 (iteration 2026-12-01-1858)
+
+Trigger: roadmap Now held one item ready for a brief (the review-cap research) and Now changed since the last brainstorm. Signals read: this iteration's `--status` (two loops shown working five days after their session ended), the leftover worktrees in `worktree list`, the record file dates, the weekly digest gap (last 2026-11-20), the questions loop's marker (Q-389), and the model change step 4b recorded.
+
+- Do nothing about loops left "working" when the session that dispatched them ends: step 10's `--prompt --steal` takes their lock once it is two hours old, which this iteration does for both (signal: `--status` read 71c91903 and 129b8036 as working, five days after dispatch)
+- Do nothing about the weekly digest gap of 2026-11-20 to 2026-12-01: no cycle ran, so nothing was there to digest; this iteration writes the next one (signal: `docs/working/weekly/` on main)
+- Do nothing new about a merge entry that carries a loop's tentative-pick question: the In flight brief on one decision per entry decides it (signal: Q-389 folds the loop's warn-or-refuse question into its merge options)
+- Name a finished iteration's leftover worktrees at step 0.3 (signal: `wt-dev-cycle-2026-11-27-0025` and its health checkout still registered, at main, with no record block naming 0025) — to Ideas
+- Say in the record template that a day's file holds iterations past UTC midnight (signal: `cycle-2026-11-26.md` holds blocks 2026-11-27-0012 and 0018) — to Ideas

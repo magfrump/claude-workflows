@@ -27,11 +27,99 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-388](#q-388--merge-2026-11-26-egress-android-review-fix-loop-637a84e23385) | you: judgment | Merge the wording fixes from the full review-fix loop on the Android egress profile, the fourth of the five... | 2026-11-26 |
+| [Q-389](#q-389--merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-d396a36f6890) | you: judgment | Merge the fixes from the full review-fix loop on three 2026-11-20 merges (the questions script's section ch... | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
-| [Q-374](#q-374--image-lag) | you: terminal | Install the release that carries the five changes you approved: the board's HTML page (`board.sh html`, Q-3... | 2026-11-24 |
 <!-- index:end -->
 
 ## Open
+
+### Q-389 · merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-d396a36f6890
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+
+Merge the fixes from the full review-fix loop on three 2026-11-20 merges (the questions script's section check, the feedback script's `rename` command, and the write guard's deny of a path spelled with `..`), the last of the five re-reviews you asked for in Q-384 (the archived entry that restored the review policy)?
+
+**If you say no:** the three changes stay as they merged on one reviewer's pass, with the defects this loop found in them: `questions.sh migrate` can split an entry that holds a heading line inside a code fence, the write guard gives a wrong reason (but the right verdict) for some `..` paths, and the `rename` line an `ingest` refusal prints fails when pasted outside the checkout's top directory.
+
+- **Why it's yours:** it changes `scripts/questions.sh`, which the gate counts as its own code (the dev cycle runs it through the image on every iteration), so it can only merge on your word; it also changes the write-guard hook `hooks/guard-trusted-writes.py`.
+- **What it does** (outside `docs/`: 695 lines added and 93 removed in 10 files, about half of them tests):
+  - `questions.sh migrate` refuses, naming the entry, the line and the reason and writing nothing, to move an entry when the file has, in that entry or above it, a line the dev cycle's fence reader cannot follow (a code fence inside a list item, an HTML comment left open at the end of its line). Before, it moved such entries blindly and could split one in two. A repo in that state cannot run the decision-040 migration (agent and watch entries out of `questions.md`) until that line is fixed by hand.
+  - `questions.sh check` prints one warning line, and still passes, for a questions file whose entries the dev cycle's answer reader cannot read (an unclosed fence, a fence line that reader refuses, a question heading inside a fence). See the loop's question below.
+  - The write guard's `..` deny text appears only where the path reads as a policy file, and a non-string path no longer prints a traceback. It denied these paths correctly before; only the reason changes.
+  - `scripts/harness-feedback.py`'s `rename` hint works from any directory; `scripts/lite-review.py` gets a 4-line prompt fix for the fix-drift check (the small model call that reads fix commits for prose that no longer matches the code).
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md`, 6 red and 51 amber rows, none open. By the loop's report: three passes, each a run of the code-review skill (22 reviewer agents, about 3.78M tokens). It ended at the cap of three passes with no clean pass: every pass found a behaviour defect, the last one too, and the last fixes (95ec963b, c1f7eb33) were read by no pass, only by the tests, one deliberately broken copy of the code per new test, and the fix-drift check. A fourth pass is yours to ask for, as [3].
+- **My read: merge it.** The fixes close real defects in a script every cycle runs, and the one behaviour change (`migrate` refusing what it used to split) fails safe. The risk is the unreviewed last fix commit to `scripts/questions.sh`; the health check runs its 195 new test lines after a merge.
+- **What an attacker would want here:** text from outside (a pasted answer, a loop's marker copied into an entry) shaped so that `questions.sh` reads or moves an entry other than the one it appears to be, so an answer lands on the wrong question; this change narrows that (it refuses the fence shapes that misled it) and adds no new input.
+- **Paths that would not self-merge:** `scripts/questions.sh` (gate code); `hooks/guard-trusted-writes.py` (a hook); `docs/reviews/override-log.md` and `docs/failure-patterns.md` (shared records). `git merge-tree` shows no conflict with main or with Q-388's branch.
+- **Read:** the diff, `git diff main...d396a36f6890 -- scripts hooks guides`; the research doc's "Design choices" and "For the dev cycle" sections, `git show d396a36f6890:docs/working/research-2026-11-26-questions-feedback-guard-review-fix-loop.md`; the brief `docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`.
+
+**The loop's question, folded into this one:** should `questions.sh check` refuse (exit 1) a questions file the answer reader cannot read, instead of warning? The loop built the warning; the security reviewer asked for a refusal. A warning can be made a refusal later with one line, while a refusal turns repos that pass today red at their next install (failure pattern FP-113 in `docs/failure-patterns.md`). **[1] accepts the warning.** To pick the refusal instead, answer [3] and say which: refuse all three shapes, or refuse an unclosed fence and a fenced heading and warn on the rest.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | lands as built, `check` warns | none | answers in an unreadable file stay unread until someone acts on the warning |
+| **[2] drop** | the brief closes; the three changes stay as they merged on 2026-11-20 | none now | the defects above stay in a script every cycle runs |
+| **[3] changes needed** | your note goes back to the loop (a refusal in `check`, or a fourth review pass) | another loop run, about 1M+ tokens, and a new entry at its new tip | a delay only |
+
+TIP: d396a36f6890fc3b3130ed9e5a42afcbc5db29bd
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md d396a36f6890fc3b3130ed9e5a42afcbc5db29bd 9a23826178361e5b3572f91969ad5ce66fb49fb7
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M docs/failure-patterns.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md A docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M docs/reviews/hallucination-patterns.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M docs/reviews/override-log.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md A docs/working/research-2026-11-26-questions-feedback-guard-review-fix-loop.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M guides/bare-host-hook-wiring.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M guides/harness-feedback.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M hooks/guard-trusted-writes.py
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M scripts/harness-feedback.py
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M scripts/lite-review.py
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M scripts/questions.sh
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M test/hooks/guard-trusted-writes.bats
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M test/lite-review-fix-drift-prompt.bats
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M test/questions-doc.bats
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M test/scripts/harness-feedback.bats
+rubric docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md: clean docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md: 6 red and 51 amber rows, none open
+```
+
+The loop's handoff note, as `--marker` printed it (its words, not checked line by line here). In it, "must-fix", "must-address" and "advisory" are the review's red, amber and green grades; "FP-113" is an entry in `docs/failure-patterns.md`; its question and table are the one folded into this entry above.
+
+```
+> Three merges of 2026-11-20 got the full review they had skipped: the questions script's section check, the feedback script's rename command, and the write guard's deny of a path spelled with `..`.
+> Three passes ran, each a /code-review run (fact-check agents, then critics), 22 reviewer agents in all, about 3.78M tokens.
+>
+> How it ended: at the review-fix loop's cap of three passes, not on two clean passes. Every pass found a defect in behaviour, the final one too.
+> The final pass's findings are all fixed and were checked by the test suites, by one deliberately broken copy of the code per new test, and by the fix-drift check (a small model call that reads fix commits for prose that no longer matches the code).
+> No review pass has read those last fixes. A fourth pass is yours to ask for when you answer the merge entry.
+>
+> What was found (the record is docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md):
+> - 6 must-fix rows, all fixed. `questions.sh migrate` could move half of an entry that holds a heading line inside a code fence; all three passes found a form of it, and the first two fixes each let more shapes through.
+>   The write guard gave a wrong reason for some `..` paths (found twice; it denied them correctly throughout). The `rename` command that an `ingest` refusal prints failed when pasted outside the checkout's top directory.
+> - 51 must-address rows: 47 fixed, 4 routed with a reason and a revisit trigger each.
+> - 46 advisory rows: fixed where cheap, the rest declined or routed, each with a row in the override log (docs/reviews/override-log.md).
+>
+> One change you may meet. `questions.sh migrate` now refuses to move an entry when the questions file has, in that entry or above it, a line the dev cycle's fence reader cannot follow (a code fence inside a list item, an HTML comment left open at the end of its line).
+> It names the entry, the line and the reason, and writes nothing. A repo in that state cannot run the decision-040 migration (the one that moves agent and watch entries out of questions.md) until that line is fixed by hand.
+> Before this loop it moved such entries blindly, and could split one in two.
+>
+> One question, with a tentative pick already built. The design record is in docs/working/research-2026-11-26-questions-feedback-guard-review-fix-loop.md, section "Design choices".
+> `questions.sh check` used to pass in silence a questions.md that the dev cycle's answer reader reads no entry of: one with an unclosed code fence, a fence line that reader refuses, or a question heading inside a fence.
+> I made `check` print one warning line and keep its exit code. The security reviewer asked for a refusal instead.
+> Tiebreaker for the pick: a warning can be tightened to a refusal later with one line, while a refusal turns repos that pass today red at their next install (the failure the pattern library records as FP-113, docs/failure-patterns.md).
+> Should `check` refuse such a file?
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | **[1] Keep the warning** (the pick) | `check` passes and prints one warning line | none | answers in that file stay unread until someone acts on the warning |
+> | **[2] Refuse** | `check` exits 1, as the answer reader does | each repo with such a line fails its health check until the line is fixed by hand | repos that pass today go red at the next install |
+> | **[3] Refuse two, warn one** | refuse an unclosed fence or a fenced heading; warn on a fence line the reader refuses | as [2], for fewer files | as [2], on fewer repos |
+>
+> Routed and not fixed: 13 items in the research doc's last section, "For the dev cycle".
+> Among them: the cross-project board reads any `check` failure as an unreadable repo, no writer of the questions files or the idea log takes a lock, and the three scripts' size and duplicated logic.
+```
 
 ### Q-388 · merge-2026-11-26-egress-android-review-fix-loop-637a84e23385
 **Needs:** you: judgment · **Opened:** 2026-11-26 · **Status:** OPEN
@@ -139,50 +227,6 @@ The loop's handoff note, quoted as it wrote it (its words, not checked line by l
 - **Blocks:** step (a) of the roadmap item on the live-verify hook, which edits `guides/cc-isolated-usage.md` after this.
 - **Interim:** the branch stays unmerged; the profile is unchanged.
 - **If the answer differs:** nothing is redone.
-
-### Q-374 · image-lag
-**Needs:** you: terminal · **Opened:** 2026-11-24 · **Status:** OPEN
-
-Install the release that carries the five changes you approved: the board's HTML page (`board.sh html`, Q-372), its answers file (`board.sh answer-file`, Q-375), the fix that makes `answer` print the text to paste when it stops early (Q-378), the dev-cycle skill fixes (Q-383), and the fixes from the board's full review-fix loop (Q-386).
-
-**If you say no:** sessions keep running the image built from main c7ad320b (the release you installed for Q-367). The board in the image stays text-only, with no `html` or `answer-file` command, and the dev cycle keeps running the skill as it was. Nothing else waits on it.
-
-- **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399 · **M (main):** c15072c9bbd9d037081e36dcf79c716c55512dc4
-- **Merged without your review:**
-  - fb75ff9e "Merge branch 'fix/restamp-test-strategy-reports' (build-loop self-merge)": one line changed in each of five report stamp files of the `test-strategy` skill's tests (the harness hash), so the health check stops printing 24 stale-report warnings on every run. No report was regenerated and no code changed; the image carries no `test/` file a session runs as a gate.
-  - 61041892 "Merge branch 'docs/roadmap-ideas-audit' (build-loop self-merge)": one research doc under `docs/` (the audit of the roadmap's Ideas behind Q-376) and its brief's status line. The image carries none of `docs/`.
-  - e80b11b7 "Merge branch 'docs/fact-check-policy-practice' (build-loop self-merge)": one research doc under `docs/` (the count of fact-check runs behind Q-377) and its brief's status line.
-  - 41b33eba "Merge branch 'docs/guides-pasted-examples' (build-loop self-merge)": seven guides under `guides/`, which the image does carry and sessions in every repo read. In 17 example blocks the note that followed a command is now a `#` line above it or a sentence beside the block (33 notes; no command changed), and three sentences are added: `guides/cc-isolated-usage.md` on what to copy, `guides/validation-gates.md` on the three git variables the commit helper drops, and `guides/parallel-sessions.md` on the cycle picking up a brief written by hand. Reviewed in three passes by the loop's own reviewers (its record: `docs/reviews/code-review-rubric-2026-11-25-guides-pasted-examples.md`, no blocking finding). To see it: `git diff bdbefc62 41b33eba -- guides/`.
-  - 42e61464 "Merge branch 'test/live-verify-gate-outside-repo' (build-loop self-merge)": ten new test cases in `test/hooks/live-verify-gate.bats` and no change to the hook. The image carries no `test/` file. What the cases found is Q-379.
-  - 11202839 "Merge branch 'test/hook-tests-that-cannot-fail' (build-loop self-merge)": five files under `test/hooks/` and no change to any hook. Three test defects are fixed (a variable set for the wrong side of a pipe; a skip on a missing repo file; cases that failed with a blank in the temp path), and a new helper keeps the caller's git settings out of three suites. The image carries no `test/` file.
-  - 044545c3 "Merge branch 'test/guides-paste-check' (build-loop self-merge)": four guides under `guides/`, which the image carries, and a new test. In three guides a comment line that broke a pasted block is moved or reworded (`guides/bare-host-hook-wiring.md`, `guides/claude-config-security-checkup.md`, `guides/skill-trigger-guide.md`; no command changed), and `guides/README.md` gains one sentence naming the test. The test (`test/guides-paste-check.bats`, not in the image) pastes every guide's shell block into a restricted zsh. Its loop's third review pass was not clean, and the fixes for it were tested but not reviewed again. To see the guide changes: `git diff 04cfc389 044545c3 -- guides/`.
-  - 9a4e67d8 "Merge branch 'docs/rerun-040-asks-research' (build-loop self-merge)": one research doc under `docs/` (the rerun on how many asks reach you; it found no change is needed) and its brief's status line.
-  - f0726391 "Merge branch 'feat/live-verify-trailer-scan' (build-loop self-merge)": a new read-only script, `scripts/live-verify-trailer-scan.sh`, which the image carries, its test (not in the image) and one paragraph in `guides/devcontainer-setup.md`. The script lists commits on main that change a file the live-verify hook gates and carry no trailer; only the dev cycle runs it, as the check of watch Q-387 (the watch you asked for in Q-379, in `docs/working/watching.md`). No hook and no gate code changes. Reviewed in three code-review skill passes (1, 1 and 3 fact-check runs); the last found one blocking fault in how the script reads the hook's patterns, fixed, and a final commit of comment and doc fixes was read by no pass. To see it: `git diff d46a06c3 f0726391 -- scripts guides`.
-  - c15072c9 "Merge branch 'fix/report-fixtures-review-fix-loop' (build-loop self-merge)": the fifth of the re-review loops you asked for in Q-384, on the skill test helpers. It changes 21 files under `test/skills/` and nothing the image carries: the helper that grades a report saying "there was nothing to check" no longer passes refusals and tool errors, two patterns that accepted lines saying the opposite are fixed, and two suites are added. Reviewed in three code-review skill passes (1, 1 and 3 fact-check runs); it ended at the cap, its last fixes read by no pass. No report was regenerated.
-- **What changes for you:**
-  - 8d89a32b "Merge branch 'feat/board-html' (build-loop approved merge)": `board.sh html [OUT]` writes a static, read-only HTML page of the cross-project board (Waiting on you, Playable, Active, Parked), with no JavaScript and no external resources.
-  - 33abb585 "Merge branch 'feat/board-answer-file' (build-loop approved merge)": `board.sh answer-file FILE [--dry-run]` answers questions across all projects from one saved board listing, through the existing `answer` checks.
-  - dcb63ad5 "Merge branch 'fix/board-answer-paste-on-early-stop' (build-loop approved merge)": `board.sh answer` and `answer-file` now print `NOT WRITTEN to PROJECT: REASON` and the line to paste on every stop before your answer is written, also when one of their own commands fails. Two cases now exit 2, "refused before reading any repo": no temp directory, and a registry file that cannot be read.
-  - 8a9f9a84 "Merge branch 'feat/dev-cycle-owner-facing-fixes' (build-loop approved merge)": the dev-cycle skill gains a "How it was reviewed" line in every merge entry, one list of what waits for a release (a line "At the next release:" in each open watch, shown above this entry's paste), small Ideas attached to the brief they ride with, and one sentence on writing a terminal entry by hand when a merge is refused for files in the main checkout. This is the gate's own instructions, so it is the one change here that alters how the cycle itself behaves after the install.
-  - The three board changes put files under `scripts/lib/`, which the gate counts as its own code by path, so the image counted as behind even before the skill changed.
-  - e28999d5 "Merge branch 'fix/board-review-fix-loop' (build-loop approved merge)": the board's review-fix loop, which you approved in Q-386. It fixes the three defects the review measurement found in `answer-file` and five more the reviews found, so the board this paste installs has them fixed. One behaviour changes on purpose: in an answers file, a line the board cannot read that does not start with `Q-` ends the project above it, and the answers below it are not written until the next header; the run says so on that line. The guide says the rest: `git diff a570195a e28999d5 -- guides/cross-project-board.md`.
-  - Not in this paste: the change you approved in Q-385 (build loops run the code-review skill on every pass). The gate refused its merge after the board's landed, because both branches add rows at the end of the same log file (`docs/reviews/override-log.md`). It has gone back to its loop to merge main in, and its new tip will need your answer once more, in a new entry that says what changed. You can install now and again after that, or wait for it; nothing breaks either way.
-  - 19650997 "Merge branch 'measure/q377-skill-pass-vs-one-reviewer' (self-merge, research and run records)": merged by hand by a session, with one fact-check run of its write-up and no review of yours. It adds 83 run-record files under `runs/review-arms/q377-2026-11-25/` and three docs; the image carries neither directory.
-  - Eight commits made by hand in your sessions on 2026-11-25 and 2026-11-26 record your answers to Q-376 (the 28 roadmap Ideas), Q-377 (measure the review), Q-379 (the live-verify hook) and Q-384 (restore the review policy), and file the roadmap work each calls for. All are under `docs/`; nothing in the image changes.
-- **Routine merges:** 55 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' c7ad320b6c4b5af2cf2ebafcad4199e4a1ce1399..c15072c9bbd9d037081e36dcf79c716c55512dc4`
-- **Paths changed outside `docs/`:** `guides/README.md`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/claude-config-security-checkup.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/parallel-sessions.md`, `guides/skill-trigger-guide.md`, `guides/test-hermeticity.md`, `guides/validation-gates.md`, `scripts/board.sh`, `scripts/lib/board-answer-file.sh`, `scripts/lib/board-answer.sh`, `scripts/lib/board-collect.sh`, `scripts/lib/board-html.py`, `scripts/live-verify-trailer-scan.sh`, `skills/dev-cycle/SKILL.md`, `test/guides-paste-check.bats`, `test/guides-paste-check.py`, `test/hooks/guard-trusted-writes.bats`, `test/hooks/hermetic-git.bash`, `test/hooks/hermetic-git.bats`, `test/hooks/live-verify-gate.bats`, `test/hooks/log-usage.bats`, `test/scripts/board.bats`, `test/scripts/build-loop-orchestrator.bats`, `test/scripts/live-verify-trailer-scan.bats`, `test/skills/test-strategy/output/tc-ts1-installment-split.py.stamp`, `test/skills/test-strategy/output/tc-ts2-webhook-client.go.stamp`, `test/skills/test-strategy/output/tc-ts3-nightly-export-schedule.py.stamp`, `test/skills/test-strategy/output/tc-ts4-token-cache.ts.stamp`, `test/skills/test-strategy/output/tc-ts5-order-sync.py.stamp` (and 83 run-record files under `runs/review-arms/q377-2026-11-25/`, 21 test files under `test/skills/` changed by c15072c9, and 60 under `docs/`; the image carries none of `runs/`, `test/` or `docs/`).
-
-Run on the host, from a checkout at main's tip, then start a new sandbox session:
-
-```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "c15072c9bbd9d037081e36dcf79c716c55512dc4:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
-```
-
-- **Blocks:** nothing.
-- **Interim:** the image's gate (main c7ad320b) runs; it holds every gate script main has; what it lacks is the board's library files, as the review-fix loop left them, and the dev-cycle skill's new text.
-- **If the answer differs:** nothing is redone; the next release carries these merges too.
 
 ### Q-350 · threat-model-walkthrough-2026-q4
 **Needs:** you: walkthrough · **Opened:** 2026-11-20 · **Status:** OPEN
