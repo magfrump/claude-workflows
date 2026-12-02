@@ -364,9 +364,11 @@ shim() {
     GIT_CEILING_DIRECTORIES="$BATS_TEST_TMPDIR" d6 questions.sh open; [ "$status" -eq 2 ] && [ "$output" = "refuse d6: the current directory's git directory could not be read" ] || { show; return 1; }
     git -C "$R" worktree add -q --detach "$BATS_TEST_TMPDIR/l" && cd "$BATS_TEST_TMPDIR/l" || return 1
     d6 questions.sh open; [ "$status" -eq 0 ] || { show; return 1; }
-    for v in GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE; do
-        run --separate-stderr env "$v=$R/.git" bash "$D6" questions.sh open
-        [ "$status" -eq 2 ] && [ "$output" = "refuse d6: GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR or GIT_INDEX_FILE is set, so git could write another checkout; questions.sh runs only from a linked worktree" ] || { echo "$v"; show; return 1; }
+    for v in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR; do
+        for x in "$R/.git" ""; do
+            run --separate-stderr env "$v=$x" bash "$D6" questions.sh open
+            [ "$status" -eq 2 ] && [ "$output" = "refuse d6: $v is set in the caller's environment, so git could read or write another checkout; unset it" ] || { echo "$v=$x"; show; return 1; }
+        done
     done
 }
 
