@@ -212,9 +212,10 @@ collect_repo() {
         case "$r" in
           "open $id") r="" ;;
           keep\ *|drop\ *|done\ *|unrecognized\ *) continue ;;
-          # "==" broken up: answer-file reads a line holding it as a possible
-          # header and ignores the answers below it (a file name can hold one).
-          *) r="UNREADABLE $id (check_answer: ${r//==/= =})" ;;
+          # No "==" left (a file name can hold a run of "="): answer-file reads
+          # a line holding one as a possible header and ignores the answers
+          # below it. One pass leaves "= ==" from "===", so repeat.
+          *) while [[ "$r" == *==* ]]; do r="${r//==/= =}"; done; r="UNREADABLE $id (check_answer: $r)" ;;
         esac ;;
       *) r="" ;;
     esac

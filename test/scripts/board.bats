@@ -361,13 +361,15 @@ refused() {
     [ "$status" -eq 1 ] && [[ "$output" == *"NOT WRITTEN to $a: $why"* && "$output" != *IGNORED* ]] && still alpha || { echo "$output"; false; }
 }
 
-@test "a skip reason holding == does not end answer-file's reading of the project: the entries below it are still answered" {
+@test "a skip reason holding a run of = does not end answer-file's reading of the project: the entries below it are still answered" {
     offmain alpha; a="$BATS_TEST_TMPDIR/alpha"; f="$BATS_TEST_TMPDIR/answers.txt"
-    git -C "$a" checkout -q main && mkdir -p "$a/docs/human-author" && printf 'Q-009: x\n' > "$a/docs/human-author/answers-a==b.txt"
-    # Q-002 opened after the file's date, so only Q-001 (listed above it) reads the unreadable file.
+    git -C "$a" checkout -q main && mkdir -p "$a/docs/human-author" && printf 'Q-009: x\n' > "$a/docs/human-author/answers-a===b.txt"
+    # Q-002 opened after the file's date, so it alone reads no unreadable file; Q-001 and Q-003 list with the reason.
     sed -i '/### Q-002/,/Opened/ s/2026-11-01/2099-01-01/' "$a/docs/working/questions.md"; commit "$a"; git -C "$a" checkout -q work
     board
-    [[ "$output" == *$'\n'"   UNREADABLE Q-001 (check_answer: skip Q-001: "*"answers-a= =b.txt is not an allowed path form)"$'\n'"   Q-002  you: terminal     run-the-paste"$'\n'* ]] || { echo "$output"; false; }
+    [[ "$output" == *$'\n'"   UNREADABLE Q-003 (check_answer: skip Q-003: "*"answers-a= = =b.txt is not an allowed path form)"$'\n'"   Q-002  you: terminal     run-the-paste"$'\n'* ]] || { echo "$output"; false; }
+    [[ "$output" == *"UNREADABLE Q-001 (check_answer: skip Q-001: "*"answers-a= = =b.txt is not"* ]] || { echo "$output"; false; }
+    ! grep -q '^   UNREADABLE.*==' <<< "$output" || { echo "$output"; false; }
     printf '%s\n' "$output" | sed 's/run-the-paste$/run-the-paste: [1]/' > "$f"
     af "$f"
     [[ "$output" == *"WRITTEN to $a: Q-002 · run-the-paste on main"* && "$output" != *IGNORED* ]] || { echo "$output"; false; }
