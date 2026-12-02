@@ -974,7 +974,7 @@ passing probe, or `Live-verified: no — <reason>`. The host-only tools
 (`cc-exit-scan.sh`, `cc-gitdir.sh`, `cc-push.sh`, `cc-verify.sh`) carry `Host-tool-tested:`
 instead. The hook is a backstop with known gaps, so write the trailer on every commit that
 changes a gated file: it reads only the index of the worktree it runs in (plus, when `-a`,
-`--all` or a cluster such as `-am` stands as its own word in the command, that worktree's unstaged changes to tracked files), so a commit made in
+`--all` or a cluster such as `-am` has a blank (or the start or end of the command) on each side, that worktree's unstaged changes to tracked files), so a commit made in
 another checkout (`git -C DIR commit`, `cd DIR && git commit`) goes unchecked (or is judged by
 the wrong index), and so do some commits from the right place; the
 [hook's header](../hooks/live-verify-gate.sh) ("WHICH COMMITS IT SEES") names the main ones. The full loop is in
