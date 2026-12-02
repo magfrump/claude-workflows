@@ -1247,7 +1247,7 @@ restored docs/working/questions.md" ] && [ -z "$stderr" ] || { show; return 1; }
     git checkout -q main; git worktree add -q "$BATS_TEST_TMPDIR/wt" "$B"; M="$(git rev-parse main)"
     bash "$REPO_ROOT/scripts/questions.sh" archive > /dev/null || return 1
     cd "$BATS_TEST_TMPDIR/wt"; bl --land-cycle --main "$M"
-    W="refuse HEAD: the worktree with the default branch checked out has edited questions files the land would carry while restoring docs/working/questions-archive.md, losing the entries moved out of them:"
+    W="refuse HEAD: the worktree with the default branch checked out has an edited questions file the land would carry while restoring docs/working/questions-archive.md, losing the entries moved out of it:"
     [ "$status" -eq 2 ] && [ "$output" = "$W docs/working/questions.md" ] || { show; return 1; }
     [ "$(git -C "$R" rev-parse HEAD)" = "$M" ] && grep -q Q-003 "$R/docs/working/questions-archive.md" || { git -C "$R" status; return 1; }
     # A rename's source counts too (final review 2, security 1), and so does an edit an index flag hides (final review 3, security 1).

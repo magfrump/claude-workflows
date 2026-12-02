@@ -539,8 +539,8 @@
 #                 that path's blob in TREE or what this script's sibling
 #                 questions.sh archive writes from HEAD's three questions
 #                 files (questions-archive.md by that rule only if
-#                 questions.md and watching.md are each restored or hold
-#                 HEAD's bytes), is first restored to HEAD's bytes, and a line
+#                 questions.md is restored or holds HEAD's bytes), is
+#                 first restored to HEAD's bytes, and a line
 #             restored PATH
 #                 follows the verdict line, one per file, before the path
 #                 lines (PATH "?" as above).
@@ -571,10 +571,10 @@
 #             rebase, bisect or sequence, has any other tracked edit at a
 #             path the merge changes, or an unmerged path, or a rename or
 #             copy whose source the merge changes (WHY names each such PATH,
-#             a rename by its destination), or a questions.md or watching.md
-#             not holding HEAD's bytes (moved or renamed away included) it
-#             would carry while restoring questions-archive.md by the
-#             archive rule (WHY names each by its HEAD path), or git status fails or warns there, has a file to
+#             a rename by its destination), or a questions.md not holding
+#             HEAD's bytes (moved or renamed away included) the land would
+#             carry while restoring questions-archive.md by the archive
+#             rule, or git status fails or warns there, has a file to
 #             restore that changed after the check or could not be restored,
 #             holds an untracked or ignored file at a
 #             path the merge adds (or a file or link where it adds a
@@ -1811,10 +1811,10 @@ NEW=""; MERGE_WHY=""; RESTORE=(); RESTORED=(); declare -A QA=() RH=()
 # at a path it changes goes in RESTORE when the index equals HEAD there and
 # recoverable passes; any other, an unmerged path, or a rename or copy whose
 # source the merge changes sets MERGE_WHY naming each and returns 1.
-# Restoring questions-archive.md by the archive rule needs questions.md and
-# watching.md each restored or holding HEAD's bytes in W (judged by bytes, not
-# status, which an index flag can hide), else the moved entries would be lost:
-# it refuses otherwise, naming the ones it would carry.
+# Restoring questions-archive.md by the archive rule needs questions.md, the
+# file archive moves entries out of, restored or holding HEAD's bytes in W
+# (judged by bytes, not status, which an index flag can hide), else the moved
+# entries would be lost: it refuses otherwise.
 edits() {
   local x o q bad="" lose=""
   while IFS= read -r -d '' x; do
@@ -1825,12 +1825,11 @@ edits() {
     fi
   done < "$GATE_TMP/wstatus"
   if [[ "${QA[rule]-}" == *questions-archive.md* ]]; then
-    for q in docs/working/questions.md docs/working/watching.md; do
-      [[ " ${RESTORE[*]} " == *" $q "* || "$(gate_git hash-object --no-filters -- "$1/$q")" == "$(gate_git rev-parse -q --verify "$MAIN_SHA:$q")" ]] || lose+=" $q"
-    done
+    q=docs/working/questions.md
+    [[ " ${RESTORE[*]} " == *" $q "* || "$(gate_git hash-object --no-filters -- "$1/$q")" == "$(gate_git rev-parse -q --verify "$MAIN_SHA:$q")" ]] || lose=" $q"
   fi
   [[ -z "$bad" ]] || { MERGE_WHY="$in has tracked edits the land can neither carry nor restore:$bad"; return 1; }
-  [[ -z "$lose" ]] || { MERGE_WHY="$in has edited questions files the land would carry while restoring docs/working/questions-archive.md, losing the entries moved out of them:$lose"; return 1; }
+  [[ -z "$lose" ]] || { MERGE_WHY="$in has an edited questions file the land would carry while restoring docs/working/questions-archive.md, losing the entries moved out of it:$lose"; return 1; }
 }
 restored() { local p; for p in "${RESTORED[@]}"; do echo "restored $(showpath "$p")"; done; }
 # recoverable W P: W's P is a regular file below real directories whose bytes
