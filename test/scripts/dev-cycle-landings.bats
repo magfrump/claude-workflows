@@ -159,3 +159,32 @@ AMBER=$'# Rubric\n\n## 🟡 Must Address\n\n| ID | Finding | Status | Author not
     s="$(section)"
     [[ "$s" == *"1 code landing(s) outside the build loop; 0 commit(s) not read"* && "$s" == *"code paths (1): scripts/r.sh"* ]] || { echo "$s"; return 1; }
 }
+
+# Brief 2026-12-02-check-answer-callers: rubric_lines builds the answers index
+# once before its $(check_answer) calls, guarded, since build-loop.sh calls it
+# under errexit. A git shim counts (and, with FAIL_HA set, fails) the index's
+# listing of docs/human-author/; every other git call goes to the real git.
+@test "rubric_lines warms the answers index once; under errexit a failed warm-up leaves the rows open and the run going (H2)" {
+    B="$BATS_TEST_TMPDIR/bin"; L="$BATS_TEST_TMPDIR/ls-tree.log"; mkdir -p "$B"
+    # shellcheck disable=SC2016  # the shim's own variables
+    printf '#!/bin/sh\ncase " $* " in *" ls-tree "*" docs/human-author/ "*) echo x >> "%s"; [ -z "$FAIL_HA" ] || exit 128 ;; esac\nexec "%s" "$@"\n' \
+        "$L" "$(command -v git)" > "$B/git"; chmod +x "$B/git"
+    q=$'# Questions\n'
+    for id in Q-001 Q-002; do q+=$'\n### '"$id"$' · a-slug\n**Needs:** you: judgment · **Opened:** 2026-01-01 · **Status:** ANSWERED\n\nWhat?\n\n'"$id"$': [1]\n'; done
+    red=$'# Rubric\n\n## 🔴 Must Fix\n\n| # | Finding | Domain | Status |\n|---|---|---|---|\n| R1 | a | Docs | Waived (Q-001) |\n| R2 | b | Docs | Waived (Q-002) |'
+    commit "docs: questions" "docs/working/questions.md=$q"
+    commit "fix: y" scripts/y.sh=y "docs/reviews/code-review-rubric-2026-01-01-f.md=$red"
+    # shellcheck disable=SC2016  # the script's own variables
+    probe='set -euo pipefail; cd "$1"; for f in dev-cycle-read rubric-check landings; do source "$2/scripts/lib/$f.sh"; done
+        git_harden; resolve_main; GATE_TMP="$(mktemp -d)"; ps=(docs/reviews/code-review-rubric-2026-01-01-f.md scripts/y.sh); ss=(A A)
+        rubric_lines k f HEAD ps ss HEAD~1; echo "the run went on"'
+    run env PATH="$B:$PATH" FAIL_HA= bash -c "$probe" _ "$R" "$REPO_ROOT"
+    [ "$status" -eq 0 ] && [[ "$output" == *"rubric k: clean docs/reviews/code-review-rubric-2026-01-01-f.md: 2 red and 0 amber rows, none open"*"the run went on" ]] || { echo "$output"; return 1; }
+    # Built once for both Q-IDs: the warm-up, then each $(check_answer) reuses it.
+    [ "$(wc -l < "$L")" -eq 1 ] || { cat "$L"; return 1; }
+    : > "$L"
+    run env PATH="$B:$PATH" FAIL_HA=1 bash -c "$probe" _ "$R" "$REPO_ROOT"
+    [ "$status" -eq 0 ] && [[ "$output" == *"rubric k: open docs/reviews/code-review-rubric-2026-01-01-f.md R1 red: Waived (Q-001)"*"R2 red: Waived (Q-002)"*"the run went on" ]] || { echo "$output"; return 1; }
+    # The warm-up's try, then each check_answer's own (a skip, so the rows stay open).
+    [ "$(wc -l < "$L")" -eq 3 ] || { cat "$L"; return 1; }
+}
