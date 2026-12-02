@@ -8,38 +8,49 @@
 #   REPO     a checkout that runs the dev cycle (default: the current
 #            directory). Nothing is installed there: run this file from this
 #            harness's scripts/ (its lib/ beside it), for example, inside the
-#            other checkout, ~/.claude/scripts/approval-reask-scan.sh
+#            other checkout, /path/to/claude-workflows/scripts/approval-reask-scan.sh
+#            (or ~/.claude/scripts/approval-reask-scan.sh once a release has it).
 #   --since  only re-asks whose later entry was Opened on or after DATE.
 #
 # It reads docs/working/questions.md and questions-archive.md on REPO's default
 # branch (never the working tree). A merge entry is "### Q-NNN · merge-STEM-SHA"
 # or "merge-gate-STEM-SHA" (dev-cycle skill, step 7), its tip the "TIP:" line
-# when that is a full id starting with SHA, else SHA itself. Taken in Q-number order per STEM, an entry whose
-# previous one reads [1] (the gate's own rule, the lib's check_answer) is a
-# re-ask, printed as "Q-EARLIER Q-LATER T1 T2 CLASS[: WHY]" (T1, T2 full commit
-# ids; an unresolved tip as its entry names it); a last line counts each class. T1 is the approved tip, T2 the new one, M the second parent of
-# T2's newest first-parent merge after T1 (it must be on today's default
-# branch). Before the classes, cannot-tell catches what leaves no M or no
-# single merge base. Then, first match wins:
-#   code-changed  the carry's D6 rule fails: the -U0 diff from merge-base(T, M) to T, outside
-#                 docs/working/research-STEM.md and with hunk positions dropped,
-#                 differs between T1 and T2; or that research doc lost lines,
-#                 changed mode or gained a "Failure-pattern grep:/skip:" line.
-#   union-log     every path conflicted in merge(M, T1) is one the gate already
-#                 union-merges (UNION_LOGS in build-loop.sh beside this file).
+# when that is a full id starting with SHA, else SHA itself. Taken in Q-number
+# order per STEM, an entry whose previous one reads [1] (the gate's own rule,
+# the lib's check_answer) is a re-ask, printed as
+#   Q-EARLIER Q-LATER T1 T2 CLASS[: WHY]
+# (T1, T2 full commit ids; an unresolved tip as its entry names it). A merge-
+# heading it cannot read prints "Q-NNN - - - cannot-tell: ..." and ends the
+# chains it could belong to. A last line counts each class. T1 is the approved
+# tip, T2 the new one, M the second parent of T2's newest first-parent merge
+# after T1 (it must be on today's default branch). cannot-tell comes first when
+# T1 is not T2's ancestor or there is no M or single merge base; then, first
+# match wins:
+#   code-changed  the carry's D6 rule fails: the -U0 diff from merge-base(T, M)
+#                 to T, outside docs/working/research-STEM.md and with hunk
+#                 positions dropped, differs between T1 and T2; or that research
+#                 doc lost lines, changed mode or gained a "Failure-pattern
+#                 grep:/skip:" line.
+#   union-log     every path conflicted in merge(M, T1) is in UNION_LOGS
+#                 (build-loop.sh beside this file); the gate's further union
+#                 checks (inserted lines only, mode 100644) are not run.
 #   union-able    as union-log, with docs/failure-patterns.md among them.
 #   floor-path    a conflicted path the self-merge floor refuses (the lib's
-#                 floor, judged on today's default branch; a union log
-#                 conflicted beside another path is refused there too).
+#                 floor, on today's default branch and the checkout's files
+#                 it lacks; a union log conflicted beside another path is
+#                 refused there too).
 #   would-carry   none of the above: a carry would have saved this ask.
-#   cannot-tell   WHY names what was missing or unreadable: a tip, a merge, a
-#                 single merge base, the earlier answer, a git read, the floor.
-# Exit 0 when the scan ran; 1 on bad usage, a missing lib or perl, no
-# repository, default branch or object store, a questions file that cannot be
-# read from the default branch (named; a missing one too), or no UNION_LOGS
-# line. Nothing is written to REPO: git runs hardened (git_harden: no hooks, user config or transport; no pager), diffs with no textconv or
-# external diff, and diffs and merge-tree run in a config-less temp git dir
-# whose object store borrows REPO's as an alternate. Method and its limits:
+#   cannot-tell   WHY names what was missing or unreadable: a heading, a tip,
+#                 ancestry, a merge, a single merge base, the earlier answer,
+#                 a git read, the floor's walk.
+# Exit 0 when the scan ran; 1 on bad usage, a missing lib or perl, a
+# GIT_CONFIG_COUNT that is not plain decimal, no repository, default branch or
+# object store, a questions file that cannot be read from the default branch
+# (named; a missing one too), or no UNION_LOGS line. Nothing is written to
+# REPO: git runs hardened (git_harden: no hooks, user or system config, or
+# transport; no pager), diffs with no textconv or external diff, and diffs and
+# merge-tree run in a temp git dir with no config file and REPO's object store
+# as an alternate. Method and its limits:
 # docs/working/research-2026-12-02-approval-reask-scan.md.
 
 set -euo pipefail
@@ -76,9 +87,10 @@ cd -- "$ROOT"
 ROOT_REAL="$(pwd -P)"
 if ! resolve_main || ! main_by_name; then die "no default branch found by name (origin/HEAD, main or master)"; fi
 
-# The private git dir, build-loop.sh's gate_repo shape: no config but the object
-# format, no attributes, an empty directory to run in, its own object store
-# with REPO's as an alternate (merge-tree's writes land here, removed at exit).
+# The private git dir, as build-loop.sh's gate_repo: no config but the object
+# format, no attributes, an empty directory to run in. Unlike gate_repo (which
+# writes into REPO's store) its object store is its own, with REPO's as an
+# alternate, so merge-tree's writes land here and are removed at exit.
 TMP="$(mktemp -d)"; trap 'rm -rf -- "$TMP"' EXIT
 OBJ="$(git rev-parse --path-format=absolute --git-path objects)" || die "cannot find the object store"
 FMT="$(git rev-parse --show-object-format)" || die "cannot read the object format"
@@ -87,7 +99,7 @@ printf 'ref: refs/heads/none\n' > "$TMP/git/HEAD"
 printf '[core]\n\trepositoryformatversion = 1\n[extensions]\n\tobjectformat = %s\n' "$FMT" > "$TMP/git/config"
 printf '%s\n' "$OBJ" > "$TMP/git/objects/info/alternates"
 SENV=(env)
-for v in $(git rev-parse --local-env-vars); do  # keep git_harden's config pairs and replace-objects switch
+for v in $(git rev-parse --local-env-vars); do  # keep the config pairs (the caller's, git_harden's) and replace switch, as callervar
   [[ "$v" == GIT_CONFIG_PARAMETERS || "$v" == GIT_CONFIG_COUNT || "$v" == GIT_NO_REPLACE_OBJECTS ]] || SENV+=(-u "$v")
 done
 SENV+=(GIT_DIR="$TMP/git")
@@ -156,7 +168,7 @@ classify() {
   # Any stderr refuses, as build-loop.sh's gate_git does (a missing object can warn and exit 0: R6).
   [[ "$rc" -le 1 && ! -s "$TMP/mterr" ]] || { echo "cannot-tell: git merge-tree failed or warned"; return; }
   [[ "$rc" -eq 1 ]] || { echo would-carry; return; }
-  # NUL records: the tree id, each conflicted path once, then an empty record.
+  # NUL records: the tree id, then each conflicted path once (an empty one is skipped).
   { IFS= read -r -d '' p || true
     while IFS= read -r -d '' p; do [[ -z "$p" || -n "${seen[$p]-}" ]] || { seen[$p]=1; ps+=("$p"); }; done; } < "$TMP/mt"
   [[ ${#ps[@]} -gt 0 ]] || { echo "cannot-tell: merge-tree reports a conflict but names no path"; return; }
