@@ -264,7 +264,8 @@ for six days while every root-run probe reported a healthy boundary (#43 refuted
   host-tools note below).
 
 The hook checks a commit as the command runs, and it misses some. It reads only the index
-of the worktree it runs in, so a commit made in another checkout (`git -C DIR commit`,
+of the worktree it runs in (plus, when `-a`, `--all` or a cluster such as `-am` has a blank (or the start or
+end of the command) on each side, that worktree's unstaged changes to tracked files), so a commit made in another checkout (`git -C DIR commit`,
 `cd DIR && git commit`) goes unchecked (or is judged by the wrong index), and that is how
 build loops and the dev cycle commit; some commits from the right place go unchecked too.
 The [hook's header](../hooks/live-verify-gate.sh) ("WHICH COMMITS IT SEES") says what it checks and names the main misses, so treat it as a backstop and
