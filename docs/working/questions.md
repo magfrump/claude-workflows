@@ -27,8 +27,8 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-391](#q-391--blocked-2026-11-26-dev-cycle-one-decision-entries-1) | you: judgment | Brief 2026-11-26-dev-cycle-one-decision-entries's build loop asks: how should the dev-cycle skill handle a ... | 2026-12-01 |
-| [Q-394](#q-394--merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-b63d515edd0c) | you: judgment | Merge the questions-script, feedback-script and write-guard fixes at their new tip? You approved them in Q-... | 2026-12-01 |
-| [Q-395](#q-395--merge-2026-12-01-review-fix-discipline-f026018f9d41) | you: judgment | Merge the review-fix loop's fix discipline, record-finding tier and single exit rule? | 2026-12-01 |
+| [Q-394](#q-394--merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-b63d515edd0c) | you: judgment | Q-394: [1] | 2026-12-01 |
+| [Q-395](#q-395--merge-2026-12-01-review-fix-discipline-f026018f9d41) | you: judgment | Q-395: [1] | 2026-12-01 |
 | [Q-396](#q-396--merge-gate-2026-12-01-land-carries-safe-edits-db7daa520fe6) | you: judgment | Merge the change that lets the land carry or restore stray edits in the main checkout, instead of stopping ... | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the two changes you approved tonight: build loops review with the code-rev... | 2026-12-01 |
@@ -114,7 +114,8 @@ The loop's handoff note, as `--marker` printed it (its words):
 - **If the answer differs:** nothing is redone.
 
 ### Q-395 · merge-2026-12-01-review-fix-discipline-f026018f9d41
-**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-395: [1]
 
 Merge the review-fix loop's fix discipline, record-finding tier and single exit rule?
 
@@ -192,7 +193,8 @@ The loop's handoff note, as `--marker` printed it (its words):
 - **If the answer differs:** nothing is redone.
 
 ### Q-394 · merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-b63d515edd0c
-**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-394: [1]
 
 Merge the questions-script, feedback-script and write-guard fixes at their new tip? You approved them in Q-389 [1] (the archived merge entry), but the gate refused that merge for a conflict with main, and an approval does not carry to a new tip. The code is byte-identical to what you approved.
 
