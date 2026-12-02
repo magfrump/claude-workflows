@@ -141,7 +141,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 ## In flight
 
 - **Agent: dev-cycle wording for the rubric's `Fact-check runs:` line** (filed 2026-12-01, step 7, from the code-review-every-pass loop's marker, rubric rows A1, C30, C31). Motive: the gate now prints the line, and the skill's final-message rule, landings list and guard do not mention it. First step: a few sentences in `skills/dev-cycle/SKILL.md`. Hold: the blocked one-decision-entries branch changes that file (Q-391). The shell-parking rule (Now) rides with it. So does step 9's sentence on what the land carries, restores and refuses: the land unit merged at eb75f60e, and the sentence is in its research doc's "For the dev cycle" section. 2026-12-01 (iteration 2026-12-02-0546 UTC): still held; the one-decision-entries branch is re-dispatched on Q-391.
-  2026-12-02 (iteration 2026-12-02-1011): Q-399 merged (e4977f85); briefed with the shell-parking rule and step 9's land sentence as one unit, `docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md` (review: gate code).
+  2026-12-02 (iteration 2026-12-02-1011): Q-399 merged (e4977f85); briefed with the shell-parking rule and step 9's land sentence as one unit, `docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md` (review: gate code). 2026-12-02 (iteration 2026-12-02-1150): ready at 4da9259b; merge asked in Q-408.
 
 - **Agent: keep the orchestrator's shell out of the iteration's worktree** (filed 2026-11-26,
   step 3; watch Q-338 fired, the watch on build loops refused a Bash call after the cycle
@@ -170,7 +170,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   ride with the next unit that changes `skills/dev-cycle/SKILL.md` (the dev-cycle wording for
   the `Fact-check runs` line, filed when Q-390's branch merges, is the likely one); the
   orchestrator keeps parking its shell by hand until then.
-  2026-12-02 (iteration 2026-12-02-1011): its two sentences ride in `docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md`.
+  2026-12-02 (iteration 2026-12-02-1011): its two sentences ride in `docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md`. 2026-12-02 (iteration 2026-12-02-1150): ready at 4da9259b; merge asked in Q-408.
 
 - **Agent: amend decision-log row 62 for the size cap's exclusions** (filed 2026-12-02, step 7, from the size-cap loop's marker). Motive: row 62 in `docs/decisions/log.md` says the cap is "counted outside `docs/`", which the size-cap branch changes (Q-376 line B1). First step: one amendment line under row 62 citing Q-376 line B1 and the merge, by a brief (the cycle does not edit `docs/decisions/` in-cycle). Hold: Q-403. 2026-12-02 (iteration 2026-12-02-0944): Q-403 merged (a9d02873); briefed, `docs/working/briefs/2026-12-02-log-row-62-size-cap-exclusions.md` (review: `docs/decisions/` is the owner's). 2026-12-02 (iteration 2026-12-02-1011): ready at 1579955d (five fact-check passes, the last two clean); merge asked in Q-405.
 
