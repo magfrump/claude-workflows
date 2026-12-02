@@ -985,16 +985,17 @@ entry's own answer, or a file it cannot read, prints a `skip` naming both or the
   one the entry names, never the branch's live tip. MAIN_WT's state, no identity or a
   moved main is retried next iteration and named in the final message, the ID left off
   `Applied:`; any other refusal is filed as `stopped`, its lines the reason, but for an
-  auto send-back (above), whose item is then `Q-NNN=redispatch`. `drop` closes the brief; `done` re-dispatches it, naming the ID, as does an answer
-  starting `[4]` where offered, [4]'s ALT its note (`--approved` reads only [1], for one
-  tip: the new tip gets its own merge entry); any other `unrecognized`: the record and the
-  final message. An answer the user gave in session is read here once
+  auto send-back (above), whose item is then `Q-NNN=redispatch`. `drop` closes the brief; `done` re-dispatches it, naming the ID. `unrecognized`: read
+  the answer line itself at main's commit (the entry's, or the PATH:LINE printed); one
+  starting `[4]` where offered re-dispatches as `done`, [4]'s ALT its note (`--approved`
+  reads only [1], for one tip: the new tip gets its own merge entry), any other goes to the
+  record and the final message. An answer the user gave in session is read here once
   step 9 has landed it (as `--answered`), so it merges in the next iteration, like one they
   committed.
 
 Add each ID acted on to the brief's `Applied:` line as `Q-NNN=ACTION` (", " between items;
 none yet: a line `Applied: ITEM` at its end), ACTION being `redispatch`, `merged`, `drop`
-or `noted` (`unrecognized`), so each answer is acted on once and the action survives a
+or `noted` (`unrecognized`, but a [4] answer's `redispatch`), so each answer is acted on once and the action survives a
 restart. An auto send-back's item is `auto@TIP12=redispatch`, which holds no ID to read (an approved merge's: its `Q-NNN=redispatch`).
 
 A merged brief whose acceptance criteria name a host step (step 8) gets that step filed as
