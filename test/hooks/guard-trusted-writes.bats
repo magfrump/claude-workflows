@@ -482,6 +482,95 @@ install_layout() {
   [[ "$output" == *"without \`..\`"* ]]
 }
 
+# Review 2026-11-26 (docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md),
+# R1: the respelling text is for a path that only READS as a policy file. A
+# `..` path that reaches one through a symlink is a live policy file, and
+# folding it by hand names another file, so it gets the live-file text.
+@test "N13: a '..' path that is HARD only through a symlink gets the live-file deny, not the respelling text" {
+  install_layout
+  mkdir -p "$PAYLOAD/x" "$TEST_TMPDIR/a"
+  ln -s "$HOME/.claude/hooks" "$TEST_TMPDIR/a/hk"
+  local f
+  for f in "$PAYLOAD/x/../CLAUDE.md" "$TEST_TMPDIR/a/hk/../CLAUDE.md"; do
+    guard "$(file_payload Write "$f")"
+    assert_decision deny
+    [[ "$output" == *"live protected policy file"* && "$output" == *"Don't use Bash"* ]] \
+      || { echo "not the live-file text: $f -> $output"; return 1; }
+    [[ "$output" != *"without \`..\`"* ]] || { echo "respelling text: $f -> $output"; return 1; }
+  done
+}
+
+@test "N13: the '..' deny closes the Bash route too and names the folded file, not '..'" {
+  install_layout
+  guard "$(file_payload Edit "$HOME/.claude/x/../CLAUDE.md")"
+  assert_decision deny
+  [[ "$output" == *"without \`..\`"* && "$output" == *"don't use Bash for it either"* ]] || { echo "$output"; return 1; }
+  guard "$(file_payload Write "$HOME/.claude/hooks/..")"
+  assert_decision deny
+  [[ "$output" == *"This path (.claude) is spelled"* ]] || { echo "$output"; return 1; }
+}
+
+@test "N13: under a symlinked config dir, a '..' path spelled by the dir's real path gets the respelling text too" {
+  # Review pass 2, R5: such a path is HARD once folded, not once resolved, and
+  # its real target can be an ordinary file, which the live-file text denied.
+  mkdir -p "$TEST_TMPDIR/real/ch/hooks" "$TEST_TMPDIR/elsewhere/dir"
+  ln -s "$TEST_TMPDIR/real/ch" "$HOME/.claude"
+  ln -s "$TEST_TMPDIR/elsewhere/dir" "$TEST_TMPDIR/real/ch/x"
+  guard "$(file_payload Write "$TEST_TMPDIR/real/ch/x/../CLAUDE.md")"
+  assert_decision deny
+  [[ "$output" == *"without \`..\`"* && "$output" != *"live protected policy file"* ]] || { echo "$output"; return 1; }
+  guard "$(file_payload Write "$TEST_TMPDIR/real/ch/hooks/..")"
+  assert_decision deny
+  [[ "$output" == *"This path (ch) is spelled"* ]] || { echo "$output"; return 1; }
+  # A path that reaches a live hook only through a link, ending in `..`, is named by its folded form.
+  mkdir -p "$TEST_TMPDIR/real/ch/hooks/sub" "$TEST_TMPDIR/a"
+  ln -s "$TEST_TMPDIR/real/ch/hooks" "$TEST_TMPDIR/a/hk"
+  guard "$(file_payload Write "$TEST_TMPDIR/a/hk/sub/..")"
+  assert_decision deny
+  [[ "$output" == *"live protected policy file (hk:"* ]] || { echo "$output"; return 1; }
+}
+
+@test "the reasons name a relative path ending in '..' by the folder it leads to, the ask reason too" {
+  # Review pass 3, A42 and A46: normpath cannot fold a leading relative `..`,
+  # the ask reason still took the raw last segment, and the live-file reason
+  # said "its real path or through a symlink" of a relative path.
+  install_layout
+  mkdir -p "$PAYLOAD/hooks/sub"
+  cd "$HOME/.claude/hooks/sub"
+  guard '{"session_id":"clean","tool_name":"Write","tool_input":{"file_path":".."}}'
+  assert_decision deny
+  [[ "$output" == *"live protected policy file (hooks:"* && "$output" == *"its real path, a symlink or a relative path"* ]] || { echo "$output"; return 1; }
+  mkdir -p "$TEST_TMPDIR/proj/.claude/skills/s"
+  taint sess1
+  guard "$(file_payload Write "$TEST_TMPDIR/proj/.claude/skills/s/.." sess1)"
+  assert_decision ask
+  [[ "$output" == *"trusted-policy file (skills)"* ]] || { echo "$output"; return 1; }
+}
+
+@test "N13: with a real config dir only the '..' rule denies: MultiEdit and Edit, path key, clean session" {
+  # No install_layout: nothing is a symlink, so the resolved-path rules deny
+  # nothing here and this case fails if the `..` rule goes back to a defer.
+  mkdir -p "$HOME/.claude"
+  echo x > "$HOME/.claude/CLAUDE.md"
+  local t
+  for t in MultiEdit Edit; do
+    guard "$(jq -n -c --arg t "$t" --arg f "$HOME/.claude/x/../CLAUDE.md" \
+      '{"session_id":"clean","tool_name":$t,"tool_input":{"path":$f}}')"
+    assert_decision deny
+    [[ "$output" == *"without \`..\`"* ]] || { echo "$t: $output"; return 1; }
+  done
+}
+
+@test "a file_path that is not a string is judged by its string form, never a traceback" {
+  # 5 from inside the live hooks dir is hooks/5: denied. The reason once named
+  # the file with Path(5), which raised, and a hook that exits 1 blocks nothing.
+  install_layout
+  cd "$HOME/.claude/hooks"
+  guard '{"session_id":"clean","tool_name":"Write","tool_input":{"file_path":5}}'
+  assert_decision deny
+  [[ "$output" == *"(5:"* ]] || { echo "$output"; return 1; }
+}
+
 # N1: a path that is HARD only after resolve() is not named by any deny rule,
 # so a defer would leave it ungated. The hook denies it itself, tainted or not.
 @test "N1: a project .claude symlinked to ~/.claude is denied on its hooks, CLAUDE.md, settings" {

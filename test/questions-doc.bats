@@ -856,6 +856,201 @@ parse_ids() { grep -ao '^### Q-[0-9]*' "$1" | sed 's/^### //' | paste -sd' '; }
     [[ "$output" != *"removed"* ]]
 }
 
+# --- Review 2026-11-26 (docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md) ---
+# The "amber 1" in a title above is round 1 of the 2026-11-20 review, recorded
+# in docs/working/research-2026-11-20-questions-check-section.md (no rubric file).
+
+@test "migrate refuses, before any write, an entry it would split at a heading line inside a code fence" {
+    # R2: the entry readers end an entry at any `## ` line, so half of Q-004
+    # moved, and the heading drop then deleted the first line left behind.
+    printf '\n## Deferred\n' >> "$QUESTIONS_LIVE"
+    add_dated Q-004 deferred OPEN 2026-10-30
+    printf '\n```md\n## Section A\n\n## Section B\nbody B\n```\n' >> "$QUESTIONS_LIVE"
+    add_dated Q-005 'you: judgment' OPEN 2026-11-02
+    bash "$QS" index
+    local before n; before="$(sha256sum < "$QUESTIONS_LIVE")"
+    n="$(grep -an '^## Section A$' "$QUESTIONS_LIVE" | cut -d: -f1)"
+    run --separate-stderr bash "$QS" migrate
+    [ "$status" -eq 1 ] || { echo "$output $stderr"; return 1; }
+    [[ "$stderr" == *"migrate would split Q-004: line $n of $QUESTIONS_LIVE is a heading line inside a code fence"* ]] || { echo "$stderr"; return 1; }
+    [ "$(sha256sum < "$QUESTIONS_LIVE")" = "$before" ]
+    [ ! -e "$BATS_TEST_TMPDIR/watching.md" ]
+
+    # A fenced example of a watch is no entry to move either.
+    setup
+    bash "$QS" migrate >/dev/null   # Q-003 moves out, so the example follows an owner entry
+    printf '\n```md\n### Q-009 · fenced-example\n**Needs:** deferred · **Opened:** 2026-11-02 · **Status:** OPEN\n```\n' >> "$QUESTIONS_LIVE"
+    before="$(sha256sum < "$QUESTIONS_LIVE")"
+    run --separate-stderr bash "$QS" migrate
+    [ "$status" -eq 1 ] && [[ "$stderr" == *"migrate would split Q-009"* ]] || { echo "$output $stderr"; return 1; }
+    [ "$(sha256sum < "$QUESTIONS_LIVE")" = "$before" ]
+
+    # A fenced heading line in an entry that stays is no reason to refuse.
+    setup
+    add_dated Q-005 'you: judgment' OPEN 2026-11-02
+    printf '\n```md\n## Section A\n```\n' >> "$QUESTIONS_LIVE"
+    run bash "$QS" migrate
+    [ "$status" -eq 0 ] && [[ "$output" == *"moved Q-003"* ]] || { echo "$output"; return 1; }
+    grep -aqx '## Section A' "$QUESTIONS_LIVE"
+}
+
+# refuses_move ID WORDS: migrate exits 1 naming ID and WORDS, and writes nothing.
+refuses_move() {
+    local before; before="$(sha256sum < "$QUESTIONS_LIVE")"
+    rm -f "$BATS_TEST_TMPDIR/watching.md"
+    run --separate-stderr bash "$QS" migrate
+    [ "$status" -eq 1 ] && [[ "$stderr" == *"$1"*"$2"*"Nothing written"* ]] || { echo "want '$1' and '$2': $output $stderr"; return 1; }
+    [ "$(sha256sum < "$QUESTIONS_LIVE")" = "$before" ] && [ ! -e "$BATS_TEST_TMPDIR/watching.md" ]
+}
+
+@test "migrate refuses an entry to move that holds, or comes after, a line the fence reader refuses" {
+    # Review passes 2 and 3, R4 and R6: the refusal first counted nothing after
+    # such a line, then followed fences and comments with a reader of its own,
+    # and each time a shape got through and half an entry moved. It now asks
+    # the lib's fence reader alone, which reads nothing after a line it refuses.
+    local body
+    # Such a line in an entry that stays, above the entry to move.
+    for body in $'- see:\n  ```\n  x\n  ```' $'<!-- a note\nthat spans -->' $'  ```\nindented, in no list\n  ```'; do
+        setup
+        bash "$QS" migrate >/dev/null   # Q-003 moves out
+        add_dated Q-005 'you: judgment' OPEN 2026-11-02
+        printf '\n%s\n' "$body" >> "$QUESTIONS_LIVE"
+        add_dated Q-004 deferred OPEN 2026-10-30
+        printf '\n```md\n## Section A\nbody A\n```\ntail of Q-004\n' >> "$QUESTIONS_LIVE"
+        refuses_move "migrate will not move Q-004: line " "the fence reader reads nothing after such a line" || { echo "shape: $body"; return 1; }
+    done
+
+    # Such a line inside the entry to move: the four shapes pass 3 found, a
+    # list-item fence, and a carriage return inside a line.
+    for body in $'<!--\n```\n-->\n```\n-->\n## Section A\ntail\n```' \
+                $'<!-- a\nb --> <!-- c\n## Section A\n-->\ntail' \
+                $'```md\n  ```\n```\n## Section A\n```\ntail' \
+                $'- see:\n  ```\n  x\n  ```' \
+                $'a carriage\rreturn\n```md\n## Section A\n```'; do
+        setup
+        bash "$QS" migrate >/dev/null
+        add_dated Q-004 deferred OPEN 2026-10-30
+        printf '\n%s\n' "$body" >> "$QUESTIONS_LIVE"
+        refuses_move "migrate will not move Q-004: line " "so where Q-004 starts or ends cannot be told" || { echo "shape: $body"; return 1; }
+    done
+
+    # An entry that starts inside a comment nobody closed, or a fence nobody closed.
+    setup
+    bash "$QS" migrate >/dev/null
+    printf '\n<!-- parked\n' >> "$QUESTIONS_LIVE"
+    add_dated Q-004 deferred OPEN 2026-10-30
+    refuses_move "migrate will not move Q-004: line " "opens an HTML comment"
+    setup
+    bash "$QS" migrate >/dev/null
+    printf '\n```\nnever closed\n' >> "$QUESTIONS_LIVE"
+    add_dated Q-004 deferred OPEN 2026-10-30
+    refuses_move "migrate would split Q-004: line " "is a heading line inside a code fence"
+
+    # A fenced example heading cuts short the entry to move that holds it.
+    setup
+    bash "$QS" migrate >/dev/null
+    add_dated Q-004 deferred OPEN 2026-10-30
+    printf '\n```md\n### Q-009 · fenced-example\n**Needs:** you: judgment · **Opened:** 2026-11-02 · **Status:** OPEN\n```\ntail of Q-004\n' >> "$QUESTIONS_LIVE"
+    refuses_move "migrate would split Q-004: line " "is a heading line inside a code fence"
+
+    # An entry to move that lies wholly above such a line still moves.
+    setup
+    bash "$QS" migrate >/dev/null
+    add_dated Q-004 deferred OPEN 2026-10-30
+    add_dated Q-005 'you: judgment' OPEN 2026-11-02
+    printf '\n- see:\n  ```\n  x\n  ```\n' >> "$QUESTIONS_LIVE"
+    run bash "$QS" migrate
+    [ "$status" -eq 0 ] && [[ "$output" == *"moved Q-004"* ]] || { echo "$output"; return 1; }
+}
+
+@test "migrate keeps an empty heading above a ## line the fence reader refuses" {
+    # The heading drop's fence test on the line that would end an empty
+    # section: a refused line is content, also when it looks like a heading.
+    bash "$QS" migrate >/dev/null
+    printf '\n## Empty\n\n## Odd\rheading\n' >> "$QUESTIONS_LIVE"
+    run bash "$QS" migrate
+    [ "$status" -eq 0 ] && [[ "$output" != *"removed"* ]] || { echo "$output"; return 1; }
+    grep -aqx '## Empty' "$QUESTIONS_LIVE"
+}
+
+@test "migrate names each owner entry it leaves outside ## Open" {
+    printf '\n## Watched conditions\n' >> "$QUESTIONS_LIVE"
+    add_dated Q-006 'you: judgment' OPEN 2026-11-02
+    sed -i '1a\
+\
+### Q-009 · on-top\
+**Needs:** you: fyi · **Opened:** 2026-11-02 · **Status:** OPEN' "$QUESTIONS_LIVE"
+    run bash "$QS" migrate
+    [ "$status" -eq 0 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"! Q-006 is not under ## Open (it sits under '## Watched conditions'): move it there by hand; check names it until then"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"! Q-009 is not under ## Open (it sits above every ## heading)"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"! Q-001"* ]] || { echo "$output"; return 1; }
+}
+
+@test "migrate keeps a ## line that ends a fence nobody closed, and check does not place an example in a closed fence" {
+    # The two fence rules no other case can fail: a `## ` line that is the
+    # last line of an unclosed fence is not a heading to drop, and an example
+    # heading in a fence that closed is forgotten before a later fence opens.
+    bash "$QS" migrate >/dev/null   # Q-003 moves out: nothing left to move
+    printf '\n```md\n### Q-009 · fenced-example\n**Needs:** you: judgment · **Opened:** 2026-11-02 · **Status:** OPEN\n```\n' >> "$QUESTIONS_LIVE"
+    printf '\n```\n## Tail\n' >> "$QUESTIONS_LIVE"
+    run bash "$QS" migrate
+    [ "$status" -eq 0 ] && [[ "$output" != *"removed"* ]] || { echo "$output"; return 1; }
+    [ "$(tail -n 1 "$QUESTIONS_LIVE")" = '## Tail' ]
+    run --separate-stderr bash "$QS" check
+    [ "$status" -eq 0 ] && [[ "$stderr" != *"Q-009"* ]] || { echo "$stderr"; return 1; }
+}
+
+@test "check says so when its section reader fails, and does not pass the file" {
+    # An awk that fails on the section reader's program only (it alone holds pend[).
+    mkdir -p "$BATS_TEST_TMPDIR/bin"
+    printf '%s\n' '#!/bin/bash' 'for a in "$@"; do [[ "$a" == *"pend["* ]] && exit 2; done' \
+        "exec $(command -v awk) \"\$@\"" > "$BATS_TEST_TMPDIR/bin/awk"
+    chmod +x "$BATS_TEST_TMPDIR/bin/awk"
+    bash "$QS" index
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" run --separate-stderr bash "$QS" check
+    [ "$status" -eq 1 ] || { echo "$stderr"; return 1; }
+    [[ "$stderr" == *"✗ questions.md: its sections could not be read, so where each entry sits is unchecked"* ]] || { echo "$stderr"; return 1; }
+}
+
+@test "check warns, without refusing, about a live file the dev cycle's answer reader reads no entry of" {
+    # A8: an unclosed fence, a line the fence reader refuses, or a question
+    # heading inside a fence, with every entry still placed: check passed in
+    # silence, and the dev cycle's --check-answer skips every answer in the file.
+    bash "$QS" migrate >/dev/null
+    printf '\n```\nnever closed\n' >> "$QUESTIONS_LIVE"
+    local n; n="$(grep -an '^```$' "$QUESTIONS_LIVE" | cut -d: -f1)"
+    run --separate-stderr bash "$QS" check
+    [ "$status" -eq 0 ] || { echo "$stderr"; return 1; }
+    [[ "$stderr" == *"⚠ questions.md: the code fence opened at line $n is never closed; while the default branch's copy of this file is like this, the dev cycle reads no answer (scripts/dev-cycle.sh --check-answer)"* ]] || { echo "$stderr"; return 1; }
+
+    sed -i 's/^```$/  ```/' "$QUESTIONS_LIVE"
+    run --separate-stderr bash "$QS" check
+    [ "$status" -eq 0 ] && [[ "$stderr" == *"⚠ questions.md: line $n is a fence-like line that is not a plain column-0 fence; while the default branch's copy"* ]] || { echo "$stderr"; return 1; }
+
+    setup
+    bash "$QS" migrate >/dev/null
+    printf '\n```md\n### Q-009 · fenced-example\n**Needs:** you: judgment · **Opened:** 2026-11-02 · **Status:** OPEN\n```\n' >> "$QUESTIONS_LIVE"
+    bash "$QS" index
+    n="$(grep -an '^### Q-009' "$QUESTIONS_LIVE" | cut -d: -f1)"
+    run --separate-stderr bash "$QS" check
+    [ "$status" -eq 0 ] && [[ "$stderr" == *"⚠ questions.md: line $n is a question heading inside a code fence; while the default branch's copy"* ]] || { echo "$stderr"; return 1; }
+
+    # The archive is read by the same reader, and stops the live file's answers too.
+    setup
+    bash "$QS" migrate >/dev/null
+    printf '\n```\nnever closed\n' >> "$QUESTIONS_ARCHIVE"
+    n="$(grep -an '^```$' "$QUESTIONS_ARCHIVE" | cut -d: -f1)"
+    run --separate-stderr bash "$QS" check
+    [ "$status" -eq 0 ] && [[ "$stderr" == *"⚠ questions-archive.md: the code fence opened at line $n is never closed; while the default branch's copy"* ]] || { echo "$stderr"; return 1; }
+
+    # A file the reader reads whole draws no such line.
+    setup
+    bash "$QS" migrate >/dev/null
+    run --separate-stderr bash "$QS" check
+    [ "$status" -eq 0 ] && [[ "$stderr" != *"reads no answer"* ]] || { echo "$stderr"; return 1; }
+}
+
 # The rule lives in the global instructions; the skill points at it by name, and
 # the build-loop prompt names it and adds a short summary of its own, for agents
 # that lack that file (brief 2026-11-06-owner-entry-gloss-rule). A rename of the bullet

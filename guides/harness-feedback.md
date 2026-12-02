@@ -99,9 +99,11 @@ grows, so a copy whose entries do not start with the stored copy's entries (same
 and meta lines, in order) is refused: it is another project under the same `Project:` name,
 or entries were removed. An old entry edited in the project (its meta line, say) is
 refused the same way: delete the stored copy here (`git rm`), and the next `ingest` stores
-the new copy and seeds only entries not yet seeded. A file that fails `check` is refused
-whole, as is any stored copy here that fails `check`, or two that hold one `Project:` name;
-in every case nothing is written. `ingest` refuses to run outside a claude-workflows
+the new copy and seeds only entries not yet seeded (the refusal says so). A file that fails
+`check` is refused whole, as is any stored copy here that fails `check`, or two that hold one
+`Project:` name; in every case nothing is written. A stored copy that cannot be read at all
+(a symbolic link, a directory, not UTF-8) stops `ingest` with exit 2 and its own message,
+again with nothing written. `ingest` refuses to run outside a claude-workflows
 checkout. A file already under `docs/working/feedback/` is seeded in place, not copied.
 Commit the copy and the idea log together.
 
@@ -115,7 +117,9 @@ file name, or the idea log seeds this copy under another name (the `Project:` li
 edited here). The board's `pending` reads no idea log, so in that last state it still prints
 the command, which then refuses. `ingest` also refuses a stored `NAME.md` that holds another
 `Project:` line, even one with no entries (another project under this file name: no rename
-command). For the renamed states the refusal prints one command:
+command, unless that copy's entries lead this file's, which is the first renamed state).
+For the renamed states the refusal prints one command, with a `cd` to the checkout's top
+in front when `ingest` ran from another directory:
 
 ```
 scripts/harness-feedback.py rename docs/working/feedback/OLD.md NEW
@@ -123,9 +127,13 @@ scripts/harness-feedback.py rename docs/working/feedback/OLD.md NEW
 
 It moves the stored copy to `docs/working/feedback/NEW.md`, sets its `Project:` line to NEW
 and rewrites that copy's seeds in the idea log to `harness feedback NEW F-NNN,
-docs/working/feedback/NEW.md`; commit both. It refuses when `NEW.md` exists or another
-stored copy holds NEW. Then the next `ingest` of the project's file seeds only its new
-entries. If the project was not renamed, set its `Project:` line back instead. `rename`
+docs/working/feedback/NEW.md`; commit the removed `OLD.md`, the new copy and the idea log
+together. It refuses when `NEW.md` exists or another stored copy holds NEW. Then the next
+`ingest` of the project's file seeds only its new entries. If the project was not renamed,
+set its `Project:` line back instead. Two projects that began from one file share their
+first entries and look like a rename: when the stored text differs from the file's, the
+refusal says so, and the command is right only if the two are one project, since it moves
+the stored project's copy and seeds to the new name. `rename`
 with the copy's own name (`rename docs/working/feedback/OLD.md OLD`) keeps the file and
 only rekeys its seeds and its `Project:` line.
 

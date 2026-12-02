@@ -77,17 +77,19 @@ STUB
 
 @test "closeout A10: every lite-review.py call the loop runs passes --mode fix-drift" {
   # lite-review.py's header says only fix-drift has a wired caller and `full`
-  # is for manual runs. A new call in a workflow, skill, guide or script that
+  # is for manual runs. A new call under one of the directories listed below
+  # (the ones that hold workflows, skills, guides and scripts that run) that
   # runs another mode (or none, which is full) fails here, so the header and
   # the callers cannot drift apart silently. The two known callers must exist.
-  # A heuristic: a call through a variable or with flags on a continuation
-  # line is not matched.
+  # A heuristic: a call through a variable, with flags on a continuation line,
+  # or in a directory not listed is not matched.
   local calls bad
   calls="$(cd "$REPO_ROOT" && grep -rnE 'lite-review\.py +--' \
-    workflows skills guides global-instructions scripts hooks \
+    workflows skills guides global-instructions scripts hooks devcontainer-config \
     | grep -v '^scripts/lite-review\.py:')" || true
   [[ "$calls" == *"workflows/pr-prep.md:"* ]]
   [[ "$calls" == *"workflows/review-fix-loop.md:"* ]]
-  bad="$(printf '%s\n' "$calls" | grep -v -- '--mode fix-drift')" || true
+  # `--mode=fix-drift` is the same call to argparse.
+  bad="$(printf '%s\n' "$calls" | grep -vE -- '--mode[ =]fix-drift')" || true
   [ -z "$bad" ] || { echo "lite-review call without --mode fix-drift: $bad"; return 1; }
 }
