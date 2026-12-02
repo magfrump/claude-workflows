@@ -33,7 +33,7 @@ Each pass is a `/code-review` run. Its reports stay in the session's scratch dir
 
 - Pass 1, `--loop-pass`, one fact-check run at ff90be82, full branch: 22 claims, 19 Verified, 3 Mostly accurate, 0 Incorrect. The three were row 92's Context column dating the widening to the day the trigger fired (it was 2026-10-25, row 77), this doc saying rows 63 and 91 both name the options not chosen, and this doc attributing every number to the Counts table. All were fixed in b9e81b71. The fix-drift check over ff90be82..b9e81b71 raised one unverified claim (the 2026-10-25 date), which row 77's date confirms.
 - Pass 2, the final confirming pass, three fact-check runs at b9e81b71, full branch: each run found the Decision column byte-identical to the approved text, apart from `**`, in all three copies (brief, source research, Q-407), and recounted every number from the source tables. Merged result: one Incorrect, this doc's pointer to a review section it did not yet have (all three runs), and one Unverifiable, pass 1's tally, which was then in no file (two runs). This section fixes both.
-- Tests: `scripts/hermeticity-lint --root .` passed (160 test files, no unstubbed network spawns). `scripts/health-check.sh` passed on the working tree that this section's commit records ("All checks passed.", no failing bats case).
+- Tests: `scripts/hermeticity-lint --root .` passed (160 test files, no unstubbed network spawns). `scripts/health-check.sh` passed ("All checks passed.", no failing bats case) on this branch with this section in place; the only edit since is the wording of this line.
 
 ## For the dev cycle
 
