@@ -12,7 +12,7 @@ Widening would not have caught these rows. Accept the full-pass cost, which in p
 
 - The ten runs were followed by passes that raised **52** red or amber rows in lines the loop's fixes wrote. Five research agents placed each one and asked whether a check given only the fix diff (as `scripts/lite-review.py` builds it) had what it needed to report it.
   - The diff was enough for **25**. It was not enough for **18**: they need another file, the lib a script calls, a fixture's bytes or a critic's verdict. For **9** it is unclear.
-- Of the 25 rows the diff was enough for, **23** are prose, tests, or behaviour whose new comment contradicts the code. Those are inside the class today's prompt already asks for. The check reported **none of them**. Its only near-hit was fixtures A17, which it raised as an unverified claim; the loop checked the wrong property and dismissed it.
+- Of the 25 rows the diff was enough for, **23** are prose, tests, or behaviour whose new comment contradicts the code. Those are inside the class today's prompt already asks for. The check reported **none of them**. Its only near-hit was fixtures A17, which it raised as an unverified claim; the loop checked the size and first bytes and judged it true, which the next pass's fact-check did not accept.
 - Only **2** rows are behaviour defects with no prose hook that the diff alone shows (board A39 and A41). Of the 15 behaviour rows in all, 2 need material outside the diff and 4 are unclear.
 - So the binding gap is detection on the input the check already has, not the scope of what it is asked. Widening the scope of a check that caught 0 of 23 in-class rows gives no ground to expect it to catch the 2 behaviour rows. The other 18 rows need input the check does not have; giving it that input would make it a review pass, which is what option 3b (a light closing pass, about 0.4M tokens a loop) priced and the cap research pruned under constraint S2.
 - Accepting the full-pass cost adds no new spend. Under the cap of three, the passes that found these rows run anyway. What stays is the cap research's named risk: the last fix batch is read only by the fix-drift check, which these runs show catches little.
@@ -21,7 +21,7 @@ Widening would not have caught these rows. Accept the full-pass cost, which in p
 
 - **The check** (`scripts/lite-review.py --mode fix-drift`): one headless `claude -p` call to Haiku with no tools and no files. Its whole input is `git diff <range>` with git's default three lines of context, refused above 192 KB. The prompt (`PROMPT_FIX_DRIFT`) asks only for prose: stale comments and docs, new prose whose claims the code does not satisfy, factual errors in added prose, and a Low "unverified claim" for specifics the diff does not show. It says "Do NOT report ... anything about code behavior itself".
 - **Where it runs** (`workflows/review-fix-loop.md` § Fix-commit drift check): after each fix batch, over `<last-review-commit>..HEAD`, before the next full pass. The workflow puts a call at about 10-15k tokens; the two runs whose output was recorded here used 12,825 and 19,982 output tokens alone, so docs-heavy fix batches cost more.
-- **Decision 031** chose it narrow ("Why the fix-drift lite-check, not lite-every-round") and widened it once, on 2026-10-25, to fact-check the prose the fix adds (Q-194 [2], decision log row 77). Its fourth trigger: "if the fix-drift lite-check misses a fix-introduced defect that a full pass then catches — the drift gate is too narrow; widen it or accept the full-pass cost".
+- **Decision 031** chose it narrow ("Why the fix-commit drift lite-check (L=fix-drift), not lite-every-round") and widened it once, on 2026-10-25, to fact-check the prose the fix adds (Q-194 [2], decision log row 77). Its fourth trigger: "if the fix-drift lite-check misses a fix-introduced defect that a full pass then catches — the drift gate is too narrow; widen it or accept the full-pass cost".
 - **Log row 91** (Q-397 [1]) records that the trigger fired again and picks neither remedy. **Log row 63** has the final confirming pass run three fact-check runs.
 - **Cap research** (`docs/working/research-2026-12-01-review-loop-cap-research.md`): finding 5 counts the ten runs. Its candidate table has row 0 (status quo, 2.0M-4.7M tokens a loop, one caveat per merge entry) and row 3a (widened fix-drift, about 15k a fix batch), which it pruned with "no evidence it would catch what it misses now".
 
@@ -29,7 +29,7 @@ Widening would not have caught these rows. Accept the full-pass cost, which in p
 
 - Constraint S7 (`docs/constraints.md`): a cost cut in the review pipeline is recall-neutral by construction or gated on a measured recall check. Accepting the full-pass cost cuts nothing; widening adds a check, not a cut.
 - Constraint H4: an LLM judgment is a detector, never an enforcement primitive. The check is advisory today ("Findings are fixed immediately"); nothing here changes that.
-- Constraint S6: a new step needs a claimed benefit with an observable that could come out negative. Any widening must name one.
+- Constraint S6: a new script, skill or workflow needs a claimed benefit with an observable that could come out negative. A widening is a prompt change, not a new script, but the same test is the honest one to apply: name the observable.
 - Constraint H3 (every behavioural change verifiable with hermetic tests, no live `claude`): the brief applies it to this research, so no live model was run.
 
 ## Prior art
@@ -81,7 +81,7 @@ Kind: **B** behaviour, **P** prose, **T** test; **B+p** is behaviour whose new c
 | Fixtures 1 | A14 | P | yes | yes | suite header vs the regex in the same diff |
 | Fixtures 1 | A15 | P | yes | no | needs the committed report files |
 | Fixtures 1 | A16 | P | yes | yes | both old patterns appear as removed lines |
-| Fixtures 1 | A17 | P | yes | no | needs the fixture's bytes; the check flagged it as unverified, the loop checked only the size |
+| Fixtures 1 | A17 | P | yes | no | needs the fixture's bytes; the check flagged it as unverified, the loop checked size and first bytes and called it true |
 | Fixtures 1 | A18 | P | yes | yes | "first alternative" vs the two alternatives on the + line |
 | Fixtures 1 | A19 | P | yes | yes | general bats knowledge |
 | Fixtures 2 | R3 | B+p (mixed) | yes | yes | edited regex and new comment side by side |
@@ -137,7 +137,7 @@ Rows skipped as L or P, so the counts are visible: board A38 (P), A44, A45 (L); 
 
 What the counts say:
 
-1. **In today's class, with enough input, and missed**: the 14 prose rows, the 7 B+p rows and the 2 test rows: 23 rows. The check reported none of them. Its six reports across the ten runs (the runs table) were about other lines, except the A17 unverified claim, a near-hit the loop dismissed.
+1. **In today's class, with enough input, and missed**: the 14 prose rows, the 7 B+p rows and the 2 test rows: 23 rows. The check reported none of them. Its six reports across the ten runs (the runs table) were about other lines, except the A17 unverified claim (a near-hit the loop dismissed) and the questions run 2 comment finding, whose lines overlap behaviour row A46 but named a different fault.
 2. **What 3a would add**: B-only rows with enough input: board A39 and A41. Two of 52.
 3. **Out of reach of any diff-only check**: 18 rows, plus 9 unclear. They need another file in the repo (most often the lib or skill a changed line depends on), a fixture's bytes, or a critic's verdict.
 4. **Scope gaps**: two commits no run read (board 0a8fb381, questions 90f42cfc) hold parts of R8 and A46. Several pass-3 rows sat in the earlier run's range, so they count as that run's misses; no row was outside every run.
@@ -149,7 +149,7 @@ Where this differs from the cap research: its table gives questions pass 3 as 8 
 Half of it can.
 
 - **The input half, yes.** Each "yes" row has a verbatim anchor in the diff: the faulty line and the line that shows it is wrong (for A42, the header comment and the `fullmatch` call). A bats test could hold, per row, the range and the two anchor strings, run `git diff <range>` in the repo (all commits are on main) and assert both strings appear. A "no" row asserts the source it needs (for A12, `herald-probe.sh`) is absent from the diff. No model, no network. It pins what the check was *given*, and it would catch a later change to how `lite-review.py` builds its input (more context, a path filter) that alters these answers.
-- **The detection half, no.** Whether Haiku with a widened prompt would *report* a row needs a model call. A stubbed `claude` only replays what we wrote into it. The settling measurement is a replay: the ten recorded ranges through `lite-review.py --mode fix-drift`, once with today's prompt and once with a 3a prompt, counting the 52 rows each reports. About 20 calls. The ten diffs total about 488 KB and the two recorded runs used 13-20k output tokens each, so about 0.5-0.7M tokens, not the workflow's 10-15k a call. It is out of scope here (no live model), and it would be the gate S7 asks for before any widening.
+- **The detection half, no.** Whether Haiku with a widened prompt would *report* a row needs a model call. A stubbed `claude` only replays what we wrote into it. The settling measurement is a replay: the ten recorded ranges through `lite-review.py --mode fix-drift`, once with today's prompt and once with a 3a prompt, counting the 52 rows each reports. About 20 calls. The ten diffs total about 488 KB (sent twice), the two recorded runs used 13-20k output tokens each, and each call carries about 7.5k tokens of fixed overhead (`scripts/lite-review.py` docstring), so about 0.65-0.85M tokens, not the workflow's 10-15k a call. It is out of scope here (no live model), and it would be the gate S7 asks for before any widening.
 
 ## Divergent design: which answer
 
@@ -163,7 +163,7 @@ Prior pruning: the cap research pruned 3a ("no evidence it would catch what it m
 |---|---|---|---|---|
 | A | **Widen to 3a**: the same call also reports behaviour in the fix diff | about 0 calls; more output and more findings to look up | at most 2 of 52 (A39, A41), by a check that caught 0 of 23 in-class rows | S6: the claimed benefit has no support; the observable would very likely come out negative |
 | B | **Accept the full-pass cost**: keep the check as it is; the passes that run anyway find these rows | none new; loops stay at 2.0M-4.7M | the next pass found all 52; the last fix batch stays read only by this check | S5 ✓, S7 ✓ (no cut), S2 ✓ |
-| C | **Not enough evidence**: run the replay first | about 0.5-0.7M tokens once, plus a brief | settles whether any prompt reaches the diff-enough rows | S7 ✓; but the static evidence already settles 3a's scope question |
+| C | **Not enough evidence**: run the replay first | about 0.65-0.85M tokens once, plus a brief | settles whether any prompt reaches the diff-enough rows | S7 ✓; but the static evidence already settles 3a's scope question |
 | D | **Strengthen detection instead of scope**: a bigger model, or one call per file, over the same input | unmeasured; Sonnet per call is several times Haiku | aims at the 23 in-class rows | S7: needs the replay first; leans toward 3b, pruned under S2 |
 
 Pruning:
@@ -176,7 +176,7 @@ Pruning:
 Falsifier, and why 5: today's check reports 0 of the 25 diff-enough rows. A replay in which a widened prompt reports at least 5 of them (a fifth) would show the prompt, not the model, was binding, and that a cheap widening buys real catches; below that, a gain is within what one more sample could move.
 
 What accepting costs, from the cap research's figures:
-- Nothing new: under the cap of three, the passes that found these 52 rows run regardless (loop passes 0.18M-0.98M, final confirming passes 1.18M-1.80M; whole loops 2.0M-4.7M).
+- Nothing new: under the cap of three, the passes that found these 52 rows run regardless (the cap research's re-review loop passes 0.18M to about 1.0M, final confirming passes 1.18M-1.80M; whole loops 2.0M-4.7M).
 - The check stays at one lite call a fix batch (10-15k tokens by the workflow's figure, more on docs-heavy batches).
 - The cost already paid stays: each loop's last fix batch (59 to 294 changed lines in four loops, about 8 code lines plus records in the every-pass unit) is read only by this check, and the merge entry names it (the cap research's status quo, row 0).
 
@@ -190,15 +190,17 @@ What accepting costs, from the cap research's figures:
 
 Grep of `docs/failure-patterns.md` for `lite-review|fix-drift|review-fix-loop|unread|full-pass` (the ref field matches the loops' research docs):
 
-- FP-197 to FP-201 cite the board loop; FP-202 to FP-206 cite the questions loop. Each is a defect a re-review pass found in or around a fix. FP-205 and FP-206 are behaviour rows whose cause sits in a reader outside the changed lines, the shape this doc classes "no": a diff-only check cannot see them.
+- FP-197 to FP-201 cite the board loop; FP-202 to FP-206 cite the questions loop. FP-202 to FP-204 are questions pass-1 rows (R2, A1, R3), found before any fix; the rest are defects a later pass found in or around a fix. FP-205 is questions R4 (B+p, diff enough through its usage text, and missed) and FP-206 is R6 (unclear: defined against the lib's `fence()`, outside the diff). R4 is one of the 23 in-class misses; R6 shows the reach limit of a diff-only check.
 
 ## Review of this doc
 
 One `/code-review --loop-pass` pass (k=1 fact-check, opus) checked 29 claims at 08119b06: 21 Verified, 5 Mostly accurate, 3 Incorrect, all fixed in this version. Its rubric stays in the session scratch dir, since this branch may write only this doc and its brief. The security, performance and API-consistency critics were skipped under the skill's Stage 1.5: the diff is one markdown file with no code, string literal or public surface, and no fact-check claim fell in their domains.
 
-- Incorrect, fixed: fixtures A22 was B+p, not B (its new comment contradicts the regex in the same hunk), so behaviour-only "yes" rows fall from 3 to 2 and in-class rows rise from 22 to 23; every-pass A30 was "unclear", not "no" (the diff adds a rubric line stating the rule); the replay was priced at 0.2-0.3M tokens, about half the likely 0.5-0.7M.
+- Incorrect, fixed: fixtures A22 was B+p, not B (its new comment contradicts the regex in the same hunk), so behaviour-only "yes" rows fall from 3 to 2 and in-class rows rise from 22 to 23; every-pass A30 was "unclear", not "no" (the diff adds a rubric line stating the rule); the replay was priced at 0.2-0.3M tokens, about half the likely 0.5-0.7M (0.65-0.85M once the final pass added the per-call overhead).
 - Mostly accurate, fixed: the per-call token figure, the reading of H3, the check's reports on these ranges (six, not two), the unread-batch sizes, and the source of the "most likely because" quote.
 - The reviewer's agents placed the rows at 25 yes, 19 no, 8 unclear; with these two changes the totals are 25, 18 and 9. Both corrections strengthen the recommendation.
+
+The final confirming pass (three fact-check runs, opus, merged most-severe-wins) at ad6e788f checked 25-30 claims a replicate: one Incorrect (the Prior failures sentence said FP-205 and FP-206 were rows this doc classes "no"; they are R4, "yes", and R6, "unclear") and seven Mostly accurate (the decision 031 heading quote, S6's subject, the A17 near-hit wording, the questions run 2 finding beside A46, the pass-token ranges, FP-202 to FP-204 being pass-1 rows, and the replay's fixed overhead, now 0.65-0.85M). No red. All fixed in the next commit, which no pass read; it changes wording only, no count or classification.
 
 ## Files read
 
@@ -211,7 +213,7 @@ At 2493f38d: `docs/decisions/031-review-loop-tier-and-factcheck-policy.md`; `doc
 > Decision 031's fourth revisit trigger (the fix-drift check misses a fix-introduced defect a full pass then catches) is answered "accept the full-pass cost": the fix-drift check stays as it is, prose only. Over the ten runs a pass followed, that pass found 52 rows in the fixes' lines. A check given only the fix diff had enough to report 25 of them; 23 of those were already in the check's class and it reported none, and only 2 were behaviour rows that widening would add. The misses are in what the check detects, not in what it is asked, so widening it would not have caught them. Nothing that runs changes. Revisit if a replay of the ten ranges shows a widened prompt reporting at least 5 of the 25 diff-enough rows. Source: `docs/working/research-2026-12-02-031-fix-drift-widen-or-accept.md`.
 
 **Other items for the cycle to weigh (not owner questions):**
-- The check's observed catch on F rows over these ten runs is near zero (one near-hit, A17). Whether it earns its place at all is a fair question under S6. Settling it needs the replay above (about 0.5-0.7M tokens). An idea-log or roadmap item, not a decision.
+- The check's observed catch on F rows over these ten runs is near zero (one near-hit, A17). Whether it earns its place at all is a fair question under S6. Settling it needs the replay above (about 0.65-0.85M tokens). An idea-log or roadmap item, not a decision.
 - Strengthening detection (candidate D: a bigger model or one call per file) is the remedy the evidence points at, if any. It is a cost increase and needs the replay first (S7).
 - Two fix commits were read by no fix-drift run (board 0a8fb381, questions 90f42cfc), and every-pass 71c91903 has no recorded run. The workflow already says to run the check after every fix batch; these were omissions, not a gap in the rule.
 
