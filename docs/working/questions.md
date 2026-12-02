@@ -27,11 +27,80 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-391](#q-391--blocked-2026-11-26-dev-cycle-one-decision-entries-1) | you: judgment | Brief 2026-11-26-dev-cycle-one-decision-entries's build loop asks: how should the dev-cycle skill handle a ... | 2026-12-01 |
+| [Q-394](#q-394--merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-b63d515edd0c) | you: judgment | Merge the questions-script, feedback-script and write-guard fixes at their new tip? You approved them in Q-... | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the two changes you approved tonight: build loops review with the code-rev... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-394 · merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-b63d515edd0c
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+
+Merge the questions-script, feedback-script and write-guard fixes at their new tip? You approved them in Q-389 [1] (the archived merge entry), but the gate refused that merge for a conflict with main, and an approval does not carry to a new tip. The code is byte-identical to what you approved.
+
+**If you say no:** the three changes stay as they merged on 2026-11-20 on one reviewer's pass, with the defects this loop found (`questions.sh migrate` can split an entry holding a heading inside a code fence; the write guard gives a wrong reason for some `..` paths; the `rename` hint fails outside the checkout's top directory).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges this tip; `questions.sh check` warns (your Q-389 pick) | none | one `git revert` undoes it |
+| **[2] drop** | The brief closes; the branch stays as reference | none | the defects above stay in a script every cycle runs |
+| **[3] changes needed** | Your note goes back to the loop | one line | another loop run and a new entry |
+
+- **What changed since the tip you approved (d396a36f):** main was merged in. The only conflict was `docs/reviews/override-log.md`, where both sides added rows at the end; every row from both sides is kept. The diff of everything outside `docs/` against main is byte-identical before and after (`git diff main...d396a36f6890 -- . ':!docs' | sha256sum` and the same for b63d515edd0c both print 425a77c0…), so no fourth review pass ran.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md`, 6 red and 51 amber rows, none open.
+- **My read: merge it.** It is the code you approved; this tip only resolves the log conflict.
+- **Health check note:** the loop's own health run failed one case of 2,613, `test/scripts/board.bats` case 250, in the cross-project board, which this branch does not change; it passed 3 of 3 runs alone, under a load average near 23. The cycle's own health check runs again after the merge.
+- **Why it's yours:** it changes `scripts/questions.sh`, the gate's own code, and the write-guard hook `hooks/guard-trusted-writes.py`.
+- **What an attacker would want here:** text from outside (a pasted answer, a loop's marker copied into an entry) shaped so that `questions.sh` reads or moves an entry other than the one it appears to be; this change narrows that and adds no new input.
+- **Read:** `git diff main...b63d515edd0c -- scripts hooks guides`; the brief `docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`.
+
+TIP: b63d515edd0c911c22a4e75a0084148950e62686
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md b63d515edd0c911c22a4e75a0084148950e62686 4077a7e1a7a53b7d7ab109d54755a098f8d94796
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M docs/failure-patterns.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md A docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M docs/reviews/hallucination-patterns.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M docs/reviews/override-log.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md A docs/working/research-2026-11-26-questions-feedback-guard-review-fix-loop.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M guides/bare-host-hook-wiring.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M guides/harness-feedback.md
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M hooks/guard-trusted-writes.py
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M scripts/harness-feedback.py
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M scripts/lite-review.py
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M scripts/questions.sh
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M test/hooks/guard-trusted-writes.bats
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M test/lite-review-fix-drift-prompt.bats
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M test/questions-doc.bats
+path docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md M test/scripts/harness-feedback.bats
+rubric docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md: clean docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md: 6 red and 51 amber rows, none open
+```
+
+The loop's handoff note, as `--marker` printed it (its words):
+
+```
+> Sent back because the branch conflicted with main. This dispatch merged main in (89a23152).
+> The one conflict was the override log (docs/reviews/override-log.md, the table of review findings declined or deferred).
+> Both sides had added rows at its end, and every row from both sides was kept.
+> Main's new commits touch none of the three units' files. The code diff against main is byte-identical to the one the final review pass read.
+> So no fourth review pass ran: the review-fix loop (review, fix, re-review) already stopped at its three-pass cap, which the earlier marker said.
+>
+> Health check: exit 1, on one case of 2,613, test/scripts/board.bats case 250 (a symlink at the worktree's .git refuses).
+> That suite belongs to the cross-project board, which this branch does not change.
+> The case passed 3 of 3 runs on its own; the full run went while the machine's load average was about 23. Read it as a load flake, not this branch.
+> The four suites the brief names pass (257 cases), the hermeticity lint passes, and --check prints ok with the rubric clean.
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaHhQFu3wENNe6RRJtt
+```
+
+- **Blocks:** nothing.
+- **Interim:** the branch waits at b63d515e.
+- **If the answer differs:** nothing is redone.
 
 ### Q-391 · blocked-2026-11-26-dev-cycle-one-decision-entries-1
 **Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -90,16 +159,17 @@ Install the release that carries the two changes you approved tonight: build loo
 **If you say no:** sessions keep running the image built from main 26824ebe (the release you installed for Q-374). Loops keep being told to use the code-review skill on every pass only by a line in each brief, and the gate does not print a rubric's `Fact-check runs` line. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** 9305a636a1ebface8db6b7e343fae6d4fb0c4f3f
+- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** 31ed877778600730e62eadd35550656a994dfcb4
 - **Merged without your review:**
   - 6453f6e3 "Merge branch 'docs/review-loop-cap-research' (build-loop self-merge)": one research doc under `docs/` (why every review-fix loop ended at its cap) and its brief's status line. The image carries none of `docs/`.
+  - 1205b9fa "Merge branch 'docs/main-checkout-leftover-recovery' (build-loop self-merge)": one research doc under `docs/` (how the cycle can recover when the main checkout holds stray tracked edits) and its brief's status line.
 - **What changes for you:**
   - 023cc81e "Merge branch 'feat/code-review-every-pass' (build-loop approved merge)": every build loop's prompt says each review pass is a run of the code-review skill (`--loop-pass` on every pass but the last, which makes three fact-check runs); the rubric format gains a `Fact-check runs: 1, 1, 3` line, which the gate prints, advisory, in merge entries; pr-prep step 3a says the same of the first pass. This changes the gate's own code (`scripts/build-loop.sh`, `scripts/lib/`), so it is what makes the image count as behind.
   - b0570f92 "Merge branch 'fix/egress-android-review-fix-loop' (build-loop approved merge)": comment lines only in `devcontainer-config/egress/android.txt` (no allowed host changes) and wording in two guides. Because the profile's file changes, the install re-blesses it: see the first ask below.
-- **Routine merges:** 8 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..9305a636a1ebface8db6b7e343fae6d4fb0c4f3f`
-- **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/cc-isolated-usage.md`, `guides/validation-gates.md`, `scripts/build-loop.sh`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `skills/code-review/references/rubric.md`, `test/cc-isolated-functions.bats`, `test/lib/build-loop-fixtures.bash`, `test/scripts/build-loop-check.bats`, `test/scripts/build-loop-dispatch.bats`, `test/scripts/build-loop-orchestrator.bats`, `test/scripts/dev-cycle-landings.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/skills/code-review-format-contract.bats`, `test/skills/code-review/rubric-current-format.md`, `workflows/pr-prep.md` (and 20 under `docs/`, which the image does not carry).
-- **Not in this paste:** Q-389's branch (questions script, feedback script, write guard), which you approved too. The gate refused its merge for a conflict with main in `docs/reviews/override-log.md` (Q-390's branch, merged first, also adds rows there). It has gone back to its loop to merge main in, and its new tip will get a new merge entry. You can install now and again after that.
+- **Routine merges:** 10 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..31ed877778600730e62eadd35550656a994dfcb4`
+- **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/cc-isolated-usage.md`, `guides/validation-gates.md`, `scripts/build-loop.sh`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `skills/code-review/references/rubric.md`, `test/cc-isolated-functions.bats`, `test/lib/build-loop-fixtures.bash`, `test/scripts/build-loop-check.bats`, `test/scripts/build-loop-dispatch.bats`, `test/scripts/build-loop-orchestrator.bats`, `test/scripts/dev-cycle-landings.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/skills/code-review-format-contract.bats`, `test/skills/code-review/rubric-current-format.md`, `workflows/pr-prep.md` (and 22 under `docs/`, which the image does not carry).
+- **Not in this paste:** Q-389's branch (questions script, feedback script, write guard), which you approved too. The gate refused its merge for a conflict with main in `docs/reviews/override-log.md` (Q-390's branch, merged first, also adds rows there). Its loop merged main in, and its new tip, with the same code, is asked in Q-394. You can install now and again after that.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: right after the install and before any probe, send back three lines: the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'`. This release changes a file under `devcontainer-config/`, so the install re-blesses and the ask applies. (for watch Q-167, which waits for proof that a bless reads as a review, not a test)
@@ -108,7 +178,7 @@ Install the release that carries the two changes you approved tonight: build loo
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "9305a636a1ebface8db6b7e343fae6d4fb0c4f3f:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "31ed877778600730e62eadd35550656a994dfcb4:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
