@@ -1204,8 +1204,8 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    moved default branch: merge main in, then 3 again; any other refusal is a stop. While MAIN_WT has main checked out,
    the land fast-forwards it there, carrying MAIN_WT's tracked edits at paths the merge
    leaves alone and restoring an unstaged one at a path it changes only when its bytes are
-   the landed file's or what `questions.sh archive` writes from HEAD (a `restored PATH`
-   line, which the final message quotes). Any other tracked edit at a path it changes, an
+   the landed file's or what `questions.sh archive` writes from M (a `restored PATH`
+   line, after `landed` or `refuse HEAD`, which the final message quotes). Any other tracked edit at a path it changes, an
    unmerged path or a merge in progress refuses, the edits by path (the full list:
    `--merge`'s refusals in `scripts/build-loop.sh`'s header, which `--land-cycle` applies): a stop, which the final message explains.
 

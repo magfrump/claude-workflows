@@ -1354,7 +1354,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     for f in "So the shell is parked in WTB for the whole iteration (a bare ${q}cd WTB${q} call, once step 0.3 has printed WTB)" \
         "every command that ${q}cd${q}s into a checkout does it in a subshell, ${q}( cd WT && … )${q}, which leaves the shell where it was (${q}git -C${q} needs none)" \
         "no loop starts in, or follows the shell into, a directory the cycle later removes"; do want "$s" "$f" || return 1; done
-    # No code span opens with a cd into one of the cycle's checkouts (it opens with "( " instead).
+    # No code span opens with "cd WT &&", "cd HC &&", "cd GT &&", "cd MAIN_WT &&" or "cd WTB &&" (the subshell form opens with "( ").
     ! grep -nE "${q}cd (WT|HC|GT|MAIN_WT|WTB) &&" "$K" || return 1
     for f in "shell stays in" "not a git checkout" "fails with \"not a git repository\""; do [[ "$s" != *"$f"* ]] || { echo "stale: $f"; return 1; }; done
 }
@@ -1365,7 +1365,7 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     # Step 9's land steps sit after the record template's own ### headings, so the whole file is read, once each.
     a="$(tr '\n' ' ' < "$K" | tr -s ' ')"
     for f in "carrying MAIN_WT's tracked edits at paths the merge leaves alone" \
-        "restoring an unstaged one at a path it changes only when its bytes are the landed file's or what ${q}questions.sh archive${q} writes from HEAD (a ${q}restored PATH${q} line, which the final message quotes)" \
+        "restoring an unstaged one at a path it changes only when its bytes are the landed file's or what ${q}questions.sh archive${q} writes from M (a ${q}restored PATH${q} line, after ${q}landed${q} or ${q}refuse HEAD${q}, which the final message quotes)" \
         "Any other tracked edit at a path it changes, an unmerged path or a merge in progress refuses, the edits by path" \
         "${q}--merge${q}'s refusals in ${q}scripts/build-loop.sh${q}'s header, which ${q}--land-cycle${q} applies): a stop, which the final message explains."; do want "$a" "$f" || return 1; done
     [[ "$a" != *"refuses while it has tracked edits"* ]] || { echo "stale: refuses while it has tracked edits"; return 1; }
