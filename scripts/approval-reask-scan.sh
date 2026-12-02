@@ -31,10 +31,10 @@
 # T1 is not T2's ancestor or there is no M or single merge base; then, first
 # match wins:
 #   code-changed  the carry's D6 rule fails: the -U0 diff from merge-base(T, M)
-#                 to T, outside docs/working/research-STEM.md and with hunk
-#                 positions dropped, differs between T1 and T2; or that research
-#                 doc lost lines, changed mode or gained a "Failure-pattern
-#                 grep:/skip:" line.
+#                 to T, outside docs/working/research-STEM.md, with index lines
+#                 dropped and each whole hunk header reduced to @@, differs
+#                 between T1 and T2; or that research doc lost lines, changed
+#                 mode or gained a "Failure-pattern grep:/skip:" line.
 #   union-log     every path conflicted in merge(M, T1) is in UNION_LOGS
 #                 (build-loop.sh beside this file); the gate's further union
 #                 checks (inserted lines only, mode 100644) are not run.
@@ -49,14 +49,15 @@
 #                 earlier answer, a git read, the research doc's type, the
 #                 conflicted-path handoff, the floor's walk.
 # Exit 0 when the scan ran; 1 on bad usage, a missing lib or perl, a
-# GIT_CONFIG_COUNT that is not plain decimal, no repository, default branch or
-# object store, a questions file that cannot be read from the default branch
-# (named; a missing one too), or no UNION_LOGS line. No object, ref, index or
-# config is written to REPO (git may refresh the mtime of a REPO object or
-# pack that merge-tree re-creates): git runs hardened (git_harden: no hooks, user or system config, or
-# transport; no pager), diffs with no textconv or external diff, and diffs and
-# merge-tree run in a temp git dir with no config but the object format and
-# REPO's object store as an alternate. Method and its limits:
+# GIT_CONFIG_COUNT that is not plain decimal, no repository, default branch,
+# object store or object format, a questions file that cannot be read from the
+# default branch (named; a missing one too), or no UNION_LOGS line. No object,
+# ref, index or config is written to REPO (git may refresh the mtime of a REPO
+# object or pack that merge-tree re-creates): git runs hardened (git_harden: no
+# hooks, user or system config, or transport) with no pager, diffs with no
+# textconv or external diff, and diffs and merge-tree run in a temp git dir
+# with no config file but the object format (the environment's config pairs
+# still apply) and REPO's object store as an alternate. Method and its limits:
 # docs/working/research-2026-12-02-approval-reask-scan.md.
 
 set -euo pipefail
