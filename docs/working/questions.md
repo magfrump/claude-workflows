@@ -26,7 +26,7 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-391](#q-391--blocked-2026-11-26-dev-cycle-one-decision-entries-1) | you: judgment | Brief 2026-11-26-dev-cycle-one-decision-entries's build loop asks: how should the dev-cycle skill handle a ... | 2026-12-01 |
+| [Q-391](#q-391--blocked-2026-11-26-dev-cycle-one-decision-entries-1) | you: judgment | Q-391: [2], amended. Owner, verbatim: "There's a common pattern of options like 1: merge, 2: drop, 3: speci... | 2026-12-01 |
 | [Q-396](#q-396--merge-gate-2026-12-01-land-carries-safe-edits-db7daa520fe6) | you: judgment | Q-396: [1] | 2026-12-01 |
 | [Q-397](#q-397--decision-031-two-clean-pairing) | you: judgment | Q-397: [1] | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
@@ -138,7 +138,8 @@ The loop's handoff note, as `--marker` printed it (its words):
 - **If the answer differs:** nothing is redone.
 
 ### Q-391 · blocked-2026-11-26-dev-cycle-one-decision-entries-1
-**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-391: [2], amended. Owner, verbatim: "There's a common pattern of options like 1: merge, 2: drop, 3: specify changes; when there's a particular small bundled choice, I'd like to see the specific alternative written like as a 4: merge with (alternate phrasing) more often. I think the overall structure of [2] I agree with, but I do want to nudge toward putting the decisions in front of me a bit more, while still allowing the low-effort approval path." Reading: the loop's pick stays a default (no separate pick entry, no reader across steps 3, 6 and 8), but when a loop made a small bundled choice, the merge entry spells out the alternative as its own option, e.g. [4] merge with <the alternative, written out>; [1] merge still accepts the pick in one answer. Note for the loop: step 7 reads a merge entry's [4] as unrecognized and --merge --approved takes option 1 only, so define what [4] does without adding a second owner stop.
 
 Brief 2026-11-26-dev-cycle-one-decision-entries's build loop asks: how should the dev-cycle skill handle a loop's tentative pick (a judgment call a loop made on its own and asked about), now that the review of exactly that part has gone past its cap?
 
