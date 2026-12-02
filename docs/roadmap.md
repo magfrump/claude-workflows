@@ -142,7 +142,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Agent: decision-log row 92, decision 031's fourth trigger accepted** (filed 2026-12-02, step 7, from Q-407 [1]). `docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md` (review: `docs/decisions/`).
+- **Agent: decision-log row 92, decision 031's fourth trigger accepted** (filed 2026-12-02, step 7, from Q-407 [1]). `docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md` (review: `docs/decisions/`). 2026-12-02 (iteration 2026-12-02-1805): ready at 0008e1a8; merge asked in Q-409.
 
 ## Next
 
