@@ -68,6 +68,17 @@ section() {
     || fail "review-fix-loop.md does not make a past-cap loop write the cap decision first"
 }
 
+@test "an auto send-back with an unchanged code diff skips the cap decision" {
+  local l
+  l=$(flat "$LOOP")
+  echo "$l" | grep -qF 'A send-back with an unchanged code diff needs no cap decision.' \
+    || fail "review-fix-loop.md has no send-back exemption from the cap decision"
+  echo "$l" | grep -qF 'git diff --quiet "$(git merge-tree --write-tree refs/heads/main REVIEWED)" HEAD -- '"':(top)' ':(top,exclude)docs/'" \
+    || fail "review-fix-loop.md does not name the merge-tree diff command for the send-back exemption"
+  echo "$l" | grep -qF 'means the cap decision comes first' \
+    || fail "review-fix-loop.md does not send every other send-back to the cap decision"
+}
+
 @test "code-review SKILL.md points to the workflow's exit rule and restates no clean-pass count or 0R+0A" {
   local s
   s=$(flat "$SKILL")
