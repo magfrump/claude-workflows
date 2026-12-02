@@ -10,7 +10,9 @@ load hooks/hermetic-git
 
 setup() {
   pin_hermetic_locale
-  pin_hermetic_git   # keeps the caller's git env, config, ignores and hooks out of the scratch repo
+  pin_hermetic_git   # keeps the caller's repo-local git env, config, ignores and hooks out
+  # pin_hermetic_git leaves these: each changes how a pathspec or a bash child behaves.
+  unset GIT_LITERAL_PATHSPECS GIT_ICASE_PATHSPECS GIT_GLOB_PATHSPECS GIT_NOGLOB_PATHSPECS BASH_ENV
   WORKFLOW_DIR="${WORKFLOW_DIR:-$BATS_TEST_DIRNAME/../workflows}"
   PR_PREP="$WORKFLOW_DIR/pr-prep.md"
   [ -f "$PR_PREP" ] || { echo "missing $PR_PREP" >&2; return 1; }
@@ -34,9 +36,10 @@ lines() { # write N lines to a path, creating its directory
 
 run_count() {
   # Run the doc's line as a script file (not spliced into a `bash -c` string),
-  # from inside the scratch repo, with $BASE set as step 1a sets it.
+  # from a subdirectory of the scratch repo (step 1a says the count is the same
+  # from any directory), with $BASE set as step 1a sets it.
   printf '%s\n' "$COUNT_CMD" > "$BATS_TEST_TMPDIR/count.sh"
-  (cd "$REPO" && BASE=main bash -- "$BATS_TEST_TMPDIR/count.sh")
+  (cd "$REPO/scripts" && BASE=main bash -- "$BATS_TEST_TMPDIR/count.sh")
 }
 
 @test "step 1a says generated output and review-run data do not count, and names the directories" {

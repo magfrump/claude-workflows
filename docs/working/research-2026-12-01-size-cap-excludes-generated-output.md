@@ -18,7 +18,7 @@ Every first-parent merge to main since 2026-11-10 counted with step 1a's old com
 | 4f1e4150 | measure/regenerate-skill-reports | 16087 | all `test/skills/*/output/` | 0 |
 | eddcaf16 | measure/a8-settling-runs | 11630 | all `runs/review-arms/a8-2026-11-20/` | 0 |
 | 358c2332 | measure/a8-token-measurement | 4092 | all `runs/review-arms/a8-2026-11-19/` | 0 |
-| 58efb632 | fix/report-findings-f8-f12 | 5284 | mostly `test/skills/*/output/`, plus runner and bats changes | 246 |
+| 58efb632 | fix/report-findings-f8-f12 | 5284 | mostly `test/skills/*/output/`, plus eval-helper, bats, expected-verdict, criteria and fixture changes | 246 |
 | 7df8055c | refactor/board-split | 928 | code | 928 |
 
 The first four are the Idea's four data-only units. The board split, the one real code unit past 800, still counts in full, so the change does not hide the case decision-log row 62's revisit trigger watches.
@@ -26,7 +26,7 @@ The first four are the Idea's four data-only units. The board split, the one rea
 How a path is known to be generated: by directory.
 
 - `test/skills/*/output/` holds only `.report.md`, `.stamp` and `.transcript.jsonl` files (179 + 179 + 14 tracked), all written by the skill-eval runners.
-- `runs/` holds review-arm and cross-model run data (md, txt, json, log, jsonl, out; about 780 files). It also holds code: harness scripts and shims (sh, py; about 860 lines) and corpus and probe files (ts, mjs, js, tsx; about 730 lines), about 1,590 lines in all. They are part of the run record, not shipped harness code.
+- `runs/` holds review-arm and cross-model run data (md, txt, json, log, jsonl, out; about 780 files). It also holds code: run scripts, shims and merge tools (sh, py; about 860 lines) and corpus and probe files (ts, mjs, js, tsx; about 730 lines), about 1,590 lines in all. They are part of the run record, not shipped harness code.
 
 ## Design choices
 
@@ -43,12 +43,12 @@ Path A: A dominates. The residual it accepts: run harness scripts and corpus cod
 Other choices (one line each):
 
 - Where the other cap quotes go: pr-prep's own checklist, `guides/completion-signals.md`, `guides/pr-prep-quick-ref.md` and `skills/code-review/references/chat-synthesis.md` said "outside `docs/`"; each now points at step 1a's count instead of restating the path list (S3). `workflows/review-fix-loop.md` already links to step 1a (out of scope).
-- The pin: a new `test/pr-prep-size-gate.bats` that greps the sentence and runs the doc's own count line against a scratch repo, rather than a text grep of the pathspec, so a reworded but broken pathspec also fails. Mutation-checked: removing either exclusion fails case 2, dropping the `glob` magic or widening `*` to `**` fails case 3, removing the sentence fails case 1.
+- The pin: a new `test/pr-prep-size-gate.bats` that greps the sentence and runs the doc's own count line against a scratch repo, rather than a text grep of the pathspec, so a reworded but broken pathspec also fails; it runs from a subdirectory, so an unanchored pathspec fails too. Mutation-checked: removing either exclusion, or the `top` anchoring from one, fails case 2, dropping the `glob` magic or widening `*` to `**` fails case 3, removing the sentence fails case 1.
 - Glob: `':(top,exclude,glob)test/skills/*/output/**'` so `*` stays inside one directory level; case 3 checks that an `output/` elsewhere, or two levels below `test/skills/`, still counts.
 
 ## Gotchas
 
-Failure-pattern grep: no matches found
+Failure-pattern grep: FP-068 (unrelated; see below)
 
 The grep was `rg -n -i 'size.?cap|size gate|pathspec|generated|numstat|line count' docs/failure-patterns.md`; its one hit, FP-068 (gate artifacts deleted with a worktree), matches only the word "generated" and is unrelated, so no failure pattern concerns the size count.
 
