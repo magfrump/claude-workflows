@@ -93,6 +93,10 @@ All three fit in their sentence: step 8 (`review by choice:`), step 0.1 (a count
 
 Token estimate before the first pass: about 2M (two `--loop-pass` passes at about 0.5M each on a 60-line prose diff in a 105 KB skill, and a final pass with three fact-check runs at about 1M).
 
+## Review-fix loop
+
+Five passes, over the 3-iteration cap (`workflows/review-fix-loop.md`); decision `escalate`, recorded in the rubric, with the question in the branch's `handoff: blocked` marker. The pick reader (step 7) drew new gaps on passes 2-5; everything else settled by pass 2. Fact-check runs: 1, 1, 1, 1, 1. Tokens: about 3.3M across five passes against the 2M estimate.
+
 ## For the dev cycle
 
 - `docs/dev-cycle.md`, the policy paragraph: "the orchestrator files one merge entry ... holding `--check`'s output, and merges only on your `[1] merge`" stays true but is now incomplete: `[1] merge` no longer accepts a loop's tentative pick, which gets its own entry or a quoted one-line reading of the owner's words.

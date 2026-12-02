@@ -2,7 +2,7 @@ Commit: 292e1adb
 
 # Code Review Rubric
 
-**Scope:** feat/dev-cycle-one-decision-entries; pass 1: 129b8036...5be5d979 (full branch); pass 2: 5be5d979..c17bcbb8 pass 3: c17bcbb8..1f0a4929 pass 4: 1f0a4929..ccf305cb and pass 5: ccf305cb..292e1adb, each on the branch's three paths (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, the research doc; the merge of main in c17bcbb8 touches none of them) | **Reviewed:** 2026-12-01 | **Status: 🟡 MUST ADDRESS** — pass 5's amber rows are fixed in d07ed883; the next pass reviews those fixes
+**Scope:** feat/dev-cycle-one-decision-entries; pass 1: 129b8036...5be5d979 (full branch); pass 2: 5be5d979..c17bcbb8 pass 3: c17bcbb8..1f0a4929 pass 4: 1f0a4929..ccf305cb and pass 5: ccf305cb..292e1adb, each on the branch's three paths (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, the research doc; the merge of main in c17bcbb8 touches none of them) | **Reviewed:** 2026-12-01 | **Status: 🟡 MUST ADDRESS** — pass 5's amber rows are fixed in d07ed883, unreviewed; the loop is past its 3-iteration cap and is escalated (below)
 
 Fact-check runs: 1, 1, 1, 1, 1
 
@@ -20,6 +20,30 @@ Fact-check runs: 1, 1, 1, 1, 1
 "Skill" is `skills/dev-cycle/SKILL.md`, "doc" the research doc `docs/working/research-2026-11-26-dev-cycle-one-decision-entries.md`, "suite" `test/scripts/build-loop-orchestrator.bats`; line numbers are at 5be5d979.
 
 ---
+
+## Cap decision: escalate
+
+Decision: `escalate` (workflows/review-fix-loop.md, "Iteration 4: cap-exceeded decision gate").
+
+## Iterations (5 completed)
+
+The cap is 3. Pass 1 ran in dispatch 2 and passes 2-5 in dispatch 3, without the "Iteration N of 3" header, so passes 4 and 5 ran past the cap without the gate's written decision. That is this loop's slip, recorded here.
+
+## Remaining Must Fix
+
+None. No pass found a red.
+
+## Remaining Must Address
+
+None open as rows. A17-A19 (pass 5) are fixed in d07ed883, but no pass has reviewed that fix.
+
+## Convergence diagnosis (one sentence)
+
+The rule, the one-screen order and the riders settled by pass 2, while the reader for a loop's tentative-pick entry (step 7, criterion 6) drew a new gap on every pass from 2 to 5 (step 6 first, then options past [3], step 3, step 8, the retitle): prose that routes one answer through four steps keeps leaking.
+
+## Recommended action (ship-with-issues / split-PR / pause for redesign)
+
+Pause for redesign of step 7's tentative-pick handling only: the owner chooses, in the blocked marker's question, between one more full pass, a simpler default-only pick rule, or splitting the reader into its own brief.
 
 ## 🔴 Must Fix
 
