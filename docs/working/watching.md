@@ -181,6 +181,7 @@ Reopen the question of how many asks reach the owner if one of the four conditio
 - **Condition 4, choices outnumber merges:** R is 8 or more and R is over M. R is the number in the `real choice` row, `Opened` column, of the same `counts` run that gave M. So far: 3 against 14, 2 against 15, 6 against 8, 12 against 20.
 - **When it fires:** file one agent work item on the roadmap: rerun the second doc's sections 3, 4 and 6, with the same commands, on the window of the digest whose reading met the condition. For condition 1 the window is that of the latest weekly digest on main together with the days after it up to the sentence's date, and the item quotes the owner's sentence. The item carries this entry's Interim until the rerun lands.
 - **Interim:** while this watch is open, its four conditions stand in for decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" (decision 040: the questions doc holds only what waits on the owner). The cycle's pass over revisit triggers (its step 2) records that trigger as answered by the two research docs and this watch, even on days with more than five asks, and does not reopen the decision on it. Watch Q-262 (merge entries per weekly digest) is separate and stays as it is.
+- **2026-12-01 (iteration 2026-12-02-0003 UTC), reading of `docs/working/weekly/2026-12-01.md`:** C 639ad062c866792b5baae7d5ca6c79e24b43b3ab, T c6afa8bad87383ef1da3f0df1827a012e3df5905 (author date 2026-12-01, after D2), D1 2026-11-20, D2 2026-11-30. M 36, L 56 (36/56 = 0.64, not over 0.75): condition 2 not met. R 10, not over M: condition 4 not met. B 0 (Q-388 has a Blocks line but opened 2026-11-26, after 2026-11-25; Q-389 has none): condition 3 not met. Condition 1: no answers file under `docs/human-author/` dated on or after 2026-11-25, and no owner sentence on main since: not met. Not met.
 
 ### Q-387 · live-verify-trailer-gap
 **Needs:** trigger · **Opened:** 2026-11-26 · **Status:** OPEN
@@ -197,6 +198,8 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-11-26 (iteration 2218 UTC), first reading:** `scanned 088bc6fa55eb9d291251d1d22045cddc60f8aaf0..f07263915e075d05f8f77d806c2ca45c1d065a20 commits=22 missing=0 next-cursor=f07263915e075d05f8f77d806c2ca45c1d065a20`. Before it, the build loop's own run from d5fa26c1 (2026-10-20, the day the last gated file was listed) to 088bc6fa listed nothing in 2083 commits.
 - **2026-11-26 (iteration 2253 UTC):** `scanned f07263915e075d05f8f77d806c2ca45c1d065a20..c55b3a95c796913794e040a8f0761e0e9d4ed5a1 commits=5 missing=0 next-cursor=c55b3a95c796913794e040a8f0761e0e9d4ed5a1`. Not met.
 - **2026-11-26 (iteration 2332 UTC):** `scanned c55b3a95c796913794e040a8f0761e0e9d4ed5a1..b375a6bfe9d3a1b5741514fbb814b081da2e6d03 commits=19 missing=0 next-cursor=b375a6bfe9d3a1b5741514fbb814b081da2e6d03`. Not met.
+- **2026-12-01 (iteration 2026-12-01-1858 UTC):** `scanned b375a6bfe9d3a1b5741514fbb814b081da2e6d03..26824ebefe9a97d955463af51f3679e9bf19b188 commits=24 missing=0 next-cursor=26824ebefe9a97d955463af51f3679e9bf19b188`. Not met.
+- **2026-12-01 (iteration 2026-12-02-0003 UTC):** `scanned 26824ebefe9a97d955463af51f3679e9bf19b188..c6afa8bad87383ef1da3f0df1827a012e3df5905 commits=11 missing=0 next-cursor=c6afa8bad87383ef1da3f0df1827a012e3df5905`. Not met.
 
 ## Closed
 
