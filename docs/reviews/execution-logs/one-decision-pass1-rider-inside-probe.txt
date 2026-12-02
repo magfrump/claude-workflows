@@ -1,0 +1,6 @@
+2026-12-01T19:30:38Z
+## as-is (branch SKILL.md)
+exit 0
+## rider moved inside the fingerprinted block
+refuse brief: its source's fingerprint is 7d0cea75d7980e07, its newest registry line's e46e5dd05e85ad95: the convention changed, so add, in scripts/lib/migrations.sh, mig ID brief 7d0cea75d7980e07 PATH ERE 'COMMAND' (an existing file needs migrating) or mig ID brief 7d0cea75d7980e07 - - 'none: WHY' (guides/convention-changes.md)
+exit 1

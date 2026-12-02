@@ -504,6 +504,41 @@ shim() {
     ! grep -n 'attention-and-trust' "$K"
 }
 
+@test "SKILL.md files one decision per owner entry, answerable from one screen, and carries the three riders (brief 2026-11-26-dev-cycle-one-decision-entries)" {
+    K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    s="$(tr '\n' ' ' < "$K" | tr -s ' ')"
+    # The rule, once, as a Rules bullet (r: that bullet alone): split, many items, defaults, the test for "needs the owner", where owner words count, no-signal claims, one screen, loop text off column 0.
+    [ "$(grep -c '^- \*\*One decision per entry\*\*' "$K")" -eq 1 ] || return 1
+    r="$(awk '/^- \*\*One decision per entry\*\*/ { on = 1; print; next } on && /^(- \*\*|## |\*\*)/ { exit } on' "$K" | tr '\n' ' ' | tr -s ' ')"
+    for f in "One whose options split on two independent axes, or that lists several items each with its own answer, is split before it is filed" \
+        "file one entry for each item that needs the owner" "as ${q}Default DATE: WHAT${q} after the signal (Now, Next: the motive; Done: at the line's end) on its roadmap line, WHAT never saying parked or dropped; a friction Idea takes none (step 6)" \
+        "An item needs the owner when acting on it would change what is theirs" "rest on a fact only they have, and no answer or decision of theirs settles it" \
+        "in a questions file's answer line, an answers file (${q}docs/human-author/answers-*${q}) or a ${q}docs/decisions/${q} record naming the owner's call, never a loop's branch or marker, is applied, one line quoting it with its PATH:LINE" \
+        "names what was searched, the other repos' feedback files under ${q}docs/working/feedback/${q} included" \
+        "the options table come first, then the grammar's closing lines; text quoted verbatim (gate lines, a marker body; not step 7's one-line reason) goes last" \
+        "Loop text and quoted owner words sit in table cells or on ${q}> ${q} lines, never at column 0; a cell or line holding ${q}<!--${q} is replaced as step 7 replaces a reason, a quote keeping its PATH:LINE"; do want "$r" "$f" || return 1; done
+    want "$s" "each default the Rules' \"One decision per entry\" took and each owner answer it applied, by where it is written, with the words \"one line from you, in session, overrules any of them\"" || return 1
+    # Steps that filed entries point at the rule by its name; the old bundling sentences are gone.
+    ! grep -nF 'never one entry per Idea' "$K" || return 1
+    ! grep -nF 'so [1] accepts the pick' "$K" || return 1
+    want "$(sect '### 3. Watched questions')" "becomes ${q}you: judgment${q} (the Rules' \"One decision per entry\")" || return 1
+    want "$(sect '### 4b. Deep-audit check (conditional)')" "an entry for each one it proposes to change, the rest kept: the Rules' \"One decision per entry\"" || return 1
+    want "$(sect '### 6. Roadmap')" "owner call (the Rules' \"One decision per entry\" says when); then it gets its own entry" || return 1
+    a="$(sect '### 7. Collect')"
+    for f in "its pick a default, never its own entry (Q-391): an owner answer the Rules name that settles it is applied, one line of the merge entry or record quoting it with its PATH:LINE (one against the pick re-dispatches as ${q}done${q}, before any merge or merge entry); else it stands, named on the ${q}7.${q} line" \
+        "A review brief's merge entry names the pick in [1]'s cell and, if it needs the owner by the Rules' test, offers the loop's strongest other option written out as **[4] merge with ALT** (others named below the table), the body quoted below its table" \
+        "and [4] for a loop's pick (below)" "but on an entry offering [4] it re-dispatches as ${q}done${q} (the loop reads the answer from the default branch: a [4] has it apply ALT; ${q}--approved${q} reads only [1], for one tip, so the new tip gets its own merge entry; a printed PATH:LINE goes on the ${q}7.${q} line)" "or ${q}noted${q} (${q}unrecognized${q}, but ${q}redispatch${q} on an entry offering [4])" \
+        "the lines named here above the table, the grammar's closing lines below it, then the TIP, ${q}--check${q}'s lines and any marker body" \
+        "then the options table, then ${q}--marker${q}'s lines verbatim"; do want "$a" "$f" || return 1; done
+    ! grep -nF "STEM's pick" "$K" || return 1
+    want "$(sect '### 10. Dispatch')" "or that offered [4], given as \"Q-NNN (its first ${q}Q-NNN:${q} line, or PATH:LINE, decides: [4] applies that row's option; no line keeps the pick)\"" || return 1
+    # Riders: review by choice (step 8), a count for directories the installer does not read (step 0.1), closed friction stays (step 6).
+    want "$(sect '### 8. Build briefs')" "says why in one sentence holding ${q}review by choice:${q}" || return 1
+    want "$(sect '### 0. Start and digest')" "the installer does not read, give a count, not its paths; it reads ${q}devcontainer-config/${q} and the paths ${q}CLAUDE_HOME_SRC${q} names" || return 1
+    want "$(sect '### 6. Roadmap')" "one whose own text calls its friction closed (fixed another way, nothing open), the ${q}6.${q} line giving that reason and the commit or entry that closed it" || return 1
+}
+
 @test "SKILL.md's orchestrator runs plain git, with no hg wrapper, identity ritual, --state re-runs, pre-write --check-write, tree-equality check or main-log refuse stop (brief 2026-11-01-relax-dev-cycle-skill-prose)" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"
     # The removed rituals stay removed.

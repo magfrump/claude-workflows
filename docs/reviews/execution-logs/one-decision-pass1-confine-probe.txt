@@ -1,0 +1,17 @@
+confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.
+
+  Your tests were NOT run. This is deliberate: running them unconfined here
+  would report a green that means nothing, which is the precise failure this
+  guard exists to prevent.
+
+  Neither primitive is usable in this environment:
+    * bwrap --unshare-net
+    * unshare -rn  (unprivileged user namespace + network namespace)
+
+  The usual cause is running inside a hardened container. Check:
+    grep CapEff /proc/self/status     # all zeros => no capabilities
+    grep Seccomp /proc/self/status    # 2 => filtered; CLONE_NEWUSER often blocked
+
+  This is expected inside the cc-isolated devcontainer (decision 017, finding 1):
+  the agent's own session cannot confine itself. Run this on a CI runner or a dev
+  host instead, and use scripts/hermeticity-lint for in-session triage.
