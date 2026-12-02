@@ -38,6 +38,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-355](#q-355--decision-040-asks-per-day) | trigger | Q-355: met — its third condition: among the 32 merge entries opened from 2026-11-20 to 2026-11-25 (counte... | 2026-11-20 |
 | [Q-381](#q-381--asks-load-after-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-11-25 |
 | [Q-387](#q-387--live-verify-trailer-gap) | trigger | Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit lands on main that changes ... | 2026-11-26 |
+| [Q-413](#q-413--approval-carry-build-trigger) | trigger | Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`... | 2026-12-02 |
 <!-- index:end -->
 
 ## Open
@@ -220,6 +221,18 @@ Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the An
 - **Reading it:** the first line is the control (the name's own Host). On the other four, a `fronted=` that matches that line's `direct=` means the name fronts, and the profile and guide must say so; a refusal on all four means refused for these too. That the last three share a provider's edge with the name is the loop's belief, unverified in the sandbox; the `direct=` column makes the result readable either way.
 - **Closes:** when the five lines are on record here, sent back at a release. If the name fronts, file agent work to correct the profile's comment, `guides/cc-isolated-usage.md` and the RESIDUAL comment in `devcontainer-config/init-firewall.sh` (enforcement files: a review brief with a `Live-verified:` trailer). Either way, that RESIDUAL comment ("…front ends refused (403)", with no limit and no 2026-11-07 result) gets the same agent work, so it says what the probe showed. (Added 2026-12-01, iteration 2026-12-02-0626, from the decision-records loop's "For the dev cycle", `docs/working/research-2026-12-01-decision-records-match-what-runs.md` on its branch.)
 - **Interim:** the profile says the 403s are a refusal for the Hosts tried and that the test does not rule out routing among the front end's own tenants.
+
+### Q-413 · approval-carry-build-trigger
+**Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`, section 6) once two re-asks it would have carried turn up within 30 days of the failure-pattern union (unit A) merging, as the owner chose in Q-411 [1].
+
+- **Read:** that research doc, sections 2, 3 and 6; Q-411 in `docs/working/questions-archive.md`.
+- **Starts:** when the brief `docs/working/briefs/2026-12-02-gate-union-failure-patterns.md` reads `done` on main; the window is the 30 days after that merge's date. Before then, step 3 notes "not started".
+- **When it is read:** at every step 3 that runs once the window has started and once `scripts/approval-reask-scan.sh` (brief `docs/working/briefs/2026-12-02-approval-reask-scan.md`) is on main: run it with `--since` the union's merge date, under `timeout`, from a checkout of main, and add one dated line with its count line. A run that exits non-zero adds no line; the record says why, and it is read again next time.
+- **Met:** the count of `would-carry` re-asks dated inside the window reaches 2. Then file agent work: brief unit B as the research doc's section 6 plans it.
+- **Closes unmet:** when the 30-day window ends under 2: close it here, and move the carry to Ideas as "parked (Q-411 [1])", what brings it back being a later scan's count.
+- **Interim:** the carry is not built; an approved branch that comes back for a conflict gets a new merge entry, as today.
 
 ## Closed
 

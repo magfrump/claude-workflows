@@ -385,6 +385,9 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-407](#q-407--log-row-031-trigger-4-accept-full-pass) | Q-407: [1] | 2026-12-02 |
 | [Q-408](#q-408--merge-gate-2026-12-02-dev-cycle-fact-check-runs-and-shell-parking-4da9259b0d12) | Q-408: [1] | 2026-12-02 |
 | [Q-409](#q-409--merge-2026-12-02-log-row-031-trigger-4-accept-0008e1a80924) | Q-409: [1] | 2026-12-02 |
+| [Q-410](#q-410--merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd) | Q-410: [1] | 2026-12-02 |
+| [Q-411](#q-411--approval-carry-build-now-or-on-trigger) | Q-411: [1], with a note: consider writing a script the owner can run to see whether this holds in other repos | 2026-12-02 |
+| [Q-412](#q-412--merge-gate-2026-12-02-cycle-readers-answers-review-fix-loop-a9d796ec3171) | Q-412: [1] | 2026-12-02 |
 <!-- index:end -->
 
 ## Answered
@@ -12384,6 +12387,127 @@ rubric docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md: none: doc
 
 - **Blocks:** nothing.
 - **Interim:** the branch waits at 0008e1a8.
+- **If the answer differs:** nothing is redone.
+
+
+### Q-412 · merge-gate-2026-12-02-cycle-readers-answers-review-fix-loop-a9d796ec3171
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-412: [1]
+
+Merge loop 2 of the full review-fix loops you asked for in Q-384: fixes to `check_answer`, the gate's reader of your answers, plus two small dev-cycle wording riders?
+
+**If you say no:** the three units it reviewed stay on main as they merged on 2026-11-20, reviewed by one reviewer per pass, and the fixes below are not made; nothing that runs today breaks either way.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; it runs from the next image release (Q-392's paste) | reading the summary below | one `git revert` undoes it |
+| **[2] drop** | The brief closes; the fixes are not made | none | the gaps below stay in the answer reader |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** the change is gate code (`scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/dev-cycle/SKILL.md`), which self-merge never lands.
+- **What it changes, by the loop's account:** in `check_answer` (which reads `Q-NNN: ANSWER` lines from the questions files and your answers files): a bare `Q-NNN:` line whose next line refuses a recorded keep, drop or done becomes a skip, never an answer; an `Opened:` date that is not a real day counts as no date; an answered entry now meets a refusal in an older or retyped answers file; an executable answers file is named as unreadable; one path rule (`isanswers`) is shared with `--main-log`. No output line changes shape, only `skip` reasons are new. Run over every entry on main, `--check-answer` prints byte-identical output before and after, so this adds no approval path and no new stop for you today. Riders: `scripts/d6.sh`'s header quotes the wrapped call form; skill step 7 says to quote `restored PATH` lines under a `merged` line.
+- **Two limits the loop left documented:** a refusal written as prose under a bare `Q-NNN:` line ("I'm inclined toward [2]") is not seen; and a wrong but real `Opened:` date plus an ID collision in an old answers file could let an open entry read a keep from that file (two honest slips at once).
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-02-cycle-readers-answers-review-fix-loop.md`: 0 red and 32 amber rows, none open. By the loop's account the loop ended at its cap of three review passes, not two clean ones (fact-check runs 1, 1, 3); the final pass's 12 ambers were fixed after it, tests first (one stands as a documented limit), and no review run read those last fixes. Touched suites (328 ok), shellcheck, hermeticity lint, `migrations.sh check` and the health check pass.
+- **What an attacker would want here:** a stranger's text that reaches a session (a pasted message, a fetched page) written into an answers file so `check_answer` reads it as your keep on a merge entry; the change narrows that reader (more lines become skips) and adds no new place an answer is read from.
+- **Read:** `git diff main...a9d796ec31716c8fe4cbc154eada6a25aae42067 -- scripts/ skills/` · the loop's research doc `docs/working/research-2026-12-02-cycle-readers-answers-review-fix-loop.md` on that branch (section 7: findings, decisions, and its "For the dev cycle" list).
+
+TIP: a9d796ec31716c8fe4cbc154eada6a25aae42067
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md a9d796ec31716c8fe4cbc154eada6a25aae42067 588743899445279dfb1d86118802a15882b18a71
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md A docs/reviews/code-review-rubric-2026-12-02-cycle-readers-answers-review-fix-loop.md
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md A docs/working/research-2026-12-02-cycle-readers-answers-review-fix-loop.md
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M scripts/build-loop.sh
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M scripts/d6.sh
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M scripts/dev-cycle.sh
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M scripts/lib/dev-cycle-read.sh
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M skills/dev-cycle/SKILL.md
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M test/scripts/build-loop-check.bats
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M test/scripts/build-loop-merge.bats
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M test/scripts/dev-cycle.bats
+rubric docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md: clean docs/reviews/code-review-rubric-2026-12-02-cycle-readers-answers-review-fix-loop.md: 0 red and 32 amber rows, none open
+```
+
+The loop's marker body (loop text, data):
+
+```
+This marker replaces the one below it, whose line 4 was over 300 bytes.
+The full review-fix loop for three units merged on 2026-11-20 is done: the answers-file route (3422221b), the pipe readers under set -e (b62a25c2) and the cycle half of realday (f68df711).
+The loop ended at its cap of three review iterations, not after two clean passes. Every pass was a /code-review run with the security critic, giving fact-check runs 1, 1, 3. The final confirming pass found 12 amber rows. Eleven were fixed after it (tests first).
+One stands as a documented limit. No code-review run has read those last fixes.
+The touched suites, shellcheck, the hermeticity lint, migrations.sh check and the health check pass.
+Real data: --check-answer over every entry on main reads the same before and after the loop. No new approval path and no new owner stop.
+```
+
+- **Notes on paths:** `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh` and `skills/dev-cycle/SKILL.md` are gate code; self-merge's floor would have refused them.
+- **Blocks:** roadmap Next 2 (d) and (e), and Q-411's build, which change the same files.
+- **Interim:** the branch waits at a9d796ec.
+- **If the answer differs:** nothing is redone.
+
+
+### Q-411 · approval-carry-build-now-or-on-trigger
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-411: [1], with a note: consider writing a script the owner can run to see whether this holds in other repos
+
+You said "yes absolutely" to letting an approval carry to a branch's new tip when only main was merged in (Q-376 line B2). The design pass found that the carry, built safely, would have saved none of the five re-asks on record. Build it now anyway, or wait until it would have helped twice?
+
+**If you say no:** the cycle takes the loop's pick, [1]: it briefs the small union-merge change, and the carry is built only if two re-asks it would carry turn up within 30 days of that change merging.
+
+The re-asks are Q-354, Q-361, Q-375, Q-390 and Q-394: merge entries from 2026-11-20 to 2026-12-01 that asked again for a branch you had already approved. Checked against git, they break down like this:
+- **Q-375 and Q-390:** the code changed after your approval, so they would be asked under any design.
+- **Q-394:** a conflict in the override log, which the gate now merges itself (live once the release in Q-392 is installed).
+- **Q-361:** a conflict in `docs/failure-patterns.md`, the failure-pattern list. Adding that file to the same union merge (about 40 lines with tests) would have landed it with no re-ask at all.
+- **Q-354:** a conflict in `skills/dev-cycle/SKILL.md`, the gate's own instructions. A carry there would land a hand merge of those instructions that neither you nor a reviewer read, so the safe carry refuses any conflict in a path self-merge never lands (gate code, instruction files, records), and so would not have carried it either.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] union now, carry on trigger** (the loop's pick) | The failure-pattern list joins the gate's union merge; the carry (about 285 lines) is built after 2 carryable re-asks in 30 days | one merge entry for gate code | a few re-asks you could have skipped before the trigger fires |
+| **[2] both now** | The union change, then the carry, as two review units | two merge entries for gate code | about 285 lines of gate code for a case not yet seen |
+| **[3] carry only** | The carry as designed, no union change | one merge entry | re-asks like Q-361 are still asked |
+
+- **Why it's yours:** the loop's pick goes against your "yes absolutely" (Q-376 B2), on constraints S8 (small units first) and S5 (value in real use outrank the plan), from `docs/constraints.md`.
+- **Read:** `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md` (section 4: the question; section 3: what "unchanged" means and what it lets through; section 5: the pre-mortem; section 6: both build plans with sizes).
+- **Blocks:** roadmap Next 2 (b)'s build.
+- **Interim:** nothing is built; both changes touch `scripts/build-loop.sh`, which loop 2 of the review-fix loops is changing now, so neither could start before that loop merges anyway.
+- **If the answer differs:** nothing is redone; the cycle briefs what you pick.
+
+
+### Q-410 · merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-410: [1]
+
+Merge one dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that says what its headline counts today and what happens past the in-loop ~800-line re-check?
+
+**If you say no:** row 62 keeps saying the cap counts everything "outside `docs/`" and that past 800 lines "the loop stops until the user answers a waiver entry", which the workflows no longer do; nothing that runs changes either way.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; records only, nothing that runs changes | reading the amendment below | one `git revert` undoes it |
+| **[2] drop** | The brief closes; row 62 stays as it is | none | a reader of row 62 alone gets both points wrong |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** `docs/decisions/` holds your records; the self-merge floor refuses it.
+- **What to check:** the amendment, headed "Amended 2026-12-02 (log 80; the headline and the 2026-10-15 stop)", says (a) the cap counts changed lines outside `docs/`, `runs/` and `test/skills/*/output/`, with `workflows/pr-prep.md` step 1a governing the count, and (b) past the ~800 re-check, `workflows/review-fix-loop.md` § "Size re-check" splits the unit first (in /active mode the agent proposes the split and waits; in /away mode and autonomous loops it splits without asking), and waits on a waiver entry only when no split exists. It credits log row 80 (2026-11-01, the decision that removed stops with no in-scope threat) with already superseding the 2026-10-15 stop sentence. It is a pure insertion: the row's earlier text and its revisit triggers are unchanged.
+- **How it was reviewed:** docs only: no rubric expected. By the loop's own account, three `/code-review` passes (the cap), the fact-check stage only; every claim in the amendment was Verified in every run, and its findings were line and quote slips in its research doc, fixed. The last commit (0c099508, one clause in the research doc) came after the cap and was not re-reviewed. Health check and hermeticity lint pass.
+- **Read:** `git diff main...5f395c6a00fd381f911850364ffa45960b6e2335 -- docs/decisions/log.md` · the loop's research doc `docs/working/research-2026-12-02-log-row-62-headline-800-line.md` on that branch.
+
+TIP: 5f395c6a00fd381f911850364ffa45960b6e2335
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md 5f395c6a00fd381f911850364ffa45960b6e2335 e65ef3a06b52a06c2b6ce686c1ea4b972ea2e1ef
+path docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md M docs/decisions/log.md
+path docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md M docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md
+path docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md A docs/working/research-2026-12-02-log-row-62-headline-800-line.md
+rubric docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md: none: docs/log-row-62-headline-800-line changes only docs/, so no rubric is needed
+```
+
+- **Blocks:** nothing.
+- **Interim:** the branch waits at 5f395c6a.
 - **If the answer differs:** nothing is redone.
 
 
