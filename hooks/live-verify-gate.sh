@@ -51,10 +51,10 @@
 # project directory). Disable with CC_LIVE_VERIFY_GATE_DISABLE=1.
 #
 # WHICH COMMITS IT SEES. It lists the commit's files from the index of the
-# worktree it runs in (plus, when the command carries `-a` or `--all`, that
-# worktree's unstaged changes to tracked files), never from the directory the
-# command names. So it checks
-# a commit only when that commit's worktree is the hook's own: `git commit`, and
+# worktree it runs in (plus that worktree's unstaged changes to tracked files
+# when `-a`, `--all` or a cluster such as `-am` stands as its own word anywhere
+# in the command), never from the directory the command names. So it checks a
+# commit only when that commit's worktree is the hook's own: `git commit`, and
 # `git -C SUBDIR commit` or `cd SUBDIR && git commit` with SUBDIR inside that
 # same worktree, are checked (subject to the exceptions below). A commit in any
 # other checkout, `git -C DIR commit` or `cd DIR && git commit` with DIR in
@@ -68,9 +68,10 @@
 # even in the right worktree, among others (probed, not tested): files the same
 # command stages (`git add F && git commit`), paths named on the commit itself
 # and not staged (`git commit -m x PATH`), a trailer's name anywhere in the
-# command text (read as the trailer), and spellings the pattern below does not
-# match, such as `git -c KEY=VALUE commit`; the full list is section 5 and the
-# bypass-family table ("Bypass families a plan must cover") of
+# command text (read as the trailer), spellings the pattern below does not
+# match, such as `git -c KEY=VALUE commit`, and unstaged changes when `-a` is
+# not its own word (`git commit -am"msg"`, `git commit -a;`); more are in
+# section 5 and the bypass-family table ("Bypass families a plan must cover") of
 # docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md. The
 # owner chose to leave it so (Q-379 [1]): write the trailer on every commit
 # that changes a gated file, and treat this hook as a backstop. After the fact,
