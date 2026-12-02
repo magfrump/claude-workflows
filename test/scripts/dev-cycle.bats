@@ -1108,7 +1108,7 @@ keep Q-3
 unrecognized Q-4 from $F:8
 skip Q-5: its entry in docs/working/questions.md reads keep but $F:10 reads drop
 keep Q-6
-skip Q-7: its entry in docs/working/questions.md has no Opened: date (YYYY-MM-DD), so docs/human-author/answers-1-5-26.txt:1 is not read as its answer" ] || { echo "$output"; return 1; }
+skip Q-7: its entry in docs/working/questions.md has an Opened: date that is not a real day, so docs/human-author/answers-1-5-26.txt:1 is not read as its answer" ] || { echo "$output"; return 1; }
     # An executable answers file is named, not read: --main-log's answers class reads only mode 100644.
     printf 'Q-4: [1]\n' > docs/human-author/answers-x.txt; chmod +x docs/human-author/answers-x.txt; af_commit 2026-10-15 exec
     run --separate-stderr bash "$DC" --check-answer Q-4
@@ -1129,6 +1129,11 @@ keep Q-9" ] || { echo "$output"; echo "$stderr"; return 1; }
     printf 'Q-9: [2]\n```\n' > docs/human-author/answers-x.txt; af_commit 2026-10-14 broken
     run --separate-stderr bash "$DC" --check-answer Q-9
     [ "$output" = "skip Q-9: an answers file cannot be read: the code fence opened at line 2 of docs/human-author/answers-x.txt is never closed, so the file is not read" ] || { echo "$output"; return 1; }
+    # A symlink replaced by a regular file (a type change, not a modify) is a change too (final pass).
+    git rm -q docs/human-author/answers-x.txt; ln -s answers-10-5-26.txt docs/human-author/answers-link.txt; af_commit 2026-10-01 link
+    rm docs/human-author/answers-link.txt; printf 'Q-6: [2]\n' > docs/human-author/answers-link.txt; af_commit 2026-10-15 unlink
+    run --separate-stderr bash "$DC" --check-answer Q-6
+    [ "$output" = "skip Q-6: docs/human-author/answers-10-5-26.txt:3 reads keep but docs/human-author/answers-link.txt:1 reads drop" ] || { echo "$output"; return 1; }
 }
 
 @test "--check-brief reads the status line from the default branch only" {
