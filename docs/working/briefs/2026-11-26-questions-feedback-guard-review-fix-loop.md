@@ -43,5 +43,5 @@ Policy: review
 - New features in any of the three scripts, and the lite review's place in the review policy (deferred by the owner).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
 
-Dispatched: 1
+Dispatched: 2
 Applied: Q-389=redispatch
