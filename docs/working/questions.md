@@ -26,11 +26,101 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
+| [Q-404](#q-404--merge-2026-12-01-auto-send-back-skips-cap-gate-9f9bf2872420) | you: judgment | Merge the review-fix loop rule (reworked after your Q-400 answer) that lets a branch sent back at its revie... | 2026-12-02 |
+| [Q-405](#q-405--merge-2026-12-02-log-row-62-size-cap-exclusions-1579955d57c7) | you: judgment | Merge the dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that records the size... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the nine changes you approved: build loops review with the code-review ski... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-405 · merge-2026-12-02-log-row-62-size-cap-exclusions-1579955d57c7
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Merge the dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that records the size-cap exclusions you approved in Q-403? The one added sentence block is quoted below, as it would land.
+
+**If you say no:** row 62 keeps saying the cap counts everything outside `docs/`, though pr-prep step 1a, since a9d02873, leaves `runs/` and `test/skills/*/output/` out.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; records only, nothing that runs changes | reading the amendment below | one `git revert` undoes it |
+| **[2] drop** | The brief closes; row 62 stays as it is | none | the record keeps describing a count that no longer runs |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** `docs/decisions/` holds your records; the self-merge floor refuses these paths, so a merge needs your word.
+- **How it was reviewed:** docs only: no rubric expected. The loop ran five `/code-review` fact-check passes; the last two (a loop pass and a final pass of three fact-check runs) found nothing, 0 red and 0 amber. Its review files stayed in its scratch directory.
+- **Also from the loop, yours to decide, not in this branch:** row 62's headline still says "counted outside `docs/`" (the brief kept it; the amendment qualifies it); and its older amendment of 2026-10-15 says "past 800 the loop stops until the user answers a waiver entry", while `workflows/review-fix-loop.md` now has /away loops split first, so that sentence may need its own amendment.
+- **Read:** `git diff main...1579955d57c70ce3eca8f81789f9a3fa3a436ba7 -- docs/decisions/`; the research doc `git show 1579955d:docs/working/research-2026-12-02-log-row-62-size-cap-exclusions.md` ("For the dev cycle").
+
+The amendment, appended to row 62's third column:
+
+```
+**Amended 2026-12-02 (Q-376 line B1, Q-403 [1]):** generated report output and review-run data do not count toward the cap either: `test/skills/*/output/` (the skill-eval reports, stamps and transcripts the eval runner writes) and `runs/` (review-arm and cross-model run data, the run scripts, probes and fixtures there included, which review still reads). The owner's Q-376 line B1 answer ("I'd lean toward reports not counting toward cap size") was carried out by the size-cap unit merged at a9d02873 on Q-403 [1]. The in-loop ~800 re-check re-runs the same count, so it leaves them out too. `workflows/pr-prep.md` step 1a is the one place the rule's test and its count command are stated, and it governs if this row's list of directories ever differs from it.
+```
+
+TIP: 1579955d57c70ce3eca8f81789f9a3fa3a436ba7
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-02-log-row-62-size-cap-exclusions.md 1579955d57c70ce3eca8f81789f9a3fa3a436ba7 01c0a1dfb5cbe18c94d23cdee1abd82625183f71
+path docs/working/briefs/2026-12-02-log-row-62-size-cap-exclusions.md M docs/decisions/log.md
+path docs/working/briefs/2026-12-02-log-row-62-size-cap-exclusions.md M docs/working/briefs/2026-12-02-log-row-62-size-cap-exclusions.md
+path docs/working/briefs/2026-12-02-log-row-62-size-cap-exclusions.md A docs/working/research-2026-12-02-log-row-62-size-cap-exclusions.md
+rubric docs/working/briefs/2026-12-02-log-row-62-size-cap-exclusions.md: none: docs/log-row-62-size-cap-exclusions changes only docs/, so no rubric is needed
+```
+
+The loop's marker body is its summary; it asks no question and makes no tentative pick.
+
+- **Blocks:** nothing.
+- **Interim:** the branch waits at 1579955d; row 62 stays as it is.
+- **If the answer differs:** nothing is redone.
+
+### Q-404 · merge-2026-12-01-auto-send-back-skips-cap-gate-9f9bf2872420
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Merge the review-fix loop rule (reworked after your Q-400 answer) that lets a branch sent back at its review limit skip the cap decision when its code is unchanged?
+
+**If you say no:** a branch the gate sends back only to merge main in, once its loop has used its review passes, still has to write a cap decision first, and in away mode can file a question for you, though nothing it reviewed changed.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it. The exemption counts only for a loop whose final pass closed clean (the loop's pick) | a few minutes with the diff | send-backs of loops that shipped with open amber rows still meet the cap decision; one `git revert` undoes it |
+| **[2] drop** | The brief closes; the branch stays as reference | none | the cap decision keeps meeting every send-back at the cap |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 3 of 4) | one line | another loop run and a new entry |
+| **[4] merge with the rubric's `Commit:` stamp also counted** | The loop adds that one check, so any ready branch's last reviewed commit counts, open ambers or not; then a new merge entry | one more merge answer | a stamp from an earlier pass could exempt fixes no pass reviewed |
+
+- **What changed since Q-400:** your note ("run another review/fix round, if issues seem likely to remain, include them in the question") ran as a fourth review pass, one past the usual three. It found no red and four amber rows, all fixed: the exemption is recorded only once the tests pass; a refused send-back's merge commit stands and that pass does not count; the rule names `--merge` as well as `--check`; the record commit uses `git commit --allow-empty --only`. The two rows you named (A10, A13) are fixed too.
+- **What may remain (the loop's own list):** no review pass read those four fixes, since the extra round was used up (the fix-drift check, `scripts/lite-review.py`, flagged one sentence and the loop judged it a misreading); the size is +108/-1 outside `docs/`, 90 lines of it the test that runs the check block, against the brief's "a few lines"; rubric row A1 is the [1]/[4] question above, which Q-400's answer left open.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-02-fix-auto-send-back-skips-cap-gate.md`, with row A1 open (amber; the [1]/[4] question); the earlier rubric `docs/reviews/code-review-rubric-2026-12-01-fix-auto-send-back-skips-cap-gate.md` is superseded by it.
+- **Why it's yours:** it changes `workflows/`, which your settings put on the never-self-merge line.
+- **How [4] is acted on:** [4] changes the branch, so the cycle reads it like [3] with that change as the note.
+- **Read:** `git diff main...9f9bf2872420dd628d35836dcf4faaab43f824a1 -- workflows test`; the research doc `git show 9f9bf287:docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md` ("Review iteration 4"); the rubric above.
+
+TIP: 9f9bf2872420dd628d35836dcf4faaab43f824a1
+
+`--check`'s lines (its 22 `path` lines under `docs/reviews/` are the loop's review files, counted here, not listed):
+
+```
+ok docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md 9f9bf2872420dd628d35836dcf4faaab43f824a1 a26e3d3bd1461e5e47a4193ac14b018e3c526b71
+path docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md M docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md
+path docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md A docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md
+path docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md M test/skills/review-fix-discipline.bats
+path docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md M workflows/review-fix-loop.md
+rubric docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md: superseded docs/reviews/code-review-rubric-2026-12-01-fix-auto-send-back-skips-cap-gate.md by docs/reviews/code-review-rubric-2026-12-02-fix-auto-send-back-skips-cap-gate.md (not read)
+rubric docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md: open docs/reviews/code-review-rubric-2026-12-02-fix-auto-send-back-skips-cap-gate.md A1 amber: 🟡 Open
+```
+
+The loop's tentative pick, from its marker (its words; its [1] and [2] are this entry's [1] and [4]):
+
+```
+> Should the rubric's `Commit:` line, the commit the last review pass read, also count when the loop's final pass was not clean?
+> The loop's pick is [1]. Tiebreaker: [1] fails closed, so the gate refuses when unsure (constraint H2 in docs/constraints.md).
+```
+
+- **Blocks:** nothing on the roadmap (it closes the Now item "close the auto send-back exemption's two open rows", whose A10 and A13 this branch fixed).
+- **Interim:** the branch waits at 9f9bf287; send-backs at the cap meet the cap decision as today.
+- **If the answer differs:** nothing is redone.
 
 ### Q-392 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -40,7 +130,7 @@ Install the release that carries the nine changes you approved: build loops revi
 **If you say no:** sessions keep running the image built from main 26824ebe (the release you installed for Q-374). Loops keep being told to use the code-review skill on every pass only by a line in each brief, the gate does not print a rubric's `Fact-check runs` line, any tracked edit left in the main checkout keeps stopping every land and merge until someone clears it at a terminal, and an approved branch that conflicts with main only in `docs/reviews/override-log.md` keeps going back to its loop. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** fa6b1e6e683ea582d7b351cdd36bd071b5e7c0cd
+- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** d1e69205ed2087e7bc30f2074c496989ead0f504
 - **Merged without your review:**
   - 6453f6e3 "Merge branch 'docs/review-loop-cap-research' (build-loop self-merge)": one research doc under `docs/` (why every review-fix loop ended at its cap) and its brief's status line. The image carries none of `docs/`.
   - 1205b9fa "Merge branch 'docs/main-checkout-leftover-recovery' (build-loop self-merge)": one research doc under `docs/` (how the cycle can recover when the main checkout holds stray tracked edits) and its brief's status line.
@@ -56,9 +146,9 @@ Install the release that carries the nine changes you approved: build loops revi
   - ffb176ce "Merge branch 'docs/live-verify-hook-says-what-it-sees' (build-loop approved merge)": comment lines only in `hooks/live-verify-gate.sh`, and two guides: which commits the hook sees and which it misses. No behaviour change.
   - e4977f85 "Merge branch 'feat/dev-cycle-one-decision-entries' (build-loop approved merge)": the dev-cycle skill files one decision per owner entry, puts the options table above quoted material, and offers a loop's alternative as "[4] merge with ALT". Gate code by the lib's list (`skills/dev-cycle/`).
   - fa6b1e6e "Merge branch 'docs/decision-records-match-what-runs' (build-loop approved merge)": the decision-record amendments you approved in Q-398 (decision 031, decision 039, log rows 76 and 91). Records under `docs/` only, which the image does not carry.
-- **Routine merges:** 31 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..fa6b1e6e683ea582d7b351cdd36bd071b5e7c0cd`
-- **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/completion-signals.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/pr-prep-quick-ref.md`, `guides/validation-gates.md`, `hooks/guard-trusted-writes.py`, `hooks/live-verify-gate.sh`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/harness-feedback.py`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `scripts/lite-review.py`, `scripts/questions.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`, and 16 test files (and 126 under `docs/`, which the image does not carry).
+- **Routine merges:** 33 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..d1e69205ed2087e7bc30f2074c496989ead0f504`
+- **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/completion-signals.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/pr-prep-quick-ref.md`, `guides/validation-gates.md`, `hooks/guard-trusted-writes.py`, `hooks/live-verify-gate.sh`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/harness-feedback.py`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `scripts/lite-review.py`, `scripts/questions.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`, and 16 test files (and 128 under `docs/`, which the image does not carry).
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: right after the install and before any probe, send back three lines: the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'`. This release changes files under `devcontainer-config/` and `hooks/`, so the install re-blesses and the ask applies. (for watch Q-167, which waits for proof that a bless reads as a review, not a test)
@@ -67,7 +157,7 @@ Install the release that carries the nine changes you approved: build loops revi
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "fa6b1e6e683ea582d7b351cdd36bd071b5e7c0cd:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "d1e69205ed2087e7bc30f2074c496989ead0f504:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
