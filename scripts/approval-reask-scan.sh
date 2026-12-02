@@ -2,7 +2,7 @@
 # approval-reask-scan.sh: list the merge entries that asked the owner again for
 # a branch they had already approved, each sorted by what an approval carry
 # (D6, section 3 of docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md)
-# would have done with it. Read-only; bash and git only.
+# would have done with it. Read-only (bash, git, perl for the output scrub).
 #
 # Usage: approval-reask-scan.sh [--since YYYY-MM-DD] [REPO]
 #   REPO     a checkout that runs the dev cycle (default: the current
@@ -22,7 +22,7 @@
 # order per STEM, an entry whose previous one reads [1] (the gate's own rule,
 # the lib's check_answer) is a re-ask, printed as
 #   Q-EARLIER Q-LATER T1 T2 CLASS[: WHY]
-# (T1, T2 full commit ids; an unresolved tip as its entry names it). A merge-
+# (T1, T2 full commit ids; an unresolved tip as the id looked up). A merge-
 # heading it cannot read prints "Q-NNN - - - cannot-tell: ..." and ends the
 # chains it could belong to. A last line counts each class. T1 is the approved
 # tip, T2 the new one, M the second parent of T2's newest first-parent merge
@@ -43,17 +43,19 @@
 #                 it lacks; a union log conflicted beside another path is
 #                 refused there too).
 #   would-carry   none of the above: a carry would have saved this ask.
-#   cannot-tell   WHY names what was missing or unreadable: a heading, a tip,
-#                 ancestry, a merge, a single merge base, the earlier answer,
-#                 a git read, the floor's walk.
+#   cannot-tell   WHY names what was missing or unreadable, for example a
+#                 heading, a tip, ancestry, a merge, a single merge base, the
+#                 earlier answer, a git read, the research doc's type, the
+#                 conflicted-path handoff, the floor's walk.
 # Exit 0 when the scan ran; 1 on bad usage, a missing lib or perl, a
 # GIT_CONFIG_COUNT that is not plain decimal, no repository, default branch or
 # object store, a questions file that cannot be read from the default branch
-# (named; a missing one too), or no UNION_LOGS line. Nothing is written to
-# REPO: git runs hardened (git_harden: no hooks, user or system config, or
+# (named; a missing one too), or no UNION_LOGS line. No object, ref, index or
+# config is written to REPO (git may refresh the mtime of a REPO object or
+# pack that merge-tree re-creates): git runs hardened (git_harden: no hooks, user or system config, or
 # transport; no pager), diffs with no textconv or external diff, and diffs and
-# merge-tree run in a temp git dir with no config file and REPO's object store
-# as an alternate. Method and its limits:
+# merge-tree run in a temp git dir with no config but the object format and
+# REPO's object store as an alternate. Method and its limits:
 # docs/working/research-2026-12-02-approval-reask-scan.md.
 
 set -euo pipefail
@@ -93,7 +95,8 @@ if ! resolve_main || ! main_by_name; then die "no default branch found by name (
 # The private git dir, as build-loop.sh's gate_repo: no config but the object
 # format, no attributes, an empty directory to run in. Unlike gate_repo (which
 # writes into REPO's store) its object store is its own, with REPO's as an
-# alternate, so merge-tree's writes land here and are removed at exit.
+# alternate, so merge-tree's new objects land here and are removed at exit
+# (one REPO already has is only freshened there: its mtime).
 TMP="$(mktemp -d)"; trap 'rm -rf -- "$TMP"' EXIT
 OBJ="$(git rev-parse --path-format=absolute --git-path objects)" || die "cannot find the object store"
 FMT="$(git rev-parse --show-object-format)" || die "cannot read the object format"
@@ -128,12 +131,14 @@ for f in docs/working/questions.md docs/working/questions-archive.md; do
   [[ -z "$out" ]] || ENTRIES+="$out"$'\n'
 done
 
-# tip SHA FULL: the entry's tip as a full commit id, or return 1.
-tip() {
+# tipid SHA FULL: the id an entry names for its tip (FULL, its TIP: line, when
+# a full id starting with SHA, else SHA). tip ID: that id as a full commit id.
+tipid() {
   local c="$2"
   [[ "$c" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ && "$c" == "$1"* ]] || c="$1"
-  sgit rev-parse --verify --quiet "$c^{commit}" 2>/dev/null
+  printf '%s' "$c"
 }
+tip() { sgit rev-parse --verify --quiet "$1^{commit}" 2>/dev/null; }
 # delta BASE T STEM FILE: D6's normalised change (index lines dropped, each
 # whole hunk header reduced to @@), to FILE. Pathspec magic for the exclusion:
 # git_harden exports GIT_LITERAL_PATHSPECS=1.
@@ -222,18 +227,19 @@ while IFS=$'\t' read -r id slug opened full; do
   IFS=$'\t' read -r pid psha pfull <<<"$prev"
   ans="$(check_answer "$pid")"
   case "$ans" in keep\ *|skip\ *) ;; *) continue ;; esac
-  # An unresolved tip prints as its entry names it (the TIP: line, else the heading's SHA).
-  t1="$(tip "$psha" "$pfull")" || t1=""; t2="$(tip "$sha" "$full")" || t2=""
+  # An unresolved tip prints as the id looked up (tipid), in its column and its reason.
+  i1="$(tipid "$psha" "$pfull")"; i2="$(tipid "$sha" "$full")"
+  t1="$(tip "$i1")" || t1=""; t2="$(tip "$i2")" || t2=""
   if [[ "$ans" == skip\ * ]]; then cls="cannot-tell: $pid's answer cannot be read (${ans#skip "$pid": })"
   elif [[ -n "$SINCE" ]] && ! realday "$opened"; then cls="cannot-tell: $id's Opened: date cannot be read"
-  elif [[ -z "$t1" ]]; then cls="cannot-tell: tip ${pfull:-$psha} is not in the repository"
-  elif [[ -z "$t2" ]]; then cls="cannot-tell: tip ${full:-$sha} is not in the repository"
+  elif [[ -z "$t1" ]]; then cls="cannot-tell: tip $i1 is not in the repository"
+  elif [[ -z "$t2" ]]; then cls="cannot-tell: tip $i2 is not in the repository"
   else
     cls="$(classify "$t1" "$t2" "$stem")" || true  # an exit inside leaves it empty
     [[ -n "$cls" ]] || cls="cannot-tell: the classification stopped (see the error above)"
     if [[ "$cls" == "floor? "* ]]; then floorclass "$stem" "${cls#floor? }"; cls="$CLS"; fi
   fi
-  echo "$pid $id ${t1:-${pfull:-$psha}} ${t2:-${full:-$sha}} $cls"
+  echo "$pid $id ${t1:-$i1} ${t2:-$i2} $cls"
   COUNT[${cls%%:*}]=$(( COUNT[${cls%%:*}] + 1 ))
 done < <(printf '%s' "$ENTRIES" | env LC_ALL=C sort -t- -k2,2n)
 echo "counts: code-changed=${COUNT[code-changed]} union-log=${COUNT[union-log]} union-able=${COUNT[union-able]} floor-path=${COUNT[floor-path]} would-carry=${COUNT[would-carry]} cannot-tell=${COUNT[cannot-tell]}"

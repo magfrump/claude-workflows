@@ -53,6 +53,6 @@ None.
 
 No multi-source co-located clusters qualified (security 1 and the fact-check's claim 17 both touch cannot-tell, but each states its own mechanism: distinct defects).
 
-**Status (pass 1):** 0 red, 7 amber (all fixed), 10 consider (8 fixed, 1 accepted, 1 owner question). Single-sample review; absence of findings is not an attestation.
+**Status (pass 1):** 0 red, 7 amber (all fixed), 10 consider (7 fixed, 1 open, 1 accepted, 1 owner question); A7 completed by A8 in pass 2. Single-sample review; absence of findings is not an attestation.
 
 **Pass 2** (final confirming pass, full branch at 1ae7e847/cff56621, fact-check k=3: 36, 33 and 41 claims; one Incorrect common to all three): 0 red, 3 amber (A8-A10, fixed), 4 consider (C11-C14). Not clean, so a further full-branch pass follows.
