@@ -139,8 +139,8 @@ already past 2900 lines; it is not one of S8's two named no-growth files.
 The seven cases of the prior research, as nine bats tests: union 1-6 in
 `test/scripts/build-loop-check.bats` (eight tests: 6 split in three, the second in file
 order a split directory rename beside the log), union 7 in
-`test/scripts/build-loop-merge.bats` (one). The first seven were written first and committed
-failing (92fdcb48); the split-rename test came with its fix in review pass 2 (d4d938ad).
+`test/scripts/build-loop-merge.bats` (one). The other eight (seven here, union 7 in
+`build-loop-merge.bats`) were written first and committed failing (92fdcb48); the split-rename test came with its fix in review pass 2 (d4d938ad).
 
 `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT
 PRIMITIVE AVAILABLE — refusing to run." So the suites ran unconfined with bats, plus the
@@ -162,20 +162,23 @@ themselves conflict across branches).
   its revisit trigger fired and `gate_merge` is the fix it names.
 - Pass 1 (`--loop-pass`, full branch at e81c4ace, fact-check k=1, security, performance,
   api-consistency): 0 red; 9 amber, all doc or comment text (1 Incorrect test count, 2 Stale
-  comments, 6 Mostly accurate) plus api-consistency's refusal-grammar items; fixed in b6cf3dfd.
+  comments, 5 Mostly accurate, 1 api-consistency refusal-grammar item); fixed in b6cf3dfd.
 - Pass 2 (`--loop-pass`, delta e81c4ace..b6cf3dfd, fact-check k=1; critics gated off for a
   text-only delta): 1 amber, executed: a conflict merge-tree lists no path for (a split
   directory rename) beside the log made the union re-run blame the log. Fixed in d4d938ad
   (the re-run's conflict now prints today's line) with a test.
 - Pass 3 (final confirming, full branch at d4d938ad, fact-check k=3, full core panel):
   0 red; ambers all doc or comment text (1 Incorrect: this section was a placeholder; header
-  wording on the re-run case; three research-doc details), fixed in the next commit and
+  wording on the re-run case; three research-doc details and the gate_merge comment's mode
+  100644), fixed in the next commit and
   checked by a one-replicate fact-check of that delta. Critics: Informational and Minor only
   (security: the silent re-run loses only a diagnostic, and caller-config driver steering is
-  out of scope under S1; performance: ~40-50 ms per union path, cold callers; api-consistency:
+  out of scope under S1; performance: ~38 ms per union path measured in pass 3 (~51 ms in pass 1), cold callers; api-consistency:
   suffix named alike in both headers now, no `--land-cycle` union test, accepted since it
   shares `merge_result`).
-- Fact-check runs: 1, 1, 3 (and 1 for the pass-3 fix delta).
+- Fact-check runs: 1, 1, 3, 1 (the last on the pass-3 fix delta d4d938ad..fbe80f16: no code
+  or test claim wrong; 1 Incorrect and 2 Mostly accurate prose counts in this section and the
+  test paragraph, fixed in the closing commit without a further pass).
 
 ## For the dev cycle
 

@@ -1,5 +1,5 @@
 Commit: d4d938ad
-Fact-check runs: 1, 1, 3
+Fact-check runs: 1, 1, 3, 1
 
 # Code Review Rubric
 
