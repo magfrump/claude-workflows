@@ -407,3 +407,11 @@ Trigger: roadmap Now holds no item ready for a brief (each is held by an open en
 - Do nothing new about an approval that does not carry to a new tip: Next 3 step (b) holds it (signal: Q-385 [1] approved e062a15b; the same branch is asked again in Q-390)
 - Do nothing about the shell-parking rule beyond its Now item: four of four parked dispatches lost no call, and the rule rides with the next unit that changes the dev-cycle skill (signal: `grep -c` over the three 1858 loop transcripts)
 - Record a loop's wait that outlived its own timeout: the one-decision-entries loop's `timeout 540` wait returned 4 hours later (19:43 to 23:45 UTC), most likely a suspended host, and nothing in the loop or the record shows such a gap; a step 7 note when a working loop's last tool result came far past its call's timeout would tell a stall from a sleep (signal: that loop's transcript, agent-aa5292e93f3c2c0ee) — to Ideas
+
+## Brainstorm 2026-12-01 (iteration 2026-12-02-0149)
+
+Trigger: roadmap Now holds one item ready for a brief (the stale Android probe records) and Now changed since 0f8dafd1. Signals read: the two approved merges and the conflict send-back, the blocked one-decision-entries loop (Q-391), the merged recovery research, and the fall-through at 0029 UTC.
+
+- Do nothing beyond the In flight land unit about the main checkout: the research's Path A covers the 2026-12-02 case, and the residual (unattributable edits at a changed path) has its own optional question (signal: research 1205b9fa)
+- Do nothing new about the override-log conflicts: a third pair of approved branches conflicted there (Q-389 after Q-390), and roadmap Next 3 step (c) already holds the gate-side union-merge design; this raises its rank, not a new item (signal: the `--merge --approved Q-389` refusal at 0130 UTC)
+- Do nothing new about loops past the review cap: the In flight fix-discipline brief answers it, and Q-391 asks the one loop that went past (signal: the one-decision-entries loop's five passes)
