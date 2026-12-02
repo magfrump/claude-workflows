@@ -912,7 +912,8 @@ new tip still gets its own merge entry.
   answer the Rules name settles is applied, one line of the merge entry (self-merged: of
   the record under its `merged` line) quoting it with its PATH:LINE; else, if it needs the owner
   by the Rules' test, it gets its own `you: judgment` entry: the loop's pick as [1] and the interim, at
-  most two of its other options as [2] and [3] (renumbered, the loop's number beside each), and a Now item `- **Agent: apply Q-NNN, STEM's pick** (filed DATE, step 7).`
+  most two of its other options as [2] and [3] (renumbered, the loop's number beside each; any
+  others named below the table, not offered), and a Now item `- **Agent: apply Q-NNN, STEM's pick** (filed DATE, step 7).`
   whose ID the answers below are read for; else the pick stands, the `7.` line and the final message saying so. The
   merge entry quotes the body below its table, and merging takes no side: a different pick
   the user names becomes a roadmap item. A skip is recorded, and the merge goes ahead.
@@ -981,10 +982,10 @@ entry's own answer, or a file it cannot read, prints a `skip` naming both or the
   final message.
 - A blocked entry, answered (anything but `open` and `skip`: a loop's options may run past
   [3], or the answer be a fact): step 10 re-dispatches the brief, naming the ID.
-- A pick entry (an `apply Q-NNN, STEM's pick` item's): `keep` (the loop's pick) moves the item to Done;
-  `drop` or `done` (its [2] or [3], not actions) retitles it, without `STEM's pick`, as agent work applying that option (filed with this iteration's date, step 7),
-  citing `from PATH:LINE` if printed, else Q-NNN (answered, so it holds nothing); `unrecognized`:
-  the record and each final message until it is answered by number.
+- A pick entry (an `apply Q-NNN, STEM's pick` item's, its own record: no `Applied:` item): `keep` (the loop's pick) moves the item to Done;
+  `drop` or `done` (its [2] or [3], not actions) retitles it `- **Agent: STEM, option OPTION**` (filed with this iteration's date, step 7),
+  citing `from PATH:LINE` if printed (no ID: its entry stays open), else Q-NNN (answered, so it holds nothing); `unrecognized` (prose):
+  as a different pick at a merge, what the answer names becomes agent work, cited as above, and the item goes to Done.
 - A stopped entry: `keep` re-dispatches (a `capped-` one's changes nothing); `drop` closes
   the brief as step 6's check does; anything else goes to the record and the final message.
 - A merge entry: `keep` runs `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full
@@ -1011,7 +1012,7 @@ so the release paste names the gate code main's tip holds.
 ### 8. Build briefs
 
 Take the Now items whose first step needs no open choice (no open `you: judgment` names
-them), while the queue is shorter than `--settings`' `slots` line (D9's loop slots, not the
+them; an `apply Q-NNN, STEM's pick` item is step 7's), while the queue is shorter than `--settings`' `slots` line (D9's loop slots, not the
 Rules' "holds a slot", which keeps a brief's branch out of cleanup): open briefs whose
 loop step 7 read as absent or working, plus those it sends back to a loop, each counted
 once (a blocked, stopped, capped or ready one, or a stalled one held, waits on the user and
