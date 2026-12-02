@@ -1,0 +1,45 @@
+# Research: decision records match what runs (decision 031's k=1 pairing, and the Android probe's state)
+
+- **Goal**: bring decision 031, decision-log row 76 and decision 039 in line with what the repo does today, with no behaviour change.
+- **Project state**: branch `docs/decision-records-match-what-runs`, dispatched at 47cabb98 · brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md` · not blocked.
+- **Task status**: implemented; review below.
+
+Failure-pattern grep: stale, pending, 2-clean, decision 031, record in `docs/failure-patterns.md`; nearest is FP-091 (a stale pricing note, cause unverified-claim), no entry about a decision record outliving what runs. No fix(...) commits on this branch.
+
+## What was read (AC1), all at 47cabb98
+
+- `docs/decisions/031-review-loop-tier-and-factcheck-policy.md` in full. Amendments are "**Amended in part (noted DATE)**" bullets at the top (2026-09-28, 2026-10-25), plus one dated parenthetical under the fourth trigger.
+- `docs/decisions/log.md` rows 63, 76, 90. In-row amendments use "**Amended DATE (Q-NNN):**" (rows on lines 76, 83, 85, 89 of the file). Last row is 90, so the new row is 91.
+- `docs/decisions/039-pin-resolver-to-phase-a.md`: no prior amendment; its state is the "Project state" bullet.
+- `docs/working/research-2026-12-01-review-loop-cap-research.md`, finding 5: "Ten runs were followed by a review pass. Each time, that pass found F rows in the checked range that the check had not reported"; "That trigger has fired again on these loops."
+- `workflows/review-fix-loop.md`: no "2-clean" or "consecutive clean" anywhere; exit condition 1 needs no clean pass. `skills/code-review/SKILL.md:454` says k=1's parity holds "provided more than one clean pass is required, which the exit rule does not." `git diff 9a268937^1 9a268937 -- skills/code-review/SKILL.md` shows the removal of "(which requires **2 consecutive clean passes** before merge)" and "with the 2-consecutive-clean rule".
+- Q-397 (`docs/working/questions-archive.md`): answered `[1]`, option label "amend to what runs"; its "If it's wrong" cell is quoted in row 91.
+- The egress loop's research `docs/working/research-2026-11-26-egress-android-review-fix-loop.md` (present per `git ls-tree`), merged at b0570f92; its "For the dev cycle" item 2 names row 76 and 039's line 4, and gives the security critic's wording "pin in effect; rotation not observed".
+- Q-255 in the archive (answered "passed"; its "Done so far" line gives the 2026-11-07 four-403 result), `docs/working/history-terminal-entries-2026-11-18.md:7` and `:15` (the 2026-11-07 result and probe command), `docs/human-author/answers-11-20-26.txt` (tracked; committed 7df4654d: "0 rejected addresses", "79 plugins-artifacts.gradle.org 200", `FAIL sni=dl.google.com` count 0, 40 host-record lines, BUILD SUCCESSFUL), and `devcontainer-config/egress/android.txt` as merged (the limits of the 2026-11-07 test).
+
+The sources agree on both probe records (AC3), so both were corrected. The untracked `docs/human-author/answers-11-7-26.txt` is not cited.
+
+## Design choices (none had 3+ viable options)
+
+- 031: one top "Amended in part (noted 2026-12-01)" bullet, the record's own amendment form; the rationale is not touched.
+- Row 76: a "**Amended 2026-12-01 (Q-255):**" note appended to the Context cell, after the "queued" sentence it corrects, so the old text stays visible.
+- 039: the same dated note appended to the Project state bullet, keeping the old clause visible, as the brief asks for a dated note and not a silent edit.
+- Row 91 names neither remedy of trigger 4 as chosen: Q-397 [1] asked to record that it fired, not to answer it.
+
+## The changed lines, verbatim
+
+```
++- **Amended in part (noted 2026-12-01)**: k=1 on loop passes is now paired with the final pass's three fact-check runs, not with 2-clean, which no instruction requires; T4 fired again (decision log #91, Q-397 [1]).
++- **Project state**: merged at 9fa8bbd0 · released (Q-214, recorded 2026-10-28) · live result not on record, tracked in Q-255 (`herald-egress-fix-unconfirmed`). **Amended 2026-12-01 (Q-255, answered passed):** herald's check of 2026-11-20 found the pin in effect: 0 rejected addresses, 0 `FAIL sni=dl.google.com`, 40 `host-record` lines, and `:app:assembleDebug --refresh-dependencies` finished BUILD SUCCESSFUL (`docs/human-author/answers-11-20-26.txt`, committed 7df4654d). The probe resolved through the pinned resolver, so it shows connects going to admitted addresses; it cannot show whether the upstream pool rotated in that window (pin in effect; rotation not observed).
++| 76 | 2026-10-20 | **The `android` profile lists `plugins-artifacts.gradle.org`, and its wrapper comment says the zip comes from GitHub releases.** The plugin portal 303-redirects artifact downloads to `plugins-artifacts.gradle.org`, and exact-name SNI kills that hop. `services.gradle.org` now redirects the wrapper zip to GitHub releases (admitted by `base`), so `downloads.gradle.org` is not added. | Verified by herald on 2026-10-17 (kotlin-gradle-plugin 2.0.21 POM; gradle-8.9-bin.zip). Herald builds only because `mavenCentral()` precedes the portal. The fronting probe for the new name is queued with the release (`egress-pin-resolver-release`). Rotation is fixed separately (decision 039). **Amended 2026-12-01 (Q-255):** the fronting probe ran on the host on 2026-11-07: SNI `plugins-artifacts.gradle.org` with Host `www.google.com`, `www.python.org`, `www.cloudflare.com` and `github.com` got 403 Forbidden each time. That is a refusal for those four Hosts, not for every tenant of the name's front end: the test had no direct comparison and tried no Host shown to be served by that front end (`docs/working/history-terminal-entries-2026-11-18.md`; the limits are in `devcontainer-config/egress/android.txt`, reworded by the review-fix loop merged at b0570f92). In herald's check of 2026-11-20 the name answered 200 to all 79 HEAD probes of its root path (`docs/human-author/answers-11-20-26.txt`). |
++| 91 | 2026-12-01 | **Decision 031's k=1 (one fact-check run on each `--loop-pass` pass) stays, paired with the three fact-check runs of a loop's final confirming pass (row 63), not with two consecutive clean passes ("2-clean"), which no instruction requires.** This amends 031's rationale "2-clean is what makes k=1 safe" to what runs: the review-fix loop's exit conditions (`workflows/review-fix-loop.md`) never adopted 2-clean, and the fix-discipline change (merged 9a268937, Q-395) removed the code-review skill's last clean-pass count. Decision 031's fourth revisit trigger (the fix-drift lite check misses a fix-introduced defect that a full pass then catches) fired again: in all ten fix-drift runs that a review pass followed, that pass found fix-introduced rows the check had not reported (finding 5 of `docs/working/research-2026-12-01-review-loop-cap-research.md`). | Owner, answering Q-397 with [1], "amend to what runs"; its options [2] (restore 2-clean) and [3] (revisit 031 in full) were not chosen. Risk accepted with that option, in its own words: "a defect one fact-check run misses on a middle pass is caught only if the final pass's three runs see it". Nothing that runs changes. This row records that trigger 4 fired; it picks neither of the trigger's remedies ("widen it or accept the full-pass cost"), and the research found no evidence that widening would catch these rows. 031's rationale is left as written, a record of what was decided then. | [031](031-review-loop-tier-and-factcheck-policy.md), log 63, log 90; Q-397 in `docs/working/questions-archive.md` |
+```
+
+## Tests and review
+
+(filled in below as they run)
+
+## For the dev cycle
+
+- Nothing outside `docs/decisions/` changed. The enforcement-file comments that still call the Android probe pending (`devcontainer-config/init-firewall.sh`, `devcontainer-config/egress/lean.txt`) stay out of scope, per the brief.
+- Trigger 4 of decision 031 is recorded as fired but unanswered (row 91); choosing between "widen" and "accept the full-pass cost" is open.

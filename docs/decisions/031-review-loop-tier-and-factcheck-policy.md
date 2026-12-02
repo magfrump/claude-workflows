@@ -40,6 +40,7 @@
   answered Q-194 with [2], widen the drift check (decision log #77). T4 stays, now as the
   trigger for a miss of the widened check; and if unverified-claim findings almost always
   check out, narrow that class.
+- **Amended in part (noted 2026-12-01)**: k=1 on loop passes is now paired with the final pass's three fact-check runs, not with 2-clean, which no instruction requires; T4 fired again (decision log #91, Q-397 [1]).
 
 ## Context
 
