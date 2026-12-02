@@ -33,3 +33,4 @@ Paths: docs/working/research-2026-12-01-gate-merge-union-review-logs.md docs/wor
 
 - Any change to `scripts/`, `.gitattributes`, `docs/reviews/` or tests: this is research only.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+Dispatched: 1
