@@ -89,6 +89,7 @@ All three fit in their sentence: step 8 (`review by choice:`), step 0.1 (a count
 
 ## Gotchas
 
+- Failure-pattern skip: the branch's fix commits correct prose this branch wrote (pass 6: an answer the skill told the cycle to read that the gate does not print); the escalation itself is recorded in the rubric, and no new repo-wide pattern beyond the review-loop cap research already on main.
 - Failure-pattern grep: no matches found
   (`grep -n -i -E 'bundl|one-decision|options-table|owner-entr|judgment-entr|marker-body|quoted-marker|tentative|merge-entr|entry-answer|answer-line' docs/failure-patterns.md`)
 - Step 8's sentence "a call any step produces is filed this iteration (the Rules' "Attention is the budget"), and one no entry asks holds nothing." is pinned whole.

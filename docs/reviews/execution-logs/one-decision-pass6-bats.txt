@@ -1,0 +1,2 @@
+1..1
+ok 1 SKILL.md files one decision per owner entry, answerable from one screen, and carries the three riders (brief 2026-11-26-dev-cycle-one-decision-entries)

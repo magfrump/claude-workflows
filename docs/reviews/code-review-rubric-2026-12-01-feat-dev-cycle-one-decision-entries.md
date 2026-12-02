@@ -1,10 +1,11 @@
-Commit: 292e1adb
+Commit: 983413a8
+Loop-pass short-circuit: used at 983413a8
 
 # Code Review Rubric
 
-**Scope:** feat/dev-cycle-one-decision-entries; pass 1: 129b8036...5be5d979 (full branch); pass 2: 5be5d979..c17bcbb8 pass 3: c17bcbb8..1f0a4929 pass 4: 1f0a4929..ccf305cb and pass 5: ccf305cb..292e1adb, each on the branch's three paths (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, the research doc; the merge of main in c17bcbb8 touches none of them) | **Reviewed:** 2026-12-01 | **Status: 🟡 MUST ADDRESS** — pass 5's amber rows are fixed in d07ed883, unreviewed; the loop is past its 3-iteration cap and is escalated (below)
+**Scope:** feat/dev-cycle-one-decision-entries; pass 1: 129b8036...5be5d979 (full branch); pass 2: 5be5d979..c17bcbb8 pass 3: c17bcbb8..1f0a4929 pass 4: 1f0a4929..ccf305cb pass 5: ccf305cb..292e1adb and pass 6: c6c5f843..983413a8 (dispatch 4, after merging main), each on the branch's three paths (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, the research doc; the merge of main in c17bcbb8 touches none of them) | **Reviewed:** 2026-12-01 | **Status: 🔴 MUST FIX** — pass 6's red (R1) is fixed in 9e9dba9f, unreviewed; the owner's Q-391 answer granted re-review past the cap (below)
 
-Fact-check runs: 1, 1, 1, 1, 1
+Fact-check runs: 1, 1, 1, 1, 1, 1
 
 - **Pass 1 of the loop** (`/code-review --loop-pass`, full branch: no earlier rubric for this branch). Delivery mode: self-read (the skill is 105 KB, over the shared-block budget; each agent ran `git diff 129b8036...HEAD`). Stage 1: one code-fact-check agent (k=1, opus), 22 claims: 17 Verified, 4 Mostly accurate, 1 Incorrect (a line count in the research doc; doc only, so no short-circuit), 0 Unverifiable. Stage 2, in parallel (opus): security (3 Low, 2 Informational), API consistency (4 Inconsistent, 5 Minor, 2 Informational). Performance skipped (below). Stage 2.5 skipped (loop pass). Tokens: fact-check 176k, security 122k, API consistency 112k, about 410k in agents.
 - Reports: `docs/reviews/code-fact-check-report-one-decision-pass1.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass1.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass1.md`.
@@ -16,6 +17,8 @@ Fact-check runs: 1, 1, 1, 1, 1
 - Pass 4 reports: `docs/reviews/code-fact-check-report-one-decision-pass4.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass4.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass4.md`.
 - **Pass 5** (`/code-review --loop-pass`, delta since the stamp ccf305cb, three paths; agents read files at 292e1adb). Delivery mode: self-read. Stage 1: k=1 (opus), 14 claims: 12 Verified, 2 Mostly accurate, 0 Incorrect; escalations routed to both critics. Stage 2 (opus, parallel): security (2 Low, 2 Informational; pass-4 1-3 closed), API consistency (3 Inconsistent, 2 Minor). Performance skipped (copy-only). Tokens: fact-check 116k, security 95k, API consistency 96k, about 307k.
 - Pass 5 reports: `docs/reviews/code-fact-check-report-one-decision-pass5.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass5.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass5.md`.
+- **Pass 6, Iteration 6 of 8** (`/code-review --loop-pass --range c6c5f843..HEAD`: dispatch 4's rework of step 7 per Q-391, the owner's answer to the escalation, which granted a re-review; the bound of 8 is this loop's reading of that grant). Delivery mode: the diff by path (31 KB). Stage 1: k=1 (opus), 15 claims: 12 Verified, 1 Mostly accurate, 2 Incorrect. Claim 12b is behavioural (the skill tells the cycle to act on an answer "starting `[4]`" that `--check-answer` cannot show it), so the pass short-circuited before the critics (first use in this loop). Tokens: fact-check 151k.
+- Pass 6 report: `docs/reviews/code-fact-check-report-one-decision-pass6.md`.
 
 "Skill" is `skills/dev-cycle/SKILL.md`, "doc" the research doc `docs/working/research-2026-11-26-dev-cycle-one-decision-entries.md`, "suite" `test/scripts/build-loop-orchestrator.bats`; line numbers are at 5be5d979.
 
@@ -47,7 +50,10 @@ Pause for redesign of step 7's tentative-pick handling only: the owner chooses, 
 
 ## 🔴 Must Fix
 
-None.
+| # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
+|---|---|---|---|---|---|---|---|---|
+| R1 | Step 7 re-dispatches on "an answer starting `[4]`", but step 7 reads answers only through `--check-answer`, which prints `unrecognized Q-NNN` for a [4] as for prose, so a [4] is never acted on; the Applied paragraph also records `unrecognized` as `noted` (skill, step 7's merge-entry outcome and Applied paragraph) | Contract | Incorrect (behavioural) | Pass 6: fact-check claims 12b and 12a | for-author | — | ✅ Fixed in 9e9dba9f | The cycle reads the answer line itself at main's commit (D8 holds); a [4] answer's item is `redispatch` |
+| R2 | Research doc calls gate code "an enforcement file needing a live-verify trailer"; the enforcement set is `devcontainer-config/` (doc, option 2 of "What [4] does") | Docs | Incorrect (doc only, 🟡 under tier policy T) | Pass 6: fact-check claim 3 | for-author | — | ✅ Fixed in 9e9dba9f | Now names GATE_CODE and the `merge-gate-` entry |
 
 ---
 

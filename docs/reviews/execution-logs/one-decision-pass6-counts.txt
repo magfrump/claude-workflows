@@ -1,0 +1,6 @@
+1282 skills/dev-cycle/SKILL.md
+1250
+1287
+55	23	skills/dev-cycle/SKILL.md
+grep STEM's pick / apply Q-NNN in skill:
+0
