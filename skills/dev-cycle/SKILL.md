@@ -119,7 +119,7 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
   research doc or a loop proposes one entry for many items, file one entry for each item
   that needs the owner; each other takes the proposal's default if the cycle makes that move
   alone (agent work, Done, left as it is), as `Default DATE: WHAT` after the signal (Now,
-  Next: the motive; Done: what finished it) on its roadmap line, WHAT never saying parked or dropped; a friction
+  Next: the motive; Done: at the line's end) on its roadmap line, WHAT never saying parked or dropped; a friction
   Idea takes none (step 6), a loop's pick goes on the `7.` line (step 7). An item needs the
   owner when acting on it would change what is theirs (an instruction file,
   `docs/constraints.md`, `docs/decisions/`, `docs/dev-cycle.md`, their host), spend their
@@ -620,8 +620,8 @@ waits for the next digest.
   marks legacy (still in `questions.md`) is moved to `watching.md` by step 1b's
   `questions.sh migrate`; one moved this iteration is recorded as met and closed in the next
   (`--migrated` takes the move only with its Status and answer lines as they were).
-- Read Now's agent work items. One filed before the last cycle record, and named by no open entry,
-  is stale and gets an action now: if it is mechanical, fits in one commit and needs no choice, do it in-cycle, at
+- Read Now's agent work items. One filed before the last cycle record, named by no open entry or watch and
+  not an `apply Q-NNN, STEM's pick` item (step 7's), is stale and gets an action now: if it is mechanical, fits in one commit and needs no choice, do it in-cycle, at
   most 3 per cycle, oldest first, and move it to Done; otherwise it stays with a note on why
   it is stuck, and only one stuck on a choice becomes `you: judgment` (the Rules' "One
   decision per entry"). Newer items are listed
@@ -773,7 +773,7 @@ docs/working/questions.md, and the cycle's watches in docs/working/watching.md.
   item with the open entries and watches it names, then its title. Every iteration, a light
   pass included, reads that list and acts on each item it shows as "no open entry or watch
   names it", and on each whose only open ID it names in passing (history, not its hold),
-  but an `apply Q-NNN` item, which is step 7's:
+  but an `apply Q-NNN, STEM's pick` item, which is step 7's:
   - finished (its last step merged or ran, or its hold was answered and nothing follows):
     → Done, with the commit or answer that finished it;
   - stopped or parked by an owner answer (build nothing, not now, wait for X): → Ideas,
@@ -911,8 +911,8 @@ new tip still gets its own merge entry.
   second decision no merge entry carries (the Rules' "One decision per entry"): one an owner
   answer the Rules name settles is applied, one line of the merge entry (self-merged: of
   the record under its `merged` line) quoting it with its PATH:LINE; else, if it needs the owner
-  by the Rules' test, it gets its own `you: judgment` entry, the loop's options with its pick
-  first, as [1] and the interim, and a Now item `- **Agent: apply Q-NNN, STEM's pick** (filed DATE, step 7).`
+  by the Rules' test, it gets its own `you: judgment` entry: the loop's pick as [1] and the interim, at
+  most two of its other options as [2] and [3] (renumbered, the loop's number beside each), and a Now item `- **Agent: apply Q-NNN, STEM's pick** (filed DATE, step 7).`
   whose ID the answers below are read for; else the pick stands, the `7.` line and the final message saying so. The
   merge entry quotes the body below its table, and merging takes no side: a different pick
   the user names becomes a roadmap item. A skip is recorded, and the merge goes ahead.
@@ -962,7 +962,7 @@ blocked, stopped and capped entries only, never a merge entry, which is found by
 
 Then answers, only through `--check-answer` (main's commit: an answer in a working tree is
 not seen until it lands, D8), one call with the IDs (an `Asked:` item without its `@TIP`)
-of every brief's `Asked:` items and merge entries, less those on its `Applied:` line, and of each `apply Q-NNN` Now item.
+of every brief's `Asked:` items and merge entries, less those on its `Applied:` line, and of each `apply Q-NNN, STEM's pick` Now item.
 An answer starting `[1]`, or that is `1` or `keep` (any case) alone or before one of
 `.,;:!)*` or a blank and a dash, reads `keep`; likewise 2 or `drop`, 3 or `done`; anything else, `unrecognized`
 (a merge entry answered "merge" included: its options are answered by number). IDs filed
@@ -981,10 +981,10 @@ entry's own answer, or a file it cannot read, prints a `skip` naming both or the
   final message.
 - A blocked entry, answered (anything but `open` and `skip`: a loop's options may run past
   [3], or the answer be a fact): step 10 re-dispatches the brief, naming the ID.
-- A pick entry (an `apply Q-NNN` item's): `keep` (the loop's pick) moves the item to Done;
-  `drop` or `done` rewrites it as agent work applying that option (filed that day, step 7),
+- A pick entry (an `apply Q-NNN, STEM's pick` item's): `keep` (the loop's pick) moves the item to Done;
+  `drop` or `done` (its [2] or [3], not actions) retitles it, without `STEM's pick`, as agent work applying that option (filed with this iteration's date, step 7),
   citing `from PATH:LINE` if printed, else Q-NNN (answered, so it holds nothing); `unrecognized`:
-  the record and the final message.
+  the record and each final message until it is answered by number.
 - A stopped entry: `keep` re-dispatches (a `capped-` one's changes nothing); `drop` closes
   the brief as step 6's check does; anything else goes to the record and the final message.
 - A merge entry: `keep` runs `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full
