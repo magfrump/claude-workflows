@@ -27,11 +27,11 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-398](#q-398--merge-2026-12-01-decision-records-match-what-runs-c751b8901a0b) | you: judgment | Merge the decision-record edits you asked for in Q-397 ("amend to what runs"), plus the corrected state of ... | 2026-12-01 |
-| [Q-399](#q-399--merge-gate-2026-11-26-dev-cycle-one-decision-entries-ca8bfc4eac87) | you: judgment | Merge the dev-cycle skill change that files one decision per owner entry, as rebuilt on your Q-391 answer (... | 2026-12-01 |
-| [Q-400](#q-400--merge-2026-12-01-auto-send-back-skips-cap-gate-4a15098f6644) | you: judgment | Merge the review-fix loop rule that lets a branch sent back at its review limit skip the cap decision when ... | 2026-12-01 |
-| [Q-401](#q-401--merge-2026-12-01-live-verify-hook-says-what-it-sees-4bdcea4497d4) | you: judgment | Merge the comments in the live-verify hook and the two guides that say which commits the hook sees and whic... | 2026-12-01 |
-| [Q-402](#q-402--merge-gate-2026-12-01-gate-merge-union-override-log-a8bc238936fb) | you: judgment | Merge the gate change that lets two approved branches that each only add rows to `docs/reviews/override-log... | 2026-12-02 |
-| [Q-403](#q-403--merge-2026-12-01-size-cap-excludes-generated-output-a39e8c3ced04) | you: judgment | Merge pr-prep's size-cap change that leaves generated report output and review-run data out of the ~400-lin... | 2026-12-02 |
+| [Q-399](#q-399--merge-gate-2026-11-26-dev-cycle-one-decision-entries-ca8bfc4eac87) | you: judgment | Q-399: [1] | 2026-12-01 |
+| [Q-400](#q-400--merge-2026-12-01-auto-send-back-skips-cap-gate-4a15098f6644) | you: judgment | Q-400: [3]. Owner, verbatim: "run another review/fix round, if issues seem likely to remain, include them i... | 2026-12-01 |
+| [Q-401](#q-401--merge-2026-12-01-live-verify-hook-says-what-it-sees-4bdcea4497d4) | you: judgment | Q-401: [1] | 2026-12-01 |
+| [Q-402](#q-402--merge-gate-2026-12-01-gate-merge-union-override-log-a8bc238936fb) | you: judgment | Q-402: [1] | 2026-12-02 |
+| [Q-403](#q-403--merge-2026-12-01-size-cap-excludes-generated-output-a39e8c3ced04) | you: judgment | Q-403: [1] | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the five changes you approved tonight: build loops review with the code-re... | 2026-12-01 |
 <!-- index:end -->
@@ -39,7 +39,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-403 · merge-2026-12-01-size-cap-excludes-generated-output-a39e8c3ced04
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-403: [1]
 
 Merge pr-prep's size-cap change that leaves generated report output and review-run data out of the ~400-line count, as you answered in Q-376 line B1?
 
@@ -79,7 +80,8 @@ path docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md M work
 - **If the answer differs:** nothing is redone.
 
 ### Q-402 · merge-gate-2026-12-01-gate-merge-union-override-log-a8bc238936fb
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-402: [1]
 
 Merge the gate change that lets two approved branches that each only add rows to `docs/reviews/override-log.md` merge without a send-back?
 
@@ -119,7 +121,8 @@ path docs/working/briefs/2026-12-01-gate-merge-union-override-log.md M test/scri
 - **If the answer differs:** nothing is redone.
 
 ### Q-401 · merge-2026-12-01-live-verify-hook-says-what-it-sees-4bdcea4497d4
-**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-401: [1]
 
 Merge the comments in the live-verify hook and the two guides that say which commits the hook sees and which it misses?
 
@@ -157,7 +160,8 @@ path docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md M hook
 - **If the answer differs:** nothing is redone.
 
 ### Q-400 · merge-2026-12-01-auto-send-back-skips-cap-gate-4a15098f6644
-**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-400: [3]. Owner, verbatim: "run another review/fix round, if issues seem likely to remain, include them in the question." Note for the loop: run one more /code-review pass and fix what it finds (the open rubric rows A10 and A13 included); if issues seem likely to remain after it, name them in the marker so the next merge entry lists them.
 
 Merge the review-fix loop rule that lets a branch sent back at its review limit skip the cap decision when its code is unchanged?
 
@@ -204,7 +208,8 @@ The loop's tentative pick, from its marker (its words; its [1] and [2] are this 
 - **If the answer differs:** nothing is redone.
 
 ### Q-399 · merge-gate-2026-11-26-dev-cycle-one-decision-entries-ca8bfc4eac87
-**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-399: [1]
 
 Merge the dev-cycle skill change that files one decision per owner entry, as rebuilt on your Q-391 answer (a loop's pick stands as a default, with the alternative written out as "[4] merge with ALT")?
 
@@ -327,19 +332,20 @@ Install the release that carries the five changes you approved tonight: build lo
 **If you say no:** sessions keep running the image built from main 26824ebe (the release you installed for Q-374). Loops keep being told to use the code-review skill on every pass only by a line in each brief, the gate does not print a rubric's `Fact-check runs` line, and any tracked edit left in the main checkout keeps stopping every land and merge until someone clears it at a terminal. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** 70cf29cbe24ccb6570be4f25185442cdc03ee94e
+- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** b7fe2f0c128e70382f1512ce39a3f3b00595988f
 - **Merged without your review:**
   - 6453f6e3 "Merge branch 'docs/review-loop-cap-research' (build-loop self-merge)": one research doc under `docs/` (why every review-fix loop ended at its cap) and its brief's status line. The image carries none of `docs/`.
   - 1205b9fa "Merge branch 'docs/main-checkout-leftover-recovery' (build-loop self-merge)": one research doc under `docs/` (how the cycle can recover when the main checkout holds stray tracked edits) and its brief's status line.
+  - 1212ceed "Merge branch 'docs/gate-merge-union-review-logs' (build-loop self-merge)": one research doc under `docs/` (what the gate's merge would need to union-merge the append-only review logs) and its brief's status line.
 - **What changes for you:**
   - 023cc81e "Merge branch 'feat/code-review-every-pass' (build-loop approved merge)": every build loop's prompt says each review pass is a run of the code-review skill (`--loop-pass` on every pass but the last, which makes three fact-check runs); the rubric format gains a `Fact-check runs: 1, 1, 3` line, which the gate prints, advisory, in merge entries; pr-prep step 3a says the same of the first pass. This changes the gate's own code (`scripts/build-loop.sh`, `scripts/lib/`), so it is what makes the image count as behind.
   - b0570f92 "Merge branch 'fix/egress-android-review-fix-loop' (build-loop approved merge)": comment lines only in `devcontainer-config/egress/android.txt` (no allowed host changes) and wording in two guides. Because the profile's file changes, the install re-blesses it: see the first ask below.
   - 77aafe9a "Merge branch 'fix/questions-feedback-guard-review-fix-loop' (build-loop approved merge)": `questions.sh migrate` no longer splits an entry at a heading inside a code fence, and `check` warns where it refused; the write guard gives the right reason for `..` paths; the feedback script's `rename` hint works outside the checkout's top directory. This changes `scripts/questions.sh`, gate code.
   - 9a268937 "Merge branch 'feat/review-fix-discipline' (build-loop approved merge)": review loops fix only what a finding names; a finding about a loop's own records no longer blocks; one exit rule, with the pass count carried across dispatches. Skill and workflow text only (`skills/code-review/`, `workflows/`).
   - eb75f60e "Merge branch 'feat/land-carries-safe-edits' (build-loop approved merge)": the land (`build-loop.sh --merge` and `--land-cycle`) carries tracked edits in the main checkout at paths the merge leaves alone, restores one at a changed path only when git already holds those exact bytes (printing `restored PATH`), and refuses anything else, naming each path; `d6.sh` refuses to run `questions.sh` and `dev-cycle.sh` from the main checkout. Gate code (`scripts/build-loop.sh`, `scripts/d6.sh`).
-- **Routine merges:** 19 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..70cf29cbe24ccb6570be4f25185442cdc03ee94e`
-- **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/harness-feedback.md`, `guides/validation-gates.md`, `hooks/guard-trusted-writes.py`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/harness-feedback.py`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `scripts/lite-review.py`, `scripts/questions.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`, and 15 test files (and 48 under `docs/`, which the image does not carry).
+- **Routine merges:** 28 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..b7fe2f0c128e70382f1512ce39a3f3b00595988f`
+- **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/harness-feedback.md`, `guides/validation-gates.md`, `hooks/guard-trusted-writes.py`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/harness-feedback.py`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `scripts/lite-review.py`, `scripts/questions.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`, and 15 test files (and 54 under `docs/`, which the image does not carry).
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: right after the install and before any probe, send back three lines: the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'`. This release changes a file under `devcontainer-config/`, so the install re-blesses and the ask applies. (for watch Q-167, which waits for proof that a bless reads as a review, not a test)
@@ -348,7 +354,7 @@ Install the release that carries the five changes you approved tonight: build lo
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "70cf29cbe24ccb6570be4f25185442cdc03ee94e:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "b7fe2f0c128e70382f1512ce39a3f3b00595988f:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
