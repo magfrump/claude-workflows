@@ -51,17 +51,24 @@
 # project directory). Disable with CC_LIVE_VERIFY_GATE_DISABLE=1.
 #
 # WHICH COMMITS IT SEES. It lists the commit's files from the index of the
-# directory it runs in, never from the directory the command names. Seen: `git
-# commit`, `git -C SUBDIR commit` and `cd SUBDIR && git commit`, with SUBDIR in
-# the repository the hook runs in. Not seen: `git -C DIR commit` and `cd DIR &&
-# git commit` when the hook runs outside DIR; from a directory that is no
-# repository it exits 0, and from another repository it judges that repository's
-# index instead (test/hooks/live-verify-gate.bats, the KNOWN GAP cases). Build
-# loops and the dev cycle commit this way. Also unseen, even from the right
-# directory (probed, not tested): files the same command stages (`git add F &&
-# git commit`) and spellings the pattern below does not match, such as `git -c
-# KEY=VALUE commit` (docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md,
-# section 5). The owner chose to leave it so (Q-379 [1]). After the fact,
+# worktree it runs in, never from the directory the command names. So it checks
+# a commit only when that commit's worktree is the hook's own: `git commit`, and
+# `git -C SUBDIR commit` or `cd SUBDIR && git commit` with SUBDIR inside that
+# same worktree, are checked (subject to the exceptions below). A commit in any
+# other checkout, `git -C DIR commit` or `cd DIR && git commit` with DIR in
+# another repository or another worktree (even one nested below the hook's
+# directory), is not checked: from a directory that is no repository the hook
+# exits 0, and from another repository it judges that repository's index
+# instead, which can also refuse an unrelated commit (test/hooks/live-verify-gate.bats, the
+# KNOWN GAP cases). Build loops and the dev cycle commit this way. Unchecked
+# even in the right worktree, among others (probed, not tested): files the same
+# command stages (`git add F && git commit`), paths named on the commit itself
+# (`git commit -m x PATH`), a trailer's name anywhere in the command text (read
+# as the trailer), and spellings the pattern below does not match, such as
+# `git -c KEY=VALUE commit`; the full list is section 5 of
+# docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md. The
+# owner chose to leave it so (Q-379 [1]): write the trailer on every commit
+# that changes a gated file, and treat this hook as a backstop. After the fact,
 # scripts/live-verify-trailer-scan.sh lists commits on main that change a gated
 # file with no trailer of its kind; the dev cycle's watch Q-387
 # (docs/working/watching.md) runs it.
@@ -76,8 +83,9 @@ input="$(cat 2>/dev/null)" || exit 0
 cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)" || exit 0
 [ -n "$cmd" ] || exit 0
 
-# Only `git commit` (possibly after other commands in a chain, possibly with -C/-c
-# options between `git` and `commit`).
+# Only `git commit` (possibly after other commands in a chain, possibly with -C DIR
+# or valueless single-dash options between `git` and `commit`; `-c KEY=VALUE` is
+# not matched, see WHICH COMMITS IT SEES above).
 printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-[A-Za-z][^[:space:]]*|[[:space:]]+-C[[:space:]]+[^[:space:]]+)*[[:space:]]+commit([[:space:]]|$)' || exit 0
 
 # An amend that keeps its message cannot be inspected here; leave it alone.

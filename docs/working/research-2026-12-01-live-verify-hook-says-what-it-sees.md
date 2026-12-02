@@ -17,8 +17,8 @@ Words used here. The **hook** is `hooks/live-verify-gate.sh`, the PreToolUse hoo
 ## Design choices (none has 3+ viable options)
 
 - Where the header text goes: a new `WHICH COMMITS IT SEES` paragraph right after "Message sources checked" (the brief's lines 40 to 51), not a row in the Behavior list, which lists exit codes by input and has no room for "which index".
-- What it lists: the tested forms, named as tested, and the two section-5 forms that matter most (stage-and-commit in one call, `git -c K=V commit`, the orchestrator's spelling), named as probed, not tested, with a pointer to the research doc for the rest (S3: no full restatement).
-- The guides: one or two sentences each, naming the one gap that covers loop commits and pointing at the header by its paragraph name rather than restating its lists (S3, as the brief asks). Both add "write the trailer yourself", which is the practical consequence.
+- What it lists: the tested forms, named as tested, stated in terms of the worktree (the hook reads one index, so a linked worktree nested below the hook's directory, the build-loop layout, is not seen); then, as probed and not tested, an open-ended "among others" list of the commonest misses from the right worktree (stage-and-commit in one call, paths named on the commit, a trailer's name anywhere in the command, `git -c K=V commit`), with a pointer to the research doc's section 5 for the rest (S3: no full restatement). Review pass 1 found the first version's "Seen" list read as categorical.
+- The guides: a sentence or two each, naming the one gap that covers loop commits, saying that some commits from the right place are missed too, and linking the hook's header rather than restating its lists (S3, as the brief asks). Both state the rule with no condition: the hook is a backstop, write the trailer on every commit that changes a gated file.
 - No `CLAUDE.md` change (brief criterion 4; see For the dev cycle).
 
 ## Gotchas
@@ -28,14 +28,15 @@ Words used here. The **hook** is `hooks/live-verify-gate.sh`, the PreToolUse hoo
 
 ## Verification
 
-- Comment-only check: `git diff -U0 -- hooks/ | rg '^[+-]' | rg -v '^(\+\+\+|---) ' | rg -v '^[+-]#'` prints nothing: every added line in the hook starts with `#`. By the hook's own rule (the Q-009 narrowing) such a change needs no trailer; no other gated file changed (the guides are not gated).
+- Comment-only check: `git diff -U0 a54d6b0e -- hooks/ | rg '^[+-]' | rg -v '^(\+\+\+|---) ' | rg -v '^[+-]#'` prints nothing: every added or removed line in the hook starts with `#`. No changed file is one the hook gates (its two patterns cover only `devcontainer-config/` paths; the hook itself and the guides are not gated), so no trailer is needed. The comment-only check is what keeps `test/scripts/live-verify-trailer-scan.bats`'s digest of the hook's code lines unchanged.
 - `bats test/hooks/live-verify-gate.bats test/scripts/live-verify-trailer-scan.bats test/hooks/hermetic-git.bats test/link-claude-home-wiring.bats`: 89 ok, 0 failures (the scan suite's digest case passes, so the code is unchanged).
 - `scripts/hermeticity-lint --root .`: exit 0.
 - `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So I rely on `scripts/run-tests.sh` plus the lint, as the brief says.
-- `scripts/health-check.sh` and `scripts/run-tests.sh`: results in the review rubric's pass notes below.
+- `scripts/health-check.sh` and `scripts/run-tests.sh`: see "Final test gate" below.
 
 ## For the dev cycle
 
 - The header and both guides now say which commits the hook sees; the watch Q-387 is named in the header as the after-the-fact check.
 - **`CLAUDE.md` reads wrong after this, mildly.** Its sentence "`hooks/live-verify-gate.sh` refuses the commit otherwise" is true only for commits the hook sees, and build-loop commits are not among them. Suggested wording, for the owner: "`hooks/live-verify-gate.sh` refuses such a commit when it sees it; it does not see one made from another directory (its header says which), so write the trailer either way (log rows 45, 61, 71)."
-- **Seen, not acted on:** `guides/cc-isolated-usage.md`'s sentence on host-only tools names three (`cc-exit-scan.sh`, `cc-gitdir.sh`, `cc-push.sh`); the hook gates four, with `cc-verify.sh` (added 2026-10-20). Outside this brief's goal; a one-word fix for a later brief.
+- **Fixed in passing:** `guides/cc-isolated-usage.md`'s sentence on host-only tools named three; the hook gates four, with `cc-verify.sh` (added 2026-10-20). It sits in the paragraph this change edits and now tells readers to write the trailer themselves, so the review asked for the one-word fix here.
+- **Pre-existing comment fixed:** the hook's comment above its commit pattern said it accepts `-c` options; `git -c KEY=VALUE commit` is not matched. Comment line only.
