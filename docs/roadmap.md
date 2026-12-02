@@ -170,6 +170,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
+- **Research: what the gate's merge needs to union the append-only review logs** (from Next 2 step (c), the owner's Q-376 yes). Motive: approved branches keep conflicting only in `docs/reviews/override-log.md` (2026-11-26, Q-389 after Q-390, and the one-decision-entries loop today), and a `.gitattributes` line would take effect in no gate merge. First step: count those conflicts and run divergent design over the ways the gate could merge such files, "do nothing" included. Brief `docs/working/briefs/2026-12-01-gate-merge-union-review-logs.md` (self-merge, docs only).
+
 - **The live-verify hook: say which commits it sees, and watch the gap** (owner answer,
   2026-11-25: Q-379 [1], "leave it, say so, watch"; Q-379 is the archived entry on
   `hooks/live-verify-gate.sh` not seeing commits made by build loops or the dev cycle).
@@ -221,6 +223,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   review passes, past the review-fix loop's cap: the tentative-pick reader drew a new gap on
   every pass. Its question is Q-391 (pick [2]: the loop's pick becomes a default).
   2026-12-01 (iteration 2026-12-02-0546 UTC): Q-391 answered [2], amended: the pick stays a default, and a merge entry for a unit with a small bundled choice spells out the alternative as its own option ("[4] merge with <alternative>"). Re-dispatched (dispatch 4 of 4, the last); the review count restarts.
+  2026-12-01 (iteration 2026-12-02-0652 UTC): ready at ca8bfc4e after passes 6 to 8 (final pass: three fact-check runs, security and API-consistency critics; its last fixes e7e31b6e unreviewed); merge asked in Q-399, with a [4] for the gate unit the loop named.
 
 ## Next
 
@@ -266,6 +269,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    `scripts/build-loop.sh`, which the same branch is changing. The need is real: on
    2026-11-26 two approved branches conflicted only in `docs/reviews/override-log.md`, and
    one went back to its loop.
+   2026-12-01 (iteration 2026-12-02-0652 UTC): (c)'s research step is briefed and In flight (`docs/working/briefs/2026-12-01-gate-merge-union-review-logs.md`, self-merge, docs only). (a) still waits on the In flight auto-send-back branch, which may add a link in `workflows/pr-prep.md`.
 
 ## Ideas
 
