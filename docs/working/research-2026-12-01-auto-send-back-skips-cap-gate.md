@@ -66,6 +66,8 @@ Other choices (one line each):
 
 Not clean: no red, four new amber rows. A12 (a blank line splitting the rubric's amber table) is a record and is fixed. A10, A11 and A13 ship open with author notes under exit condition 2, since a fix would start a fourth iteration past the cap; they are in Residual risk above and in "For the dev cycle". Size: the unit is 108 code lines (pr-prep step 1a), with a 10-line block, against the brief's "one or two sentences" and "a few lines outside tests"; each block line is a guard one of A1 to A7 needed, and removing any of them fails the run case.
 
+After the final pass, the health check's shellcheck refused the run case's `RUBRIC= bash` step (SC1007). The test-only fix runs it with `RUBRIC` unset and checks the guard's message, which also pins the `${RUBRIC:?}` line (rubric C24); no workflow text changed.
+
 Open question (A11, for the owner): may the rubric's `Commit:` stamp stand in for `Loop closed at` when the final pass shipped with open 🟡 rows? Tentative pick: [1], keep the requirement; tiebreaker: it fails closed (H2) and A7's sha check rests on the line a clean pass writes.
 
 | Option | What it means | Cost | If it is wrong |

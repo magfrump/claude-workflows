@@ -153,8 +153,9 @@ sendback_block() {
   side=$(git commit-tree -p HEAD -m side "$(git rev-parse 'HEAD^{tree}')")
   stamp "$side" "$side"
   check; [ "$rc" -ne 0 ] || fail "a REVIEWED that is not an ancestor of HEAD exited 0"
-  RUBRIC= bash "$blk" >/dev/null 2>&1 && fail "the block ran with RUBRIC unset"
-  true
+  local msg
+  msg=$(env -u RUBRIC bash "$blk" 2>&1) && fail "the block ran with RUBRIC unset"
+  [[ $msg == *"set RUBRIC"* ]] || fail "the block's RUBRIC guard did not stop it: $msg"
 }
 
 @test "code-review SKILL.md points to the workflow's exit rule and restates no clean-pass count or 0R+0A" {
