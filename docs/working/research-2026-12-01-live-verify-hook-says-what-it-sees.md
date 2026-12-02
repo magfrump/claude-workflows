@@ -41,7 +41,7 @@ Run at d5070e26 (after review pass 2; later commits change only this doc and rev
 - `scripts/run-tests.sh --jobs 4`: exit 0, 3074 ok, 0 not ok (two report-dependent suites not run, as the runner reports when no generated reports exist).
 - `bats test/hooks/live-verify-gate.bats test/scripts/live-verify-trailer-scan.bats`: exit 0 (the scan suite's "the hook's code is the code the scan was written against" passes).
 - `scripts/hermeticity-lint --root .`: exit 0.
-- `scripts/health-check.sh`: exit 0, "All checks passed." (the scratch copy of the hermetic-git suite waits on the shared health-check lock when another checkout holds it; it finished once that was released).
+- `scripts/health-check.sh`: exit 0, "All checks passed.". During the full test run, `test/scripts/health-check.bats` waited several minutes on the shared lock `/workspace/.git/health-check.lock` while another checkout's health check held it, then passed.
 
 ## For the dev cycle
 
