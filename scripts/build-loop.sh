@@ -526,7 +526,7 @@
 #                 one pathform allows (showpath).
 #   --merge   lands a self-merge brief (D7), or with --approved a brief of
 #             either policy (TREE as --check computes it, the union-merge
-#             of its logs included): --check's lines for BRIEF at --expect's tip
+#             of the logs --check names included): --check's lines for BRIEF at --expect's tip
 #             (under --approved, without the S rules or the checkout
 #             refusal; --expect still binds the tip), but an ok
 #             verdict line becomes
@@ -1360,7 +1360,8 @@ gate_repo() {
 # only because cycle_rules refuses any change to FP_LIB (truthrule reads it as
 # a record). Let the cycle edit the library, and that caller needs fp_gaps'
 # duplicate check first. The third caller, --main-log's clean_merge, lands
-# nothing and checks neither rule: a hand-made merge whose tree equals the union
+# nothing and runs neither fp_gaps nor cycle_rules (fp_form still runs, inside
+# gate_merge, so a non-entry line reads other): a hand-made merge whose tree equals the union
 # reads gate or chore even when it holds a number twice, as a hand-made merge
 # that changes the library without a conflict already did. Residual: main's own
 # insertions are not checked by fp_form, so a non-entry line main took a number
