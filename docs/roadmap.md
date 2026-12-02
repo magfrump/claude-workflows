@@ -11,10 +11,6 @@ user's order).
 
 ## Now
 
-- **Agent: riders from the dev-cycle skill wording unit** (filed 2026-12-02, step 7, from the merge at 3d47f5e2). Motive: `scripts/d6.sh`'s header still quotes the old unwrapped `cd CHECKOUT && bash …` call, and step 7 does not say to quote the `restored PATH` lines `--merge` prints. First step: ride with the next unit that changes `scripts/d6.sh` or `skills/dev-cycle/SKILL.md`.
-
-- **Agent: row 62's headline and its 800-line sentence** (filed 2026-12-02, step 7, from the row 62 loop's marker, Q-405). Motive: row 62's headline still says the cap counts everything "outside `docs/`", and its 2026-10-15 amendment says past 800 lines "the loop stops until the user answers a waiver entry", while `workflows/review-fix-loop.md` now splits /away loops first. First step: a review brief proposing one dated amendment for both, for the owner's merge.
-
 Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0002).
 
 - **Agent: confine-tests follow-ups** (filed 2026-11-07, step 7). Motive: the research
@@ -138,9 +134,27 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   first hold, the code-review-every-pass branch, merged at 023cc81e; it now waits on the
   blocked one-decision-entries branch (Q-391), which changes `skills/dev-cycle/SKILL.md`, one of
   loop 2's files.
+  2026-12-02 (iteration 2026-12-02-2031 UTC): that branch merged at e4977f85, so loop 2 is
+  briefed and In flight (`docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md`),
+  with the two riders from the dev-cycle skill wording unit. It is the last of the five.
 - **Agent: correct the records that still call the 2026-11-07 Android probe pending** (filed 2026-12-01, step 7, from the egress loop's "For the dev cycle" item 2, merged b0570f92). Motive: decision-log row 76 (`docs/decisions/log.md`) and decision 039's state line say the probe or its live result is pending, and three comments in enforcement files say the same (`devcontainer-config/init-firewall.sh` two places, `devcontainer-config/egress/lean.txt`). First step: `docs/decisions/` is the owner's file, so one `you: fyi` line or a note in the next merge entry for the two records; the comments are a review brief with a `Live-verified:` trailer and a bypass-family pre-mortem. 2026-12-01 (iteration 2026-12-02-0546 UTC): the two records ride with the In flight brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md`, so the owner reads them in its merge entry; what remains here is the three enforcement-file comments. 2026-12-01 (iteration 2026-12-02-0626 UTC): the records' branch is ready (Q-398). Its loop found this item's comment claim wrong: the comments do not call the probe pending. The real gap is that the RESIDUAL comment in `devcontainer-config/init-firewall.sh` says "front ends refused (403)" with no limit and no 2026-11-07 result; `lean.txt`'s "refused (403)" is about lean names, not this probe. That comment now rides with watch Q-393's close (`docs/working/watching.md`), which files it as agent work once the release probe is read. Held: until watch Q-393 closes. 2026-12-02 (iteration 2026-12-02-0944): the two records merged at fa6b1e6e (Q-398); still held for the RESIDUAL comment until watch Q-393 closes.
 
 ## In flight
+
+- **Loop 2 of the full review-fix loops: the cycle's readers and the answers-file route**
+  (Now "full review-fix loops"; review, gate code). Brief
+  `docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md`. Carries, as
+  acceptance criteria 7 and 8, the Now item "Agent: riders from the dev-cycle skill wording
+  unit" (filed 2026-12-02, step 7, from 3d47f5e2: `scripts/d6.sh`'s header still quotes the
+  old unwrapped call, and step 7 does not say to quote the `restored PATH` lines). riders:
+  d6.sh header call form; quote restored PATH lines
+- **Row 62's headline and its 800-line sentence** (filed 2026-12-02, step 7, from the row 62
+  loop's marker, Q-405; review: `docs/decisions/`). Brief
+  `docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md`.
+- **Next 2 (b), design pass: an approval carries to a new tip whose change against main is
+  unchanged** (self-merge, research doc only). Brief
+  `docs/working/briefs/2026-12-02-approval-carries-to-unchanged-tip.md`. The build follows
+  loop 2, which changes the same files.
 
 ## Next
 
@@ -187,6 +201,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-11-26 two approved branches conflicted only in `docs/reviews/override-log.md`, and
    one went back to its loop.
    2026-12-01 (iteration 2026-12-02-0652 UTC): (c)'s research step is briefed and In flight (`docs/working/briefs/2026-12-01-gate-merge-union-review-logs.md`, self-merge, docs only). 2026-12-01 (iteration 2026-12-02-0730): it merged at 1212ceed, and (c)'s build is In flight (`docs/working/briefs/2026-12-01-gate-merge-union-override-log.md`, review: gate code). (a) is briefed too (`docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md`, review), iteration 2026-12-02-0730: the auto-send-back branch turned out not to touch `workflows/pr-prep.md`.
+   2026-12-02 (iteration 2026-12-02-2031 UTC): (a) merged at a9d02873 and (c) at f6571bd0 (Done). (b)'s divergent-design pass is In flight (`docs/working/briefs/2026-12-02-approval-carries-to-unchanged-tip.md`); its build, and (d) and (e), change `scripts/build-loop.sh`, `scripts/dev-cycle.sh` or `skills/dev-cycle/SKILL.md`, which loop 2 (In flight) is changing, so they follow its merge.
 
 ## Ideas
 
