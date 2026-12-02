@@ -2,7 +2,7 @@
 
 - **Goal**: bring decision 031, decision-log row 76 and decision 039 in line with what the repo does today, with no behaviour change.
 - **Project state**: branch `docs/decision-records-match-what-runs`, dispatched at 47cabb98 · brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md` · not blocked.
-- **Task status**: implemented; review below.
+- **Task status**: done. Three review passes ran; the loop ended at its cap with exit condition 1 met (see "Tests and review").
 
 Failure-pattern grep: stale, pending, 2-clean, decision 031, record in `docs/failure-patterns.md`; nearest is FP-091 (a stale pricing note, cause unverified-claim), no entry about a decision record outliving what runs. No fix(...) commits on this branch.
 
@@ -96,6 +96,14 @@ Fact-check runs: 3 (merged most-severe-wins). Critics: security; performance and
 | D2 | 🟡 | Commit 400fe8e5's Notes on prior art (A2, B8 again) | Accepted-immutable |
 | D3 | 🟡 | The pass-1 fix-drift count has no saved output (Unverifiable; B7) | Acknowledged: the doc says the output was not saved; its three items were each checked |
 | D4 | 🟢 | Security 1: "For the dev cycle" implied Q-393 would correct the RESIDUAL comment if the name fronts; Q-393 names only `android.txt` and the guide | Fixed: the bullet says the comment has no tracker in either outcome |
+
+Fix-drift check over 8c97176e..0414aa22: 2 Low unverified claims, both checked and holding. B7 is defined in the pass-2 table above. Q-393's close line in `docs/working/watching.md` names `android.txt` and `guides/cc-isolated-usage.md` only.
+
+### Tests (brief AC6)
+
+- `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." No suite ran confined, so the fallback applies: the health check's bats run plus the hermeticity lint.
+- `scripts/health-check.sh` at 8c97176e: "All checks passed." (exit 0). Later commits change only this doc. An earlier run at 60506407 failed one case, `test/scripts/board.bats` "a symlink in the git directory refuses the write". It passed twice when run alone and passed in the next full run. That points to load from concurrent runs; this branch changes no script or test.
+- `scripts/hermeticity-lint --root .`: exit 0.
 
 ## For the dev cycle
 
