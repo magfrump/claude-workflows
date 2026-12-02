@@ -38,3 +38,5 @@ Policy: review
 - Any change to `scripts/lite-review.py`, the review-fix loop or the code-review skill.
 - Rewording rows other than 92.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
+Applied: Q-409=merged
