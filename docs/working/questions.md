@@ -26,11 +26,47 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
+| [Q-414](#q-414--merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3) | you: judgment | Merge the change you chose in Q-411 [1]: the gate's own merge also unions `docs/failure-patterns.md`, so an... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the twelve changes you approved: build loops review with the code-review s... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-414 · merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Merge the change you chose in Q-411 [1]: the gate's own merge also unions `docs/failure-patterns.md`, so an approved branch that only conflicts there no longer comes back to you?
+
+**If you say no:** an approved branch whose only conflict with main is in the failure-pattern list keeps going back to its loop and then back to you as a new merge entry (Q-361's case); watch Q-413 (when to build the approval carry) never starts its 30 days.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; it runs from the next image release (Q-392's paste) | reading the summary below | one `git revert` undoes it |
+| **[2] drop** | The brief closes; the list is not unioned | none | re-asks like Q-361 continue |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** the change is gate code (`scripts/build-loop.sh`), which self-merge never lands.
+- **What it changes, by the loop's account:** `UNION_LOGS` (the files the gate's merge may combine line by line, today only `docs/reviews/override-log.md`) gains `docs/failure-patterns.md`. A new check, `fp_form`, refuses a branch line that names an FP number but is not written as an entry (`- **FP-NNN**`), because the duplicate-number check would not count it and it could land as a silent duplicate. Two sides taking the same FP number still merge and are then refused as a duplicate, which step 7 already sends back. The comment names why `--land-cycle` stays safe (the cycle's own rules refuse any change to the list), and a test pins that. `scripts/build-loop.sh` gains 50 lines and loses 13 (the brief estimated about 40; most of the excess is comments).
+- **Two limits the loop left documented, both already true before:** `--main-log` may classify a hand-made merge holding one FP number twice as a gate or chore merge; a malformed FP line that main added (not the branch) is not form-checked.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-02-feat-gate-union-failure-patterns.md`: 0 red and 3 amber rows, none open; two `/code-review` passes, the final one over the whole branch with the fact-check run three times (0 Incorrect claims). Touched suites 180 ok; shellcheck, hermeticity lint and the health check pass. `confine-tests.sh --probe` exit 3 (no confinement primitive in the sandbox), so the suites ran unconfined, as the brief allows.
+- **What an attacker would want here:** a branch line in the failure-pattern list that slips past the duplicate-number check by union-merging beside main's entry; `fp_form` refuses the malformed shape, and a well-formed duplicate still refuses as a gap.
+- **Read:** `git diff main...eb622ca0e0c310b656cc8e09991f4fb10cacf32c -- scripts/ test/` · the loop's research doc `docs/working/research-2026-12-02-gate-union-failure-patterns.md` on that branch (section 4, items 6 and 7; "For the dev cycle") · the design pass `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`, section 6, unit A.
+
+TIP: eb622ca0e0c310b656cc8e09991f4fb10cacf32c
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-02-gate-union-failure-patterns.md eb622ca0e0c310b656cc8e09991f4fb10cacf32c 2e028ec8af51d7dfca5ae634780de5b282f81b23
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md A docs/reviews/code-review-rubric-2026-12-02-feat-gate-union-failure-patterns.md
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M docs/working/briefs/2026-12-02-gate-union-failure-patterns.md
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md A docs/working/research-2026-12-02-gate-union-failure-patterns.md
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M scripts/build-loop.sh
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M test/scripts/build-loop-check.bats
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M test/scripts/build-loop-merge.bats
+rubric docs/working/briefs/2026-12-02-gate-union-failure-patterns.md: clean docs/reviews/code-review-rubric-2026-12-02-feat-gate-union-failure-patterns.md: 0 red and 3 amber rows, none open
+```
 
 ### Q-392 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-01 · **Status:** OPEN

@@ -42,7 +42,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Next 2 (b), unit A: the gate's merge unions the failure-pattern list** (Q-411 [1]; review, gate code). Brief `docs/working/briefs/2026-12-02-gate-union-failure-patterns.md`. Unit B, the carry, waits on watch Q-413.
+- **Next 2 (b), unit A: the gate's merge unions the failure-pattern list** (Q-411 [1]; review, gate code). Brief `docs/working/briefs/2026-12-02-gate-union-failure-patterns.md`; ready at eb622ca0, merge entry Q-414. Unit B, the carry, waits on watch Q-413.
 - **Next 2 (b): a script that counts re-asks of approved branches in any repo** (Q-411's note: "consider writing a script I can run to see if this is true in other repos"; self-merge). Brief `docs/working/briefs/2026-12-02-approval-reask-scan.md`. Watch Q-413 runs it.
 - **The check_answer follow-ups, sorted into units** (Now "Agent: check_answer follow-ups from loop 2's review"; self-merge, research doc only). Brief `docs/working/briefs/2026-12-02-check-answer-follow-ups.md`.
 
