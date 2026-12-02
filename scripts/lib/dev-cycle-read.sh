@@ -239,7 +239,8 @@ isweekly() { [[ "$1" =~ ^docs/working/weekly/$DIGIT{4}-$DIGIT{2}-$DIGIT{2}\.md$ 
 isanswers() { [[ "$1" == docs/human-author/answers-* && "$1" != docs/human-author/answers-*/* ]]; }
 # A YYYY-MM-DD that names a real calendar day (GNU date: 2026-13-40 and
 # 2026-02-30 do not): the one date rule for the digest's cycle records,
-# --since and brainstorm date and the board's weekly line (the records and the line also skip a
+# --since and brainstorm date, check_answer's Opened: date, and the board's TODAY and
+# weekly line (the records and the line also skip a
 # day after their own TODAY). In UTC, since a local midnight a clock change
 # skips is no time.
 realday() { [[ "$1" =~ ^$DIGIT{4}-$DIGIT{2}-$DIGIT{2}$ ]] && date -u -d "$1" >/dev/null 2>&1; }
@@ -1227,7 +1228,7 @@ END {
 # "- ", with "Q-NNN:" is that ID's answer from the file, its text read by
 # OPTION_AWK (ANSWER_AWK's rule): "ID<TAB>LINE<TAB>RESULT<TAB>HINT" per line,
 # printed only at the end so a refusal is the whole output. HINT is empty but for
-# a bare "Q-NNN:" line (nothing after the colon), where it is the option rule's
+# a bare "Q-NNN:" line (nothing but blanks after the colon), where it is the option rule's
 # reading of the next non-blank line, when that line is outside fences and is
 # not itself a "Q-NNN:" line: the owner often writes the answer there. A HINT is
 # never read as an answer, only as a refusal of a recorded one (check_answer).
@@ -1250,12 +1251,17 @@ END {
 }'
 # answers_index: the answers files on MAIN_SHA, read once per MAIN_SHA in the
 # calling shell (a caller that moves MAIN_SHA, as board.sh's post-check does,
-# gets a fresh read; so does each call inside a $(...), which keeps nothing).
+# gets a fresh read; a call inside a $(...) keeps nothing it reads, so it reads
+# afresh unless its caller had already read that MAIN_SHA).
 # Each file's date is the committer date (YYYY-MM-DD, as %cs prints it) of the
 # newest first-parent commit that added it (diffed against its first parent,
 # renames off), so a file merged in from a side branch dates from its merge.
 # Both sides of the date window are the writer's local calendar date: %cs is
-# in the committer's own zone, and questions.sh writes Opened: by date +%F.
+# in the committer's own zone, and Opened: is written by hand (no script writes
+# it), by convention the writer's local date. A wrong but real day is not
+# caught: one earlier than the truth opens the window to older files, where an
+# ID collision could answer the entry (a known limit; realday catches only a
+# day that does not exist).
 # Sets ANS_ROWS ("ID<TAB>PATH<TAB>LINE<TAB>RESULT<TAB>DATE<TAB>CHANGED<TAB>HINT"
 # per answer line, CHANGED the newest add or change, HINT ANSWERS_FILE_AWK's; HINT
 # is the only field that can be empty, so it stays last: a tab is IFS whitespace)
@@ -1276,8 +1282,9 @@ answers_index() {
     || { ANS_WHY="docs/human-author/ could not be listed on the default branch"; return 1; }
   # -z: each commit is "\001DATE" then NUL, then its names, the first after a
   # newline, each ending in NUL. Newest first, so a name's first date wins: in
-  # added the newest add, in changed the newest add or change.
-  for flt in A AM; do
+  # added the newest add, in changed the newest commit of any status but a delete
+  # (d excludes it: a type change, such as a symlink made a regular file, counts).
+  for flt in A d; do
     nul_list toks git log --first-parent --diff-merges=first-parent --root --no-renames --diff-filter="$flt" \
         --no-textconv --no-ext-diff --name-only -z --format=%x01%cs "$MAIN_SHA" -- docs/human-author/ \
       || { ANS_WHY="the commits that added or changed files under docs/human-author/ could not be listed"; return 1; }
@@ -1342,8 +1349,8 @@ answers_index() {
 # prose refusal ("Q-NNN: no, hold it") against a recorded option is read as
 # prose, so the recorded option stands: a known limit of the option rule. So is
 # a next line that does not start with the option ("I'm inclined toward [2]",
-# "  - [2]", "> [2]"): it gives no HINT; and a numbered list ("1. denied")
-# gives one, which can only refuse.
+# "  - [2]", "> [2]"): its HINT reads unrecognized, which refuses nothing; and
+# a numbered list ("1. denied") reads as an option, which can only refuse.
 # answer_word LINE ID: check_answer's line LINE for ID with an answers file's
 # " from PATH:LINE" suffix dropped (the same answer), for a caller that
 # matches the line whole; any other line is printed as it is.
@@ -1381,11 +1388,12 @@ check_answer() {
   done
   if [[ -z "$hit" ]]; then echo "skip $a: no such entry in docs/working/questions.md or questions-archive.md on the default branch"; return; fi
   answers_index || { echo "skip $a: $ANS_WHY, so no answers file is read"; return; }
+  why="no Opened: date (YYYY-MM-DD)"; [[ -z "$opened" ]] || why="an Opened: date that is not a real day"
   realday "$opened" || opened=""  # the lib's one date rule: 2026-00-12 is no date
   if [[ -z "$opened" && "$hit" == open ]]; then
     for row in "${ANS_ROWS[@]}"; do
       IFS=$'\t' read -r id p l _ <<<"$row"; [[ "$id" == "$a" ]] || continue
-      echo "skip $a: its entry in $where has no Opened: date (YYYY-MM-DD), so $p:$l is not read as its answer"; return
+      echo "skip $a: its entry in $where has $why, so $p:$l is not read as its answer"; return
     done
     ANSWER_HEADING="$head"; echo "$hit $a"; return
   fi

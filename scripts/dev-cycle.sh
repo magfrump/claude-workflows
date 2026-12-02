@@ -64,7 +64,8 @@
 #             it reads what main's copy says until it lands there): keep, drop, done,
 #             open (not marked ANSWERED yet) or unrecognized (answered, but no
 #             answer line was found, or the first one's text does not start
-#             with one of the options); "skip Q-NNN:
+#             with one of the options; or, with " from PATH:LINE" after it, a
+#             prose line in an answers file, below); "skip Q-NNN:
 #             <reason>" when it cannot be read (not a question ID, no such
 #             entry, a heading twice in one file or in both files, a code fence never closed or not in plain column-0
 #             form, a line leaving a <!-- open, a stray carriage return, a
@@ -83,7 +84,7 @@
 #             "Q-NNN:" whose next line starts with another option; a recorded
 #             prose answer wins over any prose line) or such a file cannot be
 #             read; also a skip, for an open entry, when it has no Opened: date
-#             and a file names it, or when its line is in a file added before
+#             that is a real day and a file names it, or when its line is in a file added before
 #             Opened: but changed since (an answered entry compares that line).
 #             The lib's check_answer comment lists every case.
 #   --check-brief, --check-branch and --check-answer need a default branch

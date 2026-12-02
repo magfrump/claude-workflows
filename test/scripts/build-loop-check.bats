@@ -1302,7 +1302,7 @@ rubric $B: open $RB A10 amber: Corrected in abc"
     commit_all "answer Q-003"; chk "$B"; [[ "$rubric" != *"R5 red"* && "$rubric" == *"R7 red"* ]] || { echo "$rubric"; show; return 1; }
 }
 
-@test "rubric: a Q-ID answered only in the owner's answers file closes the row citing it, a prose line there too (review-fix loop 2026-12-02)" {
+@test "rubric: a Q-ID answered only in the owner's answers file closes the row citing it, read as a prose answer (review-fix loop 2026-12-02)" {
     qentry Q-003 OPEN; commit_all questions
     gated feat/x
     rub "$RB" '# Code Review Rubric' '' '## 🔴 Must Fix' '' '| # | Finding | Domain | Status |' '|---|---|---|---|' '| R5 | e | Docs | Waived (Q-003) |'

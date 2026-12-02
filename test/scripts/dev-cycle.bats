@@ -2145,7 +2145,7 @@ MD
     # awk exits at the first open entry that matches; it read the list from
     # `printf | awk`, so a list past one pipe buffer killed printf (141) and,
     # under pipefail and set -e, ended the digest. Q-010 comes first, then
-    # about 150 KB of other open entries.
+    # about 140 KB of other open entries.
     mkdir -p docs/working
     {
         printf '# Running questions\n\n## Open\n\n'

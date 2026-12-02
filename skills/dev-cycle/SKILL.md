@@ -394,8 +394,8 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    answer (row 727). An `answers` line is an answer commit to the questions files, or one
    that only adds or changes the owner's answers files (`docs/human-author/answers-*`, mode
    100644), which step 7 reads (such a file merged in, changed beside other paths, renamed,
-   deleted or made 100644 is an `other` line, still listed; `build-loop.sh`'s header lists
-   every case). Each `other` line (a hand commit: the user's own, or another
+   deleted, added executable or made 100644 from executable is an `other` line, still
+   listed; `build-loop.sh`'s header lists every case). Each `other` line (a hand commit: the user's own, or another
    session's) is listed, SHA and subject, under the record's `### Other commits on main`
    and in the final message, and the iteration goes on: no entry, no stop. The classes
    catch an honest slip, not a commit made to look like a gate, chore or answers commit
@@ -975,15 +975,16 @@ this iteration are not read: they are not on main yet. Then run `--main-log MAIN
 a listing only: record its `other` and `answers` lines after MAIN, and a `refuse` line, as
 step 0.2 does, so every commit an answer was read from is shown to the user (row 727).
 A `refuse` line holds no answer; an `other` line may (an answers file merged in, changed
-beside other paths, renamed or made 100644: step 0.2), and is listed so the user sees it.
+beside other paths, renamed, deleted or made 100644 from executable: step 0.2), and is
+listed so the user sees it.
 `--check-answer` also reads the owner's answers files on main (`docs/human-author/answers-*`,
 mode 100644, added on or after the entry's `Opened:` date; any other file there is not
 read), a line `Q-NNN: ANSWER` by the same option rule. An open entry a file answers prints
 `OPTION Q-NNN from PATH:LINE`: act on it as `OPTION` (`unrecognized` when the line is
 prose, as for a recorded prose answer), and the final message names each such answer with
 its file and line. A file answer that disagrees with another or with the entry's own
-answer, an open entry with no `Opened:` date that a file names, or a file it cannot read,
-prints a `skip` naming both or the file. A bare `Q-NNN:` line reads as prose; an option
+answer, an open entry with no `Opened:` date (a real day) that a file names, or a file it
+cannot read in the entry's window, prints a `skip` naming both or the file. A bare `Q-NNN:` line reads as prose; an option
 starting its next line is used only to refuse: one other than the entry's recorded keep,
 drop or done is a `skip`. The lib's `check_answer` comment lists every case.
 
