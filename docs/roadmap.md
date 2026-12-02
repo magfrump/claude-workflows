@@ -150,6 +150,12 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   after that iteration's worktree was removed (`grep -c` over its transcript: 0; the six
   dispatched the old way show 1 each). One loop is not enough to write the rule on; the next
   two dispatches are counted the same way.
+  2026-12-01 (iteration 2026-12-02-0003 UTC): counted. The three loops dispatched at 1858
+  from a parked shell show 0 refused calls each (`grep -c` over each transcript), so four of
+  four since the change. The rule is now two sentences in the dev-cycle skill's Rules, to
+  ride with the next unit that changes `skills/dev-cycle/SKILL.md` (the dev-cycle wording for
+  the `Fact-check runs` line, filed when Q-390's branch merges, is the likely one); the
+  orchestrator keeps parking its shell by hand until then.
 
 - **Agent: review-fix loop fix discipline, record-finding tier, one exit rule** (filed 2026-12-01,
   step 6, from the merged research 6453f6e3,
@@ -207,6 +213,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   tip gets a new merge entry, since an approval does not carry to a new tip yet (Next 3,
   step (b), would change that; step (c), union-merging the append-only logs, would have
   prevented this conflict).
+  2026-12-01 (iteration 2026-12-02-0003 UTC): the loop handed off ready at 2a70f7b0 after
+  two more passes (dispatches 2 and 3); the gate's check passed, and the merge is asked
+  again in Q-390 (a `merge-gate-` entry).
 - **The review-fix loop for the questions script, the feedback script and the write guard**
   (loop 3 of five in the Now item "Agent: full review-fix loops for the changes that merged on
   one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
@@ -641,6 +650,12 @@ Unranked. Each names the signal that motivates it.
   0018 (UTC branch names, local file date), so a search for the 2026-11-27 file finds none.
   One sentence in step 9 of `skills/dev-cycle/SKILL.md`; rides with the next unit that
   changes that file.
+- **Tell a stalled loop from a suspended host** (brainstorm 2026-12-01, iteration
+  2026-12-02-0003). Signal: the one-decision-entries loop's `timeout 540` wait returned four
+  hours after its call (19:43 to 23:45 UTC on 2026-12-01), most likely the host asleep, and
+  neither the loop nor the record shows the gap. A step 7 note, when a working loop's last
+  tool result came far past its call's own timeout, would keep such a gap from reading as a
+  stall. Needs a look at what step 7 can read of a loop's transcript first.
 
 ## Done
 
