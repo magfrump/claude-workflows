@@ -79,6 +79,8 @@ Fact-check runs: 3 (merged most-severe-wins). Critics: security; performance and
 | B7 | 🟡 | The fix-drift run's "3 Low unverified claims" has no saved output (Unverifiable) | Fixed: the paragraph says its output was not saved |
 | B8 | 🟡 | Commit 400fe8e5's Notes on prior art (pass 1's A2, raised again) | Accepted-immutable, as in pass 1 |
 
+Fix-drift check over 60506407..431f2fa4 (output, whole, kept in the session scratchpad): 1 Low unverified claim, that line 96 of the log is bolded. Checked: line 96 is row 73, whose "Amended 2026-10-25 (Q-213 [1]):" is unbolded; the bolded amendment the check saw is row 76's, on line 99 (holds as written).
+
 ## For the dev cycle
 
 - Nothing outside `docs/decisions/` and this doc changed. The brief's out-of-scope line calls the enforcement-file comments "pending"; they do not say that. Their real gap: `devcontainer-config/init-firewall.sh`'s RESIDUAL comment (near line 1251) says "The Maven Central, Gradle and release.lean-lang.org front ends refused (403)", from the 2026-09-23 test, with no limit and no 2026-11-07 result, and a reader could take it to cover `plugins-artifacts.gradle.org`. Watch Q-393 files a correction only if the name fronts, so a refused result would leave that wording as it is. `devcontainer-config/egress/lean.txt`'s "refused (403)" is about lean names, not the Android probe. Editing either needs a `Live-verified:` trailer and its own review brief.
