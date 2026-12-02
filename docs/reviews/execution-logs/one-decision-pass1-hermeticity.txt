@@ -1,0 +1,3 @@
+hermeticity-lint: 158 test file(s) checked, no unstubbed network spawns.
+  NOTE: this is triage, not proof — in-process HTTP is out of scope by design.
+  Ground truth: scripts/confine-tests.sh -- <your test command>

@@ -1,0 +1,5 @@
+[4] merge with ALT	unrecognized
+4	unrecognized
+4 merge	unrecognized
+[1] merge	keep
+[3] redo	done
