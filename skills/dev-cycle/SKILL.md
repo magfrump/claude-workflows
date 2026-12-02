@@ -29,10 +29,12 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
   scratch) in `dev-cycle-orchestrator/` under the session's temp directory (its scratchpad,
   or `$TMPDIR`; created once). Its shell does not stay there: the Bash tool keeps a call's
   `cd` only when the whole command succeeds and ends inside the working directories, so
-  the shell sits where the last successful `cd` took it (WT, a checkout, after any
-  `cd WT && …`), and every build loop's and subagent's Bash call runs there too. So every
-  command names its checkout (`cd WT && …`), and a worktree is removed only as step 0.3
-  says. Each iteration works in its own worktree WT
+  the shell sits where the last successful `cd` took it, and every build loop's and
+  subagent's Bash call runs there too. So the shell is parked in WTB for the whole
+  iteration (a bare `cd WTB` call, once step 0.3 has printed WTB), and every
+  command that `cd`s into a checkout does it in a subshell, `( cd WT && … )`, which leaves
+  the shell where it was (`git -C` needs none): no loop starts in, or follows the shell into, a directory the
+  cycle later removes. A worktree is removed only as step 0.3 says. Each iteration works in its own worktree WT
   (step 0) on its own branch `chore/dev-cycle-DATE-HHMM`, never commits on another branch,
   and never checks out or switches a branch in a checkout it did not create. Stage named
   paths only, never `git add -A`. Commits and merges follow the Operating Modes rules in the
@@ -55,7 +57,7 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
 - **Scripts run through d6** (D6). Every `build-loop.sh`, `dev-cycle.sh` and `questions.sh` call
   runs from WT (step 0's first two and step 0.3's `--worktree-base` from MAIN_WT; step 7's self-merge from its GT) as this
   one line, SCRIPT being one of those three names:
-  `cd WT && bash /opt/claude-workflows/scripts/d6.sh SCRIPT ARG...`
+  `( cd WT && bash /opt/claude-workflows/scripts/d6.sh SCRIPT ARG... )`
   Never `~/.claude/scripts/`, a working-tree copy, or a `source`. In
   every repository, claude-workflows too, d6.sh is the root-owned image copy, and it runs the image's SCRIPT (Q-140 [1]), so
   no repository file or state a build loop writes chooses which script runs as the gate (a
@@ -647,7 +649,7 @@ review than to an audit; a deep audit is step 4b's job.
 that changed `skills/`, `workflows/`, `scripts/` or `hooks/` without a build-loop merge),
 file one agent work item, `- **Agent: post-hoc review of SHA** (filed DATE, step 4).`, for
 step 8 to brief, naming its code paths and quoting, as data, every line the section printed
-for it (`open`, `unread`, `stale`, `clean`, `superseded` or `none`; an `open` row may be one
+for it (`open`, `unread`, `stale`, `clean`, `fact-check-runs`, `superseded` or `none`; an `open` row may be one
 the parser over-reports, such as a Split red or a "Fixed ... only for" cell, so the review
 reads the row), unless an item already names that SHA (windows overlap on the record's
 day). File a `Not read` line the same way, saying what could not be read. Record on the
@@ -880,8 +882,8 @@ new tip still gets its own merge entry.
   is the environment's, not the loop's: recorded, named in the final message, and tried
   again next iteration. The `rubric` lines (last, after the path lines) are advisory: they
   change no verdict, so a `merged` line still lands past an `open` red; the record quotes
-  them under the `merged` line, with the `**How it was reviewed:**` line (below), and the final message names each one but `clean` and
-  the docs-only `none`. An `unread` line naming a failed read ("could not be read", "listed",
+  them under the `merged` line, with the `**How it was reviewed:**` line (below), and the final message names each one but `clean`,
+  the docs-only `none` and a `fact-check-runs` line that gives the loop's count. An `unread` line naming a failed read ("could not be read", "listed",
   "sorted", "parsed") is the environment's, like a gap's; it does not stop the landing.
 - **ready**, review: `--check BRIEF --expect TIP`. On `ok`, one merge entry, heading
   `### Q-NNN · merge-STEM-SHA12` (SHA12: TIP's first 12 hex digits), or
@@ -924,7 +926,9 @@ the rubric by its path, with the row that is open and its status, or the count o
 commits that follow it. An `unread` line: "the gate could not check PATH: REASON", the
 REASON the line's own words after the PATH, a `line N` among them (with no PATH, "the
 gate could not check the rubrics: REASON"); one naming a failed
-read (above) adds "this time", the environment's. A `superseded` line: nothing. The `none` that counts paths
+read (above) adds "this time", the environment's. A `fact-check-runs` line: "fact-check
+runs per pass in PATH: WORDS", WORDS the line's own words after the PATH (the count, which
+says it is the loop's own and not checked, or why the gate has none). A `superseded` line: nothing. The `none` that counts paths
 outside `docs/`: "no review record is committed that the gate could read, for a change to
 N paths outside `docs/`", whatever the loop's marker or research doc says of its own
 review; `unread` lines alone (with or without `superseded` ones), none of them naming a
@@ -1198,8 +1202,12 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
 4. `--land-cycle --main M`, with the same `--answered` and `--migrated`. `landed B HEAD TREE NEW`: check
    `git -C WT merge-base --is-ancestor HEAD refs/heads/main` (D13). `refuse HEAD` naming a
    moved default branch: merge main in, then 3 again; any other refusal is a stop. While MAIN_WT has main checked out,
-   the land fast-forwards it, and refuses while it has tracked edits or is mid-merge: a
-   stop, which the final message explains.
+   the land fast-forwards it there, carrying MAIN_WT's tracked edits at paths the merge
+   leaves alone and restoring an unstaged one at a path it changes only when its bytes are
+   the landed file's or what `questions.sh archive` writes from M (a `restored PATH`
+   line, after `landed` or `refuse HEAD`, which the final message quotes). Any other tracked edit at a path it changes, an
+   unmerged path or a merge in progress refuses, the edits by path (the full list:
+   `--merge`'s refusals in `scripts/build-loop.sh`'s header, which `--land-cycle` applies): a stop, which the final message explains.
 
 Merging main into WT: `git -C WT -c rerere.enabled=false -c commit.gpgSign=false merge
 --no-edit --no-ff --no-verify -q refs/heads/main` (git's default strategy: no `-s` or
