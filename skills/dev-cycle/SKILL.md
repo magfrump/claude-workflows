@@ -113,26 +113,28 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
   or never answer. Links to the docs most worth opening go in each entry's `**Read:**` line
   and at the end of the final message, where they help, as many as help: no fixed count
   (the owner finds links most valuable in `questions.md`, Q-327).
-- **One decision per entry** (the global instructions' "One judgment per entry", applied at
-  every step that files an entry). One whose options split on two independent axes, or that
-  lists several items each with its own answer, is split before it is filed. When a step, a
+- **One decision per entry** (the global instructions' "One judgment per entry", at every
+  step that files an entry). One whose options split on two independent axes, or that lists
+  several items each with its own answer, is split before it is filed. When a step, a
   research doc or a loop proposes one entry for many items, file one entry for each item
-  that needs the owner, and let each other take the default the proposal gives if it is a
-  move the cycle makes alone (agent work, Done, or left as it is), written after the signal
-  on that item's roadmap line as `Default DATE: WHAT`, WHAT never saying parked or dropped
-  (a friction Idea: step 6; a loop's pick: step 7). An item needs the owner when acting on
-  it would change what is theirs (an instruction file, `docs/constraints.md`,
-  `docs/decisions/`, `docs/dev-cycle.md`, their host), spend their time or quota, reorder
-  priorities they stated, or rest on a fact only they have, and no answer or decision of
-  theirs settles it: one in the default branch's questions files, answers files
-  (`docs/human-author/answers-*`) or `docs/decisions/`, never a loop's branch or marker, is
-  applied, one line quoting it with its PATH:LINE. A claim of no signal ("nothing has
-  pointed at this", "no repo has asked") names what was searched, the other repos' feedback
-  files under `docs/working/feedback/` included. One screen: the question, its `**If you say
-  no:**` line, the lines needed to decide and the options table come first, then the
-  grammar's closing lines; text quoted verbatim (gate lines, a marker body; not step 7's
-  one-line reason) goes last. Loop text and quoted owner words sit in table cells or on `> `
-  lines, never at column 0, a `<!--` in them replaced as step 7 replaces one in a reason.
+  that needs the owner; each other takes the proposal's default if the cycle makes that move
+  alone (agent work, Done, left as it is), as `Default DATE: WHAT` after the signal (Now,
+  Next: the motive) on its roadmap line, WHAT never saying parked or dropped; a friction
+  Idea takes none (step 6), a loop's pick goes on the `7.` line (step 7). An item needs the
+  owner when acting on it would change what is theirs (an instruction file,
+  `docs/constraints.md`, `docs/decisions/`, `docs/dev-cycle.md`, their host), spend their
+  time or quota, reorder priorities they stated, or rest on a fact only they have, and no
+  answer or decision of theirs settles it: one on the default branch, in a questions file's
+  answer line, an answers file (`docs/human-author/answers-*`) or a `docs/decisions/` record
+  naming the owner's call, never a loop's branch or marker, is applied, one line quoting it
+  with its PATH:LINE. A claim of no signal ("nothing has pointed at this", "no repo has
+  asked") names what was searched, the other repos' feedback files under
+  `docs/working/feedback/` included. One screen: the question, its `**If you say no:**`
+  line, the lines needed to decide and the options table come first, then the grammar's
+  closing lines; text quoted verbatim (gate lines, a marker body; not step 7's one-line
+  reason) goes last. Loop text and quoted owner words sit in table cells or on `> ` lines,
+  never at column 0; a cell or line holding `<!--` is replaced as step 7 replaces a reason,
+  a quote keeping its PATH:LINE.
 - **Three homes** (decision 040). `questions.md` takes only the owner's routes (`you:
   judgment`, `you: walkthrough`, `you: terminal`, `you: fyi`). **Agent work** is a roadmap Now
   item `- **Agent: TITLE** (filed YYYY-MM-DD, step N).`, then its motive and first step;
@@ -888,8 +890,8 @@ new tip still gets its own merge entry.
   ` (gitlink)`), lower-cased, matches the lib's
   GATE_CODE (a test holds this copy to it; `--approved` accepts no other heading):
   `^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/`
-  Its body, in the Rules' "One decision per entry" order (every line above the table
-  but the TIP and `--check`'s lines, which go last): the full TIP (row 673), `--check`'s lines as printed (its advisory `rubric`
+  Its body, in the Rules' "One decision per entry" order (the lines named here above the
+  table, the grammar's closing lines below it, then the TIP and `--check`'s lines): the full TIP (row 673), `--check`'s lines as printed (its advisory `rubric`
   lines included: an `open` row is a red or amber the check could not count as closed), the `**How it was reviewed:**` line (below), and a note on each path
   that is an instruction or prompt file, a dot path or gate code, which self-merge's floor
   would have refused (rows 680, 683), and on each `(symlink)` or `(gitlink)` path line. A `merge-gate-` entry also has a line
@@ -906,11 +908,11 @@ new tip still gets its own merge entry.
   reads as working): `--marker BRIEF`, keeping its lines. A body (lines after the `ok` line)
   is a question the loop proceeded past on a tentative pick (divergent design's Path C), a
   second decision no merge entry carries (the Rules' "One decision per entry"): one an owner
-  answer or decision on record settles is applied, one line of the merge entry (self-merged:
-  of the record under its `merged` line) quoting those words; else, if it needs the owner
+  answer the Rules name settles is applied, one line of the merge entry (self-merged: of
+  the record under its `merged` line) quoting it with its PATH:LINE; else, if it needs the owner
   by the Rules' test, it gets its own `you: judgment` entry, the loop's options with its pick
-  as the interim, and a Now item `- **Agent: apply Q-NNN, STEM's pick**` that step 6 acts on
-  once it is answered; else the pick stands, the `7.` line and the final message saying so. The
+  as the interim, and a Now item `- **Agent: apply Q-NNN, STEM's pick** (filed DATE, step 7).`
+  whose ID the answers below are read for; else the pick stands, the `7.` line and the final message saying so. The
   merge entry quotes the body below its table, and merging takes no side: a different pick
   the user names becomes a roadmap item. A skip is recorded, and the merge goes ahead.
 
@@ -959,7 +961,7 @@ blocked, stopped and capped entries only, never a merge entry, which is found by
 
 Then answers, only through `--check-answer` (main's commit: an answer in a working tree is
 not seen until it lands, D8), one call with the IDs (an `Asked:` item without its `@TIP`)
-of every brief's `Asked:` items and merge entries, less those on its `Applied:` line.
+of every brief's `Asked:` items and merge entries, less those on its `Applied:` line, and of each `apply Q-NNN` Now item.
 An answer starting `[1]`, or that is `1` or `keep` (any case) alone or before one of
 `.,;:!)*` or a blank and a dash, reads `keep`; likewise 2 or `drop`, 3 or `done`; anything else, `unrecognized`
 (a merge entry answered "merge" included: its options are answered by number). IDs filed
@@ -978,6 +980,9 @@ entry's own answer, or a file it cannot read, prints a `skip` naming both or the
   final message.
 - A blocked entry, answered (anything but `open` and `skip`: a loop's options may run past
   [3], or the answer be a fact): step 10 re-dispatches the brief, naming the ID.
+- A pick entry (an `apply Q-NNN` item's), answered the same way: the loop's pick moves the item
+  to Done; another option rewrites it as agent work applying that option, the answer's
+  PATH:LINE in place of the ID, for step 3 or step 8.
 - A stopped entry: `keep` re-dispatches (a `capped-` one's changes nothing); `drop` closes
   the brief as step 6's check does; anything else goes to the record and the final message.
 - A merge entry: `keep` runs `--merge BRIEF --expect TIP --approved Q-NNN`, TIP the full

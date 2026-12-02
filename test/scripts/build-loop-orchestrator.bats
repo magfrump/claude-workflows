@@ -492,12 +492,12 @@ shim() {
     [ "$(grep -c '^- \*\*One decision per entry\*\*' "$K")" -eq 1 ] || return 1
     r="$(awk '/^- \*\*One decision per entry\*\*/ { on = 1; print; next } on && /^(- \*\*|## |\*\*)/ { exit } on' "$K" | tr '\n' ' ' | tr -s ' ')"
     for f in "One whose options split on two independent axes, or that lists several items each with its own answer, is split before it is filed" \
-        "file one entry for each item that needs the owner" "written after the signal on that item's roadmap line as ${q}Default DATE: WHAT${q}, WHAT never saying parked or dropped" \
+        "file one entry for each item that needs the owner" "as ${q}Default DATE: WHAT${q} after the signal (Now, Next: the motive) on its roadmap line, WHAT never saying parked or dropped; a friction Idea takes none (step 6)" \
         "An item needs the owner when acting on it would change what is theirs" "rest on a fact only they have, and no answer or decision of theirs settles it" \
-        "never a loop's branch or marker, is applied, one line quoting it with its PATH:LINE" \
+        "in a questions file's answer line, an answers file (${q}docs/human-author/answers-*${q}) or a ${q}docs/decisions/${q} record naming the owner's call, never a loop's branch or marker, is applied, one line quoting it with its PATH:LINE" \
         "names what was searched, the other repos' feedback files under ${q}docs/working/feedback/${q} included" \
         "the options table come first, then the grammar's closing lines; text quoted verbatim (gate lines, a marker body; not step 7's one-line reason) goes last" \
-        "Loop text and quoted owner words sit in table cells or on ${q}> ${q} lines, never at column 0"; do want "$r" "$f" || return 1; done
+        "Loop text and quoted owner words sit in table cells or on ${q}> ${q} lines, never at column 0; a cell or line holding ${q}<!--${q} is replaced as step 7 replaces a reason, a quote keeping its PATH:LINE"; do want "$r" "$f" || return 1; done
     want "$s" "each default the Rules' \"One decision per entry\" took and each owner answer it applied, by where it is written, with the words \"one line from you, in session, overrules any of them\"" || return 1
     # Steps that filed entries point at the rule by its name; the old bundling sentences are gone.
     ! grep -nF 'never one entry per Idea' "$K" || return 1
@@ -507,8 +507,9 @@ shim() {
     want "$(sect '### 6. Roadmap')" "owner call (the Rules' \"One decision per entry\" says when); then it gets its own entry" || return 1
     a="$(sect '### 7. Collect')"
     for f in "a second decision no merge entry carries (the Rules' \"One decision per entry\")" "it gets its own ${q}you: judgment${q} entry, the loop's options with its pick as the interim" \
-        "a Now item ${q}- **Agent: apply Q-NNN, STEM's pick**${q} that step 6 acts on once it is answered" \
-        "The merge entry quotes the body below its table, and merging takes no side" "every line above the table but the TIP and ${q}--check${q}'s lines, which go last" \
+        "a Now item ${q}- **Agent: apply Q-NNN, STEM's pick** (filed DATE, step 7).${q} whose ID the answers below are read for" "less those on its ${q}Applied:${q} line, and of each ${q}apply Q-NNN${q} Now item" \
+        "the loop's pick moves the item to Done; another option rewrites it as agent work applying that option, the answer's PATH:LINE in place of the ID" \
+        "The merge entry quotes the body below its table, and merging takes no side" "the lines named here above the table, the grammar's closing lines below it, then the TIP and ${q}--check${q}'s lines" \
         "then the options table, then ${q}--marker${q}'s lines verbatim"; do want "$a" "$f" || return 1; done
     # Riders: review by choice (step 8), a count for directories the installer does not read (step 0.1), closed friction stays (step 6).
     want "$(sect '### 8. Build briefs')" "says why in one sentence holding ${q}review by choice:${q}" || return 1
