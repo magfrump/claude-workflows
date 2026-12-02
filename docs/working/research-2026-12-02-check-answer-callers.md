@@ -23,7 +23,7 @@ C1 scope note: an entry `questions.sh open` lists as ANSWERED but whose check is
 
 C5 (one line): compare `answer_word "$r" "$QID"` with `$r`; a changed line is an answers-file answer (no lib change, as the follow-ups doc said). The old glob `*" $QID from "*` also matched a skip whose text held that phrase: a file the reader refuses, named `answers- Q-001 from z.txt`, gave "already answered by the owner's answers file z.txt is not an allowed path form" (reproduced on the old code by the new case; FP-208).
 
-Warm-up placement (one line each): the board's collector warms once after `read_main`, before its loop, unconditionally (a project with an open owner entry needs it, and the cost of one build is what the first `check_answer` paid anyway); `rubric_lines` warms lazily at its first uncached Q-ID, so a rubric with no Q-ID reference pays nothing (most `--check` runs).
+Warm-up placement (one line each): both callers warm lazily, at their first `check_answer` (the board's collector at its first owner entry, after review pass 1 found the unconditional warm-up cost 35-250 ms for a project with none); `rubric_lines` warms lazily at its first uncached Q-ID, so a rubric with no Q-ID reference pays nothing (most `--check` runs).
 
 G4 (one line): a bats case pins the existing post-write refusal; no code change.
 
@@ -34,7 +34,7 @@ Bypass families, each with what holds it:
 1. **A skipped row read as answerable.** The shown row is the line the board always prints; `board.sh answer` and `answer-file` run `check_answer` again and refuse a skip with its reason (new case: both refuse, main unmoved, no `IGNORED LINE`).
 2. **A skipped row that hides the alarm.** The reason is an `unreadable` record, so `RT_BAD` and exit 1 hold, and the page shows it as an alarm (new case asserts the footer's `1 unreadable` and the page's alarm line).
 3. **A stop mistaken for the recorded reason (FP-201).** The skip no longer returns `RECORDED`; a `check_answer` that fails (non-zero) still stops the read under errexit and is named by `board.sh`'s loop (existing case "a read that stops part way", unchanged and passing).
-4. **A listing line read back as an entry (FP-199).** The reason line starts `UNREADABLE`, which `board_line` skips; `rec` still refuses a line break in it.
+4. **A listing line read back as an entry (FP-199), or as a header.** The reason line starts `UNREADABLE`, which `board_line` skips; `rec` still refuses a line break in it. But `answer-file` treats any line holding `==` as a possible header and ignores the answers below it, and a refused answers-file name can put `==` in the reason (found by review pass 1's security critic): the collector breaks `==` up in the reason text, pinned by a board.bats case.
 5. **A stale index.** `answers_index` keys its cache on `MAIN_SHA` and rebuilds when it moves (the answer tool's post-check moves it); the warm-up adds no new cache, only fills the existing one earlier in the same shell, on the same `MAIN_SHA` the later calls use.
 6. **A partial index after a failed warm-up.** `ANS_FOR` is set only at the end of a successful build, so a failure leaves it empty and each `check_answer` rebuilds; a second failure is its own skip, which leaves a rubric row open and lists the board's entry with its reason (new landings case: three listings of `docs/human-author/`, rows open, run goes on under errexit).
 7. **The warm-up killing a gate run.** Guarded with `|| :` in both callers; the landings case runs `rubric_lines` under `set -euo pipefail` with the build failing.
@@ -51,9 +51,16 @@ Per-call time of `$(check_answer ID)` in one shell, over this repo's 20 newest q
 
 ## Review record
 
-(Filled in by the review-fix loop below.)
+Rubric: `docs/reviews/code-review-rubric-2026-12-02-fix-check-answer-callers.md`. Review reports were returned to this loop, not written to the repo; their findings are in the rubric.
+
+- Pass 1 (loop pass, at 6df98930, full branch): fact-check k=1 opus (23 claims: 20 Verified, 2 Mostly accurate, 1 Unverifiable, 0 Incorrect; it re-ran both suites on HEAD and the new cases on the base code, and re-measured 4.4x and 5.3x); security, performance and api-consistency critics (opus). No red. Fixed in a58de9ce: the guide's footer clause and alarm catalogue (api), FP-208 and the guide's list of causes (fact-check), `==` in a reason line (security, executed probe), the lazy board warm-up (performance), the header wording and the 4x/5x comments. Deferred with notes below: the remaining per-call cost, the digest's per-landing build, the page template's missing reason line, raw C0 bytes in file names (pre-existing).
 
 ## For the dev cycle
 
 - Unit B is done on this branch; unit A (the contract table, the `isanswers` mode rule, the named file in a refused `--approved`) is still to brief, after Q-414's branch settles.
 - Two failure-pattern entries added (FP-207, FP-208); the branch needs the owner's review anyway (policy review).
+- Follow-ups from review, none blocking, none filed as questions (agent work for the roadmap if wanted):
+  - A warm `check_answer` still costs about 45-56 ms per call: two `git ls-tree` calls and an awk pass over the 1.38 MB, ever-growing questions archive (performance pass 1). A per-`MAIN_SHA` cache of those reads is the fix if the board or digest gets slow; it belongs with unit A, which owns `check_answer`.
+  - The digest calls `rubric_lines` in `$(...)` per landing, so the index is built once per landing whose rubric cites a Q-ID. Revisit if such landings become common.
+  - The page's answers template (`scripts/lib/board-html.py` `template()`) lists a skipped entry with no reason line beside it; answer-file refuses it safely. Emitting the `UNREADABLE` line there would match the text listing.
+  - `entry_why` scrubs only line breaks from a file name, so a name with control bytes prints raw in the terminal's skip text (pre-existing, and now once per entry).
