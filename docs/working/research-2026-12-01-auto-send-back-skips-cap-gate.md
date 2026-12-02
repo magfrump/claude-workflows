@@ -4,7 +4,7 @@ Brief: `docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md` (at 47c
 Date: 2026-12-01
 
 Failure-pattern grep: `rg -n "counter|cap gate|cap-gate|send-back|carr" docs/failure-patterns.md` — no entry about a review-loop counter or a send-back; the hits (`guard-misses-subject`, `delimiter-handling`, FP-139) are unrelated.
-Failure-pattern skip: a doc rule and its text pin, with no defect that recurred in code; no fix(...) commit here earns an FP entry.
+Failure-pattern skip: the fix(...) commits correct this branch's own unmerged rule inside its review loop; no defect reached the default branch, so none earns an FP entry.
 
 ## What I read
 
@@ -31,8 +31,8 @@ Path A: 1 dominates on exactness, one exit code and failing closed. Probed in a 
 The one-line command had three gaps the pass found, so candidate 1 became a four-line block in the workflow:
 - A1: any conflict, docs-only ones included, conflicted again in merge-tree and exited 128, so no conflict send-back could qualify. The block now takes merge-tree's conflicted paths (`--name-only --no-messages`) and exits 1 only when one lies outside `docs/`; a code conflict still gets the cap decision, since its resolution is code no reviewer read. Probed: a modify/delete conflict the loop kept would pass a check that read only the tree (exit 0), so the path filter, not the conflict markers, is the guard.
 - A2: merging `REVIEWED` with the current main failed a gap fix that did not merge main once main moved code. The block merges `REVIEWED` with `git merge-base HEAD refs/heads/main`, the main commit HEAD actually holds.
-- A3: a hand-typed `REVIEWED` (HEAD, or a post-fix sha) passed after an unreviewed code edit. The block reads it from the rubric's `Loop closed at` line and requires it to be an ancestor of HEAD. A wrong sha written into the rubric itself is not caught; that slip already narrows the next review's range, so it predates this change.
-- A4, A5: the pass writes `Cap-exempt: <REVIEWED sha>, exit 0` in its commit body; "the gate" became "the merge gate".
+- A3: a hand-typed `REVIEWED` (HEAD, or a post-fix sha) passed after an unreviewed code edit. The block reads it from the rubric's `Loop closed at` line and requires it to be an ancestor of HEAD. (Pass 2 found the rubric line itself could still be wrong; see A7 below.)
+- A4, A5: the pass writes a `Cap-exempt:` line in its commit body; "the gate" became a named gate.
 - Moving the block into the gate (`scripts/build-loop.sh`, security finding 1's first remedy) is out of this brief's scope ("no gate change is needed"). Instead the bats case runs the workflow's own block in a scratch repo (S4, H3), so the prose is tested where it stands.
 
 Other choices (one line each):
@@ -40,17 +40,28 @@ Other choices (one line each):
 - `REVIEWED` is the `Loop closed at` sha in the loop's rubric (code-review Step 1); with no such line the block exits 1.
 - The pathspec copies pr-prep step 1a's `':(top)' ':(top,exclude)docs/'`, so "code" means the same thing as the size gate.
 - The exempt pass is "not a counted iteration": tests still run, and the `Cap-exempt:` line is the audit trail.
-- Pins: two cases in `test/skills/review-fix-discipline.bats`, which already pins the counter rule: one for the sentences, one that runs the block (seven outcomes). Mutants checked: without the path filter, with `refs/heads/main` for the merge base, and without the ancestor check, the run case fails.
+- Pins: two cases in `test/skills/review-fix-discipline.bats`, which already pins the counter rule: one for the sentences, one that runs the block (twelve outcomes, under the repo's `pin_hermetic_git` helper). Mutants checked after iteration 2: deleting any one guard line of the block (merge in progress, pending edits, a non-sha, the `Commit:` match, the ancestor check, the path filter), or using `refs/heads/main` for the merge base, fails the run case.
+- The block reads the rubric with `grep` and `cut`, not `sed -n`, which the sandbox allowlist no longer carries (`guides/sandbox-tool-map.md`).
+
+## Review iteration 2 (pass 2, same rubric)
+
+- A6: run before its commit, the block read only HEAD, so a staged code resolution or an uncommitted code edit passed. It now exits 1 while `MERGE_HEAD` exists or `git status` shows a change outside `docs/`, and the paragraph says to run it after committing and to treat a code fix after a failed test as needing the cap decision.
+- A7: a `Loop closed at` line naming `HEAD`, `@`, a branch or a later sha passed. Iteration 1's note that this slip "predates this change" was wrong: the line forces full-branch scope whatever its sha, and nothing read the sha before this block, so the exposure is new. The block now requires a hex sha that resolves to the same commit as the rubric's `Commit:` line; the final clean pass writes both from the HEAD it reviewed (code-review Step 1). Left: a later sha written into both lines, which needs two matching slips.
+- A8: the run case now calls `pin_hermetic_git` (`test/hooks/hermetic-git.bash`), so an inherited `GIT_DIR` or global config cannot reach the fixture. Checked: run with `GIT_DIR` at a scratch repo, that repo kept its one commit and its HEAD.
+- A9: the rubric's Confirmed Good rows now describe the block and the run case.
+- Also: `RUBRIC` unset stops the block (`${RUBRIC:?}`); the counter-carry paragraph points at the exemption; the record line is `Cap-exempt: <REVIEWED sha>`; the gate is named `scripts/build-loop.sh --check`.
 
 ## Residual risk
 
 - A clean textual merge can still break semantically against main's changes. The exempt pass runs the tests, and the merge gate's own checks still run on the new tip; a review pass would add a critic read, which the brief's motive judges not worth an owner question.
 - Post-cap `docs/` content (a docs-side resolution, new files) gets no critic read; the merge gate's self-merge path floor still bounds it (security finding 2).
 - The block runs plain `git` in the loop's checkout, so checkout config could shape it; that needs a hostile author, out of scope under S1.
+- The loop runs the block itself and writes `Cap-exempt:` itself; nothing recomputes it (security pass 2, finding 4). The run case keeps the block's own logic tested; a gate-side recheck is the remedy the brief put out of scope.
+- A later sha written into both the `Commit:` and `Loop closed at` lines passes (A7's remainder).
 
 ## Tests
 
-- `bats test/skills/review-fix-discipline.bats`: 7/7 pass.
+- `bats test/skills/review-fix-discipline.bats`: 7/7 pass (after iteration 2).
 - `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the suite ran via bats plus the hermeticity lint.
 
 ## For the dev cycle
