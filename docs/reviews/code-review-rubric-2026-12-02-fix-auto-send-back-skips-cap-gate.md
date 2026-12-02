@@ -49,6 +49,7 @@ No red findings.
 | C7 | The research doc's iteration-3 paragraph said A10 and A13 were in Residual risk and For the dev cycle after 81056794 removed them | fact-check claim 6 | Stale | for-author | — | Fixed after the final pass |
 | C8 | The prior rubric's Confirmed Good row said the run case covers "an empty or unset `RUBRIC`"; it tests only unset | fact-check claim 7 | Mostly accurate | for-author | — | Fixed (this file's row says unset) |
 | C9 | 75662ca2's message says the empty commit "carries no code the block did not see"; that held only with nothing staged (a record finding about an unmerged commit message) | fact-check claim 1 | Mostly accurate | for-author | — | 🟢 Open |
+| C10 | Fix-drift check over 894a0cab: "once they pass, it runs the block" claims a test check the block does not make | lite-review fix-drift | Medium (lite) | for-author | — | Dismissed: the sentence orders the loop's steps (tests, then the block), and makes no claim about the block's own checks |
 
 ---
 

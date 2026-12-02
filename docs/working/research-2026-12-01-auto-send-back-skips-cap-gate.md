@@ -89,6 +89,7 @@ The pass (`docs/reviews/code-review-rubric-2026-12-02-fix-auto-send-back-skips-c
 - A4: `scripts/build-loop.sh --merge` prints the same failure-pattern refusal as `--check`; the rule names both.
 - A5 (A10's remainder): `git commit --allow-empty` commits what is staged. The record now uses `--allow-empty --only`, which commits HEAD's tree whatever the index holds (probed: a staged change stayed staged and out of the commit).
 - C1: "at its cap" became "at its review cap", since dev-cycle step 7's "cap" counts dispatches.
+- The fix-drift check over the fix commit (`scripts/lite-review.py --mode fix-drift`) flagged "once they pass, it runs the block" as a test check the block does not make; dismissed (rubric C10): the sentence orders the loop's steps.
 
 ## Tests
 
