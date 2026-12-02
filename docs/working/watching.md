@@ -233,6 +233,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **When it is read:** at every step 3 that runs once the window has started and once `scripts/approval-reask-scan.sh` (brief `docs/working/briefs/2026-12-02-approval-reask-scan.md`) is on main: run it with `--since` the union's merge date, under `timeout`, from a checkout of main, and add one dated line with its count line. A run that exits non-zero adds no line; the record says why, and it is read again next time.
 - **Met:** the count of `would-carry` re-asks dated inside the window reaches 2. Then file agent work: brief unit B as the research doc's section 6 plans it.
 - **Closes unmet:** when the 30-day window ends under 2: close it here, and move the carry to Ideas as "parked (Q-411 [1])", what brings it back being a later scan's count.
+- **2026-12-02 (iteration 2026-12-02-2351 UTC):** the scan script is on main (559e42c5); window not started (unit A waits on Q-414). Its baseline on this repo, `--since 2026-11-20`: `counts: code-changed=2 union-log=1 union-able=1 floor-path=1 would-carry=0 cannot-tell=0`.
 - **Interim:** the carry is not built; an approved branch that comes back for a conflict gets a new merge entry, as today.
 
 ## Closed

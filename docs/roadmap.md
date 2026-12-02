@@ -45,7 +45,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 ## In flight
 
 - **Next 2 (b), unit A: the gate's merge unions the failure-pattern list** (Q-411 [1]; review, gate code). Brief `docs/working/briefs/2026-12-02-gate-union-failure-patterns.md`; ready at eb622ca0, merge entry Q-414. Unit B, the carry, waits on watch Q-413.
-- **Next 2 (b): a script that counts re-asks of approved branches in any repo** (Q-411's note: "consider writing a script I can run to see if this is true in other repos"; self-merge). Brief `docs/working/briefs/2026-12-02-approval-reask-scan.md`. Watch Q-413 runs it.
 - **check_answer's callers: the board and rubric-check** (Unit B of the follow-ups research, merged at 154829a0; review, gate code). Brief `docs/working/briefs/2026-12-02-check-answer-callers.md`.
 
 ## Next
@@ -446,6 +445,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-02: `scripts/approval-reask-scan.sh`, the re-ask scan Q-411's note asked for (brief `docs/working/briefs/closed/2026-12-02-approval-reask-scan.md`; self-merge 559e42c5). On this repo since 2026-11-20 it reproduces the hand count: would-carry 0 of 5. Its `--help` header is its guide (the loop's tentative pick: a file under `guides/` needs a `guides/README.md` link outside its Paths).
 
 - 2026-12-02: the check_answer follow-ups sorted into units (brief `docs/working/briefs/closed/2026-12-02-check-answer-follow-ups.md`; self-merge 154829a0, research doc `docs/working/research-2026-12-02-check-answer-follow-ups.md`): Unit B briefed, Unit A in Now, item 4 is Q-415, items 2 (cache) and 3 dropped.
 
