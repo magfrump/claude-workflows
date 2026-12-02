@@ -439,6 +439,76 @@ path $B A work-feat-x.txt" ] && [ -z "$stderr" ] || { show; return 1; }
     [ "$status" -eq 2 ] && [ "$output" = "refuse $B: feat/x conflicts with the default branch" ] || { show; return 1; }
 }
 
+# The gate's union merge of the override log (brief 2026-12-01-gate-merge-union-override-log).
+# OL: the log's path. olog BRANCH TEXT: BRANCH commits OL holding TEXT (printf %b); back on main.
+# ubase: main holds OL as "# log | a | | b |", then gated feat/x. ok_log WANT: --check is ok
+# and its merged tree holds OL as WANT. union_refused WHY: refused as a conflict naming WHY.
+OL=docs/reviews/override-log.md
+olog() { git checkout -q "$1" && mkdir -p docs/reviews && printf '%b' "$2" > "$OL" && commit_all "log on $1" && git checkout -q main; }
+ubase() { olog main '# log\n| a |\n| b |\n'; gated feat/x; }
+ok_log() {
+    chk "$B"; local t="${lines[0]##* }"
+    [ "$status" -eq 0 ] && [ "${lines[0]}" = "ok $B $(git rev-parse feat/x) $t" ] && [ -z "$stderr" ] \
+        && [ "$(git cat-file -p "$t:$OL")" = "$(printf '%b' "$1")" ] || { echo "want: $1"; show; return 1; }
+}
+union_refused() { chk "$B"; [ "$status" -eq 2 ] && [ "$output" = "refuse $B: feat/x conflicts with the default branch${1:+ ($1)}" ] || { echo "want: $1"; show; return 1; }; }
+NOTINS="$OL: a side removes or changes a line; only inserted lines union-merge"
+
+@test "--check union-merges the override log when both sides append rows at its end: main's rows first; a plain merge conflicts there (union 1)" {
+    ubase; olog feat/x '# log\n| a |\n| b |\n| B1 |\n'; olog main '# log\n| a |\n| b |\n| A1 |\n'
+    run git merge-tree --write-tree main feat/x; [ "$status" -eq 1 ] || { echo "the plain merge does not conflict"; show; return 1; }
+    ok_log '# log\n| a |\n| b |\n| A1 |\n| B1 |'
+}
+
+@test "--check's merge is unchanged where the plain merge is clean: a row at the top and one at the end (union 2)" {
+    ubase; olog feat/x '# log\n| B1 |\n| a |\n| b |\n'; olog main '# log\n| a |\n| b |\n| A1 |\n'
+    ok_log '# log\n| B1 |\n| a |\n| b |\n| A1 |'
+    [ "${lines[0]##* }" = "$(git merge-tree --write-tree main feat/x)" ] || { show; return 1; }
+}
+
+@test "--check union-merges rows both sides insert at the top of the override log, main's first (union 3)" {
+    ubase; olog feat/x '# log\n| B1 |\n| B2 |\n| a |\n| b |\n'; olog main '# log\n| A1 |\n| a |\n| b |\n'
+    ok_log '# log\n| A1 |\n| B1 |\n| B2 |\n| a |\n| b |'
+}
+
+@test "--check refuses a union of the override log where a side edits or removes a row, deletes the file, or where a caller's merge.union.driver drops a line, naming the path (union 4)" {
+    ubase; olog feat/x '# log\n| a-E |\n| b |\n'; olog main '# log\n| a-C |\n| b |\n'
+    union_refused "$NOTINS"
+    # One side deletes row a and appends, the other appends (plain merge conflicts at the end).
+    olog feat/x '# log\n| b |\n| B1 |\n'; olog main '# log\n| a |\n| b |\n| A1 |\n'
+    union_refused "$NOTINS"
+    # The branch deletes the file while main appends: a modify/delete conflict.
+    git checkout -q feat/x && git rm -q "$OL" && commit_all "rm log" && git checkout -q main
+    union_refused "$OL: a side adds, deletes or retypes it; only a regular file both sides edit union-merges"
+    # Insertions only on both sides, but a driver from the caller's git config writes the merged file.
+    git checkout -q feat/x && olog feat/x '# log\n| a |\n| b |\n| B1 |\n'
+    run --separate-stderr env GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=merge.union.driver GIT_CONFIG_VALUE_0='printf X > %A' bash "$BL" --check "$B"; unrubric
+    [ "$status" -eq 2 ] && [ "$output" = "refuse $B: feat/x conflicts with the default branch ($OL: its union merge drops or changes a line of a side)" ] || { show; return 1; }
+}
+
+@test "--check union-merges only the gate's own list: a branch's .gitattributes naming another file merge=union leaves that file's conflict (union 5)" {
+    ubase; git checkout -q feat/x && printf 'x\n' > other.txt && printf 'other.txt merge=union\n%s merge=union\n' "$OL" > .gitattributes && commit_all attrs && git checkout -q main
+    printf 'x\n' > other.txt && commit_all other
+    git checkout -q feat/x && printf 'x\nB\n' > other.txt && commit_all b && git checkout -q main && printf 'x\nA\n' > other.txt && commit_all a
+    union_refused ""
+}
+
+@test "--check refuses a union of the override log where an unlisted path also conflicts (union 6)" {
+    ubase; olog feat/x '# log\n| a |\n| b |\n| B1 |\n'; olog main '# log\n| a |\n| b |\n| A1 |\n'
+    git checkout -q feat/x && echo clashB > work-feat-x.txt && commit_all clashB && git checkout -q main && echo clashA > work-feat-x.txt && commit_all clashA
+    union_refused ""
+}
+
+@test "--check refuses a union of the override log where the two have more than one merge base (union 6)" {
+    # Criss-cross: main and feat/x each merge the other's commit, then both append.
+    ubase; echo m > m.txt && commit_all m1; m1="$(git rev-parse main)"; s1="$(git rev-parse feat/x)"
+    tr="$(git merge-tree --write-tree "$m1" "$s1")"
+    tip main m2 "$tr" "$m1" "$s1"; tip feat/x s2 "$tr" "$s1" "$m1"; git checkout -q -f main
+    [ "$(git merge-base --all main feat/x | wc -l)" -eq 2 ] || { echo "not criss-cross"; show; return 1; }
+    olog feat/x '# log\n| a |\n| b |\n| B1 |\n'; olog main '# log\n| a |\n| b |\n| A1 |\n'
+    union_refused "the two have more than one merge base, so $OL is not union-merged"
+}
+
 @test "--check --expect: the tip's full id passes in either order; a stale id refuses; a short id, a name, HEAD, upper case, no value, a second --expect or two briefs are usage errors (T17, U2b1a)" {
     gated feat/x; t="$(git rev-parse feat/x)"; m="$(git rev-parse main)"
     for args in "$B --expect $t" "--expect $t $B"; do
