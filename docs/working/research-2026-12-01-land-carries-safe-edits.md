@@ -29,7 +29,7 @@ One choice had three options: how to stop an archive-rule restore of `questions-
 | Option | Lines | Refuses the brief's main case (merge changes `questions.md`, archive file carried)? | Restores when the merge changes both files? |
 |---|---|---|---|
 | [1] All or nothing: any archive-rule restore needs every edited questions file restored | ~4 | yes (a stop the brief removes) | yes |
-| [2] Only an archive-rule restore of `questions-archive.md` needs every edited questions file restored | ~5 | no (entries sit in both files; nothing lost) | yes |
+| [2] Only an archive-rule restore of `questions-archive.md` needs `questions.md` (the file entries move out of) restored or at HEAD's bytes | ~5 | no (entries sit in both files; nothing lost) | yes |
 | [3] Drop `questions-archive.md` from the archive rule | 1 | no | no (refuses) |
 
 Chose [2]: the loss comes only from restoring the file the entries move into; [1] re-adds the stop the brief removes and [3] refuses a cycle that archived on its own branch. The other choices had fewer than 3 viable options:
@@ -42,7 +42,7 @@ Chose [2]: the loss comes only from restoring the file the entries move into; [1
 
 ## Constraint check
 
-H1: both run from the image copy under `d6.sh`; the archive reproduction runs the image's `questions.sh`, the sibling of the running `build-loop.sh`. H2: the new failure paths have bats cases asserting their messages (unmatched edit, staged edit, unmerged path, bytes changed after the check, an archive-file restore that would lose entries, including through a rename or an assume-unchanged flag, main worktree, unreadable git dir, a GIT_* variable set); the reworded "git status failed or warned" refusal has none (the old combined message was asserted only through its tracked-change half, which no longer refuses). H3: all hermetic bats in scratch repositories. S3: reuses `land`, `gate_git` and the image's own `questions.sh`. S8: see the line counts at the end of this doc (from `git diff --numstat`). One revert undoes it.
+H1: both run from the image copy under `d6.sh`; the archive reproduction runs the image's `questions.sh`, the sibling of the running `build-loop.sh`. H2: the new failure paths have bats cases asserting their messages (unmatched edit, staged edit, unmerged path, bytes changed after the check, an archive-file restore that would lose entries, including through a rename or an assume-unchanged flag, main worktree, unreadable git dir, a GIT_* variable set); the reworded "git status failed or warned" refusal has none (the old combined message was asserted only through its tracked-change half, which no longer refuses), and three refusals share the tracked-edits message without a case of their own: a rename or copy whose source the merge changes, a symlink at a changed path, and a file below a symlinked or missing directory (review pass 7: removing each check left the suites passing). H3: all hermetic bats in scratch repositories. S3: reuses `land`, `gate_git` and the image's own `questions.sh`. S8: see the line counts at the end of this doc (from `git diff --numstat`). One revert undoes it.
 
 ## Residuals
 
