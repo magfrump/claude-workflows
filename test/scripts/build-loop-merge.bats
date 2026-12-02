@@ -289,6 +289,9 @@ Build-loop-approved: Q-001" ]
     approve Q-001 "$S" OPEN; git checkout -q main; mkdir -p docs/human-author
     printf 'Q-001: [2]\n' > docs/human-author/answers-a.txt; commit_all answers; git checkout -q --detach main; M="$(git rev-parse main)"
     mrg "$B" --expect "$T" --approved Q-001; refused "$no: its answer on the default branch is option 2"
+    # A prose line in the file (unrecognized Q-001 from PATH:LINE) approves nothing.
+    git checkout -q main; printf 'Q-001: merge it once the docs are fixed\n' > docs/human-author/answers-a.txt; commit_all answers; git checkout -q --detach main; M="$(git rev-parse main)"
+    mrg "$B" --expect "$T" --approved Q-001; refused "$no: its answer on the default branch is not read as an option ([1], 1 or keep approve)"
     git checkout -q main; printf 'Q-001: [1]\n' > docs/human-author/answers-a.txt; commit_all answers; git checkout -q --detach main; M="$(git rev-parse main)"
     mrg "$B" --expect "$T" --approved Q-001; n="$(git rev-parse main)"
     [ "$status" -eq 0 ] && [ "$output" = "merged $B $T $(git rev-parse "$n^{tree}") $n
