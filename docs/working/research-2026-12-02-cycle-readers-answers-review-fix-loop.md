@@ -93,4 +93,29 @@ The pass 1 fixes change what `check_answer` accepts (A1, A2, A3, A5 in the rubri
 
 ## 7. Findings and what was done
 
-(filled per pass)
+### Pass 1 (`--loop-pass`, at 8536e350)
+
+One fact-check run (29 claims: 21 Verified, 7 Mostly accurate, 1 Incorrect) and five critics (security, performance, api-consistency, architecture, tech-debt), all opus, 831,753 tokens. No red, 14 amber, 18 green; rubric rows A1-A13, X1, C1-C18. All three units' lines are still on main as section 1 says; no finding was already fixed there.
+
+Every amber was fixed in a0d0975d, tests first in dce93395 (red before the fix on A1, A2, A3, A5):
+
+| Row | Finding | Fix |
+|---|---|---|
+| A1 | a recorded keep beat a later refusal written as a bare `Q-NNN:` line with `[2] ...` on the next line (56 of 124 real answer lines are bare) | ANSWERS_FILE_AWK gives a bare line a HINT, the option rule's reading of its next non-blank line outside fences; a hint that is an option other than the recorded keep, drop or done is a skip |
+| A2, X1 | `Opened: 2026-00-12` passed the shape regex and opened the window to old files: a wrong keep | `realday "$opened"` |
+| A3, X1 | an answered entry with no `Opened:` date read no file at all | it compares every file line, with no window |
+| A5 | the path rule in two places; an executable answers file read but classed `other` | `isanswers` in the lib, used by both; mode 100755 is a named unreadable file |
+| A4, A6-A13 | prose: skill steps 0.2 and 7, the two script headers, three lib comments | rewritten; the output's new meaning is below |
+| C11-C13 | dead setup; clock-change cases vacuous without zone data; no approval or rubric-check test for a prose file answer | removed; `tz_bites` fails (never skips) without zone data; two cases added |
+
+Output lines (criterion 6): no line changes shape. New text appears only inside `skip` reasons, which every consumer reads as a refusal. One meaning is newly documented, not new: `unrecognized Q-NNN from PATH:LINE` is an open entry whose only answer is a prose file line, read like a recorded prose answer. The skill text that reads it is updated (step 7), and `scripts/lib/migrations.sh check` passes.
+
+Real data: `--check-answer` over all 378 entries in main's questions files prints the same before and after the fix. A first version compared the hint against a recorded `unrecognized` too, and turned Q-068 and Q-176 (both recorded as prose) into skips; Q-176's next line is "1. denied", which the option rule reads as keep. The hint is now compared only against a recorded option.
+
+Decisions:
+
+- **What `unrecognized Q-NNN from PATH:LINE` means** (four options, divergent design). (i) Make it a skip: rejected, it would hide a real prose answer from the board's listing and add an owner stop (S10). (ii) Keep it but leave rubric rows open: rejected, rubric-check closes a row on a recorded prose answer today, and two rules for one meaning break S3. (iii) **Chosen**: define it as the owner's prose answer, exactly as a recorded prose answer; consumers already act that way (approval refuses it, rubric-check closes the row). (iv) Read the next line as the answer: rejected, it widens the gate (Q-176's "1. denied" would read keep). Path A: (iii) dominates, no code change.
+- **How to stop a recorded option beating a later file refusal** (four options). (a) Status quo: rejected, the defect was executed. (b) **Chosen**: a next-line hint that can only refuse. (c) Scan the line for any bracketed option: rejected, prose such as "not [2], keep it" would cause false skips. (d) Skip any prose file line against a recorded answer: rejected, a recorded option meeting the owner's own prose line is the normal flow, so this adds stops (S10). Path A. Residual, documented in the lib: a same-line prose refusal ("Q-NNN: no, hold it") against a recorded option still reads as the recorded option.
+- Routed rather than fixed (in "For the dev cycle"): C7/C8/C9 (index rebuilt per `$(...)` call; row 989 family), C1 and C5 (the board's handling of conflict skips and of the ` from ` suffix; board out of scope), C4 (`questions.sh`'s inline date rule), C16 (`DEV_CYCLE_TODAY` not checked by realday), C10 (window keyed on landing date), C14, C15, C17, C18, C2, C3.
+
+(later passes below)
