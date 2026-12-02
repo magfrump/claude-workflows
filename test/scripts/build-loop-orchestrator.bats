@@ -528,7 +528,7 @@ shim() {
     a="$(sect '### 7. Collect')"
     for f in "its pick a default, never its own entry (Q-391): an owner answer the Rules name that settles it is applied, one line of the merge entry or record quoting it with its PATH:LINE; else it stands, named on the ${q}7.${q} line" \
         "A review brief's merge entry names the pick in [1]'s cell and, if it needs the owner by the Rules' test, offers the loop's strongest other option written out as **[4] merge with ALT** (others named below the table), the body quoted below its table" \
-        "and [4] for a loop's pick (below)" "${q}unrecognized${q}: read the answer line itself at main's commit (the entry's, or the PATH:LINE printed); one starting ${q}[4]${q} where offered re-dispatches as ${q}done${q}, [4]'s ALT its note (${q}--approved${q} reads only [1], for one tip: the new tip gets its own merge entry)" "or ${q}noted${q} (${q}unrecognized${q}, but a [4] answer's ${q}redispatch${q})" \
+        "and [4] for a loop's pick (below)" "but on an entry offering [4] it re-dispatches as ${q}done${q} (the loop reads the answer from the default branch: a [4] has it apply ALT; ${q}--approved${q} reads only [1], for one tip, so the new tip gets its own merge entry)" "or ${q}noted${q} (${q}unrecognized${q}, but ${q}redispatch${q} on an entry offering [4])" \
         "the lines named here above the table, the grammar's closing lines below it, then the TIP, ${q}--check${q}'s lines and any marker body" \
         "then the options table, then ${q}--marker${q}'s lines verbatim"; do want "$a" "$f" || return 1; done
     ! grep -nF "STEM's pick" "$K" || return 1

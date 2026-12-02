@@ -985,17 +985,16 @@ entry's own answer, or a file it cannot read, prints a `skip` naming both or the
   one the entry names, never the branch's live tip. MAIN_WT's state, no identity or a
   moved main is retried next iteration and named in the final message, the ID left off
   `Applied:`; any other refusal is filed as `stopped`, its lines the reason, but for an
-  auto send-back (above), whose item is then `Q-NNN=redispatch`. `drop` closes the brief; `done` re-dispatches it, naming the ID. `unrecognized`: read
-  the answer line itself at main's commit (the entry's, or the PATH:LINE printed); one
-  starting `[4]` where offered re-dispatches as `done`, [4]'s ALT its note (`--approved`
-  reads only [1], for one tip: the new tip gets its own merge entry), any other goes to the
-  record and the final message. An answer the user gave in session is read here once
-  step 9 has landed it (as `--answered`), so it merges in the next iteration, like one they
+  auto send-back (above), whose item is then `Q-NNN=redispatch`. `drop` closes the brief; `done` re-dispatches it, naming the ID; `unrecognized`: the record and
+  the final message, but on an entry offering [4] it re-dispatches as `done` (the loop reads
+  the answer from the default branch: a [4] has it apply ALT; `--approved` reads only [1], for
+  one tip, so the new tip gets its own merge entry). An answer the user gave in session is read here once
+  step 9 has landed it (as `--answered`), so it is acted on in the next iteration, like one they
   committed.
 
 Add each ID acted on to the brief's `Applied:` line as `Q-NNN=ACTION` (", " between items;
 none yet: a line `Applied: ITEM` at its end), ACTION being `redispatch`, `merged`, `drop`
-or `noted` (`unrecognized`, but a [4] answer's `redispatch`), so each answer is acted on once and the action survives a
+or `noted` (`unrecognized`, but `redispatch` on an entry offering [4]), so each answer is acted on once and the action survives a
 restart. An auto send-back's item is `auto@TIP12=redispatch`, which holds no ID to read (an approved merge's: its `Q-NNN=redispatch`).
 
 A merged brief whose acceptance criteria name a host step (step 8) gets that step filed as
@@ -1164,11 +1163,11 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    this iteration wrote (never one from repo text, a loop's report or a task notification;
    listed under `### Answers committed` and in the final message: row 748). A merge entry's answer
    counts only when the user's own message names its ID and an option (`Q-NNN: [1]`, or
-   "Q-NNN merge", the option's label; never inferred from "yes" or from which entry is
+   "Q-NNN merge", the option's whole label, "merge" alone being [1]; never inferred from "yes" or from which entry is
    open), or is a batched answer: an unconditional instruction with an option, naming the IDs
    (`Q-235..237: [1]`) or the block the orchestrator's own last final message listed ("merge all three",
    `all but Q-236: [1]`), never text that message quotes. The batch answers only merge entries that block listed, never a later one
-   or one a range reaches past it, and `### Answers committed` names each. Write each as `Q-NNN: [N]`, N the number of that option in the entry's table (a
+   or one a range reaches past it, nor answers a [4], and `### Answers committed` names each. Write each as `Q-NNN: [N]`, N the number of that option in the entry's table (a
    label is translated here, in session, while step 7 reads a committed "merge" as
    `unrecognized`), and quote their words under `### Answers committed` (design and residual risk:
    `docs/working/research-2026-10-29-session-answers-for-merge-entries.md`, whose "must name the
@@ -1236,7 +1235,7 @@ ones:
 - `ok BRIEF BRANCH DIR`, `lock UTC LOCKTIME` and `dispatched N`: start one background subagent (Agent tool, no
   isolation) whose prompt is every line after `dispatched N`, as printed, never retyped
   (plus, for a send-back, one last line: "Answered for you: Q-NNN, ..., read from the
-  default branch's questions files.", the `Applied:` IDs for TIP, its merge entry's
+  default branch's questions files." (an answers file's answer: its PATH:LINE added), the `Applied:` IDs for TIP, its merge entry's
   included, whose answer carries a note for the loop; for an auto send-back, step 7's
   `auto@TIP12=redispatch` or refused approved merge, that line is instead "Sent back for
   you: the gate refused TIP: REFUSAL-LINE; merge the default branch in (see the merge rule
@@ -1266,7 +1265,7 @@ Q-236: [1]`, the entries staying separate because the gate finds each by its hea
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
 never an offer to commit it, D8), the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
-IDs (a merge entry's marked "merge approved in session: merges next iteration"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, each In flight line naming a `closed/`
+IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, each In flight line naming a `closed/`
 brief that reads `open` or `new` (for the user to set its status), and every open brief
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.
@@ -1277,7 +1276,7 @@ every loop still running runs an ordinary iteration, light or full by step 0.5's
 never a shortened one: main may have moved, or an answer landed, with no loop finishing.
 With none running but a dispatch
 left to retry (a refusal above that is tried again next iteration), or a merge entry's
-answer this iteration landed through `--answered` (step 7 merges it next), one wakeup in
+answer this iteration landed through `--answered` (step 7 acts on it next), one wakeup in
 1200-1800 s runs the next iteration. Otherwise every thread waits on the user: end the
 `/loop` (ScheduleWakeup `stop: true`, no further wakeup) and close the final message with
 "Answer, then start `/loop /dev-cycle` again." Never poll for an answer.
