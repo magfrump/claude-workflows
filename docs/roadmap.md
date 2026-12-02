@@ -13,6 +13,8 @@ user's order).
 
 Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0002).
 
+- **Agent: check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved** (filed 2026-12-02, step 6). Unit A of `docs/working/research-2026-12-02-check-answer-follow-ups.md`; review, gate code. Held until Q-414's branch (also `scripts/build-loop.sh` and its suites) merges or drops; then brief it as that doc words it.
+
 - **Agent: confine-tests follow-ups** (filed 2026-11-07, step 7). Motive: the research
   merged at be12889c (`docs/working/research-2026-11-07-confine-tests-situation.md`) found
   the script refuses here (no bwrap, `unshare -rn` EPERM), has never run with a primitive,
@@ -44,7 +46,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 - **Next 2 (b), unit A: the gate's merge unions the failure-pattern list** (Q-411 [1]; review, gate code). Brief `docs/working/briefs/2026-12-02-gate-union-failure-patterns.md`; ready at eb622ca0, merge entry Q-414. Unit B, the carry, waits on watch Q-413.
 - **Next 2 (b): a script that counts re-asks of approved branches in any repo** (Q-411's note: "consider writing a script I can run to see if this is true in other repos"; self-merge). Brief `docs/working/briefs/2026-12-02-approval-reask-scan.md`. Watch Q-413 runs it.
-- **The check_answer follow-ups, sorted into units** (Now "Agent: check_answer follow-ups from loop 2's review"; self-merge, research doc only). Brief `docs/working/briefs/2026-12-02-check-answer-follow-ups.md`.
+- **check_answer's callers: the board and rubric-check** (Unit B of the follow-ups research, merged at 154829a0; review, gate code). Brief `docs/working/briefs/2026-12-02-check-answer-callers.md`.
 
 ## Next
 
@@ -444,6 +446,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-02: the check_answer follow-ups sorted into units (brief `docs/working/briefs/closed/2026-12-02-check-answer-follow-ups.md`; self-merge 154829a0, research doc `docs/working/research-2026-12-02-check-answer-follow-ups.md`): Unit B briefed, Unit A in Now, item 4 is Q-415, items 2 (cache) and 3 dropped.
 
 - Full review-fix loops for the changes that merged on one-reviewer passes (owner's Q-384 [1]): all five merged. Loop 1 (the board) e28999d5, loop 3 (questions, feedback, write guard) 77aafe9a, loop 4 (the Android egress profile) b0570f92, loop 5 (the report fixtures) c15072c9, and loop 2 (the cycle's readers and the answers-file route, with the dev-cycle wording riders "d6.sh header call form" and "quote restored PATH lines") at c62c12bc on Q-412 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-cycle-readers-answers-review-fix-loop.md`. Every one ended at its review cap.
 - Row 62's headline and its 800-line sentence: merged at d80084a7 on Q-410 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-log-row-62-headline-800-line.md`.
