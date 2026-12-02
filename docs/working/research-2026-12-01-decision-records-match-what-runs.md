@@ -41,7 +41,7 @@ Each added line of `git diff 47cabb98 -- docs/decisions`, as it stands at the br
 
 The review artifacts (fact-check reports, critic reviews) stay in the session scratchpad: the brief allows no change outside `docs/decisions/` and this doc (AC4), so `docs/reviews/` is not written. This section is the rubric of record.
 
-Override-log scan (by pattern; the log is 450 KB): the two rows of 2026-11-26 for `fix/egress-android-review-fix-loop` on row 76 and on decision 039's state line (lines 88 and 89 at 47cabb98) deferred exactly the row 76 and decision 039 corrections this branch makes; the 2026-09-28 `review/q085` row on log row 61 (line 161) records "Log rows record the state when they were written", which is why every correction here is a dated amendment, not a rewrite.
+Override-log scan (by pattern; the log is 450 KB): the two rows of 2026-11-26 for `fix/egress-android-review-fix-loop` on row 76 and on decision 039's state line (lines 88 and 89 at 47cabb98) deferred the row 76 and decision 039 corrections this branch makes (the second also deferred the `init-firewall.sh` RESIDUAL comment, which this branch leaves alone); the 2026-09-28 `review/q085` row on log row 61 (line 161) records "Log rows record the state when they were written", which is why every correction here is a dated amendment, not a rewrite.
 
 ### Pass 1: `/code-review --loop-pass` at 400fe8e5 (full branch, first pass)
 
@@ -81,7 +81,23 @@ Fact-check runs: 3 (merged most-severe-wins). Critics: security; performance and
 
 Fix-drift check over 60506407..431f2fa4 (output, whole, kept in the session scratchpad): 1 Low unverified claim, that line 96 of the log is bolded. Checked: line 96 is row 73, whose "Amended 2026-10-25 (Q-213 [1]):" is unbolded; the bolded amendment the check saw is row 76's, on line 99 (holds as written).
 
+
+### Pass 3: `/code-review` (final confirming pass, no `--loop-pass`) at 8c97176e (full branch; iteration 3 of 3)
+
+Fact-check runs: 3 (merged most-severe-wins). Critics: security; performance and api-consistency skipped as before.
+
+- Fact-check: r1 36 claims, r2 48, r3 41; 0 Incorrect, 0 Stale. Every number, commit, Q-ID and quote in the four decision-record lines matched its source in all three runs.
+- Security: 1 Informational; pass 2's fixes hold; no record gives grounds to widen egress or skip Q-393.
+- Status: 0 red, 3 amber (D1 fixed, D2 accepted-immutable, D3 acknowledged), 1 green (D4 fixed). Exit condition 1 of `workflows/review-fix-loop.md` (no red; every amber fixed or acknowledged) is met. The fix commit after this pass (D1, D4: two sentences of this doc, no decision record) has had no review pass.
+
+| ID | Tier | Finding | Status |
+|---|---|---|---|
+| D1 | 🟡 | "deferred exactly the row 76 and decision 039 corrections": the second override-log row also deferred the RESIDUAL comment (r2 only) | Fixed |
+| D2 | 🟡 | Commit 400fe8e5's Notes on prior art (A2, B8 again) | Accepted-immutable |
+| D3 | 🟡 | The pass-1 fix-drift count has no saved output (Unverifiable; B7) | Acknowledged: the doc says the output was not saved; its three items were each checked |
+| D4 | 🟢 | Security 1: "For the dev cycle" implied Q-393 would correct the RESIDUAL comment if the name fronts; Q-393 names only `android.txt` and the guide | Fixed: the bullet says the comment has no tracker in either outcome |
+
 ## For the dev cycle
 
-- Nothing outside `docs/decisions/` and this doc changed. The brief's out-of-scope line calls the enforcement-file comments "pending"; they do not say that. Their real gap: `devcontainer-config/init-firewall.sh`'s RESIDUAL comment (near line 1251) says "The Maven Central, Gradle and release.lean-lang.org front ends refused (403)", from the 2026-09-23 test, with no limit and no 2026-11-07 result, and a reader could take it to cover `plugins-artifacts.gradle.org`. Watch Q-393 files a correction only if the name fronts, so a refused result would leave that wording as it is. `devcontainer-config/egress/lean.txt`'s "refused (403)" is about lean names, not the Android probe. Editing either needs a `Live-verified:` trailer and its own review brief.
+- Nothing outside `docs/decisions/` and this doc changed. The brief's out-of-scope line calls the enforcement-file comments "pending"; they do not say that. Their real gap: `devcontainer-config/init-firewall.sh`'s RESIDUAL comment (near line 1251) says "The Maven Central, Gradle and release.lean-lang.org front ends refused (403)", from the 2026-09-23 test, with no limit and no 2026-11-07 result, and a reader could take it to cover `plugins-artifacts.gradle.org`. Watch Q-393's correction, filed only if the name fronts, names `android.txt` and the guide, not this comment, so the RESIDUAL wording has no tracker in either outcome; adding it to Q-393's close line is the cycle's call. `devcontainer-config/egress/lean.txt`'s "refused (403)" is about lean names, not the Android probe. Editing either needs a `Live-verified:` trailer and its own review brief.
 - Trigger 4 of decision 031 is recorded as fired but unanswered (row 91); choosing between "widen" and "accept the full-pass cost" is open.
