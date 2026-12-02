@@ -349,8 +349,17 @@ make_repo() {
     [[ "$output" == *"Window: since 2026-03-01 (from --since)"* ]]
 }
 
+# tz_bites: fails unless this host's zone data makes the two clock-change cases below able to fail
+# (glibc reads an unknown zone as UTC, so without tzdata the old local parse passes them too).
+tz_bites() {
+    ! TZ=America/Santiago date -d 2024-09-08 >/dev/null 2>&1 \
+        && [ "$(( ($(TZ=America/New_York date -d 2026-03-15 +%s) - $(TZ=America/New_York date -d 2026-03-01 +%s)) / 86400 ))" = 13 ] \
+        || { echo "no zone data for America/Santiago or America/New_York: the clock-change cases could not fail"; return 1; }
+}
+
 @test "the default window holds on a day whose local midnight a clock change skips" {
     # Chile's clocks went from 00:00 to 01:00 on 2024-09-08: a local parse of that day fails.
+    tz_bites || return 1
     TZ=America/Santiago DEV_CYCLE_TODAY=2024-09-08 run --separate-stderr bash "$DC"
     [ "$status" -eq 0 ] && [[ "$output" == *"Window: since 2024-08-25 ("* ]] || { echo "$stderr"; echo "$output" | sed -n 3p; return 1; }
 }
@@ -359,6 +368,7 @@ make_repo() {
     mkdir -p docs/working
     printf '# Idea log\n\n## Brainstorm 2026-03-01\n- own (signal: a)\n' > docs/working/idea-log.md
     git add -A && git commit -q -m brainstorm
+    tz_bites || return 1
     # New York springs forward on 2026-03-08: a local count gave 13.
     TZ=America/New_York DEV_CYCLE_TODAY=2026-03-15 run --separate-stderr bash "$DC" --since=2000-01-01
     [ "$status" -eq 0 ] && [[ "$output" == *"Last brainstorm: 2026-03-01 (14 day(s) ago)"* ]] || { echo "$output" | grep -i brainstorm; return 1; }
@@ -1072,11 +1082,36 @@ keep Q-2" ] || { echo "$output"; return 1; }
     [ "$output" = "skip Q-1: docs/human-author/answers-old.txt:2 is in a file added before the entry opened (2026-10-11) and changed since (2026-10-13), so it is not read
 open Q-1
 skip Q-1: docs/human-author/answers-old.txt:2 is in a file added before the entry opened (2026-10-11) and changed since (2026-10-13), so it is not read" ] || { echo "$output"; return 1; }
-    git rm -q docs/human-author/answers-old.txt; mkdir -p docs/human-author; printf 'Q-1: [1]\n```\n' > docs/human-author/answers-fence.txt; af_commit 2026-10-13 fence-again
     # A directory named answers-NAME is not a file to read either; it is named, never looked into.
-    git rm -q docs/human-author/answers-fence.txt; mkdir -p docs/human-author/answers-dir; printf 'Q-1: [1]\n' > docs/human-author/answers-dir/a.txt; af_commit 2026-10-13 dir
+    git rm -q docs/human-author/answers-old.txt; mkdir -p docs/human-author/answers-dir; printf 'Q-1: [1]\n' > docs/human-author/answers-dir/a.txt; af_commit 2026-10-13 dir
     run --separate-stderr bash "$DC" --check-answer Q-1
     [ "$output" = "skip Q-1: an answers file on or after its Opened: date cannot be read: docs/human-author/answers-dir is not a regular file on the default branch" ] || { echo "$output"; return 1; }
+}
+
+@test "--check-answer: a bare Q-NNN: line's next line can only refuse a recorded answer; an Opened: that is no real day is no date; an answered entry with no date still meets a disagreeing file; an executable answers file is not read (review-fix loop 2026-12-02)" {
+    af_entries Q-1 ANSWERED 'Q-1: [1]' Q-2 ANSWERED 'Q-2: [1]' Q-3 ANSWERED 'Q-3: [1]' Q-4 OPEN ''
+    printf '### %s · x\n**Needs:** you: judgment · **Status:** ANSWERED\n\nq?\n\n%s: [1]\n\n' Q-5 Q-5 Q-6 Q-6 >> docs/working/questions.md
+    printf '### Q-7 · x\n**Needs:** you: judgment · **Opened:** 2026-00-12 · **Status:** OPEN\n\nq?\n\n' >> docs/working/questions.md
+    printf 'Q-7: [1]\n' > docs/human-author/answers-1-5-26.txt; af_commit 2026-01-05 old
+    printf '%s\n' 'Q-1:' '[2] changed my mind, hold it' 'Q-2:' '' '[1] yes' 'Q-3:' 'it shipped, see the thread' 'Q-4:' '[1]' 'Q-5: [2]' 'Q-6: fine' \
+        > docs/human-author/answers-10-14-26.txt; af_commit 2026-10-14 answers
+    F=docs/human-author/answers-10-14-26.txt
+    run --separate-stderr bash "$DC" --check-answer Q-1 Q-2 Q-3 Q-4 Q-5 Q-6 Q-7
+    [ "$status" -eq 0 ] && [ -z "$stderr" ] || { echo "$output"; echo "$stderr"; return 1; }
+    # Q-1: the owner's later [2] under a bare line refuses the recorded [1]; Q-2 and Q-3 agree or are prose (the recorder's
+    # reading stands); Q-4: an open entry's bare line stays prose, never read as its answer; Q-5: no Opened: date, and a
+    # file disagrees; Q-6: prose against a recorded answer; Q-7: 2026-00-12 is no date, so the old file is not its answer.
+    [ "$output" = "skip Q-1: its entry in docs/working/questions.md reads keep but $F:1, a bare Q-1: line, has drop on its next line
+keep Q-2
+keep Q-3
+unrecognized Q-4 from $F:8
+skip Q-5: its entry in docs/working/questions.md reads keep but $F:10 reads drop
+keep Q-6
+skip Q-7: its entry in docs/working/questions.md has no Opened: date (YYYY-MM-DD), so docs/human-author/answers-1-5-26.txt:1 is not read as its answer" ] || { echo "$output"; return 1; }
+    # An executable answers file is named, not read: --main-log's answers class reads only mode 100644.
+    printf 'Q-4: [1]\n' > docs/human-author/answers-x.txt; chmod +x docs/human-author/answers-x.txt; af_commit 2026-10-15 exec
+    run --separate-stderr bash "$DC" --check-answer Q-4
+    [ "$output" = "skip Q-4: an answers file on or after its Opened: date cannot be read: docs/human-author/answers-x.txt is an executable file on the default branch (only mode 100644 is read)" ] || { echo "$output"; return 1; }
 }
 
 @test "--check-brief reads the status line from the default branch only" {
