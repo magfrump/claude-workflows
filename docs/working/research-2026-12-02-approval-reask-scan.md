@@ -52,7 +52,7 @@ The same five, in the classes the brief's motive gives them, none differing. Wit
 - `test/scripts/approval-reask-scan.bats`, written before the script was run against it: each class (would-carry, code-changed for a code commit and for an appended `Failure-pattern` line, union-log, union-able, floor-path for an instruction file and for gate code), an answer `[3]` (no line), a merge heading with no SHA (named, ending its stem's chain), a missing tip (`cannot-tell`), an unreal `Opened:` date under `--since` (`cannot-tell`), no merge entries (zero counts, exit 0), a missing and a fence-refused questions file (non-zero naming it; the script exits 1), `--since`, the read-only check, bad usage.
 - `scripts/confine-tests.sh --probe` exits 3, first line: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the suite runs through `scripts/run-tests.sh` plus the hermeticity lint. The suite spawns no network binary.
 - `shellcheck` clean; `scripts/hermeticity-lint --root .` passes; the health check's result is in section 6.
-- Size: script and tests 391 changed lines outside `docs/` at the first review, under the ~400 cap (log row 62); about 460 after the review's fixes (two passes), within the review-fix loop's ~800 re-check.
+- Size: script and tests 391 changed lines outside `docs/` at the first review, under the ~400 cap (log row 62); about 470 after the review's fixes (two passes), within the review-fix loop's ~800 re-check.
 
 ## 5. Question for the owner (tentative pick)
 

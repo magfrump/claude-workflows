@@ -146,6 +146,7 @@ delta() {
 classify() {
   local t1="$1" t2="$2" stem="$3" m b1 b2 d1 d2 n p u x rc=0 out doc="docs/working/research-$3.md" tab=$'\t'
   local -a ps=(); local -A seen=()
+  rm -f -- "$TMP/mt" "$TMP/mterr" "$TMP/ps" "$TMP/doc"  # nothing carries over from the last pair
   sgit merge-base --is-ancestor "$t1" "$t2" || { echo "cannot-tell: T1 is not an ancestor of T2"; return; }
   m="$(sgit rev-list --first-parent --merges -n 1 "$t1..$t2")" || { echo "cannot-tell: git rev-list failed"; return; }
   [[ -n "$m" ]] || { echo "cannot-tell: no merge between the tips"; return; }
@@ -161,6 +162,7 @@ classify() {
   d2="$(sgit ls-tree "$t2" -- "$doc")" || { echo "cannot-tell: git ls-tree failed"; return; }
   if [[ "$d1" != "$d2" ]]; then
     [[ -n "$d2" ]] || { echo "code-changed: the research doc was removed"; return; }
+    [[ "$d2" == *" blob "* ]] || { echo "cannot-tell: the research doc is not a file"; return; }
     [[ -z "$d1" || "${d1%% *}" == "${d2%% *}" ]] || { echo "code-changed: the research doc changed mode or type"; return; }
     n="$(sgit diff --numstat --diff-algorithm=minimal --no-ext-diff --no-textconv --text "$t1" "$t2" -- "$doc")" || { echo "cannot-tell: git diff failed"; return; }
     [[ "$n" =~ ^[0-9]+${tab}0${tab} ]] || { echo "code-changed: the research doc lost lines"; return; }
@@ -183,18 +185,21 @@ classify() {
     else out=""; break; fi
   done
   [[ -z "$out" ]] || { echo "$out"; return; }
-  printf '%s\0' "${ps[@]}" > "$TMP/ps"; echo floor?  # floorclass runs the floor in the caller's shell
+  # floorclass runs the floor in the caller's shell; the count lets it refuse a short file.
+  printf '%s\0' "${ps[@]}" > "$TMP/ps" || { echo "cannot-tell: could not write the conflicted paths"; return; }
+  echo "floor? ${#ps[@]}"
 }
-# floorclass STEM: the floor over $TMP/ps, run outside $(...) so the lib's
-# import-walk cache (keyed on MAIN_SHA) lasts the whole scan.
+# floorclass STEM N: the floor over the N paths in $TMP/ps, run outside $(...)
+# so the lib's import-walk cache (keyed on MAIN_SHA) lasts the whole scan.
 floorclass() {
-  local p
+  local p k=0
   while IFS= read -r -d '' p; do
+    k=$(( k + 1 ))
     floor "$p" "$1" M "$(lower "$p")" || continue
     [[ "$FLOOR_WHY" != walk ]] || { CLS="cannot-tell: the self-merge floor could not walk the default branch's imports"; return; }
     CLS=floor-path; return
   done < "$TMP/ps"
-  CLS=would-carry
+  if [[ "$k" == "$2" ]]; then CLS=would-carry; else CLS="cannot-tell: the conflicted paths were not all read back"; fi
 }
 
 # Built once here: inside check_answer's $(...) the lib's cache would be lost per pair.
@@ -226,7 +231,7 @@ while IFS=$'\t' read -r id slug opened full; do
   else
     cls="$(classify "$t1" "$t2" "$stem")" || true  # an exit inside leaves it empty
     [[ -n "$cls" ]] || cls="cannot-tell: the classification stopped (see the error above)"
-    if [[ "$cls" == "floor?" ]]; then floorclass "$stem"; cls="$CLS"; fi
+    if [[ "$cls" == "floor? "* ]]; then floorclass "$stem" "${cls#floor? }"; cls="$CLS"; fi
   fi
   echo "$pid $id ${t1:-${pfull:-$psha}} ${t2:-${full:-$sha}} $cls"
   COUNT[${cls%%:*}]=$(( COUNT[${cls%%:*}] + 1 ))
