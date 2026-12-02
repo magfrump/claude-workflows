@@ -431,6 +431,14 @@ Author note starts with the `[auto: code-review]` reason the log row would carry
 variance on these two marginal classes controls loop length, ~1M tokens per marginal-red
 pass) are in `docs/decisions/031-review-loop-tier-and-factcheck-policy.md`.
 
+**Findings about the loop's own records are 🟢.** A finding whose only subject is the
+review-fix loop's own records (its rubric, research doc or override-log rows) is tiered
+🟢 Consider, whatever its mapped tier, unless it misstates a verdict or a fact a reader acts
+on. To tell them apart, ask what a reader would do differently: a wrong tier, Status cell,
+count or claim about what the code or a fix does keeps its mapped tier; a stale line number,
+typo or loose wording that changes no such action is 🟢 (evidence:
+`docs/working/research-2026-12-01-review-loop-cap-research.md`).
+
 **Record the critic's own severity, don't discard it.** The `Severity` column on the 🔴 /
 🟡 / 🟢 tables carries the source critic's native level (Critical / High / Medium / Low /
 Informational, or the domain equivalent — Breaking, Structural, Incorrect) *verbatim*,
