@@ -6,7 +6,7 @@ Branch: feat/land-carries-safe-edits
 Upstream: `docs/working/research-2026-12-01-main-checkout-leftover-recovery.md` (its divergent design took Path A: options [C] restore what is provably reproducible, [E2] land past edits the merge leaves alone, and [B] refuse earlier in `d6.sh`). That decision is loaded here as given; this doc records only the implementation choices under it.
 
 - Failure-pattern grep: one related entry, FP-109 (git checkout restores from the index, so commits survive a reset); keywords searched in `docs/failure-patterns.md`: main checkout, main worktree, dirty, tracked change, restore, fall-through, fell through, fast-forward. FP-109 bears on the restore: it uses `git checkout-index`, which writes the index's bytes, and is reached only when the index equals HEAD at that path, so the index's bytes are HEAD's.
-- Failure-pattern skip: the fix(...) commits correct review findings in this branch's own new code before it lands (a hash checked too early, a guard that ignores GIT_* variables, doc wording); no landed defect, so no library entry.
+- Failure-pattern skip: the fix(...) commits correct review findings in this branch's own new code before it lands (a hash checked too early, a guard that ignores GIT_* variables, an archive-file restore that lost entries, doc wording); no landed defect, so no library entry.
 
 ## What the code did (at e01e519c)
 
@@ -17,9 +17,9 @@ Upstream: `docs/working/research-2026-12-01-main-checkout-leftover-recovery.md` 
 ## Invariants kept
 
 - Nothing is written before every edit is judged: `edits` runs before the merge commit is written; the restores run after the state gate's second pass, just before the move.
-- Only bytes git can give back are overwritten: the landed blob (compared raw, `hash-object --no-filters`, in the gate's config-free repository), or what the sibling `questions.sh archive` writes from MAIN_SHA's three questions files, run on copies in GATE_TMP with all three `QUESTIONS_*` overrides set (never the checkout's defaults) and no stdin. Before any restore, each file is hashed again with `-w` (its bytes stay in the object store: on the landed-blob rule they are the merge tree's own blob; on the archive rule a blob no ref reaches, until gc prunes it, findable with `git fsck --lost-found`), and a mismatch with the first hash refuses before anything is written (review passes 1 and 2, security findings 1 and 3).
+- Only bytes git can give back are overwritten: the landed blob (compared raw, `hash-object --no-filters`, in the gate's config-free repository), or what the sibling `questions.sh archive` writes from MAIN_SHA's three questions files, run on copies in GATE_TMP with all three `QUESTIONS_*` overrides set (never the checkout's defaults) and no stdin. Before any restore, each file is hashed again with `-w` (its bytes stay in the object store: on the landed-blob rule they are the merge tree's own blob; on the archive rule, or after a land that then refuses, a blob no ref reaches, until gc prunes it, findable with `git fsck --lost-found`), and a mismatch with the first hash refuses before anything is written (review passes 1 and 2, security findings 1 and 3).
 - At a path the merge changes, staged (index differs from HEAD); anywhere, unmerged; a rename or copy whose source the merge changes (WHY names its destination); a symlink, a file below a symlinked or missing directory, or a deleted file at a changed path: refused, each path named.
-- No entry is lost: `questions-archive.md` is restored by the archive rule only if every edited `questions.md` and `watching.md` is restored too; otherwise the restored archive file would drop the entries the carried live file no longer holds (final review, security finding 1).
+- No entry is lost: `questions-archive.md` is restored by the archive rule only if every edited `questions.md` and `watching.md` (a rename's source too) is restored; otherwise the land refuses with its own message naming those files; otherwise the restored archive file would drop the entries the carried live file no longer holds (final review, security finding 1).
 - The fast-forward is still the backstop: if git finds anything left to overwrite, it refuses as before.
 
 ## Design choices
@@ -48,7 +48,8 @@ H1: both run from the image copy under `d6.sh`; the archive reproduction runs th
 
 - A write to a restored file between its second hash and its `checkout-index` (a few git calls, one per restored file) would be lost; one before the second hash refuses.
 - When the archive rule restores `questions.md` and the merge leaves `questions-archive.md` alone, the archive file is carried with the moved entries, so they sit in both files until the owner cleans up (`questions.sh check` reports duplicates; nothing is lost).
-- If the owner stages a restored file between the status read and its `checkout-index`, the staged bytes are written instead of HEAD's and the fast-forward then refuses on them; nothing is lost, but the `restored` line overstates (final review, security finding 2).
+- If the owner stages a restored file between the status read and its `checkout-index`, the staged bytes are written instead of HEAD's and the fast-forward then refuses on them unless they are the landed bytes; nothing is lost, but the `restored` line overstates (final review, security finding 2).
+- If `checkout-index` restores `questions-archive.md` and then fails on `questions.md` (a filesystem error), the land refuses with the moved entries in neither working file; the owner's bytes are in the `-w` blob and the `restored` line names the file (final review 2, security finding 2).
 - An executable-bit change on a restored file is lost (bytes are kept in git).
 - Reaches the cycle at the next image release.
 
@@ -56,8 +57,8 @@ H1: both run from the image copy under `d6.sh`; the archive reproduction runs th
 
 The skill needs one sentence in step 9's land (left out here on purpose: the one-decision-entries branch changes `skills/dev-cycle/SKILL.md`), to add with the pending skill-wording item:
 
-> The land carries tracked edits in MAIN_WT at paths it does not change, and restores an unstaged edit at a path it changes when its bytes are the landed file's or `questions.sh archive`'s output from HEAD; quote each `restored PATH` line it prints in the final message. It still refuses, naming each path, for any other edit at a path it changes, an unmerged path anywhere, or an archive-file restore that would lose entries, which stays a stop.
+> The land carries tracked edits in MAIN_WT at paths it does not change, and restores an unstaged edit at a path it changes when its bytes are the landed file's or `questions.sh archive`'s output from HEAD; quote each `restored PATH` line it prints in the final message. It still refuses, naming each path, for any other edit at a path it changes, an unmerged path anywhere, a rename whose source the merge changes, or an archive-file restore that would lose entries, which stays a stop.
 
 When the cycle writes that sentence it also decides whether this refusal, which now names its paths, joins the `main-checkout-files` terminal entry the skill files for untracked files (review pass 1, API finding 5), and corrects step 9's clause that the land "refuses while it has tracked edits".
 
-Lines changed (`git diff --numstat` from e01e519c, review fixes included): `scripts/build-loop.sh` +90/-12 (net +78, the gate's growth), `scripts/d6.sh` +15/-1, tests +74/-6.
+Lines changed (`git diff --numstat` from e01e519c, review fixes included): `scripts/build-loop.sh` +95/-12 (net +83, the gate's growth), `scripts/d6.sh` +15/-1, tests +78/-6.

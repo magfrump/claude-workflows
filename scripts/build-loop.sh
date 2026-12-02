@@ -539,8 +539,8 @@
 #                 that path's blob in TREE or what this script's sibling
 #                 questions.sh archive writes from HEAD's three questions
 #                 files (questions-archive.md by that rule only if every
-#                 edited questions file is restored), is first restored to
-#                 HEAD's bytes, and a line
+#                 edited questions file, a rename's source too, is
+#                 restored), is first restored to HEAD's bytes, and a line
 #             restored PATH
 #                 follows the verdict line, one per file, before the path
 #                 lines (PATH "?" as above).
@@ -571,7 +571,9 @@
 #             rebase, bisect or sequence, has any other tracked edit at a
 #             path the merge changes, or an unmerged path, or a rename or
 #             copy whose source the merge changes (WHY names each such PATH,
-#             a rename by its destination), or git status fails or warns there, has a file to
+#             a rename by its destination), or an edited questions.md or
+#             watching.md it would carry while restoring
+#             questions-archive.md by the archive rule (WHY names each), or git status fails or warns there, has a file to
 #             restore that changed after the check or could not be restored,
 #             holds an untracked or ignored file at a
 #             path the merge adds (or a file or link where it adds a
@@ -1809,29 +1811,32 @@ NEW=""; MERGE_WHY=""; RESTORE=(); RESTORED=(); declare -A QA=() RH=()
 # recoverable passes; any other, an unmerged path, or a rename or copy whose
 # source the merge changes sets MERGE_WHY naming each and returns 1.
 # Restoring questions-archive.md by the archive rule needs every edited
-# questions file restored, else the moved entries would be lost.
+# questions file (a rename's source too) restored, else the moved entries
+# would be lost: it refuses otherwise, naming the edited files.
 edits() {
-  local x o q w="" bad=""
+  local x o q w="" bad="" lose=""
   while IFS= read -r -d '' x; do
     o=""; [[ "${x:0:2}" != *[RC]* ]] || IFS= read -r -d '' o
-    [[ "${x:3}" != docs/working/questions.md && "${x:3}" != docs/working/watching.md ]] || w+=" ${x:3}"
+    for q in "${x:3}" "$o"; do [[ "$q" != docs/working/questions.md && "$q" != docs/working/watching.md ]] || w+=" $q"; done
     if [[ "${x:0:2}" == *U* || "${x:0:2}" == AA || "${x:0:2}" == DD || ( -n "$o" && -n "${CHANGED[$o]-}" ) ]]; then bad+=" $(showpath "${x:3}")"
     elif [[ -n "${CHANGED[${x:3}]-}" ]]; then
       if [[ "${x:0:1}" == " " ]] && recoverable "$1" "${x:3}"; then RESTORE+=("${x:3}"); else bad+=" $(showpath "${x:3}")"; fi
     fi
   done < "$GATE_TMP/wstatus"
   if [[ "${QA[rule]-}" == *questions-archive.md* ]]; then
-    for q in $w; do [[ " ${RESTORE[*]} " == *" $q "* ]] || bad+=" $q"; done
+    for q in $w; do [[ " ${RESTORE[*]} $lose " == *" $q "* ]] || lose+=" $q"; done
   fi
   [[ -z "$bad" ]] || { MERGE_WHY="$in has tracked edits the land can neither carry nor restore:$bad"; return 1; }
+  [[ -z "$lose" ]] || { MERGE_WHY="$in has edited questions files the land would carry while restoring docs/working/questions-archive.md, losing the entries moved out of them:$lose"; return 1; }
 }
 restored() { local p; for p in "${RESTORED[@]}"; do echo "restored $(showpath "$p")"; done; }
 # recoverable W P: W's P is a regular file below real directories whose bytes
 # (hashed into RH[P]) are P's blob in the merge's tree, or what questions.sh
 # archive (this script's sibling, the image's under d6.sh) writes at P from
 # MAIN_SHA's questions files, run on copies in GATE_TMP. Before it restores
-# any, land hashes each again with -w (archive-rule bytes become a blob no ref
-# reaches, which gc may later prune), and refuses on a change.
+# any, land hashes each again with -w (archive-rule bytes, or any after a land
+# that then refuses, are left in a blob no ref reaches, which gc may later
+# prune), and refuses on a change.
 recoverable() {
   local q="$2" b f
   while [[ "$q" == */* ]]; do q="${q%/*}"; [[ -d "$1/$q" && ! -L "$1/$q" ]] || return 1; done

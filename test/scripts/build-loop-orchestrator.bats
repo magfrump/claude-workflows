@@ -367,7 +367,7 @@ shim() {
     for v in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR; do
         for x in "$R/.git" ""; do
             run --separate-stderr env "$v=$x" bash "$D6" questions.sh open
-            [ "$status" -eq 2 ] && [ "$output" = "refuse d6: $v is set in the caller's environment, so git can read or write another repository, work tree, index or object store; unset it" ] || { echo "$v=$x"; show; return 1; }
+            [ "$status" -eq 2 ] && [ "$output" = "refuse d6: $v is set in the caller's environment, so git can read another repository, work tree, index or object store; unset it" ] || { echo "$v=$x"; show; return 1; }
         done
     done
 }
@@ -1247,8 +1247,12 @@ restored docs/working/questions.md" ] && [ -z "$stderr" ] || { show; return 1; }
     git checkout -q main; git worktree add -q "$BATS_TEST_TMPDIR/wt" "$B"; M="$(git rev-parse main)"
     bash "$REPO_ROOT/scripts/questions.sh" archive > /dev/null || return 1
     cd "$BATS_TEST_TMPDIR/wt"; bl --land-cycle --main "$M"
-    [ "$status" -eq 2 ] && [ "$output" = "refuse HEAD: the worktree with the default branch checked out has tracked edits the land can neither carry nor restore: docs/working/questions.md" ] || { show; return 1; }
+    W="refuse HEAD: the worktree with the default branch checked out has edited questions files the land would carry while restoring docs/working/questions-archive.md, losing the entries moved out of them:"
+    [ "$status" -eq 2 ] && [ "$output" = "$W docs/working/questions.md" ] || { show; return 1; }
     [ "$(git -C "$R" rev-parse HEAD)" = "$M" ] && grep -q Q-003 "$R/docs/working/questions-archive.md" || { git -C "$R" status; return 1; }
+    # A rename's source counts too (final review 2, security 1).
+    git -C "$R" mv docs/working/questions.md docs/working/q2.md; bl --land-cycle --main "$M"
+    [ "$status" -eq 2 ] && [ "$output" = "$W docs/working/questions.md" ] || { show; return 1; }
 }
 
 @test "--land-cycle refuses a merge that names a blob the object store lacks, which merge-tree passes by id unread (i1 architecture 1; brief 2026-11-01-relax-gate-git-state)" {

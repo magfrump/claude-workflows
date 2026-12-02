@@ -60,7 +60,7 @@ done
 # through to the main worktree (the owner's checkout) runs neither.
 if [[ "$s" != build-loop.sh ]]; then
   for v in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR; do
-    [[ -z "${!v+set}" ]] || no "$v is set in the caller's environment, so git can read or write another repository, work tree, index or object store; unset it"
+    [[ -z "${!v+set}" ]] || no "$v is set in the caller's environment, so git can read another repository, work tree, index or object store; unset it"
   done
   gd="$(g rev-parse --absolute-git-dir)" && cm="$(g rev-parse --path-format=absolute --git-common-dir)" || no "the current directory's git directory could not be read"
   [[ ! "$gd" -ef "$cm" ]] || no "the current directory is in the main worktree (its git directory is the common one); $s runs only from a linked worktree"
