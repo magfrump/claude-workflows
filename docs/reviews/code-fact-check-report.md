@@ -1,474 +1,266 @@
 # Code Fact-Check Report
 
-**Commit:** 46342d66
+**Commit:** 81056794
 **Replication:** k=3
-**Repository:** /workspace (worktree `/workspace/.claude/wt-q180`)
-**Scope:** branch diff `git diff main...HEAD`, `chore/q180-repin-pastes` (46342d66) vs main (b71a4e9e): `docs/roadmap.md`, `docs/working/checkpoint-build-loop-handoff.md`, `docs/working/questions.md`, and the commit messages of 53bd1a56 and 46342d66
-**Checked:** 2026-10-15
-**Total claims checked:** 31
-**Summary:** 22 verified, 7 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable. Out-of-diff note: Q-180's own lines (on main) go stale when this branch lands (r3 Claim 27); listed under Escalations.
+**Repository:** claude-workflows (branch fix/auto-send-back-skips-cap-gate)
+**Scope:** `git diff main...HEAD` (main 747d6ddb, HEAD 81056794), docs/reviews/ records left out; iteration 4 of 4, the final confirming pass
+**Checked:** 2026-12-02
+**Total claims checked:** 12 (9 merged clusters, plus 3 submitted claims; the replicates checked 20, 17 and 20 claims)
+**Summary:** 2 Verified (plus 3 submitted, Verified), 6 Mostly accurate, 1 Stale, 0 Incorrect, 0 Unverifiable
 
-Merged most-severe-wins from `code-fact-check-report-r1.md`, `-r2.md`, `-r3.md` (all `Commit: 46342d66`). Evidence and probe logs live in each replicate's report, under `/tmp/claude-1000/-workspace/736a173d-70f8-4751-993a-da117d91dc21/scratchpad/cfc-r{1,2,3}/`. Verified claims carry a short body. The full evidence is in the replicate named.
-
----
-
-## Claim 1: Q-162's "the hash names fixed content once the paste has checked that no replace refs, `info/grafts` or `shallow` file exists, and the merge itself ignores replace refs"
-
-**Location:** `docs/working/questions.md:84` (Q-163 at `:115` and Q-164 at `:147` refer to it with "as for Q-162")
-**Type:** Invariant
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers which content can land, after the guard passes, that differs from what the pinned hash names, under the entry's own threat (an agent session that can plant hooks and config in `/workspace/.git`). It does not establish an exploit against the real `/workspace`.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=Incorrect · r2=Mostly accurate · r3=Verified
-**Replicate annotations:** r1: "a loose blob overwritten in `.git/objects` landed altered content with exit 0; git 2.39.5 checks commit-object hashes but not blob hashes on merge" · r1+r2+r3: "a planted merge driver (`info/attributes` + `merge.<x>.driver`) and `core.fsmonitor` run under `-c core.hooksPath=/dev/null`; in the checkpoint's order (Q-180's branch first) Q-164's merge three-way-merges `docs/roadmap.md` and `docs/working/questions.md`, so a driver decides what lands there; Q-162's own merge has no file changed on both sides" · r3: "the sentence is literally true about what the hash *names*; the gap is what lands" · r2: "gate code not affected"
-
-The guard checks replace refs, grafts and shallow. The merge runs with `GIT_NO_REPLACE_OBJECTS=1 git -c core.hooksPath=/dev/null merge`. r1 executed two counterexamples (`cfc-r1/logs/probe-tamper.log`, `probe-merge-driver.log`): (a) a rewritten loose blob of a pinned commit merged with exit 0; (b) a planted merge driver wrote `PLANTED` into `docs/roadmap.md` and `docs/working/questions.md` during Q-164's paste. Both classes predate this branch, but the sentence now states a sufficient condition that does not hold.
-
-**Evidence:** `docs/working/questions.md:84,88-93`; `cfc-r1/logs/probe-tamper.log`, `cfc-r1/logs/probe-merge-driver.log`, `cfc-r2/driver-probe.log`, r3's probe logs
+Replicates: `docs/reviews/code-fact-check-report-auto-send-back-iter4-r1.md`, `-r2.md`, `-r3.md` (each `Commit: 81056794`). Merged most-severe-wins; annotations by union. Verified claims every replicate agreed on and that carry no annotation are collapsed into Claim 9.
 
 ---
 
-## Claim 2: "five of those nine merges (Q-110, doc drift, Q-160 and the two docs branches) conflict with an earlier one, each only in the append-only `docs/reviews/override-log.md`"
+## Claim 1: 75662ca2 body and rubric A10's status: the `Cap-exempt:` record "goes in an empty commit with nothing staged, so it carries no code the block did not see"
 
-**Location:** `docs/working/questions.md:84`
-**Type:** Configuration
+**Location:** commit 75662ca2 message; `workflows/review-fix-loop.md`, send-back paragraph's last sentences; rubric row A10
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers which of the nine re-merges conflicted and in which files. It does not establish pairwise conflicts among units off main.
+**Scope:** Covers the order (tests, then block, then record) and the record commit's contents. Does not establish any check of "nothing staged"; none exists.
 **Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Verified
-**Replicate annotations:** r1: "all five conflict with main's own new override-log rows; Q-110 and dd-015 conflict with no earlier unit at all, so 'with an earlier one' is wrong for those two"
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1+r2+r3: "`git commit --allow-empty` commits whatever is staged; a file staged after the block's exit 0 went into the record commit in each probe." · r2+r3: "the block lets staged `docs/` changes through, and the text does not say what to do with them before the 'nothing staged' commit." · r1+r3: "A10 is narrowed, not closed: nothing re-runs the block on the record commit."
 
-The set of five and "only override-log" are right. The reason is wrong: they conflict with main's rows. Precise version: "five of those nine merges … conflict with main's new override-log rows."
+A code fix after a failed test, committed or not, now makes the block exit non-zero (all three replicates executed it). The guarantee about the record commit rests on the unchecked instruction "nothing staged".
 
-**Evidence:** `cfc-r1` merge replay logs
+**Evidence:** `/tmp/claude-1000/-workspace/a09c982f-3022-41ad-874c-c25ea52da76f/scratchpad/factcheck-iter4-r1/scenarios.txt`; `.../fc-iter4-r2/probe.log`; `.../fc-r3/`
 
 ---
 
-## Claim 3: "Its diff from a760a5e5 is exactly main's own change since then"
+## Claim 2: the send-back paragraph's order: "commits the merge or the fix and runs its tests, then runs the block; on exit 0 it records `Cap-exempt:` ... and proceeds to Phase 2 of pr-prep"
 
-**Location:** `docs/working/questions.md:86`
-**Type:** Configuration
+**Location:** `workflows/review-fix-loop.md`, send-back paragraph's last sentences
 **Verdict:** Mostly accurate
-**Confidence:** High
+**Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers the tree diff a760a5e5..09a2876f against main's own change. It does not establish row order.
+**Scope:** Covers what the block checks after the tests. Does not establish that the tests passed: the block does not read test results.
 **Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r2: "identical added content; in `override-log.md` main's 15 rows sit before a760a5e5's rows rather than after, so the line-level diff is not identical" · r3: "tree equals a merge of a760a5e5 with main except the override-log order"
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate · single-replicate detection of the residue below
+**Replicate annotations:** r3: "Failed tests are not checked: if the tests fail and nothing is changed, the block still exits 0. 75662ca2 removed the only sentence about failed tests, so the text lets a pass with failing tests record `Cap-exempt:` and go on to Phase 2."
+
+**Evidence:** commit 75662ca2 diff (removes "(a code fix after a failed test means the cap decision)")
 
 ---
 
-## Claim 4: Q-164's "with the questions, roadmap and override-log conflicts resolved again"
+## Claim 3: "On any other exit ... the merge or fix commit stays on the branch and the cap decision comes before the next pass"
 
-**Location:** `docs/working/questions.md:147`
-**Type:** Configuration
+**Location:** `workflows/review-fix-loop.md`, send-back paragraph; § Iteration 4: cap-exceeded decision gate
 **Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the conflict file list of the U5 merge onto ready-r2.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=— · r2=Verified (note) · r3=Mostly accurate
-**Replicate annotations:** r3+r2: "the merge also conflicted in `questions-archive.md` (an index row), the same omission Q-180 asked to fix in Q-162's list"
-
----
-
-## Claim 5: Q-164's "U5's decision-015 idea dropped since main's Next 5 holds it"
-
-**Location:** `docs/working/questions.md:147`
-**Type:** Attribution
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the origin of the dropped Ideas bullet.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=Verified (compound)
-**Replicate annotations:** r1: "the idea came from the 2026-10-14 cycle commit 46942678 (moved to Ideas by e088c7e3), not from U5; dropping it is right"
-
----
-
-## Claim 6: Q-167(b): "(on a launcher older than the fix, the third prints the project list instead: the install has not taken effect, so stop there)"
-
-**Location:** `docs/working/questions.md:220`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each of the four lines' behaviour on main's launcher and on f6f37fad's.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Verified
-**Replicate annotations:** r1+r2: "on a pre-fix launcher line 1 heads toward a launch (or exits 1) and line 2 already prints the list, so line 3 is not the first sign; the note should say the first line that does not print ERROR/exit=2 means the install has not taken effect"
-
----
-
-## Claim 7: Checkpoint: "Q-149..Q-155 and Q-103 become the live asks"
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:48`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the status of Q-149..Q-155 on U5's branch.
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers agreement with the counter-carry paragraph and the cap gate's text. Does not establish how a refused send-back pass is counted; neither paragraph says.
 **Legibility-target:** for-author
 **Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Mostly accurate
-**Replicate annotations:** r1+r3: "Q-154 (C5) is filed answered and archived by U5; the live asks are Q-149..Q-153, Q-155 and Q-103"
+**Replicate annotations:** r1+r3: "The cap gate says 'No further fix work, re-review, or test run may proceed' until a decision; a refused send-back has already merged and run tests before any cap decision, and neither section allows that step." · r1: "how the failed send-back pass counts against the cap is unstated." · r2: "the cap-gate wording is for an iteration 3 that ended without an exit condition; no textual contradiction."
+
+**Evidence:** `workflows/review-fix-loop.md:30`, `:47`, § Iteration 4 first paragraph
 
 ---
 
-## Claim 8: Q-162 Interim: "(its review: `docs/reviews/code-review-rubric-2026-10-15-chore-q180-repin-pastes.md`)"
+## Claim 4: "a failure-pattern gap that `scripts/build-loop.sh --check` named"
 
-**Location:** `docs/working/questions.md:105`
-**Type:** Reference
-**Verdict:** Unverifiable
-**Confidence:** High
-**Verification mode:** static
-**Scope:** The file does not exist at 46342d66. This is the review in progress, so it must be committed before landing.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=— · r2=Unverifiable · r3=Unverifiable
-**Replicate annotations:** none
-
----
-
-## Claim 9: ready-r2 makeup: "main (as of b71a4e9e) plus seven reviewed units, the branch-verify … docs …, and the decision-015 divergent design", nine unit tips, every cycle-record merge already on main
-
-**Location:** `docs/working/questions.md:84`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers first-parent history, second parents and ancestry against main.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 10: "its override-log rows are exactly the union of a760a5e5's and main's"
-
-**Location:** `docs/working/questions.md:86`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Sorted row sets; no row lost or duplicated.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 11: "the first pin, a760a5e5, was built on b279a2ba and conflicted once Q-178 landed …"
-
-**Location:** `docs/working/questions.md:86`
-**Type:** Historical
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** merge-tree of a760a5e5 into main and into Q-178's first parent.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=— · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 12: "Paste the block into the container's shell … never in your host checkout"
-
-**Location:** `docs/working/questions.md:84`
-**Type:** Behavioral
-**Verdict:** Verified
+**Location:** `workflows/review-fix-loop.md`, send-back paragraph's first sentence
+**Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Wording against security final F2's recommendation. It does not establish where the user's host checkout lives.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r3: "nothing in the pastes guards against planted config; the container instruction is the only control" (see Claim 1)
+**Scope:** Covers which build-loop modes print the failure-pattern refusal.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r2: "`--merge` also calls `check_line` and prints the same refusal; step 7 sends back self-merge refusals too, so on a self-merge repo `--merge` names the gap. Suggest '`--check` or `--merge`'."
+
+**Evidence:** `scripts/build-loop.sh` (`check_line` callers); `skills/dev-cycle/SKILL.md` § 7 Collect, "Auto send-back"
 
 ---
 
-## Claim 13: The guard refuses replace refs, `info/grafts` and `shallow` (incl. empty file and dangling symlink), under bash and zsh, in a linked worktree, and with `GIT_GRAFT_FILE` elsewhere
+## Claim 5: research doc "Tests" section: "`bats test/skills/review-fix-discipline.bats`: 7/7 pass (after iteration 2)"
 
-**Location:** `docs/working/questions.md:90,121,153`
-**Type:** Behavioral
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md`, end of "Review iteration 4"
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the suite at HEAD (7/7) and the doc's headings.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1+r2+r3: "81056794 replaced the `## Tests` heading instead of adding the new section above it; the Tests lines now sit under 'Review iteration 4' and still say '(after iteration 2)'."
+
+**Evidence:** commit 81056794 diff (`-## Tests`)
+
+---
+
+## Claim 6: research doc, iteration-3 paragraph: "A10, A11 and A13 ship open ... they are in Residual risk above and in 'For the dev cycle'"
+
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md`, "Review iteration 3"
+**Verdict:** Stale
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the paragraph against the doc at HEAD.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=— · r2=— · r3=Stale · single-replicate detection
+**Replicate annotations:** r3: "81056794 removed A10 and A13 from Residual risk and For the dev cycle."
+
+**Evidence:** commit 81056794 diff
+
+---
+
+## Claim 7: rubric Confirmed Good row 1: the block exits non-zero for "an empty or unset `RUBRIC`", established by the run case
+
+**Location:** `docs/reviews/code-review-rubric-2026-12-01-fix-auto-send-back-skips-cap-gate.md`, ✅ Confirmed Good
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the block's behaviour (it rejects both) and the run case's coverage (unset only).
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate
+**Replicate annotations:** r3: "the block rejects an empty `RUBRIC` when run, but the run case tests only the unset case."
+
+**Evidence:** `test/skills/review-fix-discipline.bats`, the run case's last step
+
+---
+
+## Claim 8: "It exits 0 when, outside `docs/`, the committed tip is the reviewed tip plus what the default branch brought in and every conflict lay under `docs/`"
+
+**Location:** `workflows/review-fix-loop.md`, the sentence after the block
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Each planted state, both shells, a linked worktree. It does not establish anything about objects or merge drivers (Claim 1).
+**Scope:** Covers the block's comparison lines. Does not establish sufficiency: exit 0 also needs no merge in progress, no pending change outside `docs/`, and a hex `Loop closed at` sha matching the `Commit:` stamp.
 **Legibility-target:** for-orchestrator-synthesis
 **Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r2: "a non-conflict merge failure still prints 'conflict'; nothing merged or deleted"
+**Replicate annotations:** r3: "necessary, not sufficient (the other guards)." · r2: "the next sentence's 'any other exit' covers the other preconditions."
+
+**Evidence:** scratch-repo runs in each replicate
 
 ---
 
-## Claim 14: The merge runs with `GIT_NO_REPLACE_OBJECTS=1` and hooks off; `git merge --abort` runs on failure
+## Claim 9: the remaining claims (collapsed)
 
-**Location:** `docs/working/questions.md:91,123,155`
-**Type:** Behavioral
+**Location:** `test/skills/review-fix-discipline.bats` cases 5 and 6; the paragraph's links; dev-cycle step 7 description; research doc design and iteration 1-4 bullets; commits 75662ca2 (Q-400 quote, A13) and 81056794; merge 7dc186a5
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** `.git/hooks` and a configured hooksPath hook did not fire. Merge drivers and fsmonitor do run (Claim 1).
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r2+r3: "merge drivers and core.fsmonitor still run"
-
----
-
-## Claim 15: "Run it before Q-163 and Q-164: their pastes stop unless this merge is on main"
-
-**Location:** `docs/working/questions.md:84,115,147`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Q-163 and Q-164 run on bare main.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 16: Branch selection in Q-163/Q-164, and "both orders … land the same tree", including Q-180's branch landed first
-
-**Location:** `docs/working/questions.md:115-124,147-156`; checkpoint `:10`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Both orders, under bash and zsh, with and without Q-180's branch first; the hardened text survives the U5 merge.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 17: Q-163/Q-164 branch makeups (q145-r2 = ready-r2 + c035f2e7; u5-resolved-r2 = ready-r2 + e088c7e3; u5-and-q145-r2 = q145-r2 + u5-resolved-r2), c035f2e7 unchanged inside, U5's Q-103 and Q-149..Q-156 byte-identical to e088c7e3's, roadmap Next 3–6 + 7
-
-**Location:** `docs/working/questions.md:115,147`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Parents, per-file content of the unit tips, entry bytes.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate (compound; see Claim 4)
-**Replicate annotations:** none
-
----
-
-## Claim 18: "Gate for the rebuilt tip (09a2876f): one fast red, build-loop-merge's T23 …; passes 3/3 alone; slow 300/300"
-
-**Location:** `docs/working/questions.md:104`
-**Type:** Test result
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Logs read and T23 re-run alone at 09a2876f, 3/3. The health log has no commit stamp, so it cannot itself prove it ran at 09a2876f.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r3: "log has no commit stamp"
-
----
-
-## Claim 19: Q-167(b) line 3 `cc-isolated --profile '#' --list`: old launcher lists, f6f37fad exits 2
-
-**Location:** `docs/working/questions.md:225`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Both launcher versions.
+**Scope:** Covers: case 5's pins match the flattened text; case 6's comments and its twelve outcomes; all seven named mutants fail the run case (r2, r3 executed); anchors `#7-collect`, `#step-1-determine-scope`, `#iteration-4-cap-exceeded-decision-gate` resolve; step 7's description matches after the merge; 7dc186a5's tree equals the automatic merge of its parents; the Q-400 quote matches the archive; A13's fix.
 **Legibility-target:** for-orchestrator-synthesis
 **Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
 **Replicate annotations:** none
 
----
-
-## Claim 20: Q-169 pins d25254da (full hash); the block's sha256 is 032cc9a8…afb7; 498 lines with fences
-
-**Location:** `docs/working/questions.md:263-266`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Extraction at the pinned commit.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 21: Q-169 "'Not verified' (12 items …)"
-
-**Location:** `docs/working/questions.md:270`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Count at d25254da.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 22: Q-170 "since 2026-09-09 88 of 116 `devcontainer-config/` commits carry `Live-verified: no`"
-
-**Location:** `docs/working/questions.md:280`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Non-merge commits at f050b487.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r2+r3: "the DD doc it points to (`dd-015-step4-isolation-mechanism.md:34`, on `docs/dd-015-step4`) still says 87"
-
----
-
-## Claim 23: Q-176 `mkdir ~/q092 && mkdir ~/q092/.claude && …` stops on an existing `~/q092`; the added prose
-
-**Location:** `docs/working/questions.md:390,406`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Directory, file, symlink and dangling symlink at `~/q092` (fake HOME).
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 24: Roadmap "42 multi-file landings after cac2ba0c …; 25/42 …, 38/42 …, 4/42 …"
-
-**Location:** `docs/roadmap.md:77-80`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Counted with the roadmap's definition at b279a2ba.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 25: Q-162 "then deletes the twelve build-loop branches already merged into main, along with their worktrees"
-
-**Location:** `docs/working/questions.md:84,93`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** All twelve are ancestors of main and have the named worktrees.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=— · r2=Verified · r3=—
-**Replicate annotations:** single-replicate detection
-
----
-
-## Claim 26: "The first tip, a760a5e5, added after that gate …"
-
-**Location:** `docs/working/questions.md:103`
-**Type:** Historical
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** First-parent history 3fe6d6e3..a760a5e5.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=— · r2=Verified · r3=—
-**Replicate annotations:** single-replicate detection
-
----
-
-## Claim 27: Checkpoint Date/Branch lines (U4c at 308196e7, U5 tip 7c91b974 not merged, lands inside 7326d715 or 6c841192)
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:2-3`
-**Type:** Historical
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Ancestry and parents.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 28: Checkpoint "The first Q-162 paste on 2026-10-15 aborted on the override-log conflict …; main was left clean"
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:10`
-**Type:** Historical
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Reflog and status of /workspace main.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r3: "'main was left clean' rests on reflog evidence only"
-
----
-
-## Claim 29: Checkpoint paste order and U5's rubric path on the branch
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:10,48`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** File exists at 7c91b974; the order was replayed.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Mostly accurate (compound; see Claim 7) · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 30: Commit message 53bd1a56
-
-**Location:** commit 53bd1a56
-**Type:** Historical
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Hashes, guard, ancestor check, the listed entry changes, the gate.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 31: Commit message 46342d66
-
-**Location:** commit 46342d66
-**Type:** Historical
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** The paste order and the abort claim.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
+**Evidence:** the three replicate reports
 
 ---
 
 ## Escalations
 
-- `docs/working/questions.md:84,115,147` — planted merge drivers and `core.fsmonitor` run under the pastes; a rewritten loose blob merges unchecked (r1, r2, r3) → **security-reviewer**.
-- `docs/working/questions.md:446-452` (Q-180 on main, outside the diff) — "Blocks: … Each says so in its Interim" and "Interim: every merge paste aborts" go stale once this branch lands; close Q-180 on landing (r3, Stale) → **orchestrator**.
-- `dd-015-step4-isolation-mechanism.md:34` still says 87 (r1, r2, r3) → **orchestrator**.
+None. No replicate named a critic or an orchestrator item in its Goal-Alignment `Escalate:` line.
 
 ## Verdict stability
 
-- Clusters: 31 (including 2 single-replicate detections).
-- All reporting replicates agreed: 22.
-- Disagreed: 9. Claim 1 (I/MA/V), Claim 2 (MA/V/V), Claim 3 (MA/V/V), Claim 4 (—/V/MA), Claim 5 (MA/—/V), Claim 6 (MA/MA/V), Claim 7 (MA/V/MA), Claim 17 (V/V/MA compound), Claim 29 (MA compound/V/V).
-- Agreement rate: 22/31 = 71%.
+9 clusters; all reporting replicates agreed on 5 (Claims 1, 5, 6 single-replicate, 8, 9); disagreed on 4: Claim 2 (r1=V, r2=V, r3=MA), Claim 3 (r1=MA, r2=V, r3=MA), Claim 4 (r1=V, r2=MA, r3=V), Claim 7 (r1=V, r2=V, r3=MA). Agreement rate 5/9.
 
-## Goal-Alignment Note
-- Success criterion (restated verbatim): a markdown report at the output path you were given, structured per your skill.
-- Answered: yes (merge of three replicates)
-- Out of scope: none
-- Escalate: Claim 1 to security-reviewer; Q-180 closure and the DD doc's 87 to the orchestrator
+---
+
+## Submitted Claims
+
+## Claim 10: "The block, as extracted by the bats file from `workflows/review-fix-loop.md` at 81056794, exits non-zero on each of the run case's ten refusal fixtures and zero on its two exempt fixtures."
+
+**Submitted by:** security-reviewer
+**Location:** `test/skills/review-fix-discipline.bats:88-159`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the ten refusal fixtures and two exempt fixtures of the test "the send-back block exits 0 only for an unchanged code diff" passing against the block as the test's awk extracts it at 81056794; does not establish which line of the block causes each refusal (the test asserts only `rc -ne 0`), behavior on a failed-test fixture (none exists, as the critic noted), or the block's behavior on inputs outside these twelve fixtures.
+
+The test extracts the block with `sendback_block()`:
+
+```bash
+# test/skills/review-fix-discipline.bats:87-93
+sendback_block() {
+  awk '/A send-back with an unchanged code diff needs no cap decision/ { on = 1 }
+       on && /^#/ { exit }
+       on && /^```bash$/ { inb = 1; next }
+       inb && /^```$/ { exit }
+       inb' "$LOOP"
+}
+```
+
+Running the same awk against `workflows/review-fix-loop.md` at 81056794 printed exactly the ten-line block at `workflows/review-fix-loop.md:35-44` (captured in `claim2.txt`). The worktree has no uncommitted change to that file, so the extracted block is the one at 81056794.
+
+The two exempt checks assert `rc -eq 0`:
+
+```bash
+# test/skills/review-fix-discipline.bats:120,126
+check; [ "$rc" -eq 0 ] || fail "docs-only gap fix without a merge: exit $rc, want 0"
+check; [ "$rc" -eq 0 ] || fail "docs-only conflict: exit $rc, want 0"
+```
+
+I counted ten refusal assertions in the test body (`test/skills/review-fix-discipline.bats:128-159`): uncommitted code edit, code edit after review, `Loop closed at` naming HEAD, `Commit:` naming another commit, staged code resolution before the merge commit, code conflict resolved by the loop, modify/delete conflict kept, rubric with no `Loop closed at` line, a REVIEWED that is not an ancestor of HEAD, and `RUBRIC` unset. The first nine use `check; [ "$rc" -ne 0 ]`. The last uses `msg=$(env -u RUBRIC bash "$blk" 2>&1) && fail` plus a `*"set RUBRIC"*` message match (paraphrased — no quote available because the ten assertions span 32 lines, and the list above names each one's `fail` message).
+
+Execution: command `timeout 120 bats test/skills/review-fix-discipline.bats`, cwd `/workspace/.worktrees/wt-2026-12-01-auto-send-back-skips-cap-gate`, 2026-12-02T09:55:37Z, exit 0. Output: `ok 6 the send-back block exits 0 only for an unchanged code diff` (7/7 tests ok).
+
+**Evidence:** `test/skills/review-fix-discipline.bats:87-159`, `workflows/review-fix-loop.md:35-44`, `/tmp/claude-1000/-workspace/a09c982f-3022-41ad-874c-c25ea52da76f/scratchpad/2026-12-01-auto-send-back-skips-cap-gate/fc-sub/run.oAHM/bats.txt`
+
+---
+
+## Claim 11: "A wrong rubric on its own (another merged branch's rubric) fails the block in the branch's checkout."
+
+**Submitted by:** security-reviewer
+**Location:** `workflows/review-fix-loop.md:35-44`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers this branch's checkout (81056794, with main at 747d6ddb, and after a clean merge of current main d1e69205) given two other merged branches' closed rubrics. Does not establish the property for a branch whose changes are all under `docs/`: there, the same wrong rubric passes (exit 0, shown below). It also does not cover a wrong rubric whose REVIEWED commit carries code that this branch also carries.
+
+What refuses the wrong rubric is not a check on the rubric's identity. It is the final diff: the other branch's REVIEWED is an ancestor of HEAD through main, so the merge-tree of main's merge-base and REVIEWED yields main's tree, and that tree differs from HEAD outside `docs/` by this branch's own code changes:
+
+```bash
+# workflows/review-fix-loop.md:41-44
+git merge-base --is-ancestor "$REVIEWED" HEAD || exit 1
+out=$(git merge-tree --write-tree --name-only --no-messages "$(git merge-base HEAD refs/heads/main)" "$REVIEWED")
+printf '%s\n' "$out" | tail -n +2 | grep -qv -e '^docs/' -e '^$' && exit 1
+git diff --quiet "$(printf '%s\n' "$out" | head -n 1)" HEAD -- ':(top)' ':(top,exclude)docs/'
+```
+
+Execution in a scratch clone (cwd `.../fc-sub/c2.TX9D/repo`, 2026-12-02T09:56:10Z, `GIT_CONFIG_GLOBAL=/dev/null`), with `RUBRIC=<file> timeout 30 bash -x block.sh`:
+- Branch at 81056794, `refs/heads/main` = 747d6ddb, rubric `code-review-rubric-2026-12-01-feat-land-carries-safe-edits.md` (`Commit: fad2cf2f` / `Loop closed at fad2cf2f`, an ancestor of main): exit 1, last traced line the `git diff --quiet` above.
+- Same with `code-review-rubric-2026-11-24-feat-board-html.md` (d95c351a): exit 1, at the same line.
+- After `git merge main` with main = d1e69205 (clean, no MERGE_HEAD), both rubrics: exit 1, at the same line.
+
+Residue check, 2026-12-02T09:56:22Z: a branch from 747d6ddb with only a `docs/constraints.md` commit, given the feat-land rubric, gave `docs-only wrong-rubric exit=0`. So the claim holds for this branch only because the branch changes code outside `docs/`.
+
+**Evidence:** `workflows/review-fix-loop.md:35-44`, `/tmp/claude-1000/-workspace/a09c982f-3022-41ad-874c-c25ea52da76f/scratchpad/2026-12-01-auto-send-back-skips-cap-gate/fc-sub/c2.TX9D/claim2.txt`, `/tmp/claude-1000/-workspace/a09c982f-3022-41ad-874c-c25ea52da76f/scratchpad/2026-12-01-auto-send-back-skips-cap-gate/fc-sub/c2.TX9D/claim2-residue-claim3.txt`
+
+---
+
+## Claim 12: "The `Cap-exempt:` record is one `git commit --allow-empty` with nothing staged; it writes one commit object that reuses HEAD's tree and builds no new tree from the working copy."
+
+**Submitted by:** performance-reviewer
+**Location:** `workflows/review-fix-loop.md:47`
+**Type:** Behavioral / Performance
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the object-store effect of `git commit --allow-empty` with a clean index in a repo with no commit hooks, including when an unstaged `docs/` edit is present. Does not establish the cost of any repo or user commit hooks (the shared `/workspace/.git/hooks` holds only samples and `core.hooksPath` is unset in the worktree). It also does not cover the index refresh `git commit` does, which stats tracked files but writes no objects.
+
+The doc text:
+
+```markdown
+<!-- workflows/review-fix-loop.md:47 (excerpt; paragraph continues to line end — read) -->
+on exit 0 it records `Cap-exempt: <REVIEWED sha>` in the body of an empty commit (`git commit --allow-empty`, nothing staged) and proceeds to Phase 2 of pr-prep.
+```
+
+Execution in the scratch clone (cwd `.../fc-sub/c2.TX9D/repo`, 2026-12-02T09:56:22Z), on the merged branch, with an unstaged edit to `docs/constraints.md`: `timeout 30 git commit -q --allow-empty -m "fc probe" -m "Cap-exempt: deadbeef"` gave exit 0. Results:
+- `HEAD^{tree}` was `518720b4…` before and after, so the tree was reused.
+- `git count-objects -v` went from 1607 to 1608 loose objects, one new object.
+- `git status --porcelain` still showed ` M docs/constraints.md` afterwards, so the working-copy edit was not committed.
+
+**Evidence:** `workflows/review-fix-loop.md:47`, `/tmp/claude-1000/-workspace/a09c982f-3022-41ad-874c-c25ea52da76f/scratchpad/2026-12-01-auto-send-back-skips-cap-gate/fc-sub/c2.TX9D/claim2-residue-claim3.txt`
+
+---
+
+## Claims Requiring Attention (submitted claims)
+
+None are Incorrect, Stale, Mostly accurate or Unverifiable. One limit on a Verified claim:
+
+- **Claim 11** (`workflows/review-fix-loop.md:35-44`): the wrong-rubric refusal depends on this branch carrying code changes outside `docs/`. A docs-only branch given another merged branch's rubric exits 0.

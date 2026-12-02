@@ -27,7 +27,24 @@ The review→fix→re-review loop is bounded at **3 iterations**. This is a hard
 
 The cap is **per-branch, not per-session**: the counter belongs to the branch, not to the conversation, and another branch, a split's included, starts at zero.
 
-**The counter carries across dispatches on one branch.** A re-dispatched loop, a new session or a pass after merging the default branch continues the branch's count, reconciled against the branch's review artifacts (closed rubrics included), and never starts again at 1 (a `Loop closed at` line resets the review range, not this counter). A loop whose branch has used its three iterations (or a granted bound's) and has no cap decision recorded for the next one writes the [cap decision](#iteration-4-cap-exceeded-decision-gate) before any further pass.
+**The counter carries across dispatches on one branch.** A re-dispatched loop, a new session or a pass after merging the default branch continues the branch's count, reconciled against the branch's review artifacts (closed rubrics included), and never starts again at 1 (a `Loop closed at` line resets the review range, not this counter). A loop whose branch has used its three iterations (or a granted bound's) and has no cap decision recorded for the next one writes the [cap decision](#iteration-4-cap-exceeded-decision-gate) before any further pass, unless the send-back exemption below applies.
+
+**A send-back with an unchanged code diff needs no cap decision.** When the dev cycle sends a ready branch at its review cap back to its loop ([auto send-back](../skills/dev-cycle/SKILL.md#7-collect)) for a conflict with the default branch or a failure-pattern gap that `scripts/build-loop.sh` named (`--check` or `--merge`), the pass that merges the default branch in or fixes the gap is not a counted iteration if this block, run with `bash` and `RUBRIC` set to the loop's rubric ([code-review Step 1](../skills/code-review/SKILL.md#step-1-determine-scope)), exits 0:
+
+```bash
+: "${RUBRIC:?set RUBRIC to the loop rubric path}"
+git rev-parse -q --verify MERGE_HEAD >/dev/null && exit 1   # the committed tip only:
+[ -z "$(git status --porcelain -- ':(top)' ':(top,exclude)docs/')" ] || exit 1   # no merge or code edit pending
+REVIEWED=$(grep '^Loop closed at ' "$RUBRIC" | cut -d' ' -f4); STAMP=$(grep '^Commit: ' "$RUBRIC" | cut -d' ' -f2)
+case $REVIEWED in ''|*[!0-9a-f]*) exit 1 ;; esac   # a sha, never a ref such as HEAD
+[ "$(git rev-parse -q --verify "$REVIEWED^{commit}")" = "$(git rev-parse -q --verify "$STAMP^{commit}")" ] || exit 1
+git merge-base --is-ancestor "$REVIEWED" HEAD || exit 1
+out=$(git merge-tree --write-tree --name-only --no-messages "$(git merge-base HEAD refs/heads/main)" "$REVIEWED")
+printf '%s\n' "$out" | tail -n +2 | grep -qv -e '^docs/' -e '^$' && exit 1
+git diff --quiet "$(printf '%s\n' "$out" | head -n 1)" HEAD -- ':(top)' ':(top,exclude)docs/'
+```
+
+It exits 0 when, outside `docs/`, the committed tip is the reviewed tip plus what the default branch brought in and every conflict lay under `docs/`. The loop commits the merge or the fix and runs its tests; once they pass, it runs the block, and on exit 0 it records `Cap-exempt: <REVIEWED sha>` in the body of an empty commit (`git commit --allow-empty --only`, which leaves anything staged out of it) and proceeds to Phase 2 of pr-prep. On any other exit, a missing `Loop closed at` line's included, the merge or fix commit and its test run stand as an uncounted pass, and the cap decision comes before any further fix, review or test run.
 
 **A superseding loop closes the old one.** When a new loop, or a new dated rubric file, starts on a branch whose previous rubric file still has open 🔴 or 🟡 rows, the new rubric opens with one [Carried forward table](../skills/code-review/references/rubric.md#carried-forward-table). It lists every such row by its old ID, either carried (with its ID in the new tables) or closed with a reason. Why: at f6dc3f15 four of the first loop's open rows were never carried or closed, and the merge message's "6 amber carried with author notes" named none of them (review-gap audit, `docs/working/research-2026-11-13-review-gap-audit.md`, landing 1).
 
