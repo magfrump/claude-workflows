@@ -1,0 +1,83 @@
+# Research: a full review-fix loop for the cycle's readers and the answers-file route
+
+- **Goal**: Give three merged units of 2026-11-20 the full review-fix loop they skipped (every pass a code-review skill run, every open red and amber row fixed or routed, fixes tests first), plus two small wording riders.
+- **Problem framing**: The three units merged after passes by one hand-briefed reviewer, below the review policy on record, and the one such change the review measurement read let three defects reach main. The answers-file unit is gate code: `check_answer` decides what the dev cycle and `build-loop.sh --approved` take as the owner's answer. Considered and discarded: "the units' suites are green, so this is paperwork" (green suites say the cases the author thought of pass, not that the reader refuses what it should).
+- **Project state**: a review record, fixes to `scripts/lib/dev-cycle-read.sh`, `scripts/dev-cycle.sh`, `scripts/build-loop.sh`, `scripts/self-improvement.sh` and their suites, two riders · loop 2 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · not blocked (cite: docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md)
+- **Task status**: in progress
+
+Words used here. **Unit 1** is merge 3422221b (`feat/answers-file-route`), **unit 2** merge b62a25c2 (`fix/head-readers-set-e`), **unit 3** merge f68df711 (`fix/board-weekly-future-date`), its cycle half only. An **answers file** is `docs/human-author/answers-NAME` on main: the owner writes `Q-NNN: ANSWER` lines there. The **owner's answer** behind this loop is Q-384 (the archived question on review policy after the review measurement): "[1] and run full review-fix-loops on the changes that skipped it"; decision-log row 90 in `docs/decisions/log.md` records it.
+
+## 1. What exists, and which lines are still on main
+
+Checked by taking every added line of each unit's merge diff over `scripts/` and `skills/` and looking for it, as text, in the file on main at bf400096 [observed, 2026-12-02]:
+
+| Unit | Added lines | Still on main | Where now |
+|---|---|---|---|
+| 1 (3422221b) | 188 | 186 | `scripts/lib/dev-cycle-read.sh` 1156-1383 (OPTION_AWK, ANSWER_AWK's Opened: field, ANSWERS_FILE_AWK, `answers_index`, `answer_word`, `check_answer`) and the header lines 5-7, 43-44; `scripts/build-loop.sh` 193-199 (header), 1850 (`approval`), 2430-2436 (`log_class`); `scripts/dev-cycle.sh` 74-80 (header); `scripts/lib/rubric-check.sh` 329; `skills/dev-cycle/SKILL.md` 394-397, 976-981. The two `scripts/board.sh` lines moved unchanged to `scripts/lib/board-answer.sh` 236-237 (the board split; out of scope) |
+| 2 (b62a25c2) | 12 | 12 | `scripts/dev-cycle.sh` 568-571; `scripts/self-improvement.sh` 1695-1704 |
+| 3 (f68df711, cycle half) | 16 | 16 | `scripts/lib/dev-cycle-read.sh` 235-240 (`realday`); `scripts/dev-cycle.sh` 237, 240, 255, 262, 704-705 |
+
+Later merges (26 commits since 3422221b touch these files) changed the code around these lines, not the lines themselves.
+
+Callers of the unit-1 reader on main: `build-loop.sh` `approval` (the `--approved Q-NNN` gate, through `answer_word`), `rubric-check.sh` (rows closed by an answered Q-ID, through `answer_word`), `dev-cycle.sh --check-answer` (the skill's step 7), `board-collect.sh` 200 and `board-answer.sh` 233, 276 (the board; out of scope, findings go to "For the dev cycle").
+
+## 2. Invariants
+
+- `check_answer`'s output lines are read by the skill (step 7: `OPTION Q-NNN from PATH:LINE`, `open`, `skip ...`), by `approval`, `rubric-check` and the board. A fix changes no such line, or this doc names the change, the skill text is updated in the same change, and `scripts/lib/migrations.sh check` runs (brief criterion 6).
+- `--main-log`'s class words (`answers`, `other`, ...) are read by step 0.2 and step 7 of the skill: the same rule.
+- No file grows past the ~400-line cap by this loop's doing (S8). Every file in scope is already over it: `dev-cycle-read.sh` 1383, `build-loop.sh` 3037, `dev-cycle.sh` 775, `self-improvement.sh` 2052, `skills/dev-cycle/SKILL.md` 1292; the suites too (`dev-cycle.bats` 2105, `build-loop-orchestrator.bats` 1487). So fixes stay minimal, and growth is named per fix.
+- Gates fail closed and loudly (H2): any new refusal path gets a bats case naming the gap.
+
+## 3. Prior art
+
+- The units' own reviews: `docs/reviews/code-review-rubric-2026-11-20-answers-file-route.md` (1 amber, 9 green, all fixed or documented), `docs/reviews/head-readers-set-e-code-review-rubric-2026-11-20.md` (3 amber, 6 green), `docs/reviews/code-review-rubric-2026-11-20-board-weekly-future-date.md` (4 amber, 7 green). None leaves a red or amber row open, so this loop's rubric needs no Carried forward table.
+- Loops 1, 3, 4, 5 of the same roadmap item: `docs/working/research-2026-11-26-*-review-fix-loop.md` and their rubrics; this doc follows their shape.
+- The rubric reference's rule "Review of code already on main" (`skills/code-review/references/rubric.md`).
+
+## 4. Gotchas
+
+Failure-pattern grep: FP-009, FP-129, FP-175, FP-182, FP-197, FP-198, FP-199 (see Prior failures)
+
+The grep: `rg -n '^- \*\*FP-' docs/failure-patterns.md | rg -i 'answer|pipefail|SIGPIPE|head -1|set -e|date -d|DST|timezone|first-parent|check_answer|ID collision|realday'`.
+
+- `scripts/confine-tests.sh --probe` exits 3 here; its first line is "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this loop relies on `scripts/run-tests.sh` plus `scripts/hermeticity-lint --root .` (criterion 10).
+- `check_answer` sets `ANSWER_HEADING` as a global, so callers that need it call it in their own shell with output to a file; a `$(...)` call loses it.
+- Policy is review, so `docs/failure-patterns.md` may take an entry if a fix earns one.
+
+### Prior failures
+
+- FP-009, FP-129, FP-175, FP-182: a pipe reader under `pipefail` and `set -e` that dies of SIGPIPE or an exit 1 that ends the script; unit 2's whole subject, and the shape to look for at every pipe unit 1 added (`answers_index` sets `pipefail`).
+- FP-197 to FP-199: the board's answers-file parser dropped or misread typed answers; the same family of input the gate's ANSWERS_FILE_AWK reads.
+
+## 5. Design choices
+
+None has three or more viable options before the first pass, so each gets a one-line note; findings that open one are decided in section 7.
+
+- **What pass 1 reads**: the three merge diffs (unit 3 without its board files), with the files read as they stand on main. Reading only the files would lose which lines the units are answerable for.
+- **What the final confirming pass reads**: the same paths plus any file this loop adds, at this branch's tip, as one diff per unit from its first parent and this loop's own diff, so the units' change and the fixes are read together (criterion 3).
+- **Where the plan lives**: section 6 of this doc, as loops 1, 3, 4 and 5 did.
+- **Rubric file name**: `docs/reviews/code-review-rubric-2026-12-02-cycle-readers-answers-review-fix-loop.md`, the brief's stem.
+- **Riders**: both are one-line wording edits; done in their own `docs:` commit.
+
+## 6. Plan
+
+Approach: the review-fix loop of `workflows/pr-prep.md` step 3 on code already on main, under `workflows/review-fix-loop.md`'s cap of three iterations. The security critic runs on every pass (criterion 3: these files are the gate's own code).
+
+1. Commit this doc.
+2. Riders (criteria 7, 8).
+3. Iteration 1: `/code-review --loop-pass` on the three units. Write the rubric. Triage; for each red or amber, a failing test first in the suite that covers the file, then the fix.
+4. Iteration 2: `/code-review --loop-pass` on the fixes.
+5. Final confirming pass: `/code-review` with no `--loop-pass`, three fact-check runs, over the units and the fixes together.
+6. Close: rubric rows fixed or routed, `Fact-check runs:` line, "For the dev cycle", hermeticity lint, shellcheck, the health check, brief Status to done, marker.
+
+Pre-mortem for a gate change (criterion 6): written in section 7 before any fix that changes what `check_answer`, `approval`, `log_class` or `rubric-check` accept.
+
+Rollback: `git revert -m 1 <this branch's merge commit>` on main; a gate change reaches the orchestrator only at the next image release.
+
+### Token estimate (criterion 9, written before the first pass)
+
+I expect about **4.5M tokens**. Loops 3 and 1 spent 3.78M and 4.73M; loop 5's review agents alone used 2.25M on a 250-line unit because each agent read an 847-line helper whole. Here the diff is about 520 changed lines, and every critic will read `dev-cycle-read.sh` (1383 lines) and parts of `build-loop.sh` (3037). Pass 1 about 1.2M (one fact-check run, five critics including security, at about 150k to 200k each), pass 2 about 0.6M (the fixes only), the final pass about 1.8M (three fact-check runs, the panel, a submitted-claims run), and about 0.9M for this session's own reading, fixes and test runs.
+
+## 7. Findings and what was done
+
+(filled per pass)
