@@ -26,11 +26,46 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
+| [Q-409](#q-409--merge-2026-12-02-log-row-031-trigger-4-accept-0008e1a80924) | you: judgment | Merge decision-log row 92, the row you approved in Q-407: decision 031's fourth revisit trigger answered "a... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the twelve changes you approved: build loops review with the code-review s... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-409 · merge-2026-12-02-log-row-031-trigger-4-accept-0008e1a80924
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Merge decision-log row 92, the row you approved in Q-407: decision 031's fourth revisit trigger answered "accept the full-pass cost"?
+
+**If you say no:** the row stays unwritten, and log row 91 stays the last word on the trigger.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; records only, nothing that runs changes | checking the context column below | one `git revert` undoes it |
+| **[2] drop** | The brief closes; no row | none | the next cycle that reads the trigger re-asks |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** `docs/decisions/` holds your records; the self-merge floor refuses it.
+- **What to check:** the decision column is your approved text with only its first sentence bolded (checked by script against the Q-407 entry). The loop wrote the context column; it adds that the trigger's other remedy (widening the check) was already taken once, on 2026-10-25, when the check began fact-checking the prose a fix adds (log row 77).
+- **How it was reviewed:** docs only: no rubric expected. Three `/code-review` passes (the cap); the final pass, three fact-check runs, found no incorrect claim, and its wording points were fixed in the last commit, which only the fix-drift check read. Health check and hermeticity lint pass.
+- **Read:** `git diff main...0008e1a80924fb7efb3fef3b151073b1149a6a1f -- docs/decisions/log.md`.
+
+TIP: 0008e1a80924fb7efb3fef3b151073b1149a6a1f
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md 0008e1a80924fb7efb3fef3b151073b1149a6a1f 7e6fb35fa9188dfe13b82c15e7a022881341d097
+path docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md M docs/decisions/log.md
+path docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md M docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md
+path docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md A docs/working/research-2026-12-02-log-row-031-trigger-4-accept.md
+rubric docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md: none: docs/log-row-031-trigger-4-accept changes only docs/, so no rubric is needed
+```
+
+- **Blocks:** nothing.
+- **Interim:** the branch waits at 0008e1a8.
+- **If the answer differs:** nothing is redone.
 
 ### Q-392 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-01 · **Status:** OPEN
