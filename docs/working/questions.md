@@ -27,11 +27,64 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-398](#q-398--merge-2026-12-01-decision-records-match-what-runs-c751b8901a0b) | you: judgment | Merge the decision-record edits you asked for in Q-397 ("amend to what runs"), plus the corrected state of ... | 2026-12-01 |
+| [Q-399](#q-399--merge-gate-2026-11-26-dev-cycle-one-decision-entries-ca8bfc4eac87) | you: judgment | Merge the dev-cycle skill change that files one decision per owner entry, as rebuilt on your Q-391 answer (... | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the five changes you approved tonight: build loops review with the code-re... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-399 · merge-gate-2026-11-26-dev-cycle-one-decision-entries-ca8bfc4eac87
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+
+Merge the dev-cycle skill change that files one decision per owner entry, as rebuilt on your Q-391 answer (a loop's pick stands as a default, with the alternative written out as "[4] merge with ALT")?
+
+**If you say no:** merge entries keep letting your [1] "merge" also accept a loop's pick, two decisions in one entry, as Q-389 did, and the skill's options tables keep sitting below quoted material.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; a [4] answer on a later entry sends that branch back to its loop to switch to ALT, and the new tip gets its own merge entry (the loop's pick) | a few minutes with the skill diff | you answer twice whenever you pick a [4]; one `git revert` undoes the change |
+| **[2] drop** | The brief closes; the branch stays as reference | none | bundled merge entries continue |
+| **[3] changes needed** | Your note goes back to the loop | one line | the brief has used all four dispatches: a change means a new brief and a new loop |
+| **[4] merge, and brief the gate unit** | As [1], plus a roadmap item for a gate change so a later [4] merges that tip at once and files ALT as follow-up agent work (the loop's option [2]) | one more gate unit to review later | ALT would land after its merge, not in it |
+
+- **What it does:** in `skills/dev-cycle/SKILL.md`, every owner entry holds one decision, the options table comes before quoted material, and the separate pick entry with its roadmap reader (the part that drew a new gap on every review pass) is gone. A loop's pick stands, named in the record; when it needs you, the merge entry names it in [1]'s row and offers the loop's strongest other option as "[4] merge with ALT". The gate still merges only on [1], so the skill sends a [4] back to the loop with your answer. A session answer "merge" means [1], and a batch answer never answers a [4]. Outside `docs/`: +100/-31 lines, 35 of them in `test/scripts/build-loop-orchestrator.bats`; the skill grows 34 lines against the brief's 30-line aim.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-01-feat-dev-cycle-one-decision-entries.md`, 2 red and 27 amber rows, none open. After your Q-391 answer the loop ran three more passes (6 to 8; fact-check runs 1, 1, 3, the final pass with the security and API-consistency critics). Pass 6 found a red (step 7 acting on a [4] answer the answer reader cannot show), fixed by sending such answers to the loop instead. The final pass's three small fixes, e7e31b6e (+8/-5 lines in the skill and its test), have had no review pass: this entry is their review.
+- **Why it's yours:** it changes `skills/dev-cycle/`, the cycle's own instructions and gate code by the lib's list, which self-merge's floor refuses.
+- **What an attacker would want here:** an outside party's text (a web page a loop read, say) that reaches a loop's marker and is filed as a pick or an ALT you then approve without reading; the entry quotes the marker as the loop's words, and ALT is applied only by a loop on your answer.
+- **How [4] is acted on in this entry:** this entry's [4] changes nothing in the branch, so the cycle merges on it as on [1] and files the gate unit as agent work. Answered in session, it is written as `Q-399: [1]` with your words quoted under the record's answers; written by you in a file or the questions doc as [4], the gate reads it as unrecognized, and the cycle names it in the final message instead of merging.
+- **Also for you:** `docs/dev-cycle.md` (your settings file) says the gate "merges only on your `[1] merge`": still true, but it does not mention [4]. The cycle does not edit that file.
+- **Read:** `git diff main...ca8bfc4eac8761e06ea9293d84a98a51a1121d9d -- skills test`; the research doc's "What [4] does", `git show ca8bfc4eac87:docs/working/research-2026-11-26-dev-cycle-one-decision-entries.md`; the rubric above.
+
+TIP: ca8bfc4eac8761e06ea9293d84a98a51a1121d9d
+
+`--check`'s lines (its `path` lines under `docs/reviews/` and `execution-logs/` are the loop's 37 review files (all but `override-log.md`), counted here, not listed):
+
+```
+ok docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md ca8bfc4eac8761e06ea9293d84a98a51a1121d9d 31ecd71a2a5a552c734dbaef0e48b21f62722269
+path docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md M docs/reviews/override-log.md
+path docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md M docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md
+path docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md A docs/working/research-2026-11-26-dev-cycle-one-decision-entries.md
+path docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md M skills/dev-cycle/SKILL.md
+path docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md M test/scripts/build-loop-orchestrator.bats
+rubric docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md: clean docs/reviews/code-review-rubric-2026-12-01-feat-dev-cycle-one-decision-entries.md: 2 red and 27 amber rows, none open
+```
+
+The loop's tentative pick, as `--marker` printed it (its words; its [1] and [2] are this entry's [1] and [4]):
+
+```
+> What should a merge entry's new "[4] merge with ALT" answer do, given the gate cannot merge on it?
+>
+> So on this branch a [4] answer sends the branch back to its loop to switch to ALT, like [3] "changes needed", and the changed tip gets its own merge entry: one more merge answer from you.
+> Making [4] approve this merge and queue ALT as follow-up agent work needs a gate change, its own unit with a merge-gate- entry (one that changes the gate's own code).
+>
+> My tentative pick is [1]: it keeps the gate unchanged and adds no step beyond the merge review any changed tip already gets.
+> Tiebreaker: [1] is what this brief's scope (the skill only) allows; [2] can follow later without undoing it.
+```
+
+- **Blocks:** the Now items "dev-cycle wording for the rubric's `Fact-check runs:` line" and "keep the orchestrator's shell out of the iteration's worktree", and loop 2 of "full review-fix loops": each changes `skills/dev-cycle/SKILL.md` after this lands.
+- **Interim:** the branch waits at ca8bfc4e; the skill on main is unchanged.
+- **If the answer differs:** nothing is redone.
 
 ### Q-398 · merge-2026-12-01-decision-records-match-what-runs-c751b8901a0b
 **Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
