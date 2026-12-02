@@ -356,7 +356,7 @@ shim() {
 @test "d6.sh refuses questions.sh and dev-cycle.sh from the main worktree or outside a repository, and runs them from a linked worktree; build-loop.sh still runs from the main worktree (brief 2026-12-01-land-carries-safe-edits)" {
     d6_setup; mkdir -p docs/working && printf '# Questions\n' > docs/working/questions.md && printf '# Archive\n' > docs/working/questions-archive.md && commit_all questions
     for s in questions.sh dev-cycle.sh; do
-        d6 "$s" open; [ "$status" -eq 2 ] && [ "$output" = "refuse d6: $s runs from a linked worktree, never the main worktree (the one whose git directory is the common one)" ] || { show; return 1; }
+        d6 "$s" open; [ "$status" -eq 2 ] && [ "$output" = "refuse d6: the current directory is in the main worktree (its git directory is the common one); $s runs only from a linked worktree" ] || { show; return 1; }
     done
     [ -z "$(git status --porcelain)" ] || { git status; return 1; }
     d6 build-loop.sh --state; [ "$status" -eq 0 ] && [ "$output" = ok ] || { show; return 1; }
@@ -364,6 +364,10 @@ shim() {
     GIT_CEILING_DIRECTORIES="$BATS_TEST_TMPDIR" d6 questions.sh open; [ "$status" -eq 2 ] && [ "$output" = "refuse d6: the current directory's git directory could not be read" ] || { show; return 1; }
     git -C "$R" worktree add -q --detach "$BATS_TEST_TMPDIR/l" && cd "$BATS_TEST_TMPDIR/l" || return 1
     d6 questions.sh open; [ "$status" -eq 0 ] || { show; return 1; }
+    for v in GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE; do
+        run --separate-stderr env "$v=$R/.git" bash "$D6" questions.sh open
+        [ "$status" -eq 2 ] && [ "$output" = "refuse d6: GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR or GIT_INDEX_FILE is set, so git could write another checkout; questions.sh runs only from a linked worktree" ] || { echo "$v"; show; return 1; }
+    done
 }
 
 @test "d6.sh refuses before running anything: not exactly one of main and master, a repository git cannot read, an image file missing or not a regular file, a lib that does not load, another first argument (T36, U3b3, brief 2026-11-05-d6-block-into-image)" {

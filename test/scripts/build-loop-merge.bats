@@ -170,7 +170,14 @@ Build-loop-gate: 2026-10-01-x" ]
     [ "$(cat "$R/shared.txt")" = other ] || return 1
     # The landed bytes, but staged: the index differs from HEAD there.
     echo landed > "$R/shared.txt"; git -C "$R" add shared.txt; mrg "$B" --expect "$T"; nref shared.txt
-    git -C "$R" reset -q -- shared.txt; git -C "$R" add docs/dev-cycle.md
+    git -C "$R" reset -q -- shared.txt
+    # An unmerged path the merge leaves alone refuses too: the fast-forward could not carry it.
+    b="$(git rev-parse HEAD:docs/dev-cycle.md)"; printf '0 %s 0\tdocs/dev-cycle.md\n100644 %s 1\tdocs/dev-cycle.md\n100644 %s 2\tdocs/dev-cycle.md\n' "$(git rev-parse HEAD:shared.txt | tr 0-9a-f 0)" "$b" "$b" | git -C "$R" update-index --index-info
+    mrg "$B" --expect "$T"; nref docs/dev-cycle.md; git -C "$R" add docs/dev-cycle.md
+    # Bytes that change after the check are left as they are (the shim writes them just before the merge commit).
+    shim commit-tree "echo late > '$R/shared.txt'"; PATH="$SHIM:$PATH" mrg "$B" --expect "$T"
+    [ "$status" -eq 2 ] && [ "${lines[0]}" = "refuse $B: shared.txt changed after the check, or could not be restored, in the worktree with the default branch checked out" ] && [ "$(cat "$R/shared.txt")" = late ] || { show; return 1; }
+    echo landed > "$R/shared.txt"
     mrg "$B" --expect "$T"; n="$(git rev-parse main)"
     [ "$status" -eq 0 ] && [ "${lines[0]}" = "merged $B $T $TR $n" ] && [ "${lines[1]}" = "restored shared.txt" ] && [ -z "$stderr" ] || { show; return 1; }
     [ "$(git -C "$R" rev-parse HEAD)" = "$n" ] && [ "$(cat "$R/shared.txt")" = landed ] && [ "$(git -C "$R" status --porcelain --untracked-files=no)" = "M  docs/dev-cycle.md" ] || { show; return 1; }

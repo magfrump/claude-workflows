@@ -320,8 +320,9 @@
 #                 the default branch's (its reflog entry reads "build-loop:
 #                 cycle land of B", with git's ": Fast-forward" after it on
 #                 the fast-forward path).
-#             then a "restored PATH" line for each file --merge restored in
-#             that worktree (after a refuse HEAD line too, if any was);
+#             then a "restored PATH" line for each file the land restored
+#             in that worktree, as --merge's does (after a refuse HEAD line
+#             too, if any was);
 #             or refuse lines and exit 2: --cycle-diff's rules' (PATH a file;
 #             a copy of the merge is "its merge copy"), or
 #             refuse HEAD: WHY
@@ -543,7 +544,8 @@
 #             and an open red does not stop the landing while the check is
 #             advisory (docs/working/research-2026-11-14-merge-rubric-gate.md
 #             names what moves it out).
-#             or refuse BRIEF: WHY, with the ok line's path lines following,
+#             or refuse BRIEF: WHY, with any restored lines and then the ok
+#             line's path lines following,
 #             when: without --approved, the policy --status reads is review;
 #             with it, Q-NNN is open, skipped (WHY quotes the skip) or
 #             answered with another option or an answer not read (WHY names
@@ -564,8 +566,8 @@
 #             the checked commit, is mid a merge, cherry-pick, revert,
 #             rebase, bisect or sequence, has any other tracked edit at a
 #             path the merge changes, or an unmerged path (WHY names each
-#             such PATH), or git status fails or warns there, cannot restore
-#             a file, holds an untracked or ignored file at a
+#             such PATH), or git status fails or warns there, a file to
+#             restore changed after the check or could not be restored, holds an untracked or ignored file at a
 #             path the merge adds (or a file or link where it adds a
 #             directory), or its fast-forward fails or leaves the branch
 #             elsewhere. --check's own refusals and skips print as they are
@@ -1794,7 +1796,7 @@ gate_msg() {
 # Sets NEW, or MERGE_WHY and returns 1 (a refusal after the write leaves NEW
 # set and, but after a racing branch switch in W, unreachable). Residuals
 # (Q-103) as the header names them.
-NEW=""; MERGE_WHY=""; RESTORE=(); RESTORED=(); declare -A QA=()
+NEW=""; MERGE_WHY=""; RESTORE=(); RESTORED=(); declare -A QA=() RH=()
 # edits W: W's tracked edits (git status, in $GATE_TMP/wstatus) for land. One
 # at a path the merge leaves alone stays, and the fast-forward carries it; one
 # at a path it changes goes in RESTORE when the index equals HEAD there and
@@ -1813,13 +1815,14 @@ edits() {
 }
 restored() { local p; for p in "${RESTORED[@]}"; do echo "restored $(showpath "$p")"; done; }
 # recoverable W P: W's P is a regular file below real directories whose bytes
-# git holds: P's blob in the merge's tree, or what questions.sh archive (this
-# script's sibling, the image's under d6.sh) writes at P from MAIN_SHA's
-# questions files, run on copies in GATE_TMP.
+# (hashed into RH[P]) are P's blob in the merge's tree, or what questions.sh
+# archive (this script's sibling, the image's under d6.sh) writes at P from
+# MAIN_SHA's questions files, run on copies in GATE_TMP. land writes those
+# bytes into the object store just before it restores P.
 recoverable() {
   local q="$2" b f
   while [[ "$q" == */* ]]; do q="${q%/*}"; [[ -d "$1/$q" && ! -L "$1/$q" ]] || return 1; done
-  [[ -f "$1/$2" && ! -L "$1/$2" ]] && b="$(gate_git hash-object --no-filters -- "$1/$2")" || return 1
+  [[ -f "$1/$2" && ! -L "$1/$2" ]] && b="$(gate_git hash-object --no-filters -- "$1/$2")" && RH[$2]="$b" || return 1
   [[ "$b" != "$(gate_git rev-parse -q --verify "${VERDICT[tree]}:$2")" ]] || return 0
   [[ "$2" == docs/working/questions.md || "$2" == docs/working/questions-archive.md || "$2" == docs/working/watching.md ]] || return 1
   if [[ -z "${QA[done]-}" ]]; then
@@ -1828,7 +1831,7 @@ recoverable() {
       gate_git cat-file blob "$MAIN_SHA:docs/working/$f" > "$GATE_TMP/qa/$f" || rm -f -- "$GATE_TMP/qa/$f"
     done
     (cd "$GATE_TMP/qa" && QUESTIONS_LIVE="$PWD/questions.md" QUESTIONS_ARCHIVE="$PWD/questions-archive.md" QUESTIONS_WATCHING="$PWD/watching.md" \
-      bash "$SCRIPT_DIR/questions.sh" archive) > /dev/null 2>&1 || return 1
+      bash "$SCRIPT_DIR/questions.sh" archive) < /dev/null > /dev/null 2>&1 || return 1
     for f in questions.md questions-archive.md watching.md; do
       [[ ! -f "$GATE_TMP/qa/$f" ]] || QA[docs/working/$f]="$(gate_git hash-object --no-filters -- "$GATE_TMP/qa/$f")" || return 1
     done
@@ -1911,7 +1914,8 @@ land() {
   { state_gate && default_gate; } > "$GATE_TMP/state" \
     || { MERGE_WHY="the git state changed after the check ($(head -n 1 "$GATE_TMP/state"))"; return 1; }
   for p in "${RESTORE[@]}"; do
-    git -C "$w" checkout-index -f -q -- "$p" || { MERGE_WHY="$(showpath "$p") could not be restored in $in"; return 1; }
+    [[ "$(gate_git hash-object -w --no-filters -- "$w/$p")" == "${RH[$p]}" ]] && git -C "$w" checkout-index -f -q -- "$p" \
+      || { MERGE_WHY="$(showpath "$p") changed after the check, or could not be restored, in $in"; return 1; }
     RESTORED+=("$p")
   done
   if [[ -z "$w" ]]; then
@@ -2804,7 +2808,8 @@ questions_rules() {
 }
 # land_cycle: --land-cycle's lines: HEAD's chore branch lands on the default
 # branch as a merge --main-log reads as chore (D13; rows 719, 749, 752, 753).
-# Prints "landed B HEAD TREE NEW", or refuse lines; returns 1 on any.
+# Prints "landed B HEAD TREE NEW", or refuse lines (returns 1 on any), then a
+# "restored PATH" line per file the land restored.
 land_cycle() {
   local b h r rc=0 i
   b="$(git symbolic-ref -q HEAD)" || b=""

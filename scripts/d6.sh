@@ -20,8 +20,9 @@
 # nothing run, for an image-copy file that is missing or not a regular file (a
 # partial image), questions.sh or dev-cycle.sh run from the main worktree (the
 # one whose git directory is the common one; build-loop.sh still runs there,
-# for step 0's reads) or from a directory whose git directory git cannot
-# read, an image lib that does not load or whose git_harden refuses
+# for step 0's reads), from a directory whose git directory git cannot read,
+# or with GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR or GIT_INDEX_FILE set, an
+# image lib that does not load or whose git_harden refuses
 # the caller's environment, a default branch that is not exactly one of main and
 # master, or a git read that exits above 1 (git may add a line on stderr); 1 for
 # another first argument. An image with no d6.sh at all prints nothing of this:
@@ -58,8 +59,9 @@ done
 # the skill runs them only from a linked worktree: a command that fell
 # through to the main worktree (the owner's checkout) runs neither.
 if [[ "$s" != build-loop.sh ]]; then
+  [[ -z "${GIT_DIR-}${GIT_WORK_TREE-}${GIT_COMMON_DIR-}${GIT_INDEX_FILE-}" ]] || no "GIT_DIR, GIT_WORK_TREE, GIT_COMMON_DIR or GIT_INDEX_FILE is set, so git could write another checkout; $s runs only from a linked worktree"
   gd="$(g rev-parse --absolute-git-dir)" && cm="$(g rev-parse --path-format=absolute --git-common-dir)" || no "the current directory's git directory could not be read"
-  [[ ! "$gd" -ef "$cm" ]] || no "$s runs from a linked worktree, never the main worktree (the one whose git directory is the common one)"
+  [[ ! "$gd" -ef "$cm" ]] || no "the current directory is in the main worktree (its git directory is the common one); $s runs only from a linked worktree"
 fi
 have=""
 for n in main master; do
