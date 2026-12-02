@@ -453,8 +453,7 @@ governs systematic recall), saving its report directly as the canonical
 `docs/reviews/code-fact-check-report.md` with `**Replication:** k=1 (loop pass, decision 031)`
 in the header; skip the merge machinery and the Verdict-stability section. Decision 031 argued that
 resampling across a loop's passes supplies the redundancy k=3 supplies within a pass (1−(1−p)ᴺ ≥
-1−(1−p)³ for N≥3 draws), provided more than one clean pass is required; the exit rule does not require that, so the
-final pass's k=3 below supplies the replicated fact-check draw. The **k=3 protocol below applies to every run without `--loop-pass`**:
+1−(1−p)³ for N≥3 draws), provided more than one clean pass is required, which the exit rule does not. The **k=3 protocol below applies to every run without `--loop-pass`**:
 standalone single-pass reviews and a loop's final confirming pass, which runs without the flag per
 [Step 1](#step-1-determine-scope). The flag alone sets k, so no rubric check is needed to tell the
 two apart. Loop passes review only the delta since the last stamp, so by default code no fix touched is
