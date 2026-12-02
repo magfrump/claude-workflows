@@ -1115,6 +1115,22 @@ skip Q-7: its entry in docs/working/questions.md has no Opened: date (YYYY-MM-DD
     [ "$output" = "skip Q-4: an answers file on or after its Opened: date cannot be read: docs/human-author/answers-x.txt is an executable file on the default branch (only mode 100644 is read)" ] || { echo "$output"; return 1; }
 }
 
+@test "--check-answer: an answered entry meets a refusal in an older answers file changed since it opened, and an undated one an unreadable file (review-fix loop 2026-12-02, pass 2)" {
+    af_entries Q-5 ANSWERED 'Q-5: [1]' Q-6 ANSWERED 'Q-6: [1]'
+    printf '### Q-9 · x\n**Needs:** you: judgment · **Status:** ANSWERED\n\nq?\n\nQ-9: [1]\n\n' >> docs/working/questions.md
+    printf 'Q-1: [1]\n' > docs/human-author/answers-10-5-26.txt; af_commit 2026-10-05 old
+    # Q-6: an older file changed since, agreeing, is no stop.
+    printf '%s\n' 'Q-1: [1]' 'Q-5: [2] hold it' 'Q-6: [1]' > docs/human-author/answers-10-5-26.txt; af_commit 2026-10-13 edit
+    F=docs/human-author/answers-10-5-26.txt
+    run --separate-stderr bash "$DC" --check-answer Q-5 Q-6 Q-9
+    [ "$status" -eq 0 ] && [ "$output" = "skip Q-5: its entry in docs/working/questions.md reads keep but $F:2 reads drop
+keep Q-6
+keep Q-9" ] || { echo "$output"; echo "$stderr"; return 1; }
+    printf 'Q-9: [2]\n```\n' > docs/human-author/answers-x.txt; af_commit 2026-10-14 broken
+    run --separate-stderr bash "$DC" --check-answer Q-9
+    [ "$output" = "skip Q-9: an answers file cannot be read: the code fence opened at line 2 of docs/human-author/answers-x.txt is never closed, so the file is not read" ] || { echo "$output"; return 1; }
+}
+
 @test "--check-brief reads the status line from the default branch only" {
     mkdir -p docs/working/briefs
     printf '# Brief\nStatus: open\n\n- set this brief to Status: done in the merge\n' > docs/working/briefs/2026-01-01-a.md
