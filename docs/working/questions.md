@@ -27,11 +27,37 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-410](#q-410--merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd) | you: judgment | Merge one dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that says what its he... | 2026-12-02 |
+| [Q-411](#q-411--approval-carry-build-now-or-on-trigger) | you: judgment | You said "yes absolutely" to letting an approval carry to a branch's new tip when only main was merged in (... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the twelve changes you approved: build loops review with the code-review s... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-411 · approval-carry-build-now-or-on-trigger
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+You said "yes absolutely" to letting an approval carry to a branch's new tip when only main was merged in (Q-376 line B2). The design pass found that the carry, built safely, would have saved none of the five re-asks on record. Build it now anyway, or wait until it would have helped twice?
+
+**If you say no:** the cycle takes the loop's pick, [1]: it briefs the small union-merge change, and the carry is built only if two re-asks it would carry turn up within 30 days of that change merging.
+
+The re-asks are Q-354, Q-361, Q-375, Q-390 and Q-394: merge entries from 2026-11-20 to 2026-12-01 that asked again for a branch you had already approved. Checked against git, they break down like this:
+- **Q-375 and Q-390:** the code changed after your approval, so they would be asked under any design.
+- **Q-394:** a conflict in the override log, which the gate now merges itself (live once the release in Q-392 is installed).
+- **Q-361:** a conflict in `docs/failure-patterns.md`, the failure-pattern list. Adding that file to the same union merge (about 40 lines with tests) would have landed it with no re-ask at all.
+- **Q-354:** a conflict in `skills/dev-cycle/SKILL.md`, the gate's own instructions. A carry there would land a hand merge of those instructions that neither you nor a reviewer read, so the safe carry refuses any conflict in a path self-merge never lands (gate code, instruction files, records), and so would not have carried it either.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] union now, carry on trigger** (the loop's pick) | The failure-pattern list joins the gate's union merge; the carry (about 285 lines) is built after 2 carryable re-asks in 30 days | one merge entry for gate code | a few re-asks you could have skipped before the trigger fires |
+| **[2] both now** | The union change, then the carry, as two review units | two merge entries for gate code | about 285 lines of gate code for a case not yet seen |
+| **[3] carry only** | The carry as designed, no union change | one merge entry | re-asks like Q-361 are still asked |
+
+- **Why it's yours:** the loop's pick goes against your "yes absolutely" (Q-376 B2), on constraints S8 (small units first) and S5 (value in real use outrank the plan), from `docs/constraints.md`.
+- **Read:** `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md` (section 4: the question; section 3: what "unchanged" means and what it lets through; section 5: the pre-mortem; section 6: both build plans with sizes).
+- **Blocks:** roadmap Next 2 (b)'s build.
+- **Interim:** nothing is built; both changes touch `scripts/build-loop.sh`, which loop 2 of the review-fix loops is changing now, so neither could start before that loop merges anyway.
+- **If the answer differs:** nothing is redone; the cycle briefs what you pick.
 
 ### Q-410 · merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd
 **Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
