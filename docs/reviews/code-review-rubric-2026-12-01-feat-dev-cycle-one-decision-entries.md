@@ -1,10 +1,10 @@
-Commit: ccf305cb
+Commit: 292e1adb
 
 # Code Review Rubric
 
-**Scope:** feat/dev-cycle-one-decision-entries; pass 1: 129b8036...5be5d979 (full branch); pass 2: 5be5d979..c17bcbb8 pass 3: c17bcbb8..1f0a4929 and pass 4: 1f0a4929..ccf305cb, each on the branch's three paths (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, the research doc; the merge of main in c17bcbb8 touches none of them) | **Reviewed:** 2026-12-01 | **Status: 🟡 MUST ADDRESS** — pass 4's amber rows are fixed in d86ddbcb; the next pass reviews those fixes
+**Scope:** feat/dev-cycle-one-decision-entries; pass 1: 129b8036...5be5d979 (full branch); pass 2: 5be5d979..c17bcbb8 pass 3: c17bcbb8..1f0a4929 pass 4: 1f0a4929..ccf305cb and pass 5: ccf305cb..292e1adb, each on the branch's three paths (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, the research doc; the merge of main in c17bcbb8 touches none of them) | **Reviewed:** 2026-12-01 | **Status: 🟡 MUST ADDRESS** — pass 5's amber rows are fixed in d07ed883; the next pass reviews those fixes
 
-Fact-check runs: 1, 1, 1, 1
+Fact-check runs: 1, 1, 1, 1, 1
 
 - **Pass 1 of the loop** (`/code-review --loop-pass`, full branch: no earlier rubric for this branch). Delivery mode: self-read (the skill is 105 KB, over the shared-block budget; each agent ran `git diff 129b8036...HEAD`). Stage 1: one code-fact-check agent (k=1, opus), 22 claims: 17 Verified, 4 Mostly accurate, 1 Incorrect (a line count in the research doc; doc only, so no short-circuit), 0 Unverifiable. Stage 2, in parallel (opus): security (3 Low, 2 Informational), API consistency (4 Inconsistent, 5 Minor, 2 Informational). Performance skipped (below). Stage 2.5 skipped (loop pass). Tokens: fact-check 176k, security 122k, API consistency 112k, about 410k in agents.
 - Reports: `docs/reviews/code-fact-check-report-one-decision-pass1.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass1.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass1.md`.
@@ -14,6 +14,7 @@ Fact-check runs: 1, 1, 1, 1
 - Pass 3 reports: `docs/reviews/code-fact-check-report-one-decision-pass3.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass3.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass3.md`.
 - **Pass 4** (`/code-review --loop-pass`, delta since the stamp 1f0a4929, three paths, partial scope labelled; critics read the skill at ccf305cb by `git show`). Delivery mode: self-read. Stage 1: k=1 (opus), 12 claims: 10 Verified, 2 Mostly accurate, 0 Incorrect; three escalations, routed to both critics. Stage 2 (opus, parallel): security (3 Low, 1 Informational; pass-3 1 and 2 closed), API consistency (3 Inconsistent, 2 Minor, 2 Informational). Performance skipped (copy-only). Tokens: fact-check 127k, security 92k, API consistency 89k, about 310k.
 - Pass 4 reports: `docs/reviews/code-fact-check-report-one-decision-pass4.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass4.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass4.md`.
+- **Pass 5** (`/code-review --loop-pass`, delta since the stamp ccf305cb, three paths; agents read files at 292e1adb). Delivery mode: self-read. Stage 1: k=1 (opus), 14 claims: 12 Verified, 2 Mostly accurate, 0 Incorrect; escalations routed to both critics. Stage 2 (opus, parallel): security (2 Low, 2 Informational; pass-4 1-3 closed), API consistency (3 Inconsistent, 2 Minor). Performance skipped (copy-only). Tokens: fact-check 116k, security 95k, API consistency 96k, about 307k.\n- Pass 5 reports: `docs/reviews/code-fact-check-report-one-decision-pass5.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass5.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass5.md`.
 
 "Skill" is `skills/dev-cycle/SKILL.md`, "doc" the research doc `docs/working/research-2026-11-26-dev-cycle-one-decision-entries.md`, "suite" `test/scripts/build-loop-orchestrator.bats`; line numbers are at 5be5d979.
 
@@ -45,6 +46,9 @@ None.
 | A14 | Pick items had no once-only handling: a rewritten item kept no defined title, an `unrecognized` item stayed open to step 3's stale rule, which could file a second entry (skill `:623-627`, `:965`, `:984-987`) | Contract | Inconsistent | Pass 4: API consistency F1; security 1, 2; fact-check escalations 1, 3 | for-author | — | ✅ Fixed in d86ddbcb | Steps 3, 6, 7 recognise the exact `apply Q-NNN, STEM's pick` title; a rewrite drops `STEM's pick`; step 3 skips the item; `unrecognized` is named in each final message until answered by number |
 | A15 | The pick entry renumbered the loop's options silently, and options past [3] (or `drop`/`done` read as actions) had no outcome (skill `:914-915`, `:966-968`) | Contract | Inconsistent | Pass 4: API consistency F2, F3; security 3; fact-check claim 8b (Mostly accurate) | for-author | — | ✅ Fixed in d86ddbcb | At most three options, the loop's number beside each; `drop`/`done` named as options [2]/[3], not actions |
 | A16 | The size paragraph's 60/24 are the file's counts, not the bullet's (doc `:67`) | Docs | Mostly accurate | Pass 4: fact-check claim 3; API consistency F7 | for-author | — | ✅ Fixed in d86ddbcb | Labelled "the file:" |
+| A17 | Step 8 had no pick-item exception, so it could brief an item whose prose answer step 7 could not read (skill `:1013-1014`) | Contract | Inconsistent | Pass 5: API consistency F1; security 1; fact-check claim 10 (Mostly accurate) | for-author | — | ✅ Fixed in d07ed883 | Step 8 leaves the item to step 7; pinned |
+| A18 | Options past [3] were not stated and an `unrecognized` answer had no exit (skill `:914-918`, `:984-987`) | Contract | Inconsistent | Pass 5: API consistency F2; security 2; fact-check claim 13 (Mostly accurate) | for-author | — | ✅ Fixed in d07ed883 | Others named below the table, not offered; `unrecognized` (prose) takes the merge entry's different-pick rule, the item to Done |
+| A19 | After an answers-file drop or done the entry stays open, and the retitle's title was unspecified, so the new item could stay held (skill `:985-986`) | Contract | Inconsistent | Pass 5: API consistency F3; security 3; fact-check residue | for-author | — | ✅ Fixed in d07ed883 | Retitled `- **Agent: STEM, option OPTION**`, no ID when `from PATH:LINE` was printed |
 
 ---
 
@@ -76,6 +80,9 @@ None.
 | C22 | Step 3's predicate dropped "or watch" (skill `:623`) | Pass 4: API consistency F4; security 4 | Minor | for-author | — | ✅ Fixed in d86ddbcb: "no open entry or watch"; the "in passing" narrowing declined, since an item naming an open entry in its history is left for step 6, which already reads the digest's list |
 | C23 | "Filed that day" had no antecedent (skill `:985`) | Pass 4: API consistency F5 | Minor | for-author | — | ✅ Fixed in d86ddbcb |
 | C24 | A Done default could have no anchor (skill `:122`) | Pass 4: API consistency F6; fact-check claim 4 | Informational | for-author | — | ✅ Fixed in d86ddbcb: "Done: at the line's end" |
+| C25 | Whether the `Applied:` rule covers pick entries was unclear (skill `:999-1002`) | Pass 5: API consistency F4 | Minor | for-author | — | ✅ Fixed in d07ed883: "its own record: no `Applied:` item" |
+| C26 | The research doc kept the old Done placement (doc `:56`) | Pass 5: API consistency F5 | Minor | for-author | — | ✅ Fixed in d07ed883 |
+| C27 | Step 3 counts an open ID named only in passing (skill `:623`) | Pass 4 security 4, pass 5 security 4 | Informational | for-author | — | Declined: step 3 sends every other Now item to step 6, which applies the "in passing" rule (API pass 5 agreed nothing is lost) |
 
 ---
 
@@ -118,3 +125,4 @@ None.
 | 7 | skill `:776-779`, `:983-985` (pass 3) | fact-check 3, security 1, API consistency F2 | distinct defects: each states the whole finding; one row, A13 |
 | 8 | skill `:965`, `:984-987`, `:623-627` (pass 4) | fact-check escalations, security 1, 2, API consistency F1 | distinct defects: F1 states the whole finding; one row, A14 |
 | 9 | skill `:914-915`, `:966-968` (pass 4) | fact-check 8b, security 3, API consistency F2, F3 | distinct defects: renumbering and the [4]+ case share the fix; one row, A15 |
+| 10 | skill `:984-987`, `:1013` (pass 5) | fact-check 10, 13 and residue, security 1-3, API consistency F1-F3 | distinct defects: three exits (step 8, the fourth option and prose, the retitle), each stated whole by one API finding; rows A17-A19 |
