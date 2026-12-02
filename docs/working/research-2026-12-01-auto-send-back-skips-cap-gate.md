@@ -60,11 +60,11 @@ Other choices (one line each):
 - A later sha written into both the `Commit:` and `Loop closed at` lines passes (A7's remainder).
 - The block errs strict: an untracked file outside `docs/`, a doubled `Loop closed at` line, or `Commit:` and `Loop closed at` naming different commits each send the pass to the cap decision. In `docs/reviews/`, 4 of 53 closed rubrics have differing shas and 1 has the line twice (final fact-check claim 5).
 - Reach: the block needs a `Loop closed at` line, which only a clean final pass writes. A loop that shipped under exit condition 2, with open 🟡 rows (Q-394's, and this one), never qualifies and still meets the cap decision on a send-back (final api-consistency F1; rubric A11).
-- Between the block's exit 0 and the empty `Cap-exempt:` commit, a hand edit outside `docs/` could still slip into that commit if the loop staged it in the gap; the block's pending-change guard covers everything up to its own run (iteration 4, rubric A10).
+- The iteration-4 fixes (the 2026-12-02 rubric's A2 to A5, C1) were made after the final pass, and no review pass read them; the granted bound was spent.
 
 ## Review iteration 3 (the final confirming pass, same rubric)
 
-Not clean: no red, four new amber rows. A12 (a blank line splitting the rubric's amber table) is a record and is fixed. A10, A11 and A13 ship open with author notes under exit condition 2, since a fix would start a fourth iteration past the cap; they are in Residual risk above and in "For the dev cycle". Size: the unit is 108 code lines (pr-prep step 1a), with a 10-line block, against the brief's "one or two sentences" and "a few lines outside tests"; each block line is a guard one of A1 to A7 needed, and removing any of them fails the run case.
+Not clean: no red, four new amber rows. A12 (a blank line splitting the rubric's amber table) is a record and is fixed. A10, A11 and A13 ship open with author notes under exit condition 2, since a fix would start a fourth iteration past the cap; iteration 4 below fixed A10 and A13, and A11 is carried as the 2026-12-02 rubric's A1. Size: the unit is 108 code lines (pr-prep step 1a), with a 10-line block, against the brief's "one or two sentences" and "a few lines outside tests"; each block line is a guard one of A1 to A7 needed, and removing any of them fails the run case.
 
 After the final pass, the health check's shellcheck refused the run case's `RUBRIC= bash` step (SC1007). The test-only fix runs it with `RUBRIC` unset and checks the guard's message, which also pins the `${RUBRIC:?}` line (rubric C24); no workflow text changed.
 
@@ -83,8 +83,16 @@ The owner answered the merge entry with [3], "run another review/fix round", whi
 - A11 stays open: the owner's answer did not pick between the entry's [1] and [4]; the loop's pick is unchanged.
 - The branch merged the default branch (747d6ddb) before the pass; the merge was clean.
 
+The pass (`docs/reviews/code-review-rubric-2026-12-02-fix-auto-send-back-skips-cap-gate.md`) found no red and four new ambers, all fixed after it in one commit:
+- A2: the block reads no test result, so a pass whose tests failed could record `Cap-exempt:` and leave the fix to Phase 2. The block now runs once the tests pass; a fix that needs code makes it exit non-zero.
+- A3: a refused send-back has already merged and run tests; the text now says that commit and its test run stand as an uncounted pass, and the cap decision comes before any further fix, review or test run.
+- A4: `scripts/build-loop.sh --merge` prints the same failure-pattern refusal as `--check`; the rule names both.
+- A5 (A10's remainder): `git commit --allow-empty` commits what is staged. The record now uses `--allow-empty --only`, which commits HEAD's tree whatever the index holds (probed: a staged change stayed staged and out of the commit).
+- C1: "at its cap" became "at its review cap", since dev-cycle step 7's "cap" counts dispatches.
 
-- `bats test/skills/review-fix-discipline.bats`: 7/7 pass (after iteration 2).
+## Tests
+
+- `bats test/skills/review-fix-discipline.bats`: 7/7 pass (after the iteration-4 fixes).
 - `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the suite ran via bats plus the hermeticity lint.
 
 ## For the dev cycle
