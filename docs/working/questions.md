@@ -30,11 +30,69 @@ The index below is generated — edit entries, not the table.
 | [Q-405](#q-405--merge-2026-12-02-log-row-62-size-cap-exclusions-1579955d57c7) | you: judgment | Merge the dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that records the size... | 2026-12-02 |
 | [Q-406](#q-406--merge-2026-12-02-live-verify-hook-wording-fixes-400c1bada384) | you: judgment | Merge the five wording fixes to the live-verify hook (the commit hook that refuses an enforcement-file chan... | 2026-12-02 |
 | [Q-407](#q-407--log-row-031-trigger-4-accept-full-pass) | you: judgment | Add a decision-log row saying decision 031's fourth revisit trigger is answered "accept the full-pass cost"... | 2026-12-02 |
+| [Q-408](#q-408--merge-gate-2026-12-02-dev-cycle-fact-check-runs-and-shell-parking-4da9259b0d12) | you: judgment | Merge three wording updates to the dev-cycle skill (how to word the gate's `Fact-check runs:` line, where t... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the nine changes you approved: build loops review with the code-review ski... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-408 · merge-gate-2026-12-02-dev-cycle-fact-check-runs-and-shell-parking-4da9259b0d12
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Merge three wording updates to the dev-cycle skill (how to word the gate's `Fact-check runs:` line, where the cycle's shell waits during an iteration, and what the final land does with uncommitted edits), with the loop's pick of `.worktrees` as the shell's waiting place?
+
+**If you say no:** the skill keeps the old wording; the cycle keeps parking its shell by hand, as it has since 2026-11-26.
+
+The loop made one tentative pick: the shell waits in `.worktrees` itself ([1] below) rather than in a separate "park" worktree ([4]). Its reasoning, from the marker:
+
+Tentative pick, for the cycle to file: where the dev cycle's own shell waits during an iteration.
+
+The merged rule parks it in .worktrees (WTB, where every worktree lives) and runs each command that enters a checkout in a subshell, so no build loop starts in a worktree the cycle later deletes.
+Review found a cost: a loop command that forgets its own "cd" then runs git in the main checkout, on main, with no gate.
+The digest's main-log lists a stray commit on main, but a checkout, reset or stash there goes unseen.
+A detached "park" worktree that lives all session avoids most of that: a stray commit, checkout or reset lands in the park worktree.
+The pick keeps .worktrees: the brief asked for it, four of four loops since the hand practice lost no call, and the risk needs an honest slip.
+Decision record: "Design choices" in docs/working/research-2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| [1] .worktrees itself (pick) | as merged: a bare `cd WTB` | nothing | a loop that forgets its cd commits on main or moves the main checkout unseen |
+| [2] a detached park worktree | one session-lived worktree under .worktrees, made at step 0.3 | none; a few skill lines, one removal at session end | that removal can cost a loop one Bash call |
+
+Riders for later units (in the research doc's "For the dev cycle"): scripts/d6.sh's header still quotes the old unwrapped call; step 7 does not say to quote the "restored PATH" lines --merge prints.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it, with the `.worktrees` pick | reading the skill diff | a loop that forgets its `cd` can move the main checkout unseen |
+| **[2] drop** | The brief closes; the skill stays as it is | none | the skill keeps saying nothing on the `Fact-check runs:` line |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+| **[4] merge with a park worktree** | Like [3]: the loop switches to one session-lived detached worktree as the shell's place | none now | a few more skill lines, and its removal at session end can cost a loop one call |
+
+- **Why it's yours:** the branch changes `skills/dev-cycle/SKILL.md`, gate code (the instructions this cycle runs by), so self-merge refuses it.
+- **What an attacker would want here:** text from outside (a repo file, a marker body) that steers the cycle's shell or a loop's command into the main checkout; the [1]/[4] choice is how much a slipped `cd` can touch there.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-02-feat-dev-cycle-fact-check-runs-and-shell-parking.md`, 0 red and 12 amber rows, none open. The loop's own account: three `/code-review` runs (fact-check runs 1, 3 and 1); no pass was fully clean, and the last doc-only fix (in the research doc, c7fda8cf) was not re-reviewed. Tests: the orchestrator suite 62 ok, other suites that read the skill 194 ok, health check passed.
+- **Note on the paths:** `skills/dev-cycle/SKILL.md` is gate code and an instruction file; `test/scripts/build-loop-orchestrator.bats` pins its wording, and the loop added pins that fail on the old skill.
+- **Riders the loop left for later units:** `scripts/d6.sh`'s header still quotes the old unwrapped `cd CHECKOUT && bash …` call; step 7 does not yet say to quote the `restored PATH` lines `--merge` prints.
+- **Read:** `git diff main...4da9259b0d12283cf0fcee0a98a4b74d0cbe2fc4 -- skills/dev-cycle/SKILL.md`; the research doc's "Design choices", `git show 4da9259b:docs/working/research-2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md`.
+
+TIP: 4da9259b0d12283cf0fcee0a98a4b74d0cbe2fc4
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md 4da9259b0d12283cf0fcee0a98a4b74d0cbe2fc4 8311bc778af79e0ffaefb08f32475ec3a8fada86
+path docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md A docs/reviews/code-review-rubric-2026-12-02-feat-dev-cycle-fact-check-runs-and-shell-parking.md
+path docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md M docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md
+path docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md A docs/working/research-2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md
+path docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md M skills/dev-cycle/SKILL.md
+path docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md M test/scripts/build-loop-orchestrator.bats
+rubric docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md: clean docs/reviews/code-review-rubric-2026-12-02-feat-dev-cycle-fact-check-runs-and-shell-parking.md: 0 red and 12 amber rows, none open
+```
+
+- **Blocks:** the roadmap's two In flight items for the skill wording and the shell-parking rule.
+- **Interim:** the branch waits at 4da9259b; the cycle parks its shell by hand, as the branch's rule says.
+- **If the answer differs:** [4] or [3] re-dispatches the loop on the same branch.
 
 ### Q-407 · log-row-031-trigger-4-accept-full-pass
 **Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
