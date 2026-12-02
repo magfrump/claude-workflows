@@ -183,6 +183,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   refused the merge for a conflict with main in `docs/reviews/override-log.md`, after Q-390's
   branch merged first. Sent back to its loop without asking, to merge main in; its new tip
   gets a new merge entry.
+  2026-12-01 (iteration 2026-12-02-0218 UTC): the loop merged main in (the override-log rows of
+  both sides kept) and handed off ready at b63d515e with its code diff byte-identical to
+  d396a36f; the merge is asked again in Q-394.
 - **No bundled owner entries: one decision per entry, answerable from one screen** (from Next
   item 4; the owner's feedback of 2026-11-25 on Q-376, the archived entry that asked for a
   word on 28 roadmap Ideas at once). Motive: the owner answered 7 of that entry's 28 lines and

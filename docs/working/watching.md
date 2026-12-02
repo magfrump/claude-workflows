@@ -202,6 +202,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-01 (iteration 2026-12-01-1858 UTC):** `scanned b375a6bfe9d3a1b5741514fbb814b081da2e6d03..26824ebefe9a97d955463af51f3679e9bf19b188 commits=24 missing=0 next-cursor=26824ebefe9a97d955463af51f3679e9bf19b188`. Not met.
 - **2026-12-01 (iteration 2026-12-02-0003 UTC):** `scanned 26824ebefe9a97d955463af51f3679e9bf19b188..c6afa8bad87383ef1da3f0df1827a012e3df5905 commits=11 missing=0 next-cursor=c6afa8bad87383ef1da3f0df1827a012e3df5905`. Not met.
 - **2026-12-01 (iteration 2026-12-02-0149 UTC):** `scanned c6afa8bad87383ef1da3f0df1827a012e3df5905..1205b9fa13b6ae90430993fe69903f00ab0c4a38 commits=52 missing=0 next-cursor=1205b9fa13b6ae90430993fe69903f00ab0c4a38`. Not met (b0570f92 changed `devcontainer-config/egress/android.txt` and carries its trailers).
+- **2026-12-01 (iteration 2026-12-02-0218 UTC):** `scanned 1205b9fa13b6ae90430993fe69903f00ab0c4a38..31ed877778600730e62eadd35550656a994dfcb4 commits=6 missing=0 next-cursor=31ed877778600730e62eadd35550656a994dfcb4`. Not met.
 
 ### Q-393 · gradle-fronting-host-probe
 **Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
