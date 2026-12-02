@@ -574,7 +574,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
-- decision 031's fourth revisit trigger answered: accept the full-pass cost (research self-merged at 8335858c, 2026-12-02); the log row is asked in Q-407.
+- decision 031's fourth revisit trigger answered: accept the full-pass cost (research self-merged at 8335858c, 2026-12-02; brief `docs/working/briefs/2026-12-02-031-fix-drift-widen-or-accept.md`); the log row is asked in Q-407.
 
 - **Decision records match what runs: decision 031's k=1 pairing, and the Android probe's state** (filed 2026-12-01, step 7, on the owner's Q-397 [1]: "amend to what runs"). Motive: decision 031 (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`) says one fact-check run per pass is safe because loops also need two clean passes, which no instruction requires now; its fourth revisit trigger has fired in ten of ten runs. Log row 76 and decision 039's state line still call the 2026-11-07 Android probe pending. First step: one decision-log row recording that k=1 is paired with the three-run final fact-check (log row 63), not 2-clean, and that trigger 4 fired; corrected state for row 76 and decision 039. Brief `docs/working/briefs/closed/2026-12-01-decision-records-match-what-runs.md` (review: `docs/decisions/` is the owner's, so one merge entry).
   2026-12-01 (iteration 2026-12-02-0626 UTC): ready at c751b890 after three review passes (fact-check runs 1, 3, 3; the last found no incorrect claim); merge asked in Q-398.
