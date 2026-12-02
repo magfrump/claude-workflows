@@ -3,7 +3,7 @@
 - **Goal**: Give three merged units of 2026-11-20 the full review-fix loop they skipped (every pass a code-review skill run, every open red and amber row fixed or routed, fixes tests first), plus two small wording riders.
 - **Problem framing**: The three units merged after passes by one hand-briefed reviewer, below the review policy on record, and the one such change the review measurement read let three defects reach main. The answers-file unit is gate code: `check_answer` decides what the dev cycle and `build-loop.sh --approved` take as the owner's answer. Considered and discarded: "the units' suites are green, so this is paperwork" (green suites say the cases the author thought of pass, not that the reader refuses what it should).
 - **Project state**: a review record, fixes to `scripts/lib/dev-cycle-read.sh`, `scripts/dev-cycle.sh`, `scripts/build-loop.sh`, `scripts/self-improvement.sh` and their suites, two riders · loop 2 of five in the roadmap item "Agent: full review-fix loops for the changes that merged on one-reviewer passes" · not blocked (cite: docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md)
-- **Task status**: in progress
+- **Task status**: complete (review-fix loop ended at its cap of three iterations; see section 7)
 
 Words used here. **Unit 1** is merge 3422221b (`feat/answers-file-route`), **unit 2** merge b62a25c2 (`fix/head-readers-set-e`), **unit 3** merge f68df711 (`fix/board-weekly-future-date`), its cycle half only. An **answers file** is `docs/human-author/answers-NAME` on main: the owner writes `Q-NNN: ANSWER` lines there. The **owner's answer** behind this loop is Q-384 (the archived question on review policy after the review measurement): "[1] and run full review-fix-loops on the changes that skipped it"; decision-log row 90 in `docs/decisions/log.md` records it.
 
@@ -37,6 +37,7 @@ Callers of the unit-1 reader on main: `build-loop.sh` `approval` (the `--approve
 ## 4. Gotchas
 
 Failure-pattern grep: FP-009, FP-129, FP-175, FP-182, FP-197, FP-198, FP-199 (see Prior failures)
+Failure-pattern skip: every defect found is a gap in one reader's own rules (`check_answer`'s answered-entry paths, its date check, the git statuses its window reads), each now pinned by a bats case in the suite that covers it; none is a mistake shape seen across other files, which is what an FP entry records.
 
 The grep: `rg -n '^- \*\*FP-' docs/failure-patterns.md | rg -i 'answer|pipefail|SIGPIPE|head -1|set -e|date -d|DST|timezone|first-parent|check_answer|ID collision|realday'`.
 
@@ -132,4 +133,38 @@ One fact-check run (16 claims: 12 Verified, 3 Mostly accurate, 1 Incorrect) and 
 
 Pre-mortem for B5 (a gate check change, criterion 6), bypass families: (1) the refusal still dropped: guarded by the new bats case for both paths; (2) a new false stop: an ID collision in an old file later edited for another reason now skips an answered entry; real data has one later edit of an answers file, and all 378 entries read the same after the fix; (3) widening: neither path can print a new option, only `skip`; (4) the undated path now names every unreadable file: no real entry lacks `Opened:`.
 
-(final pass below)
+### Pass 3 (final confirming pass, at dd9cf13e, full scope)
+
+Three fact-check runs (16, 24, 25 claims; merged: 1 Incorrect, 8 Mostly accurate) and five critics (security, performance, api-consistency, architecture, tech-debt), all opus, 1,073,532 tokens. No red, 12 amber (E1-E12), 6 green (G1-G6). The pass was **not clean**, and it was iteration 3 of 3: **the loop ended at its cap, not after two clean passes.**
+
+| Row | Finding | Done |
+|---|---|---|
+| E2 | an answers file's "changed" date read git statuses A and M only, so a symlink made a regular file (status T) after an entry opened hid a later refusal there from an answered entry (executed by three agents; pre-existing on main) | test dd7f6dd7, fix e92c8b4f: `--diff-filter=d` (every status but a delete), so a status the code does not name counts as a change and fails toward a skip |
+| E3 | a wrong but real `Opened:` (a year slip) widens the window; with an ID collision in an old file, an open entry reads a file keep (needs two honest slips) | stands: documented in the lib comment; a guard is design work (below) |
+| E4 | the skip said "has no Opened: date" for an unreal one | new text "has an Opened: date that is not a real day"; the unit's own no-date case is unchanged |
+| E1, E5-E12 | comment, header, skill and test-text corrections | fixed in e92c8b4f |
+
+These last fixes come after the final review pass, so no code-review run has read them. The touched suites, shellcheck and `migrations.sh check` pass, and `--check-answer` over every entry on main reads the same before and after the whole loop.
+
+Pre-mortem for E2 (a gate check change), bypass families: (1) the refusal still unseen: the new bats case replaces a symlink with a file and expects a skip; (2) a new false stop: any commit that touches an old answers file after an entry opened now makes its lines compared for answered entries (and a skip for open ones), which is the rule B5 already set for modifies; real data reads the same; (3) widening: the date only moves later, which can only add comparisons or skips, never a new answer; (4) git version: lowercase `--diff-filter` letters need git 2.17 or later; the image has 2.39.5.
+
+### Riders, output lines, tests and size (criteria 5-8)
+
+- Riders: `scripts/d6.sh` line 5 quotes the wrapped call form (6c05b9d2); skill step 7 says `restored PATH` lines are quoted under the `merged` line (8536e350). Both verified by the final pass's fact-check.
+- Output lines: no line changes shape. New text appears only inside `skip` reasons, and one meaning is newly documented (`unrecognized Q-NNN from PATH:LINE`, a prose file answer). The skill text that reads them is updated, and `scripts/lib/migrations.sh check` passes after every fix commit.
+- Existing test cases: the two clock-change cases now call `tz_bites`, a precondition that fails (never skips) when the host has no zone data, because without it they passed on the old code too (C12); a commit that nothing checked was removed from an answers-file case (C11); a comment's "about 150 KB" became "about 140 KB" (E12). Every other existing case is unchanged.
+- Size (S8): every touched file was already over the ~400-line cap. Growth from this loop: `scripts/lib/dev-cycle-read.sh` 1383 to 1428 (mostly the check_answer contract comment), `scripts/dev-cycle.sh` 775 to 784, `scripts/build-loop.sh` 3037 to 3038, `skills/dev-cycle/SKILL.md` 1292 to 1300; suites `dev-cycle.bats` +57, `build-loop-check.bats` +10, `build-loop-merge.bats` +3. No file named in S8 (`cc-isolated.sh`, `install.sh`) was touched.
+- Token estimate against actual: estimated about 4.5M; review agents used about 2.45M (pass 1 0.83M, pass 2 0.55M, pass 3 1.07M), plus this session.
+
+## For the dev cycle
+
+Routed, not fixed here; none needs the owner unless the cycle decides otherwise.
+
+1. **The check_answer contract as a case list** (G5, C15, D4): the prose comment is now the one spec (10 lines before unit 1, 42 now) and grew each pass. Rewrite it as a table (entry state, window, file result, hint, then output), each case naming the bats case that pins it; optionally move "which rows and unreadable files apply to this entry" into a helper so `check_answer` only compares.
+2. **Parse the questions files once per MAIN_SHA** (C7, C8, C9, D8, D9; override-log row 989's family): every `$(check_answer)` re-reads the 1.37 MB archive and rebuilds the answers index (about 0.26 s cold, 50 ms per further ID in one shell).
+3. **Guard `Opened:` against a wrong but real day** (E3): for example bound it below by the date of the commit that added the entry's heading. Design work.
+4. **A bare `Q-NNN:` line with the answer on the next line** (B6 and the documented hint limits): 53 of the owner's 124 answer lines are written this way. Whether the next line should ever be read as the answer (not only as a refusal) is an owner-format question; reading it naively would turn "1. denied" into keep, so any change needs its own design.
+5. **Board consumers** (out of scope here): the collector shows a conflict skip as UNREADABLE (C1); the board parses the ` from ` suffix with its own globs instead of `answer_word` (C5); its pre-check lets through an answer that the post-write check now refuses (G4).
+6. **The mode rule in two forms** (D1): `log_class` allows 100644, `answers_index` refuses 100755 after `main_entry` allows both. Fold the mode into `isanswers PATH [MODE]`.
+7. **A refused `--approved` names no answers file** (G1): append the ` from PATH:LINE` of the raw line to the refusal reason.
+8. Smaller: `questions.sh` repeats the date rule inline (C4); `DEV_CYCLE_TODAY` is not checked by `realday` (C16); a sed read error ends self-improvement's advisory Gate 1h (C17); three `| grep -q` readers on small input (C14); the name `ANSWERS_FILE_AWK` (C3, G2); the window keyed on landing date (C10).

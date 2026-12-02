@@ -1,9 +1,9 @@
-Commit: 8b0dbed7
-Fact-check runs: 1, 1
+Commit: dd9cf13e
+Fact-check runs: 1, 1, 3
 
 # Code Review Rubric
 
-**Scope:** three merges already on main, read at this branch: 3422221b (`feat/answers-file-route`), b62a25c2 (`fix/head-readers-set-e`) and f68df711 (`fix/board-weekly-future-date`, its cycle half); board files excluded | **Reviewed:** 2026-12-02 | **Status: 🟡 CONDITIONAL PASS** — passes 1 and 2: every amber row fixed or justified; final confirming pass pending
+**Scope:** three merges already on main, read at this branch: 3422221b (`feat/answers-file-route`), b62a25c2 (`fix/head-readers-set-e`) and f68df711 (`fix/board-weekly-future-date`, its cycle half); board files excluded | **Reviewed:** 2026-12-02 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
 This is the review-fix loop these units skipped (the owner's answer Q-384: "[1] and run full review-fix-loops on the changes that skipped it"). Every pass is a run of the code-review skill.
 
@@ -11,6 +11,7 @@ Passes so far:
 
 - **Pass 1** (`--loop-pass`, reviewed 8536e350): one fact-check run (29 claims: 21 Verified, 7 Mostly accurate, 1 Incorrect) and five critics (security, performance, api-consistency, architecture-review, tech-debt-triage), all opus. No red; 14 amber, 24 green. Delivery mode: self-read (the diff file supplied; enclosing files over the 25k budget). Tokens: fact-check 188,624; security 146,660; performance 120,634; api-consistency 136,170; architecture 118,061; tech-debt 121,604; total 831,753.
 - **Pass 2** (`--loop-pass`, reviewed 8b0dbed7, range `8536e350..8b0dbed7`, the pass 1 fixes; partial scope labelled): one fact-check run (16 claims: 12 Verified, 3 Mostly accurate, 1 Incorrect) and four critics (security, performance, api-consistency, architecture-review), all opus. No red, 6 amber (B1-B6), 12 green (D1-D12). Tokens: fact-check 115,687; security 142,030; performance 83,100; api-consistency 111,840; architecture 93,317; total 545,974. Not clean: pass 3 is the final confirming pass.
+- **Pass 3** (final confirming pass, no `--loop-pass`, reviewed dd9cf13e, full scope: the three units and the loop's fixes together): three fact-check runs (16, 24 and 25 claims; merged 1 Incorrect, 8 Mostly accurate) and five critics (security, performance, api-consistency, architecture-review, tech-debt-triage), all opus. No red, 12 amber (E1-E12), 6 green (G1-G6). Tokens: fact-check 159,150 + 166,991 + 164,138; security 102,943; performance 95,679; api-consistency 138,242; architecture 144,326; tech-debt 102,063; total 1,073,532. **Not clean, and the loop's cap of three iterations is reached**: E1, E2, E4-E12 were fixed after it (tests dd7f6dd7, fix e92c8b4f) and E3 stands as a documented limit; those fixes were not re-reviewed by a code-review run. Security, api-consistency, tech-debt and this loop each ran `--check-answer` on every entry on main with the old and new scripts: identical output.
 
 ---
 
@@ -43,6 +44,18 @@ None.
 | B4 | "the script's header lists every case": three cases are only in the lib comment. `skills/dev-cycle/SKILL.md:986` | Docs | Mostly accurate | fact-check FC4 | for-author | — | ✅ Fixed in c7ea4826 | skill and header point to the lib comment |
 | B5 | An answered entry dropped a refusal in an answers file added before it opened and changed since (`keep Q-5` against a later `[2]`), and an undated answered entry ignored an unreadable file. `scripts/lib/dev-cycle-read.sh:1385-1398` | Security / correctness | Medium (executed; pre-existing on main) | security-reviewer 1 | for-author | — | ✅ Fixed in c7ea4826 | compared with the recorded answer; ANS_BAD blocks; test 175b6c03; real data unchanged |
 | B6 | The hint reads only a next line that starts with an option: "I'm inclined toward [2]", "  - [2]", "> [2]" under a bare line still leave a recorded keep standing. `scripts/lib/dev-cycle-read.sh:1240-1242` | Security / correctness | Medium (executed; not a regression) | security-reviewer 2 | for-author | — | Stands | documented as a known limit in the lib comment; a bracket scan was rejected in pass 1 (false skips, new owner stops, S10); revisit if an owner refusal in that form is ever read as agreement; routed to For the dev cycle |
+| E1 | "questions.sh writes Opened: by date +%F": no script writes `Opened:`; entries are written by hand. `scripts/lib/dev-cycle-read.sh:1257-1258` | Docs | Incorrect (high), comment; 2 of 3 runs | fact-check pass 3 F1 | for-author | — | ✅ Fixed in e92c8b4f | comment |
+| E2 | An answers file's "changed" date read statuses A and M only: a symlink made a regular file (status T) after an entry opened left a later refusal there unread, so a recorded keep stood (executed: `keep Q-1` against `[2]`). `scripts/lib/dev-cycle-read.sh:1280` | Architecture / security | Coupling; Medium (executed; pre-existing on main) | architecture-review F1; security-reviewer 1; fact-check F2 | for-author | — | ✅ Fixed in e92c8b4f | `--diff-filter=d` (every status but a delete); test dd7f6dd7; real data unchanged |
+| E3 | A wrong but real `Opened:` (a year slip) opens the window to older files, where an ID collision could answer an open entry (executed: `keep Q-4 from ...`; needs two slips). `scripts/lib/dev-cycle-read.sh:1384,1403` | Security | Medium (executed; low likelihood; pre-existing) | security-reviewer 2 | for-orchestrator-synthesis | — | Stands | documented as a known limit in the lib comment (e92c8b4f); a guard (bound `Opened:` by the commit that added the heading) is design work, routed to For the dev cycle; revisit if an answers-file keep is ever read for the wrong question |
+| E4 | The skip said "has no Opened: date" for an `Opened:` that is present but not a real day. `scripts/lib/dev-cycle-read.sh:1384-1388` | API consistency | Minor (executed) | api-consistency F1 | for-author | — | ✅ Fixed in e92c8b4f | "has an Opened: date that is not a real day"; the unit's own no-date text unchanged |
+| E5 | Skill step 7's list of answer-holding `other` commits left out deletes (a delete can turn a skip into a keep). `skills/dev-cycle/SKILL.md:977-978` | API consistency | Minor (executed) | api-consistency F2 | for-author | — | ✅ Fixed in e92c8b4f | skill |
+| E6 | Step 0.2: "made 100644" for "made 100644 from executable"; an executable add is `other` too. `skills/dev-cycle/SKILL.md:396` | Docs | Mostly accurate | fact-check F6 | for-author | — | ✅ Fixed in e92c8b4f | skill |
+| E7 | Step 7: "a file it cannot read prints a skip" holds only in the entry's window. `skills/dev-cycle/SKILL.md:985-986` | Docs | Mostly accurate | fact-check F7 | for-author | — | ✅ Fixed in e92c8b4f | skill |
+| E8 | `realday`'s list of users left out `check_answer`'s `Opened:` and the board's TODAY. `scripts/lib/dev-cycle-read.sh:241-243` | Docs | Mostly accurate | fact-check F3 | for-author | — | ✅ Fixed in e92c8b4f | comment |
+| E9 | "each call inside a $(...)" reads afresh only if its caller had not read that MAIN_SHA. `scripts/lib/dev-cycle-read.sh:1251-1253` | Docs | Mostly accurate (executed) | fact-check F4 | for-author | — | ✅ Fixed in e92c8b4f | comment |
+| E10 | HINT: "nothing after the colon" includes blanks; "gives no HINT" is a HINT of unrecognized. `scripts/lib/dev-cycle-read.sh:1229-1232,1344-1346` | Docs | Mostly accurate (executed) | fact-check F5 | for-author | — | ✅ Fixed in e92c8b4f | comment |
+| E11 | The rubric test's name claimed an option line case it does not exercise. `test/scripts/build-loop-check.bats:1305` | Docs | Mostly accurate | fact-check F8 | for-author | — | ✅ Fixed in e92c8b4f | name |
+| E12 | "about 150 KB" of open entries is about 140 KB. `test/scripts/dev-cycle.bats:2148` | Docs | Mostly accurate (executed) | fact-check F9 | for-author | — | ✅ Fixed in e92c8b4f | comment |
 | X1 | Composed: every `Opened:` value check_answer cannot use takes the no-Opened branch, and for an answered entry that branch reads no answers file at all, so a typo in `Opened:` on an answered entry silences every file refusal; reuse `realday` (A2) and give that branch the disagreement check (A3). | Correctness | Composed (inherits Medium) | Composition cross-check (fragments: A2, A3) | for-author | — | ✅ Fixed in a0d0975d | by A2 and A3 |
 
 ---
@@ -80,6 +93,12 @@ None.
 | D10 | `isanswers` says "any characters but a slash"; the reader also needs main_entry's path form. `scripts/lib/dev-cycle-read.sh:235` | security-reviewer 3 | Informational | for-orchestrator-synthesis | — | ✅ Fixed in c7ea4826 (comment) |
 | D11 | One unreadable or executable answers file blocks every ID in its window. `scripts/lib/dev-cycle-read.sh:1294` | security-reviewer 4 | Informational | for-orchestrator-synthesis | — | 🟢 Open (H2 as intended) |
 | D12 | The executable check matches 100755 only; a symlink goes through main_entry's own refusal. `scripts/lib/dev-cycle-read.sh:1294` | fact-check caveat | Informational | for-author | — | 🟢 Open |
+| G1 | A refused `--approved` reports "its answer on the default branch is option 2" for an answers-file answer, without the file. `scripts/build-loop.sh:1851-1859` | api-consistency F3 | Informational | for-orchestrator-synthesis | — | 🟢 Routed to For the dev cycle |
+| G2 | `ANSWERS_FILE_AWK` one token from build-loop's `ANSWERS_AWK`. `scripts/lib/dev-cycle-read.sh:1235` | api-consistency F4 (as C3) | Informational | for-author | — | 🟢 Open |
+| G3 | The header's first definition of `unrecognized` covered only an answered entry. `scripts/dev-cycle.sh:61-67` | api-consistency F5 | Informational | for-orchestrator-synthesis | — | ✅ Fixed in e92c8b4f |
+| G4 | The answered-entry skips now reach the board's post-write check (fails closed, untested there). `scripts/lib/board-answer.sh:276-278` | architecture-review F2 | Informational | for-orchestrator-synthesis | — | 🟢 Routed (board, out of scope) |
+| G5 | check_answer's prose contract is the single spec and grows each pass (10 to 42 lines); rewrite as a case list naming the test for each case. `scripts/lib/dev-cycle-read.sh:1305-1346` | tech-debt-triage N1 | Low | for-orchestrator-synthesis | — | 🟢 Routed (with C15, D4) |
+| G6 | Live count of the documented prose-against-option skips: 10 archived entries plus Q-045 (two files disagree); none cited by a rubric. | tech-debt-triage (evidence) | Informational | for-orchestrator-synthesis | — | 🟢 Open |
 | C18 | The `--since=2026-02-30` case adds coverage but is no regression guard (the old code refused it too). `test/scripts/dev-cycle.bats:501` | fact-check FC23 | Informational | for-author | — | 🟢 Open |
 
 ---
@@ -101,6 +120,8 @@ None.
 |---|---|---|---|---|
 | Unit 2's here-string no longer dies of SIGPIPE | ✅ Confirmed | `scripts/dev-cycle.sh:571` — "<<< \"$open_q\""; old code exits 141 on the bats fixture, new passes (executed) | fact-check FC5 | for-orchestrator-synthesis |
 | Unit 2's sed readers take the first match and keep a read error loud | ✅ Confirmed | `scripts/self-improvement.sh:1700` — "{s///p;q;}"; both orders of the Commit forms and a read error rc=4 under pipefail (executed) | fact-check FC14, FC15 | for-orchestrator-synthesis |
+| The loop changes no reading on real data | ✅ Confirmed | `--check-answer` over every entry on main (378 to 380 IDs, 17 to 21 answers files), old scripts against new: byte-identical (executed four times) | security-reviewer passes 2 and 3; api-consistency pass 2; tech-debt pass 3 | for-orchestrator-synthesis |
+| A hint never reaches an approving output | ✅ Confirmed | `scripts/lib/dev-cycle-read.sh:1411` — the only echo using `$t` is a `skip` (executed probes) | security-reviewer pass 3; architecture-review pass 3 | for-orchestrator-synthesis |
 | `realday` parses in UTC | ✅ Confirmed | `scripts/lib/dev-cycle-read.sh:240` — "date -u -d"; Santiago 2024-09-08 local rc=1, UTC rc=0 (executed) | fact-check FC4, FC7 | for-orchestrator-synthesis |
 
 ---
