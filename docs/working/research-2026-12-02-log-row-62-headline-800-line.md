@@ -17,7 +17,7 @@ Each claim the amendment makes, with the file and line that bears it:
 
 | Claim in the amendment | Source |
 |---|---|
-| The count leaves out `docs/`, `runs/` and `test/skills/*/output/` | `workflows/pr-prep.md` line 86 (prose: "leaving out `docs/`", "`test/skills/*/output/` ... and `runs/`", "leaves out all three") and line 90 (the pathspec's three `exclude` entries) |
+| The count leaves out `docs/`, `runs/` and `test/skills/*/output/` | `workflows/pr-prep.md` line 86 (prose: "leaving out `docs/`", "`test/skills/*/output/` ... and `runs/`", "leaves out all three") and line 91 (the pathspec's three `exclude` entries) |
 | Step 1a states the count and its command and governs it | `workflows/pr-prep.md` lines 86-90; row 62's own 2026-12-02 (Q-376 line B1) amendment says step 1a "is the one place the rule's test and its count command are stated, and it governs" |
 | The in-loop re-check's limit is ~800, or the limit a waiver set | `workflows/review-fix-loop.md` line 78 ("The unit's limit is ~800 lines (twice the entry cap) until a waiver sets another"); `workflows/pr-prep.md` line 96 |
 | Section name "Size re-check (after any iteration and before merge)" | `workflows/review-fix-loop.md` line 76 (the heading) |
