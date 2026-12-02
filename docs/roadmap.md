@@ -11,8 +11,6 @@ user's order).
 
 ## Now
 
-- **Agent: check_answer follow-ups from loop 2's review** (filed 2026-12-02, step 7, from the "For the dev cycle" list of `docs/working/research-2026-12-02-cycle-readers-answers-review-fix-loop.md`, section 7, on the branch Q-412 asks about). Motive: the review left seven routed items in the gate's answer reader: rewrite `check_answer`'s prose contract as a table of cases; parse the questions files once per main commit (each call costs about 0.26 s); guard `Opened:` against a wrong but real day; whether the line after a bare `Q-NNN:` should ever be read as the answer (53 of 124 real answer lines are written that way); board consumers' handling of conflict skips; fold the executable-file rule into `isanswers`; name the answers file in a refused `--approved`. First step: once Q-412 merges, one research pass that sorts them into units (all change `scripts/lib/dev-cycle-read.sh` or `scripts/build-loop.sh`, gate code). Held until then.
-
 Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0002).
 
 - **Agent: confine-tests follow-ups** (filed 2026-11-07, step 7). Motive: the research
@@ -40,121 +38,13 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   2026-11-13: those two records merged with the small-records review unit (00e2e663, Done);
   what remains here is the first live `--probe` run.
   2026-11-18: the run-or-refuse question now waits on watch Q-301 (`docs/working/watching.md`), not Q-278.
-- **Agent: full review-fix loops for the changes that merged on one-reviewer passes** (filed
-  2026-11-26, on the same answer: "and run full review-fix-loops on the changes that skipped
-  it"). Motive: in the one such change the measurement read, the review before merge let
-  three defects through to main (`runs/review-arms/q377-2026-11-25/results.md`, section 3).
-  Scope, as read from the answer: the twelve code merges of 2026-11-20 to 2026-11-24 that
-  the earlier count names as reviewed by one reviewer per pass
-  (`docs/working/research-2026-11-25-fact-check-policy-practice.md`, section 2, rows 2 to
-  13). Not in scope without a further word from the owner: row 1 (it ran the skill's
-  fact-check stage, on five stamp files), and the older merges (by that doc's wider count,
-  fewer than 20 of 100 build-loop merges that changed code show a fact-check stage; the
-  rest were not read one by one). Five loops, by code area as it stands on main, so one
-  loop's fixes do not collide with another's and the owner gets five merge entries, not
-  twelve:
-  1. **The board** (33abb585 `feat/board-answer-file`, 8d89a32b `feat/board-html`,
-     7df8055c `refactor/board-split`, and the board half of f68df711
-     `fix/board-weekly-future-date`): `scripts/board.sh`, `scripts/lib/board-*`, the guide,
-     `test/scripts/board.bats`. First, because `answer-file` and `html` have not reached
-     the owner's host (they ship in the release the open entry Q-374 asks the owner to
-     install) and three defects are known, each with a probe that re-runs it in
-     `runs/review-arms/q377-2026-11-25/grading/`. D2: an entry line whose last column has no
-     blank and no colon (a typo such as `run-the-paste[2]`) is skipped with nothing printed,
-     and beside one good line the run exits 0 (`entry_line` in
-     `scripts/lib/board-answer-file.sh`); the fix skips an unanswered entry only when its
-     last column is a slug by `questions.sh check`'s grammar, else `IGNORED LINE`. D3: a
-     line starting `==` that is not a valid header prints `IGNORED LINE` but leaves the
-     project above it in force, so the answers below go to that project; the fix clears the
-     project until a good header. D4: a line break in a registered repo's `core.worktree`
-     reaches the listing through the `weekly` line (`scripts/lib/board-collect.sh`, `TOP`)
-     and can forge an entry line that `answer-file` writes as the owner's answer; the fix
-     keeps a line break out of every path the listing prints, or sets `core.worktree` in
-     `git_harden`. D4 needs someone to write that setting on purpose, which constraint S1
-     (`docs/constraints.md`: gates defend against honest slips) puts outside what gates
-     defend against; the fix is about one line, so it is built without asking the owner,
-     and the brief says so. The `answer-file` unit's first pass is done: its rubric
-     (`runs/review-arms/q377-2026-11-25/skill-pass/code-review-rubric-2026-11-25-feat-board-answer-file.md`,
-     3 red and 12 amber rows) is carried forward with D3 added, which only the single
-     reviewer found. The other units get a first pass.
-  2. **The cycle's readers and the answers route** (3422221b `feat/answers-file-route`,
-     b62a25c2 `fix/head-readers-set-e`, the other half of f68df711): `scripts/dev-cycle.sh`,
-     `scripts/lib/dev-cycle-read.sh`, `scripts/build-loop.sh`, `scripts/lib/rubric-check.sh`,
-     `scripts/self-improvement.sh`, `skills/dev-cycle/SKILL.md`. Gate code.
-  3. **Questions, feedback and the write guard** (40e34124 `fix/questions-check-section`,
-     7e0e6ce3 `fix/ingest-project-rename`, 9080c90e `fix/six-still-true-rows`):
-     `scripts/questions.sh`, `scripts/harness-feedback.py`, the trusted-writes guard hook
-     under `hooks/`, `scripts/lite-review.py`.
-  4. **The egress profile** (65c65bc5 `fix/egress-android-probe-results`: 17 lines of
-     `devcontainer-config/egress/android.txt` and a guide; an enforcement file, so the
-     security critic runs), with f96bdadd's one guide line.
-  5. **The report fixtures** (58efb632 `fix/report-findings-f8-f12`: 5,233 added lines,
-     nearly all generated report outputs under `test/skills/`). Last; its brief scopes the
-     review to the hand-written files and says so.
-
-  Each brief: the scope is the units' merge diffs read against main (a finding main has
-  already fixed is recorded as fixed, not fixed again); each pass is a `/code-review` run,
-  with `--loop-pass` on every pass but the final one, which makes three fact-check runs;
-  the rubric lands as the skill's "Review of code already on main" rule says (every open
-  red and amber row fixed or routed); fixes are tests first; and the brief states its token
-  estimate before the first pass. Estimate for all five, from the one measured pass: about
-  10M to 14M tokens. A loop is about 2.2M (a first loop pass of 0.2M to 0.7M, up to 0.7M
-  for each pass after a fix, 1.3M for the final pass), and loop 1 reads three units.
-  Policy: review for loops 1 to 4 (host scripts, gate code, a hook, an enforcement file).
-  2026-11-26 (iteration 1931): loop 1 (the board) is briefed and In flight
-  (`docs/working/briefs/2026-11-26-board-review-fix-loop.md`). Loop 2 waits for the In flight
-  brief on the loop's own review instructions, which changes two of its files
-  (`scripts/build-loop.sh`, `scripts/lib/rubric-check.sh`); loops 3 to 5 take the next free
-  slots, in that order.
-  2026-11-26 (iteration 2130): loop 3 is briefed and In flight
-  (`docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`), in the slot
-  the code-review-every-pass loop freed. Loop 2 now waits on Q-385, that brief's merge entry.
-  2026-11-26 (iteration 2143): loop 1 is ready and waits on Q-386, its merge entry. Loop 4
-  (the Android egress profile) is briefed and In flight
-  (`docs/working/briefs/2026-11-26-egress-android-review-fix-loop.md`). From loop 4 on, each
-  brief says the final confirming pass reads the reviewed code as it stands with the fixes,
-  the reading the board's loop picked and the cycle takes from the owner's Q-384 words.
-  The board's loop spent 4.73M tokens, so the estimate above (10M to 14M for all five) is low.
-  2026-11-26 (iteration 2218): loop 5 (the report-findings change) is briefed and In flight
-  (`docs/working/briefs/2026-11-26-report-fixtures-review-fix-loop.md`), as a self-merge
-  brief scoped to its 16 hand-written files under `test/skills/`. Only loop 2 is not started;
-  it waits on Q-385.
-  2026-11-26 (iteration 2304): loop 1 (the board) merged at e28999d5 (Done). Loop 2 still
-  waits for the code-review-every-pass branch, now sent back to its loop for a conflict.
-  2026-11-26 (iteration 2332): loop 4 (the Android egress profile) is ready and waits on
-  Q-388, its merge entry. It too ended at the cap with no clean pass: four of four.
-  2026-11-26 (iteration 2026-11-27-0018 UTC): loop 5 (the report-findings change) merged at
-  c15072c9 (Done; self-merge). Five of five finished loops ended at the cap. Spent so far
-  on review by the loops' own counts: the board 4.73M, the egress profile 1.98M, the
-  report fixtures 2.25M; loop 3 is running and loop 2 is not started.
-  2026-12-01 (iteration 1858): loop 3 (questions, feedback, write guard) is ready at d396a36f
-  and waits on Q-389, its merge entry; it too ended at the cap (about 3.78M tokens). Loop 2
-  still waits for the code-review-every-pass branch, whose loop is re-dispatched this
-  iteration after its session ended.
-  2026-12-01 (iteration 2026-12-02-0130 UTC): loop 4 (the Android egress profile) merged at
-  b0570f92 (Done). Loop 3 was approved (Q-389) but sent back for a conflict with main. Loop 2's
-  first hold, the code-review-every-pass branch, merged at 023cc81e; it now waits on the
-  blocked one-decision-entries branch (Q-391), which changes `skills/dev-cycle/SKILL.md`, one of
-  loop 2's files.
-  2026-12-02 (iteration 2026-12-02-2031 UTC): that branch merged at e4977f85, so loop 2 is
-  briefed and In flight (`docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md`),
-  with the two riders from the dev-cycle skill wording unit. It is the last of the five.
 - **Agent: correct the records that still call the 2026-11-07 Android probe pending** (filed 2026-12-01, step 7, from the egress loop's "For the dev cycle" item 2, merged b0570f92). Motive: decision-log row 76 (`docs/decisions/log.md`) and decision 039's state line say the probe or its live result is pending, and three comments in enforcement files say the same (`devcontainer-config/init-firewall.sh` two places, `devcontainer-config/egress/lean.txt`). First step: `docs/decisions/` is the owner's file, so one `you: fyi` line or a note in the next merge entry for the two records; the comments are a review brief with a `Live-verified:` trailer and a bypass-family pre-mortem. 2026-12-01 (iteration 2026-12-02-0546 UTC): the two records ride with the In flight brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md`, so the owner reads them in its merge entry; what remains here is the three enforcement-file comments. 2026-12-01 (iteration 2026-12-02-0626 UTC): the records' branch is ready (Q-398). Its loop found this item's comment claim wrong: the comments do not call the probe pending. The real gap is that the RESIDUAL comment in `devcontainer-config/init-firewall.sh` says "front ends refused (403)" with no limit and no 2026-11-07 result; `lean.txt`'s "refused (403)" is about lean names, not this probe. That comment now rides with watch Q-393's close (`docs/working/watching.md`), which files it as agent work once the release probe is read. Held: until watch Q-393 closes. 2026-12-02 (iteration 2026-12-02-0944): the two records merged at fa6b1e6e (Q-398); still held for the RESIDUAL comment until watch Q-393 closes.
 
 ## In flight
 
-- **Loop 2 of the full review-fix loops: the cycle's readers and the answers-file route**
-  (Now "full review-fix loops"; review, gate code). Brief
-  `docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md`. Carries, as
-  acceptance criteria 7 and 8, the Now item "Agent: riders from the dev-cycle skill wording
-  unit" (filed 2026-12-02, step 7, from 3d47f5e2: `scripts/d6.sh`'s header still quotes the
-  old unwrapped call, and step 7 does not say to quote the `restored PATH` lines). riders:
-  d6.sh header call form; quote restored PATH lines
-  2026-12-02 (iteration 2202): ready at a9d796ec (both riders applied); merge entry Q-412.
-- **Row 62's headline and its 800-line sentence** (filed 2026-12-02, step 7, from the row 62
-  loop's marker, Q-405; review: `docs/decisions/`). Brief
-  `docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md`. 2026-12-02 (iteration
-  2123): ready at 5f395c6a; merge entry Q-410.
+- **Next 2 (b), unit A: the gate's merge unions the failure-pattern list** (Q-411 [1]; review, gate code). Brief `docs/working/briefs/2026-12-02-gate-union-failure-patterns.md`. Unit B, the carry, waits on watch Q-413.
+- **Next 2 (b): a script that counts re-asks of approved branches in any repo** (Q-411's note: "consider writing a script I can run to see if this is true in other repos"; self-merge). Brief `docs/working/briefs/2026-12-02-approval-reask-scan.md`. Watch Q-413 runs it.
+- **The check_answer follow-ups, sorted into units** (Now "Agent: check_answer follow-ups from loop 2's review"; self-merge, research doc only). Brief `docs/working/briefs/2026-12-02-check-answer-follow-ups.md`.
 
 ## Next
 
@@ -203,6 +93,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-01 (iteration 2026-12-02-0652 UTC): (c)'s research step is briefed and In flight (`docs/working/briefs/2026-12-01-gate-merge-union-review-logs.md`, self-merge, docs only). 2026-12-01 (iteration 2026-12-02-0730): it merged at 1212ceed, and (c)'s build is In flight (`docs/working/briefs/2026-12-01-gate-merge-union-override-log.md`, review: gate code). (a) is briefed too (`docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md`, review), iteration 2026-12-02-0730: the auto-send-back branch turned out not to touch `workflows/pr-prep.md`.
    2026-12-02 (iteration 2026-12-02-2031 UTC): (a) merged at a9d02873 and (c) at f6571bd0 (Done). (b)'s divergent-design pass is In flight (`docs/working/briefs/2026-12-02-approval-carries-to-unchanged-tip.md`); its build, and (d) and (e), change `scripts/build-loop.sh`, `scripts/dev-cycle.sh` or `skills/dev-cycle/SKILL.md`, which loop 2 (In flight) is changing, so they follow its merge.
    2026-12-02 (iteration 2026-12-02-2133 UTC): (b)'s design pass merged at 2c58781b (Done; `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`). It found the carry as designed would have saved none of the five re-asks on record, and proposes adding `docs/failure-patterns.md` to the gate's union merge first. Which to build waits on Q-411.
+   2026-12-02 (iteration 2026-12-02-2217 UTC): Q-411 answered [1], with a note asking for a script to check the finding in other repos. Unit A (the failure-pattern union) and the script are In flight; the carry (unit B) waits on watch Q-413. Loop 2 merged at c62c12bc (Q-412), so (d) and (e) are no longer held by its files; they wait for a free slot.
 
 ## Ideas
 
@@ -554,6 +445,8 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- Full review-fix loops for the changes that merged on one-reviewer passes (owner's Q-384 [1]): all five merged. Loop 1 (the board) e28999d5, loop 3 (questions, feedback, write guard) 77aafe9a, loop 4 (the Android egress profile) b0570f92, loop 5 (the report fixtures) c15072c9, and loop 2 (the cycle's readers and the answers-file route, with the dev-cycle wording riders "d6.sh header call form" and "quote restored PATH lines") at c62c12bc on Q-412 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-cycle-readers-answers-review-fix-loop.md`. Every one ended at its review cap.
+- Row 62's headline and its 800-line sentence: merged at d80084a7 on Q-410 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-log-row-62-headline-800-line.md`.
 - Next 2 (b)'s design pass, an approval carrying to a tip whose change against main is unchanged: merged at 2c58781b (self-merge, 2026-12-02); brief `docs/working/briefs/closed/2026-12-02-approval-carries-to-unchanged-tip.md`; research `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`. Its pick waits on Q-411.
 - decision-log row 92, decision 031's fourth trigger accepted: merged at 6c5eb957 on Q-409 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-log-row-031-trigger-4-accept.md`.
 
