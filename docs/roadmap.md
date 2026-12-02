@@ -150,11 +150,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   d6.sh header call form; quote restored PATH lines
 - **Row 62's headline and its 800-line sentence** (filed 2026-12-02, step 7, from the row 62
   loop's marker, Q-405; review: `docs/decisions/`). Brief
-  `docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md`.
-- **Next 2 (b), design pass: an approval carries to a new tip whose change against main is
-  unchanged** (self-merge, research doc only). Brief
-  `docs/working/briefs/2026-12-02-approval-carries-to-unchanged-tip.md`. The build follows
-  loop 2, which changes the same files.
+  `docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md`. 2026-12-02 (iteration
+  2123): ready at 5f395c6a; merge entry Q-410.
 
 ## Next
 
@@ -202,6 +199,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    one went back to its loop.
    2026-12-01 (iteration 2026-12-02-0652 UTC): (c)'s research step is briefed and In flight (`docs/working/briefs/2026-12-01-gate-merge-union-review-logs.md`, self-merge, docs only). 2026-12-01 (iteration 2026-12-02-0730): it merged at 1212ceed, and (c)'s build is In flight (`docs/working/briefs/2026-12-01-gate-merge-union-override-log.md`, review: gate code). (a) is briefed too (`docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md`, review), iteration 2026-12-02-0730: the auto-send-back branch turned out not to touch `workflows/pr-prep.md`.
    2026-12-02 (iteration 2026-12-02-2031 UTC): (a) merged at a9d02873 and (c) at f6571bd0 (Done). (b)'s divergent-design pass is In flight (`docs/working/briefs/2026-12-02-approval-carries-to-unchanged-tip.md`); its build, and (d) and (e), change `scripts/build-loop.sh`, `scripts/dev-cycle.sh` or `skills/dev-cycle/SKILL.md`, which loop 2 (In flight) is changing, so they follow its merge.
+   2026-12-02 (iteration 2026-12-02-2133 UTC): (b)'s design pass merged at 2c58781b (Done; `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`). It found the carry as designed would have saved none of the five re-asks on record, and proposes adding `docs/failure-patterns.md` to the gate's union merge first. Which to build waits on Q-411.
 
 ## Ideas
 
@@ -553,6 +551,7 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- Next 2 (b)'s design pass, an approval carrying to a tip whose change against main is unchanged: merged at 2c58781b (self-merge, 2026-12-02); brief `docs/working/briefs/closed/2026-12-02-approval-carries-to-unchanged-tip.md`; research `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`. Its pick waits on Q-411.
 - decision-log row 92, decision 031's fourth trigger accepted: merged at 6c5eb957 on Q-409 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-log-row-031-trigger-4-accept.md`.
 
 - an auto send-back at the cap goes back without the cap gate: merged at 38427192 on Q-404 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-01-auto-send-back-skips-cap-gate.md`.
