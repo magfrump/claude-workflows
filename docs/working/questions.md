@@ -28,11 +28,59 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-398](#q-398--merge-2026-12-01-decision-records-match-what-runs-c751b8901a0b) | you: judgment | Merge the decision-record edits you asked for in Q-397 ("amend to what runs"), plus the corrected state of ... | 2026-12-01 |
 | [Q-399](#q-399--merge-gate-2026-11-26-dev-cycle-one-decision-entries-ca8bfc4eac87) | you: judgment | Merge the dev-cycle skill change that files one decision per owner entry, as rebuilt on your Q-391 answer (... | 2026-12-01 |
+| [Q-400](#q-400--merge-2026-12-01-auto-send-back-skips-cap-gate-4a15098f6644) | you: judgment | Merge the review-fix loop rule that lets a branch sent back at its review limit skip the cap decision when ... | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the five changes you approved tonight: build loops review with the code-re... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-400 · merge-2026-12-01-auto-send-back-skips-cap-gate-4a15098f6644
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+
+Merge the review-fix loop rule that lets a branch sent back at its review limit skip the cap decision when its code is unchanged?
+
+**If you say no:** a branch the gate sends back only to merge main in, once its loop has used its three review passes, still has to write a cap decision first, and in away mode can file a question for you, though nothing it reviewed changed (as Q-394's loop did).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it. The exemption counts only for a loop whose final pass closed clean (its rubric's `Loop closed at` line): the loop's pick | a few minutes with the diff | send-backs of loops that shipped with open amber rows (this one, Q-394's) still meet the cap decision; one `git revert` undoes it |
+| **[2] drop** | The brief closes; the branch stays as reference | none | the cap decision keeps meeting every send-back at the cap |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line | another loop run and a new entry |
+| **[4] merge with the rubric's `Commit:` stamp also counted** | The loop adds one line to the check block and one test outcome, so any ready branch's last reviewed commit counts, open ambers or not; then a new merge entry | one more merge answer | a stamp from a pass before the final one could exempt fixes no pass reviewed |
+
+- **What it does:** a new paragraph in `workflows/review-fix-loop.md`'s hard-cap section, and a 10-line bash block the loop runs: it reads the reviewed commit from the rubric's `Loop closed at` line (checked against its `Commit:` line and against HEAD's history), refuses during a merge or with uncommitted code, merges that commit with the main commit HEAD holds, and compares the result with HEAD outside `docs/`. An exempt pass writes `Cap-exempt: SHA` in its commit body. Outside `docs/`: +108/-1 lines, 90 of them in `test/skills/review-fix-discipline.bats`, whose second case runs the block in a scratch repository through twelve outcomes. The brief asked for "a few lines"; the loop says each guard answers a review finding.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-01-fix-auto-send-back-skips-cap-gate.md`, with three amber rows open, each with the loop's note: A10, the commit that carries `Cap-exempt:` is made after the block runs and nothing re-runs it there; A13, the text does not say whether a failed send-back's merge commit stands; A11, the question [1] and [4] answer. Three passes (fact-check runs 1, 1, 3); the final pass found no red. A10 and A13 are a one-or-two-sentence follow-up the cycle files after this lands.
+- **Why it's yours:** it changes `workflows/`, which your settings put on the never-self-merge line.
+- **How [4] is acted on:** [4] changes the branch, so the cycle reads it like [3] with that change as the note: the loop makes it and comes back with a new merge entry.
+- **Read:** `git diff main...4a15098f6644acb4f5a28c0dd71143dc5d502b8c -- workflows test`; the research doc `git show 4a15098f6644:docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md`; the rubric above.
+
+TIP: 4a15098f6644acb4f5a28c0dd71143dc5d502b8c
+
+`--check`'s lines (its 17 `path` lines under `docs/reviews/` are the loop's review files, counted here, not listed):
+
+```
+ok docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md 4a15098f6644acb4f5a28c0dd71143dc5d502b8c a23c25230c81c902a3f4dd190c0e3aeaf2253fd2
+path docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md M docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md
+path docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md A docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md
+path docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md M test/skills/review-fix-discipline.bats
+path docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md M workflows/review-fix-loop.md
+rubric docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md: open docs/reviews/code-review-rubric-2026-12-01-fix-auto-send-back-skips-cap-gate.md A10 amber: 🟡 Open
+rubric docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md: open docs/reviews/code-review-rubric-2026-12-01-fix-auto-send-back-skips-cap-gate.md A11 amber: 🟡 Open
+rubric docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md: open docs/reviews/code-review-rubric-2026-12-01-fix-auto-send-back-skips-cap-gate.md A13 amber: 🟡 Open
+```
+
+The loop's tentative pick, from its marker (its words; its [1] and [2] are this entry's [1] and [4]):
+
+```
+> Should the rubric's "Commit:" stamp, the commit the last pass reviewed, also count?
+> Pick: [1]. Tiebreaker: it fails closed (constraint H2 in docs/constraints.md: a gate refuses when unsure).
+> Also, the check that a sha is real leans on the line a clean pass writes.
+```
+
+- **Blocks:** the A10 and A13 follow-up (same file).
+- **Interim:** the branch waits at 4a15098f; send-backs at the cap meet the cap decision as today.
+- **If the answer differs:** nothing is redone.
 
 ### Q-399 · merge-gate-2026-11-26-dev-cycle-one-decision-entries-ca8bfc4eac87
 **Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
