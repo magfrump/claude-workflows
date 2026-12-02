@@ -417,8 +417,7 @@ would bind to and be misled by (those stay 🔴 here, or are already caught by
 api-consistency `Breaking` / the [Soundness-Contradiction Channel](#soundness-contradiction-channel)).
 When the code is correct and the claim's only consequence is that a *reader is
 misinformed* (e.g. a wrong runtime name in a comment, a stale "same pattern as X"
-pointer), map it to 🟡, not 🔴 — under the 0R+0A merge standard a comment fix costs the
-same as an ack, so it is still fixed, but a stale *comment* no longer carries a code
+pointer), map it to 🟡, not 🔴: a stale *comment* no longer carries a code
 defect's merge-blocking authority. **Immutable-history exception:** a fact-check Incorrect
 about a claim in an *already-merged commit message* (or any artifact no new commit can
 edit) is not a tier at all — the orchestrator appends an `Accepted-immutable` row to
@@ -430,6 +429,15 @@ the rubric row is the record instead: a 🟡 Must Address row whose Status cell 
 Author note starts with the `[auto: code-review]` reason the log row would carry. Rationale and the measured driver (verdict-draw
 variance on these two marginal classes controls loop length, ~1M tokens per marginal-red
 pass) are in `docs/decisions/031-review-loop-tier-and-factcheck-policy.md`.
+
+**Findings about the loop's own records are 🟢.** A finding whose only subject is the
+review-fix loop's own records (its rubric file, research doc, override-log rows or commit messages) is tiered
+🟢 Consider, whatever its mapped tier, unless it misstates a verdict or a fact a reader acts
+on. To tell them apart, ask what a reader would do differently: a wrong tier, Status cell,
+count, line a script or a later pass parses (the `Commit:` stamp, a commit trailer, a
+`Failure-pattern` line) or claim about what the code or a fix does keeps its mapped tier, and is not `Accepted-immutable` while its commit is unmerged (this tier applies before the immutable-history exception); a stale line number,
+typo or loose wording that changes no such action is 🟢 (evidence:
+`docs/working/research-2026-12-01-review-loop-cap-research.md`).
 
 **Record the critic's own severity, don't discard it.** The `Severity` column on the 🔴 /
 🟡 / 🟢 tables carries the source critic's native level (Critical / High / Medium / Low /
