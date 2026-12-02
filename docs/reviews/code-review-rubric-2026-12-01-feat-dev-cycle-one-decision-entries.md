@@ -1,11 +1,11 @@
-Commit: a5b40578
+Commit: 538eb49f
 Loop-pass short-circuit: used at 983413a8
 
 # Code Review Rubric
 
-**Scope:** feat/dev-cycle-one-decision-entries; pass 1: 129b8036...5be5d979 (full branch); pass 2: 5be5d979..c17bcbb8 pass 3: c17bcbb8..1f0a4929 pass 4: 1f0a4929..ccf305cb pass 5: ccf305cb..292e1adb pass 6: c6c5f843..983413a8 (dispatch 4, after merging main) and pass 7: c6c5f843..a5b40578, each on the branch's three paths (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, the research doc; the merge of main in c17bcbb8 touches none of them) | **Reviewed:** 2026-12-01 | **Status: 🟡 MUST ADDRESS** — pass 7's rows are fixed, unreviewed until the final pass; the owner's Q-391 answer granted re-review past the cap (below)
+**Scope:** feat/dev-cycle-one-decision-entries; pass 1: 129b8036...5be5d979 (full branch); pass 2: 5be5d979..c17bcbb8 pass 3: c17bcbb8..1f0a4929 pass 4: 1f0a4929..ccf305cb pass 5: ccf305cb..292e1adb pass 6: c6c5f843..983413a8 (dispatch 4, after merging main) pass 7: c6c5f843..a5b40578 and pass 8 (final): main...538eb49f, full branch, each on the branch's three paths (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, the research doc; the merge of main in c17bcbb8 touches none of them) | **Reviewed:** 2026-12-01 | **Status: 🟡 MUST ADDRESS** — the final pass (8 of 8) found no red; its ambers A24-A27 are fixed in e7e31b6e, unreviewed, and the loop is at its bound: decision `escalate`, the merge entry being the human review (below). Single-sample review; absence of findings is not an attestation.
 
-Fact-check runs: 1, 1, 1, 1, 1, 1, 1
+Fact-check runs: 1, 1, 1, 1, 1, 1, 1, 3
 
 - **Pass 1 of the loop** (`/code-review --loop-pass`, full branch: no earlier rubric for this branch). Delivery mode: self-read (the skill is 105 KB, over the shared-block budget; each agent ran `git diff 129b8036...HEAD`). Stage 1: one code-fact-check agent (k=1, opus), 22 claims: 17 Verified, 4 Mostly accurate, 1 Incorrect (a line count in the research doc; doc only, so no short-circuit), 0 Unverifiable. Stage 2, in parallel (opus): security (3 Low, 2 Informational), API consistency (4 Inconsistent, 5 Minor, 2 Informational). Performance skipped (below). Stage 2.5 skipped (loop pass). Tokens: fact-check 176k, security 122k, API consistency 112k, about 410k in agents.
 - Reports: `docs/reviews/code-fact-check-report-one-decision-pass1.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass1.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass1.md`.
@@ -21,6 +21,8 @@ Fact-check runs: 1, 1, 1, 1, 1, 1, 1
 - Pass 6 report: `docs/reviews/code-fact-check-report-one-decision-pass6.md`.
 - **Pass 7, Iteration 7 of 8** (`/code-review --loop-pass --range c6c5f843..HEAD`: all of dispatch 4, since pass 6's critics never ran). Delivery mode: the diff by path. Stage 1: k=1 (opus), 16 claims: 14 Verified, 1 Mostly accurate, 1 Stale, 0 Incorrect. Stage 2 (opus, parallel): security (1 Medium low-confidence, 2 Low, 1 Informational; no HALT), API consistency (2 Inconsistent High, 1 Inconsistent Medium, 1 Minor, 1 Informational). Performance skipped (copy-only). Stage 2.5 skipped (loop pass). Tokens: fact-check 151k, security 108k, API consistency 96k, about 355k.
 - Pass 7 reports: `docs/reviews/code-fact-check-report-one-decision-pass7.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass7.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass7.md`.
+- **Pass 8, Iteration 8 of 8, final** (`/code-review`, no `--loop-pass`, full branch `git diff main...538eb49f -- skills test docs/working`). Delivery mode: the diff by path (46 KB). Stage 1: k=3 (opus), merged most-severe-wins: 0 Incorrect, 4 Stale, 4 Mostly accurate, all in the research doc; the skill text and pins Verified by all three; one escalation (r2: the loop is never told what [4] means), routed to API consistency. Stage 2 (opus, parallel): security (2 Low, 1 Informational; no HALT), API consistency (1 Inconsistent, 1 Minor, 1 Informational). Performance skipped (copy-only). Stage 2.5: one routed security endorsement (a [4] cannot reach `--approved`), already Verified by all three replicates' executed option-rule probes, so no extra dispatch. Tokens: fact-check 175k + 209k + 197k, security 115k, API consistency 103k, about 800k.
+- Pass 8 reports: `docs/reviews/code-fact-check-report-one-decision-final.md` (merged; replicates `-final-r1.md`, `-r2.md`, `-r3.md`), `docs/reviews/security-review-2026-12-01-one-decision-final.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-final.md`.
 
 "Skill" is `skills/dev-cycle/SKILL.md`, "doc" the research doc `docs/working/research-2026-11-26-dev-cycle-one-decision-entries.md`, "suite" `test/scripts/build-loop-orchestrator.bats`; line numbers are at 5be5d979.
 
@@ -30,25 +32,25 @@ Fact-check runs: 1, 1, 1, 1, 1, 1, 1
 
 Decision: `escalate` (workflows/review-fix-loop.md, "Iteration 4: cap-exceeded decision gate").
 
-## Iterations (5 completed)
+## Iterations (8 completed)
 
-The cap is 3. Pass 1 ran in dispatch 2 and passes 2-5 in dispatch 3, without the "Iteration N of 3" header, so passes 4 and 5 ran past the cap without the gate's written decision. That is this loop's slip, recorded here.
+The cap is 3. Pass 1 ran in dispatch 2 and passes 2-5 in dispatch 3, without the "Iteration N of 3" header, so passes 4 and 5 ran past the cap without the gate's written decision. That is this loop's slip, recorded here. The first escalation went to the owner as Q-391; its answer ([2], amended) granted the rework and a re-review, which dispatch 4 ran as passes 6-8 under the headers "Iteration N of 8". Pass 8, the final pass, was not clean; its fixes (e7e31b6e) are unreviewed and the bound is reached, so this is escalated again: decision `escalate`.
 
 ## Remaining Must Fix
 
-None. No pass found a red.
+None open. Pass 6's red (R1) is fixed and was re-reviewed by passes 7 and 8.
 
 ## Remaining Must Address
 
-None open as rows. A17-A19 (pass 5) are fixed in d07ed883, but no pass has reviewed that fix.
+None open as rows. A24-A27 (pass 8) are fixed in e7e31b6e; no pass has reviewed that fix.
 
 ## Convergence diagnosis (one sentence)
 
-The rule, the one-screen order and the riders settled by pass 2, while the reader for a loop's tentative-pick entry (step 7, criterion 6) drew a new gap on every pass from 2 to 5 (step 6 first, then options past [3], step 3, step 8, the retitle): prose that routes one answer through four steps keeps leaking.
+Dispatch 4: dropping the pick entry per Q-391 left one mechanism, the [4] answer's route back to the loop, which drew one red (pass 6) and shrinking ambers (passes 7, 8) because the gate reads only options 1-3. Before Q-391: The rule, the one-screen order and the riders settled by pass 2, while the reader for a loop's tentative-pick entry (step 7, criterion 6) drew a new gap on every pass from 2 to 5 (step 6 first, then options past [3], step 3, step 8, the retitle): prose that routes one answer through four steps keeps leaking.
 
 ## Recommended action (ship-with-issues / split-PR / pause for redesign)
 
-Pause for redesign of step 7's tentative-pick handling only: the owner chooses, in the blocked marker's question, between one more full pass, a simpler default-only pick rule, or splitting the reader into its own brief.
+Ship-with-issues to the owner's merge review: no red is open, the last fixes are small and named in the merge entry; a later gate unit (`--check-answer` reading [4]) would remove the [4] route's residuals. Earlier (dispatch 3): pause for redesign, answered by Q-391.
 
 ## 🔴 Must Fix
 
@@ -63,6 +65,10 @@ Pause for redesign of step 7's tentative-pick handling only: the owner chooses, 
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
+| A24 | Step 10's "Answered for you" line names a merge entry only when its answer carries a note; a [4] carries none, so the re-dispatched loop gets no pointer to the [4] row and nothing says how to read it (skill step 10, with step 7) | Contract | Inconsistent Medium; Low | Pass 8: API 1; security 1; fact-check escalation (r2) | for-author | — | ✅ Fixed in e7e31b6e (unreviewed) | The line names an entry that offered [4] and says its first `Q-NNN:` line or PATH:LINE decides; no line keeps the pick |
+| A25 | An answers file's PATH:LINE lives only in step 7's output and is lost if the send-back slips an iteration (skill steps 7, 10) | Contract | Minor | Pass 8: API 2 | for-author | — | ✅ Fixed in e7e31b6e (unreviewed) | A printed PATH:LINE goes on the `7.` line |
+| A26 | An owner answer on record that settles a pick against the loop is only quoted, and the tip still merges (skill step 7, ready body) | Contract/Security | Low | Pass 8: security 2 | for-author | — | ✅ Fixed in e7e31b6e (unreviewed) | One against the pick re-dispatches as `done` before any merge or merge entry |
+| A27 | Research doc: stale line references, tallies (233, five passes), Riders sentence, Q-386 and Q-376 counts, Q-388's file | Docs | Stale / Mostly accurate | Pass 8: merged fact-check claims 1-8 | for-author | — | ✅ Fixed in e7e31b6e | Refreshed |
 | A20 | Pass 6's hand read of "the answer line" for a [4] names no line, misses bare `4` and `**[4]**`, is not pinned to the commit `--check-answer` read, and contradicts the Rules' "read only through `--check-answer`" (skill, step 7 merge outcome) | Contract/Security | Inconsistent High; Medium (low confidence) | Pass 7: API F3, F4; security 1, 4; fact-check escalation | for-author | — | ✅ Fixed in 79fe11ed | Hand read removed: on an entry offering [4], any `unrecognized` answer re-dispatches and the loop reads the answer from main |
 | A21 | A [4] given in session is announced "merge approved in session: merges next iteration", and step 9's "merge" label is ambiguous between [1] and [4] (skill steps 7, 9, final message) | Contract | Inconsistent High; Medium; Low | Pass 7: fact-check claim 13; API F1, F2; security 3 | for-author | — | ✅ Fixed in 79fe11ed | "merge" alone is [1]; a batch never answers a [4]; the mark depends on the option; "acts on it next" |
 | A22 | A [4] given in an answers file never reaches the re-dispatched loop: step 10's line names only the questions files (skill step 10) | Contract | Low | Pass 7: security 2 | for-author | — | ✅ Fixed in 79fe11ed | Step 10's line adds an answers file's PATH:LINE |
@@ -93,6 +99,8 @@ Pause for redesign of step 7's tentative-pick handling only: the owner chooses, 
 
 | # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|
+| C60 | On an entry offering [4], a committed "merge" re-dispatches the loop while "merge" given in session merges (skill steps 7, 9) | Pass 8: API 3 (Informational) | Informational | for-author | — | Won't-Fix: the research doc's stated residual; nothing merges without a [1] |
+| C61 | "A questions file's answer line" also matches the cycle's own fixed `met —` close (skill Rules, step 0.1) | Pass 8: security 3 (Informational) | Informational | for-author | — | Won't-Fix: that line's text is fixed and speaks only to image freshness |
 | C1 | The count rule keyed on `/opt/claude-workflows` names would count, not list, `global-instructions/CLAUDE.md`, which the installer ships as every session's instructions (skill `:303-305`; `devcontainer-config/install.sh:146`) | Pass 1: security 1 | Low | for-author | — | ✅ Fixed in dcb0cf3b: keyed on what the installer reads (`devcontainer-config/` and `CLAUDE_HOME_SRC`), pinned |
 | C2 | Owner words "on record" that settle an item have no named source, and an applied pick on the self-merge path never reached the final message (skill `:120-126`, `:902-910`, `:1256`) | Pass 1: security 2 | Low | for-author | — | ✅ Fixed in dcb0cf3b: default branch's questions files, answers files or `docs/decisions/`, never a loop's branch or marker, quoted with PATH:LINE; the final message names applied answers |
 | C3 | Loop options restated above the quote, and quoted owner words, had no `<!--` or column-0 rule; a slip fails closed at `--cycle-diff` (probe run) (skill `:946-951`) | Pass 1: security 3 | Low | for-author | — | ✅ Fixed in dcb0cf3b: loop text and quoted owner words sit in table cells or on `> ` lines, a `<!--` replaced as in the reason line |
