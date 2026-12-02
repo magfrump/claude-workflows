@@ -11,7 +11,9 @@ user's order).
 
 ## Now
 
-- **Agent: close the auto send-back exemption's two open rows** (filed 2026-12-01, step 7, from the auto-send-back loop's "For the dev cycle"; rubric rows A10 and A13 of `docs/reviews/code-review-rubric-2026-12-01-fix-auto-send-back-skips-cap-gate.md` on its branch). Motive: the commit that carries `Cap-exempt:` is made after the check block runs and nothing re-runs it there (A10), and the text does not say whether a failed send-back's merge commit stands (A13). First step: one or two sentences in `workflows/review-fix-loop.md`'s hard-cap section, with a bats pin; plus the dev-cycle step 7 sentence the research doc names, once the skill is free. Hold: Q-400 (same file). 2026-12-02 (iteration 2026-12-02-1011): the Q-400 loop's fourth pass fixed A10 and A13 on its branch (9f9bf287); this item finishes when that branch merges (Q-404).
+- **Agent: riders from the dev-cycle skill wording unit** (filed 2026-12-02, step 7, from the merge at 3d47f5e2). Motive: `scripts/d6.sh`'s header still quotes the old unwrapped `cd CHECKOUT && bash …` call, and step 7 does not say to quote the `restored PATH` lines `--merge` prints. First step: ride with the next unit that changes `scripts/d6.sh` or `skills/dev-cycle/SKILL.md`.
+
+- **Agent: row 62's headline and its 800-line sentence** (filed 2026-12-02, step 7, from the row 62 loop's marker, Q-405). Motive: row 62's headline still says the cap counts everything "outside `docs/`", and its 2026-10-15 amendment says past 800 lines "the loop stops until the user answers a waiver entry", while `workflows/review-fix-loop.md` now splits /away loops first. First step: a review brief proposing one dated amendment for both, for the owner's merge.
 
 Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0002).
 
@@ -140,43 +142,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Agent: dev-cycle wording for the rubric's `Fact-check runs:` line** (filed 2026-12-01, step 7, from the code-review-every-pass loop's marker, rubric rows A1, C30, C31). Motive: the gate now prints the line, and the skill's final-message rule, landings list and guard do not mention it. First step: a few sentences in `skills/dev-cycle/SKILL.md`. Hold: the blocked one-decision-entries branch changes that file (Q-391). The shell-parking rule (Now) rides with it. So does step 9's sentence on what the land carries, restores and refuses: the land unit merged at eb75f60e, and the sentence is in its research doc's "For the dev cycle" section. 2026-12-01 (iteration 2026-12-02-0546 UTC): still held; the one-decision-entries branch is re-dispatched on Q-391.
-  2026-12-02 (iteration 2026-12-02-1011): Q-399 merged (e4977f85); briefed with the shell-parking rule and step 9's land sentence as one unit, `docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md` (review: gate code). 2026-12-02 (iteration 2026-12-02-1150): ready at 4da9259b; merge asked in Q-408.
-
-- **Agent: keep the orchestrator's shell out of the iteration's worktree** (filed 2026-11-26,
-  step 3; watch Q-338 fired, the watch on build loops refused a Bash call after the cycle
-  removes a worktree). Motive: all six loops dispatched on 2026-11-26 lost one Bash call about
-  two minutes after dispatch, when the cycle removed the worktree its own shell had just been
-  in for the dispatch-record land; parking the shell in `.worktrees` before the removal (the
-  rule merged with Q-337, the merge entry for that fix) did not prevent it. Later removals cost
-  no call. Each loop re-issued its command, so the harm is one lost call a loop, but it is
-  every loop. First step, by hand from iteration 2026-11-26-2253: the cycle's shell stays
-  parked in `.worktrees` for the whole iteration, and every command that needs the iteration's
-  worktree runs in a subshell, `( cd WT && ... )`, so no loop ever starts or follows into a
-  directory that is later removed. Check: the transcripts of the next loops dispatched that
-  way hold no line "no longer exists, so this command was not run" (counted with `grep -c`,
-  never read whole). If they hold none, the change to the dev-cycle skill is two sentences in
-  its Rules, a rider for the next unit that changes `skills/dev-cycle/SKILL.md`; if a loop is
-  still refused, brief option 2 of `docs/working/research-2026-11-20-loop-start-dir-research.md`
-  (each removal moved to the next iteration) as a review brief.
-  2026-11-26 (iteration 2026-11-27-0012 UTC): first result. The loop dispatched at 2332 from
-  a parked shell (the send-back of the code-review-every-pass brief) shows no refused call
-  after that iteration's worktree was removed (`grep -c` over its transcript: 0; the six
-  dispatched the old way show 1 each). One loop is not enough to write the rule on; the next
-  two dispatches are counted the same way.
-  2026-12-01 (iteration 2026-12-02-0003 UTC): counted. The three loops dispatched at 1858
-  from a parked shell show 0 refused calls each (`grep -c` over each transcript), so four of
-  four since the change. The rule is now two sentences in the dev-cycle skill's Rules, to
-  ride with the next unit that changes `skills/dev-cycle/SKILL.md` (the dev-cycle wording for
-  the `Fact-check runs` line, filed when Q-390's branch merges, is the likely one); the
-  orchestrator keeps parking its shell by hand until then.
-  2026-12-02 (iteration 2026-12-02-1011): its two sentences ride in `docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md`. 2026-12-02 (iteration 2026-12-02-1150): ready at 4da9259b; merge asked in Q-408.
-
-- **Agent: amend decision-log row 62 for the size cap's exclusions** (filed 2026-12-02, step 7, from the size-cap loop's marker). Motive: row 62 in `docs/decisions/log.md` says the cap is "counted outside `docs/`", which the size-cap branch changes (Q-376 line B1). First step: one amendment line under row 62 citing Q-376 line B1 and the merge, by a brief (the cycle does not edit `docs/decisions/` in-cycle). Hold: Q-403. 2026-12-02 (iteration 2026-12-02-0944): Q-403 merged (a9d02873); briefed, `docs/working/briefs/2026-12-02-log-row-62-size-cap-exclusions.md` (review: `docs/decisions/` is the owner's). 2026-12-02 (iteration 2026-12-02-1011): ready at 1579955d (five fact-check passes, the last two clean); merge asked in Q-405.
-
-- **Agent: the live-verify hook header's five wording fixes** (filed 2026-12-01, step 7, from the live-verify loop's "For the dev cycle" in `docs/working/research-2026-12-01-live-verify-hook-says-what-it-sees.md`). Motive: the review left five loose phrasings in the hook header and guides (rubric rows A7 to A11). First step: a review-policy brief applying A7 to A11 as that section lists them. Hold: Q-401 (same files; a [4] answer folds them into that branch instead). The `CLAUDE.md` sentence stays the owner's to reword, as (a)'s note above says; Q-401 quotes the loop's suggested wording. 2026-12-02 (iteration 2026-12-02-0944): Q-401 merged (ffb176ce); briefed, `docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md` (review: the hook is an enforcement file). 2026-12-02 (iteration 2026-12-02-1049): ready at 400c1bad (three passes, final 0 red); merge asked in Q-406.
-
-- **Agent: an auto send-back at the cap goes back without the cap gate** (filed 2026-12-01, step 7, from the merged fix-discipline research, `docs/working/research-2026-12-01-review-fix-discipline.md`, "For the dev cycle"). Motive: the pass count now carries across dispatches, so a branch at its cap that the gate sends back only to merge main in meets the cap gate first and, in away mode, can file an owner question, though a send-back whose code diff is unchanged needs no new review (as Q-394's loop showed). First step: one sentence in `workflows/review-fix-loop.md` exempting a send-back whose diff outside `docs/` is byte-identical, with a bats pin. Hold: none. Brief `docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md` (review: `workflows/` is on the never line). Briefed 2026-12-01 (iteration 2026-12-02-0546 UTC). 2026-12-01 (iteration 2026-12-02-0730): ready at 4a15098f after three passes, with three amber rows open (A10, A11, A13 of its rubric); merge asked in Q-400, its [4] the loop's alternative (count the rubric's `Commit:` stamp too). 2026-12-02 (iteration 2026-12-02-0939): Q-400 answered [3] in session ("run another review/fix round, if issues seem likely to remain, include them in the question"); re-dispatched with that note. 2026-12-02 (iteration 2026-12-02-1011): ready at 9f9bf287 after a fourth review pass (no red; four ambers fixed; A1, the [1]/[4] question, open); merge asked in Q-404.
+- **Agent: decision-log row 92, decision 031's fourth trigger accepted** (filed 2026-12-02, step 7, from Q-407 [1]). `docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md` (review: `docs/decisions/`).
 
 ## Next
 
@@ -574,7 +540,19 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
-- decision 031's fourth revisit trigger answered: accept the full-pass cost (research self-merged at 8335858c, 2026-12-02; brief `docs/working/briefs/2026-12-02-031-fix-drift-widen-or-accept.md`); the log row is asked in Q-407.
+- an auto send-back at the cap goes back without the cap gate: merged at 38427192 on Q-404 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-01-auto-send-back-skips-cap-gate.md`.
+
+- close the auto send-back exemption's two open rows: merged at 38427192 on Q-404 [1] (2026-12-02).
+
+- amend decision-log row 62 for the size cap's exclusions: merged at 9320aaf6 on Q-405 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-log-row-62-size-cap-exclusions.md`.
+
+- the live-verify hook header's five wording fixes: merged at f251fc7e on Q-406 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-live-verify-hook-wording-fixes.md`.
+
+- dev-cycle wording for the rubric's `Fact-check runs:` line: merged at 3d47f5e2 on Q-408 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md`.
+
+- keep the orchestrator's shell out of the iteration's worktree: merged at 3d47f5e2 on Q-408 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-dev-cycle-fact-check-runs-and-shell-parking.md`.
+
+- decision 031's fourth revisit trigger answered: accept the full-pass cost (research self-merged at 8335858c, 2026-12-02; brief `docs/working/briefs/closed/2026-12-02-031-fix-drift-widen-or-accept.md`); Q-407 [1] approved the log row, now briefed (In flight).
 
 - **Decision records match what runs: decision 031's k=1 pairing, and the Android probe's state** (filed 2026-12-01, step 7, on the owner's Q-397 [1]: "amend to what runs"). Motive: decision 031 (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`) says one fact-check run per pass is safe because loops also need two clean passes, which no instruction requires now; its fourth revisit trigger has fired in ten of ten runs. Log row 76 and decision 039's state line still call the 2026-11-07 Android probe pending. First step: one decision-log row recording that k=1 is paired with the three-run final fact-check (log row 63), not 2-clean, and that trigger 4 fired; corrected state for row 76 and decision 039. Brief `docs/working/briefs/closed/2026-12-01-decision-records-match-what-runs.md` (review: `docs/decisions/` is the owner's, so one merge entry).
   2026-12-01 (iteration 2026-12-02-0626 UTC): ready at c751b890 after three review passes (fact-check runs 1, 3, 3; the last found no incorrect claim); merge asked in Q-398.

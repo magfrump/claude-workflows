@@ -35,3 +35,4 @@ Paths: docs/working/research-2026-12-02-031-fix-drift-widen-or-accept.md docs/wo
 - Any change to `scripts/lite-review.py`, the review-fix loop, the code-review skill or decision records.
 - Running a live model or a new measurement that needs one.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+Dispatched: 1
