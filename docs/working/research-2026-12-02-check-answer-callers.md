@@ -54,6 +54,7 @@ Per-call time of `$(check_answer ID)` in one shell, over this repo's 20 newest q
 Rubric: `docs/reviews/code-review-rubric-2026-12-02-fix-check-answer-callers.md`. Review reports were returned to this loop, not written to the repo; their findings are in the rubric.
 
 - Pass 1 (loop pass, at 6df98930, full branch): fact-check k=1 opus (23 claims: 20 Verified, 2 Mostly accurate, 1 Unverifiable, 0 Incorrect; it re-ran both suites on HEAD and the new cases on the base code, and re-measured 4.4x and 5.3x); security, performance and api-consistency critics (opus). No red. Fixed in a58de9ce: the guide's footer clause and alarm catalogue (api), FP-208 and the guide's list of causes (fact-check), `==` in a reason line (security, executed probe), the lazy board warm-up (performance), the header wording and the 4x/5x comments. Deferred with notes below: the remaining per-call cost, the digest's per-landing build, the page template's missing reason line, raw C0 bytes in file names (pre-existing).
+- Pass 2 (loop pass, delta 6df98930..79585a77): fact-check k=1 opus (17 claims: 2 Incorrect, 3 Mostly accurate, 1 Unverifiable). The behavioural Incorrect: one `${r//==/= =}` pass leaves `= ==` from `===`, so the `==` fix was incomplete (executed). The pass short-circuited (the critics were skipped; once per loop). Fixed in ca5ae56b: the substitution repeats until no `==` is left, the case uses `===`, the test comment names Q-003, the guide and bypass family 4 reworded.
 
 ## For the dev cycle
 
