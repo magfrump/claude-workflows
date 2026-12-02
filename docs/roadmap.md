@@ -11,6 +11,8 @@ user's order).
 
 ## Now
 
+- **Agent: check_answer follow-ups from loop 2's review** (filed 2026-12-02, step 7, from the "For the dev cycle" list of `docs/working/research-2026-12-02-cycle-readers-answers-review-fix-loop.md`, section 7, on the branch Q-412 asks about). Motive: the review left seven routed items in the gate's answer reader: rewrite `check_answer`'s prose contract as a table of cases; parse the questions files once per main commit (each call costs about 0.26 s); guard `Opened:` against a wrong but real day; whether the line after a bare `Q-NNN:` should ever be read as the answer (53 of 124 real answer lines are written that way); board consumers' handling of conflict skips; fold the executable-file rule into `isanswers`; name the answers file in a refused `--approved`. First step: once Q-412 merges, one research pass that sorts them into units (all change `scripts/lib/dev-cycle-read.sh` or `scripts/build-loop.sh`, gate code). Held until then.
+
 Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0002).
 
 - **Agent: confine-tests follow-ups** (filed 2026-11-07, step 7). Motive: the research
@@ -148,6 +150,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   unit" (filed 2026-12-02, step 7, from 3d47f5e2: `scripts/d6.sh`'s header still quotes the
   old unwrapped call, and step 7 does not say to quote the `restored PATH` lines). riders:
   d6.sh header call form; quote restored PATH lines
+  2026-12-02 (iteration 2202): ready at a9d796ec (both riders applied); merge entry Q-412.
 - **Row 62's headline and its 800-line sentence** (filed 2026-12-02, step 7, from the row 62
   loop's marker, Q-405; review: `docs/decisions/`). Brief
   `docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md`. 2026-12-02 (iteration

@@ -208,6 +208,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-02 (iteration 2026-12-02-0944 UTC):** `scanned 259d4d91688d2b41b35bce91964099595bb7803a..747d6ddb62e9d6ed50c2df3e2f4d042e808fb159 commits=62 missing=0 next-cursor=747d6ddb62e9d6ed50c2df3e2f4d042e808fb159`. Not met (127bf0c1, 9e59f2cf and d5070e26, merged at ffb176ce, change `hooks/live-verify-gate.sh` in comment lines only and are not listed).
 - **2026-12-02 (iteration 2026-12-02-1011 UTC):** `scanned 747d6ddb62e9d6ed50c2df3e2f4d042e808fb159..d1e69205ed2087e7bc30f2074c496989ead0f504 commits=14 missing=0 next-cursor=d1e69205ed2087e7bc30f2074c496989ead0f504`. Not met.
 - **2026-12-02 (iteration 2026-12-02-2031 UTC):** `scanned d1e69205ed2087e7bc30f2074c496989ead0f504..5b4ee2b1a8f9fad234af1914b0f3fe8a48c5f130 commits=75 missing=0 next-cursor=5b4ee2b1a8f9fad234af1914b0f3fe8a48c5f130`. Not met.
+- **2026-12-02 (iteration 2026-12-02-2202 UTC):** `scanned 5b4ee2b1a8f9fad234af1914b0f3fe8a48c5f130..4dabe662c119b45694cfd9d98c907152dafd4cf5 commits=19 missing=0 next-cursor=4dabe662c119b45694cfd9d98c907152dafd4cf5`. Not met.
 
 ### Q-393 · gradle-fronting-host-probe
 **Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
