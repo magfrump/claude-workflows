@@ -1,0 +1,196 @@
+#!/bin/bash
+# approval-reask-scan.sh: list the merge entries that asked the owner again for
+# a branch they had already approved, each sorted by what an approval carry
+# (D6, section 3 of docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md)
+# would have done with it. Read-only; bash and git only.
+#
+# Usage: approval-reask-scan.sh [--since YYYY-MM-DD] [REPO]
+#   REPO     a checkout that runs the dev cycle (default: the current
+#            directory). Nothing is installed there: run this file from this
+#            harness's scripts/ (its lib/ beside it), for example, inside the
+#            other checkout, ~/.claude/scripts/approval-reask-scan.sh
+#   --since  only re-asks whose later entry was Opened on or after DATE.
+#
+# It reads docs/working/questions.md and questions-archive.md on REPO's default
+# branch (never the working tree). A merge entry is "### Q-NNN · merge-STEM-SHA"
+# or "merge-gate-STEM-SHA" (dev-cycle skill, step 7), its tip the "TIP:" line,
+# else the heading's SHA. Taken in Q-number order per STEM, an entry whose
+# previous one reads [1] (the gate's own rule, the lib's check_answer) is a
+# re-ask, printed as "Q-EARLIER Q-LATER T1 T2 CLASS[: WHY]"; a last line counts
+# each class. T1 is the approved tip, T2 the new one, M the default branch's
+# commit last merged into T2. Classes, first match wins:
+#   code-changed  D6 fails: the -U0 diff from merge-base(T, M) to T, outside
+#                 docs/working/research-STEM.md and with hunk positions dropped,
+#                 differs between T1 and T2; or that research doc lost lines,
+#                 changed mode or gained a "Failure-pattern grep:/skip:" line.
+#   union-log     every path conflicted in merge(M, T1) is one the gate already
+#                 union-merges (UNION_LOGS in build-loop.sh beside this file).
+#   union-able    as union-log, with docs/failure-patterns.md among them.
+#   floor-path    a conflicted path the self-merge floor refuses (the lib's
+#                 floor, judged on today's default branch).
+#   would-carry   none of the above: a carry would have saved this ask.
+#   cannot-tell   WHY: a tip not in the repository, no merge of the default
+#                 branch between the tips, T1 not T2's ancestor, several merge
+#                 bases, an answer the gate cannot read, a failed git read.
+# Exit 0 when the scan ran; 1 on bad usage, no repository or default branch, a
+# questions file that cannot be read from the default branch (named), or no
+# UNION_LOGS line. Nothing is written to REPO: git runs hardened (git_harden:
+# no hooks, user config or transport; no pager), diffs with no textconv or
+# external diff, and diffs and merge-tree run in a config-less temp git dir
+# whose object store borrows REPO's as an alternate. Method and its limits:
+# docs/working/research-2026-12-02-approval-reask-scan.md.
+
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+READ_LIB="$SCRIPT_DIR/lib/dev-cycle-read.sh"
+die() { echo "approval-reask-scan.sh: $1" >&2; exit 1; }
+[[ -f "$READ_LIB" ]] || die "needs $READ_LIB"
+command -v perl >/dev/null || die "needs perl (the lib's output scrub)"
+# shellcheck source=lib/dev-cycle-read.sh
+source "$READ_LIB"
+scrub_reexec "${BASH_SOURCE[0]}" "$@"
+
+SINCE=""; REPO=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --since) [[ -n "${2:-}" ]] || die "--since needs a date"; SINCE="$2"; shift 2 ;;
+    -h|--help) sed -n '2,/^[^#]/{/^#/p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -*) die "unknown option: $1" ;;
+    *) [[ -z "$REPO" ]] || die "one REPO only"; REPO="$1"; shift ;;
+  esac
+done
+[[ -z "$SINCE" ]] || realday "$SINCE" || die "--since needs a real date, YYYY-MM-DD"
+# The gate's union list, from build-loop.sh beside this file (one source).
+l="$(grep -m1 -E '^UNION_LOGS=\([^()]*\)$' -- "$SCRIPT_DIR/build-loop.sh")" || die "no UNION_LOGS=(...) line in $SCRIPT_DIR/build-loop.sh"
+l="${l#UNION_LOGS=(}"; read -r -a UNION_LOGS <<<"${l%)}"
+
+export GIT_PAGER=cat PAGER=cat
+git_harden
+cd -- "${REPO:-.}" 2>/dev/null || die "cannot enter ${REPO:-.}"
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repository"
+cd -- "$ROOT"
+# shellcheck disable=SC2034  # read by the lib's floor and import walk
+ROOT_REAL="$(pwd -P)"
+if ! resolve_main || ! main_by_name; then die "no default branch found by name (origin/HEAD, main or master)"; fi
+
+# The private git dir, build-loop.sh's gate_repo shape: no config but the object
+# format, no attributes, an empty directory to run in, its own object store
+# with REPO's as an alternate (merge-tree's writes land here, removed at exit).
+TMP="$(mktemp -d)"; trap 'rm -rf -- "$TMP"' EXIT
+OBJ="$(git rev-parse --path-format=absolute --git-path objects)" || die "cannot find the object store"
+FMT="$(git rev-parse --show-object-format)" || die "cannot read the object format"
+mkdir -p "$TMP/git/refs" "$TMP/git/objects/info" "$TMP/work"
+printf 'ref: refs/heads/none\n' > "$TMP/git/HEAD"
+printf '[core]\n\trepositoryformatversion = 1\n[extensions]\n\tobjectformat = %s\n' "$FMT" > "$TMP/git/config"
+printf '%s\n' "$OBJ" > "$TMP/git/objects/info/alternates"
+SENV=(env)
+for v in $(git rev-parse --local-env-vars); do  # keep only the config pairs git_harden extends
+  [[ "$v" == GIT_CONFIG_PARAMETERS || "$v" == GIT_CONFIG_COUNT || "$v" == GIT_NO_REPLACE_OBJECTS ]] || SENV+=(-u "$v")
+done
+SENV+=(GIT_DIR="$TMP/git")
+sgit() { (cd "$TMP/work" && "${SENV[@]}" git "$@"); }
+
+# Merge entries from both files on main, "ID<TAB>SLUG<TAB>OPENED<TAB>TIP".
+# shellcheck disable=SC2016  # awk code
+ENTRY_AWK='
+function flush() { if (id != "" && slug ~ /^merge-/) print id "\t" slug "\t" opened "\t" tip; id = "" }
+fence($0) { next }
+/^### Q-[0123456789]+ / { flush(); id = $2; slug = $0; sub(/^### Q-[0123456789]+ [^ ]+ /, "", slug); opened = ""; tip = ""; next }
+/^(#|##|###) / { flush(); next }
+id != "" && opened == "" && /^\*\*Needs:\*\*/ && match($0, /\*\*Opened:\*\* [0123456789-]+/) { opened = substr($0, RSTART + 12, RLENGTH - 12) }
+id != "" && tip == "" && /^TIP: [0123456789abcdef]+[ \t]*$/ { tip = $2 }
+END { flush(); if (odd) print "odd " odd " " oddwhy; else if (infence) print "unbalanced " fline }'
+ENTRIES=""
+for f in docs/working/questions.md docs/working/questions-archive.md; do
+  e="$(main_entry "$f")"
+  [[ "$e" == blob ]] || die "cannot read $f: $(entry_why "$e" "$f")"
+  out="$(git cat-file blob "$MAIN_SHA:$f" | env LC_ALL=C awk "$FENCE_AWK$ENTRY_AWK")" || die "cannot read $f from the default branch"
+  case "${out##*$'\n'}" in odd\ *|unbalanced\ *) die "cannot read $f: the fence reader refuses it (${out##*$'\n'})" ;; esac
+  [[ -z "$out" ]] || ENTRIES+="$out"$'\n'
+done
+
+# tip SHA FULL: the entry's tip as a full commit id, or return 1.
+tip() {
+  local c="$2"
+  [[ "$c" =~ ^([0-9a-f]{40}|[0-9a-f]{64})$ && "$c" == "$1"* ]] || c="$1"
+  sgit rev-parse --verify --quiet "$c^{commit}" 2>/dev/null
+}
+# delta BASE T STEM FILE: D6's normalised change (index lines dropped, each
+# whole hunk header reduced to @@), to FILE. Pathspec magic for the exclusion:
+# git_harden exports GIT_LITERAL_PATHSPECS=1.
+delta() {
+  GIT_LITERAL_PATHSPECS=0 sgit diff -U0 --no-renames --binary --no-color --no-ext-diff --no-textconv \
+    --ignore-submodules=none --src-prefix=a/ --dst-prefix=b/ "$1" "$2" -- . ":(exclude,literal)docs/working/research-$3.md" > "$4.raw" \
+    && env LC_ALL=C sed -E -e '/^index /d' -e 's/^@@ .*/@@/' "$4.raw" > "$4"
+}
+# classify T1 T2 STEM: prints the class.
+classify() {
+  local t1="$1" t2="$2" stem="$3" m b1 b2 d1 d2 n p rc=0 out doc="docs/working/research-$3.md" tab=$'\t'
+  local -a ps=(); local -A seen=()
+  sgit merge-base --is-ancestor "$t1" "$t2" || { echo "cannot-tell: T1 is not an ancestor of T2"; return; }
+  m="$(sgit rev-list --first-parent --merges -n 1 "$t1..$t2")" || { echo "cannot-tell: git rev-list failed"; return; }
+  [[ -n "$m" ]] || { echo "cannot-tell: no merge of the default branch between the tips"; return; }
+  m="$(sgit rev-parse --verify --quiet "$m^2")" || { echo "cannot-tell: the merge has no second parent"; return; }
+  git merge-base --is-ancestor "$m" "$MAIN_SHA" || { echo "cannot-tell: the commit merged in last (${m:0:12}) is not on the default branch"; return; }
+  b1="$(sgit merge-base --all "$t1" "$m")" || { echo "cannot-tell: no merge base"; return; }
+  b2="$(sgit merge-base --all "$t2" "$m")" || { echo "cannot-tell: no merge base"; return; }
+  [[ "$b1$b2" != *$'\n'* ]] || { echo "cannot-tell: more than one merge base"; return; }
+  delta "$b1" "$t1" "$stem" "$TMP/d1" || { echo "cannot-tell: git diff failed"; return; }
+  delta "$b2" "$t2" "$stem" "$TMP/d2" || { echo "cannot-tell: git diff failed"; return; }
+  cmp -s -- "$TMP/d1" "$TMP/d2" || { echo "code-changed: the change against main differs"; return; }
+  d1="$(sgit ls-tree "$t1" -- "$doc")" || { echo "cannot-tell: git ls-tree failed"; return; }
+  d2="$(sgit ls-tree "$t2" -- "$doc")" || { echo "cannot-tell: git ls-tree failed"; return; }
+  if [[ "$d1" != "$d2" ]]; then
+    [[ -n "$d2" ]] || { echo "code-changed: the research doc was removed"; return; }
+    [[ -z "$d1" || "${d1%% *}" == "${d2%% *}" ]] || { echo "code-changed: the research doc changed mode or type"; return; }
+    n="$(sgit diff --numstat --diff-algorithm=minimal --no-ext-diff --no-textconv --text "$t1" "$t2" -- "$doc")" || { echo "cannot-tell: git diff failed"; return; }
+    [[ "$n" =~ ^[0-9]+${tab}0${tab} ]] || { echo "code-changed: the research doc lost lines"; return; }
+    sgit diff -U0 --no-ext-diff --no-textconv --text "$t1" "$t2" -- "$doc" > "$TMP/doc" || { echo "cannot-tell: git diff failed"; return; }
+    ! env LC_ALL=C grep -qE '^\+Failure-pattern (grep|skip):' "$TMP/doc" || { echo "code-changed: the research doc gained a Failure-pattern line"; return; }
+  fi
+  sgit merge-tree --write-tree --name-only -z --no-messages "$m" "$t1" > "$TMP/mt" 2>/dev/null || rc=$?
+  [[ "$rc" -le 1 ]] || { echo "cannot-tell: git merge-tree failed"; return; }
+  [[ "$rc" -eq 1 ]] || { echo would-carry; return; }
+  # NUL records: the tree id, then each conflicted path (once per stage).
+  { IFS= read -r -d '' p || true
+    while IFS= read -r -d '' p; do [[ -z "$p" || -n "${seen[$p]-}" ]] || { seen[$p]=1; ps+=("$p"); }; done; } < "$TMP/mt"
+  [[ ${#ps[@]} -gt 0 ]] || { echo "cannot-tell: merge-tree reports a conflict but names no path"; return; }
+  out=union-log
+  for p in "${ps[@]}"; do
+    if [[ " ${UNION_LOGS[*]} " == *" $p "* ]]; then continue
+    elif [[ "$p" == docs/failure-patterns.md ]]; then out=union-able
+    else out=""; break; fi
+  done
+  [[ -z "$out" ]] || { echo "$out"; return; }
+  for p in "${ps[@]}"; do
+    floor "$p" "$stem" M "$(lower "$p")" || continue
+    [[ "$FLOOR_WHY" != walk ]] || { echo "cannot-tell: the self-merge floor could not walk the default branch's imports"; return; }
+    echo floor-path; return
+  done
+  echo would-carry
+}
+
+declare -A LAST=() COUNT=([code-changed]=0 [union-log]=0 [union-able]=0 [floor-path]=0 [would-carry]=0 [cannot-tell]=0)
+re='^merge-(gate-)?(.+)-([0-9a-f]{7,64})$'
+while IFS=$'\t' read -r id slug opened full; do
+  [[ "$slug" =~ $re ]] || continue
+  stem="${BASH_REMATCH[2]}"; sha="${BASH_REMATCH[3]}"
+  prev="${LAST[$stem]-}"; LAST[$stem]="$id"$'\t'"$sha"$'\t'"$full"
+  [[ -n "$prev" ]] || continue
+  [[ -z "$SINCE" || ( -n "$opened" && ! "$opened" < "$SINCE" ) ]] || continue
+  IFS=$'\t' read -r pid psha pfull <<<"$prev"
+  ans="$(check_answer "$pid")"
+  case "$ans" in keep\ *|skip\ *) ;; *) continue ;; esac
+  # An unresolved tip prints as its entry names it (the TIP: line, else the heading's SHA).
+  t1="$(tip "$psha" "$pfull")" || t1=""; t2="$(tip "$sha" "$full")" || t2=""
+  if [[ "$ans" == skip\ * ]]; then cls="cannot-tell: $pid's answer cannot be read (${ans#skip "$pid": })"
+  elif [[ -z "$t1" ]]; then cls="cannot-tell: tip $psha is not in the repository"
+  elif [[ -z "$t2" ]]; then cls="cannot-tell: tip $sha is not in the repository"
+  else
+    cls="$(classify "$t1" "$t2" "$stem")" || true  # an exit inside (need_root under floor) leaves it empty
+    [[ -n "$cls" ]] || cls="cannot-tell: the classification stopped (see the error above)"
+  fi
+  echo "$pid $id ${t1:-${pfull:-$psha}} ${t2:-${full:-$sha}} $cls"
+  COUNT[${cls%%:*}]=$(( COUNT[${cls%%:*}] + 1 ))
+done < <(printf '%s' "$ENTRIES" | env LC_ALL=C sort -t- -k2,2n)
+echo "counts: code-changed=${COUNT[code-changed]} union-log=${COUNT[union-log]} union-able=${COUNT[union-able]} floor-path=${COUNT[floor-path]} would-carry=${COUNT[would-carry]} cannot-tell=${COUNT[cannot-tell]}"
