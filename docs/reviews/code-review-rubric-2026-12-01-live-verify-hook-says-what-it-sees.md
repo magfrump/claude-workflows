@@ -1,12 +1,12 @@
-Commit: 9e59f2cf
+Commit: 72bc6a96
 
 # Code Review Rubric: docs/live-verify-hook-says-what-it-sees
 
-**Scope:** pass 1 a54d6b0e..127bf0c1 (full branch); pass 2 127bf0c1..9e59f2cf (`--loop-pass` delta) | **Reviewed:** 2026-12-01 | **Status: 🟡 CONDITIONAL PASS** — 0 amber item(s) open after the pass-2 fixes; the final confirming pass decides
+**Scope:** pass 1 a54d6b0e..127bf0c1 (full branch); pass 2 127bf0c1..9e59f2cf (`--loop-pass` delta); final a54d6b0e..72bc6a96 (full branch, no `--loop-pass`) | **Reviewed:** 2026-12-01/02 | **Status: 🟡 CONDITIONAL PASS** — 5 amber item(s) open, each Acknowledged with an author note (wording only; iteration 3 of 3 reached)
 
-Fact-check runs: pass 1 k=1 (`docs/reviews/code-fact-check-report-live-verify-hook-says-pass1.md`); pass 2 k=1 (`docs/reviews/code-fact-check-report-live-verify-hook-says-pass2.md`)
+Fact-check runs: pass 1 k=1 (`docs/reviews/code-fact-check-report-live-verify-hook-says-pass1.md`); pass 2 k=1 (`docs/reviews/code-fact-check-report-live-verify-hook-says-pass2.md`); final k=3 (`docs/reviews/code-fact-check-report-live-verify-hook-says-final.md`, replicates `-final-r1/-r2/-r3.md`). Five fact-check runs in all: the brief's "three" counted the final pass once.
 
-Iteration 2 of 3. Pass 2 dispatched the security critic alongside the fact-check rather than after it (both small, comment-only; the critic was told the fact-check was not yet in hand).
+Iteration 3 of 3 (final confirming pass, full panel: fact-check k=3 then the security critic; 0 Incorrect, 0 Stale). Earlier: iteration 2 of 3. Pass 2 dispatched the security critic alongside the fact-check rather than after it (both small, comment-only; the critic was told the fact-check was not yet in hand).
 
 Delivery mode: self-read (each agent ran `git diff a54d6b0e..HEAD`). Override log: no prior overrides matched this diff.
 
@@ -24,6 +24,11 @@ None. Every fact-check Incorrect is comment or doc text (🟡 under tier policy 
 | A4 | Research doc and commit message gave the wrong reason for needing no trailer (the hook is not a gated file; the Q-009 narrowing never runs for it); research doc pointed at a nonexistent section | fact-check claims 5b, 26b, 8 (Incorrect, doc) | research doc lines 31, 35; commit 127bf0c1 | Fixed in the research doc; the commit message is already written and stays (immutable history; the research doc carries the corrected reason) |
 | A5 | Header explained the other-checkout outcome only for "no repository" and "another repository"; another worktree of the same repository (the build-loop layout) also judges the wrong index and can refuse an unrelated commit | fact-check pass 2 claim 16b; security pass 2 finding 1 (Low) | `hooks/live-verify-gate.sh:60-63` | Fixed: "from any other checkout (another repository, or another worktree of this one)"; the tests pin the first two |
 | A6 | Research doc pointed at a "Final test gate" section that did not exist | fact-check pass 2 claim 5 (Incorrect, doc) | research doc line 35 | Fixed: section added with the gate results |
+| A7 | Header: "the full list is section 5"; more misses (GIT_INDEX_FILE, `git rm F && git commit`, `-i/-o PATH`, merges) are only in the same doc's bypass-family table | final fact-check claim 1 (Mostly accurate) | `hooks/live-verify-gate.sh:69-70` | Acknowledged. Author note: wording only, no reader acts wrongly on it (the rule "write the trailer on every commit" covers it); listed as follow-up item in the research doc's "For the dev cycle", revisit when the hook header is next edited |
+| A8 | Header and guides: "reads only the index"; with `-a` it also reads unstaged tracked changes of that worktree | final fact-check claim 2 (Mostly accurate) | header :53-54, both guides | Acknowledged. Author note: wording only, no reader acts wrongly on it (the rule "write the trailer on every commit" covers it); listed as follow-up item in the research doc's "For the dev cycle", revisit when the hook header is next edited |
+| A9 | Header: "pin the first two" is ambiguous; the tests pin no-repository and other-repository, not other-worktree | final fact-check claim 3 (Mostly accurate) | `hooks/live-verify-gate.sh:63-64` | Acknowledged. Author note: wording only, no reader acts wrongly on it (the rule "write the trailer on every commit" covers it); listed as follow-up item in the research doc's "For the dev cycle", revisit when the hook header is next edited |
+| A10 | Pattern comment's example `-cKEY=VALUE` is matched by the regex but git rejects it | final fact-check claim 4 (Mostly accurate); security final finding 1 (Informational) | `hooks/live-verify-gate.sh:88` | Acknowledged. Author note: wording only, no reader acts wrongly on it (the rule "write the trailer on every commit" covers it); listed as follow-up item in the research doc's "For the dev cycle", revisit when the hook header is next edited |
+| A11 | Research doc: "any non-comment edit … turns it red"; edits to the two blanked pattern values or blank lines do not | final fact-check claim 5 (Mostly accurate) | research doc :27 | Acknowledged. Author note: wording only, no reader acts wrongly on it (the rule "write the trailer on every commit" covers it); listed as follow-up item in the research doc's "For the dev cycle", revisit when the hook header is next edited |
 
 ## 🟢 Consider
 

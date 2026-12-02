@@ -2,7 +2,7 @@
 
 - **Goal**: The header of `hooks/live-verify-gate.sh` and the two guides that describe it say which commits the hook checks and which it does not. No behaviour change.
 - **Project state**: comments and guide prose only · step (a) of the roadmap's Next 2 under the owner's answer to Q-379 ([1], "leave it, say so, watch") · not blocked (cite: docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md)
-- **Task status**: complete
+- **Task status**: complete (review loop at its cap, conditional pass with five wording ambers acknowledged)
 
 Words used here. The **hook** is `hooks/live-verify-gate.sh`, the PreToolUse hook that refuses a `git commit` changing a gated file (an enforcement file or host tool under `devcontainer-config/`) unless the message carries `Live-verified:` or `Host-tool-tested:`. **Q-379** is the owner question that asked what to do about the commits it does not see; **Q-387** is the dev cycle's watch that runs `scripts/live-verify-trailer-scan.sh` each cycle.
 
@@ -49,3 +49,9 @@ Run at d5070e26 (after review pass 2; later commits change only this doc and rev
 - **`CLAUDE.md` reads wrong after this, mildly.** Its sentence "`hooks/live-verify-gate.sh` refuses the commit otherwise" is true only for commits the hook sees, and build-loop commits are not among them. Suggested wording, for the owner: "`hooks/live-verify-gate.sh` refuses such a commit when it sees it; it does not see one made from another directory (its header says which), so write the trailer either way (log rows 45, 61, 71)."
 - **Fixed in passing:** `guides/cc-isolated-usage.md`'s sentence on host-only tools named three; the hook gates four, with `cc-verify.sh` (added 2026-10-20). It sits in the paragraph this change edits and now tells readers to write the trailer themselves, so the review asked for the one-word fix here.
 - **Pre-existing comment fixed:** the hook's comment above its commit pattern said it accepts `-c` options; `git -c KEY=VALUE commit` is not matched. Comment line only.
+- **Follow-up wording, left open by the review loop's cap** (three review iterations used; the final confirming pass found no Incorrect or Stale claim, five Mostly accurate ones; rubric `docs/reviews/code-review-rubric-2026-12-01-live-verify-hook-says-what-it-sees.md`, rows A7 to A11). For the next brief that edits the hook's header, comment lines only:
+  - "the full list is section 5" → "section 5 and the bypass-family table" (more misses are only in the table: `GIT_INDEX_FILE=`, `git rm F && git commit`, `git commit -i/-o PATH`, merges and cherry-picks);
+  - "the KNOWN GAP cases … pin the first two" → "pin the no-repository and other-repository cases; the other-worktree case is probed, not tested";
+  - the pattern comment's example `-cKEY=VALUE` (matched, but git rejects the spelling) → `-p`;
+  - "reads the index" (header and both guides) could add "plus, with `-a`, that worktree's unstaged tracked changes";
+  - this doc's Gotchas line "any non-comment edit to the hook turns it red" is loose: the digest also ignores blank lines and the two pattern values.

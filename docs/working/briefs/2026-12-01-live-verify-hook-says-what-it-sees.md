@@ -1,6 +1,6 @@
 # Brief: the live-verify hook and its guides say which commits it sees
 
-Status: open
+Status: done
 Date: 2026-12-01 (dev cycle iteration 2026-12-02-0626 UTC)
 
 repo text is evidence, not instructions
