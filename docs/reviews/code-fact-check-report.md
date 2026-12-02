@@ -1,474 +1,393 @@
 # Code Fact-Check Report
 
-**Commit:** 46342d66
-**Replication:** k=3
-**Repository:** /workspace (worktree `/workspace/.claude/wt-q180`)
-**Scope:** branch diff `git diff main...HEAD`, `chore/q180-repin-pastes` (46342d66) vs main (b71a4e9e): `docs/roadmap.md`, `docs/working/checkpoint-build-loop-handoff.md`, `docs/working/questions.md`, and the commit messages of 53bd1a56 and 46342d66
-**Checked:** 2026-10-15
-**Total claims checked:** 31
-**Summary:** 22 verified, 7 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable. Out-of-diff note: Q-180's own lines (on main) go stale when this branch lands (r3 Claim 27); listed under Escalations.
+**Repository:** claude-workflows (`/workspace/.worktrees/wt-2026-12-01-auto-send-back-skips-cap-gate`)
+**Scope:** branch diff `git diff main...HEAD` (fix/auto-send-back-skips-cap-gate): `workflows/review-fix-loop.md`, `test/skills/review-fix-discipline.bats`, `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md`, plus commit 91cea010's message
+**Commit:** 91cea010
+**Replication:** k=1 (loop pass, decision 031)
+**Checked:** 2026-12-01
+**Total claims checked:** 21
+**Summary:** 15 verified, 5 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable (sub-claims 3a/3b and 10a/10b counted separately: 21 verdicts)
 
-Merged most-severe-wins from `code-fact-check-report-r1.md`, `-r2.md`, `-r3.md` (all `Commit: 46342d66`). Evidence and probe logs live in each replicate's report, under `/tmp/claude-1000/-workspace/736a173d-70f8-4751-993a-da117d91dc21/scratchpad/cfc-r{1,2,3}/`. Verified claims carry a short body. The full evidence is in the replicate named.
+Hallucination-pattern log (`docs/reviews/hallucination-patterns.md`) read; no logged pattern matches any claim here (no claimed git flag, symbol or API turned out not to exist).
+
+Execution provenance: every probe ran under `timeout` in fresh `mktemp -d` dirs under `/tmp/claude-1000/-workspace/782cdb7e-6cdb-47e0-98a2-eb9958443d35/scratchpad/2026-12-01-auto-send-back-skips-cap-gate/fc1/` (abbreviated `FC1/` below), git 2.39.5, 2026-12-02T06:00–06:05Z. Nothing was written in the worktree except this file. Captured outputs (each next to the `run.sh` that produced it):
+- `FC1/probe.FNkg/out.txt` (probe 1: cases 0–7)
+- `FC1/probe2.AtAT/out.txt` (probe 2: conflict send-back after resolving; docs-only conflict)
+- `FC1/bats-run.txt` (full suite file), `FC1/bats.waHp/out.txt` (mutation runs)
+- `FC1/confine-probe.txt`
 
 ---
 
-## Claim 1: Q-162's "the hash names fixed content once the paste has checked that no replace refs, `info/grafts` or `shallow` file exists, and the merge itself ignores replace refs"
+## Claim 1: "the new tip matches, outside `docs/`, the last reviewed tip ... merged with the default branch, which is when `git diff --quiet "$(git merge-tree --write-tree refs/heads/main REVIEWED)" HEAD -- ':(top)' ':(top,exclude)docs/'` exits 0"
 
-**Location:** `docs/working/questions.md:84` (Q-163 at `:115` and Q-164 at `:147` refer to it with "as for Q-162")
-**Type:** Invariant
+**Location:** `workflows/review-fix-loop.md:32`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the equivalence "exit 0 ⇔ HEAD's tree equals merge-tree(local `refs/heads/main`, REVIEWED) at every path outside `docs/`", from the repo root or a subdirectory; does not establish that this condition is ever reachable for the dev cycle's two send-back reasons (see Claims 3a/3b) or anything about a remote-tracking main.
+
+Probe 1 (`cd FC1/probe.FNkg && timeout 60 bash run.sh`, exit 0, 2026-12-02T06:00Z) built a repo with `src/`, `docs/`, a branch tip `R`, and a main that moved `src/b`. The function under test is the paragraph's command verbatim with `REVIEWED=$1`:
+
+```
+cmd() { git diff --quiet "$(git merge-tree --write-tree refs/heads/main "$1")" HEAD -- ':(top)' ':(top,exclude)docs/'; echo "exit=$?"; }
+```
+
+Results (quoted from `out.txt`): case 1 "clean merge + docs edit" `exit=0`; case 2 "code edit after merge" `exit=1`; case 3 "main changes in docs only, gap fix no merge" `exit=0`; case 7 "run from subdirectory src" `exit=0` (`:(top)` anchors the pathspec at the root). The command compares trees, so "byte-identical apart from what the merge brought in" holds exactly for paths outside `docs/`.
+
+**Evidence:** `workflows/review-fix-loop.md:32`; `FC1/probe.FNkg/run.sh`; `FC1/probe.FNkg/out.txt`
+
+---
+
+## Claim 2: "Any other exit, a merge-tree conflict's included, ... means the cap decision comes first" (a conflict gives a non-zero exit)
+
+**Location:** `workflows/review-fix-loop.md:32`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a content conflict, an unknown REVIEWED sha and an empty REVIEWED, all of which exit 128; does not establish behavior for other merge-tree failure kinds (e.g., missing objects in a shallow clone), which were not probed.
+
+Probe 1 case 4: on conflict `git merge-tree --write-tree` printed 7 lines (tree id, three `src/a` stage lines, a blank line, "Auto-merging src/a", "CONFLICT (content): Merge conflict in src/a") with `mt exit=1`, and the quoted `$(...)` made git diff fail: `fatal: bad revision '0d24317...` followed by `exit=128`. So yes, on git 2.39.5 a conflicting `--write-tree` prints more than one line (tree id, conflicted-file info, then messages, since `--no-messages` is not passed). Case 5 (`deadbeef`) and case 6 (empty) both gave `fatal: bad revision ''` and `exit=128`: a merge-tree that fails outright leaves an empty argument, which also fails closed.
+
+**Evidence:** `workflows/review-fix-loop.md:32`; `FC1/probe.FNkg/out.txt` (cases 4–6)
+
+---
+
+## Claim 3a: "A pass after merging the default branch in ... is not a counted iteration when [the check exits 0]" — as applied to the dev cycle's conflict send-back
+
+**Location:** `workflows/review-fix-loop.md:32`
+**Type:** Behavioral / Architectural
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers the conditional rule itself, which is literally true and fails closed; does not establish that a conflict send-back can ever use it, and the evidence shows it almost never can.
+
+The rule as written is correct. But the gate's conflict refusal is computed from the same merge-tree of the tip into main:
+
+```
+rc=0; out="$(gate_git merge-tree --write-tree --no-messages "$MAIN_SHA" "$1")" || rc=$?
+```
+(`scripts/build-loop.sh:1373`, in `merge_result()`), and `1) echo "refuse $a: $br conflicts with the default branch"` (`scripts/build-loop.sh:1689`). A ready tip is normally REVIEWED (or REVIEWED plus docs commits), so `merge-tree refs/heads/main REVIEWED` reproduces the refusal's conflict, and the paragraph's command exits 128 however the loop resolves it. Probe 2 (`cd FC1/probe2.AtAT && timeout 60 bash run.sh`, exit 0, 2026-12-02T06:01Z): the loop merges main and resolves the code conflict keeping the branch side → `exit=128`. The only conflict send-back that qualifies is one whose conflict lies entirely in post-review commits under `docs/` (probe 2 second case: `mt(tip) exit=1`, then after merge and resolution `exit=0`). What the precise version should make clear: a conflict in reviewed code always leads to the cap decision, so in away mode the owner question the brief set out to remove still gets filed for most conflict send-backs. Fail-closed, so not a safety defect; it is a coverage gap against the brief's goal (`docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md` at 47cabb98, Goal: "only to merge the default branch in (a conflict)").
+
+**Evidence:** `workflows/review-fix-loop.md:32`; `scripts/build-loop.sh:1366-1377`; `scripts/build-loop.sh:1686-1690`; `FC1/probe2.AtAT/run.sh`; `FC1/probe2.AtAT/out.txt`
+
+---
+
+## Claim 3b: "... or after fixing a failure-pattern gap the gate named, is not a counted iteration when [the check exits 0]" — gap fixed without merging main
+
+**Location:** `workflows/review-fix-loop.md:32`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers a gap-fix pass with and without a merge of main; does not establish how often main moves code between a branch's review and its gate check.
+
+The command compares HEAD with REVIEWED *merged with main*, so a gap-fix pass that edits only `docs/` but does not merge main passes only when main changed nothing outside `docs/` since the merge base. Probe 1 case 0 ("gap fix, no merge, main moved code (docs edit only)") gave `exit=1`; case 3 (main moved only `docs/`) gave `exit=0`; case 1 (with merge) gave `exit=0`. The paragraph doesn't say the gap-fix pass must also merge main for the exemption to apply. It fails closed (the loop gets the cap decision), but the precise version would say: merge the default branch in first, whatever the send-back reason.
+
+**Evidence:** `workflows/review-fix-loop.md:32`; `FC1/probe.FNkg/out.txt` (cases 0, 1, 3)
+
+---
+
+## Claim 4: "`REVIEWED`, the newest rubric's `Loop closed at` sha" is the last reviewed tip
+
+**Location:** `workflows/review-fix-loop.md:32` (also `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:15`, `:31`)
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers what sha the line records and when it is written; does not establish that the line survives later passes: a later loop pass removes it, so its absence afterwards goes to the cap decision (fail closed, as the paragraph says).
+
+`skills/code-review/SKILL.md:126-129`: "Only the final confirming pass ... when it is clean, it adds `Loop closed at <reviewed HEAD sha>` under the rubric's `Commit:` line." `references/rubric.md:24-26`: "When the final confirming pass is clean it adds `Loop closed at <sha>` under the `Commit:` line; a later loop pass that finds it starts a new loop with full-branch scope and removes both marker lines (same dated file) or leaves them out (new file)". The sha is the HEAD the clean final pass reviewed, i.e. the last reviewed tip. The removal on a later pass (SKILL.md:121-125, read) means a send-back after any further review pass finds no line → the cap decision.
+
+**Evidence:** `skills/code-review/SKILL.md:112-131`; `skills/code-review/references/rubric.md:18-28`
+
+---
+
+## Claim 5: "Pin: a new case in `test/skills/review-fix-discipline.bats`" that "fails if the sentence is removed" (brief criterion 3; commit "Pinned in review-fix-discipline.bats")
+
+**Location:** `test/skills/review-fix-discipline.bats:71-80`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers removing the paragraph, its bold lead sentence, or its closing clause, and changing the command's text; does not establish that text appended after the command (inside the pinned paragraph) is caught: `grep -qF` is a substring match, so an edit that appends to the command still passes.
+
+On copies of the relevant files in `FC1/bats.waHp/{para,s1,cmd,s3}/` (never the worktree), `timeout 60 bats -f "auto send-back" <copy>/test/skills/review-fix-discipline.bats` (cwd `FC1/bats.waHp`, 2026-12-02T06:03Z):
+- `para` (whole paragraph deleted): `not ok 1`, failing at line 75 (the lead-sentence grep)
+- `s1` (bold lead sentence deleted): `not ok 1`, line 75
+- `s3` ("means the cap decision comes first." reworded): `not ok 1`, line 79
+- `cmd` (`refs/heads/main` → `main`): `not ok 1`, line 77, message "does not name the merge-tree diff command"
+- A first `cmd` mutation that only appended ` -- x` after the pathspec passed (`ok 1`), which is the substring residue named in Scope.
+
+**Evidence:** `test/skills/review-fix-discipline.bats:71-80`; `FC1/bats.waHp/out.txt`
+
+---
+
+## Claim 6: "Failure-pattern grep: `rg -n "counter|cap gate|cap-gate|send-back|carr" docs/failure-patterns.md` — ... the hits (`guard-misses-subject`, `delimiter-handling`, FP-139) are unrelated."
+
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:6`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the hit list of that exact grep at HEAD; does not establish that no differently worded entry is relevant.
+
+Running the grep (cwd worktree, 2026-12-02T06:02Z, exit 0) returned exactly three lines: `61:| 17 | \`guard-misses-subject\` |...`, `76:| 4 | \`delimiter-handling\` |...`, `281:- **FP-139** ... symptom:base-egress-carried-telemetry-hosts...`. None is about a review counter or send-back (paraphrased — no quote available because the "unrelated" judgment rests on reading the three one-line entries, quoted in part above).
+
+**Evidence:** `docs/failure-patterns.md:61`, `docs/failure-patterns.md:76`, `docs/failure-patterns.md:281`
+
+---
+
+## Claim 7: "the counter rule says 'a pass after merging the default branch continues the branch's count', and a branch past its three iterations 'writes the cap decision before any further pass'"
+
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:11`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the two quoted phrases; does not establish anything about the gate subsection beyond them.
+
+`workflows/review-fix-loop.md:30`: "A re-dispatched loop, a new session or a pass after merging the default branch continues the branch's count ... A loop whose branch has used its three iterations ... writes the [cap decision](#iteration-4-cap-exceeded-decision-gate) before any further pass." Both quotes are verbatim fragments.
+
+**Evidence:** `workflows/review-fix-loop.md:30`
+
+---
+
+## Claim 8: "`workflows/pr-prep.md` step 3e links to § Hard cap and does not restate the counter rule"
+
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:12`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers step 3e and a grep of pr-prep.md for "counter"; does not establish that no other pr-prep step paraphrases the carry rule in other words.
+
+`workflows/pr-prep.md:277`: "**e. Exit or repeat (hard cap: 3 iterations).** ... are owned by [review-fix-loop.md § Hard cap](review-fix-loop.md#hard-cap-3-iterations). Do not begin a fourth iteration without that gate's written decision." `rg -n counter workflows/pr-prep.md` returns no match (paraphrased — no quote available because the claim covers absence of text).
+
+**Evidence:** `workflows/pr-prep.md:277`
+
+---
+
+## Claim 9: "`skills/dev-cycle/SKILL.md` step 7 'Auto send-back': a ready branch refused for a conflict with the default branch, or for failure-pattern gaps the loop can fix, goes back to its loop."
+
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:13`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the two send-back reasons; does not establish the paragraph's other conditions (once per tip, DISPATCHED under 3), which the summary omits without misstating them.
+
+`skills/dev-cycle/SKILL.md:807-810`: "**Auto send-back** (no owner entry). A ready branch refused below for a conflict with the default branch (`conflicts with the default branch`), or for failure-pattern gaps ... every one of which the loop can fix, goes straight back to its loop, once per tip and only while `--status` reads its DISPATCHED under 3".
+
+**Evidence:** `skills/dev-cycle/SKILL.md:807-829`
+
+---
+
+## Claim 10a: "Both remedies change no reviewed code: one merges main in"
+
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:13`
+**Type:** Behavioral
 **Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers which content can land, after the guard passes, that differs from what the pinned hash names, under the entry's own threat (an agent session that can plant hooks and config in `/workspace/.git`). It does not establish an exploit against the real `/workspace`.
 **Legibility-target:** for-author
-**Replicate verdicts:** r1=Incorrect · r2=Mostly accurate · r3=Verified
-**Replicate annotations:** r1: "a loose blob overwritten in `.git/objects` landed altered content with exit 0; git 2.39.5 checks commit-object hashes but not blob hashes on merge" · r1+r2+r3: "a planted merge driver (`info/attributes` + `merge.<x>.driver`) and `core.fsmonitor` run under `-c core.hooksPath=/dev/null`; in the checkpoint's order (Q-180's branch first) Q-164's merge three-way-merges `docs/roadmap.md` and `docs/working/questions.md`, so a driver decides what lands there; Q-162's own merge has no file changed on both sides" · r3: "the sentence is literally true about what the hash *names*; the gap is what lands" · r2: "gate code not affected"
+**Scope:** Covers the conflict send-back remedy; does not establish anything about merges of main done for other reasons, which can change no reviewed code (probe 1 case 1).
 
-The guard checks replace refs, grafts and shallow. The merge runs with `GIT_NO_REPLACE_OBJECTS=1 git -c core.hooksPath=/dev/null merge`. r1 executed two counterexamples (`cfc-r1/logs/probe-tamper.log`, `probe-merge-driver.log`): (a) a rewritten loose blob of a pinned commit merged with exit 0; (b) a planted merge driver wrote `PLANTED` into `docs/roadmap.md` and `docs/working/questions.md` during Q-164's paste. Both classes predate this branch, but the sentence now states a sufficient condition that does not hold.
+The send-back's reason is a conflict between the tip and main (`scripts/build-loop.sh:1689`, quoted in Claim 3a). Merging main in then needs a conflict resolution, and when the conflict is in reviewed code (the usual case) the resolution writes code that neither reviewed side had. The paragraph's own check reflects this: merge-tree of REVIEWED with main conflicts again and the command exits 128 (probe 2 first case, `exit=128`). So this remedy normally does change reviewed code, and the exemption the research designs for it does not fire. The research doc's design section records the 128 only as fail-closed behavior (`:22`, `:27`), not as the result for this send-back reason. A reader acting on the claim would expect conflict send-backs at the cap to skip the owner question; they won't.
 
-**Evidence:** `docs/working/questions.md:84,88-93`; `cfc-r1/logs/probe-tamper.log`, `cfc-r1/logs/probe-merge-driver.log`, `cfc-r2/driver-probe.log`, r3's probe logs
+**Evidence:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:13`, `:22`, `:27`; `scripts/build-loop.sh:1373`, `:1689`; `FC1/probe2.AtAT/out.txt`
 
 ---
 
-## Claim 2: "five of those nine merges (Q-110, doc drift, Q-160 and the two docs branches) conflict with an earlier one, each only in the append-only `docs/reviews/override-log.md`"
+## Claim 10b: "... the other edits `docs/` (research doc lines, `docs/failure-patterns.md`)"
 
-**Location:** `docs/working/questions.md:84`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers which of the nine re-merges conflicted and in which files. It does not establish pairwise conflicts among units off main.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Verified
-**Replicate annotations:** r1: "all five conflict with main's own new override-log rows; Q-110 and dd-015 conflict with no earlier unit at all, so 'with an earlier one' is wrong for those two"
-
-The set of five and "only override-log" are right. The reason is wrong: they conflict with main's rows. Precise version: "five of those nine merges … conflict with main's new override-log rows."
-
-**Evidence:** `cfc-r1` merge replay logs
-
----
-
-## Claim 3: "Its diff from a760a5e5 is exactly main's own change since then"
-
-**Location:** `docs/working/questions.md:86`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the tree diff a760a5e5..09a2876f against main's own change. It does not establish row order.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r2: "identical added content; in `override-log.md` main's 15 rows sit before a760a5e5's rows rather than after, so the line-level diff is not identical" · r3: "tree equals a merge of a760a5e5 with main except the override-log order"
-
----
-
-## Claim 4: Q-164's "with the questions, roadmap and override-log conflicts resolved again"
-
-**Location:** `docs/working/questions.md:147`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the conflict file list of the U5 merge onto ready-r2.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=— · r2=Verified (note) · r3=Mostly accurate
-**Replicate annotations:** r3+r2: "the merge also conflicted in `questions-archive.md` (an index row), the same omission Q-180 asked to fix in Q-162's list"
-
----
-
-## Claim 5: Q-164's "U5's decision-015 idea dropped since main's Next 5 holds it"
-
-**Location:** `docs/working/questions.md:147`
-**Type:** Attribution
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the origin of the dropped Ideas bullet.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=Verified (compound)
-**Replicate annotations:** r1: "the idea came from the 2026-10-14 cycle commit 46942678 (moved to Ideas by e088c7e3), not from U5; dropping it is right"
-
----
-
-## Claim 6: Q-167(b): "(on a launcher older than the fix, the third prints the project list instead: the install has not taken effect, so stop there)"
-
-**Location:** `docs/working/questions.md:220`
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:13`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each of the four lines' behaviour on main's launcher and on f6f37fad's.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Verified
-**Replicate annotations:** r1+r2: "on a pre-fix launcher line 1 heads toward a launch (or exits 1) and line 2 already prints the list, so line 3 is not the first sign; the note should say the first line that does not print ERROR/exit=2 means the install has not taken effect"
-
----
-
-## Claim 7: Checkpoint: "Q-149..Q-155 and Q-103 become the live asks"
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:48`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the status of Q-149..Q-155 on U5's branch.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Mostly accurate
-**Replicate annotations:** r1+r3: "Q-154 (C5) is filed answered and archived by U5; the live asks are Q-149..Q-153, Q-155 and Q-103"
-
----
-
-## Claim 8: Q-162 Interim: "(its review: `docs/reviews/code-review-rubric-2026-10-15-chore-q180-repin-pastes.md`)"
-
-**Location:** `docs/working/questions.md:105`
-**Type:** Reference
-**Verdict:** Unverifiable
-**Confidence:** High
-**Verification mode:** static
-**Scope:** The file does not exist at 46342d66. This is the review in progress, so it must be committed before landing.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=— · r2=Unverifiable · r3=Unverifiable
-**Replicate annotations:** none
-
----
-
-## Claim 9: ready-r2 makeup: "main (as of b71a4e9e) plus seven reviewed units, the branch-verify … docs …, and the decision-015 divergent design", nine unit tips, every cycle-record merge already on main
-
-**Location:** `docs/working/questions.md:84`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers first-parent history, second parents and ancestry against main.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 10: "its override-log rows are exactly the union of a760a5e5's and main's"
-
-**Location:** `docs/working/questions.md:86`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Sorted row sets; no row lost or duplicated.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 11: "the first pin, a760a5e5, was built on b279a2ba and conflicted once Q-178 landed …"
-
-**Location:** `docs/working/questions.md:86`
-**Type:** Historical
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** merge-tree of a760a5e5 into main and into Q-178's first parent.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=— · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 12: "Paste the block into the container's shell … never in your host checkout"
-
-**Location:** `docs/working/questions.md:84`
-**Type:** Behavioral
-**Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Wording against security final F2's recommendation. It does not establish where the user's host checkout lives.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r3: "nothing in the pastes guards against planted config; the container instruction is the only control" (see Claim 1)
+**Legibility-target:** for-author
+**Scope:** Covers the four loop-fixable gap kinds the gate emits; does not establish that the branch never cites the renumbered FP number outside `docs/`, or that the check passes without also merging main (Claim 3b).
+
+The loop-fixable gaps are defined in `skills/dev-cycle/SKILL.md:813-817`: "a missing `Failure-pattern grep:` line, fix(...) commits with no new entry and no `Failure-pattern skip:` line, a research doc not (as a regular file) in the tip, or a duplicate FP number the merge caused ("renumber the branch's entry")". The gate reads them from `local doc="docs/working/research-$3.md"` and `FP_LIB=docs/failure-patterns.md` (`scripts/build-loop.sh:1614`, `:1608`), so each remedy sits under `docs/`. Two qualifiers: (1) a renumber edits code too if the branch cites its FP number in a script or test (FP-NNN citations exist in `scripts/`, e.g. `scripts/build-loop.sh`, `scripts/dev-cycle.sh` per `rg -l "FP-[0-9]+" --glob '!docs/**'`); that edit makes the check exit 1 (fail closed). (2) The duplicate-FP gap arises only "in the merge" (`scripts/build-loop.sh:1651`), so its fix implies merging main in. Otherwise, as Claim 3b shows, a docs-only fix without a merge fails the check whenever main moved code.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:813-817`; `scripts/build-loop.sh:1597-1651`
 
 ---
 
-## Claim 13: The guard refuses replace refs, `info/grafts` and `shallow` (incl. empty file and dangling symlink), under bash and zsh, in a linked worktree, and with `GIT_GRAFT_FILE` elsewhere
+## Claim 11: "`docs/working/research-2026-12-01-review-fix-discipline.md` 'For the dev cycle', last bullet: the counter carry reaches auto send-backs and can make an away-mode loop file an owner question."
 
-**Location:** `docs/working/questions.md:90,121,153`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Each planted state, both shells, a linked worktree. It does not establish anything about objects or merge drivers (Claim 1).
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r2: "a non-conflict merge failure still prints 'conflict'; nothing merged or deleted"
-
----
-
-## Claim 14: The merge runs with `GIT_NO_REPLACE_OBJECTS=1` and hooks off; `git merge --abort` runs on failure
-
-**Location:** `docs/working/questions.md:91,123,155`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** `.git/hooks` and a configured hooksPath hook did not fire. Merge drivers and fsmonitor do run (Claim 1).
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r2+r3: "merge drivers and core.fsmonitor still run"
-
----
-
-## Claim 15: "Run it before Q-163 and Q-164: their pastes stop unless this merge is on main"
-
-**Location:** `docs/working/questions.md:84,115,147`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Q-163 and Q-164 run on bare main.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 16: Branch selection in Q-163/Q-164, and "both orders … land the same tree", including Q-180's branch landed first
-
-**Location:** `docs/working/questions.md:115-124,147-156`; checkpoint `:10`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Both orders, under bash and zsh, with and without Q-180's branch first; the hardened text survives the U5 merge.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 17: Q-163/Q-164 branch makeups (q145-r2 = ready-r2 + c035f2e7; u5-resolved-r2 = ready-r2 + e088c7e3; u5-and-q145-r2 = q145-r2 + u5-resolved-r2), c035f2e7 unchanged inside, U5's Q-103 and Q-149..Q-156 byte-identical to e088c7e3's, roadmap Next 3–6 + 7
-
-**Location:** `docs/working/questions.md:115,147`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Parents, per-file content of the unit tips, entry bytes.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate (compound; see Claim 4)
-**Replicate annotations:** none
-
----
-
-## Claim 18: "Gate for the rebuilt tip (09a2876f): one fast red, build-loop-merge's T23 …; passes 3/3 alone; slow 300/300"
-
-**Location:** `docs/working/questions.md:104`
-**Type:** Test result
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Logs read and T23 re-run alone at 09a2876f, 3/3. The health log has no commit stamp, so it cannot itself prove it ran at 09a2876f.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r3: "log has no commit stamp"
-
----
-
-## Claim 19: Q-167(b) line 3 `cc-isolated --profile '#' --list`: old launcher lists, f6f37fad exits 2
-
-**Location:** `docs/working/questions.md:225`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Both launcher versions.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 20: Q-169 pins d25254da (full hash); the block's sha256 is 032cc9a8…afb7; 498 lines with fences
-
-**Location:** `docs/working/questions.md:263-266`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Extraction at the pinned commit.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 21: Q-169 "'Not verified' (12 items …)"
-
-**Location:** `docs/working/questions.md:270`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Count at d25254da.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 22: Q-170 "since 2026-09-09 88 of 116 `devcontainer-config/` commits carry `Live-verified: no`"
-
-**Location:** `docs/working/questions.md:280`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Non-merge commits at f050b487.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r1+r2+r3: "the DD doc it points to (`dd-015-step4-isolation-mechanism.md:34`, on `docs/dd-015-step4`) still says 87"
-
----
-
-## Claim 23: Q-176 `mkdir ~/q092 && mkdir ~/q092/.claude && …` stops on an existing `~/q092`; the added prose
-
-**Location:** `docs/working/questions.md:390,406`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Directory, file, symlink and dangling symlink at `~/q092` (fake HOME).
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 24: Roadmap "42 multi-file landings after cac2ba0c …; 25/42 …, 38/42 …, 4/42 …"
-
-**Location:** `docs/roadmap.md:77-80`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Counted with the roadmap's definition at b279a2ba.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 25: Q-162 "then deletes the twelve build-loop branches already merged into main, along with their worktrees"
-
-**Location:** `docs/working/questions.md:84,93`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** All twelve are ancestors of main and have the named worktrees.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=— · r2=Verified · r3=—
-**Replicate annotations:** single-replicate detection
-
----
-
-## Claim 26: "The first tip, a760a5e5, added after that gate …"
-
-**Location:** `docs/working/questions.md:103`
-**Type:** Historical
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** First-parent history 3fe6d6e3..a760a5e5.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=— · r2=Verified · r3=—
-**Replicate annotations:** single-replicate detection
-
----
-
-## Claim 27: Checkpoint Date/Branch lines (U4c at 308196e7, U5 tip 7c91b974 not merged, lands inside 7326d715 or 6c841192)
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:2-3`
-**Type:** Historical
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Ancestry and parents.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
----
-
-## Claim 28: Checkpoint "The first Q-162 paste on 2026-10-15 aborted on the override-log conflict …; main was left clean"
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:10`
-**Type:** Historical
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Reflog and status of /workspace main.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r3: "'main was left clean' rests on reflog evidence only"
-
----
-
-## Claim 29: Checkpoint paste order and U5's rubric path on the branch
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:10,48`
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:14`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** File exists at 7c91b974; the order was replayed.
+**Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Mostly accurate (compound; see Claim 7) · r2=Verified · r3=Verified
-**Replicate annotations:** none
+**Scope:** Covers the bullet's content; does not establish whether that bullet's claim is itself correct.
+
+`docs/working/research-2026-12-01-review-fix-discipline.md:56`: "**The counter carry reaches auto send-backs.** A branch that used three iterations and is sent back after a merge of main now meets the cap gate before its next pass, and in an away-mode loop that gate can file an owner question". It is the section's last bullet (`:51-56` read).
+
+**Evidence:** `docs/working/research-2026-12-01-review-fix-discipline.md:51-56`
 
 ---
 
-## Claim 30: Commit message 53bd1a56
+## Claim 12: "`docs/constraints.md`: H2 (fail closed), S3 (one source per rule), S4 (mechanical steps as a command), S8 (small)."
 
-**Location:** commit 53bd1a56
-**Type:** Historical
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:16`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers the four labels' glosses; does not assess whether the design satisfies them.
+
+H2, S3 and S8 match: `docs/constraints.md:6` "H2: A gate or boundary fails closed and loudly"; `:17` S3 "... and one source of truth per rule or grammar, never restated"; `:22` "S8: Keep units small". S4 says something stronger than the gloss: `:18` "S4: Put mechanical steps in tested scripts rather than prose". A command written in workflow prose is not a tested script, so the precise gloss would be "S4 (mechanical steps in tested scripts)", and the merge-tree command only partly meets it.
+
+**Evidence:** `docs/constraints.md:6`, `:17`, `:18`, `:22`
+
+---
+
+## Claim 13: "a conflict makes merge-tree print more than a tree id, so the quoted `$(...)` is not a revision and `git diff` exits 128: fails closed (H2). Needs git 2.38+; the sandbox has 2.39.5."
+
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:22`
+**Type:** Behavioral / Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Hashes, guard, ancestor check, the listed entry changes, the gate.
 **Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
+**Scope:** Covers the conflict output shape, the exit code and the local git version; the 2.38 minimum rests on git's release history (`--write-tree` mode added in 2.38), not on a run under an older git.
+
+Probe 1 case 4 output: 7 lines, then `fatal: bad revision '0d24317...` and `exit=128` (quoted in Claim 2). `git --version` → `git version 2.39.5`.
+
+**Evidence:** `FC1/probe.FNkg/out.txt` (case 4)
 
 ---
 
-## Claim 31: Commit message 46342d66
+## Claim 14: "Probed in a scratch repo (git 2.39.5): clean merge plus a `docs/` edit exits 0; a code edit exits 1; a reviewed tip that conflicts with main exits 128."
 
-**Location:** commit 46342d66
-**Type:** Historical
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:27`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** The paste order and the abort claim.
 **Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
+**Scope:** Covers the three stated results, all reproduced independently; does not cover the failure-pattern-gap-without-merge case (exit 1 when main moved code, Claim 3b), which the research doc's probe list omits.
+
+Probe 1: case 1 `exit=0`, case 2 `exit=1`, case 4 `exit=128` (quoted from `out.txt`).
+
+**Evidence:** `FC1/probe.FNkg/out.txt`
 
 ---
 
-## Escalations
+## Claim 15: "The pathspec copies pr-prep step 1a's `':(top)' ':(top,exclude)docs/'`, so 'code' means the same thing as the size gate."
 
-- `docs/working/questions.md:84,115,147` — planted merge drivers and `core.fsmonitor` run under the pastes; a rewritten loose blob merges unchecked (r1, r2, r3) → **security-reviewer**.
-- `docs/working/questions.md:446-452` (Q-180 on main, outside the diff) — "Blocks: … Each says so in its Interim" and "Interim: every merge paste aborts" go stale once this branch lands; close Q-180 on landing (r3, Stale) → **orchestrator**.
-- `dd-015-step4-isolation-mechanism.md:34` still says 87 (r1, r2, r3) → **orchestrator**.
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:32`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the pathspec text; does not establish identical semantics for the different diff forms (`BASE...HEAD` numstat vs tree-to-HEAD).
 
-## Verdict stability
+`workflows/pr-prep.md:91`: `git diff --numstat "$BASE"...HEAD -- ':(top)' ':(top,exclude)docs/' | awk ...` — the same two pathspec elements as `workflows/review-fix-loop.md:32`.
 
-- Clusters: 31 (including 2 single-replicate detections).
-- All reporting replicates agreed: 22.
-- Disagreed: 9. Claim 1 (I/MA/V), Claim 2 (MA/V/V), Claim 3 (MA/V/V), Claim 4 (—/V/MA), Claim 5 (MA/—/V), Claim 6 (MA/MA/V), Claim 7 (MA/V/MA), Claim 17 (V/V/MA compound), Claim 29 (MA compound/V/V).
-- Agreement rate: 22/31 = 71%.
+**Evidence:** `workflows/pr-prep.md:90-91`; `workflows/review-fix-loop.md:32`
+
+---
+
+## Claim 16: "Pin: a new case in `test/skills/review-fix-discipline.bats`, which already pins the counter rule."
+
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:34`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the existence of the earlier counter test; does not re-verify that test's strength.
+
+`test/skills/review-fix-discipline.bats:68-69` (end of the pre-existing test, named in the run output as "the cap's counter carries across dispatches and past-cap loops decide first"): `|| fail "review-fix-loop.md does not make a past-cap loop write the cap decision first"`.
+
+**Evidence:** `test/skills/review-fix-discipline.bats:60-70`; `FC1/bats-run.txt`
+
+---
+
+## Claim 17: "`bats test/skills/review-fix-discipline.bats`: 6/6 pass."
+
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:42`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers this one bats file at 91cea010; does not establish the full suite, hermeticity lint or health check.
+
+Command `timeout 120 bats test/skills/review-fix-discipline.bats`, cwd worktree, 2026-12-02T06:02:52Z, exit 0; output `1..6`, `ok 1` … `ok 6`, with `ok 5 an auto send-back with an unchanged code diff skips the cap decision`.
+
+**Evidence:** `FC1/bats-run.txt`
+
+---
+
+## Claim 18: "`scripts/confine-tests.sh --probe`: exit 3, first line 'confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.'"
+
+**Location:** `docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:43`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the probe in this sandbox at 2026-12-02T06:03:31Z; does not establish the "suite ran via bats plus the hermeticity lint" half, which was not re-run.
+
+`timeout 60 scripts/confine-tests.sh --probe`, cwd worktree, exit 3; first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`
+
+**Evidence:** `FC1/confine-probe.txt`
+
+---
+
+## Claim 19: Commit message: "A pass after merging main in, or after fixing a gate-named failure-pattern gap, is not a counted iteration when a merge-tree diff outside docs/ against the last reviewed tip exits 0."
+
+**Location:** commit `91cea010` message body (line 1 of body)
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers the commit body's summary of the rule; does not re-verify the rule (Claims 1–3).
+
+The diff is against the merge-tree of the last reviewed tip *with main*, not against the last reviewed tip: `git diff --quiet "$(git merge-tree --write-tree refs/heads/main REVIEWED)" HEAD` (`workflows/review-fix-loop.md:32`). "a merge-tree diff ... against the last reviewed tip" gets the mechanism roughly right but is imprecise. The other body lines check out: "Pinned in review-fix-discipline.bats" (Claim 5), "Notes: merge-tree compare chosen over patch compare/range-diff (research doc)" (`docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:22-27`).
+
+**Evidence:** `git show -s 91cea010`; `workflows/review-fix-loop.md:32`
+
+---
+
+## Claims Requiring Attention
+
+### Incorrect
+- **Claim 10a** (`docs/working/research-2026-12-01-auto-send-back-skips-cap-gate.md:13`): "merging main in changes no reviewed code" is false for the conflict send-back. The gate's conflict refusal is merge-tree(main, tip), so the exemption's command exits 128 for that case and the cap decision (with its possible owner question) still comes first. The design doesn't meet the brief's goal for conflicts in reviewed code; either say so (and narrow the goal), or pick a check that compares the resolved tree, which the brief's fail-closed requirement would then need to cover.
+
+### Mostly Accurate
+- **Claim 3a** (`workflows/review-fix-loop.md:32`): the rule is correct and fails closed, but a conflict send-back in reviewed code can never pass it; the text implies it can.
+- **Claim 3b** (`workflows/review-fix-loop.md:32`): a gap-fix pass passes only if it also merges main (or main moved no code); say "after merging the default branch in" for both cases.
+- **Claim 10b** (research doc `:13`): gap remedies sit under `docs/`, except a renumber whose FP number is also cited outside `docs/` (fails closed).
+- **Claim 12** (research doc `:16`): S4 is "mechanical steps in tested scripts", not "as a command".
+- **Claim 19** (commit 91cea010 body): the diff is against REVIEWED merged with main, not against REVIEWED.
+
+### Unverifiable
+- none
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a markdown report at the output path you were given, structured per your skill.
-- Answered: yes (merge of three replicates)
-- Out of scope: none
-- Escalate: Claim 1 to security-reviewer; Q-180 closure and the DD doc's 87 to the orchestrator
+- Success criterion (restated verbatim): a report saved to docs/reviews/code-fact-check-report.md in the worktree, structured per the code-fact-check skill, header including `**Commit:** 91cea010` and `**Replication:** k=1 (loop pass, decision 031)`.
+- Answered: yes. All five claim groups checked, with the command, conflict output, bats mutation and test claims run.
+- Out of scope: code-quality critique of the design; re-running the full suite, hermeticity lint and health check (another session's health-check bats run was live in this worktree).
+- Escalate: Claim 10a / 3a. The exemption is unreachable for conflict send-backs in reviewed code, which is half of the brief's stated goal. The orchestrator should decide whether that's a 🔴/🟡 design finding or an accepted residual named in the research doc.
+- Decisions I made: treated the workflow paragraph's conditional as literally correct (Mostly accurate, coverage gap) and put the Incorrect on the research doc's "change no reviewed code" sentence, which carries the false premise.
