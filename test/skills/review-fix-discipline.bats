@@ -68,7 +68,7 @@ section() {
     || fail "review-fix-loop.md does not make a past-cap loop write the cap decision first"
 }
 
-@test "code-review SKILL.md points to the workflow's exit rule and restates no clean-pass count" {
+@test "code-review SKILL.md points to the workflow's exit rule and restates no clean-pass count or 0R+0A" {
   local s
   s=$(flat "$SKILL")
   echo "$s" | grep -qF '(../../workflows/review-fix-loop.md#exit-conditions-iterations-13)' \
@@ -76,7 +76,7 @@ section() {
   # The heading the link targets must still exist.
   grep -qxF '### Exit conditions (iterations 1–3)' "$LOOP" \
     || fail "review-fix-loop.md lost the heading SKILL.md links to"
-  if echo "$s" | grep -qiE '(2|two)[- ](consecutive[- ])?clean'; then
-    fail "SKILL.md restates a clean-pass count: $(echo "$s" | grep -oiE '.{0,40}(2|two)[- ](consecutive[- ])?clean.{0,20}' | head -1)"
+  if echo "$s" | grep -qiE '(2|two)[- ](consecutive[- ])?clean|0R\+0A'; then
+    fail "SKILL.md restates an exit rule: $(echo "$s" | grep -oiE '.{0,40}((2|two)[- ](consecutive[- ])?clean|0R\+0A).{0,20}' | head -1)"
   fi
 }

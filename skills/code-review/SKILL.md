@@ -453,7 +453,8 @@ governs systematic recall), saving its report directly as the canonical
 `docs/reviews/code-fact-check-report.md` with `**Replication:** k=1 (loop pass, decision 031)`
 in the header; skip the merge machinery and the Verdict-stability section. Decision 031 argued that
 resampling across a loop's passes supplies the redundancy k=3 supplies within a pass (1−(1−p)ᴺ ≥
-1−(1−p)³ for N≥3 draws). The **k=3 protocol below applies to every run without `--loop-pass`**:
+1−(1−p)³ for N≥3 draws), provided more than one clean pass is required; the exit rule does not require that, so the
+final pass's k=3 below supplies the replicated fact-check draw. The **k=3 protocol below applies to every run without `--loop-pass`**:
 standalone single-pass reviews and a loop's final confirming pass, which runs without the flag per
 [Step 1](#step-1-determine-scope). The flag alone sets k, so no rubric check is needed to tell the
 two apart. Loop passes review only the delta since the last stamp, so by default code no fix touched is
@@ -723,10 +724,10 @@ Mechanics:
    a critic-surfaced red saved 0). Let in-flight critics finish and treat the pass as decided.
 4. **Amber is NOT collected on a short-circuited pass,** except the security critic's under
    mechanic 7. Ambers gate merge only on the final
-   pass (0R+0A, decision 031); gathering them over a surface about to be re-fixed is wasted.
+   pass (the [exit conditions](../../workflows/review-fix-loop.md#exit-conditions-iterations-13)); gathering them over a surface about to be re-fixed is wasted.
 5. **The terminal pass never short-circuits.** `pr-prep` runs the final, otherwise-clean pass
    **without** `--loop-pass`, so the full panel runs to completion and the amber inventory is
-   complete for the 0R+0A merge decision. This is what preserves recall (decision 032 H1): a
+   complete for the merge decision. This is what preserves recall (decision 032 H1): a
    behavioral red is never merged — it is caught by construction on the terminal full-panel
    pass — and the short-circuit only defers non-decisive work between fixes.
 
@@ -753,7 +754,7 @@ failure).
    pass of a loop), there is no marker, so the short-circuit is allowed. If rubrics for this
    branch exist but none has the canonical name, or HEAD is detached, the loop's history cannot
    be read, so do not short-circuit. When the loop's rubric is a new day's file, the pass that
-   creates it copies any marker line, and the [`Fact-check runs:` line](references/rubric.md#deliverable-2-code-review-rubric), from the previous dated file, so the marker carries forward,
+   creates it copies any marker line, and the [`Fact-check runs:` line](references/rubric.md#deliverable-2-code-review-rubric), from the previous dated file, so both carry forward,
    unless that file is closed (`Loop closed at`), which starts a new loop per Step 1.
 7. **Security on enforcement files.** If the reviewed diff touches an enforcement file (a path
    matched by the `enforcement` or the `host_tools` regex in `hooks/live-verify-gate.sh`, which

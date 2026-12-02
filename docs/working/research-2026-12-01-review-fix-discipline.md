@@ -19,8 +19,8 @@
 
 ## Gotchas
 
-- Failure-pattern grep: FP-197, FP-198, FP-199, FP-200, FP-201 (grep of `docs/failure-patterns.md` for `restat|narrow|first-fix|line number`; all five are a first fix that narrowed instead of removing the cause, the pattern this unit's fix discipline aims at)
-- Failure-pattern skip: any fix commits on this branch correct this unit's own prose after review; none is a new failure class beyond FP-197 to FP-201's.
+- Failure-pattern grep: FP-197, FP-198 (grep of `docs/failure-patterns.md` for `first-fix`; both are a first fix that narrowed instead of removing the cause, the pattern this unit's fix discipline aims at. The cap research doc's grep also lists FP-199 to FP-201, defects its re-review loops found.)
+- Failure-pattern skip: any fix commits on this branch correct this unit's own prose after review; none is a new failure class beyond FP-197's and FP-198's.
 - A `Loop closed at` line starts a new loop for Step 1's review range and the short-circuit marker. The counter rule says that line does not reset the iteration counter, so the two do not read as contradicting.
 - `docs/constraints.md` labels (S3) are repo-local; the workflow is installed in other repos, so its new section says "the rule's one source" without the label.
 
@@ -32,7 +32,7 @@
 - Fix discipline: a section in `workflows/review-fix-loop.md` before the fix-drift check, linked from pr-prep step 3b in one clause; the section intro list names it.
 - Rider (Fact-check runs line in the code-review skill): included, one clause in the short-circuit's once-per-loop mechanic, where the skill says a new dated file copies the marker line.
 - Rider (link pr-prep 3a to the skill's Step 1): included, the pointer is now a link.
-- Size: 30 added and 12 removed lines outside tests (rubric 8, workflow 12, skill 8, pr-prep 2 added). Always-loaded context does not change: these files load on demand.
+- Size: 30 added and 12 removed lines outside tests and `docs/` (rubric 8, workflow 12, skill 8, pr-prep 2 added). Always-loaded context does not change: these files load on demand.
 
 ## Verification
 
@@ -41,10 +41,12 @@
 
 ## Review
 
-(filled in by the review-fix loop)
+Rubric: `docs/reviews/code-review-rubric-2026-12-01-feat-review-fix-discipline.md`.
+
+- Iteration 1 (loop pass at 684c34b7, full scope): 0 red, 7 amber, 3 green. Fixed: the counter's owner (per branch), the `0R+0A` wording in the skill's short-circuit (now a link to the exit conditions; the pin also bans it), the k=1 rationale's proviso, the record list (commit messages, and lines a pass reads), and three research-doc lines. One amber (a commit message's "pins all of the above") is Accepted-immutable with an override-log row.
 
 ## For the dev cycle
 
 - **Decision 031's fourth revisit trigger fired again** (the fix-drift check misses what the next pass finds: ten of ten runs, per the cap research doc's finding 5). `docs/decisions/` is the owner's file and this branch does not edit it; the merge entry should name it.
-- **Decision 031 C2 paired k=1 with 2-clean** ("2-clean is what makes k=1 safe"). The workflow never adopted 2-clean, and after this unit no instruction states it. Decision-log row 63's k=3 final pass is what now supplies a second, replicated draw. The decision record still says 2-clean; reconciling it (an amendment or log row) is the owner's, in `docs/decisions/`.
+- **Decision 031 C2 paired k=1 with 2-clean** ("2-clean is what makes k=1 safe"). The workflow never adopted 2-clean, and after this unit no instruction states it. Decision-log row 63's k=3 final pass now supplies a replicated draw for the fact-check only; the critics, security included, get one draw over code no fix touched. The decision record still says 2-clean; reconciling it (an amendment or log row) is the owner's, in `docs/decisions/`.
 - Falsifier for the unit (from the cap research doc): the share of re-review red and amber rows in loop-written lines and records over the next five loops, against 78%; at or above 70% means the discipline did not take.

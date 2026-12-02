@@ -417,7 +417,7 @@ would bind to and be misled by (those stay 🔴 here, or are already caught by
 api-consistency `Breaking` / the [Soundness-Contradiction Channel](#soundness-contradiction-channel)).
 When the code is correct and the claim's only consequence is that a *reader is
 misinformed* (e.g. a wrong runtime name in a comment, a stale "same pattern as X"
-pointer), map it to 🟡, not 🔴 — under the 0R+0A merge standard a comment fix costs the
+pointer), map it to 🟡, not 🔴 — under decision 031's 0R+0A merge standard a comment fix costs the
 same as an ack, so it is still fixed, but a stale *comment* no longer carries a code
 defect's merge-blocking authority. **Immutable-history exception:** a fact-check Incorrect
 about a claim in an *already-merged commit message* (or any artifact no new commit can
@@ -432,10 +432,11 @@ variance on these two marginal classes controls loop length, ~1M tokens per marg
 pass) are in `docs/decisions/031-review-loop-tier-and-factcheck-policy.md`.
 
 **Findings about the loop's own records are 🟢.** A finding whose only subject is the
-review-fix loop's own records (its rubric, research doc or override-log rows) is tiered
+review-fix loop's own records (its rubric file, research doc, override-log rows or commit messages) is tiered
 🟢 Consider, whatever its mapped tier, unless it misstates a verdict or a fact a reader acts
 on. To tell them apart, ask what a reader would do differently: a wrong tier, Status cell,
-count or claim about what the code or a fix does keeps its mapped tier; a stale line number,
+count, line a pass reads (the `Commit:` stamp, a marker line, `Fact-check runs:`) or claim
+about what the code or a fix does keeps its mapped tier; a stale line number,
 typo or loose wording that changes no such action is 🟢 (evidence:
 `docs/working/research-2026-12-01-review-loop-cap-research.md`).
 
