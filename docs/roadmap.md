@@ -176,65 +176,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **pr-prep's size cap says generated output does not count** (Next 2 step (a), the owner's Q-376 line B1: "I'd lean toward reports not counting toward cap size"). First step: one or two sentences and the command's pathspec in `workflows/pr-prep.md` step 1a. Brief `docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md` (review: `workflows/` is on the never line).
-  2026-12-02 (iteration 2026-12-02-0811): ready at a39e8c3c after three passes, no open rubric rows; merge asked in Q-403, its [4] keeping scripts under `runs/` counted.
-
-- **Union-merge the override log in the gate's merge** (Next 2 step (c), the owner's Q-376 yes; research merged 1212ceed). Motive: approved branches keep conflicting only in `docs/reviews/override-log.md`. First step: option B as revised in `docs/working/research-2026-12-01-gate-merge-union-review-logs.md`: a fixed one-file list in `scripts/build-loop.sh`, union only after a plain conflict on listed paths, insertions-only check. Brief `docs/working/briefs/2026-12-01-gate-merge-union-override-log.md` (review: gate code).
-  2026-12-02 (iteration 2026-12-02-0806): ready at a8bc2389 after four passes, no open rubric rows; merge asked in Q-402 (gate code), its [4] keeping `--main-log` on its own plain merge.
-
-- **The live-verify hook: say which commits it sees, and watch the gap** (owner answer,
-  2026-11-25: Q-379 [1], "leave it, say so, watch"; Q-379 is the archived entry on
-  `hooks/live-verify-gate.sh` not seeing commits made by build loops or the dev cycle).
-  Motive: the tests merged at 42e61464 show the hook does not check a commit made as
-  `git -C DIR commit` or `cd DIR && git commit` from another directory, which is how every
-  loop commits; all 137 gated commits since 2026-09-19 carry their trailer anyway, so the
-  owner chose to state the limit and watch, not to add enforcement. Three steps, each
-  sketched in `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`
-  ("For the dev cycle", under the tentative pick [1]):
-  (a) a comments-and-prose brief, no behaviour change: the hook's header and the two guides
-  that describe it (`guides/devcontainer-setup.md`, `guides/cc-isolated-usage.md`) say which
-  commits the hook sees and which it does not;
-  (b) a small tested script, its own brief, that lists commits on main changing a gated
-  file with no trailer of that file's kind; the research doc lists what it must do (read
-  the patterns from the hook on main, read names with `-z`, take and print a cursor, say
-  what it leaves out);
-  (c) once (b) has merged, a watch in `docs/working/watching.md` whose check is that
-  script: reopen the Idea "live-verify-gate: commits it does not see" if a gated commit
-  lands with no trailer.
-  First step: (a) and (b) share no files and can be briefed together. Until (b) exists
-  nothing checks for the gap.
-  2026-11-26 (iteration 1931): (b) is briefed and In flight, as a self-merge brief
-  (`docs/working/briefs/2026-11-26-live-verify-trailer-scan.md`); one slot was free, and (b)
-  is the step the watch waits on. (a) takes a later slot: it changes the hook's header, an
-  enforcement file, so it ends in a merge entry.
-  2026-11-26 (iteration 2218): (b) merged at f0726391 (Done) and (c) is filed: watch Q-387
-  in `docs/working/watching.md`, first reading nothing missing. What remains is (a), the
-  comments-and-prose brief; it waits for the egress re-review loop, which may change
-  `guides/cc-isolated-usage.md`, one of (a)'s two guides. Since (a) changes only comment
-  lines of the hook, it does not need the script's paths the watch entry names for briefs. Not agent work: the sentence in `CLAUDE.md` that says the
-  hook "refuses the commit otherwise" is the owner's to reword.
-  2026-12-01 (iteration 2026-12-02-0626 UTC): (a) is briefed, `docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md` (review: the hook is an enforcement file), in the slot the records branch freed; its hold (the egress re-review loop) merged at b0570f92.
-  2026-12-01 (iteration 2026-12-02-0740): ready at 4bdcea44 after three passes, no open rubric rows; merge asked in Q-401, its [4] the five wording fixes first.
-
 - **Decision records match what runs: decision 031's k=1 pairing, and the Android probe's state** (filed 2026-12-01, step 7, on the owner's Q-397 [1]: "amend to what runs"). Motive: decision 031 (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`) says one fact-check run per pass is safe because loops also need two clean passes, which no instruction requires now; its fourth revisit trigger has fired in ten of ten runs. Log row 76 and decision 039's state line still call the 2026-11-07 Android probe pending. First step: one decision-log row recording that k=1 is paired with the three-run final fact-check (log row 63), not 2-clean, and that trigger 4 fired; corrected state for row 76 and decision 039. Brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md` (review: `docs/decisions/` is the owner's, so one merge entry).
   2026-12-01 (iteration 2026-12-02-0626 UTC): ready at c751b890 after three review passes (fact-check runs 1, 3, 3; the last found no incorrect claim); merge asked in Q-398.
-- **Agent: an auto send-back at the cap goes back without the cap gate** (filed 2026-12-01, step 7, from the merged fix-discipline research, `docs/working/research-2026-12-01-review-fix-discipline.md`, "For the dev cycle"). Motive: the pass count now carries across dispatches, so a branch at its cap that the gate sends back only to merge main in meets the cap gate first and, in away mode, can file an owner question, though a send-back whose code diff is unchanged needs no new review (as Q-394's loop showed). First step: one sentence in `workflows/review-fix-loop.md` exempting a send-back whose diff outside `docs/` is byte-identical, with a bats pin. Hold: none. Brief `docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md` (review: `workflows/` is on the never line). Briefed 2026-12-01 (iteration 2026-12-02-0546 UTC). 2026-12-01 (iteration 2026-12-02-0730): ready at 4a15098f after three passes, with three amber rows open (A10, A11, A13 of its rubric); merge asked in Q-400, its [4] the loop's alternative (count the rubric's `Commit:` stamp too).
-
-- **No bundled owner entries: one decision per entry, answerable from one screen** (from Next
-  item 4; the owner's feedback of 2026-11-25 on Q-376, the archived entry that asked for a
-  word on 28 roadmap Ideas at once). Motive: the owner answered 7 of that entry's 28 lines and
-  called it "a terrible way to present questions to me"; the skill's own steps do not repeat
-  the one-decision rule where entries are written, and its merge entries put the options
-  table below as many as sixty quoted lines. First step: the rule stated once in
-  `skills/dev-cycle/SKILL.md`, the options table moved above quoted material, and what the
-  cycle does with a loop's tentative-pick question. Three one-sentence riders ride with it
-  (the three Ideas of the 2026-11-26 brainstorm that name this skill). Brief
-  `docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md` (review: one merge entry).
-  2026-12-01 (iteration 2026-12-02-0130 UTC): the loop ended blocked at 7696642f after five
-  review passes, past the review-fix loop's cap: the tentative-pick reader drew a new gap on
-  every pass. Its question is Q-391 (pick [2]: the loop's pick becomes a default).
-  2026-12-01 (iteration 2026-12-02-0546 UTC): Q-391 answered [2], amended: the pick stays a default, and a merge entry for a unit with a small bundled choice spells out the alternative as its own option ("[4] merge with <alternative>"). Re-dispatched (dispatch 4 of 4, the last); the review count restarts.
-  2026-12-01 (iteration 2026-12-02-0652 UTC): ready at ca8bfc4e after passes 6 to 8 (final pass: three fact-check runs, security and API-consistency critics; its last fixes e7e31b6e unreviewed); merge asked in Q-399, with a [4] for the gate unit the loop named.
+- **Agent: an auto send-back at the cap goes back without the cap gate** (filed 2026-12-01, step 7, from the merged fix-discipline research, `docs/working/research-2026-12-01-review-fix-discipline.md`, "For the dev cycle"). Motive: the pass count now carries across dispatches, so a branch at its cap that the gate sends back only to merge main in meets the cap gate first and, in away mode, can file an owner question, though a send-back whose code diff is unchanged needs no new review (as Q-394's loop showed). First step: one sentence in `workflows/review-fix-loop.md` exempting a send-back whose diff outside `docs/` is byte-identical, with a bats pin. Hold: none. Brief `docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md` (review: `workflows/` is on the never line). Briefed 2026-12-01 (iteration 2026-12-02-0546 UTC). 2026-12-01 (iteration 2026-12-02-0730): ready at 4a15098f after three passes, with three amber rows open (A10, A11, A13 of its rubric); merge asked in Q-400, its [4] the loop's alternative (count the rubric's `Commit:` stamp too). 2026-12-02 (iteration 2026-12-02-0939): Q-400 answered [3] in session ("run another review/fix round, if issues seem likely to remain, include them in the question"); re-dispatched with that note.
 
 ## Next
 
@@ -630,6 +574,66 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- **pr-prep's size cap says generated output does not count** (Next 2 step (a), the owner's Q-376 line B1: "I'd lean toward reports not counting toward cap size"). First step: one or two sentences and the command's pathspec in `workflows/pr-prep.md` step 1a. Brief `docs/working/briefs/closed/2026-12-01-size-cap-excludes-generated-output.md` (review: `workflows/` is on the never line).
+  2026-12-02 (iteration 2026-12-02-0811): ready at a39e8c3c after three passes, no open rubric rows; merge asked in Q-403, its [4] keeping scripts under `runs/` counted.
+  2026-12-02 (iteration 2026-12-02-0939): merged at a9d02873 on Q-403 [1] (approved in session); done. Brief moved to `docs/working/briefs/closed/2026-12-01-size-cap-excludes-generated-output.md`.
+
+- **Union-merge the override log in the gate's merge** (Next 2 step (c), the owner's Q-376 yes; research merged 1212ceed). Motive: approved branches keep conflicting only in `docs/reviews/override-log.md`. First step: option B as revised in `docs/working/research-2026-12-01-gate-merge-union-review-logs.md`: a fixed one-file list in `scripts/build-loop.sh`, union only after a plain conflict on listed paths, insertions-only check. Brief `docs/working/briefs/closed/2026-12-01-gate-merge-union-override-log.md` (review: gate code).
+  2026-12-02 (iteration 2026-12-02-0806): ready at a8bc2389 after four passes, no open rubric rows; merge asked in Q-402 (gate code), its [4] keeping `--main-log` on its own plain merge.
+  2026-12-02 (iteration 2026-12-02-0939): merged at f6571bd0 on Q-402 [1] (approved in session); done. Gate code: runs from the next image release (Q-392). Brief moved to `docs/working/briefs/closed/2026-12-01-gate-merge-union-override-log.md`.
+
+- **The live-verify hook: say which commits it sees, and watch the gap** (owner answer,
+  2026-11-25: Q-379 [1], "leave it, say so, watch"; Q-379 is the archived entry on
+  `hooks/live-verify-gate.sh` not seeing commits made by build loops or the dev cycle).
+  Motive: the tests merged at 42e61464 show the hook does not check a commit made as
+  `git -C DIR commit` or `cd DIR && git commit` from another directory, which is how every
+  loop commits; all 137 gated commits since 2026-09-19 carry their trailer anyway, so the
+  owner chose to state the limit and watch, not to add enforcement. Three steps, each
+  sketched in `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`
+  ("For the dev cycle", under the tentative pick [1]):
+  (a) a comments-and-prose brief, no behaviour change: the hook's header and the two guides
+  that describe it (`guides/devcontainer-setup.md`, `guides/cc-isolated-usage.md`) say which
+  commits the hook sees and which it does not;
+  (b) a small tested script, its own brief, that lists commits on main changing a gated
+  file with no trailer of that file's kind; the research doc lists what it must do (read
+  the patterns from the hook on main, read names with `-z`, take and print a cursor, say
+  what it leaves out);
+  (c) once (b) has merged, a watch in `docs/working/watching.md` whose check is that
+  script: reopen the Idea "live-verify-gate: commits it does not see" if a gated commit
+  lands with no trailer.
+  First step: (a) and (b) share no files and can be briefed together. Until (b) exists
+  nothing checks for the gap.
+  2026-11-26 (iteration 1931): (b) is briefed and In flight, as a self-merge brief
+  (`docs/working/briefs/2026-11-26-live-verify-trailer-scan.md`); one slot was free, and (b)
+  is the step the watch waits on. (a) takes a later slot: it changes the hook's header, an
+  enforcement file, so it ends in a merge entry.
+  2026-11-26 (iteration 2218): (b) merged at f0726391 (Done) and (c) is filed: watch Q-387
+  in `docs/working/watching.md`, first reading nothing missing. What remains is (a), the
+  comments-and-prose brief; it waits for the egress re-review loop, which may change
+  `guides/cc-isolated-usage.md`, one of (a)'s two guides. Since (a) changes only comment
+  lines of the hook, it does not need the script's paths the watch entry names for briefs. Not agent work: the sentence in `CLAUDE.md` that says the
+  hook "refuses the commit otherwise" is the owner's to reword.
+  2026-12-01 (iteration 2026-12-02-0626 UTC): (a) is briefed, `docs/working/briefs/closed/2026-12-01-live-verify-hook-says-what-it-sees.md` (review: the hook is an enforcement file), in the slot the records branch freed; its hold (the egress re-review loop) merged at b0570f92.
+  2026-12-01 (iteration 2026-12-02-0740): ready at 4bdcea44 after three passes, no open rubric rows; merge asked in Q-401, its [4] the five wording fixes first.
+  2026-12-02 (iteration 2026-12-02-0939): step (a) merged at ffb176ce on Q-401 [1] (approved in session); all three steps done. The five wording fixes (A7 to A11) are the Now item "the live-verify hook header's five wording fixes". Brief moved to `docs/working/briefs/closed/2026-12-01-live-verify-hook-says-what-it-sees.md`.
+
+- **No bundled owner entries: one decision per entry, answerable from one screen** (from Next
+  item 4; the owner's feedback of 2026-11-25 on Q-376, the archived entry that asked for a
+  word on 28 roadmap Ideas at once). Motive: the owner answered 7 of that entry's 28 lines and
+  called it "a terrible way to present questions to me"; the skill's own steps do not repeat
+  the one-decision rule where entries are written, and its merge entries put the options
+  table below as many as sixty quoted lines. First step: the rule stated once in
+  `skills/dev-cycle/SKILL.md`, the options table moved above quoted material, and what the
+  cycle does with a loop's tentative-pick question. Three one-sentence riders ride with it
+  (the three Ideas of the 2026-11-26 brainstorm that name this skill). Brief
+  `docs/working/briefs/closed/2026-11-26-dev-cycle-one-decision-entries.md` (review: one merge entry).
+  2026-12-01 (iteration 2026-12-02-0130 UTC): the loop ended blocked at 7696642f after five
+  review passes, past the review-fix loop's cap: the tentative-pick reader drew a new gap on
+  every pass. Its question is Q-391 (pick [2]: the loop's pick becomes a default).
+  2026-12-01 (iteration 2026-12-02-0546 UTC): Q-391 answered [2], amended: the pick stays a default, and a merge entry for a unit with a small bundled choice spells out the alternative as its own option ("[4] merge with <alternative>"). Re-dispatched (dispatch 4 of 4, the last); the review count restarts.
+  2026-12-01 (iteration 2026-12-02-0652 UTC): ready at ca8bfc4e after passes 6 to 8 (final pass: three fact-check runs, security and API-consistency critics; its last fixes e7e31b6e unreviewed); merge asked in Q-399, with a [4] for the gate unit the loop named.
+  2026-12-02 (iteration 2026-12-02-0939): merged at e4977f85 on Q-399 [1] (approved in session); done. Gate code: runs from the next image release (Q-392). Brief moved to `docs/working/briefs/closed/2026-11-26-dev-cycle-one-decision-entries.md`.
 
 - **Research: what the gate's merge needs to union the append-only review logs** (from Next 2 step (c), the owner's Q-376 yes). Motive: approved branches keep conflicting only in `docs/reviews/override-log.md` (2026-11-26, Q-389 after Q-390, and the one-decision-entries loop today), and a `.gitattributes` line would take effect in no gate merge. First step: count those conflicts and run divergent design over the ways the gate could merge such files, "do nothing" included. Brief `docs/working/briefs/closed/2026-12-01-gate-merge-union-review-logs.md` (self-merge, docs only).
   2026-12-01 (iteration 2026-12-02-0730): merged at 1212ceed (self-merge, docs only; done). Recommends a gate-side union for `docs/reviews/override-log.md` only (2 send-backs and 4 hand merges since 2026-11-26); briefed as the In flight item "union-merge the override log in the gate's merge".
