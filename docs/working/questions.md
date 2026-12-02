@@ -26,11 +26,46 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
+| [Q-410](#q-410--merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd) | you: judgment | Merge one dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that says what its he... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the twelve changes you approved: build loops review with the code-review s... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-410 · merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Merge one dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that says what its headline counts today and what happens past the in-loop ~800-line re-check?
+
+**If you say no:** row 62 keeps saying the cap counts everything "outside `docs/`" and that past 800 lines "the loop stops until the user answers a waiver entry", which the workflows no longer do; nothing that runs changes either way.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; records only, nothing that runs changes | reading the amendment below | one `git revert` undoes it |
+| **[2] drop** | The brief closes; row 62 stays as it is | none | a reader of row 62 alone gets both points wrong |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** `docs/decisions/` holds your records; the self-merge floor refuses it.
+- **What to check:** the amendment, headed "Amended 2026-12-02 (log 80; the headline and the 2026-10-15 stop)", says (a) the cap counts changed lines outside `docs/`, `runs/` and `test/skills/*/output/`, with `workflows/pr-prep.md` step 1a governing the count, and (b) past the ~800 re-check, `workflows/review-fix-loop.md` § "Size re-check" splits the unit first (in /active mode the agent proposes the split and waits; in /away mode and autonomous loops it splits without asking), and waits on a waiver entry only when no split exists. It credits log row 80 (2026-11-01, the decision that removed stops with no in-scope threat) with already superseding the 2026-10-15 stop sentence. It is a pure insertion: the row's earlier text and its revisit triggers are unchanged.
+- **How it was reviewed:** docs only: no rubric expected. By the loop's own account, three `/code-review` passes (the cap), the fact-check stage only; every claim in the amendment was Verified in every run, and its findings were line and quote slips in its research doc, fixed. The last commit (0c099508, one clause in the research doc) came after the cap and was not re-reviewed. Health check and hermeticity lint pass.
+- **Read:** `git diff main...5f395c6a00fd381f911850364ffa45960b6e2335 -- docs/decisions/log.md` · the loop's research doc `docs/working/research-2026-12-02-log-row-62-headline-800-line.md` on that branch.
+
+TIP: 5f395c6a00fd381f911850364ffa45960b6e2335
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md 5f395c6a00fd381f911850364ffa45960b6e2335 e65ef3a06b52a06c2b6ce686c1ea4b972ea2e1ef
+path docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md M docs/decisions/log.md
+path docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md M docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md
+path docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md A docs/working/research-2026-12-02-log-row-62-headline-800-line.md
+rubric docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md: none: docs/log-row-62-headline-800-line changes only docs/, so no rubric is needed
+```
+
+- **Blocks:** nothing.
+- **Interim:** the branch waits at 5f395c6a.
+- **If the answer differs:** nothing is redone.
 
 ### Q-392 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-01 · **Status:** OPEN
