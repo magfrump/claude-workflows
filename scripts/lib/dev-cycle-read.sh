@@ -233,7 +233,9 @@ isrecord() { [[ "$1" =~ ^docs/working/cycles/cycle-$DIGIT{4}-$DIGIT{2}-$DIGIT{2}
 # A weekly digest: the skill's step 9 writes one a week, and it lands with the record.
 isweekly() { [[ "$1" =~ ^docs/working/weekly/$DIGIT{4}-$DIGIT{2}-$DIGIT{2}\.md$ ]]; }
 # An owner's answers file: docs/human-author/answers-NAME, NAME any characters but
-# a slash. The one path rule for check_answer's reader and --main-log's answers class.
+# a slash. The one path rule for check_answer's reader and --main-log's answers class
+# (the reader also needs main_entry's path form: a name outside NAMECHARS is named
+# unreadable, so it blocks rather than answers).
 isanswers() { [[ "$1" == docs/human-author/answers-* && "$1" != docs/human-author/answers-*/* ]]; }
 # A YYYY-MM-DD that names a real calendar day (GNU date: 2026-13-40 and
 # 2026-02-30 do not): the one date rule for the digest's cycle records,
@@ -1255,7 +1257,8 @@ END {
 # Both sides of the date window are the writer's local calendar date: %cs is
 # in the committer's own zone, and questions.sh writes Opened: by date +%F.
 # Sets ANS_ROWS ("ID<TAB>PATH<TAB>LINE<TAB>RESULT<TAB>DATE<TAB>CHANGED<TAB>HINT"
-# per answer line, CHANGED the newest add or change, HINT ANSWERS_FILE_AWK's)
+# per answer line, CHANGED the newest add or change, HINT ANSWERS_FILE_AWK's; HINT
+# is the only field that can be empty, so it stays last: a tab is IFS whitespace)
 # and ANS_BAD ("DATE<TAB>WHY" per answers-NAME entry (isanswers) that could not
 # be read: not a regular file or not an allowed path form (main_entry), an
 # executable file (--main-log's answers class takes only mode 100644, so one is
@@ -1329,14 +1332,18 @@ answers_index() {
 # be read (it blocks every ID whose window holds it, not only IDs it names),
 # and, for an open entry with no Opened: date, any file line for the ID (none
 # is read as its answer), and, for an open entry, a line for the ID in a file
-# added before Opened: but changed on or after it. An answered entry with no
+# added before Opened: but changed on or after it (for an answered entry such a
+# line is compared with its answer as above). An answered entry with no
 # Opened: date has no window: every file line for the ID is compared with its
-# answer as above, and no unreadable file is named. An entry recorded as prose
+# answer as above, and every unreadable answers file is a skip. An entry recorded as prose
 # (unrecognized) that meets a file's option is a skip on purpose: neither
 # source alone reads as that option. A renamed or copied old file dates from
 # its new name (renames are off): a known limit of the window. A same-line
 # prose refusal ("Q-NNN: no, hold it") against a recorded option is read as
-# prose, so the recorded option stands: a known limit of the option rule.
+# prose, so the recorded option stands: a known limit of the option rule. So is
+# a next line that does not start with the option ("I'm inclined toward [2]",
+# "  - [2]", "> [2]"): it gives no HINT; and a numbered list ("1. denied")
+# gives one, which can only refuse.
 # answer_word LINE ID: check_answer's line LINE for ID with an answers file's
 # " from PATH:LINE" suffix dropped (the same answer), for a caller that
 # matches the line whole; any other line is printed as it is.
@@ -1382,10 +1389,11 @@ check_answer() {
     done
     ANSWER_HEADING="$head"; echo "$hit $a"; return
   fi
-  # With no Opened: date (an answered entry) no window applies: every file line is compared, none read as the answer.
+  # With no Opened: date (an answered entry) no window applies: every file line is compared, none read as the
+  # answer, and every unreadable file blocks it.
   for row in "${ANS_BAD[@]}"; do
-    [[ -n "$opened" ]] || break
     d="${row%%$'\t'*}"; why="${row#*$'\t'}"  # not read: a tab is IFS whitespace, and an empty DATE would be dropped
+    [[ -n "$opened" ]] || { echo "skip $a: an answers file cannot be read: $why"; return; }
     [[ -n "$d" && "$d" < "$opened" ]] && continue
     echo "skip $a: an answers file on or after its Opened: date cannot be read: $why"; return
   done
@@ -1394,8 +1402,9 @@ check_answer() {
     [[ "$id" == "$a" ]] || continue
     if [[ -n "$opened" && "$d" < "$opened" ]]; then
       # An older file edited since: its line may be this entry's answer or an old one's (an ID collision).
-      [[ "$c" < "$opened" || "$hit" != open ]] || { echo "skip $a: $p:$l is in a file added before the entry opened ($d) and changed since ($c), so it is not read"; return; }
-      continue
+      # Not read as an open entry's answer; compared with an answered entry's, so a later refusal there is seen.
+      [[ "$c" < "$opened" ]] && continue
+      [[ "$hit" != open ]] || { echo "skip $a: $p:$l is in a file added before the entry opened ($d) and changed since ($c), so it is not read"; return; }
     fi
     if [[ -z "$src" ]]; then fr="$res"; src="$p:$l"
     elif [[ "$res" != "$fr" ]]; then echo "skip $a: $src reads $fr but $p:$l reads $res"; return; fi

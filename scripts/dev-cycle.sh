@@ -65,25 +65,27 @@
 #             open (not marked ANSWERED yet) or unrecognized (answered, but no
 #             answer line was found, or the first one's text does not start
 #             with one of the options); "skip Q-NNN:
-#             <reason>" when it cannot be read, or two answers to it
-#             disagree (not a question ID, no such
+#             <reason>" when it cannot be read (not a question ID, no such
 #             entry, a heading twice in one file or in both files, a code fence never closed or not in plain column-0
 #             form, a line leaving a <!-- open, a stray carriage return, a
 #             NUL byte, a byte-order mark on line 1, a question heading
 #             inside a fence, a questions file that is not a regular file
 #             under plain directories on the default branch, or a default
-#             branch whose tree or file could not be read). The owner's
+#             branch whose tree or file could not be read) or two answers to
+#             it disagree. The owner's
 #             answers files on that commit count too (docs/human-author/answers-NAME,
 #             mode 100644, its newest first-parent add dated on or after the
 #             entry's Opened: date): "<option> Q-NNN from PATH:LINE" when only a
 #             file answers an open entry (<option> unrecognized when that line
 #             is prose: the owner answered, not as an option), and a skip naming
-#             both sides when two answers disagree (a recorded answer wins over
-#             a prose file line, unless the line is a bare "Q-NNN:" whose next
-#             line reads as another option) or such a file cannot be read; also
-#             a skip for an open entry with no Opened: date that a file names,
-#             and for a file added before Opened: but changed since (the lib's
-#             check_answer has the rule).
+#             both sides when two answers disagree (a recorded keep, drop or
+#             done wins over a prose file line, unless the line is a bare
+#             "Q-NNN:" whose next line starts with another option; a recorded
+#             prose answer wins over any prose line) or such a file cannot be
+#             read; also a skip, for an open entry, when it has no Opened: date
+#             and a file names it, or when its line is in a file added before
+#             Opened: but changed since (an answered entry compares that line).
+#             The lib's check_answer comment lists every case.
 #   --check-brief, --check-branch and --check-answer need a default branch
 #   found by name (origin/HEAD, main or master): they read its commit.
 #
