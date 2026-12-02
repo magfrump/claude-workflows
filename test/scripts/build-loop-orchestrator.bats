@@ -492,7 +492,7 @@ shim() {
     [ "$(grep -c '^- \*\*One decision per entry\*\*' "$K")" -eq 1 ] || return 1
     r="$(awk '/^- \*\*One decision per entry\*\*/ { on = 1; print; next } on && /^(- \*\*|## |\*\*)/ { exit } on' "$K" | tr '\n' ' ' | tr -s ' ')"
     for f in "One whose options split on two independent axes, or that lists several items each with its own answer, is split before it is filed" \
-        "file one entry for each item that needs the owner" "as ${q}Default DATE: WHAT${q} after the signal (Now, Next: the motive) on its roadmap line, WHAT never saying parked or dropped; a friction Idea takes none (step 6)" \
+        "file one entry for each item that needs the owner" "as ${q}Default DATE: WHAT${q} after the signal (Now, Next: the motive; Done: what finished it) on its roadmap line, WHAT never saying parked or dropped; a friction Idea takes none (step 6)" \
         "An item needs the owner when acting on it would change what is theirs" "rest on a fact only they have, and no answer or decision of theirs settles it" \
         "in a questions file's answer line, an answers file (${q}docs/human-author/answers-*${q}) or a ${q}docs/decisions/${q} record naming the owner's call, never a loop's branch or marker, is applied, one line quoting it with its PATH:LINE" \
         "names what was searched, the other repos' feedback files under ${q}docs/working/feedback/${q} included" \
@@ -505,11 +505,13 @@ shim() {
     want "$(sect '### 3. Watched questions')" "becomes ${q}you: judgment${q} (the Rules' \"One decision per entry\")" || return 1
     want "$(sect '### 4b. Deep-audit check (conditional)')" "an entry for each one it proposes to change, the rest kept: the Rules' \"One decision per entry\"" || return 1
     want "$(sect '### 6. Roadmap')" "owner call (the Rules' \"One decision per entry\" says when); then it gets its own entry" || return 1
+    want "$(sect '### 6. Roadmap')" "but an ${q}apply Q-NNN${q} item, which is step 7's:" || return 1
+    want "$(sect '### 3. Watched questions')" "One filed before the last cycle record, and named by no open entry, is stale" || return 1
     a="$(sect '### 7. Collect')"
-    for f in "a second decision no merge entry carries (the Rules' \"One decision per entry\")" "it gets its own ${q}you: judgment${q} entry, the loop's options with its pick as the interim" \
+    for f in "a second decision no merge entry carries (the Rules' \"One decision per entry\")" "it gets its own ${q}you: judgment${q} entry, the loop's options with its pick first, as [1] and the interim" \
         "a Now item ${q}- **Agent: apply Q-NNN, STEM's pick** (filed DATE, step 7).${q} whose ID the answers below are read for" "less those on its ${q}Applied:${q} line, and of each ${q}apply Q-NNN${q} Now item" \
-        "the loop's pick moves the item to Done; another option rewrites it as agent work applying that option, the answer's PATH:LINE in place of the ID" \
-        "The merge entry quotes the body below its table, and merging takes no side" "the lines named here above the table, the grammar's closing lines below it, then the TIP and ${q}--check${q}'s lines" \
+        "${q}keep${q} (the loop's pick) moves the item to Done; ${q}drop${q} or ${q}done${q} rewrites it as agent work applying that option (filed that day, step 7)" "${q}unrecognized${q}: the record and the final message" \
+        "The merge entry quotes the body below its table, and merging takes no side" "the lines named here above the table, the grammar's closing lines below it, then the TIP, ${q}--check${q}'s lines and any marker body" \
         "then the options table, then ${q}--marker${q}'s lines verbatim"; do want "$a" "$f" || return 1; done
     # Riders: review by choice (step 8), a count for directories the installer does not read (step 0.1), closed friction stays (step 6).
     want "$(sect '### 8. Build briefs')" "says why in one sentence holding ${q}review by choice:${q}" || return 1
