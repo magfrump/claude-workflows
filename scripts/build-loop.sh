@@ -320,6 +320,9 @@
 #                 the default branch's (its reflog entry reads "build-loop:
 #                 cycle land of B", with git's ": Fast-forward" after it on
 #                 the fast-forward path).
+#             then a "restored PATH" line for each file the land restored
+#             in that worktree, as --merge does (after a refuse HEAD line
+#             too, when the land had restored any before refusing);
 #             or refuse lines and exit 2: --cycle-diff's rules' (PATH a file;
 #             a copy of the merge is "its merge copy"), or
 #             refuse HEAD: WHY
@@ -485,7 +488,13 @@
 #                 or file it cannot read; "stale PATH: K fix(...) commits on
 #                 BRANCH follow its last change in SHA12" (branch commits
 #                 the last commit changing PATH does not contain); "clean
-#                 PATH: R red and A amber rows, none open"; or, with no
+#                 PATH: R red and A amber rows, none open"; and last for
+#                 each rubric read that has a red or amber table,
+#                 "fact-check-runs PATH: RUNS", the rubric's "Fact-check
+#                 runs:" line (how many fact-check runs each review pass
+#                 made): the loop's own count, marked as not checked, or
+#                 that the line is missing, malformed or repeated (the lib
+#                 has the forms); or, with no
 #                 rubric, one "none: WHY", counting the paths outside docs/
 #                 when there are any. PATH is "?" unless every character is
 #                 one pathform allows (showpath).
@@ -522,12 +531,25 @@
 #                 file not), each email non-empty; EMAIL or a guess from the
 #                 host refuses instead. With the branch checked out in no
 #                 worktree it moves by compare-and-swap from the checked
-#                 commit; checked out in a worktree W, by merge --ff-only in W.
+#                 commit; checked out in a worktree W, by merge --ff-only in W:
+#                 a tracked edit in W at a path the merge leaves alone stays
+#                 and is carried (but a rename or copy whose source the
+#                 merge changes); one at a path it changes, unstaged (the
+#                 index as HEAD there), in a regular file whose bytes are
+#                 that path's blob in TREE or what this script's sibling
+#                 questions.sh archive writes from HEAD's three questions
+#                 files (questions-archive.md by that rule only if
+#                 questions.md is restored or holds HEAD's bytes), is
+#                 first restored to HEAD's bytes, and a line
+#             restored PATH
+#                 follows the verdict line, one per file, before the path
+#                 lines (PATH "?" as above).
 #             The rubric lines follow the path lines, as --check prints them,
 #             and an open red does not stop the landing while the check is
 #             advisory (docs/working/research-2026-11-14-merge-rubric-gate.md
 #             names what moves it out).
-#             or refuse BRIEF: WHY, with the ok line's path lines following,
+#             or refuse BRIEF: WHY, with any restored lines and then the ok
+#             line's path lines following,
 #             when: without --approved, the policy --status reads is review;
 #             with it, Q-NNN is open, skipped (WHY quotes the skip) or
 #             answered with another option or an answer not read (WHY names
@@ -546,8 +568,15 @@
 #             W is missing, is not its own top level (or not the
 #             worktree whose git directory names the branch) or not on it at
 #             the checked commit, is mid a merge, cherry-pick, revert,
-#             rebase, bisect or sequence, has a tracked change (or git status
-#             fails or warns there), holds an untracked or ignored file at a
+#             rebase, bisect or sequence, has any other tracked edit at a
+#             path the merge changes, or an unmerged path, or a rename or
+#             copy whose source the merge changes (WHY names each such PATH,
+#             a rename by its destination), or a questions.md not holding
+#             HEAD's bytes (moved or renamed away included) the land would
+#             carry while restoring questions-archive.md by the archive
+#             rule, or git status fails or warns there, has a file to
+#             restore that changed after the check or could not be restored,
+#             holds an untracked or ignored file at a
 #             path the merge adds (or a file or link where it adds a
 #             directory), or its fast-forward fails or leaves the branch
 #             elsewhere. --check's own refusals and skips print as they are
@@ -1776,7 +1805,58 @@ gate_msg() {
 # Sets NEW, or MERGE_WHY and returns 1 (a refusal after the write leaves NEW
 # set and, but after a racing branch switch in W, unreachable). Residuals
 # (Q-103) as the header names them.
-NEW=""; MERGE_WHY=""
+NEW=""; MERGE_WHY=""; RESTORE=(); RESTORED=(); declare -A QA=() RH=()
+# edits W: W's tracked edits (git status, in $GATE_TMP/wstatus) for land. One
+# at a path the merge leaves alone stays, and the fast-forward carries it; one
+# at a path it changes goes in RESTORE when the index equals HEAD there and
+# recoverable passes; any other, an unmerged path, or a rename or copy whose
+# source the merge changes sets MERGE_WHY naming each and returns 1.
+# Restoring questions-archive.md by the archive rule needs questions.md, the
+# file archive moves entries out of, restored or holding HEAD's bytes in W
+# (judged by bytes, not status, which an index flag can hide), else the moved
+# entries would be lost: it refuses otherwise.
+edits() {
+  local x o q bad="" lose=""
+  while IFS= read -r -d '' x; do
+    o=""; [[ "${x:0:2}" != *[RC]* ]] || IFS= read -r -d '' o
+    if [[ "${x:0:2}" == *U* || "${x:0:2}" == AA || "${x:0:2}" == DD || ( -n "$o" && -n "${CHANGED[$o]-}" ) ]]; then bad+=" $(showpath "${x:3}")"
+    elif [[ -n "${CHANGED[${x:3}]-}" ]]; then
+      if [[ "${x:0:1}" == " " ]] && recoverable "$1" "${x:3}"; then RESTORE+=("${x:3}"); else bad+=" $(showpath "${x:3}")"; fi
+    fi
+  done < "$GATE_TMP/wstatus"
+  if [[ "${QA[rule]-}" == *questions-archive.md* ]]; then
+    q=docs/working/questions.md
+    [[ " ${RESTORE[*]} " == *" $q "* || "$(gate_git hash-object --no-filters -- "$1/$q")" == "$(gate_git rev-parse -q --verify "$MAIN_SHA:$q")" ]] || lose=" $q"
+  fi
+  [[ -z "$bad" ]] || { MERGE_WHY="$in has tracked edits the land can neither carry nor restore:$bad"; return 1; }
+  [[ -z "$lose" ]] || { MERGE_WHY="$in has an edited questions file the land would carry while restoring docs/working/questions-archive.md, losing the entries moved out of it:$lose"; return 1; }
+}
+restored() { local p; for p in "${RESTORED[@]}"; do echo "restored $(showpath "$p")"; done; }
+# recoverable W P: W's P is a regular file below real directories whose bytes
+# (hashed into RH[P]) are P's blob in the merge's tree, or what questions.sh
+# archive (this script's sibling, the image's under d6.sh) writes at P from
+# MAIN_SHA's questions files, run on copies in GATE_TMP. Before it restores
+# any, land hashes each again with -w (archive-rule bytes are left in a blob no
+# ref reaches, which gc may later prune), and refuses on a change.
+recoverable() {
+  local q="$2" b f
+  while [[ "$q" == */* ]]; do q="${q%/*}"; [[ -d "$1/$q" && ! -L "$1/$q" ]] || return 1; done
+  [[ -f "$1/$2" && ! -L "$1/$2" ]] && b="$(gate_git hash-object --no-filters -- "$1/$2")" && RH[$2]="$b" || return 1
+  [[ "$b" != "$(gate_git rev-parse -q --verify "${VERDICT[tree]}:$2")" ]] || return 0
+  [[ "$2" == docs/working/questions.md || "$2" == docs/working/questions-archive.md || "$2" == docs/working/watching.md ]] || return 1
+  if [[ -z "${QA[done]-}" ]]; then
+    QA[done]=1; mkdir "$GATE_TMP/qa" || return 1
+    for f in questions.md questions-archive.md watching.md; do
+      gate_git cat-file blob "$MAIN_SHA:docs/working/$f" > "$GATE_TMP/qa/$f" || rm -f -- "$GATE_TMP/qa/$f"
+    done
+    (cd "$GATE_TMP/qa" && QUESTIONS_LIVE="$PWD/questions.md" QUESTIONS_ARCHIVE="$PWD/questions-archive.md" QUESTIONS_WATCHING="$PWD/watching.md" \
+      bash "$SCRIPT_DIR/questions.sh" archive) < /dev/null > /dev/null 2>&1 || return 1
+    for f in questions.md questions-archive.md watching.md; do
+      [[ ! -f "$GATE_TMP/qa/$f" ]] || QA[docs/working/$f]="$(gate_git hash-object --no-filters -- "$GATE_TMP/qa/$f")" || return 1
+    done
+  fi
+  [[ "$b" == "${QA[$2]-}" ]] && QA[rule]+=" $2"
+}
 # state_is FILE WANT: a line of FILE is WANT, blanks and a CR at either end
 # dropped (more than git drops, so it matches wherever git would act).
 state_is() { LC_ALL=C awk -v w="$2" '{ sub(/^[ \t\r]+/, ""); sub(/[ \t\r]+$/, "") } $0 == w { f = 1 } END { exit !f }' "$1"; }
@@ -1785,7 +1865,7 @@ land() {
   [[ "$1" != approved ]] || what="approved merge"
   [[ "$1" != cycle ]] || what="cycle land"
   msg="build-loop: $what of ${VERDICT[stem]}"
-  NEW=""; MERGE_WHY=""
+  NEW=""; MERGE_WHY=""; RESTORE=(); RESTORED=()
   merge_ident || { MERGE_WHY="git knows no author or committer identity (GIT_AUTHOR_NAME and the like, or user.name and user.email in git config)"; return 1; }
   # NUL-ended fields; each record starts "worktree PATH".
   git worktree list --porcelain -z > "$GATE_TMP/wts" || { MERGE_WHY="the worktrees could not be listed"; return 1; }
@@ -1831,8 +1911,9 @@ land() {
       x="$(git -C "$w" rev-parse --path-format=absolute --git-path "$q")" && [[ ! -e "$x" && ! -L "$x" ]] \
         || { MERGE_WHY="$in is in the middle of a merge, cherry-pick, revert, rebase or bisect ($q)"; return 1; }
     done
-    git -C "$w" status --porcelain=v1 -z --untracked-files=no > "$GATE_TMP/wstatus" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" && ! -s "$GATE_TMP/wstatus" ]] \
-      || { MERGE_WHY="$in has a tracked change, or git status failed or warned there"; return 1; }
+    git -C "$w" status --porcelain=v1 -z --untracked-files=no > "$GATE_TMP/wstatus" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" ]] \
+      || { MERGE_WHY="git status failed or warned in $in"; return 1; }
+    edits "$w" || return 1
     for p in "${!CHANGED[@]}"; do
       [[ "${CHANGED[$p]}" == A ]] || continue
       [[ ! -e "$w/$p" && ! -L "$w/$p" ]] || { MERGE_WHY="$in holds an untracked or ignored $(showpath "$p"), a path the merge adds"; return 1; }
@@ -1851,6 +1932,13 @@ land() {
   NEW="$x"
   { state_gate && default_gate; } > "$GATE_TMP/state" \
     || { MERGE_WHY="the git state changed after the check ($(head -n 1 "$GATE_TMP/state"))"; return 1; }
+  for p in "${RESTORE[@]}"; do
+    [[ "$(gate_git hash-object -w --no-filters -- "$w/$p")" == "${RH[$p]}" ]] || { MERGE_WHY="$(showpath "$p") changed after the check, or could not be restored, in $in"; return 1; }
+  done
+  for p in "${RESTORE[@]}"; do
+    git -C "$w" checkout-index -f -q -- "$p" || { MERGE_WHY="$(showpath "$p") changed after the check, or could not be restored, in $in"; return 1; }
+    RESTORED+=("$p")
+  done
   if [[ -z "$w" ]]; then
     git update-ref --no-deref -m "$msg" "refs/heads/$MAIN" "$NEW" "$MAIN_SHA" 2>/dev/null \
       || { MERGE_WHY="the default branch moved after the check, or could not be updated; it was left as it is"; return 1; }
@@ -2139,6 +2227,10 @@ free_worktrees() {
 # A loop may merge the default branch into its own branch (brief
 # 2026-11-16-loop-may-merge-default-in): the gate judges the merge result
 # against main either way, so the merge adds no path the gate does not see.
+# The review line (brief 2026-11-26-code-review-every-pass; decision-log rows
+# 63 and 90) names the code-review skill for every review pass: before it,
+# nine of the last ten code merges (since about 2026-11-20) had been reviewed
+# by one hand-briefed reviewer per pass.
 # The wait rule (brief 2026-11-19-loop-wait-rule) keeps a loop inside its turn
 # while a reviewer runs; its "\$1" is escaped so the heredoc prints a literal $1.
 loop_prompt() {
@@ -2149,6 +2241,7 @@ You are the build loop for $a (dispatch $4 of at most $DISPATCH_CAP). Your workt
 Your brief is $a on the default branch's commit $MAIN_SHA: read it with "git show $MAIN_SHA:$a", never from a working tree. If your branch already holds work, read its log from that commit first.
 Merge policy: ${STATUS[policy]}. Your own "scripts/build-loop.sh --check $a" is advisory: run from your branch, it refuses a self-merge brief for the checkout and skips the self-merge floor. The orchestrator's run, from the default branch's commit, decides, and for a self-merge brief applies the floor (instruction and prompt files and what they import, dot paths, paths below the name of an instruction or prompt file or of an imported .md file, the gate's own code, the user's and the cycle's records such as docs/constraints.md, docs/decisions/ and docs/failure-patterns.md, and working docs or reviews not your own): keep every change within your brief's Paths: line and off those paths.
 Run research-plan-implement with no plan-approval gate, then pr-prep's failure-pattern advisory (its Step 0) and its review-fix loop. Never wait for an answer: a question goes in your marker's body (a blocked marker, or a ready one after a tentative pick).
+Each review pass of that loop is a run of the code-review skill (/code-review), for a small unit too, never one hand-briefed reviewer in its place: pass --loop-pass on every pass but the final confirming one, which runs without it and makes three fact-check runs (decision-log row 63). Each pass adds its count to your rubric's "Fact-check runs:" line (skills/code-review/references/rubric.md); for a rubric with a red or amber table, the gate prints it, or says it is missing, malformed or repeated, and the cycle quotes that where it records your merge.
 The gate refuses your branch unless your research doc has a line "Failure-pattern grep: VALUE" (research-plan-implement's failure-pattern lookup) and, when your branch has fix(...) commits, either one adds a new FP-NNN entry to $FP_LIB (a number no other entry has) or your research doc has a line "Failure-pattern skip: REASON", saying in one line why none of them earns an entry. On a self-merge brief an entry ($FP_LIB is on the floor) sends the branch to the owner's review.
 The project's constraints (docs/constraints.md at $MAIN_SHA), quoted:
 PROMPT
@@ -2736,7 +2829,9 @@ questions_rules() {
 }
 # land_cycle: --land-cycle's lines: HEAD's chore branch lands on the default
 # branch as a merge --main-log reads as chore (D13; rows 719, 749, 752, 753).
-# Prints "landed B HEAD TREE NEW", or refuse lines; returns 1 on any.
+# Prints "landed B HEAD TREE NEW", or refuse lines (returns 1 on any); after
+# the landed line or land's own refuse line, a "restored PATH" line per file
+# the land restored.
 land_cycle() {
   local b h r rc=0 i
   b="$(git symbolic-ref -q HEAD)" || b=""
@@ -2767,8 +2862,8 @@ land_cycle() {
   # Every key check_line sets, so land reads none unset (i1 architecture 4).
   VERDICT=([tip]="$h" [tree]="$r" [policy]=- [branch]="$b" [stem]="$b" [gate]=""); CHANGED=()
   for i in "${!RAW_P[@]}"; do CHANGED[${RAW_P[i]}]="${RAW_S[i]}"; done
-  land cycle || { echo "refuse HEAD: $MERGE_WHY"; return 1; }
-  echo "landed $b $h $r $NEW"
+  land cycle || { echo "refuse HEAD: $MERGE_WHY"; restored; return 1; }
+  echo "landed $b $h $r $NEW"; restored
 }
 
 # dispatch_lock WHAT: one dispatch at a time in the repository (i2 security 1:
@@ -2836,7 +2931,7 @@ case "$MODE" in
     if [[ "$AUTH" == self-merge && "${VERDICT[policy]}" != self-merge ]]; then v="refuse $a: the brief's policy is review; --merge lands it only with --approved Q-NNN"
     elif [[ "$AUTH" == approved ]] && ! approval "$APPROVED"; then v="refuse $a: $MERGE_WHY"
     elif land "$AUTH" "$APPROVED"; then v="merged $a ${VERDICT[tip]} ${VERDICT[tree]} $NEW"; else v="refuse $a: $MERGE_WHY"; fi
-    { echo "$v"; tail -n +2 "$GATE_TMP/line"; }
+    { echo "$v"; restored; tail -n +2 "$GATE_TMP/line"; }
     [[ "$v" == merged* ]] || exit 2
     ;;
   start|prompt)

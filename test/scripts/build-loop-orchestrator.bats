@@ -327,7 +327,7 @@ shim() {
 }
 
 @test "d6.sh scrubs the caller's variables and closes stdin before it runs the image's script; a caller's stdin never reaches it (R6f, brief 2026-11-05-d6-block-into-image)" {
-    d6_setup
+    d6_setup; git worktree add -q --detach "$BATS_TEST_TMPDIR/l" && cd "$BATS_TEST_TMPDIR/l" || return 1
     sed -i '2i [[ "${1:-}" != --probe ]] || { echo "live=${QUESTIONS_LIVE-unset} arch=${QUESTIONS_ARCHIVE-unset} watch=${QUESTIONS_WATCHING-unset} scrub=${DEV_CYCLE_SCRUBBED-unset} env=${ENV-unset} benv=${BASH_ENV-unset} in=$(cat)"; exit 7; }' "$U/scripts/questions.sh"
     run --separate-stderr bash -c 'echo piped | QUESTIONS_LIVE=x QUESTIONS_ARCHIVE=x QUESTIONS_WATCHING=x DEV_CYCLE_SCRUBBED=1 ENV=x BASH_ENV=/dev/null bash "$1" questions.sh --probe' _ "$D6"
     [ "$status" -eq 7 ] && [ "$output" = "live=unset arch=unset watch=unset scrub=unset env=unset benv=unset in=" ] || { show; return 1; }
@@ -347,9 +347,29 @@ shim() {
     while IFS= read -r l; do [ "$l" = "lib at $U/scripts/lib/dev-cycle-read.sh" ] || { echo "[$l]"; show; return 1; }; done <<<"$stderr"
     # --state through d6.sh passes.
     d6 build-loop.sh --state; [ "$status" -eq 0 ] && [ "$output" = ok ] || { show; return 1; }
+    git worktree add -q --detach "$BATS_TEST_TMPDIR/l" && cd "$BATS_TEST_TMPDIR/l" || return 1
     d6 dev-cycle.sh
     [ "$status" -eq 0 ] && [[ "$output" == *$'\n- Q-001  trigger           from-opt (legacy, in questions.md: step 1b\'s `questions.sh migrate` moves it)\n'* ]] || { show; return 1; }
     d6 questions.sh open; [ "$status" -eq 0 ] && [ "$output" = "Q-001  trigger           from-opt" ] || { show; return 1; }
+}
+
+@test "d6.sh refuses questions.sh and dev-cycle.sh from the main worktree or outside a repository, and runs them from a linked worktree; build-loop.sh still runs from the main worktree (brief 2026-12-01-land-carries-safe-edits)" {
+    d6_setup; mkdir -p docs/working && printf '# Questions\n' > docs/working/questions.md && printf '# Archive\n' > docs/working/questions-archive.md && commit_all questions
+    for s in questions.sh dev-cycle.sh; do
+        d6 "$s" open; [ "$status" -eq 2 ] && [ "$output" = "refuse d6: the current directory is in the main worktree (its git directory is the common one); $s runs only from a linked worktree" ] || { show; return 1; }
+    done
+    [ -z "$(git status --porcelain)" ] || { git status; return 1; }
+    d6 build-loop.sh --state; [ "$status" -eq 0 ] && [ "$output" = ok ] || { show; return 1; }
+    N="$BATS_TEST_TMPDIR/not-a-repo"; mkdir "$N" && cd "$N" || return 1
+    GIT_CEILING_DIRECTORIES="$BATS_TEST_TMPDIR" d6 questions.sh open; [ "$status" -eq 2 ] && [ "$output" = "refuse d6: the current directory's git directory could not be read" ] || { show; return 1; }
+    git -C "$R" worktree add -q --detach "$BATS_TEST_TMPDIR/l" && cd "$BATS_TEST_TMPDIR/l" || return 1
+    d6 questions.sh open; [ "$status" -eq 0 ] || { show; return 1; }
+    for v in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR; do
+        for x in "$R/.git" ""; do
+            run --separate-stderr env "$v=$x" bash "$D6" questions.sh open
+            [ "$status" -eq 2 ] && [ "$output" = "refuse d6: $v is set in the caller's environment, so git can read another repository, work tree, index or object store; unset it" ] || { echo "$v=$x"; show; return 1; }
+        done
+    done
 }
 
 @test "d6.sh refuses before running anything: not exactly one of main and master, a repository git cannot read, an image file missing or not a regular file, a lib that does not load, another first argument (T36, U3b3, brief 2026-11-05-d6-block-into-image)" {
@@ -390,11 +410,11 @@ shim() {
 }
 
 @test "d6.sh's own git is hardened by the image lib's git_harden, and no pair reaches the script (T26, brief 2026-11-05-d6-block-into-image)" {
-    d6_setup; shim
+    d6_setup; shim; git worktree add -q --detach "$BATS_TEST_TMPDIR/l" && cd "$BATS_TEST_TMPDIR/l" || return 1
     sed -i '2i [[ "${1:-}" != --probe ]] || { echo "count=${GIT_CONFIG_COUNT-unset}"; exit 7; }' "$U/scripts/questions.sh"
     PATH="$S:$PATH" d6 questions.sh --probe
     [ "$status" -eq 7 ] && [ "$output" = "count=unset" ] || { show; return 1; }
-    [ "$(wc -l < "$BATS_TEST_TMPDIR/calls")" -eq 2 ] || { cat "$BATS_TEST_TMPDIR/calls"; return 1; }
+    [ "$(wc -l < "$BATS_TEST_TMPDIR/calls")" -eq 4 ] || { cat "$BATS_TEST_TMPDIR/calls"; return 1; }
     while IFS= read -r l; do
         for w in core.hooksPath=/dev/null core.fsmonitor=false core.useReplaceRefs=false G=/dev/null P=none S=1; do [[ "$l" == *"$w"* ]] || { echo "missing $w: $l"; return 1; }; done
     done < "$BATS_TEST_TMPDIR/calls"
@@ -1241,6 +1261,38 @@ rec() { mkdir -p docs/working/cycles && printf '%s\n' "$@" >> docs/working/cycle
         && [ -z "$(git -C "$R" status --porcelain --untracked-files=no)" ] || { show; return 1; }
 }
 
+@test "--land-cycle restores a questions file in the main checkout holding questions.sh archive's output from HEAD's files, carries the edit the merge leaves alone, and prints a restored line (brief 2026-12-01-land-carries-safe-edits)" {
+    qa; B=chore/dev-cycle-2026-10-12; git checkout -q main
+    for f in questions.md questions-archive.md; do sed -i '1a <!-- index:start -->\n<!-- index:end -->' "docs/working/$f"; done; commit_all index; git branch -q -f "$B" main; git checkout -q "$B"
+    printf '%s\n' '### Q-004 · w' "$N OPEN" '' 'Which?' '| **[1] a** | b |' >> docs/working/questions.md; rec "Branch: $B"
+    git checkout -q main; git worktree add -q "$BATS_TEST_TMPDIR/wt" "$B"; M="$(git rev-parse main)"
+    bash "$REPO_ROOT/scripts/questions.sh" archive > /dev/null || return 1
+    [ "$(git status --porcelain --untracked-files=no)" = " M docs/working/questions-archive.md
+ M docs/working/questions.md" ] || { git status; return 1; }
+    cd "$BATS_TEST_TMPDIR/wt"; bl --land-cycle --main "$M"
+    [ "$status" -eq 0 ] && [ "$output" = "landed $B $(git rev-parse HEAD) $(git rev-parse 'main^{tree}') $(git rev-parse main)
+restored docs/working/questions.md" ] && [ -z "$stderr" ] || { show; return 1; }
+    [ "$(git -C "$R" rev-parse HEAD)" = "$(git rev-parse main)" ] && [ "$(git -C "$R" status --porcelain --untracked-files=no)" = " M docs/working/questions-archive.md" ] \
+        && git -C "$R" diff --quiet main -- docs/working/questions.md || { git -C "$R" status; return 1; }
+}
+
+@test "--land-cycle refuses to restore questions-archive.md by the archive rule while the edited questions.md would be carried, which would lose the moved entries (brief 2026-12-01-land-carries-safe-edits; final review, security 1)" {
+    qa; B=chore/dev-cycle-2026-10-12; git checkout -q main
+    for f in questions.md questions-archive.md; do sed -i '1a <!-- index:start -->\n<!-- index:end -->' "docs/working/$f"; done; commit_all index; git branch -q -f "$B" main; git checkout -q "$B"
+    echo 'A body note.' >> docs/working/questions-archive.md; rec "Branch: $B"
+    git checkout -q main; git worktree add -q "$BATS_TEST_TMPDIR/wt" "$B"; M="$(git rev-parse main)"
+    bash "$REPO_ROOT/scripts/questions.sh" archive > /dev/null || return 1
+    cd "$BATS_TEST_TMPDIR/wt"; bl --land-cycle --main "$M"
+    W="refuse HEAD: the worktree with the default branch checked out has an edited questions file the land would carry while restoring docs/working/questions-archive.md, losing the entries moved out of it:"
+    [ "$status" -eq 2 ] && [ "$output" = "$W docs/working/questions.md" ] || { show; return 1; }
+    [ "$(git -C "$R" rev-parse HEAD)" = "$M" ] && grep -q Q-003 "$R/docs/working/questions-archive.md" || { git -C "$R" status; return 1; }
+    # A rename's source counts too (final review 2, security 1), and so does an edit an index flag hides (final review 3, security 1).
+    git -C "$R" mv docs/working/questions.md docs/working/q2.md; bl --land-cycle --main "$M"
+    [ "$status" -eq 2 ] && [ "$output" = "$W docs/working/questions.md" ] || { show; return 1; }
+    git -C "$R" mv docs/working/q2.md docs/working/questions.md; git -C "$R" reset -q -- docs/working; git -C "$R" update-index --assume-unchanged docs/working/questions.md
+    bl --land-cycle --main "$M"; [ "$status" -eq 2 ] && [ "$output" = "$W docs/working/questions.md" ] || { show; return 1; }
+}
+
 @test "--land-cycle refuses a merge that names a blob the object store lacks, which merge-tree passes by id unread (i1 architecture 1; brief 2026-11-01-relax-gate-git-state)" {
     qa; B=chore/dev-cycle-2026-10-12; rec "Branch: $B"; M="$(git rev-parse main)"
     b="$(echo absent | git hash-object --stdin)"
@@ -1335,13 +1387,18 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "The line quotes the loop's own record: it changes no verdict and adds no check." \
         "the record quotes them under the ${q}merged$q line, with the ${q}**How it was reviewed:**$q line (below)" \
         "the ${q}**How it was reviewed:**$q line (below), and a note on each path"; do want "$a" "$f" || return 1; done
-    # Every kind word the rubric check prints has a wording above: none, with its three lines as they stand, and the
-    # five others. A new reason inside a kind (a fourth none line, another unread reason) adds no kind word, so the
-    # count below does not see it.
+    # Six of the seven kind words the rubric check prints have a wording above: none, with its three lines as they
+    # stand, and five others. A new reason inside a kind (a fourth none line, another unread reason) adds no kind
+    # word, so the list below does not see it.
     R="$REPO_ROOT/scripts/lib/rubric-check.sh"
     for f in 'changes no path"' 'paths outside docs/ and adds or changes no code-review rubric under docs/reviews/' 'changes only docs/, so no rubric is needed' ': superseded ' ': unread ' ': stale ' ': clean ' ': open '; do
         grep -qF -- "$f" "$R" || { echo "rubric-check.sh no longer prints: $f"; return 1; }; done
-    [ "$(grep -o '"rubric \$a: [a-z]*' "$R" | LC_ALL=C sort -u | wc -l)" -eq 6 ] || { echo "rubric-check.sh prints a kind of line the skill has no wording for:"; grep -o '"rubric \$a: [a-z]*' "$R" | LC_ALL=C sort -u; return 1; }
+    # The seventh, fact-check-runs (brief 2026-11-26-code-review-every-pass), has no wording above yet: that brief
+    # leaves skills/dev-cycle/SKILL.md to another unit, and a merge entry quotes the line as --check prints it. The
+    # kind words are read whole, hyphens included, and held to this list, so any other kind fails here. When the
+    # skill words fact-check-runs, add that wording to the list above and drop this comment's first sentence.
+    k="$(grep -o '"rubric \$a: [a-z-]*' "$R" | LC_ALL=C sort -u | sed 's/.*: //' | tr '\n' ' ')"
+    [ "$k" = "clean fact-check-runs none open stale superseded unread " ] || { echo "rubric-check.sh prints a kind of line the skill has no wording for; its kinds: $k"; return 1; }
     # Item 3: one list, in the watches; read when the release paste is written into an entry and before a close.
     a="$(sect '### 0. Start and digest')"
     for f in "**What waits for the next release** is one list: every line ${q}- **At the next release:** ASK$q in a watch above the ${q}## Closed$q heading of ${q}docs/working/watching.md$q" \

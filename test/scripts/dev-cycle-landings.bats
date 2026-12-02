@@ -51,6 +51,8 @@ AMBER=$'# Rubric\n\n## 🟡 Must Address\n\n| ID | Finding | Status | Author not
     [[ "$s" == *"· Merge branch 'f'"* && "$s" == *"code paths (1): scripts/y.sh"* ]] || { echo "$s"; return 1; }
     [[ "$s" == *"rubric open docs/reviews/code-review-rubric-2026-01-01-f.md A1 amber: Open"* ]] || { echo "$s"; return 1; }
     [[ "$s" != *"rubric none"* ]] || { echo "$s"; return 1; }
+    # The rubric's fact-check-runs line follows its rows here too (brief 2026-11-26-code-review-every-pass).
+    [[ "$s" == *$'A1 amber: Open\n  - rubric fact-check-runs docs/reviews/code-review-rubric-2026-01-01-f.md: missing (the rubric has no "Fact-check runs:" line)'* ]] || { echo "$s"; return 1; }
 }
 
 @test "a docs(...) commit that changes a skill is listed: paths decide, not the prefix" {

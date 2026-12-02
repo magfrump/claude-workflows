@@ -129,6 +129,11 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   and waits on Q-389, its merge entry; it too ended at the cap (about 3.78M tokens). Loop 2
   still waits for the code-review-every-pass branch, whose loop is re-dispatched this
   iteration after its session ended.
+  2026-12-01 (iteration 2026-12-02-0130 UTC): loop 4 (the Android egress profile) merged at
+  b0570f92 (Done). Loop 3 was approved (Q-389) but sent back for a conflict with main. Loop 2's
+  first hold, the code-review-every-pass branch, merged at 023cc81e; it now waits on the
+  blocked one-decision-entries branch (Q-391), which changes `skills/dev-cycle/SKILL.md`, one of
+  loop 2's files.
 - **Agent: keep the orchestrator's shell out of the iteration's worktree** (filed 2026-11-26,
   step 3; watch Q-338 fired, the watch on build loops refused a Bash call after the cycle
   removes a worktree). Motive: all six loops dispatched on 2026-11-26 lost one Bash call about
@@ -157,85 +162,14 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   the `Fact-check runs` line, filed when Q-390's branch merges, is the likely one); the
   orchestrator keeps parking its shell by hand until then.
 
-- **Agent: review-fix loop fix discipline, record-finding tier, one exit rule** (filed 2026-12-01,
-  step 6, from the merged research 6453f6e3,
-  `docs/working/research-2026-12-01-review-loop-cap-research.md`, "For the dev cycle"). Motive:
-  of 97 red and amber rows the eleven re-review passes raised, 56 sat in lines the loop's own
-  fixes wrote and 20 in its own records; none was judged spurious, and all five loops had a
-  fix chain that narrowed a finding instead of removing its cause. So decision 031's trigger
-  fired, but not for the reason it names (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`).
-  First step: one review brief, about 40 lines: a fix-discipline section in
-  `workflows/review-fix-loop.md` (fewest lines per fix, no rule restated in a comment, records
-  cite code by path and name), linked from pr-prep step 3b; findings about the loop's own
-  records tiered Consider in `skills/code-review/references/rubric.md`; `skills/code-review/SKILL.md`
-  points to the workflow's exit rule instead of "2 consecutive clean passes", and the workflow says
-  the cap's counter carries across dispatches on one branch; a bats pin under `test/skills/`.
-  Hold: the In flight code-review-every-pass branch changes `workflows/pr-prep.md` and
-  `skills/code-review/references/rubric.md`; brief this once it merges. Also from the research:
-  decision 031's fourth trigger (the fix-drift check misses what the next pass finds) fired
-  again, ten of ten; `docs/decisions/` is the owner's file, so the brief's merge entry names it.
+- **Agent: correct the records that still call the 2026-11-07 Android probe pending** (filed 2026-12-01, step 7, from the egress loop's "For the dev cycle" item 2, merged b0570f92). Motive: decision-log row 76 (`docs/decisions/log.md`) and decision 039's state line say the probe or its live result is pending, and three comments in enforcement files say the same (`devcontainer-config/init-firewall.sh` two places, `devcontainer-config/egress/lean.txt`). First step: `docs/decisions/` is the owner's file, so one `you: fyi` line or a note in the next merge entry for the two records; the comments are a review brief with a `Live-verified:` trailer and a bypass-family pre-mortem. 2026-12-01 (iteration 2026-12-02-0546 UTC): the two records ride with the In flight brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md`, so the owner reads them in its merge entry; what remains here is the three enforcement-file comments.
+- **Agent: dev-cycle wording for the rubric's `Fact-check runs:` line** (filed 2026-12-01, step 7, from the code-review-every-pass loop's marker, rubric rows A1, C30, C31). Motive: the gate now prints the line, and the skill's final-message rule, landings list and guard do not mention it. First step: a few sentences in `skills/dev-cycle/SKILL.md`. Hold: the blocked one-decision-entries branch changes that file (Q-391). The shell-parking rule (Now) rides with it. So does step 9's sentence on what the land carries, restores and refuses: the land unit merged at eb75f60e, and the sentence is in its research doc's "For the dev cycle" section. 2026-12-01 (iteration 2026-12-02-0546 UTC): still held; the one-decision-entries branch is re-dispatched on Q-391.
 
 ## In flight
 
-- **Agent: build loops run the code-review skill on every review pass** (filed 2026-11-26,
-  on the owner's answer Q-384 [1], "restore the policy"; Q-384 is the archived entry that
-  followed the review measurement). Motive: nine of the last ten code merges were reviewed
-  by one hand-briefed reviewer per pass, with no final pass at three fact-check runs
-  (`docs/working/research-2026-11-25-fact-check-policy-practice.md`, section 2). The policy
-  on record is decision 031 as amended by decision-log row 63: one fact-check run on each
-  loop pass, three on the final confirming pass, and the critics the skill selects. The
-  owner chose it with the price in front of them: about 1.27M tokens for a full pass, and
-  about 2M for a loop on a unit of 390 lines
-  (`runs/review-arms/q377-2026-11-25/results.md`, sections 2 and 5). First step: one brief,
-  from row [2] of that research doc's "For the dev cycle" section. The build loop's
-  instructions (`scripts/build-loop.sh`, the heredoc that says "its review-fix loop") say
-  each review pass is a `/code-review` run, with `--loop-pass` on every pass but the
-  confirming one; pr-prep step 3a (`workflows/pr-prep.md`) says the same of the first pass,
-  quoting decision-log row 63 and not this item; the rubric format
-  (`skills/code-review/references/rubric.md`) gains one fixed line, `Fact-check runs: 1, 1, 3`,
-  which the merge-time rubric check (`scripts/lib/rubric-check.sh`) prints in the merge
-  entry, or reports missing. Policy: review (the gate's own code, and `workflows/`). That
-  brief changes nothing until it merges and a release carries it, so until then **every
-  brief the cycle writes names the review in its acceptance criteria**: each review pass is
-  a `/code-review` run (`--loop-pass` on every pass but the last, which makes three
-  fact-check runs), and the rubric says how many fact-check runs each pass made.
-  2026-11-26 (iteration 1931): briefed. Brief `docs/working/briefs/2026-11-26-code-review-every-pass.md`
-  (review: one merge entry). The standing rule above (every brief names the review in its
-  acceptance criteria) holds until this merges and a release carries it.
-  2026-11-26 (iteration 2130): the loop handed off ready at e062a15b; the gate's check passed,
-  and the merge is asked in Q-385 (the merge entry for this brief).
-  2026-11-26 (iteration 2253): the owner approved the merge in session (Q-385 [1]); the gate
-  merges it at the next iteration.
-  2026-11-26 (iteration 2304): the gate refused the approved merge: "feat/code-review-every-pass
-  conflicts with the default branch". The board's branch had merged a minute before, and both
-  add rows at the end of `docs/reviews/override-log.md`. Sent back to its loop without asking
-  (the rule for a conflict with main), to merge main in; it takes the next free slot. Its new
-  tip gets a new merge entry, since an approval does not carry to a new tip yet (Next 3,
-  step (b), would change that; step (c), union-merging the append-only logs, would have
-  prevented this conflict).
-  2026-12-01 (iteration 2026-12-02-0003 UTC): the loop handed off ready at 2a70f7b0 after
-  two more passes (dispatches 2 and 3); the gate's check passed, and the merge is asked
-  again in Q-390 (a `merge-gate-` entry).
-- **The review-fix loop for the questions script, the feedback script and the write guard**
-  (loop 3 of five in the Now item "Agent: full review-fix loops for the changes that merged on
-  one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
-  review measurement). Motive: three merges of 2026-11-20 (40e34124, 7e0e6ce3, 9080c90e) were
-  reviewed by one reviewer per pass; one changes the gate's own questions script and one a hook
-  that judges writes. First step: a first code-review pass over the three merge diffs as they
-  stand on main. Brief `docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`
-  (review: one merge entry).
-  2026-12-01 (iteration 1858): the loop handed off ready at d396a36f; the gate's check passed,
-  and the merge is asked in Q-389 (a `merge-gate-` entry: it changes `scripts/questions.sh`).
-- **The review-fix loop for the Android egress profile change and one guide line** (loop 4 of
-  five in the Now item "Agent: full review-fix loops for the changes that merged on
-  one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
-  review measurement). Motive: 65c65bc5 changed an enforcement file (which hosts a sandbox
-  session can reach) on one fact-check review with no rubric. First step: a first code-review
-  pass, the security critic included. Brief
-  `docs/working/briefs/2026-11-26-egress-android-review-fix-loop.md` (review: one merge entry).
-  2026-11-26 (iteration 2332): the loop handed off ready at 637a84e2 (wording only; no host
-  line changed); the gate's check passed, and the merge is asked in Q-388 (the merge entry
-  for this brief).
+- **Decision records match what runs: decision 031's k=1 pairing, and the Android probe's state** (filed 2026-12-01, step 7, on the owner's Q-397 [1]: "amend to what runs"). Motive: decision 031 (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`) says one fact-check run per pass is safe because loops also need two clean passes, which no instruction requires now; its fourth revisit trigger has fired in ten of ten runs. Log row 76 and decision 039's state line still call the 2026-11-07 Android probe pending. First step: one decision-log row recording that k=1 is paired with the three-run final fact-check (log row 63), not 2-clean, and that trigger 4 fired; corrected state for row 76 and decision 039. Brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md` (review: `docs/decisions/` is the owner's, so one merge entry).
+- **Agent: an auto send-back at the cap goes back without the cap gate** (filed 2026-12-01, step 7, from the merged fix-discipline research, `docs/working/research-2026-12-01-review-fix-discipline.md`, "For the dev cycle"). Motive: the pass count now carries across dispatches, so a branch at its cap that the gate sends back only to merge main in meets the cap gate first and, in away mode, can file an owner question, though a send-back whose code diff is unchanged needs no new review (as Q-394's loop showed). First step: one sentence in `workflows/review-fix-loop.md` exempting a send-back whose diff outside `docs/` is byte-identical, with a bats pin. Hold: none. Brief `docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md` (review: `workflows/` is on the never line). Briefed 2026-12-01 (iteration 2026-12-02-0546 UTC).
+
 - **No bundled owner entries: one decision per entry, answerable from one screen** (from Next
   item 4; the owner's feedback of 2026-11-25 on Q-376, the archived entry that asked for a
   word on 28 roadmap Ideas at once). Motive: the owner answered 7 of that entry's 28 lines and
@@ -246,6 +180,10 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   cycle does with a loop's tentative-pick question. Three one-sentence riders ride with it
   (the three Ideas of the 2026-11-26 brainstorm that name this skill). Brief
   `docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md` (review: one merge entry).
+  2026-12-01 (iteration 2026-12-02-0130 UTC): the loop ended blocked at 7696642f after five
+  review passes, past the review-fix loop's cap: the tentative-pick reader drew a new gap on
+  every pass. Its question is Q-391 (pick [2]: the loop's pick becomes a default).
+  2026-12-01 (iteration 2026-12-02-0546 UTC): Q-391 answered [2], amended: the pick stays a default, and a merge entry for a unit with a small bundled choice spells out the alternative as its own option ("[4] merge with <alternative>"). Re-dispatched (dispatch 4 of 4, the last); the review count restarts.
 
 ## Next
 
@@ -657,8 +595,21 @@ Unranked. Each names the signal that motivates it.
   tool result came far past its call's own timeout, would keep such a gap from reading as a
   stall. Needs a look at what step 7 can read of a loop's transcript first.
 
+- **The commit helper can commit a tree the tests did not see** (from the egress loop's "For the dev cycle" item 4, merged b0570f92). Signal: the helper stages what the child's ignore rules allow, Gate 1e (the self-improvement loop's test gate) tests the worktree, and nothing refuses files left behind, so a test pass can rest on a file the commit lacks. `guides/validation-gates.md` now says so; the fix (a refusal, the lib header's wording, the guide's Gate 1e section) is a unit of its own.
+- **An exact-set composition test for every egress profile** (from the egress loop's item 5). Signal: the new case in `test/cc-isolated-functions.bats` guards `android.txt` only; the other profiles could lose a `#` unseen.
+- **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
+
 ## Done
 
+- **Agent: the land carries what it can prove safe; d6 refuses the cycle's writers in the main checkout** (filed 2026-12-01, step 7, from the research merged at 1205b9fa for the owner's request "I'd really like that circumstance to be recoverable"). Motive: one stray tracked edit in `/workspace` holds up every land and merge until someone at a terminal clears it; on 2026-12-02 the owner, on a phone, could not. First step: `land` in `scripts/build-loop.sh` carries edits at paths the merge does not change, restores only bytes git already holds (with a `restored PATH` line), refuses the rest; `d6.sh` refuses `questions.sh` and `dev-cycle.sh` from the main worktree. Brief `docs/working/briefs/closed/2026-12-01-land-carries-safe-edits.md` (review: gate code, one merge entry). The skill's step 9 sentence rides with the Now item "dev-cycle wording for the rubric's Fact-check runs line".
+  2026-12-01 (iteration 2026-12-02-0442 UTC): ready at db7daa52 after eight review passes (past the three-pass limit; passes 3 to 6 found real archive-restore losses, pass 8 none); merge asked in Q-396. Follow-up: bats cases for the untested refusals named in its research doc.
+  2026-12-01 (iteration 2026-12-02-0546 UTC): merged at eb75f60e on Q-396 [1] (done). Live from the release Q-392 asks for.
+
+- **The review-fix loop for the questions script, the feedback script and the write guard** (loop 3 of the five re-reviews, Q-384 [1]): merged 77aafe9a (approved, Q-394 [1], after Q-389 [1] met a conflict). Brief `docs/working/briefs/closed/2026-11-26-questions-feedback-guard-review-fix-loop.md`; rubric `docs/reviews/code-review-rubric-2026-11-26-questions-feedback-guard-review-fix-loop.md`. Reaches sessions at the next release (Q-392).
+- **Agent: review-fix loop fix discipline, record-finding tier, one exit rule** (filed 2026-12-01): merged 9a268937 (approved, Q-395 [1]). Brief `docs/working/briefs/closed/2026-12-01-review-fix-discipline.md`; rubric `docs/reviews/code-review-rubric-2026-12-01-feat-review-fix-discipline.md`. Follow-ups filed: decision 031's two-clean pairing (Q-397), and the cap gate on auto send-backs (Now).
+- **Agent: recover when the main checkout holds tracked edits the cycle did not mean to leave** (filed 2026-12-01, owner request): merged 1205b9fa (self-merge, docs only; `--check-brief` done at 1205b9fa). Research `docs/working/research-2026-12-01-main-checkout-leftover-recovery.md`; brief `docs/working/briefs/closed/2026-12-01-main-checkout-leftover-recovery.md`. Path A: carry, restore only recoverable bytes, refuse the rest, and refuse the fall-through in `d6.sh` (now In flight). Its optional owner question (keep stopping, or set unattributable edits aside in a saved ref) has the tentative pick "keep stopping"; named in the final message, not filed.
+- **Agent: build loops run the code-review skill on every review pass** (filed 2026-11-26, on the owner's answer Q-384 [1]): merged 023cc81e (approved merge, Q-390 [1], answered in session 2026-12-02 as "Q-388..390: [1]"; `--check-brief` done at 023cc81e). Brief `docs/working/briefs/closed/2026-11-26-code-review-every-pass.md`. Every build loop's prompt now says each review pass is a code-review skill run, and the gate prints a rubric's `Fact-check runs:` line, advisory. Live at the next release (Q-392). Its follow-ups: the dev-cycle wording for that line (Now), two Ideas, and two riders on the fix-discipline brief.
+- **The review-fix loop for the Android egress profile change and one guide line** (loop 4 of five in the Now item "Agent: full review-fix loops for the changes that merged on one-reviewer passes"): merged b0570f92 (approved merge, Q-388 [1], answered in session 2026-12-02; `--check-brief` done at b0570f92). Brief `docs/working/briefs/closed/2026-11-26-egress-android-review-fix-loop.md`. Comment lines only in `devcontainer-config/egress/android.txt` and wording in two guides. Its follow-ups: the host probe (watch Q-393, asked at the next release), the stale probe records (Now), two Ideas.
 - **Agent: find why review-fix loops end at the cap** (filed 2026-11-26, step 2): merged 6453f6e3
   (self-merge, docs only). Research `docs/working/research-2026-12-01-review-loop-cap-research.md`;
   brief `docs/working/briefs/closed/2026-12-01-review-loop-cap-research.md`. Path A: keep the cap

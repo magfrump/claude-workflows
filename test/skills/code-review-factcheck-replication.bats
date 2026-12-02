@@ -141,14 +141,15 @@ stage1_flat() {
 
 @test "replication is loop-aware: k=1 on loop passes per decision 031, k=3 standalone and on the final pass" {
   # Decision 031 (config C2) overrules the blanket k=3 mandate: k=1 per pass inside
-  # the review-fix loop, defensible only paired with the 2-consecutive-clean rule.
-  # Decision log 63 narrows that k=1 to --loop-pass passes (asserted below).
+  # the review-fix loop. Decision log 63 narrows that k=1 to --loop-pass passes
+  # (asserted below). The loop's exit rule is the workflow's, linked, not restated
+  # (test/skills/review-fix-discipline.bats pins that).
   stage1_flat | grep -qiE 'loop-aware \(decision 031' \
     || fail "Stage 1 does not declare loop-aware replication per decision 031"
   stage1_flat | grep -qE 'k=1 \(loop pass, decision 031\)' \
     || fail "the k=1 loop-pass Replication header vocabulary is not stated"
-  stage1_flat | grep -qiE '2 consecutive clean passes|2-consecutive-clean' \
-    || fail "k=1 is not tied to the 2-consecutive-clean pairing"
+  stage1_flat | grep -qF 'workflows/review-fix-loop.md#exit-conditions-iterations-13' \
+    || fail "Stage 1 does not point to the review-fix loop's exit conditions"
   # Decision log 63 (Q-087 [2]): every run without --loop-pass takes k=3 -- the
   # standalone review and also the loop's final confirming pass, since loop passes
   # see only the delta.
@@ -183,6 +184,23 @@ stage1_flat() {
     || fail "the merge step does not declare annotation union"
   stage1_flat | grep -qiE 'never dropped because its replicate lost the verdict contest' \
     || fail "the merge step does not protect losing replicates' annotations"
+}
+
+@test "pr-prep step 3a makes the loop's first pass a /code-review --loop-pass run and quotes decision-log row 63 for the run counts" {
+  # Brief 2026-11-26-code-review-every-pass: step 3a named a bare /code-review, and
+  # nine of ten build loops then reviewed each pass with one hand-briefed reviewer.
+  local prep="$REPO_ROOT/workflows/pr-prep.md" a
+  a="$(grep -E '^- \*\*Code review\*\*' "$prep")" || fail "pr-prep step 3a has no Code review bullet"
+  [ "$(printf '%s\n' "$a" | wc -l)" -eq 1 ] || fail "pr-prep has more than one Code review bullet"
+  printf '%s\n' "$a" | grep -qF '(`/code-review --loop-pass`)' \
+    || fail "step 3a does not run the first pass as /code-review --loop-pass"
+  printf '%s\n' "$a" | grep -qF 'never one hand-briefed reviewer in its place' \
+    || fail "step 3a does not rule out one hand-briefed reviewer"
+  # The quote is row 63's own words, held to the log.
+  local q='`--loop-pass` passes stay k=1. The final pass is the one run without `--loop-pass`; the flag alone sets k'
+  printf '%s\n' "$a" | grep -qF "$q" || fail "step 3a does not quote decision-log row 63"
+  grep -E '^\| 63 \|' "$REPO_ROOT/docs/decisions/log.md" | grep -qF "$q" \
+    || fail "the words step 3a quotes are not in decision-log row 63"
 }
 
 @test "replicate escalations aggregate into an Escalations section" {

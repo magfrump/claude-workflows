@@ -40,4 +40,6 @@ Policy: review
 - Reader-testing an entry before it is filed (roadmap Next item 3, step (e)), wording for the gate's new `fact-check-runs` line, and where the cycle's shell sits during an iteration: each is its own unit.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 
-Dispatched: 3
+Dispatched: 4
+Asked: Q-391@7696642fb3392f32ac990a31230ac6d31fcede08
+Applied: Q-391=redispatch

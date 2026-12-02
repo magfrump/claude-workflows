@@ -125,11 +125,9 @@ pass updates the same dated file) or leave them out (if it starts a new one). If
 require an explicit `--range` or `--full`. State the scope used and where it came from in the plan
 summary (Step 7). Only the final confirming pass (the one run to declare the branch clean) runs
 without `--loop-pass`, and it keeps the full-branch default; when it is clean, it adds
-`Loop closed at <reviewed HEAD sha>` under the rubric's `Commit:` line. Every earlier pass in the loop,
-including the first of 2-clean's two clean passes, takes the delta range. Each pass rewrites the
+`Loop closed at <reviewed HEAD sha>` under the rubric's `Commit:` line. Each pass rewrites the
 rubric's `Commit:` line to the HEAD it reviewed, which is what makes the next pass's range correct.
-Cost to recall: by default, code no fix touches is redrawn only on each loop's first and final passes, which
-weakens decision 031's N≥3 resampling argument for k=1 on that code; the mitigation is that the
+Cost to recall: by default, code no fix touches is redrawn only on each loop's first and final passes; the mitigation is that the
 final confirming pass reviews the full branch at k=3 (decision log 63, Q-087 [2]). Why: in Q-076 every round re-checked the whole diff although
 [pr-prep 3d](../../workflows/pr-prep.md#3-review-fix-loop) already said to review only the
 fixes; the instruction was prose nobody computed (`docs/working/proposal-2026-09-27-smaller-review-units.md`, B1).
@@ -447,18 +445,18 @@ Replication converts it into a measured distribution.
 
 **Replication is loop-aware (decision 031, configuration C2, amended by decision log 63 —
 031 overrules the earlier blanket k=3 mandate).** Every `--loop-pass` of a review-fix loop
-(which requires **2 consecutive clean passes** before merge) runs **k=1**. Run a
+(whose exit rule is [review-fix-loop.md's](../../workflows/review-fix-loop.md#exit-conditions-iterations-13)) runs **k=1**. Run a
 single fact-check agent with the same rich shared brief (step 3b below — brief quality, not k,
 governs systematic recall), saving its report directly as the canonical
 `docs/reviews/code-fact-check-report.md` with `**Replication:** k=1 (loop pass, decision 031)`
-in the header; skip the merge machinery and the Verdict-stability section. The across-pass
-resampling of the 2-clean rule supplies the redundancy k=3 supplied within a pass (1−(1−p)ᴺ ≥
-1−(1−p)³ for N≥3 draws). The **k=3 protocol below applies to every run without `--loop-pass`**:
+in the header; skip the merge machinery and the Verdict-stability section. Decision 031 argued that
+resampling across a loop's passes supplies the redundancy k=3 supplies within a pass (1−(1−p)ᴺ ≥
+1−(1−p)³ for N≥3 draws), provided more than one clean pass is required, which the exit rule does not. The **k=3 protocol below applies to every run without `--loop-pass`**:
 standalone single-pass reviews and a loop's final confirming pass, which runs without the flag per
 [Step 1](#step-1-determine-scope). The flag alone sets k, so no rubric check is needed to tell the
 two apart. Loop passes review only the delta since the last stamp, so by default code no fix touched is
 drawn only on the loop's first and final passes (Step 1's full-scope fallbacks add draws); the final pass's k=3 restores the within-pass
-redundancy on that code (decision log 63, Q-087 [2]; decision 031 priced both clean passes at k=1).
+redundancy on that code (decision log 63, Q-087 [2], amending decision 031's k=1 for that pass).
 
 For each of the three replicate agents:
 
@@ -723,10 +721,10 @@ Mechanics:
    a critic-surfaced red saved 0). Let in-flight critics finish and treat the pass as decided.
 4. **Amber is NOT collected on a short-circuited pass,** except the security critic's under
    mechanic 7. Ambers gate merge only on the final
-   pass (0R+0A, decision 031); gathering them over a surface about to be re-fixed is wasted.
+   pass (the [exit conditions](../../workflows/review-fix-loop.md#exit-conditions-iterations-13)); gathering them over a surface about to be re-fixed is wasted.
 5. **The terminal pass never short-circuits.** `pr-prep` runs the final, otherwise-clean pass
    **without** `--loop-pass`, so the full panel runs to completion and the amber inventory is
-   complete for the 0R+0A merge decision. This is what preserves recall (decision 032 H1): a
+   complete for the merge decision. This is what preserves recall (decision 032 H1): a
    behavioral red is never merged — it is caught by construction on the terminal full-panel
    pass — and the short-circuit only defers non-decisive work between fixes.
 
@@ -753,7 +751,7 @@ failure).
    pass of a loop), there is no marker, so the short-circuit is allowed. If rubrics for this
    branch exist but none has the canonical name, or HEAD is detached, the loop's history cannot
    be read, so do not short-circuit. When the loop's rubric is a new day's file, the pass that
-   creates it copies any marker line from the previous dated file, so the marker carries forward,
+   creates it copies any marker line, and the [`Fact-check runs:` line](references/rubric.md#deliverable-2-code-review-rubric), from the previous dated file, so both carry forward,
    unless that file is closed (`Loop closed at`), which starts a new loop per Step 1.
 7. **Security on enforcement files.** If the reviewed diff touches an enforcement file (a path
    matched by the `enforcement` or the `host_tools` regex in `hooks/live-verify-gate.sh`, which
@@ -1297,8 +1295,7 @@ capture format, the append procedure, and why the log is not write-only are in
 ## Important Reminders
 
 - **Always run fact-checking first; replication is loop-aware (decision 031).** Even if the
-  user only asks for critic perspectives. k=1 per `--loop-pass` inside the review-fix loop (paired
-  with the 2-consecutive-clean rule); k=3 for standalone single-pass reviews and the loop's
+  user only asks for critic perspectives. k=1 per `--loop-pass` inside the review-fix loop; k=3 for standalone single-pass reviews and the loop's
   final confirming pass (decision log 63) — byte-identical
   prompts, merged most-severe-wins, per-claim replicate verdicts recorded, disagreement rate
   reported. Rationale and mechanics live in Stage 1's **Why three**, its loop-aware
