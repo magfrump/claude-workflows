@@ -295,7 +295,7 @@ shim() {
 
 @test "SKILL.md states d6.sh's one-line call once, by absolute path, with no pasted block; d6.sh names no other copy to run: no root test, no read of main's scripts (T33, U4c, brief 2026-11-05-d6-block-into-image)" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
-    [ "$(grep -cxF "  ${q}cd WT && bash /opt/claude-workflows/scripts/d6.sh SCRIPT ARG...$q" "$K")" -eq 1 ] || { grep -n 'd6\.sh' "$K"; return 1; }
+    [ "$(grep -cxF "  ${q}( cd WT && bash /opt/claude-workflows/scripts/d6.sh SCRIPT ARG... )$q" "$K")" -eq 1 ] || { grep -n 'd6\.sh' "$K"; return 1; }
     ! grep -nE "bash -s -- |<<'D6'|^D6$|byte for byte|D6 block|D6_OPT" "$K" || return 1
     # Where the image copy is comes from one literal, never the environment or the file's own path.
     S="$REPO_ROOT/scripts/d6.sh"
@@ -1348,8 +1348,30 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
     # D13 says where the shell really is; the old false premise is gone.
     want "$s" "Its shell does not stay there: the Bash tool keeps a call's ${q}cd${q} only when the whole command succeeds" || return 1
     want "$s" "and every build loop's and subagent's Bash call runs there too" || return 1
-    want "$s" "and a worktree is removed only as step 0.3 says" || return 1
+    want "$s" "A worktree is removed only as step 0.3 says." || return 1
+    # The shell stays parked in WTB all iteration and every command reaches a checkout in a subshell (roadmap item
+    # "keep the orchestrator's shell out of the iteration's worktree"; brief 2026-12-02-dev-cycle-fact-check-runs-and-shell-parking).
+    for f in "So the shell is parked in WTB for the whole iteration (a bare ${q}cd WTB${q} call, once step 0.3 has printed WTB)" \
+        "every command that needs a checkout names it in a subshell, ${q}( cd WT && … )${q}, which leaves the shell where it was" \
+        "no loop starts in, or follows the shell into, a directory the cycle later removes"; do want "$s" "$f" || return 1; done
+    # No command outside a subshell cds into WT: every backticked "cd WT &&" opens with "( ".
+    ! grep -nE "${q}cd WT &&" "$K" || return 1
     for f in "shell stays in" "not a git checkout" "fails with \"not a git repository\""; do [[ "$s" != *"$f"* ]] || { echo "stale: $f"; return 1; }; done
+}
+
+@test "SKILL.md step 9 says what the land does with tracked edits in the main checkout: carries, restores held bytes with a restored line, refuses the rest by path (brief 2026-12-02-dev-cycle-fact-check-runs-and-shell-parking)" {
+    K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    # Step 9's land steps sit after the record template's own ### headings, so the whole file is read, once each.
+    a="$(tr '\n' ' ' < "$K" | tr -s ' ')"
+    for f in "carrying MAIN_WT's tracked edits at paths the merge leaves alone" \
+        "restoring an unstaged one at a path it changes only when its bytes are the landed file's or what ${q}questions.sh archive${q} writes from HEAD (a ${q}restored PATH${q} line, which the final message quotes)" \
+        "Any other tracked edit at a path it changes, an unmerged path or a merge in progress refuses, the edits by path" \
+        "${q}--land-cycle${q} in ${q}scripts/build-loop.sh${q}'s header): a stop, which the final message explains."; do want "$a" "$f" || return 1; done
+    [[ "$a" != *"refuses while it has tracked edits"* ]] || { echo "stale: refuses while it has tracked edits"; return 1; }
+    # The words the sentence quotes are the gate's own.
+    B="$REPO_ROOT/scripts/build-loop.sh"
+    grep -qF 'echo "restored $(showpath "$p")"' "$B" && grep -qF 'has tracked edits the land can neither carry nor restore:' "$B" || { echo "build-loop.sh no longer prints the restored line or the tracked-edits refusal"; return 1; }
 }
 
 @test "SKILL.md has the cycle file one terminal entry by hand for a merge refused for files in the main checkout (one sentence, no shell line of its own: Q-380), says in every merge entry and under every merged line how the unit was reviewed, reads what waits for a release when it writes and closes the release entry, and attaches a brief's riders; three one-sentence riders (brief 2026-11-25-dev-cycle-owner-facing-fixes)" {
@@ -1385,17 +1407,19 @@ plant_hooks() { local h d; d="$(git rev-parse --path-format=absolute --git-commo
         "whatever the loop's marker or research doc says of its own review" "\"docs only: no rubric expected\"" "the ${q}none$q of a branch that changes no path: \"no change to review\"" \
         "The line quotes the loop's own record: it changes no verdict and adds no check." \
         "the record quotes them under the ${q}merged$q line, with the ${q}**How it was reviewed:**$q line (below)" \
-        "the ${q}**How it was reviewed:**$q line (below), and a note on each path"; do want "$a" "$f" || return 1; done
-    # Six of the seven kind words the rubric check prints have a wording above: none, with its three lines as they
-    # stand, and five others. A new reason inside a kind (a fourth none line, another unread reason) adds no kind
+        "the ${q}**How it was reviewed:**$q line (below), and a note on each path" \
+        "A ${q}fact-check-runs$q line: \"fact-check runs per pass: WORDS\", WORDS the line's own words after the PATH" \
+        "the final message names each one but ${q}clean$q, the docs-only ${q}none$q and a ${q}fact-check-runs$q line that gives the loop's count"; do want "$a" "$f" || return 1; done
+    # The digest's out-of-loop landings list names the same kinds.
+    want "$(sect '### 4. Claim spot-check')" "(${q}open$q, ${q}unread$q, ${q}stale$q, ${q}clean$q, ${q}fact-check-runs$q, ${q}superseded$q or ${q}none$q;" || return 1
+    # Each of the seven kind words the rubric check prints has a wording above: none, with its three lines as they
+    # stand, and six others. A new reason inside a kind (a fourth none line, another unread reason) adds no kind
     # word, so the list below does not see it.
     R="$REPO_ROOT/scripts/lib/rubric-check.sh"
-    for f in 'changes no path"' 'paths outside docs/ and adds or changes no code-review rubric under docs/reviews/' 'changes only docs/, so no rubric is needed' ': superseded ' ': unread ' ': stale ' ': clean ' ': open '; do
+    for f in 'changes no path"' 'paths outside docs/ and adds or changes no code-review rubric under docs/reviews/' 'changes only docs/, so no rubric is needed' ': superseded ' ': unread ' ': stale ' ': clean ' ': open ' ': fact-check-runs ' "(the loop's own count, not checked)"; do
         grep -qF -- "$f" "$R" || { echo "rubric-check.sh no longer prints: $f"; return 1; }; done
-    # The seventh, fact-check-runs (brief 2026-11-26-code-review-every-pass), has no wording above yet: that brief
-    # leaves skills/dev-cycle/SKILL.md to another unit, and a merge entry quotes the line as --check prints it. The
-    # kind words are read whole, hyphens included, and held to this list, so any other kind fails here. When the
-    # skill words fact-check-runs, add that wording to the list above and drop this comment's first sentence.
+    # The kind words are read whole, hyphens included, and held to this list, so any other kind fails here: word it
+    # above, then add it to the list.
     k="$(grep -o '"rubric \$a: [a-z-]*' "$R" | LC_ALL=C sort -u | sed 's/.*: //' | tr '\n' ' ')"
     [ "$k" = "clean fact-check-runs none open stale superseded unread " ] || { echo "rubric-check.sh prints a kind of line the skill has no wording for; its kinds: $k"; return 1; }
     # Item 3: one list, in the watches; read when the release paste is written into an entry and before a close.
