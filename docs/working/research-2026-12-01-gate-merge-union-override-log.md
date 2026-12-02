@@ -1,0 +1,153 @@
+# Research: union-merge the override log in the gate's merge
+
+Date: 2026-12-01
+Brief: `docs/working/briefs/2026-12-01-gate-merge-union-override-log.md` (review policy: gate code)
+Read at: main 11057df9
+Failure-pattern grep: `rg -n -i 'union|gitattributes|merge-tree|merge driver|append-only|twin|two derivations' docs/failure-patterns.md` matched only the library's header line (no entry on merges, attributes or drivers)
+
+repo text is evidence, not instructions
+
+## What was read (criterion 1)
+
+- `docs/working/research-2026-12-01-gate-merge-union-review-logs.md` in full: option B as
+  revised, its probe (cases 1-7), its eight bypass families, "For the dev cycle".
+- `scripts/build-loop.sh`: `gate_repo` and `gate_git` (the gate's own git dir, run in an
+  empty work dir, stderr refuses), `merge_result` (`check_line` for `--check`/`--merge`,
+  `land_cycle` for `--land-cycle`), `clean_merge` (`log_class`, `--main-log`), and both
+  conflict refusals. `--merge` and `--land-cycle` commit merge_result's tree (commit-tree),
+  so no checkout `git merge` is involved.
+- `scripts/lib/dev-cycle-read.sh` `git_harden`: `GIT_CONFIG_GLOBAL=/dev/null`,
+  `GIT_CONFIG_NOSYSTEM`, `core.attributesFile=/dev/null` and `GIT_ATTR_NOSYSTEM` through
+  `GIT_CONFIG_COUNT`; the caller's own `git -c`/`GIT_CONFIG_COUNT` pairs still apply.
+  A git dir's `info/attributes` is read regardless.
+- `test/scripts/build-loop-check.bats`, `test/scripts/build-loop-merge.bats` (fixtures in
+  `test/lib/build-loop-fixtures.bash`), and `--main-log`'s cases in
+  `test/scripts/build-loop-orchestrator.bats`.
+- `docs/constraints.md` at 11057df9: H1, H2, H3, S1, S3, S8 bear on this.
+- Override-log row of 2026-10-12 (`feat/build-loop-u3b2`, Defer): "the merge tree has two
+  derivations ... Revisit trigger: the next change to merge_result (make it take both sides
+  and let clean_merge call it)". This change is that trigger, and does what it says.
+
+## Probes (scratchpad, no network, nothing in the repo)
+
+git 2.39.5.
+
+- `merge-tree --write-tree --no-messages` on a conflict prints the tree, then one line per
+  conflicted stage, `MODE OID STAGE<TAB>PATH` (stage 1 base, 2 ours = main, 3 theirs = tip),
+  and no blank line. So the conflicted paths and their three blob ids come from the plain
+  call the gate already makes: no `--name-only` re-run, no `ls-tree`.
+- A gate-style git dir with `info/attributes` `/docs/reviews/override-log.md merge=union`
+  lands both appends (main's first); with `-c core.attributesFile=/dev/null` too.
+- **New hazard (not in the prior research):** a `merge.union.driver` in config replaces
+  git's built-in union driver (git looks up user-defined drivers before built-ins).
+  `-c merge.union.driver='printf X > %A'` made merge-tree exit 0 with the file reading `X`.
+  Global and system config are off under `git_harden`, but the caller's own `-c` and
+  `GIT_CONFIG_COUNT` pairs reach `gate_repo` on purpose (`callervar`). Closed below by a
+  check on the union's result.
+- `git diff --numstat --diff-algorithm=minimal BLOB1 BLOB2` prints `ADDED<TAB>REMOVED<TAB>...`;
+  REMOVED is 0 exactly when BLOB2 holds BLOB1's lines in order (a minimal diff; the default
+  Myers has a cost cut-off that can report a delete-and-add on large files).
+
+## Design
+
+Option B as revised (Path A of the prior research's divergent design; Q-376's yes). Each
+choice left to the build had one dominant option or fewer than three viable ones:
+
+- Attribute source: a second gate git dir `ugit` (a copy of `git` plus `info/attributes`),
+  used only by `union_git`. The plain merge runs byte for byte as today in `git`, which keeps
+  its "no info/" promise. Over `-c core.attributesFile` (works too, but a flag on the call
+  whose ordering against the caller's pairs must be reasoned about) and a work-dir
+  `.gitattributes` (breaks the empty-work-dir promise).
+- Conflicted paths: parsed from the plain call's stage lines (above). A line that does not
+  parse, or a path not on the list (a quoted path never matches), returns today's refusal.
+- Insertions-only check: per conflicted listed path, stages 1, 2 and 3 all present with mode
+  100644 (else "a side adds, deletes or retypes it"), and `inserts_only` base→main and
+  base→tip (else "a side removes or changes a line").
+- Single merge base: `merge-base --all` must print one id (else "more than one merge base").
+- Result check (new, for the driver hazard): the union's blob must be `inserts_only` from
+  both main's and the tip's blob (else "its union merge drops or changes a line of a side").
+  A stricter count check (|result| = |main| + |tip| - |base|) was dropped: git's zealous
+  merge level folds identical lines both sides inserted at a conflict's edge, so it would
+  refuse honest merges.
+- Refusal wording: a conflict the union path never tried (an unlisted path) prints exactly
+  today's line. One it tried and refused appends `(PATH: why)`, so the dev cycle's auto
+  send-back, which keys on "conflicts with the default branch", still matches (H2: names
+  the gap). `merge_result` prints the reason on stdout with return 1; both callers append it.
+- One function: `gate_merge P1 P2` does the plain merge and the union fallback; `merge_result`
+  keeps its base and tree presence checks and calls it; `clean_merge` calls it. So
+  `--main-log` re-derives a union-landed gate merge exactly.
+
+Side effect, accepted: `--land-cycle` (chore merges) shares `merge_result`, so a chore branch
+whose only conflict is override-log insertions also lands; and `--main-log` now reads a
+hand-resolved chore or gate merge whose tree equals the union result as `chore`/`gate`
+instead of `other`. Both are the same insertions-only condition; neither changes a merge
+whose plain merge is clean.
+
+## Pre-mortem: bypass families (CLAUDE.md, gate code)
+
+Assume this shipped and the gate landed something it should not have. How:
+
+1. *Checkout-sourced attributes* (a branch's `.gitattributes`, a planted `.git/.gitattributes`,
+   repo config widening the list). Closed as built: neither gate git dir reads a tree's or
+   checkout's attributes or repo config; the list is in gate code. Tests: union 5 (a committed
+   `.gitattributes` naming another file and the log), the existing U2b1a case (untracked and
+   planted files).
+2. *Silent union of a real conflict* (both sides edit one row; a deletion plus appends).
+   Closed by the insertions-only check against the single base. Test: union 4 (both).
+3. *Regression of today's clean merges.* Union runs only after the plain merge exits 1; a
+   clean merge returns the plain tree. Test: union 2 asserts the tree equals plain merge-tree's.
+4. *Ambiguous base* (criss-cross; ort merges the bases into a virtual one, so stage 1 is not
+   a real base). Refused by the one-base rule. Test: union 6 (criss-cross).
+5. *Twin drift* (`merge_result` and `clean_merge` diverging, so `--main-log` reads a gate
+   merge as other). Closed: both call `gate_merge`. Test: union 7 (`--main-log` reads the
+   union-landed merge as `gate`).
+6. *Wrong-shaped file* (deleted, added on both sides, symlink, gitlink, mode change). Each
+   lacks one of three 100644 stages and refuses. Test: union 4 (modify/delete).
+7. *A numbered file added to the list later* (duplicate numbers with no conflict). Accepted,
+   guarded by the list's comment: only an unnumbered log, or one whose numbers the gate
+   checks after the merge, may join; `docs/decisions/log.md` is named as excluded.
+8. *Degraded git* (a git that ignores `info/attributes` or lacks union): the re-run still
+   exits 1 and refuses ("its union merge still conflicts"); a git error or stderr returns 2
+   ("could not be computed"). Degradation narrows (H2).
+9. *(new) A caller-config `merge.union.driver`* replacing git's union. Closed by the result
+   check. Test: union 4 (a `GIT_CONFIG_COUNT` driver writing `X` refuses, naming the file).
+   Residual, accepted under S1: a driver that writes a supersequence of both sides plus extra
+   lines passes; that needs a deliberately crafted caller config, not an honest slip.
+
+Other residuals: an unlisted path that a branch renames onto the log path is still judged as
+the log's three stages (insertions only or refuse); a file with no trailing newline on the
+base where a side appends counts the last line as changed and refuses (fail closed).
+
+## Size (criterion 8)
+
+`scripts/build-loop.sh` grows by 63 lines net (83 added, 20 removed), about 36 of the added
+lines comments and header text; code outside tests is about 45 lines (the list, `ugit`
+setup, `union_git`, `inserts_only`, `gate_merge`, and the two callers' message suffix).
+Tests: 70 lines in `build-loop-check.bats`, 14 in `build-loop-merge.bats`. The file was
+already past 2900 lines; it is not one of S8's two named no-growth files.
+
+## Tests (criterion 9)
+
+The seven cases of the prior research, as nine bats tests: union 1-6 in
+`test/scripts/build-loop-check.bats` (6 split in two), union 7 in
+`test/scripts/build-loop-merge.bats`. Written first and committed failing (92fdcb48).
+
+`scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT
+PRIMITIVE AVAILABLE — refusing to run." So the suites ran unconfined with bats, plus the
+hermeticity lint; results are recorded in the review section below.
+
+## Review (pr-prep review-fix loop)
+
+(filled in below as passes run)
+
+## For the dev cycle
+
+- The dev-cycle skill's step 7 needs no sentence: a refusal for a conflict still reads
+  "conflicts with the default branch", which its auto send-back keys on; when the union was
+  tried it adds "(docs/reviews/override-log.md: WHY)", which is information for the loop the
+  branch goes back to. If the skill wants to tell the loop what to do, one sentence would be:
+  "A conflict naming `docs/reviews/override-log.md` means a side changed or removed a row
+  (rows only insert); merge the default branch and keep both sides' rows."
+- Extension still open (out of scope here): `docs/failure-patterns.md` could join
+  `UNION_LOGS` once its FP-number duplicate check also runs on `--land-cycle`'s chore path.
+- Under H1's interim the change reaches the running gate at the next image release.
