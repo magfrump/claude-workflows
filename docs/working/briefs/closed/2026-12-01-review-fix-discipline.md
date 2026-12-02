@@ -41,3 +41,4 @@ Policy: review
 - `skills/dev-cycle/SKILL.md`: the blocked one-decision-entries branch changes it.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
 Dispatched: 1
+Applied: Q-395=merged
