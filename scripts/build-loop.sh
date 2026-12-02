@@ -172,8 +172,8 @@
 #                 the merged objects as --check's does), as --merge and a git
 #                 merge with git's defaults write it (no -s or -X, no merge.*
 #                 config, no merge attribute; the gate's union of the
-#                 logs --check names, as --check states, counts; fp_gaps'
-#                 duplicate-number check, which --check runs on the merged
+#                 logs --check names, as --check states, counts; the
+#                 failure-pattern gaps' duplicate-number check, which --check runs on the merged
 #                 tree, does not run here); an amended or hand-resolved
 #                 merge is other, unless its tree equals that union
 #                 merge's (then it reads as a gate or chore merge would). gate: two parents and
@@ -376,7 +376,7 @@
 #                 kept when it drops no line of either side. In the
 #                 failure-pattern library every line the branch inserts that
 #                 names FP-<digit> must be an entry ("- **FP-NNN**"), and
-#                 fp_gaps then refuses a number the merge holds twice or
+#                 a failure-pattern gap then refuses a number the merge holds twice or
 #                 more and more often than main does.
 #             refuse BRIEF: WHY
 #                 The brief is done, dropped or new on main, its branch is
@@ -1360,8 +1360,9 @@ gate_repo() {
 # only because cycle_rules refuses any change to FP_LIB (truthrule reads it as
 # a record). Let the cycle edit the library, and that caller needs fp_gaps'
 # duplicate check first. The third caller, --main-log's clean_merge, lands
-# nothing and runs neither fp_gaps nor cycle_rules (fp_form still runs, inside
-# gate_merge, so a non-entry line reads other): a hand-made merge whose tree equals the union
+# nothing and runs neither fp_gaps nor cycle_rules; fp_form still runs inside
+# gate_merge, so a non-entry line the second parent inserts where the library
+# conflicts reads other. A hand-made merge whose tree equals the union
 # reads gate or chore even when it holds a number twice, as a hand-made merge
 # that changes the library without a conflict already did. Residual: main's own
 # insertions are not checked by fp_form, so a non-entry line main took a number

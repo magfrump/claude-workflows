@@ -48,8 +48,17 @@ Seeded from the approval-carry research doc's section 5 (families (a)-(h) there;
 
 ## 5. Verification
 
-(filled in after implementation)
+- Touched suites (`build-loop-check.bats`, `build-loop-merge.bats`, `build-loop-orchestrator.bats`): 180 ok, 0 not ok, at the final HEAD before the status change. The new cases are union 8-11 in the check suite and F6 in the merge suite.
+- Shellcheck as the health check runs it (`-x -e SC1091 -s bash -S warning`) on `scripts/build-loop.sh` and both suites: clean. `scripts/hermeticity-lint --root .`: exit 0.
+- `scripts/health-check.sh` on the branch (at f9980843, whose only later change is comment text): "All checks passed.", exit 0.
+- `scripts/confine-tests.sh --probe` exited 3; its first line: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the suites ran through bats directly, with the hermeticity lint as the check, per the brief.
+- Size: `scripts/build-loop.sh` +50 / -13, against the estimate of about 40; most of the excess is the comment naming the F6 coupling and the two residuals the review asked for.
+- Review: two /code-review passes (pass 1 `--loop-pass`, final full-branch at fact-check k=3), plus a one-replicate fact-check of the final wording fixes; rubric at `docs/reviews/code-review-rubric-2026-12-02-feat-gate-union-failure-patterns.md`.
 
 ## For the dev cycle
 
-(filled in at the end)
+- `skills/dev-cycle/SKILL.md` does not name the override log as the only unioned file: `rg -n -i 'union|override.log' skills/dev-cycle/` finds nothing. No skill text needs changing.
+- Two refusal shapes change, and step 7's routing already covers both (it matches "conflicts with the default branch" and "failure-pattern gaps"): a branch that shares an FP number with main now arrives as an fp_gaps gap, "renumber the branch's entry", where it was a conflict; a chore branch whose library line conflicts with main's now gets `--land-cycle`'s record refusal for `docs/failure-patterns.md` where it got the conflict refusal.
+- A new refusal: a branch inserting a line naming FP-NNN that is not an entry ("- **FP-NNN**") where the library conflicts is sent back with "not in the library's entry form". If that line is prose rather than a malformed entry, the loop's fix is to merge the default branch by hand, not to reformat it.
+- Accepted residuals (section 4, items 6 and 7): `--main-log` reads a hand-made union merge holding a number twice as gate or chore; a non-entry line main took a number in can sit beside the branch's entry for it. Both existed without a conflict at the base.
+- F6 coupling: if the cycle is ever allowed to edit the library, `--land-cycle` needs fp_gaps' duplicate check first; the `UNION_LOGS` comment and the F6 test pin this.
