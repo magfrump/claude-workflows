@@ -132,8 +132,9 @@ hand resolution; union would have landed it. The decision log has no duplicate c
 union on it would land a duplicate row number silently; it stays off any list.
 
 The override log is the clear case: 2 gate send-backs and 4 hand resolutions, all on or
-after 2026-11-26, the day build loops started running a full code review on every pass
-(which writes override rows more often), so the rate is recent and probably rising.
+after 2026-11-26. That is when the code-review-every-pass work was in flight (its branch
+merged 2026-12-01 as 023cc81e), and a full review on every pass writes override rows more
+often, so the rate is recent and probably rising (an inference from the dates, not measured).
 
 ## Probe: what the gate repo's merge-tree reads
 
@@ -157,7 +158,10 @@ checked here). Base `# log | a | | b |`; branch A appends `| A1 |`, branch B app
 Cases 2-4 show the gate can turn union on from its own code; case 5 shows a branch
 cannot (H1 holds as built). Case 6 is the hazard: union turns a real conflict into a
 silent duplicate, so union alone would ship a check that degrades without saying so (H2).
-Case 7 is ordinary merge behaviour (non-overlapping hunks) and would land today too.
+Case 7 conflicts today (the two appends meet at the end of the file; plain merge-tree
+exits 1). Union lands it and silently applies one side's deletion of line 1: a second
+hazard of the case-6 kind, which B's insertions-only check refuses (test 4 should cover
+it).
 
 ## Divergent design (criterion 3)
 
@@ -198,15 +202,16 @@ Candidates:
 | B'' | ok | ok | ~30 lines | same | yes | **yes: refuses 3 of today's** |
 | C | ok | ok | ~60-80 lines, a tree rewrite twice | same | yes | no |
 | D | ok if the driver is image-side | ok | driver script + config, shell string | gate code + a new script | yes | depends |
-| E | n/a | n/a | 11 live files name the log | instruction files | yes | n/a |
+| E | n/a | n/a | 11 live files name the log | skill, workflow and reference files, a hook, a lib script, tests | yes | n/a |
 | F | ok | n/a | 1 line | `.gitattributes` (truth file) | **no** | no |
 
 B' fails H2 and B'' adds refusals, so both are dropped. F does not meet the goal. C and D
 do what B does with more code and, for D, a shell-parsed driver string (CLAUDE.md's argv
 rule) and a new script; both are dominated by B, which uses git's built-in driver. E
 removes the conflict at the source but rewrites the code-review skill's log contract and
-11 live files that name the log (`git grep -l override-log`, outside records and
-archive), for one file's conflicts: dominated by B on size and on S3 (one log, one
+11 live files that name the log (`git grep -l override-log` at 84e9779f, excluding
+`archive/`, `runs/`, `docs/reviews/`, `docs/working/`, `docs/decisions/` and
+`docs/human-author/`), for one file's conflicts: dominated by B on size and on S3 (one log, one
 grammar). Between A and B: B removes a recurring, rising cost (a full review re-run per
 send-back) for about 40 lines of tested gate code and leaves every merge that lands today
 as it is. Path A of divergent design: B dominates; no tentative pick and no question.
@@ -235,7 +240,8 @@ What it changes:
   2. one branch inserting at the top, the other at the end: lands both (today it lands
      too: unchanged);
   3. both inserting at the top: lands both, main's first;
-  4. both edit one existing row: refused as a conflict (probe case 6);
+  4. both edit one existing row, or one deletes a row while both append: refused as a
+     conflict (probe cases 6 and 7);
   5. a branch commits `.gitattributes` with `merge=union` for another file: that file
      still conflicts (probe case 5);
   6. a conflict in a listed path plus an unlisted one, or criss-cross history (two merge
@@ -308,6 +314,17 @@ accurate. Fixed in this revision:
   vs FP-188): fixed in the count and the summary; failure-patterns noted as an extension.
 - Mostly accurate: decision-log count (e0c5b5e4 was a same-row edit), "2 refusals only in
   an append-only log" (4 in any), month counts (1001 rows): fixed.
+Pass 2 (final confirming pass, fact-check k=3, commit 244c3636): 20 to 26 claims per
+replicate, verdict agreement on every claim but three. All three replicates found one
+Incorrect (doc-only, so amber under tier policy T): "case 7 would land today too"; it
+conflicts today. One replicate each: "11 live files" did not name its exclusion set and
+called them all instruction files (Mostly accurate); the rising-rate cause was not
+checkable from code (Unverifiable). Each replicate re-derived option B on real blobs:
+b0570f92, 023cc81e and 9a268937 stay clean merges, and the Q-385 and Q-389 override-log
+conflicts are insertions only on both sides and land. Fixed in the next commit: case 7
+reworded as a hazard (and added to test 4), the exclusion set named, the cause marked as
+an inference. The fix touches only those sentences; a one-replicate check of that delta
+closes the loop (below).
 Security, performance and API critics: skipped (a markdown research doc; no code, no
 shipped string; the design's bypass families are for the build's own review).
 
