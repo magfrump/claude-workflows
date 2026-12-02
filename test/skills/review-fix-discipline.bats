@@ -77,9 +77,9 @@ section() {
     || fail "review-fix-loop.md has no send-back exemption from the cap decision"
   echo "$l" | grep -qF 'before any further pass, unless the send-back exemption below applies.' \
     || fail "the counter-carry paragraph does not point at the send-back exemption"
-  echo "$l" | grep -qF 'writes `Cap-exempt: <REVIEWED sha>` in the body of its next commit' \
+  echo "$l" | grep -qF 'then runs the block; on exit 0 it records `Cap-exempt: <REVIEWED sha>` in the body of an empty commit' \
     || fail "review-fix-loop.md does not record the exempt pass in a Cap-exempt line"
-  echo "$l" | grep -qF 'Any other exit, a missing `Loop closed at` line'"'"'s included, means the cap decision comes first.' \
+  echo "$l" | grep -qF 'On any other exit, a missing `Loop closed at` line'"'"'s included, the merge or fix commit stays on the branch and the cap decision comes before the next pass.' \
     || fail "review-fix-loop.md does not send every other send-back to the cap decision"
 }
 
