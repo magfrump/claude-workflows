@@ -171,7 +171,8 @@
 #                 the clean merge of its parents (merge-tree, which writes
 #                 the merged objects as --check's does), as --merge and a git
 #                 merge with git's defaults write it (no -s or -X, no merge.*
-#                 config, no merge attribute); an amended or hand-resolved
+#                 config, no merge attribute; the gate's union of the
+#                 override log, as --check states, counts); an amended or hand-resolved
 #                 merge is other. gate: two parents and
 #                 the message --merge writes, byte for byte. chore: two
 #                 parents, a subject "Merge branch 'B'" then the end, " into "
@@ -355,7 +356,14 @@
 #                 --expect is given, a full 40- or 64-hex id with exactly one
 #                 brief); TREE is the merge of TIP into main as merge-tree
 #                 writes it, run where no repo config or checkout attributes
-#                 are read; and no changed path is denied.
+#                 are read; and no changed path is denied. One file may
+#                 union-merge: when that merge conflicts only in
+#                 docs/reviews/override-log.md (UNION_LOGS), with one merge
+#                 base, and each side, against it, only inserted lines in a
+#                 regular file there, TREE is the same merge with git's union
+#                 driver (attributes the gate supplies, never a checkout's),
+#                 kept when it drops no line of either side; anything else
+#                 there refuses as a conflict, naming the file and why.
 #             refuse BRIEF: WHY
 #                 The brief is done, dropped or new on main, its branch is
 #                 absent or not ahead, TIP is not SHA, the merge conflicts,
@@ -499,7 +507,8 @@
 #                 when there are any. PATH is "?" unless every character is
 #                 one pathform allows (showpath).
 #   --merge   lands a self-merge brief (D7), or with --approved a brief of
-#             either policy: --check's lines for BRIEF at --expect's tip
+#             either policy (TREE as --check computes it, the override
+#             log's union-merge included): --check's lines for BRIEF at --expect's tip
 #             (under --approved, without the S rules or the checkout
 #             refusal; --expect still binds the tip), but an ok
 #             verdict line becomes
@@ -1308,6 +1317,7 @@ marker() {
 # one from the current directory even under --work-tree), and only the repo's
 # object store (GIT_OBJECT_DIRECTORY, where it also writes). GATE_ENV unsets the
 # repo-local variables (GIT_COMMON_DIR and the like) that would point it back.
+# Its twin ugit (union_git) adds only an info/attributes naming UNION_LOGS merge=union.
 GATE_TMP=""; GATE_ENV=()
 gate_repo() {
   local fmt v
@@ -1318,7 +1328,15 @@ gate_repo() {
   printf 'ref: refs/heads/none\n' > "$GATE_TMP/git/HEAD"
   printf '[core]\n\trepositoryformatversion = 1\n[extensions]\n\tobjectformat = %s\n' "$fmt" > "$GATE_TMP/git/config"
   GATE_ENV+=(GIT_DIR="$GATE_TMP/git" GIT_OBJECT_DIRECTORY="$v")
+  cp -R -- "$GATE_TMP/git" "$GATE_TMP/ugit" && mkdir "$GATE_TMP/ugit/info" \
+    && printf '/%s merge=union\n' "${UNION_LOGS[@]}" > "$GATE_TMP/ugit/info/attributes"
 }
+# UNION_LOGS: the files gate_merge may union-merge (brief
+# 2026-12-01-gate-merge-union-override-log). Only a log whose rows carry no
+# number, or whose numbers the gate checks for duplicates after the merge, may
+# join: union keeps two rows that took one number (so never docs/decisions/log.md).
+UNION_LOGS=(docs/reviews/override-log.md)
+union_git() { local GATE_ENV=("${GATE_ENV[@]}" GIT_DIR="$GATE_TMP/ugit"); gate_git "$@"; }
 # gate_git ARGS...: git in the gate repository, stdout passed through; returns
 # git's status, or 3 when git wrote anything to stderr (a missing object can
 # warn and still exit 0: R6).
@@ -1359,21 +1377,67 @@ blobs_present() {
   out="$(printf '%s\n' "${ids[@]}" | gate_git cat-file --batch-check='%(objecttype)')" \
     && [[ "$(printf '%s\n' "$out" | grep -cx blob)" -eq ${#ids[@]} ]]
 }
-# The merge of TIP into MAIN_SHA as the gate lands it (D7; --main-log's
-# clean_merge re-derives it with the same merge-tree options): prints the result
-# tree; returns 1 on a conflict (a gitlink both sides moved is one, since no
-# submodule repository is reachable), 2 when git failed or warned, or the
-# tree of main, the tip or a merge base is missing (R6).
+# inserts_only BLOB1 BLOB2: a minimal diff from BLOB1 to BLOB2 removes no line
+# (BLOB2 holds BLOB1's lines in order); returns 1 when it removes one, 2 when git failed.
+inserts_only() {
+  local out re=$'^[0123456789]+\t0\t'
+  out="$(gate_git diff --numstat --diff-algorithm=minimal --no-ext-diff --no-textconv --text "$1" "$2")" || return 2
+  [[ -z "$out" || "$out" =~ $re ]]
+}
+# gate_merge P1 P2: the merge of P2 into P1 as the gate lands it, the one
+# derivation merge_result and clean_merge share (two would drift, and every gate
+# merge would read other: override-log row of 2026-10-12). merge-tree with no
+# attributes; when that conflicts only in UNION_LOGS, the two have one merge
+# base, and each conflicted file is a regular file in the base and both sides
+# that each side changed only by inserting lines, the same merge with git's
+# union driver (ugit's attributes, never a checkout's), kept when its file
+# drops no line of either side (a merge.union.driver in the caller's git -c
+# pairs replaces git's own). Prints the tree; returns 1 on a conflict (printing
+# why, naming the file, when the union was tried), 2 when git failed or warned.
+gate_merge() {
+  local out rc=0 l p s x t ps=() re=$'^([01234567]{6}) ([0123456789abcdef]+) ([123])\t(.+)$' tre='^([0123456789abcdef]{40}|[0123456789abcdef]{64})$'
+  local -A md id
+  out="$(gate_git merge-tree --write-tree --no-messages "$1" "$2")" || rc=$?
+  [[ "$rc" -le 1 && "${out%%$'\n'*}" =~ $tre ]] || return 2
+  [[ "$rc" -eq 1 ]] || { echo "${out%%$'\n'*}"; return 0; }
+  while IFS= read -r l; do
+    [[ "$l" =~ $re ]] || return 1
+    p="${BASH_REMATCH[4]}"; x=""; for t in "${UNION_LOGS[@]}"; do [[ "$p" != "$t" ]] || x=1; done
+    [[ -n "$x" ]] || return 1
+    [[ -n "${md[$p 1]-}${md[$p 2]-}${md[$p 3]-}" ]] || ps+=("$p")
+    md[$p ${BASH_REMATCH[3]}]="${BASH_REMATCH[1]}"; id[$p ${BASH_REMATCH[3]}]="${BASH_REMATCH[2]}"
+  done < <(printf '%s\n' "${out#*$'\n'}")
+  [[ ${#ps[@]} -gt 0 ]] || return 1
+  out="$(gate_git merge-base --all "$1" "$2")" || return 2
+  [[ "$out" =~ $tre ]] || { echo "the two have more than one merge base, so ${ps[0]} is not union-merged"; return 1; }
+  for p in "${ps[@]}"; do
+    [[ "${md[$p 1]-} ${md[$p 2]-} ${md[$p 3]-}" == "100644 100644 100644" ]] || { echo "$p: a side adds, deletes or retypes it; only a regular file both sides edit union-merges"; return 1; }
+    for s in 2 3; do rc=0; inserts_only "${id[$p 1]}" "${id[$p $s]}" || rc=$?
+      [[ "$rc" -ne 1 ]] || { echo "$p: a side removes or changes a line; only inserted lines union-merge"; return 1; }; [[ "$rc" -eq 0 ]] || return 2; done
+  done
+  rc=0; out="$(union_git merge-tree --write-tree --no-messages "$1" "$2")" || rc=$?
+  [[ "$rc" -le 1 && "${out%%$'\n'*}" =~ $tre ]] || return 2
+  [[ "$rc" -eq 0 ]] || { echo "${ps[0]}: its union merge still conflicts"; return 1; }
+  t="${out%%$'\n'*}"
+  for p in "${ps[@]}"; do
+    x="$(gate_git rev-parse --verify "$t:$p")" || return 2
+    for s in 2 3; do rc=0; inserts_only "${id[$p $s]}" "$x" || rc=$?
+      [[ "$rc" -ne 1 ]] || { echo "$p: its union merge drops or changes a line of a side"; return 1; }; [[ "$rc" -eq 0 ]] || return 2; done
+  done
+  echo "$t"
+}
+# The merge of TIP into MAIN_SHA as the gate lands it (D7; gate_merge, which
+# --main-log's clean_merge shares): prints the result tree; returns 1 on a
+# conflict (a gitlink both sides moved is one, since no submodule repository is
+# reachable), printing why when gate_merge tried a union, 2 when git failed or
+# warned, or the tree of main, the tip or a merge base is missing (R6).
 merge_result() {
-  local out b bases rc=0
+  local b bases rc=0
   bases="$(gate_git merge-base --all "$MAIN_SHA" "$1")" || rc=$?
   [[ "$rc" -le 1 ]] || return 2
   # shellcheck disable=SC2086  # one commit id per word
   for b in "$MAIN_SHA" "$1" $bases; do gate_git cat-file -e "$b^{tree}" || return 2; done
-  rc=0; out="$(gate_git merge-tree --write-tree --no-messages "$MAIN_SHA" "$1")" || rc=$?
-  [[ "$rc" -le 1 && "${out%%$'\n'*}" =~ ^([0123456789abcdef]{40}|[0123456789abcdef]{64})$ ]] || return 2
-  [[ "$rc" -eq 0 ]] || return 1
-  echo "${out%%$'\n'*}"
+  gate_merge "$MAIN_SHA" "$1"
 }
 # The blob id the brief's own file $1 may have in the merge (F13): main's copy
 # with its first Status: line outside a fence, the one brief_fields reads
@@ -1686,7 +1750,7 @@ check_line() {
   tree="$(merge_result "$sha")" || rc=$?
   case "$rc" in
     0) ;;
-    1) echo "refuse $a: $br conflicts with the default branch"; return ;;
+    1) echo "refuse $a: $br conflicts with the default branch${tree:+ ($tree)}"; return ;;
     *) echo "refuse $a: the merge of $br could not be computed"; return ;;
   esac
   # In the gate repository, so no repo config or checkout .gitmodules hides a
@@ -2290,15 +2354,14 @@ function flush(   i) { if (nr != na) bad = 1; for (i = 1; i <= nr; i++) if (r[i]
   bad = 1
 }
 END { flush(); exit !(n > 0 && !bad) }'
-# clean_merge P1 P2 TREE: TREE is merge-tree's clean merge of P1 and P2, by
-# the call merge_result makes for land (same options; keep the two alike, or
-# every gate merge reads other). merge-tree writes the merged trees and blobs
+# clean_merge P1 P2 TREE: TREE is the gate's merge of P1 and P2 (gate_merge,
+# which merge_result calls for land). merge-tree writes the merged trees and blobs
 # into the object store, as --check's does: a merge whose tree is not this one
 # (conflicting, hand-resolved, or made with -s, -X or merge config) can add
 # new ones.
 clean_merge() {
   local t
-  t="$(gate_git merge-tree --write-tree --no-messages "$1" "$2")" && [[ "$t" == "$3" ]]
+  t="$(gate_merge "$1" "$2")" && [[ "$t" == "$3" ]]
 }
 # chore_msg B: the message of a chore merge, as git merge writes it and
 # --land-cycle writes it (land); log_class reads it back by its subject regex.
@@ -2847,7 +2910,7 @@ land_cycle() {
   rc=0; r="$(merge_result "$h")" || rc=$?
   case "$rc" in
     0) ;;
-    1) echo "refuse HEAD: it conflicts with the default branch; merge the default branch into HEAD first"; return 1 ;;
+    1) echo "refuse HEAD: it conflicts with the default branch${r:+ ($r)}; merge the default branch into HEAD first"; return 1 ;;
     *) echo "refuse HEAD: its merge into the default branch could not be computed"; return 1 ;;
   esac
   # The merge as it lands, against main: rename pairing and a fence pair that
