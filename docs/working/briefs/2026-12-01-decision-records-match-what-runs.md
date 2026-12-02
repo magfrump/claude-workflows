@@ -35,3 +35,4 @@ Policy: review
 - Restoring 2-clean, or re-running decision 031 (Q-397's options [2] and [3], which the owner did not choose).
 - The three enforcement-file comments that also call the Android probe pending (`devcontainer-config/init-firewall.sh`, `devcontainer-config/egress/lean.txt`): they need a `Live-verified:` trailer and their own review brief.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
