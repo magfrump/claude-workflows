@@ -152,8 +152,18 @@ counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 canno
     file_entries '[1]' "$gone" "$T2"
     scan
     [ "$status" -eq 0 ]
-    [ "${lines[0]}" = "Q-001 Q-002 $gone $T2 cannot-tell: tip $gone is not in the repository" ]
+    [ "${lines[0]}" = "Q-001 Q-002 $gone $T2 cannot-tell: tip $gone does not resolve to one commit here" ]
     [ "${lines[1]}" = "counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1" ]
+}
+
+@test "a TIP: line that does not extend the heading's SHA: the heading's SHA is looked up and named" {
+    scenario src/a.txt
+    entry Q-001 "merge-$STEM-abcdef012345" 2026-11-02 ANSWERED "Q-001: [1]" "$T1" >> "$P/docs/working/questions-archive.md"
+    entry Q-002 "merge-$STEM-${T2:0:12}" 2026-11-03 OPEN '' "$T2" >> "$P/docs/working/questions.md"
+    g add -A && g commit -q -m entries
+    scan
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = "Q-001 Q-002 abcdef012345 $T2 cannot-tell: tip abcdef012345 does not resolve to one commit here" ]
 }
 
 @test "no merge entries: zero counts, exit 0" {
@@ -196,7 +206,7 @@ counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 canno
     g add -A && g commit -q -m baddate
     scan --since 2026-11-04
     [ "$status" -eq 0 ]
-    [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 cannot-tell: Q-002's Opened: date cannot be read" ]
+    [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 cannot-tell: Q-002 has no Opened: date that is a real day (YYYY-MM-DD)" ]
     scan
     [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 would-carry" ]
 }

@@ -10,10 +10,11 @@
 #            harness's scripts/ (its lib/ beside it), for example, inside the
 #            other checkout, /path/to/claude-workflows/scripts/approval-reask-scan.sh
 #            (or ~/.claude/scripts/approval-reask-scan.sh once a release has it).
-#   --since  only re-asks whose later entry was Opened on or after DATE
-#            (also --since=DATE); a later entry with no real Opened: date
-#            is kept and reads cannot-tell. Its cannot-tell count includes
-#            unread headings.
+#   --since  only re-asks whose later entry was Opened on or after
+#            YYYY-MM-DD (also --since=YYYY-MM-DD); a later entry with no
+#            Opened: date, or one not a real day, is kept and reads
+#            cannot-tell. An unread heading is kept or left out by its own
+#            Opened: date the same way.
 #
 # It reads docs/working/questions.md and questions-archive.md on REPO's default
 # branch (never the working tree). A merge entry is "### Q-NNN · merge-STEM-SHA"
@@ -80,7 +81,7 @@ while [[ $# -gt 0 ]]; do
 done
 [[ -z "$SINCE" ]] || realday "$SINCE" || die "--since needs a real date, YYYY-MM-DD"
 # The gate's union list, from build-loop.sh beside this file (one source).
-l="$(grep -m1 -E '^UNION_LOGS=\([^()]*\)$' -- "$SCRIPT_DIR/build-loop.sh")" || die "no UNION_LOGS=(...) line in $SCRIPT_DIR/build-loop.sh"
+l="$(grep -m1 -E '^UNION_LOGS=\(([A-Za-z0-9._/-]+( [A-Za-z0-9._/-]+)*)?\)$' -- "$SCRIPT_DIR/build-loop.sh")" || die "no UNION_LOGS=(...) line in $SCRIPT_DIR/build-loop.sh"
 l="${l#UNION_LOGS=(}"; read -r -a UNION_LOGS <<<"${l%)}"
 
 export GIT_PAGER=cat PAGER=cat
@@ -152,11 +153,11 @@ classify() {
   local t1="$1" t2="$2" stem="$3" m b1 b2 d1 d2 n p u x rc=0 out doc="docs/working/research-$3.md" tab=$'\t'
   local -a ps=(); local -A seen=()
   rm -f -- "$TMP/mt" "$TMP/mterr" "$TMP/ps" "$TMP/doc"  # nothing carries over from the last pair
-  sgit merge-base --is-ancestor "$t1" "$t2" || { echo "cannot-tell: T1 is not an ancestor of T2"; return; }
+  sgit merge-base --is-ancestor "$t1" "$t2" || { rc=$?; [[ "$rc" -eq 1 ]] && echo "cannot-tell: T1 is not an ancestor of T2" || echo "cannot-tell: git merge-base failed"; return; }
   m="$(sgit rev-list --first-parent --merges -n 1 "$t1..$t2")" || { echo "cannot-tell: git rev-list failed"; return; }
   [[ -n "$m" ]] || { echo "cannot-tell: no merge between the tips"; return; }
   m="$(sgit rev-parse --verify --quiet "$m^2")" || { echo "cannot-tell: the merge has no second parent"; return; }
-  git merge-base --is-ancestor "$m" "$MAIN_SHA" || { echo "cannot-tell: the commit merged in last (${m:0:12}) is not on the default branch"; return; }
+  git merge-base --is-ancestor "$m" "$MAIN_SHA" || { rc=$?; [[ "$rc" -eq 1 ]] && echo "cannot-tell: the commit merged in last (${m:0:12}) is not on the default branch" || echo "cannot-tell: git merge-base failed"; return; }
   b1="$(sgit merge-base --all "$t1" "$m")" || { echo "cannot-tell: no merge base"; return; }
   b2="$(sgit merge-base --all "$t2" "$m")" || { echo "cannot-tell: no merge base"; return; }
   [[ "$b1$b2" != *$'\n'* ]] || { echo "cannot-tell: more than one merge base"; return; }
@@ -231,9 +232,9 @@ while IFS=$'\t' read -r id slug opened full; do
   i1="$(tipid "$psha" "$pfull")"; i2="$(tipid "$sha" "$full")"
   t1="$(tip "$i1")" || t1=""; t2="$(tip "$i2")" || t2=""
   if [[ "$ans" == skip\ * ]]; then cls="cannot-tell: $pid's answer cannot be read (${ans#skip "$pid": })"
-  elif [[ -n "$SINCE" ]] && ! realday "$opened"; then cls="cannot-tell: $id's Opened: date cannot be read"
-  elif [[ -z "$t1" ]]; then cls="cannot-tell: tip $i1 is not in the repository"
-  elif [[ -z "$t2" ]]; then cls="cannot-tell: tip $i2 is not in the repository"
+  elif [[ -n "$SINCE" ]] && ! realday "$opened"; then cls="cannot-tell: $id has no Opened: date that is a real day (YYYY-MM-DD)"
+  elif [[ -z "$t1" ]]; then cls="cannot-tell: tip $i1 does not resolve to one commit here"
+  elif [[ -z "$t2" ]]; then cls="cannot-tell: tip $i2 does not resolve to one commit here"
   else
     cls="$(classify "$t1" "$t2" "$stem")" || true  # an exit inside leaves it empty
     [[ -n "$cls" ]] || cls="cannot-tell: the classification stopped (see the error above)"
