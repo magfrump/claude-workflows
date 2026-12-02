@@ -29,11 +29,50 @@ The index below is generated — edit entries, not the table.
 | [Q-398](#q-398--merge-2026-12-01-decision-records-match-what-runs-c751b8901a0b) | you: judgment | Merge the decision-record edits you asked for in Q-397 ("amend to what runs"), plus the corrected state of ... | 2026-12-01 |
 | [Q-399](#q-399--merge-gate-2026-11-26-dev-cycle-one-decision-entries-ca8bfc4eac87) | you: judgment | Merge the dev-cycle skill change that files one decision per owner entry, as rebuilt on your Q-391 answer (... | 2026-12-01 |
 | [Q-400](#q-400--merge-2026-12-01-auto-send-back-skips-cap-gate-4a15098f6644) | you: judgment | Merge the review-fix loop rule that lets a branch sent back at its review limit skip the cap decision when ... | 2026-12-01 |
+| [Q-401](#q-401--merge-2026-12-01-live-verify-hook-says-what-it-sees-4bdcea4497d4) | you: judgment | Merge the comments in the live-verify hook and the two guides that say which commits the hook sees and whic... | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the five changes you approved tonight: build loops review with the code-re... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-401 · merge-2026-12-01-live-verify-hook-says-what-it-sees-4bdcea4497d4
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+
+Merge the comments in the live-verify hook and the two guides that say which commits the hook sees and which it misses?
+
+**If you say no:** the hook's header and the guides keep implying it checks every commit that touches `devcontainer-config/`, though it never sees one made from another worktree (as every build loop and dev cycle commits); your Q-379 [1] answer kept that behaviour, and this branch only documents it.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it as reviewed; the five wording fixes the review left open (A7 to A11, below) become a small follow-up | a few minutes with the diff | five slightly loose phrasings stay in a comment until the follow-up lands; one `git revert` undoes it |
+| **[2] drop** | The brief closes; the branch stays as reference | none | the header keeps overstating what the hook checks |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line | another loop run and a new entry |
+| **[4] merge with the five wording fixes made first** | The loop applies A7 to A11 (listed below) on this branch, then a new merge entry | one more merge answer | nothing worse than [1]; the merge just waits a loop run |
+
+- **What it does:** comment lines only in `hooks/live-verify-gate.sh` (a new "WHICH COMMITS IT SEES" header paragraph: the hook reads the index of the worktree it runs in; commits from another worktree or repository are unchecked; some same-worktree forms such as `git -c KEY=VALUE commit` are missed; so write the `Live-verified:` trailer, the line that says a change was tested on the host, on every gated commit; `scripts/live-verify-trailer-scan.sh` and watch Q-387 catch misses after the fact). One or two sentences each in `guides/devcontainer-setup.md` and `guides/cc-isolated-usage.md`, linking the header; the latter now names all four host-only tools (it missed `cc-verify.sh`). Outside `docs/`: +40/-5 lines over 3 files. No behaviour change: `git diff -U0` on `hooks/` shows only `#` lines.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-01-live-verify-hook-says-what-it-sees.md`, three passes (fact-check runs 1, 1, 3), the security critic each pass; 0 red, 11 amber rows, none open. The final pass found no wrong or stale claim. Five loose phrasings were acknowledged at the cap, A7 to A11: "section 5" should also point at the bypass-family table; "pin the first two" is ambiguous; the pattern comment's example `-cKEY=VALUE` is a spelling git rejects; "reads the index" leaves out what `-a` adds; one loose sentence in the research doc. The full test suite passed (3074 ok).
+- **Why it's yours:** `hooks/` is on the never-self-merge line.
+- **How [4] is acted on:** [4] changes the branch, so the cycle reads it like [3] with "apply A7 to A11" as the note.
+- **Also from the loop, yours to do or not, not in this branch:** `CLAUDE.md`'s line "`hooks/live-verify-gate.sh` refuses the commit otherwise" overstates it the same way. The loop's suggested wording: "`hooks/live-verify-gate.sh` refuses such a commit when it sees it; it does not see one made from another directory (its header says which), so write the trailer either way (log rows 45, 61, 71)."
+- **Read:** `git diff main...4bdcea4497d4d88fec12e2117809d46d276eddc8 -- hooks guides`; the research doc `git show 4bdcea44:docs/working/research-2026-12-01-live-verify-hook-says-what-it-sees.md` ("For the dev cycle"); the rubric above.
+
+TIP: 4bdcea4497d4d88fec12e2117809d46d276eddc8
+
+`--check`'s lines (its 11 `path` lines under `docs/reviews/` are the loop's review files, counted here, not listed):
+
+```
+ok docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md 4bdcea4497d4d88fec12e2117809d46d276eddc8 e79fec65ae0ff007a32faaa4888d4b1fcb813406
+path docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md M docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md
+path docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md A docs/working/research-2026-12-01-live-verify-hook-says-what-it-sees.md
+path docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md M guides/cc-isolated-usage.md
+path docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md M guides/devcontainer-setup.md
+path docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md M hooks/live-verify-gate.sh
+```
+
+- **Blocks:** the roadmap Now item "the live-verify hook header's five wording fixes".
+- **Interim:** the branch waits at 4bdcea44; the hook behaves as today either way.
+- **If the answer differs:** nothing is redone.
 
 ### Q-400 · merge-2026-12-01-auto-send-back-skips-cap-gate-4a15098f6644
 **Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
