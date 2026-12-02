@@ -27,6 +27,29 @@ starts a new loop with full-branch scope and removes both marker lines (same dat
 are owned by SKILL.md: Step 1's loop-pass default range and the first-red short-circuit's
 once-per-loop bound.
 
+Below the `Commit:` line and any marker line, above the `# Code Review Rubric` heading, the
+file has one more line, `Fact-check runs: N, N, ...`: one number for each review pass made
+so far, in pass order, each the count of Stage 1 fact-check runs (replicates) that pass
+made. SKILL.md's Stage 1 sets that count (1 on a `--loop-pass`, 3 on any other run), so two
+loop passes and a confirming pass read `Fact-check runs: 1, 1, 3` and a standalone review
+reads `Fact-check runs: 3`. The Stage 2.5 submitted-claims pass is not counted, and a pass
+that made no fact-check run writes `0`. Grammar, exact: `Fact-check runs:` at the start of
+the line, one space, then whole numbers from 0 to 99 with no leading zero, separated by a
+comma and one space, and nothing else on the line (no bold, no list mark, no note; blanks at
+the line's end are ignored). The line appears once. Each pass of a loop adds its number at
+the end and changes no earlier one, and a new dated file within the loop copies the line
+with the `Commit:` stamp, whether or not it opens with the Carried forward table. The line
+counts one loop, as the marker lines mark one: a pass that starts a new loop, as SKILL.md's
+Step 1 decides it, writes the line afresh with its own number. No other line of the rubric
+starts with the words `Fact-check runs`.
+`scripts/build-loop.sh --check` and `--merge` print the line among their advisory `rubric`
+lines, marked as the loop's own count, and the dev cycle quotes those lines where it records
+the merge; a rubric with a red or amber table that has no such line prints as `missing`, and
+one whose line the check takes for an attempt at it (the header of `rubric_parse` in
+`scripts/lib/rubric-check.sh` says which lines those are) and that breaks the grammar, or
+that appears twice, is named. Nothing checks the count
+against the agents a pass started, and no merge waits on it.
+
 Why date-stamped rather than overwritten: the rubric is the only durable record of what a
 review actually surfaced. Overwriting it means the pipeline's own output history — the
 substrate for calibrating critic precision, and for noticing that a finding was waived

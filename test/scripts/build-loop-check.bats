@@ -1436,3 +1436,124 @@ rubric $B: open $RB R30 red: Fixed for the most part
 rubric $B: open $RB carried:R4 red: A3
 rubric $B: open $RB carried:A9 amber: R2"
 }
+
+# The rubric's "Fact-check runs:" line (brief 2026-11-26-code-review-every-pass;
+# its grammar is stated in skills/code-review/references/rubric.md). unrubric
+# moves the check's "fact-check-runs" lines into $fcruns. fcris WANT: --check
+# passed brief x (the line changes no verdict) and printed exactly WANT as
+# those lines, each without its "rubric BRIEF: fact-check-runs " start.
+# fcp LINE...: rubric_parse's "runs" record for a file of LINE... ("-" when it
+# prints none), its fields after the name joined by " | ". T: a clean rubric's
+# table. FCOK: what the check adds after a count it read.
+# shellcheck disable=SC2154  # fcruns is set by unrubric (test/lib/build-loop-fixtures.bash)
+fcris() {
+    chk "$B"; local got; got="$(sed "s|^rubric $B: fact-check-runs ||" <<<"$fcruns")"
+    [ "$status" -eq 0 ] && [[ "${lines[0]}" == "ok $B "* ]] && [ "$got" = "$1" ] && [ -z "$stderr" ] || { echo "want: $1"; echo "got: $got"; show; return 1; }
+}
+fcp() {
+    printf '%s\n' "$@" > "$BATS_TEST_TMPDIR/fcp.md"
+    bash -c 'source "$1"; rubric_parse "$2"' _ "$REPO_ROOT/scripts/lib/rubric-check.sh" "$BATS_TEST_TMPDIR/fcp.md" > "$BATS_TEST_TMPDIR/fcp.out" || { echo "rubric_parse failed"; return 1; }
+    awk -F'\t' '$1 == "runs" { s = $2; for (i = 3; i <= NF; i++) s = s " | " $i; print s; n++ } END { if (!n) print "-" }' "$BATS_TEST_TMPDIR/fcp.out"
+}
+T=('## 🔴 Must Fix' '' '| # | Finding | Status |' '|---|---|---|' '| R1 | a | Fixed |')
+FCOK=" (the loop's own count, not checked)"
+FCMISS='missing (the rubric has no "Fact-check runs:" line)'
+FCBAD='not "Fact-check runs: N, N, ..." (whole numbers from 0 to 99, a comma and one space between them)'
+
+@test "rubric: the Fact-check runs line is printed as written and marked as the loop's own count, last for its rubric; a rubric without it reads missing and still clean; a file with no table, a superseded rubric and one that is no regular file get no such line; the verdict stays ok (brief 2026-11-26-code-review-every-pass)" {
+    gated feat/x
+    rub "$RB" 'Commit: abc1234' 'Fact-check runs: 1, 1, 3' '' '# Code Review Rubric' '' "${T[@]}"
+    fcris "$RB: 1, 1, 3$FCOK"
+    [ "$rubric" = "rubric $B: clean $RB: 1 red and 0 amber rows, none open" ] || { echo "$rubric"; return 1; }
+    # As printed, with no helper between: the rubric's other lines, then this one, last.
+    [ "$(tail -n 2 <<<"$RAWOUT")" = "rubric $B: clean $RB: 1 red and 0 amber rows, none open
+rubric $B: fact-check-runs $RB: 1, 1, 3$FCOK" ] || { echo "$RAWOUT"; return 1; }
+    # A rubric written before the line existed: missing, not an error, and still clean.
+    rub "$RB" 'Commit: abc1234' '' '# Code Review Rubric' '' "${T[@]}"
+    fcris "$RB: $FCMISS"
+    [ "$rubric" = "rubric $B: clean $RB: 1 red and 0 amber rows, none open" ] || { echo "$rubric"; return 1; }
+    # Beside an open row: after that rubric's lines. A file with no red or amber table gets no such
+    # line, whatever it holds: its unread line stands alone, as the dev-cycle skill's wording for it expects.
+    Q=docs/reviews/q001-code-review-rubric-2026-10-01.md
+    rub "$RB" 'Commit: abc1234' 'Loop-pass short-circuit: used at abc1234' 'Fact-check runs: 1' '' '## 🔴 Must Fix' '' '| # | Finding | Status |' '|---|---|---|' '| R1 | a | Open |'
+    rub "$Q" 'Fact-check runs: 3' '' 'Nothing found.'
+    fcris "$RB: 1$FCOK"
+    [ "$(tail -n 3 <<<"$RAWOUT")" = "rubric $B: open $RB R1 red: Open
+rubric $B: fact-check-runs $RB: 1$FCOK
+rubric $B: unread $Q: no red or amber table (a heading naming 🔴 Must Fix or 🟡 Must Address, or a Tier column)" ] || { echo "$RAWOUT"; return 1; }
+    # A newer dated file supersedes $RB, and $Q becomes a link: neither is read, so neither gets a line.
+    N=docs/reviews/code-review-rubric-2026-10-02-feat-x.md
+    rub "$N" 'Commit: abc1234' 'Fact-check runs: 1, 3' '' "${T[@]}"
+    git checkout -q feat/x && ln -sf ../../work-feat-x.txt "$Q" && commit_all link && git checkout -q main
+    fcris "$N: 1, 3$FCOK"
+    [ "$rubric" = "rubric $B: superseded $RB by $N (not read)
+rubric $B: clean $N: 1 red and 0 amber rows, none open
+rubric $B: unread $Q: not a regular file in the tip of feat/x" ] || { echo "$rubric"; return 1; }
+}
+
+@test "rubric: a near-miss the reader takes for an attempt at the Fact-check runs line is named malformed with its line number, never read as numbers; one in a code fence, in a table, mid-sentence, behind a numbered list mark or a plus sign, or with markup after a blank before the colon, is no attempt and gives no runs record; 0, 99, one number, blanks at the line's end and a CRLF end are read (brief 2026-11-26-code-review-every-pass)" {
+    while IFS= read -r l; do
+        [ "$(fcp 'Commit: abc1234' "$l" '' "${T[@]}")" = "malformed | 2" ] || { echo "not malformed: [$l]: $(fcp 'Commit: abc1234' "$l" '' "${T[@]}")"; return 1; }
+    done <<'LINES'
+**Fact-check runs:** 1, 3
+**Fact-check runs**: 1, 3
+- Fact-check runs: 1, 3
+> Fact-check runs: 1, 3
+## Fact-check runs: 1, 3
+ Fact-check runs: 1, 3
+fact-check runs: 1, 3
+Fact-Check Runs: 1, 3
+Fact-check runs : 1, 3
+Fact-check runs: 1,3
+Fact-check runs: 1 , 3
+Fact-check runs:  1, 3
+Fact-check runs:1, 3
+Fact-check runs: 1, 3,
+Fact-check runs: 1; 3
+Fact-check runs: one, three
+Fact-check runs: 01, 3
+Fact-check runs: 100
+Fact-check runs: -1
+Fact-check runs: 1, 3 (the final pass at k=3)
+Fact-check runs: 1, 3.
+Fact-check runs:
+LINES
+    # Written out, since an editor may strip them from a list: a colon and one blank with no number, and a
+    # line led by a no-break space or a zero-width space (a paste; review pass 1, C6 and C9).
+    [ "$(fcp 'Commit: abc1234' 'Fact-check runs: ' '' "${T[@]}")" = "malformed | 2" ]
+    [ "$(fcp 'Commit: abc1234' $'\xC2\xA0Fact-check runs: 1, 3' '' "${T[@]}")" = "malformed | 2" ]
+    [ "$(fcp 'Fact-check runs: 1, 3' $'\xE2\x80\x8BFact-check runs: 3' '' "${T[@]}")" = "repeated | 1, 2 | 2" ]
+    # No attempt at the line: these read as missing (no "runs" record).
+    for l in '| Fact-check runs: | 3 |' 'The Fact-check runs: 1, 3' 'Fact-check run: 1' 'Fact-check runs 1, 3' 'Fact-check reruns: 1' '1. Fact-check runs: 1, 3' '+ Fact-check runs: 1, 3' 'Fact-check runs *: 1, 3'; do
+        [ "$(fcp "$l" '' "${T[@]}")" = "-" ] || { echo "read as an attempt: [$l]"; return 1; }
+    done
+    [ "$(fcp 'Commit: abc1234' '' '```' 'Fact-check runs: 1, 3' '```' '' '~~~text' '**Fact-check runs:** 9' '~~~' '' "${T[@]}")" = "-" ]
+    # Read: the boundary numbers, one number, blanks at the end, a CRLF end, and a line below the tables.
+    [ "$(fcp 'Fact-check runs: 0' '' "${T[@]}")" = "ok | 0" ]
+    [ "$(fcp 'Fact-check runs: 99, 0, 10' '' "${T[@]}")" = "ok | 99, 0, 10" ]
+    [ "$(fcp 'Fact-check runs: 3' '' "${T[@]}")" = "ok | 3" ]
+    [ "$(fcp $'Fact-check runs: 1, 1, 3 \t ' '' "${T[@]}")" = "ok | 1, 1, 3" ]
+    [ "$(fcp $'Fact-check runs: 1, 3\r' '' "${T[@]}")" = "ok | 1, 3" ]
+    [ "$(fcp "${T[@]}" '' 'Fact-check runs: 1, 3')" = "ok | 1, 3" ]
+    # Through --check: the malformed line is named, its text is not printed, and the rubric still reads clean.
+    gated feat/x
+    rub "$RB" 'Commit: abc1234' '**Fact-check runs:** 1, 3' '' "${T[@]}"
+    fcris "$RB: malformed line 2: $FCBAD"
+    [ "$rubric" = "rubric $B: clean $RB: 1 red and 0 amber rows, none open" ] || { echo "$rubric"; return 1; }
+}
+
+@test "rubric: a Fact-check runs line present twice or more is named repeated with its line numbers, well formed or not, and neither is picked (brief 2026-11-26-code-review-every-pass)" {
+    [ "$(fcp 'Commit: abc1234' 'Fact-check runs: 1, 3' '' "${T[@]}" '' 'Fact-check runs: 1, 3')" = "repeated | 2, 10 | 2" ]
+    [ "$(fcp 'Fact-check runs: 1' '**Fact-check runs:** 3' 'Fact-check runs: 1, 3')" = "repeated | 1, 2, 3 | 3" ]
+    [ "$(fcp 'Fact-check runs: 1' 'Fact-check runs: 1' 'Fact-check runs: 1' 'Fact-check runs: 1' 'Fact-check runs: 1')" = "repeated | 1, 2, 3, 4, 5 | 5" ]
+    [ "$(fcp 'Fact-check runs: 1' 'Fact-check runs: 1' 'Fact-check runs: 1' 'Fact-check runs: 1' 'Fact-check runs: 1' 'Fact-check runs: 1' 'Fact-check runs: 3')" = "repeated | 1, 2, 3, 4, 5, ... | 7" ]
+    gated feat/x
+    rub "$RB" 'Commit: abc1234' 'Fact-check runs: 1' 'Fact-check runs: 1, 3' '' "${T[@]}"
+    fcris "$RB: repeated on lines 2, 3 (2 lines, where one is expected)"
+    [ "$rubric" = "rubric $B: clean $RB: 1 red and 0 amber rows, none open" ] || { echo "$rubric"; return 1; }
+}
+
+@test "rubric_parse reads the Fact-check runs line of the rubric format's worked example, test/skills/code-review/rubric-current-format.md (brief 2026-11-26-code-review-every-pass)" {
+    run bash -c 'source "$1"; rubric_parse "$2"' _ "$REPO_ROOT/scripts/lib/rubric-check.sh" "$REPO_ROOT/test/skills/code-review/rubric-current-format.md"
+    [ "$status" -eq 0 ] && grep -qxF $'runs\tok\t1, 3' <<<"$output" || { echo "$output"; return 1; }
+}
