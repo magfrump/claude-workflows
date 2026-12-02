@@ -2,7 +2,7 @@
 # d6.sh (plan D6; Q-140 [1]): the one way the orchestrator runs build-loop.sh
 # (the gate), dev-cycle.sh (the digest) and questions.sh. The dev-cycle skill
 # calls the root-owned image copy by absolute path:
-#   cd CHECKOUT && bash /opt/claude-workflows/scripts/d6.sh SCRIPT ARG...
+#   ( cd CHECKOUT && bash /opt/claude-workflows/scripts/d6.sh SCRIPT ARG... )
 # It always runs the root-owned image copy under D6_OPT by absolute path, never
 # main's copy, a working-tree copy or ~/.claude/scripts, so no repository data
 # chooses which script runs (Q-140: a choice read from the repository let a

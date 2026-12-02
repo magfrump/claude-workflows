@@ -1302,6 +1302,16 @@ rubric $B: open $RB A10 amber: Corrected in abc"
     commit_all "answer Q-003"; chk "$B"; [[ "$rubric" != *"R5 red"* && "$rubric" == *"R7 red"* ]] || { echo "$rubric"; show; return 1; }
 }
 
+@test "rubric: a Q-ID answered only in the owner's answers file closes the row citing it, read as a prose answer (review-fix loop 2026-12-02)" {
+    qentry Q-003 OPEN; commit_all questions
+    gated feat/x
+    rub "$RB" '# Code Review Rubric' '' '## 🔴 Must Fix' '' '| # | Finding | Domain | Status |' '|---|---|---|---|' '| R5 | e | Docs | Waived (Q-003) |'
+    chk "$B"; [[ "$rubric" == *"open $RB R5 red: Waived (Q-003)"* ]] || { echo "$rubric"; show; return 1; }
+    # check_answer prints "unrecognized Q-003 from docs/human-author/answers-a.txt:1": rubric-check reads it as answered.
+    mkdir -p docs/human-author; printf 'Q-003: it shipped, see the thread\n' > docs/human-author/answers-a.txt; commit_all answers
+    chk "$B"; [ "$status" -eq 0 ] && [[ -n "$rubric" && "$rubric" != *"R5 red"* ]] || { echo "$rubric"; show; return 1; }
+}
+
 @test "rubric: a Tier-column table, a pass appended under its own tier headings (the last row of an ID wins), a successor row named by superseded by (still open as A3 stays open by its own words), and the 🟢 tier left out (brief 2026-11-14-merge-rubric-gate)" {
     gated feat/x
     rub "$RB" '# Code review rubric: feat/x' '' '## Findings' '' '| ID | Source | Tier | Finding | Status |' '|---|---|---|---|---|' \
