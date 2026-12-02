@@ -332,8 +332,10 @@
 #                 into HEAD, run --cycle-diff again, land with --main at its
 #                 commit); staged changes; nothing the default branch lacks; a
 #                 conflict (the override log union-merges, and a conflict whose
-#                 every listed path is that log carries " (REASON)" before
-#                 "; merge", as --check states); a blob the merge names that the object store
+#                 every listed path is that log, refused by one of the union's
+#                 checks, carries " (PATH: REASON)" before "; merge", as
+#                 --check states; a union re-run that still conflicts prints
+#                 the plain line); a blob the merge names that the object store
 #                 lacks; no such record; --merge's own refusals of the move; or a
 #                 read that fails (HEAD's commit, the merge, its paths).
 #   --check   the gate (D7), advisory when a loop runs it. First a state gate:
@@ -372,7 +374,8 @@
 #                 absent or not ahead, TIP is not SHA, the merge conflicts
 #                 (WHY "BRANCH conflicts with the default branch", then, when
 #                 every path merge-tree lists as conflicted is the override
-#                 log and the union refuses it, " (PATH: REASON)"),
+#                 log and one of the union's checks refuses it, " (PATH:
+#                 REASON)"; a union re-run that still conflicts prints none),
 #                 or the merge (or its changed paths) could not be computed:
 #                 git failed, or warned on stderr (a missing tree object), or
 #                 the tree of main, TIP or a merge base is missing. Or "the
@@ -1395,7 +1398,7 @@ inserts_only() {
 # derivation merge_result and clean_merge share (two would drift, and every gate
 # merge would read other: override-log row of 2026-10-12). merge-tree with no
 # attributes; when that conflicts only in UNION_LOGS, the two have one merge
-# base, and each conflicted file is a regular file in the base and both sides
+# base, and each conflicted file is a regular file of mode 100644 in the base and both sides
 # that each side changed only by inserting lines, the same merge with git's
 # union driver (ugit's attributes, never a checkout's), kept when its file
 # drops no line of either side (a merge.union.driver in the caller's git -c

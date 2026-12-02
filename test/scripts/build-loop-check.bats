@@ -497,7 +497,6 @@ NOTINS="$OL: a side removes or changes a line; only inserted lines union-merge"
     ubase; olog feat/x '# log\n| a |\n| b |\n| B1 |\n'; olog main '# log\n| a |\n| b |\n| A1 |\n'
     git checkout -q feat/x && echo clashB > work-feat-x.txt && commit_all clashB && git checkout -q main && echo clashA > work-feat-x.txt && commit_all clashA
     union_refused ""
-    union_refused ""
 }
 
 @test "--check refuses with today's line where a conflict merge-tree lists no path for sits beside the override log's: a split directory rename (union 6)" {

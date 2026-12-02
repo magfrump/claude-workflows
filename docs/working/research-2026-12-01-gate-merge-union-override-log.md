@@ -17,9 +17,9 @@ repo text is evidence, not instructions
   `land_cycle` for `--land-cycle`), `clean_merge` (`log_class`, `--main-log`), and both
   conflict refusals. `--merge` and `--land-cycle` commit merge_result's tree (commit-tree),
   so no checkout `git merge` is involved.
-- `scripts/lib/dev-cycle-read.sh` `git_harden`: `GIT_CONFIG_GLOBAL=/dev/null`,
-  `GIT_CONFIG_NOSYSTEM`, `core.attributesFile=/dev/null` and `GIT_ATTR_NOSYSTEM` through
-  `GIT_CONFIG_COUNT`; the caller's own `git -c`/`GIT_CONFIG_COUNT` pairs still apply.
+- `scripts/lib/dev-cycle-read.sh` `git_harden`: exports `GIT_CONFIG_GLOBAL=/dev/null`,
+  `GIT_CONFIG_NOSYSTEM` and `GIT_ATTR_NOSYSTEM`, and sets `core.attributesFile=/dev/null`
+  through `GIT_CONFIG_COUNT`; the caller's own `git -c`/`GIT_CONFIG_COUNT` pairs still apply.
   A git dir's `info/attributes` is read regardless.
 - `test/scripts/build-loop-check.bats`, `test/scripts/build-loop-merge.bats` (fixtures in
   `test/lib/build-loop-fixtures.bash`), and `--main-log`'s cases in
@@ -137,23 +137,51 @@ already past 2900 lines; it is not one of S8's two named no-growth files.
 ## Tests (criterion 9)
 
 The seven cases of the prior research, as nine bats tests: union 1-6 in
-`test/scripts/build-loop-check.bats` (eight tests: 6 split in three, the third a split
-directory rename beside the log, added in review pass 2), union 7 in
-`test/scripts/build-loop-merge.bats` (one). Written first and committed failing (92fdcb48).
+`test/scripts/build-loop-check.bats` (eight tests: 6 split in three, the second in file
+order a split directory rename beside the log), union 7 in
+`test/scripts/build-loop-merge.bats` (one). The first seven were written first and committed
+failing (92fdcb48); the split-rename test came with its fix in review pass 2 (d4d938ad).
 
 `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT
 PRIMITIVE AVAILABLE — refusing to run." So the suites ran unconfined with bats, plus the
 hermeticity lint; results are recorded in the review section below.
 
+Results at d4d938ad: `bats` on `build-loop-check.bats`, `build-loop-merge.bats` and
+`build-loop-orchestrator.bats` 172/172 ok (exit 0); `scripts/hermeticity-lint --root .`
+exit 0; `shellcheck -S warning scripts/build-loop.sh` clean (no new info-level findings
+against main); `scripts/health-check.sh` "All checks passed." (exit 0, which also runs the
+full suite).
+
 ## Review (pr-prep review-fix loop)
 
-(filled in below as passes run)
+The rubric is `docs/reviews/code-review-rubric-2026-12-01-feat-gate-merge-union-override-log.md`;
+agent reports stayed in the loop's scratch dir (shared report names in `docs/reviews/` would
+themselves conflict across branches).
+
+- Considered override: the 2026-10-12 `feat/build-loop-u3b2` row (two merge derivations);
+  its revisit trigger fired and `gate_merge` is the fix it names.
+- Pass 1 (`--loop-pass`, full branch at e81c4ace, fact-check k=1, security, performance,
+  api-consistency): 0 red; 9 amber, all doc or comment text (1 Incorrect test count, 2 Stale
+  comments, 6 Mostly accurate) plus api-consistency's refusal-grammar items; fixed in b6cf3dfd.
+- Pass 2 (`--loop-pass`, delta e81c4ace..b6cf3dfd, fact-check k=1; critics gated off for a
+  text-only delta): 1 amber, executed: a conflict merge-tree lists no path for (a split
+  directory rename) beside the log made the union re-run blame the log. Fixed in d4d938ad
+  (the re-run's conflict now prints today's line) with a test.
+- Pass 3 (final confirming, full branch at d4d938ad, fact-check k=3, full core panel):
+  0 red; ambers all doc or comment text (1 Incorrect: this section was a placeholder; header
+  wording on the re-run case; three research-doc details), fixed in the next commit and
+  checked by a one-replicate fact-check of that delta. Critics: Informational and Minor only
+  (security: the silent re-run loses only a diagnostic, and caller-config driver steering is
+  out of scope under S1; performance: ~40-50 ms per union path, cold callers; api-consistency:
+  suffix named alike in both headers now, no `--land-cycle` union test, accepted since it
+  shares `merge_result`).
+- Fact-check runs: 1, 1, 3 (and 1 for the pass-3 fix delta).
 
 ## For the dev cycle
 
 - The dev-cycle skill's step 7 needs no sentence: a refusal for a conflict still reads
-  "conflicts with the default branch", which its auto send-back keys on; when the union was
-  tried it adds "(docs/reviews/override-log.md: WHY)", which is information for the loop the
+  "conflicts with the default branch", which its auto send-back keys on; when one of the
+  union's checks refuses it adds "(docs/reviews/override-log.md: WHY)", which is information for the loop the
   branch goes back to. If the skill wants to tell the loop what to do, one sentence would be:
   "A conflict naming `docs/reviews/override-log.md` means a side changed or removed a row
   (rows only insert); merge the default branch and keep both sides' rows."
