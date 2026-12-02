@@ -544,11 +544,11 @@ fbase() { flog main '# lib\n- **FP-001** a\n- **FP-002** b\n'; gated feat/x; }
     fbase; flog main '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-003** m\n'
     for l in '- **FP-003:** x' '  - **FP-003** x' '* **FP-003** x' 'see FP-003 x'; do
         flog feat/x "# lib\n- **FP-001** a\n- **FP-002** b\n$l\n"
-        union_refused "$FPL: the branch inserts a line naming FP-NNN that is not in the library's entry form (a line starting \"- **FP-NNN**\"); only entry lines union-merge" || { echo "line: $l"; return 1; }
+        union_refused "$FPL: the branch inserts a line naming FP-NNN that is not in the library's entry form, a line starting \"- **FP-NNN**\"; only entry lines union-merge" || { echo "line: $l"; return 1; }
     done
     # An entry beside such a line in the same insertion refuses too; the entry form alone, CR included, passes.
     flog feat/x '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-004** x\n- **FP-005:** y\n'
-    union_refused "$FPL: the branch inserts a line naming FP-NNN that is not in the library's entry form (a line starting \"- **FP-NNN**\"); only entry lines union-merge"
+    union_refused "$FPL: the branch inserts a line naming FP-NNN that is not in the library's entry form, a line starting \"- **FP-NNN**\"; only entry lines union-merge"
     flog feat/x '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-004** x see FP-001\r\n'
     ok_log '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-003** m\n- **FP-004** x see FP-001\r' "$FPL"
 }

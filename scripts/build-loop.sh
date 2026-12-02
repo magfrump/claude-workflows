@@ -172,7 +172,9 @@
 #                 the merged objects as --check's does), as --merge and a git
 #                 merge with git's defaults write it (no -s or -X, no merge.*
 #                 config, no merge attribute; the gate's union of the
-#                 logs --check names, as --check states, counts); an amended or hand-resolved
+#                 logs --check names, as --check states, counts; fp_gaps'
+#                 duplicate-number check, which --check runs on the merged
+#                 tree, does not run here); an amended or hand-resolved
 #                 merge is other, unless its tree equals that union
 #                 merge's (then it reads as a gate or chore merge would). gate: two parents and
 #                 the message --merge writes, byte for byte. chore: two
@@ -374,7 +376,8 @@
 #                 kept when it drops no line of either side. In the
 #                 failure-pattern library every line the branch inserts that
 #                 names FP-<digit> must be an entry ("- **FP-NNN**"), and
-#                 fp_gaps then refuses a number the union holds twice.
+#                 fp_gaps then refuses a number the merge holds twice or
+#                 more and more often than main does.
 #             refuse BRIEF: WHY
 #                 The brief is done, dropped or new on main, its branch is
 #                 absent or not ahead, TIP is not SHA, the merge conflicts
@@ -1351,11 +1354,17 @@ gate_repo() {
 # number, or whose numbers the gate checks for duplicates after the merge, may
 # join: union keeps two rows that took one number (so never docs/decisions/log.md).
 # The failure-pattern library (FP_LIB, brief 2026-12-02-gate-union-failure-patterns)
-# meets that rule on every caller: check_line runs fp_gaps' duplicate check, and
-# gate_merge refuses a line naming FP-NNN that fp_nums does not count (fp_form);
-# --land-cycle runs no fp_gaps and is safe only because cycle_rules refuses any
-# change to FP_LIB (truthrule reads it as a record). Let the cycle edit the
-# library, and that caller needs fp_gaps' duplicate check first.
+# meets that rule on both callers that land: check_line runs fp_gaps' duplicate
+# check, and gate_merge refuses a line the branch inserts naming FP-NNN that
+# fp_nums does not count (fp_form); --land-cycle runs no fp_gaps and is safe
+# only because cycle_rules refuses any change to FP_LIB (truthrule reads it as
+# a record). Let the cycle edit the library, and that caller needs fp_gaps'
+# duplicate check first. The third caller, --main-log's clean_merge, lands
+# nothing and checks neither rule: a hand-made merge whose tree equals the union
+# reads gate or chore even when it holds a number twice, as a hand-made merge
+# that changes the library without a conflict already did. Residual: main's own
+# insertions are not checked by fp_form, so a non-entry line main took a number
+# in can sit beside the branch's entry for it, as it could without a conflict.
 FP_LIB=docs/failure-patterns.md
 UNION_LOGS=(docs/reviews/override-log.md "$FP_LIB")
 union_git() { local GATE_ENV=("${GATE_ENV[@]}" GIT_DIR="$GATE_TMP/ugit"); gate_git "$@"; }
@@ -1454,7 +1463,7 @@ gate_merge() {
       [[ "$rc" -ne 1 ]] || { echo "$p: a side removes or changes a line; only inserted lines union-merge"; return 1; }; [[ "$rc" -eq 0 ]] || return 2; done
     [[ "$p" == "$FP_LIB" ]] || continue
     rc=0; fp_form "${id[$p 1]}" "${id[$p 3]}" || rc=$?
-    [[ "$rc" -ne 1 ]] || { echo "$p: the branch inserts a line naming FP-NNN that is not in the library's entry form (a line starting \"- **FP-NNN**\"); only entry lines union-merge"; return 1; }
+    [[ "$rc" -ne 1 ]] || { echo "$p: the branch inserts a line naming FP-NNN that is not in the library's entry form, a line starting \"- **FP-NNN**\"; only entry lines union-merge"; return 1; }
     [[ "$rc" -eq 0 ]] || return 2
   done
   rc=0; out="$(union_git merge-tree --write-tree --no-messages "$1" "$2")" || rc=$?
