@@ -5,8 +5,17 @@
 # out. The command is read from workflows/pr-prep.md and run against a scratch
 # repo, so removing an exclusion from the doc fails here (Q-376 line B1).
 
+load lib/hermetic-env
+
 setup() {
-  PR_PREP="$BATS_TEST_DIRNAME/../workflows/pr-prep.md"
+  pin_hermetic_locale
+  # Shield the scratch repo from the caller's git: an inherited GIT_DIR (a run
+  # from a git hook) or a global config would otherwise reach it.
+  # shellcheck disable=SC2046  # word splitting is wanted: one name per line
+  unset $(git rev-parse --local-env-vars)
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  WORKFLOW_DIR="${WORKFLOW_DIR:-$BATS_TEST_DIRNAME/../workflows}"
+  PR_PREP="$WORKFLOW_DIR/pr-prep.md"
   [ -f "$PR_PREP" ] || { echo "missing $PR_PREP" >&2; return 1; }
   # The step 1a count line: the only `git diff --numstat "$BASE"...HEAD` in the doc.
   COUNT_CMD=$(grep -F 'git diff --numstat "$BASE"...HEAD' "$PR_PREP")
@@ -57,12 +66,13 @@ run_count() {
   [ "$output" = "12" ]
 }
 
-@test "step 1a's command still counts an output/ directory outside test/skills/" {
+@test "step 1a's command still counts an output/ directory outside test/skills/*/" {
   git checkout -q -b unit
   lines 9 scripts/output/gen.sh
   lines 4 test/output/case.bats
+  lines 3 test/skills/a/b/output/x.md   # two levels down: the glob's * is one level
   git add -A && git commit -q -m unit
   run run_count
   [ "$status" -eq 0 ]
-  [ "$output" = "13" ]
+  [ "$output" = "16" ]
 }

@@ -26,7 +26,7 @@ The first four are the Idea's four data-only units. The board split, the one rea
 How a path is known to be generated: by directory.
 
 - `test/skills/*/output/` holds only `.report.md`, `.stamp` and `.transcript.jsonl` files (179 + 179 + 14 tracked), all written by the skill-eval runners.
-- `runs/` holds review-arm and cross-model run data (md, txt, json, log, jsonl, out; about 780 files). It also holds a few harness scripts and corpus fixture code (run-host.sh, shims, .ts/.js corpus files; under 900 lines in all). They are part of the run record, not shipped harness code.
+- `runs/` holds review-arm and cross-model run data (md, txt, json, log, jsonl, out; about 780 files). It also holds code: harness scripts and shims (sh, py; about 860 lines) and corpus and probe files (ts, mjs, js, tsx; about 730 lines), about 1,590 lines in all. They are part of the run record, not shipped harness code.
 
 ## Design choices
 
@@ -38,13 +38,13 @@ How generated paths are named (three viable options, so a divergent-design pass)
 | B. Extension list (`*.report.md`, `*.stamp`, `*.jsonl`, ...) | Exclude by file type | Fragile: `.md` is this repo's product, so an extension rule either misses run data or drops real skill text |
 | C. A `.gitattributes` marker (`linguist-generated`) and an `attr:` pathspec | The unit marks its own generated files | H1: attributes in a checkout the unit can write become the gate's logic, and a unit can mark itself out of the cap; also a dot path and a second mechanism |
 
-Path A: A dominates. The residual it accepts: run harness scripts under `runs/` (under 900 lines today) do not count toward the cap. They are still reviewed, as the cap governs unit size, not what review covers; and S1 keeps a hostile author out of scope.
+Path A: A dominates. The residual it accepts: run harness scripts and corpus code under `runs/` (about 1,590 lines today) do not count toward the cap. They are still reviewed, as the cap governs unit size, not what review covers; and S1 keeps a hostile author out of scope.
 
 Other choices (one line each):
 
 - Where the other cap quotes go: pr-prep's own checklist, `guides/completion-signals.md`, `guides/pr-prep-quick-ref.md` and `skills/code-review/references/chat-synthesis.md` said "outside `docs/`"; each now points at step 1a's count instead of restating the path list (S3). `workflows/review-fix-loop.md` already links to step 1a (out of scope).
-- The pin: a new `test/pr-prep-size-gate.bats` that greps the sentence and runs the doc's own count line against a scratch repo, rather than a text grep of the pathspec, so a reworded but broken pathspec also fails. Mutation-checked: removing either exclusion fails case 2, removing the sentence fails case 1.
-- Glob: `':(top,exclude,glob)test/skills/*/output/**'` so `*` stays inside one directory level; an `output/` elsewhere (case 3) still counts.
+- The pin: a new `test/pr-prep-size-gate.bats` that greps the sentence and runs the doc's own count line against a scratch repo, rather than a text grep of the pathspec, so a reworded but broken pathspec also fails. Mutation-checked: removing either exclusion fails case 2, dropping the `glob` magic or widening `*` to `**` fails case 3, removing the sentence fails case 1.
+- Glob: `':(top,exclude,glob)test/skills/*/output/**'` so `*` stays inside one directory level; case 3 checks that an `output/` elsewhere, or two levels below `test/skills/`, still counts.
 
 ## Gotchas
 
@@ -71,6 +71,6 @@ test/skills/
 
 ## For the dev cycle
 
-- `skills/dev-cycle/SKILL.md` was not edited (an In flight branch changes it). It does not quote the size cap (a grep for "size cap", "400", "800 " and "step 1a" finds nothing relevant); its "outside `docs/`" lines (around 286 and 899-902) are about the review-record gate's path classes, so the skill needs no change for this rule.
+- `skills/dev-cycle/SKILL.md` was not edited (an In flight branch changes it). It does not quote the size cap (a grep for "size cap", "400", "800 " and "step 1a" finds nothing relevant); its "outside `docs/`" lines are the release question's path list (around 286) and the review-record gate's path classes (899-902), so the skill needs no change for this rule.
 - Decision-log row 62 still says the cap is "counted outside `docs/`"; the owner or the cycle may want an amendment line citing Q-376 line B1 (`docs/decisions/` is not this loop's to edit).
 - The roadmap Idea's second half ("record the in-loop size re-check") is not part of this brief and stays open.

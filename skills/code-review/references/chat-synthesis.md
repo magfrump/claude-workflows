@@ -139,7 +139,7 @@ Evaluate the rules top-to-bottom; the first matching rule wins. Inputs are the r
    design pass before any other action.
 2. **split PR** — On the unit's first review, the unit is over the size gate
    in `workflows/pr-prep.md` step 1a (>400 changed lines, counted with that
-   step's command, so review artifacts and generated output don't count), the
+   step's command), the
    user has not waived the cap for this unit, AND ≥1 🔴 item exists (and rule
    1 did not match). Rule 2 does not apply on later passes of the review-fix
    loop: growth during review falls under the loop's size re-check
