@@ -26,11 +26,11 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-404](#q-404--merge-2026-12-01-auto-send-back-skips-cap-gate-9f9bf2872420) | you: judgment | Merge the review-fix loop rule (reworked after your Q-400 answer) that lets a branch sent back at its revie... | 2026-12-02 |
-| [Q-405](#q-405--merge-2026-12-02-log-row-62-size-cap-exclusions-1579955d57c7) | you: judgment | Merge the dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that records the size... | 2026-12-02 |
-| [Q-406](#q-406--merge-2026-12-02-live-verify-hook-wording-fixes-400c1bada384) | you: judgment | Merge the five wording fixes to the live-verify hook (the commit hook that refuses an enforcement-file chan... | 2026-12-02 |
-| [Q-407](#q-407--log-row-031-trigger-4-accept-full-pass) | you: judgment | Add a decision-log row saying decision 031's fourth revisit trigger is answered "accept the full-pass cost"... | 2026-12-02 |
-| [Q-408](#q-408--merge-gate-2026-12-02-dev-cycle-fact-check-runs-and-shell-parking-4da9259b0d12) | you: judgment | Merge three wording updates to the dev-cycle skill (how to word the gate's `Fact-check runs:` line, where t... | 2026-12-02 |
+| [Q-404](#q-404--merge-2026-12-01-auto-send-back-skips-cap-gate-9f9bf2872420) | you: judgment | Q-404: [1] | 2026-12-02 |
+| [Q-405](#q-405--merge-2026-12-02-log-row-62-size-cap-exclusions-1579955d57c7) | you: judgment | Q-405: [1] | 2026-12-02 |
+| [Q-406](#q-406--merge-2026-12-02-live-verify-hook-wording-fixes-400c1bada384) | you: judgment | Q-406: [1] | 2026-12-02 |
+| [Q-407](#q-407--log-row-031-trigger-4-accept-full-pass) | you: judgment | Q-407: [1] | 2026-12-02 |
+| [Q-408](#q-408--merge-gate-2026-12-02-dev-cycle-fact-check-runs-and-shell-parking-4da9259b0d12) | you: judgment | Q-408: [1] | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the nine changes you approved: build loops review with the code-review ski... | 2026-12-01 |
 <!-- index:end -->
@@ -38,7 +38,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-408 · merge-gate-2026-12-02-dev-cycle-fact-check-runs-and-shell-parking-4da9259b0d12
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-408: [1]
 
 Merge three wording updates to the dev-cycle skill (how to word the gate's `Fact-check runs:` line, where the cycle's shell waits during an iteration, and what the final land does with uncommitted edits), with the loop's pick of `.worktrees` as the shell's waiting place?
 
@@ -95,7 +96,8 @@ rubric docs/working/briefs/2026-12-02-dev-cycle-fact-check-runs-and-shell-parkin
 - **If the answer differs:** [4] or [3] re-dispatches the loop on the same branch.
 
 ### Q-407 · log-row-031-trigger-4-accept-full-pass
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-407: [1]
 
 Add a decision-log row saying decision 031's fourth revisit trigger is answered "accept the full-pass cost", so the fix-drift check (one cheap model call over each review round's fixes) stays prose-only and unchanged?
 
@@ -123,7 +125,8 @@ Decision 031's fourth revisit trigger (the fix-drift check misses a fix-introduc
 - **If the answer differs:** nothing is redone.
 
 ### Q-406 · merge-2026-12-02-live-verify-hook-wording-fixes-400c1bada384
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-406: [1]
 
 Merge the five wording fixes to the live-verify hook (the commit hook that refuses an enforcement-file change without a `Live-verified:` trailer) and its two guides? Comments and prose only: the hook's code is byte-for-byte unchanged.
 
@@ -170,7 +173,8 @@ rubric docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md: open do
 - **If the answer differs:** nothing is redone.
 
 ### Q-405 · merge-2026-12-02-log-row-62-size-cap-exclusions-1579955d57c7
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-405: [1]
 
 Merge the dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that records the size-cap exclusions you approved in Q-403? The one added sentence block is quoted below, as it would land.
 
@@ -212,7 +216,8 @@ The loop's marker body is its summary; it asks no question and makes no tentativ
 - **If the answer differs:** nothing is redone.
 
 ### Q-404 · merge-2026-12-01-auto-send-back-skips-cap-gate-9f9bf2872420
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-404: [1]
 
 Merge the review-fix loop rule (reworked after your Q-400 answer) that lets a branch sent back at its review limit skip the cap decision when its code is unchanged?
 
