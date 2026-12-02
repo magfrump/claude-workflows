@@ -373,6 +373,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-395](#q-395--merge-2026-12-01-review-fix-discipline-f026018f9d41) | Q-395: [1] | 2026-12-01 |
 | [Q-396](#q-396--merge-gate-2026-12-01-land-carries-safe-edits-db7daa520fe6) | Q-396: [1] | 2026-12-01 |
 | [Q-397](#q-397--decision-031-two-clean-pairing) | Q-397: [1] | 2026-12-01 |
+| [Q-398](#q-398--merge-2026-12-01-decision-records-match-what-runs-c751b8901a0b) | Q-398: [1] | 2026-12-01 |
 | [Q-399](#q-399--merge-gate-2026-11-26-dev-cycle-one-decision-entries-ca8bfc4eac87) | Q-399: [1] | 2026-12-01 |
 | [Q-400](#q-400--merge-2026-12-01-auto-send-back-skips-cap-gate-4a15098f6644) | Q-400: [3]. Owner, verbatim: "run another review/fix round, if issues seem likely to remain, include them i... | 2026-12-01 |
 | [Q-401](#q-401--merge-2026-12-01-live-verify-hook-says-what-it-sees-4bdcea4497d4) | Q-401: [1] | 2026-12-01 |
@@ -12045,6 +12046,72 @@ The loop's tentative pick, as `--marker` printed it (its words; its [1] and [2] 
 
 - **Blocks:** the Now items "dev-cycle wording for the rubric's `Fact-check runs:` line" and "keep the orchestrator's shell out of the iteration's worktree", and loop 2 of "full review-fix loops": each changes `skills/dev-cycle/SKILL.md` after this lands.
 - **Interim:** the branch waits at ca8bfc4e; the skill on main is unchanged.
+- **If the answer differs:** nothing is redone.
+
+
+### Q-398 · merge-2026-12-01-decision-records-match-what-runs-c751b8901a0b
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-398: [1]
+
+Merge the decision-record edits you asked for in Q-397 ("amend to what runs"), plus the corrected state of the Android probe in log row 76 and decision 039? The four changed lines are quoted below, as they would land.
+
+**If you say no:** decision 031 keeps saying k=1 is safe because of two clean passes, which nothing runs, and row 76 and decision 039 keep calling the Android probe's result pending, though it ran on 2026-11-07 and herald confirmed the pin on 2026-11-20.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; records only, nothing that runs changes | reading the four lines below | one `git revert` undoes it |
+| **[2] drop** | The brief closes; the records stay as they are | none | the records keep describing what no longer runs |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** `docs/decisions/` holds your records; the self-merge floor would have refused these paths, so a merge needs your word.
+- **What it leaves open:** row 91 records that decision 031's fourth revisit trigger fired (the fix-drift check, which reads only each fix's own diff, misses what the next full review pass finds: ten of ten runs) but picks neither of the trigger's own remedies, "widen it or accept the full-pass cost": Q-397 asked only to record it. The cycle files that as roadmap work, not here.
+- **How it was reviewed:** docs only: no rubric expected. The loop ran three `/code-review` passes with the security critic (fact-check runs 1, 3, 3); the last found no incorrect or stale claim in the four lines. Its review files stayed in its scratch directory, since the brief allowed changes only under `docs/decisions/` and its research doc.
+- **Read:** `git diff main...c751b8901a0ba4e754ecb0696d885e0cd4d36c6d -- docs/decisions/`; the research doc `git show c751b8901a0b:docs/working/research-2026-12-01-decision-records-match-what-runs.md`; the brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md`.
+
+The four lines:
+
+decision 031 (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`), one new bullet:
+
+```
+- **Amended in part (noted 2026-12-01)**: k=1 on loop passes is now paired with the final pass's three fact-check runs, not with 2-clean, which no instruction requires; T4 fired again (decision log #91, Q-397 [1]).
+```
+
+decision 039 (`docs/decisions/039-pin-resolver-to-phase-a.md`), its state line, with the dated note at its end:
+
+```
+- **Project state**: merged at 9fa8bbd0 · released (Q-214, recorded 2026-10-28) · live result not on record, tracked in Q-255 (`herald-egress-fix-unconfirmed`). **Amended 2026-12-01 (Q-255, answered passed):** herald's check of 2026-11-20 found the pin in effect: 0 rejected addresses, 0 `FAIL sni=dl.google.com`, 40 `host-record` lines, and `:app:assembleDebug --refresh-dependencies` finished BUILD SUCCESSFUL (`docs/human-author/answers-11-20-26.txt`, committed 7df4654d). The probe resolved through the pinned resolver, so it shows connects going to admitted addresses; it cannot show whether the upstream pool rotated in that window (pin in effect; rotation not observed).
+```
+
+decision-log row 76, the whole row as it would read, with the dated amendment at the end of its third column:
+
+```
+| 76 | 2026-10-20 | **The `android` profile lists `plugins-artifacts.gradle.org`, and its wrapper comment says the zip comes from GitHub releases.** The plugin portal 303-redirects artifact downloads to `plugins-artifacts.gradle.org`, and exact-name SNI kills that hop. `services.gradle.org` now redirects the wrapper zip to GitHub releases (admitted by `base`), so `downloads.gradle.org` is not added. | Verified by herald on 2026-10-17 (kotlin-gradle-plugin 2.0.21 POM; gradle-8.9-bin.zip). Herald builds only because `mavenCentral()` precedes the portal. The fronting probe for the new name is queued with the release (`egress-pin-resolver-release`). Rotation is fixed separately (decision 039). **Amended 2026-12-01 (Q-255):** the fronting probe ran on the host on 2026-11-07: SNI `plugins-artifacts.gradle.org` with Host `www.google.com`, `www.python.org`, `www.cloudflare.com` and `github.com` got 403 Forbidden each time. That is a refusal for those four Hosts, not for every tenant of the name's front end: the test had no direct comparison and tried no Host shown to be served by that front end (the limits are in `devcontainer-config/egress/android.txt`, reworded by the review-fix loop merged at b0570f92; the probe command and a one-line record of the result are in `docs/working/history-terminal-entries-2026-11-18.md`). A probe with a direct comparison is the open watch Q-393 (`docs/working/watching.md`). In herald's check of 2026-11-20 the name answered 200 to all 79 HEAD probes of its root path (`docs/human-author/answers-11-20-26.txt`). |
+```
+
+decision-log row 91, new:
+
+```
+| 91 | 2026-12-01 | **Decision 031's k=1 (one fact-check run on each `--loop-pass` pass) stays, paired with the three fact-check runs of a loop's final confirming pass (row 63), not with two consecutive clean passes ("2-clean"), which no instruction requires.** This amends 031's rationale "2-clean is what makes k=1 safe" to what runs: the review-fix loop's exit conditions (`workflows/review-fix-loop.md`) never adopted 2-clean, and the fix-discipline change (merged 9a268937, Q-395) removed the code-review skill's last clean-pass count. Decision 031's fourth revisit trigger (the fix-drift lite check misses a fix-introduced defect that a full pass then catches) fired again: in all ten fix-drift runs that a review pass followed, that pass found fix-introduced rows the check had not reported (finding 5 of `docs/working/research-2026-12-01-review-loop-cap-research.md`). | Owner, answering Q-397 with [1], "amend to what runs"; its options [2] (restore 2-clean) and [3] (revisit 031 in full) were not chosen. Risk accepted with that option, in its own words: "a defect one fact-check run misses on a middle pass is caught only if the final pass's three runs see it". Nothing that runs changes. This row records that trigger 4 fired; it picks neither of the trigger's remedies ("widen it or accept the full-pass cost"), and the research found no evidence that widening would catch these rows. 031's rationale is left as written, a record of what was decided then. | [031](031-review-loop-tier-and-factcheck-policy.md), log 63, log 90; Q-397 in `docs/working/questions-archive.md` |
+```
+
+TIP: c751b8901a0ba4e754ecb0696d885e0cd4d36c6d
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-01-decision-records-match-what-runs.md c751b8901a0ba4e754ecb0696d885e0cd4d36c6d 829d1943c05b4db7fce57e44c6222c6b72e85776
+path docs/working/briefs/2026-12-01-decision-records-match-what-runs.md M docs/decisions/031-review-loop-tier-and-factcheck-policy.md
+path docs/working/briefs/2026-12-01-decision-records-match-what-runs.md M docs/decisions/039-pin-resolver-to-phase-a.md
+path docs/working/briefs/2026-12-01-decision-records-match-what-runs.md M docs/decisions/log.md
+path docs/working/briefs/2026-12-01-decision-records-match-what-runs.md M docs/working/briefs/2026-12-01-decision-records-match-what-runs.md
+path docs/working/briefs/2026-12-01-decision-records-match-what-runs.md A docs/working/research-2026-12-01-decision-records-match-what-runs.md
+rubric docs/working/briefs/2026-12-01-decision-records-match-what-runs.md: none: docs/decision-records-match-what-runs changes only docs/, so no rubric is needed
+```
+
+The loop's marker body holds only its commit trailers: no tentative pick.
+
+- **Blocks:** nothing.
+- **Interim:** the branch waits at c751b890; the records stay as they are.
 - **If the answer differs:** nothing is redone.
 
 
