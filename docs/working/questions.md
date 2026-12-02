@@ -27,8 +27,8 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-391](#q-391--blocked-2026-11-26-dev-cycle-one-decision-entries-1) | you: judgment | Brief 2026-11-26-dev-cycle-one-decision-entries's build loop asks: how should the dev-cycle skill handle a ... | 2026-12-01 |
-| [Q-396](#q-396--merge-gate-2026-12-01-land-carries-safe-edits-db7daa520fe6) | you: judgment | Merge the change that lets the land carry or restore stray edits in the main checkout, instead of stopping ... | 2026-12-01 |
-| [Q-397](#q-397--decision-031-two-clean-pairing) | you: judgment | Decision 031 says one fact-check run per review pass is safe only because a loop also needs two clean passe... | 2026-12-01 |
+| [Q-396](#q-396--merge-gate-2026-12-01-land-carries-safe-edits-db7daa520fe6) | you: judgment | Q-396: [1] | 2026-12-01 |
+| [Q-397](#q-397--decision-031-two-clean-pairing) | you: judgment | Q-397: [1] | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the four changes you approved tonight: build loops review with the code-re... | 2026-12-01 |
 <!-- index:end -->
@@ -36,7 +36,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-397 · decision-031-two-clean-pairing
-**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-397: [1]
 
 Decision 031 says one fact-check run per review pass is safe only because a loop also needs two clean passes in a row, but no instruction requires two clean passes now. How should the record be reconciled?
 
@@ -59,7 +60,8 @@ Decision 031 says one fact-check run per review pass is safe only because a loop
 - **If the answer differs:** nothing is redone; [2] or [3] becomes a brief.
 
 ### Q-396 · merge-gate-2026-12-01-land-carries-safe-edits-db7daa520fe6
-**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-396: [1]
 
 Merge the change that lets the land carry or restore stray edits in the main checkout, instead of stopping on any of them? This is the fix for the case you asked to make recoverable on 2026-12-02 ("I'd really like that circumstance to be recoverable").
 
