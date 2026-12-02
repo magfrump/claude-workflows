@@ -25,8 +25,9 @@
 #                              written by board.sh's loop before the read starts
 #   unreadable TEXT            an alarm: why the project, or one line of it
 #                              (feedback, weekly), could not be read or shown;
-#                              after an entry record, why that entry's answer
-#                              could not be read (check_answer's skip)
+#                              an entry's check_answer skip is written right
+#                              after that entry's record, as
+#                              UNREADABLE ID (check_answer: ...)
 #   main DAY WATCHES           main's last-commit date and the open watch count
 #   feedback TEXT / weekly TEXT  that line, as the listing shows it (never an
 #                              alarm: a failed one is an unreadable record)
@@ -184,7 +185,7 @@ RECORDED=87
 # in its own subshell (it cds and sets MAIN_*); returns RECORDED after
 # recording why the project is unreadable.
 collect_repo() {
-  local n="$1" p="$2" d="$TMP/$1" id route slug r day x t i watches=0 shown=0
+  local n="$1" p="$2" d="$TMP/$1" id route slug r day x t i warm="" watches=0 shown=0
   local -a rows=() whys=()
   mkdir "$d"
   cd -- "$p"
@@ -192,11 +193,6 @@ collect_repo() {
     rec unreadable "UNREADABLE: no branch named main or master (nor origin/HEAD's), so no default branch to read"; return "$RECORDED"
   fi
   read_main "$d" || { rec unreadable "$WHY"; return "$RECORDED"; }
-  # The answers index, built once here so each $(check_answer) below reuses
-  # it (about 4x per call, measured). || : because this runs under errexit:
-  # a failure leaves no index, and each check_answer tries again and prints
-  # its own skip.
-  answers_index || :
   while IFS=$'\t' read -r id route slug; do
     [[ -n "$slug" ]] || { rec unreadable "UNREADABLE (questions.sh open: a line that is not ID, route and slug: $id)"; return "$RECORDED"; }
     case "$route" in
@@ -207,11 +203,18 @@ collect_repo() {
         # answers that disagree): it is shown, its reason as an alarm under
         # it, and the rest of the project still lists. board.sh answer refuses
         # it with the same reason (its own check_answer).
+        # The answers index, built once (at the first owner entry) so each
+        # $(check_answer) reuses it (about 5x per call, measured). || : because
+        # this runs under errexit: a failure leaves no index, and each
+        # check_answer tries again and prints its own skip.
+        [[ -n "$warm" ]] || { warm=1; answers_index || :; }
         r="$(check_answer "$id")"
         case "$r" in
           "open $id") r="" ;;
           keep\ *|drop\ *|done\ *|unrecognized\ *) continue ;;
-          *) r="UNREADABLE $id (check_answer: $r)" ;;
+          # "==" broken up: answer-file reads a line holding it as a possible
+          # header and ignores the answers below it (a file name can hold one).
+          *) r="UNREADABLE $id (check_answer: ${r//==/= =})" ;;
         esac ;;
       *) r="" ;;
     esac
