@@ -415,3 +415,20 @@ Trigger: roadmap Now holds one item ready for a brief (the stale Android probe r
 - Do nothing beyond the In flight land unit about the main checkout: the research's Path A covers the 2026-12-02 case, and the residual (unattributable edits at a changed path) has its own optional question (signal: research 1205b9fa)
 - Do nothing new about the override-log conflicts: a third pair of approved branches conflicted there (Q-389 after Q-390), and roadmap Next 3 step (c) already holds the gate-side union-merge design; this raises its rank, not a new item (signal: the `--merge --approved Q-389` refusal at 0130 UTC)
 - Do nothing new about loops past the review cap: the In flight fix-discipline brief answers it, and Q-391 asks the one loop that went past (signal: the one-decision-entries loop's five passes)
+
+## Brainstorm 2026-12-01 (iteration 2026-12-02-0626)
+
+Trigger: roadmap Now holds at most one item ready for a brief (the Android probe comments) and Now changed since the last brainstorm. Signals read: the Q-391 answer and its reading by `--check-answer`, the 0546 iteration's brief move against a moved main, the merged land unit, and the health check's timing note in Q-396.
+
+- A merge entry's answer note reaches the loop or the record: `--check-answer` reads "[1], with a change" as plain `keep` (signal: Q-391 read as `drop` at 0626)
+- Move a brief merged in step 7 only after merging main into WT (signal: the 0546 merge of main refused over a staged `git mv`)
+- Do nothing new about the `build-loop-dispatch.bats` timing failure: one failure in many runs, it passed alone and in a full rerun, and today's two health runs passed (signal: Q-396's health check note)
+
+## Brainstorm 2026-12-02 (iteration 2026-12-02-0806)
+
+Trigger: roadmap Now holds no item ready for a brief (every one waits on Q-398 to Q-401 or a watch) and Now changed since the last brainstorm. Signals read: the 0740 iteration, the union research and union build loops' reports, the auto-send-back loop's open A11 question.
+
+- A script mode prints whether an iteration is light or full, from `--main-log` and the newest record, so step 0.5 is read rather than judged (signal: iteration 2026-12-02-0740 ran light though `--main-log` printed a `gate` line, 1212ceed)
+- Review replicates keep scratch under the loop's scratchpad, not `/tmp` (signal: the union research loop's fact-check replicate left four `/tmp/sim.*` directories the loop could not remove)
+- Do nothing new about `scripts/build-loop.sh`'s size (2960 lines, +74 in the union branch): S8 names only `cc-isolated.sh` and `install.sh` as no-growth files, and naming another is the owner's constraints call, not a roadmap item (signal: Q-402's size line)
+

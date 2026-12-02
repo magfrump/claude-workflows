@@ -1,0 +1,30 @@
+# probe repo: /tmp/claude-1000/-workspace/782cdb7e-6cdb-47e0-98a2-eb9958443d35/scratchpad/2026-11-26-dev-cycle-one-decision-entries/fc7-probe-2008007 (main: questions.md with Q-500 [4] in entry, Q-501 open + answers file [4], Q-502 **Answer:** **[4]**, Q-503 bare 4)
+# cmd: timeout 60 bash /workspace/.worktrees/wt-2026-11-26-dev-cycle-one-decision-entries/scripts/dev-cycle.sh --check-answer Q-500 Q-501 Q-502 Q-503
+# run: 2026-12-02T06:14:23Z
+--- questions.md
+# Questions
+
+### Q-500 · merge-x-aaaaaaaaaaaa
+**Needs:** you: judgment · **Opened:** 2026-11-01 · **Status:** ANSWERED
+Q-500: [4] merge with B
+
+### Q-501 · merge-y-bbbbbbbbbbbb
+**Needs:** you: judgment · **Opened:** 2026-11-01 · **Status:** OPEN
+
+body
+
+### Q-502 · merge-z-cccccccccccc
+**Needs:** you: judgment · **Opened:** 2026-11-01 · **Status:** ANSWERED
+**Answer:** **[4]** merge with C
+
+### Q-503 · merge-w-dddddddddddd
+**Needs:** you: judgment · **Opened:** 2026-11-01 · **Status:** ANSWERED
+- Q-503: 4
+--- answers file
+Q-501: [4] merge with ALT2
+--- output
+unrecognized Q-500
+unrecognized Q-501 from docs/human-author/answers-12-01-26.txt:1
+unrecognized Q-502
+unrecognized Q-503
+exit 0

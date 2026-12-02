@@ -125,7 +125,7 @@ Choose exactly one bracketed value. The choice is **mechanically derived from th
 
 #### Next-action derivation
 
-Evaluate the rules top-to-bottom; the first matching rule wins. Inputs are the rubric the synthesis just produced (counts of 🔴 / 🟡 rows and which critics ran, including the `## ⏭️ Skipped Core Critics` section) and the unit's size as counted by `workflows/pr-prep.md` step 1a's command (changed lines outside `docs/`).
+Evaluate the rules top-to-bottom; the first matching rule wins. Inputs are the rubric the synthesis just produced (counts of 🔴 / 🟡 rows and which critics ran, including the `## ⏭️ Skipped Core Critics` section) and the unit's size as counted by `workflows/pr-prep.md` step 1a's command (changed lines outside the paths that step leaves out).
 
 1. **block on architectural review** — Either: (a) Step 5 auto-selected
    `architecture-review` but it was excluded (via `--exclude architecture-review`)
@@ -138,8 +138,8 @@ Evaluate the rules top-to-bottom; the first matching rule wins. Inputs are the r
    architecture-review enabled, or address the structural finding in a separate
    design pass before any other action.
 2. **split PR** — On the unit's first review, the unit is over the size gate
-   in `workflows/pr-prep.md` step 1a (>400 changed lines outside `docs/`,
-   counted with that step's command, so review artifacts don't count), the
+   in `workflows/pr-prep.md` step 1a (>400 changed lines, counted with that
+   step's command), the
    user has not waived the cap for this unit, AND ≥1 🔴 item exists (and rule
    1 did not match). Rule 2 does not apply on later passes of the review-fix
    loop: growth during review falls under the loop's size re-check

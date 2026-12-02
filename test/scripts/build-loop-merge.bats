@@ -379,3 +379,17 @@ path $B A work-feat-x.txt" ] && [ "$(git rev-parse "$n^1")" = "$M" ] \
 path $B A $R
 path $B A work-feat-x.txt" ] && [ "$rubric" = "rubric $B: open $R R1 red: 🔴 Unresolved" ] || { show; echo "$rubric"; return 1; }
 }
+
+@test "--merge --approved lands a union of override-log rows both sides appended, and --main-log reads that merge as gate (brief 2026-12-01-gate-merge-union-override-log, union 7)" {
+    L=docs/reviews/override-log.md; mkdir -p docs/reviews && printf '# log\n| a |\n' > "$L" && commit_all log
+    rv; git checkout -q feat/x && printf '| B1 |\n' >> "$L" && commit_all b1
+    git checkout -q main && printf '| A1 |\n' >> "$L" && commit_all a1
+    T="$(git rev-parse feat/x)"; approve Q-001 "merge-2026-10-01-x-${T:0:12}";
+    run git merge-tree --write-tree main feat/x; [ "$status" -eq 1 ] || { echo "the plain merge does not conflict"; show; return 1; }
+    mrg "$B" --expect "$T" --approved Q-001; n="$(git rev-parse main)"
+    [ "$status" -eq 0 ] && [ "${lines[0]}" = "merged $B $T $(git rev-parse "$n^{tree}") $n" ] && [ "$(git rev-parse "$n^1")" = "$M" ] || { show; return 1; }
+    [ "$(git cat-file -p "$n:$L")" = "$(printf '# log\n| a |\n| A1 |\n| B1 |')" ] || { show; return 1; }
+    run --separate-stderr bash "$BL" --main-log "$M"
+    [ "$status" -eq 0 ] && [ "$output" = "main $n 1
+gate $n Merge branch 'feat/x' (build-loop approved merge)" ] || { show; return 1; }
+}

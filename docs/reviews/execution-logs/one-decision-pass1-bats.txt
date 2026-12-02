@@ -1,0 +1,234 @@
+1..233
+ok 1 --state prints ok for a clean repository and refuses a shallow or partial clone and an ambiguous default branch, exit 2 (T42, U3b1; brief 2026-11-01-relax-gate-git-state)
+ok 2 --state refuses a caller's variable that points git at another repository, work tree, index or object store; other variables and config pairs pass (rows 276, 281, 666, U3b1; brief 2026-11-01-relax-gate-git-state)
+ok 3 --marker quotes a blocked marker's plain body, every line prefixed (T32, U3b1)
+ok 4 --marker quotes a body's headings, Needs, Status and answer lines and Q- IDs, and skips only an HTML comment opener or bytes that are not UTF-8 (T32 E2/E3, D11, U3b1; brief 2026-11-02-relax-grammar-and-loop-prompt G31)
+ok 5 --marker skips a body FENCE_AWK refuses, raw or quoted, and an empty blocked body (T32, U3b1)
+ok 6 --marker scrubs controls and bidi and caps the body at 100 lines of 300 bytes, with a quoted note (T32, U3b1)
+ok 7 --marker skips a tip that is no blocked, stopped or ready marker, and takes one brief; a ready marker's body is quoted, and may be empty (T32, U3b1; brief 2026-11-02-relax-grammar-and-loop-prompt K24)
+ok 8 a body --marker quoted leaves both questions readers on the orchestrator's own lines (T34 E2, U3b1)
+ok 9 --main-log classifies each first-parent commit after SINCE, oldest first: gate, chore, answers, other (T39, U3b2)
+ok 10 --main-log reads a commit that only adds or changes the owner's answers files as answers, and one with any other path or shape as other (brief 2026-11-20-answers-file-route)
+ok 11 --main-log reads other for a near miss of each class, and refuses a SINCE off main's first-parent history (T39, U3b2)
+ok 12 SKILL.md states d6.sh's one-line call once, by absolute path, with no pasted block; d6.sh names no other copy to run: no root test, no read of main's scripts (T33, U4c, brief 2026-11-05-d6-block-into-image)
+ok 13 d6.sh reaches the image with no installer or Dockerfile change: scripts/ is a payload item, and a .sh file is made 0555 (brief 2026-11-05-d6-block-into-image)
+ok 14 the skill's d6 call on an image with no d6.sh (an image older than the skill): exit 127, bash names the path, nothing runs, and the Rules read it as a refusal (brief 2026-11-05-d6-block-into-image)
+ok 15 d6.sh scrubs the caller's variables and closes stdin before it runs the image's script; a caller's stdin never reaches it (R6f, brief 2026-11-05-d6-block-into-image)
+ok 16 d6.sh runs the image copy's scripts by absolute path, with the image's own lib and questions.sh, never main's or the working tree's (T33, U3b3, U4c)
+ok 17 d6.sh refuses before running anything: not exactly one of main and master, a repository git cannot read, an image file missing or not a regular file, a lib that does not load, another first argument (T36, U3b3, brief 2026-11-05-d6-block-into-image)
+ok 18 d6.sh runs the script past what audit rows R6c to R6e dropped: a replace ref, info/grafts, a symbolic or tag default branch, a uid-owned image; --state still refuses the two default-branch shapes (brief 2026-11-05-d6-block-into-image)
+ok 19 d6.sh's own git is hardened by the image lib's git_harden, and no pair reaches the script (T26, brief 2026-11-05-d6-block-into-image)
+ok 20 a gate copy patched in the loop's worktree prints ok for its tip; d6.sh's image copy refuses the same tip (T27, U3b3)
+ok 21 d6.sh runs the root-owned image copy at /opt by absolute path, not main's copy (T37, U3b3)
+ok 22 d6.sh refuses an image copy missing a file (a partial image), and never runs main's (T37, U3b3, U4c)
+ok 23 git_harden exports HARDEN's pairs after the caller's and a fixed environment, once however often it is called (rows 281, 311, 495, 704, 736, U3b3, U4b1)
+ok 24 the first trial set's practices stay in SKILL.md at the steps that write them (brief 2026-11-06-codify-trial-practices)
+ok 25 the second trial set's kept practices (T9, T11, T12) stay in SKILL.md where they are written (brief 2026-11-20-codify-trial-set-2)
+ok 26 SKILL.md files one decision per owner entry, answerable from one screen, and carries the three riders (brief 2026-11-26-dev-cycle-one-decision-entries)
+ok 27 SKILL.md's orchestrator runs plain git, with no hg wrapper, identity ritual, --state re-runs, pre-write --check-write, tree-equality check or main-log refuse stop (brief 2026-11-01-relax-dev-cycle-skill-prose)
+ok 28 SKILL.md step 0.1's image-lag paths are GATE_CODE's, on one line of their own: a GATE_CODE change fails here until this test's literal is updated, and a listed path that is not gate code fails (U4c i2 architecture 1)
+ok 29 SKILL.md's identity check asks git var under user.useConfigOnly, as the gate's merge does: an identity from git config or from the environment passes, none is a stop (brief 2026-11-10-dev-cycle-skill-held-fixes)
+ok 30 SKILL.md step 0.1's release paste installs from a checkout at main's tip and refuses, saying why, a checkout off the tip, gate code or an installer that is not M's and a read that fails; broken into lines, with LF or CR LF ends, it never installs from a refusing checkout; its only git command, rev-parse in a command substitution, runs no planted hook or fsmonitor (brief 2026-11-10-dev-cycle-skill-held-fixes)
+ok 31 SKILL.md says where the release paste runs, what it refuses and who writes it again; step 7 reruns the image check after a merge; step 8 and the record's line 8 ask why a free slot stayed free (brief 2026-11-10-dev-cycle-skill-held-fixes)
+ok 32 SKILL.md step 8 pulls a ready Next item into free slots, expires a ride-along hold after two cycle records, splits a host step out, holds nothing on an unfiled call and names each hold on line 8 (brief 2026-11-13-dev-cycle-unblock-ready-work)
+ok 33 SKILL.md step 7 sends a conflict or loop-fixable gap refusal back to its loop with no owner entry, once per tip and under DISPATCHED 3, never an owner-remedy gap; step 10 says so to the loop and in the final message (brief 2026-11-19-auto-send-back)
+ok 34 SKILL.md step 0.5 runs a light pass only on main-log's chore lines and a full cycle already in today's record, else a full cycle; the four skipped steps are recorded and 4b's model trigger skips light blocks (brief 2026-11-11-light-pass, Q-270 [2])
+ok 35 SKILL.md step 1 runs the health check from HC, a detached checkout of WT's commit that it removes, not from WT, which the iteration edits while the check runs (brief 2026-10-30-health-check-clean-checkout)
+ok 36 SKILL.md puts WT, HC and GT under WTB from --worktree-base, never under .claude/, and keeps a file write apart from what depends on it (brief 2026-11-19-worktrees-outside-dot-claude)
+ok 37 SKILL.md's merge-entry slug rule quotes the lib's GATE_CODE, which --approved's heading reads, on one line of its own (row 674, U4b2)
+ok 38 every git call dev-cycle.sh makes carries git_harden's pairs: a bogus log.date stops nothing, log.showSignature runs no gpg.program (rows 495, 505, U3b3)
+ok 39 --cycle-diff refuses an entry's header or answer changed or gone without --answered, and passes body edits, an open new entry and an archive move (T38, U3c)
+ok 40 a you: fyi acknowledged seen: --cycle-diff takes it only with --answered, --main-log reads it as answers, and a range line as other (decision 040)
+ok 41 --cycle-diff lets the cycle close its own watch in watching.md, refuses a watch dropped and an owner entry moved there (decision 040 unit 3)
+ok 42 --cycle-diff and --land-cycle keep a cycle record's earlier blocks and its last block but for its 9. and 10. lines and lines added under its ### Paths landed; a new record is not judged (brief 2026-11-20-cycle-diff-record-prefix)
+ok 43 --cycle-diff --migrated takes a registry remedy's own output: questions.sh migrate's moves to watching.md and the roadmap listing land, and --land-cycle lands them (brief 2026-11-02-cycle-runs-migrations)
+ok 44 --cycle-diff --migrated refuses a remedy run that also changes an answer or Status line, an unfinished or not pending one, and an ID the rules do not relax (brief 2026-11-02-cycle-runs-migrations)
+ok 45 --cycle-diff --migrated holds every copy of a moved entry and every Status field to the base, and refuses a registry it cannot trust (brief 2026-11-02-cycle-runs-migrations, i1 review)
+ok 46 --cycle-diff --migrated relaxes a roadmap's headings only for a registry line whose file is the roadmap, read from the registry beside the gate (brief 2026-11-02-cycle-runs-migrations)
+ok 47 --cycle-diff takes step 0.1's close of an open image-lag or image-off-main entry, and an archive move after it (brief 2026-11-02-cycle-runs-migrations)
+ok 48 --cycle-diff refuses an image-lag close other than step 0.1's, and the closing line written on any other entry (brief 2026-11-02-cycle-runs-migrations)
+ok 49 the answer label regex is the same in the lib's ANSWER_AWK, ANSWERS_AWK and QKEYS_AWK (U3c i2 architecture 1)
+ok 50 --cycle-diff refuses a roadmap preamble, heading or dropped brief line and an idea log edited, not appended; passes the cycle's own rewrites (T38, U3c)
+ok 51 --cycle-diff refuses the gate's code, truth files and a brief's Asked: line other than extended by entries the change files, matched by name across a move to closed/ (row 745, U4a, i1 security F1-F3, i2 F-a to F-d, final F1-F4)
+ok 52 a weekly digest lands with the cycle's record, as a chore merge; a copy in another case refuses (brief 2026-11-06-codify-trial-practices)
+ok 53 --land-cycle lands HEAD's chore branch as the merge --main-log reads as chore, by compare-and-swap or a fast-forward where main is checked out (D13, rows 719, 749, 752, U4a)
+ok 54 --land-cycle refuses a merge that names a blob the object store lacks, which merge-tree passes by id unread (i1 architecture 1; brief 2026-11-01-relax-gate-git-state)
+ok 55 --land-cycle runs no hook planted in the hooks directory, by compare-and-swap or by the fast-forward where main is checked out (C9, T2, Q-141)
+ok 56 --land-cycle judges the merge, not the index: a rename git pairs into a new questions file carries main's answer, and a conflict refuses (row 753, U4a)
+ok 57 SKILL.md states the two-call worktree removal once, in step 0.3, and every other removal points to it; D13 no longer says the shell stays outside a checkout (brief 2026-11-20-remove-worktrees-parked-shell)
+ok 58 SKILL.md has the cycle file one terminal entry by hand for a merge refused for files in the main checkout (one sentence, no shell line of its own: Q-380), says in every merge entry and under every merged line how the unit was reviewed, reads what waits for a release when it writes and closes the release entry, and attaches a brief's riders; three one-sentence riders (brief 2026-11-25-dev-cycle-owner-facing-fixes)
+ok 59 check passes on a well-formed pair of files
+ok 60 check rejects an invalid route
+ok 61 check rejects a duplicate id
+ok 62 check rejects a malformed entry heading
+ok 63 check rejects a bad Opened date
+ok 64 check rejects an OPEN entry living in the archive
+ok 65 check reports a stale index rather than trusting it
+ok 66 check fails on invalid UTF-8 instead of passing vacuously
+ok 67 index lists every entry and orders the user's items first
+ok 68 check accepts a fresh index whose summary mentions another entry's id
+ok 69 index is idempotent
+ok 70 index writes valid UTF-8 when a summary is truncated mid-character
+ok 71 archive moves ANSWERED entries out of the live file
+ok 72 archive leaves OPEN entries in place
+ok 73 next-id returns one past the highest id across both files
+ok 74 next-id reads zero-padded ids as decimal, not octal
+ok 75 open lists only live entries, most costly route first
+ok 76 open adds watching.md's open watches, never its closed ones, and refuses a non-file there (decision 040 unit 3)
+ok 77 check, index and open accept the two new owner routes
+ok 78 index and open sort every route by what it costs the owner
+ok 79 an invalid route is refused with every accepted route named
+ok 80 ROUTES and ROUTE_MEANING differing in length is refused before any write
+ok 81 a you: fyi entry answered seen archives like any answered entry
+ok 82 init writes a route table naming the four owner routes, each one check accepts
+ok 83 without overrides, files resolve from the git toplevel of $PWD
+ok 84 init creates both files with index markers, and never clobbers
+ok 85 commands fail and point at init when the files do not exist
+ok 86 refuses to run from inside a .git directory
+ok 87 archive refuses to append through a symlinked archive file
+ok 88 archive does not write through a planted questions.md.tmp
+ok 89 init does not create a file at a dangling symlink's target
+ok 90 refuses a docs/ directory that resolves outside the project
+ok 91 N5: refuses a docs/ symlink that resolves into the project's .git/
+ok 92 N5: a docs/ symlink that stays in the working tree is written through, as the header says
+ok 93 index and archive preserve the files' mode
+ok 94 init creates watching.md beside the live file, with Open and Closed, and never clobbers
+ok 95 check refuses each non-owner route opened on the cutoff, naming its home and migrate
+ok 96 check only warns about a non-owner entry opened before the cutoff
+ok 97 check refuses an OPEN watch under ## Closed, a closed one above it, and an owner route
+ok 98 check reports a stale watching index and a shared id; next-id reads watching.md
+ok 99 migrate moves every non-owner entry out without losing text, and is idempotent
+ok 100 migrate refuses to write through a symlinked watching.md
+ok 101 migrate refuses a directory at the listing path, and resumes an interrupted run
+ok 102 check refuses an owner entry opened on the cutoff under a stale heading or above every heading, naming both
+ok 103 check only warns about an owner entry under a stale heading opened before the cutoff
+ok 104 check reads sections outside code fences: a fenced entry is not placed, a fenced ## line opens no section
+ok 105 check names an entry it cannot place, after a fence that never closes or a line the fence reader refuses
+ok 106 a fenced example in watching.md is not judged against ## Closed
+ok 107 check refuses a watch it cannot place in watching.md whatever its Opened date (review 2026-11-20 amber 1)
+ok 108 check and migrate refuse without the dev cycle's fence reader beside them
+ok 109 migrate drops a route heading it empties and keeps Index, Open, a fenced line and any heading with something under it
+ok 110 migrate keeps ## Open when it empties it
+ok 111 the Gloss every reference rule is defined once and all three pointers name it
+ok 112 merge check: every covered convention's source matches its newest registry line in this checkout
+ok 113 merge check: the registry is append-only against the default branch's copy (bootstrap: the default branch has none)
+ok 114 append-only: adding a line passes; editing, removing or reordering an old one is refused
+ok 115 a changed roadmap template fails the check, naming the convention, its new fingerprint and the line to add; adding that line passes
+ok 116 each convention's source is found, and each changes its own fingerprint only
+ok 117 a relative ROOT (., c, ../c, x=y, -) gives the same check and fingerprint as an absolute one; a missing or non-directory one still refuses, naming it
+ok 118 a convention whose source anchor is gone fails the check loudly, not as unchanged
+ok 119 a malformed registry line is refused by the check, naming the line and why
+ok 120 digest: a file still in the old shape is a pending migration, named with its line number and remedy, never its text
+ok 121 digest: no matching line, or no such file, is no pending migration
+ok 122 digest: a symlinked migration path is not checked, and listed in section 8
+ok 123 digest: a missing or malformed registry says migrations were NOT checked
+ok 124 digest: a symlinked or unparseable registry, or one with no file to check, never reads as checked
+ok 125 migration failure-patterns-out-of-thoughts: a repo still holding docs/thoughts/failure-patterns.md is pending, naming the remedy; other notes there are not
+ok 126 migration failure-patterns-out-of-thoughts: its remedy, run from the repo root, moves the library and clears the pending line
+ok 127 merged and clean: the worktree goes, the branch stays and git branch -d now takes it
+ok 128 merged and dirty: kept, reported and still locked, with the file there
+ok 129 unmerged: hold, whether the brief is open, or dropped with its branch unmerged
+ok 130 a lock with another reason, or none, stays out of it: nothing printed, nothing touched
+ok 131 a loop just dispatched is an ancestor of main, clean, and stays
+ok 132 a closed brief reads the same once its worktree and branch are gone
+ok 133 kept when the brief cannot back the removal: none on main, another branch, a skip
+ok 134 kept when the worktree is on no branch, or its directory is missing
+ok 135 a run from inside the worktree keeps it, and a GIT_DIR-style variable refuses before anything is read
+ok 136 status.showUntrackedFiles=no does not hide an untracked file from the check
+ok 137 a worktree inside a finished one keeps it, whatever the inner one reads
+ok 138 a loop past its lock with no marker stays, even merged under a closed brief
+ok 139 an ignored file goes with the worktree: git does not call it dirty
+ok 140 a brief still open keeps another's removal going: one line per worktree
+ok 141 refuses, removing nothing, under another run's dispatch lock or a lock file that is not plain
+ok 142 git's failures are named: the list, the unlock, and a lock not put back
+ok 143 --free-worktrees takes no arguments, and step 1 of the skill calls it before it deletes branches
+ok 144 a finished loop's worktree at the old .claude/ default is freed like one under .worktrees/ (brief 2026-11-19-worktrees-outside-dot-claude)
+ok 145 --settings: the copies line is the sixth, none when absent, set when well formed
+ok 146 --settings: a malformed copies line, or a file not read, is named as malformed
+ok 147 --health-prep copies each listed gitignored path into HC and writes nothing else
+ok 148 --health-prep refuses every path shape the brief names, and copies nothing when any is refused
+ok 149 --health-prep refuses a .git file in a copied tree, but not a .git directory, and reads no user excludes file
+ok 150 --health-prep refuses a destination that exists or sits below a symlink in HC
+ok 151 --health-prep refuses a malformed line, and an HC that is not a detached worktree other than the main one
+ok 152 --health-prep refuses a GIT_DIR-style variable in the caller's environment
+ok 153 SKILL.md's step 1 runs --health-prep on HC and names its line in Project settings
+ok 154 both walks read plain @path imports, direct and transitive: a token ends at a blank, trailing punctuation is also stripped, and .. or absolute names that land in the repo count; a name outside it is dropped (brief 2026-11-03-import-walk-plain)
+ok 155 main walk: main's start files decide, untracked and ignored start files at any depth add imports, and the checkout is read only where main lacks a path (brief 2026-11-03-import-walk-plain; G55, G56)
+ok 156 both walks fail closed, so every path reads as imported, on an imported file that is not valid UTF-8, holds a NUL, is larger than 4 MiB or cannot be read; a file of exactly 4 MiB is read (brief 2026-11-03-import-walk-plain; G59, G60; H2)
+ok 157 the gate's own worktree reads an absolute import spelled under the main worktree as a repo path (review i1 finding 2; brief 2026-11-03-import-walk-plain)
+ok 158 no symlink is followed: a start or an import main stores as a symlink, a checkout link at a name main lacks and a name below a linked directory fail the walk; an untracked start that is a link is skipped (brief 2026-11-03-import-walk-plain; G61; H2)
+ok 159 both walks start at instruction files (SKILL.md, GEMINI.md, an upper-case .MD) and at .md files under .claude/rules/, commands/, agents/, output-styles/ and skills/ at any depth, tracked or not; a prompt's names also resolve against the repo root, and its imports' only against their own directory (U2a4; brief 2026-11-03-import-walk-plain; G62)
+ok 160 both walks skip a gitlink, a directory or nothing at a name, and end on an import cycle and a self-import (brief 2026-11-03-import-walk-plain)
+ok 161 a failed walk answers imported for every path and says where: main not found by name, main's tree unreadable, a ~/ name while HOME is not absolute; a ~/ name into the repo is read; an unknown walk name answers imported (brief 2026-11-03-import-walk-plain; H2)
+ok 162 the walks read no instruction file outside the checkout, and skip the untracked start files of a directory git cannot read: the user's ~/.claude, an ancestor's CLAUDE.md and another worktree's start files import nothing (restriction audit G57, G58; S1)
+ok 163 each walk caches its result, a failure included, until import_reset or a new main commit (contract item 4; brief 2026-11-03-import-walk-plain)
+ok 164 floor: instruction and prompt files, dotfiles, gate code, imports, cycle files, records and other briefs' files refuse; the rest pass (T10, U2a4)
+ok 165 floor: only an added review whose name ends with the full stem is the brief's own (T10, F23, F27, U2a4)
+ok 166 floor fails closed when main's walk fails, saying where, when main is not found by name, or a path cannot be lower-cased (U2a4; override rows 376, 424, 467)
+ok 167 floor refuses a path below a start file's name or an imported .md name, as a directory there keeps the file from being created (U2c1 i1 security 1, U2c2 i1 security 3)
+ok 168 floor given the lowered path forks no lower, and a cached walk no root check (U2c1 final performance 1)
+ok 169 check_fix, floor and --cycle-diff share one read-as-truth rule: all refuse docs/failure-patterns.md and its old path, and pass other docs/thoughts/ notes (U2a4; override rows 204, 322, 348; brief 2026-10-31-failure-patterns-out-of-thoughts)
+ok 170 floor sets a word, which floor_why words; a failed walk's TRUTH_WHERE says where, for both walks (rows 472, 630, 634, U3a3)
+ok 171 truthwalk empties TRUTH_WHY when it does not refuse; import_reset makes the next floor walk again (U2a4 i1 api-consistency 1, architecture F1)
+ok 172 --check: a clean merge is ok with the tip and the merged tree; main's later commits are merged, not judged; a conflict refuses (T16, U2b1a)
+ok 173 --check's merge reads no checkout attributes: an untracked .gitattributes, or one planted in .git, cannot turn a conflict into a union merge (U2b1a)
+ok 174 --check --expect: the tip's full id passes in either order; a stale id refuses; a short id, a name, HEAD, upper case, no value, a second --expect or two briefs are usage errors (T17, U2b1a)
+ok 175 --check refuses a brief done, dropped or new on main, a branch absent or not ahead; skips what --status skips; answers each brief and exits 2 on any refusal (T18, F31, U2b1a)
+ok 176 --check's state gate refuses a shallow clone, before reading any brief; other planted-looking state passes (T26, U2b1a; brief 2026-11-01-relax-gate-git-state)
+ok 177 under a broken log.* config the brief and branch reads skip instead of reading LOOP or DATE wrong (row 307, U2b1a1)
+ok 178 build-loop.sh and the reader lib never push (T20, U2b1a)
+ok 179 --check refuses a partial clone before any object is read: a promisor remote's upload-pack never runs for a missing object (R1, U2b1a i1)
+ok 180 every git call --check makes carries git_harden's config pairs (core.hooksPath=/dev/null among them), no global or system config and no transport (T26, A4, U2b1a i1, i2, A17)
+ok 181 --status runs no repo-local textconv driver while it finds a brief's Status commit (C3, U2b1a i1)
+ok 182 --check's merge opens no submodule repository: a promisor one under .git/modules never fetches, and the moved gitlink is a conflict (U2b1a i2)
+ok 183 --check merges in a SHA-256 repository: TIP and TREE are 64-hex (U2b1a i2)
+ok 184 --status runs no gpg.program for a signed brief commit and prints only a full commit id (U2b1a1 final security F1)
+ok 185 --check lists every changed path and refuses the dev cycle's own files, other briefs and the constraints doc in any case; other paths pass (T14, F2, F12, F54, U2b1b)
+ok 186 --check: the brief's own file may change only its first Status: line outside a fence, open to done (T15, F13, U2b1b)
+ok 187 --check: a rename is its two sides, so moving a cycle file out refuses its old path (T11, F6, U2b1b)
+ok 188 --check refuses a self-merge's symlink or gitlink on either side, though submodule ignore=all is set, and passes an exec bit; a review brief's pass (T12, F7, A16, U2b1b; brief 2026-11-02-relax-grammar-and-loop-prompt G40)
+ok 189 --check refuses a self-merge's changed path pathform refuses; a review brief's only a control character; it prints only a name in pathform's set (T13, F17, U2b1b; brief 2026-11-02-relax-grammar-and-loop-prompt G39)
+ok 190 --check refuses a merge git warned about or that names a missing object: a missing tip or merge-base tree is not read as empty, a missing blob does not land (R6, U2b1b)
+ok 191 --check refuses an ambiguous default branch: both main and master, or origin/HEAD naming a branch the gate did not take (R7, U2b1b)
+ok 192 --check's merge reads no submodule repository: a gitlink fast-forward the real repository would merge is a conflict (R9, U2b1b)
+ok 193 --check runs its state gate before resolve_main reads an object: every commit read follows the gate's last call (A15, U2b1b)
+ok 194 --check refuses a self-merge brief unless it runs from a clean checkout of main: HEAD, env, status, an unmerged path (contract item 2, U2b2)
+ok 195 --check judges a review brief without its checkout, and a self-merge brief's checkout after its paths, so a loop's advisory run from its branch still lists them (U2b2 i1 api F1, architecture F2)
+ok 196 an honest setup passes every gated mode: git-lfs's local filter config (brief 2026-11-01-relax-gate-git-state)
+ok 197 an honest setup passes every gated mode: merge.conflictStyle and a diff setting (brief 2026-11-01-relax-gate-git-state)
+ok 198 an honest setup passes every gated mode: include.path (brief 2026-11-01-relax-gate-git-state)
+ok 199 an honest setup passes every gated mode: core.fsmonitor on (brief 2026-11-01-relax-gate-git-state)
+ok 200 an honest setup passes every gated mode: SSH commit signing (brief 2026-11-01-relax-gate-git-state)
+ok 201 an honest setup passes every gated mode: a husky core.hooksPath, whose hooks the gate does not run (brief 2026-11-01-relax-gate-git-state)
+ok 202 an honest setup passes every gated mode: an object both packed and loose, and in two packs (brief 2026-11-01-relax-gate-git-state)
+ok 203 an honest setup passes every gated mode: core.autocrlf, so checked-out bytes differ from main's blobs (brief 2026-11-01-relax-gate-git-state)
+ok 204 an honest setup passes every gated mode: a sparse checkout (brief 2026-11-01-relax-gate-git-state)
+ok 205 an honest setup passes every gated mode: a case-insensitive checkout, and an untracked nested repository (brief 2026-11-01-relax-gate-git-state)
+ok 206 --check self-merges listed paths (exec bit, a directory entry), the brief's own working docs and added reviews, and its Status line (T9, U2c1)
+ok 207 --check refuses a self-merge path the floor names though Paths: lists it, a symlink at a listed path, and a path Paths: does not list exactly (T10, rows 349, 474, U2c1)
+ok 208 --check: a malformed Paths: line lands only the brief's own files, spelled in lower case; Paths: none or no line lists nothing (T10, U2c1 i1)
+ok 209 --check: a Self-merge never: glob refuses a listed path under self-merge, by part and in any case; review ignores it (T45, U2c1)
+ok 210 --check refuses a path below a cycle file's or the constraints doc's name, and cycles/ as a file (an N rule; row 523, U2c1)
+ok 211 --check walks once per self-merge decision (check_line's import_reset, in the parent shell) and under the C locale (contract items 1, 4; row 532, U2c1)
+ok 212 --check refuses a branch whose research doc is absent, not a file or lacks a valued Failure-pattern grep: line; a bullet, a star, an indent or a CR passes (Q-226 [5])
+ok 213 --check: a fix(...) commit the branch adds needs a new library entry or a Failure-pattern skip: line; other subjects and fixes merged in from main need neither (Q-226 [5])
+ok 214 --check refuses a duplicate entry number the merge adds, compared as a number, but not one main already holds; the library unreadable is a gap (Q-226 [5])
+ok 215 --check in a repo that has not migrated the library: a fix(...) branch gets a gap naming the remedy, whatever entry it adds; a skip line or no fix passes; after the move the new path counts (brief 2026-10-31-failure-patterns-out-of-thoughts)
+ok 216 the gate's remedy for an unmigrated library is the registry's (scripts/lib/migrations.sh), and the registry's old path is the gate's FP_OLD
+ok 217 --check self-merges a docs/thoughts/ note its Paths: line lists, but never docs/failure-patterns.md or its old path (brief 2026-10-31-failure-patterns-out-of-thoughts)
+ok 218 --check over two briefs: one's failure-pattern gaps and files do not carry into the next (Q-226 [5])
+ok 219 --check's failure-pattern gaps: one line each, after the checkout refusal and before denied paths in precedence, printed under either; a failed commit listing is a gap, not zero fixes (Q-226 [5])
+ok 220 --check from a self-merge loop's own branch: the checkout refusal stays the verdict and the gap lines still print (Q-226 [5])
+ok 221 rubric: each status word read by column and whole word; a red closed but by a fix, a split and a carry included, needs an answered Q-ID (an override-log row or trigger does not do), an amber a qualifying note; the verdict stays ok (brief 2026-11-14-merge-rubric-gate, Q-294 [1])
+ok 222 rubric: a Tier-column table, a pass appended under its own tier headings (the last row of an ID wins), a successor row named by superseded by (still open as A3 stays open by its own words), and the 🟢 tier left out (brief 2026-11-14-merge-rubric-gate)
+ok 223 rubric: no rubric on a branch with code says so, a docs-only branch passes with a note, a fix after the rubric's last change is stale, a clean rubric says what it read, an older dated rubric of the loop is superseded (brief 2026-11-14-merge-rubric-gate)
+ok 224 rubric: a malformed table, a table with no Status column and a rubric with no red or amber table are named, never passed silently (brief 2026-11-14-merge-rubric-gate)
+ok 225 rubric: build-loop.sh refuses to start without lib/rubric-check.sh beside it (H2) (brief 2026-11-14-merge-rubric-gate)
+ok 226 rubric_parse reads real rubrics of three generations in docs/reviews/: the multi-pass digest, the in-place iteration tables of U1c and the Tier-column table of 2026-11-10 (brief 2026-11-14-merge-rubric-gate)
+ok 227 rubric: a red never borrows an amber successor's closure; prose like same as is no successor; negation anywhere in the cell (not, open and still in the first clause only), an unchecked Split Q-ID and a Carried row away from its file stay open; an empty Status cell keeps its fields (brief 2026-11-14-merge-rubric-gate, review 1)
+ok 228 rubric: a code fence hides its lines and an unclosed one is named; a Tier cell reading Must Fix is red, one read as no tier is named; three dated files name the one read; a path outside pathform prints as ? (brief 2026-11-14-merge-rubric-gate, review 1)
+ok 229 rubric: a Split or Carried red stays open whatever it names, and closes once a Q-ID it cites is answered; a red superseded by an answered red closes; a slug holding a space is superseded cleanly (brief 2026-11-14-merge-rubric-gate, review 2, Q-294 [1])
+ok 230 rubric: each word of rubric.md's Status words table, on the tiers it lists, reads as the lib's header says (brief 2026-11-14-merge-rubric-gate, review 3 A25)
+ok 231 rubric: a fence line with an info string never closes a fence, a longer fence holds a shorter one, and the red table after both is read; a fix that is partial, has an exception or leaves a remainder is open (brief 2026-11-14-merge-rubric-gate, review 3 A21 A22 A27)
+ok 232 rubric: a Carried forward table (rubric.md's template) reads its Now column: a row ID of this file is left to that row, one naming no row is named, a status word is read as the row's status (brief 2026-11-14-merge-rubric-gate, review 3 A24)
+ok 233 rubric: a carried row is left only to a row of its own tier, so a carried red naming an amber stays open as a red; partial fix wordings are open and near-misses stay fixes; an info-string opener is a fence and a closer must be its own character (brief 2026-11-14-merge-rubric-gate, review 4 R3 A28 A30)
