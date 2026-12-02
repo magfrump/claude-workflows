@@ -9,7 +9,7 @@ Workflow: research-plan-implement (no plan-approval gate), then pr-prep Step 0 a
 Row 62 of `docs/decisions/log.md` (the ~400-line review-unit size cap) has two sentences a reader of the row alone gets wrong, both named by the previous row 62 loop (merged at 9320aaf6, Q-405):
 
 - the bold headline says the cap counts lines "counted outside `docs/`", with no mention of `runs/` and `test/skills/*/output/`, which step 1a has left out since a9d02873;
-- the 2026-10-15 amendment says "past 800 the loop stops until the user answers a waiver entry", while the review-fix loop now splits first and waits only when no split exists.
+- the 2026-10-15 amendment says "past 800 the loop stops until the user answers a waiver entry", while the review-fix loop now splits first (in /active mode it proposes the split and waits) and waits on a waiver only when no split exists.
 
 ## Findings (read at bf400096)
 
