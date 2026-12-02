@@ -28,11 +28,59 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-404](#q-404--merge-2026-12-01-auto-send-back-skips-cap-gate-9f9bf2872420) | you: judgment | Merge the review-fix loop rule (reworked after your Q-400 answer) that lets a branch sent back at its revie... | 2026-12-02 |
 | [Q-405](#q-405--merge-2026-12-02-log-row-62-size-cap-exclusions-1579955d57c7) | you: judgment | Merge the dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that records the size... | 2026-12-02 |
+| [Q-406](#q-406--merge-2026-12-02-live-verify-hook-wording-fixes-400c1bada384) | you: judgment | Merge the five wording fixes to the live-verify hook (the commit hook that refuses an enforcement-file chan... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the nine changes you approved: build loops review with the code-review ski... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-406 · merge-2026-12-02-live-verify-hook-wording-fixes-400c1bada384
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Merge the five wording fixes to the live-verify hook (the commit hook that refuses an enforcement-file change without a `Live-verified:` trailer) and its two guides? Comments and prose only: the hook's code is byte-for-byte unchanged.
+
+**If you say no:** the hook's header and the guides keep five wordings the last review rated as imprecise (rubric rows A7 to A11 of that review).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; no behaviour changes | skim the header diff | one `git revert` undoes it |
+| **[2] drop** | The brief closes; the old wording stays | none | the header keeps overstating its `-a` check |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** the branch changes `hooks/live-verify-gate.sh`, gate code, so the brief is review policy.
+- **How it was reviewed:** three `/code-review` passes with fact-check runs 1, 1 and 3, and the security critic every pass. The final pass had 0 red; its ambers are fixed or acknowledged in `docs/reviews/code-review-rubric-2026-12-02-live-verify-hook-wording-fixes.md`. The one the gate lists as open, A9, is a commit message that can no longer be changed (the files carry the fixed wording). Tests: 3087 ok, 0 not ok; health check passed.
+- **What the review found, in the header now, not fixed here:** the hook sees `-a` (commit all unstaged changes) only with a blank or line edge on each side, so `git commit -am"msg"`, `git commit "-a"` and `git commit -a;` commit unstaged gated changes unseen. Your Q-379 [1] (leave the hook's known gaps, name them, and watch with the after-the-fact trailer scan) covers this, so nothing is filed; say so in your answer if you want the pattern fixed instead.
+- **Read:** `git diff main...400c1bada3840d6c793fddd1114a712a0f05b3b0 -- hooks guides`; the research doc `git show 400c1bad:docs/working/research-2026-12-02-live-verify-hook-wording-fixes.md` ("For the dev cycle").
+
+TIP: 400c1bada3840d6c793fddd1114a712a0f05b3b0
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md 400c1bada3840d6c793fddd1114a712a0f05b3b0 915b32fafb4af2497bc206cc5c45a84c632ddc3d
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/reviews/code-fact-check-report-live-verify-wording-final-r1.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/reviews/code-fact-check-report-live-verify-wording-final-r2.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/reviews/code-fact-check-report-live-verify-wording-final-r3.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/reviews/code-fact-check-report-live-verify-wording-final.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/reviews/code-fact-check-report-live-verify-wording-pass1.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/reviews/code-fact-check-report-live-verify-wording-pass2.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/reviews/code-review-rubric-2026-12-02-live-verify-hook-wording-fixes.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/reviews/security-review-2026-12-02-live-verify-wording-final.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/reviews/security-review-2026-12-02-live-verify-wording-pass1.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/reviews/security-review-2026-12-02-live-verify-wording-pass2.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md M docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md M docs/working/research-2026-12-01-live-verify-hook-says-what-it-sees.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md A docs/working/research-2026-12-02-live-verify-hook-wording-fixes.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md M guides/cc-isolated-usage.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md M guides/devcontainer-setup.md
+path docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md M hooks/live-verify-gate.sh
+rubric docs/working/briefs/2026-12-02-live-verify-hook-wording-fixes.md: open docs/reviews/code-review-rubric-2026-12-02-live-verify-hook-wording-fixes.md A9 amber: Acknowledged. Author note: immutable history; the files and 33521bc3's message carry the fixed wording
+```
+
+- **Blocks:** nothing.
+- **Interim:** the branch waits at 400c1bad.
+- **If the answer differs:** nothing is redone.
 
 ### Q-405 · merge-2026-12-02-log-row-62-size-cap-exclusions-1579955d57c7
 **Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
