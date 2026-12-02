@@ -322,7 +322,7 @@
 #                 the fast-forward path).
 #             then a "restored PATH" line for each file the land restored
 #             in that worktree, as --merge does (after a refuse HEAD line
-#             too, if any was);
+#             too, when the land had restored any before refusing);
 #             or refuse lines and exit 2: --cycle-diff's rules' (PATH a file;
 #             a copy of the merge is "its merge copy"), or
 #             refuse HEAD: WHY
@@ -533,13 +533,17 @@
 #                 worktree it moves by compare-and-swap from the checked
 #                 commit; checked out in a worktree W, by merge --ff-only in W:
 #                 a tracked edit in W at a path the merge leaves alone stays
-#                 and is carried; one at a path it changes, unstaged (the
+#                 and is carried (but a rename or copy whose source the
+#                 merge changes); one at a path it changes, unstaged (the
 #                 index as HEAD there), in a regular file whose bytes are
 #                 that path's blob in TREE or what this script's sibling
 #                 questions.sh archive writes from HEAD's three questions
-#                 files, is first restored to HEAD's bytes, and a line
+#                 files (questions-archive.md by that rule only if every
+#                 edited questions file is restored), is first restored to
+#                 HEAD's bytes, and a line
 #             restored PATH
-#                 follows the verdict line, one per file (PATH "?" as above).
+#                 follows the verdict line, one per file, before the path
+#                 lines (PATH "?" as above).
 #             The rubric lines follow the path lines, as --check prints them,
 #             and an open red does not stop the landing while the check is
 #             advisory (docs/working/research-2026-11-14-merge-rubric-gate.md
@@ -565,8 +569,9 @@
 #             worktree whose git directory names the branch) or not on it at
 #             the checked commit, is mid a merge, cherry-pick, revert,
 #             rebase, bisect or sequence, has any other tracked edit at a
-#             path the merge changes, or an unmerged path (WHY names each
-#             such PATH), or git status fails or warns there, has a file to
+#             path the merge changes, or an unmerged path, or a rename or
+#             copy whose source the merge changes (WHY names each such PATH,
+#             a rename by its destination), or git status fails or warns there, has a file to
 #             restore that changed after the check or could not be restored,
 #             holds an untracked or ignored file at a
 #             path the merge adds (or a file or link where it adds a
@@ -1801,17 +1806,23 @@ NEW=""; MERGE_WHY=""; RESTORE=(); RESTORED=(); declare -A QA=() RH=()
 # edits W: W's tracked edits (git status, in $GATE_TMP/wstatus) for land. One
 # at a path the merge leaves alone stays, and the fast-forward carries it; one
 # at a path it changes goes in RESTORE when the index equals HEAD there and
-# recoverable passes; any other, or an unmerged path, sets MERGE_WHY naming
-# each and returns 1.
+# recoverable passes; any other, an unmerged path, or a rename or copy whose
+# source the merge changes sets MERGE_WHY naming each and returns 1.
+# Restoring questions-archive.md by the archive rule needs every edited
+# questions file restored, else the moved entries would be lost.
 edits() {
-  local x o bad=""
+  local x o q w="" bad=""
   while IFS= read -r -d '' x; do
     o=""; [[ "${x:0:2}" != *[RC]* ]] || IFS= read -r -d '' o
+    [[ "${x:3}" != docs/working/questions.md && "${x:3}" != docs/working/watching.md ]] || w+=" ${x:3}"
     if [[ "${x:0:2}" == *U* || "${x:0:2}" == AA || "${x:0:2}" == DD || ( -n "$o" && -n "${CHANGED[$o]-}" ) ]]; then bad+=" $(showpath "${x:3}")"
     elif [[ -n "${CHANGED[${x:3}]-}" ]]; then
       if [[ "${x:0:1}" == " " ]] && recoverable "$1" "${x:3}"; then RESTORE+=("${x:3}"); else bad+=" $(showpath "${x:3}")"; fi
     fi
   done < "$GATE_TMP/wstatus"
+  if [[ "${QA[rule]-}" == *questions-archive.md* ]]; then
+    for q in $w; do [[ " ${RESTORE[*]} " == *" $q "* ]] || bad+=" $q"; done
+  fi
   [[ -z "$bad" ]] || { MERGE_WHY="$in has tracked edits the land can neither carry nor restore:$bad"; return 1; }
 }
 restored() { local p; for p in "${RESTORED[@]}"; do echo "restored $(showpath "$p")"; done; }
@@ -1819,8 +1830,8 @@ restored() { local p; for p in "${RESTORED[@]}"; do echo "restored $(showpath "$
 # (hashed into RH[P]) are P's blob in the merge's tree, or what questions.sh
 # archive (this script's sibling, the image's under d6.sh) writes at P from
 # MAIN_SHA's questions files, run on copies in GATE_TMP. Before it restores
-# any, land hashes each again, writing an unreachable blob gc may later prune,
-# and refuses on a change.
+# any, land hashes each again with -w (archive-rule bytes become a blob no ref
+# reaches, which gc may later prune), and refuses on a change.
 recoverable() {
   local q="$2" b f
   while [[ "$q" == */* ]]; do q="${q%/*}"; [[ -d "$1/$q" && ! -L "$1/$q" ]] || return 1; done
@@ -1838,7 +1849,7 @@ recoverable() {
       [[ ! -f "$GATE_TMP/qa/$f" ]] || QA[docs/working/$f]="$(gate_git hash-object --no-filters -- "$GATE_TMP/qa/$f")" || return 1
     done
   fi
-  [[ "$b" == "${QA[$2]-}" ]]
+  [[ "$b" == "${QA[$2]-}" ]] && QA[rule]+=" $2"
 }
 # state_is FILE WANT: a line of FILE is WANT, blanks and a CR at either end
 # dropped (more than git drops, so it matches wherever git would act).

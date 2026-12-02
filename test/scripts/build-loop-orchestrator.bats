@@ -367,7 +367,7 @@ shim() {
     for v in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR; do
         for x in "$R/.git" ""; do
             run --separate-stderr env "$v=$x" bash "$D6" questions.sh open
-            [ "$status" -eq 2 ] && [ "$output" = "refuse d6: $v is set in the caller's environment, so git could read or write another checkout; unset it" ] || { echo "$v=$x"; show; return 1; }
+            [ "$status" -eq 2 ] && [ "$output" = "refuse d6: $v is set in the caller's environment, so git can read or write another repository, work tree, index or object store; unset it" ] || { echo "$v=$x"; show; return 1; }
         done
     done
 }
@@ -1238,6 +1238,17 @@ rec() { mkdir -p docs/working/cycles && printf '%s\n' "$@" >> docs/working/cycle
 restored docs/working/questions.md" ] && [ -z "$stderr" ] || { show; return 1; }
     [ "$(git -C "$R" rev-parse HEAD)" = "$(git rev-parse main)" ] && [ "$(git -C "$R" status --porcelain --untracked-files=no)" = " M docs/working/questions-archive.md" ] \
         && git -C "$R" diff --quiet main -- docs/working/questions.md || { git -C "$R" status; return 1; }
+}
+
+@test "--land-cycle refuses to restore questions-archive.md by the archive rule while the edited questions.md would be carried, which would lose the moved entries (brief 2026-12-01-land-carries-safe-edits; final review, security 1)" {
+    qa; B=chore/dev-cycle-2026-10-12; git checkout -q main
+    for f in questions.md questions-archive.md; do sed -i '1a <!-- index:start -->\n<!-- index:end -->' "docs/working/$f"; done; commit_all index; git branch -q -f "$B" main; git checkout -q "$B"
+    echo 'A body note.' >> docs/working/questions-archive.md; rec "Branch: $B"
+    git checkout -q main; git worktree add -q "$BATS_TEST_TMPDIR/wt" "$B"; M="$(git rev-parse main)"
+    bash "$REPO_ROOT/scripts/questions.sh" archive > /dev/null || return 1
+    cd "$BATS_TEST_TMPDIR/wt"; bl --land-cycle --main "$M"
+    [ "$status" -eq 2 ] && [ "$output" = "refuse HEAD: the worktree with the default branch checked out has tracked edits the land can neither carry nor restore: docs/working/questions.md" ] || { show; return 1; }
+    [ "$(git -C "$R" rev-parse HEAD)" = "$M" ] && grep -q Q-003 "$R/docs/working/questions-archive.md" || { git -C "$R" status; return 1; }
 }
 
 @test "--land-cycle refuses a merge that names a blob the object store lacks, which merge-tree passes by id unread (i1 architecture 1; brief 2026-11-01-relax-gate-git-state)" {

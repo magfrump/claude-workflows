@@ -17,26 +17,38 @@ Upstream: `docs/working/research-2026-12-01-main-checkout-leftover-recovery.md` 
 ## Invariants kept
 
 - Nothing is written before every edit is judged: `edits` runs before the merge commit is written; the restores run after the state gate's second pass, just before the move.
-- Only bytes git can give back are overwritten: the landed blob (compared raw, `hash-object --no-filters`, in the gate's config-free repository), or what the sibling `questions.sh archive` writes from MAIN_SHA's three questions files, run on copies in GATE_TMP with all three `QUESTIONS_*` overrides set (never the checkout's defaults) and no stdin. Before any restore, each file is hashed again with `-w` (its bytes stay in the object store as an unreachable blob until gc prunes it, findable with `git fsck --lost-found`), and a mismatch with the first hash refuses before anything is written (review passes 1 and 2, security findings 1 and 3).
+- Only bytes git can give back are overwritten: the landed blob (compared raw, `hash-object --no-filters`, in the gate's config-free repository), or what the sibling `questions.sh archive` writes from MAIN_SHA's three questions files, run on copies in GATE_TMP with all three `QUESTIONS_*` overrides set (never the checkout's defaults) and no stdin. Before any restore, each file is hashed again with `-w` (its bytes stay in the object store: on the landed-blob rule they are the merge tree's own blob; on the archive rule a blob no ref reaches, until gc prunes it, findable with `git fsck --lost-found`), and a mismatch with the first hash refuses before anything is written (review passes 1 and 2, security findings 1 and 3).
 - At a path the merge changes, staged (index differs from HEAD); anywhere, unmerged; a rename or copy whose source the merge changes (WHY names its destination); a symlink, a file below a symlinked or missing directory, or a deleted file at a changed path: refused, each path named.
+- No entry is lost: `questions-archive.md` is restored by the archive rule only if every edited `questions.md` and `watching.md` is restored too; otherwise the restored archive file would drop the entries the carried live file no longer holds (final review, security finding 1).
 - The fast-forward is still the backstop: if git finds anything left to overwrite, it refuses as before.
 
-## Design choices (none had 3 or more viable options)
+## Design choices
+
+One choice had three options: how to stop an archive-rule restore of `questions-archive.md` from losing entries when the edited `questions.md` is carried (final review, security finding 1).
+
+| Option | Lines | Refuses the brief's main case (merge changes `questions.md`, archive file carried)? | Restores when the merge changes both files? |
+|---|---|---|---|
+| [1] All or nothing: any archive-rule restore needs every edited questions file restored | ~4 | yes (a stop the brief removes) | yes |
+| [2] Only an archive-rule restore of `questions-archive.md` needs every edited questions file restored | ~5 | no (entries sit in both files; nothing lost) | yes |
+| [3] Drop `questions-archive.md` from the archive rule | 1 | no | no (refuses) |
+
+Chose [2]: the loss comes only from restoring the file the entries move into; [1] re-adds the stop the brief removes and [3] refuses a cycle that archived on its own branch. The other choices had fewer than 3 viable options:
 
 - Where the `restored PATH` lines print: right after the verdict line (`merged`/`refuse` for `--merge`; `landed`/`refuse HEAD` for `--land-cycle`), so the path and rubric lines keep their order; printed after a refusal too when a restore already happened (a later path's refused restore, a failed fast-forward or the check after it).
 - How to restore: `checkout-index -f` from the index (equal to HEAD by the precondition) over `checkout HEAD --`, which also writes the index; both are one line, and the index write is not needed.
 - A file deleted in W at a path the merge deletes (a killed fast-forward can leave one) is refused, not restored: the brief names bytes equal to a blob, and accepting absence adds a branch with its own tests for a case no record shows. A rarer residual than the brief's two.
 - The file mode is not compared: an edit whose bytes match but whose executable bit differs is restored, losing only the bit. Stated as a residual.
-- `d6.sh` refuses questions.sh and dev-cycle.sh first when any of the five variables build-loop.sh's `stray_vars` names is set, even empty, naming it (a stray one points git at another checkout: review pass 1, security finding 2; the same list and test as `stray_vars`: pass 2, API findings 1 and 2), then reads the git dir and the common dir with two hardened `rev-parse` calls and compares them with `-ef`, before the default-branch check, so a caller outside any repository gets its own refusal; a bare repository's git dir is the common dir, so it refuses there too (narrowing, as H2 allows).
+- `d6.sh` refuses questions.sh and dev-cycle.sh, first among its new checks (after the image and `harden` checks), when any of the five variables build-loop.sh's `stray_vars` names is set, even empty, naming it (a stray one points git at another checkout: review pass 1, security finding 2; the same list and test as `stray_vars`: pass 2, API findings 1 and 2), then reads the git dir and the common dir with two hardened `rev-parse` calls and compares them with `-ef`, before the default-branch check, so a caller outside any repository gets its own refusal; a bare repository's git dir is the common dir, so it refuses there too (narrowing, as H2 allows).
 
 ## Constraint check
 
-H1: both run from the image copy under `d6.sh`; the archive reproduction runs the image's `questions.sh`, the sibling of the running `build-loop.sh`. H2: the new failure paths have bats cases asserting their messages (unmatched edit, staged edit, unmerged path, bytes changed after the check, main worktree, unreadable git dir, a GIT_* variable set); the reworded "git status failed or warned" refusal has none (the old combined message was asserted only through its tracked-change half, which no longer refuses). H3: all hermetic bats in scratch repositories. S3: reuses `land`, `gate_git` and the image's own `questions.sh`. S8: see the line counts at the end of this doc (from `git diff --numstat`). One revert undoes it.
+H1: both run from the image copy under `d6.sh`; the archive reproduction runs the image's `questions.sh`, the sibling of the running `build-loop.sh`. H2: the new failure paths have bats cases asserting their messages (unmatched edit, staged edit, unmerged path, bytes changed after the check, an archive-file restore that would lose entries, main worktree, unreadable git dir, a GIT_* variable set); the reworded "git status failed or warned" refusal has none (the old combined message was asserted only through its tracked-change half, which no longer refuses). H3: all hermetic bats in scratch repositories. S3: reuses `land`, `gate_git` and the image's own `questions.sh`. S8: see the line counts at the end of this doc (from `git diff --numstat`). One revert undoes it.
 
 ## Residuals
 
 - A write to a restored file between its second hash and its `checkout-index` (a few git calls, one per restored file) would be lost; one before the second hash refuses.
 - When the archive rule restores `questions.md` and the merge leaves `questions-archive.md` alone, the archive file is carried with the moved entries, so they sit in both files until the owner cleans up (`questions.sh check` reports duplicates; nothing is lost).
+- If the owner stages a restored file between the status read and its `checkout-index`, the staged bytes are written instead of HEAD's and the fast-forward then refuses on them; nothing is lost, but the `restored` line overstates (final review, security finding 2).
 - An executable-bit change on a restored file is lost (bytes are kept in git).
 - Reaches the cycle at the next image release.
 
@@ -44,8 +56,8 @@ H1: both run from the image copy under `d6.sh`; the archive reproduction runs th
 
 The skill needs one sentence in step 9's land (left out here on purpose: the one-decision-entries branch changes `skills/dev-cycle/SKILL.md`), to add with the pending skill-wording item:
 
-> The land carries tracked edits in MAIN_WT at paths it does not change, and restores an unstaged edit at a path it changes when its bytes are the landed file's or `questions.sh archive`'s output from HEAD; quote each `restored PATH` line it prints in the final message. It still refuses, naming each path, for any other edit at a path it changes, which stays a stop.
+> The land carries tracked edits in MAIN_WT at paths it does not change, and restores an unstaged edit at a path it changes when its bytes are the landed file's or `questions.sh archive`'s output from HEAD; quote each `restored PATH` line it prints in the final message. It still refuses, naming each path, for any other edit at a path it changes, an unmerged path anywhere, or an archive-file restore that would lose entries, which stays a stop.
 
 When the cycle writes that sentence it also decides whether this refusal, which now names its paths, joins the `main-checkout-files` terminal entry the skill files for untracked files (review pass 1, API finding 5), and corrects step 9's clause that the land "refuses while it has tracked edits".
 
-Lines changed (`git diff --numstat` from e01e519c, review passes 1 and 2 fixes included): `scripts/build-loop.sh` +79/-12 (net +67, the gate's growth), `scripts/d6.sh` +15/-1, tests +63/-6.
+Lines changed (`git diff --numstat` from e01e519c, review fixes included): `scripts/build-loop.sh` +90/-12 (net +78, the gate's growth), `scripts/d6.sh` +15/-1, tests +74/-6.
