@@ -37,7 +37,25 @@ The sources agree on both probe records (AC3), so both were corrected. The untra
 
 ## Tests and review
 
-(filled in below as they run)
+The review artifacts (fact-check reports, critic reviews) stay in the session scratchpad: the brief allows no change outside `docs/decisions/` and this doc (AC4), so `docs/reviews/` is not written. This section is the rubric of record.
+
+Override-log scan (by pattern; the log is 450 KB): rows 88 and 89 (`fix/egress-android-review-fix-loop`, 2026-11-26) deferred exactly the row 76 and decision 039 corrections this branch makes; row 161 (`review/q085`) records "Log rows record the state when they were written", which is why every correction here is a dated amendment, not a rewrite.
+
+### Pass 1: `/code-review --loop-pass` at 400fe8e5 (full branch, first pass)
+
+Fact-check runs: 1. Critics: security (the new lines record egress probe results); performance and api-consistency skipped (copy-only docs, no public surface: no code, flag, schema or export in the diff).
+
+- Fact-check: 30 claims, 28 Verified, 2 Mostly accurate, 0 Incorrect.
+- Security: 3 Informational, nothing at Low or above.
+- Status: 0 red, 2 amber (A1 fixed, A2 accepted-immutable), 3 green (C1, C2 fixed; C3 acknowledged).
+
+| ID | Tier | Finding | Status |
+|---|---|---|---|
+| A1 | 🟡 | Fact-check 28: this doc's "review below" pointed at a placeholder | Fixed (this section) |
+| C1 | 🟢 | Security 1: row 76's amendment did not name the open follow-up probe, so it could read as closing the fronting question | Fixed: names watch Q-393 |
+| C2 | 🟢 | Security 2: row 76 cited first the history file whose line says "so the name does not front" | Fixed: `android.txt` cited for the limits, the history file only for the command and raw result |
+| C3 | 🟢 | Security 3: row 76's original "Rotation is fixed separately (decision 039)" now sits beside a passing result | Acknowledged: original 2026-10-20 text, left as a record of then; 039, which the sentence points to, now carries "pin in effect; rotation not observed" |
+| A2 | 🟡 | Fact-check 30: commit 400fe8e5's Notes say placement follows each record's prior art; 039 had none of its own (it borrows log.md's in-row form) | Accepted-immutable: a merged-to-branch commit message; this doc's design-choice note states it correctly |
 
 ## For the dev cycle
 
