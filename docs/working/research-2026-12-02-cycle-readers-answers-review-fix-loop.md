@@ -78,6 +78,19 @@ Rollback: `git revert -m 1 <this branch's merge commit>` on main; a gate change 
 
 I expect about **4.5M tokens**. Loops 3 and 1 spent 3.78M and 4.73M; loop 5's review agents alone used 2.25M on a 250-line unit because each agent read an 847-line helper whole. Here the diff is about 520 changed lines, and every critic will read `dev-cycle-read.sh` (1383 lines) and parts of `build-loop.sh` (3037). Pass 1 about 1.2M (one fact-check run, five critics including security, at about 150k to 200k each), pass 2 about 0.6M (the fixes only), the final pass about 1.8M (three fact-check runs, the panel, a submitted-claims run), and about 0.9M for this session's own reading, fixes and test runs.
 
+### Pre-mortem for the pass 1 gate fixes (criterion 6, written before the fix commit)
+
+The pass 1 fixes change what `check_answer` accepts (A1, A2, A3, A5 in the rubric) and the `--main-log` path rule (A5). Every change only adds refusals (`skip` lines) or moves a rule into one predicate; none adds a way to read `keep`. Assume they shipped and failed; the bypass families, and the guard for each:
+
+| Family | How it would fail | Guard |
+|---|---|---|
+| A refusal the fix meant to add does not fire | The next-line hint is taken from the wrong line (a fence, a blank, the next `Q-NNN:` line), so a later refusal still reads keep | The hint is the next non-blank line outside fences, cleared at a fence and never taken from a `Q-NNN:` line; the new dev-cycle.bats case has a blank line between `Q-2:` and its `[1]` |
+| A refusal fires where it should not (a new human stop, S10) | A recorded [1] meets a bare line whose next line is prose, and the merge is refused | The hint is compared only when it reads as an option; prose keeps the recorder's reading (Q-3 and Q-6 in the new case) |
+| The fix widens what reads as an answer | Reading the next line for an open entry turns `1. denied` (a real line on main, Q-176) into keep | The hint is never an answer: an open entry's bare line still prints `unrecognized ... from` (Q-4 in the new case) |
+| One rule, two copies again | `log_class` and `answers_index` drift apart on path or mode | One `isanswers` predicate; an executable file is a named skip, so the read set never exceeds the class set |
+| An output line other repos read changes shape | A consumer matching `skip Q-NNN: ...` or `keep Q-NNN` breaks | New text appears only inside `skip` reasons, which every consumer treats as a refusal (lib header); `scripts/lib/migrations.sh check` runs |
+| Old archived entries now skip | A rubric row citing an archived entry with no Opened: date re-opens | Advisory only (rubric lines change no verdict); the skip names the file line, so the reader can see why |
+
 ## 7. Findings and what was done
 
 (filled per pass)

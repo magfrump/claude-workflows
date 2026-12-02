@@ -65,7 +65,8 @@
 #             open (not marked ANSWERED yet) or unrecognized (answered, but no
 #             answer line was found, or the first one's text does not start
 #             with one of the options); "skip Q-NNN:
-#             <reason>" when it cannot be read (not a question ID, no such
+#             <reason>" when it cannot be read, or two answers to it
+#             disagree (not a question ID, no such
 #             entry, a heading twice in one file or in both files, a code fence never closed or not in plain column-0
 #             form, a line leaving a <!-- open, a stray carriage return, a
 #             NUL byte, a byte-order mark on line 1, a question heading
@@ -73,10 +74,15 @@
 #             under plain directories on the default branch, or a default
 #             branch whose tree or file could not be read). The owner's
 #             answers files on that commit count too (docs/human-author/answers-NAME,
-#             added in a first-parent commit dated on or after the entry's
-#             Opened: date): "<option> Q-NNN from PATH:LINE" when only a file
-#             answers an open entry, and a skip naming both sides when two
-#             answers disagree or such a file cannot be read (the lib's
+#             mode 100644, its newest first-parent add dated on or after the
+#             entry's Opened: date): "<option> Q-NNN from PATH:LINE" when only a
+#             file answers an open entry (<option> unrecognized when that line
+#             is prose: the owner answered, not as an option), and a skip naming
+#             both sides when two answers disagree (a recorded answer wins over
+#             a prose file line, unless the line is a bare "Q-NNN:" whose next
+#             line reads as another option) or such a file cannot be read; also
+#             a skip for an open entry with no Opened: date that a file names,
+#             and for a file added before Opened: but changed since (the lib's
 #             check_answer has the rule).
 #   --check-brief, --check-branch and --check-answer need a default branch
 #   found by name (origin/HEAD, main or master): they read its commit.

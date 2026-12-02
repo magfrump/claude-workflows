@@ -352,9 +352,10 @@ make_repo() {
 # tz_bites: fails unless this host's zone data makes the two clock-change cases below able to fail
 # (glibc reads an unknown zone as UTC, so without tzdata the old local parse passes them too).
 tz_bites() {
-    ! TZ=America/Santiago date -d 2024-09-08 >/dev/null 2>&1 \
-        && [ "$(( ($(TZ=America/New_York date -d 2026-03-15 +%s) - $(TZ=America/New_York date -d 2026-03-01 +%s)) / 86400 ))" = 13 ] \
-        || { echo "no zone data for America/Santiago or America/New_York: the clock-change cases could not fail"; return 1; }
+    if TZ=America/Santiago date -d 2024-09-08 >/dev/null 2>&1 \
+        || [ "$(( ($(TZ=America/New_York date -d 2026-03-15 +%s) - $(TZ=America/New_York date -d 2026-03-01 +%s)) / 86400 ))" != 13 ]; then
+        echo "no zone data for America/Santiago or America/New_York: the clock-change cases could not fail"; return 1
+    fi
 }
 
 @test "the default window holds on a day whose local midnight a clock change skips" {

@@ -195,8 +195,10 @@
 #                 changed) directly under docs/human-author/ named
 #                 answers-NAME, added or changed: the owner's answers files,
 #                 which --check-answer reads (it also reads such a file
-#                 merged in, or changed beside other paths: those commits
-#                 are other, and listed as such). Any other commit,
+#                 merged in, changed beside other paths, renamed, or made
+#                 100644 from executable, and a delete changes what it reads:
+#                 those commits are other, and listed as such; an executable
+#                 answers file it names as unreadable). Any other commit,
 #                 or one whose message, parents or changes cannot be read, is
 #                 other. The class is read from the commit's own text (and
 #                 objects are not re-hashed): it catches an honest slip, not a
@@ -2427,11 +2429,10 @@ log_class() {
     ! chore_record "$b" || CLASS=chore
   elif [[ ${#ps[@]} -eq 1 ]]; then
     gate_git diff-tree -r --no-renames --raw -z "${ps[0]}" "$c" > "$GATE_TMP/d" && raw_records "$GATE_TMP/d" && [[ ${#RAW_P[@]} -gt 0 ]] || return 0
-    # An owner's answers files alone (check_answer reads them): each added or changed, a regular 100644 file directly under docs/human-author/.
+    # An owner's answers files alone (check_answer reads them): each added or changed, a regular 100644 file (the lib's isanswers).
     x=1
     for i in "${!RAW_P[@]}"; do
-      [[ "${RAW_NM[i]}" == 100644 && ( "${RAW_S[i]}" == A || "${RAW_OM[i]} ${RAW_S[i]}" == "100644 M" ) \
-         && "${RAW_P[i]}" == docs/human-author/answers-* && "${RAW_P[i]}" != docs/human-author/answers-*/* ]] || { x=""; break; }
+      if ! { [[ "${RAW_NM[i]}" == 100644 && ( "${RAW_S[i]}" == A || "${RAW_OM[i]} ${RAW_S[i]}" == "100644 M" ) ]] && isanswers "${RAW_P[i]}"; }; then x=""; break; fi
     done
     if [[ -n "$x" ]]; then CLASS=answers; return 0; fi
     for i in "${!RAW_P[@]}"; do

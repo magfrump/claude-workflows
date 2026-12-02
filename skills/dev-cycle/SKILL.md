@@ -392,9 +392,9 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    data). `gate` and `chore` lines are this design's own merges; list each `answers` line
    (SHA and subject) in the final message, so the user sees every commit read as their
    answer (row 727). An `answers` line is an answer commit to the questions files, or one
-   that only adds or changes the owner's answers files (`docs/human-author/answers-*`),
-   which step 7 reads (such a file merged in, or changed beside other paths, is an `other`
-   line, still listed). Each `other` line (a hand commit: the user's own, or another
+   that only adds or changes the owner's answers files (`docs/human-author/answers-*`, mode
+   100644), which step 7 reads (such a file merged in, changed beside other paths, renamed
+   or deleted is an `other` line, still listed). Each `other` line (a hand commit: the user's own, or another
    session's) is listed, SHA and subject, under the record's `### Other commits on main`
    and in the final message, and the iteration goes on: no entry, no stop. The classes
    catch an honest slip, not a commit made to look like a gate, chore or answers commit
@@ -973,13 +973,17 @@ An answer starting `[1]`, or that is `1` or `keep` (any case) alone or before on
 this iteration are not read: they are not on main yet. Then run `--main-log MAIN` again,
 a listing only: record its `other` and `answers` lines after MAIN, and a `refuse` line, as
 step 0.2 does, so every commit an answer was read from is shown to the user (row 727).
-An `other` or `refuse` line holds no answer.
+A `refuse` line holds no answer; an `other` line may (an answers file merged in or
+changed beside other paths), and is listed so the user sees it.
 `--check-answer` also reads the owner's answers files on main (`docs/human-author/answers-*`,
-added on or after the entry's `Opened:` date; any other file there is not read), a line
-`Q-NNN: ANSWER` by the same option rule. An open entry a file answers prints
-`OPTION Q-NNN from PATH:LINE`: act on it as `OPTION`, and the final message names each
-such answer with its file and line. A file answer that disagrees with another or with the
-entry's own answer, or a file it cannot read, prints a `skip` naming both or the file.
+mode 100644, added on or after the entry's `Opened:` date; any other file there is not
+read), a line `Q-NNN: ANSWER` by the same option rule. An open entry a file answers prints
+`OPTION Q-NNN from PATH:LINE`: act on it as `OPTION` (`unrecognized` when the line is
+prose, as for a recorded prose answer), and the final message names each such answer with
+its file and line. A file answer that disagrees with another or with the entry's own
+answer (a bare `Q-NNN:` line counts by the option on its next line), an open entry with no
+`Opened:` date that a file names, or a file it cannot read, prints a `skip` naming both or
+the file; the script's header lists every case.
 
 - `open`: wait; the final message lists it with its brief. A `skip`: the record and the
   final message.

@@ -41,7 +41,7 @@
 # Every script that calls scrub_reexec shares its DEV_CYCLE_SCRUBBED marker.
 # Inputs: check_brief, check_branch, check_answer, main_entry and brief_fields
 # read the default branch's commit (check_answer also its first-parent log, for
-# when each answers file was added), never the working tree (check_brief also
+# when each answers file was added and last changed), never the working tree (check_brief also
 # refuses a brief path that is not plain in the working tree, which the cycle
 # writes). main_imports walks main's commit first, listing and checking the
 # working tree as it goes, and then reads the working tree's own files (the
@@ -232,6 +232,9 @@ anybrief() { isbrief "$1" || isclosed "$1"; }
 isrecord() { [[ "$1" =~ ^docs/working/cycles/cycle-$DIGIT{4}-$DIGIT{2}-$DIGIT{2}\.md$ ]]; }
 # A weekly digest: the skill's step 9 writes one a week, and it lands with the record.
 isweekly() { [[ "$1" =~ ^docs/working/weekly/$DIGIT{4}-$DIGIT{2}-$DIGIT{2}\.md$ ]]; }
+# An owner's answers file: docs/human-author/answers-NAME, NAME any characters but
+# a slash. The one path rule for check_answer's reader and --main-log's answers class.
+isanswers() { [[ "$1" == docs/human-author/answers-* && "$1" != docs/human-author/answers-*/* ]]; }
 # A YYYY-MM-DD that names a real calendar day (GNU date: 2026-13-40 and
 # 2026-02-30 do not): the one date rule for the digest's cycle records,
 # --since and brainstorm date and the board's weekly line (the records and the line also skip a
@@ -1220,34 +1223,44 @@ END {
 # not read), as stored on the default branch's commit. Each line outside fences
 # (FENCE_AWK, so a file it refuses is not read) that starts, after an optional
 # "- ", with "Q-NNN:" is that ID's answer from the file, its text read by
-# OPTION_AWK (ANSWER_AWK's rule): "ID<TAB>LINE<TAB>RESULT" per line, printed only
-# at the end so a refusal is the whole output.
+# OPTION_AWK (ANSWER_AWK's rule): "ID<TAB>LINE<TAB>RESULT<TAB>HINT" per line,
+# printed only at the end so a refusal is the whole output. HINT is empty but for
+# a bare "Q-NNN:" line (nothing after the colon), where it is the option rule's
+# reading of the next non-blank line, when that line is outside fences and is
+# not itself a "Q-NNN:" line: the owner often writes the answer there. A HINT is
+# never read as an answer, only as a refusal of a recorded one (check_answer).
 # shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
 ANSWERS_FILE_AWK='
 { sub(/\r$/, "") }
-fence($0) { next }
+fence($0) { pend = 0; next }
 {
   t = $0; sub(/^- /, "", t)
-  if (match(t, /^Q-[0123456789]+:/)) { rows[++nrows] = substr(t, 1, RLENGTH - 1) "\t" NR "\t" option(substr(t, RLENGTH + 1)) }
+  if (match(t, /^Q-[0123456789]+:/)) {
+    r = substr(t, RLENGTH + 1); rows[++nrows] = substr(t, 1, RLENGTH - 1) "\t" NR "\t" option(r); hint[nrows] = ""
+    pend = (r ~ /^[ \t]*$/) ? nrows : 0; next
+  }
+  if (pend && t !~ /^[ \t]*$/) { hint[pend] = option(t); pend = 0 }
 }
 END {
   if (odd) print "odd " odd " " oddwhy
   else if (infence) print "unbalanced " fline
-  else for (i = 1; i <= nrows; i++) print rows[i]
+  else for (i = 1; i <= nrows; i++) print rows[i] "\t" hint[i]
 }'
-# answers_index: the answers files on MAIN_SHA, read once per MAIN_SHA (a
-# caller that moves MAIN_SHA, as board.sh's post-check does, gets a fresh read).
+# answers_index: the answers files on MAIN_SHA, read once per MAIN_SHA in the
+# calling shell (a caller that moves MAIN_SHA, as board.sh's post-check does,
+# gets a fresh read; so does each call inside a $(...), which keeps nothing).
 # Each file's date is the committer date (YYYY-MM-DD, as %cs prints it) of the
 # newest first-parent commit that added it (diffed against its first parent,
 # renames off), so a file merged in from a side branch dates from its merge.
 # Both sides of the date window are the writer's local calendar date: %cs is
 # in the committer's own zone, and questions.sh writes Opened: by date +%F.
-# Sets ANS_ROWS ("ID<TAB>PATH<TAB>LINE<TAB>RESULT<TAB>DATE<TAB>CHANGED" per
-# answer line, CHANGED the newest add or change)
-# and ANS_BAD ("DATE<TAB>WHY" per answers-NAME entry that could not be read:
-# not a regular file or not an allowed path form (main_entry), a read that
-# failed, a file FENCE_AWK refuses, or no adding commit found, DATE then
-# empty), WHY naming the path. Returns 1 with ANS_WHY when the files cannot be
+# Sets ANS_ROWS ("ID<TAB>PATH<TAB>LINE<TAB>RESULT<TAB>DATE<TAB>CHANGED<TAB>HINT"
+# per answer line, CHANGED the newest add or change, HINT ANSWERS_FILE_AWK's)
+# and ANS_BAD ("DATE<TAB>WHY" per answers-NAME entry (isanswers) that could not
+# be read: not a regular file or not an allowed path form (main_entry), an
+# executable file (--main-log's answers class takes only mode 100644, so one is
+# never read here either), a read that failed, a file FENCE_AWK refuses, or no
+# adding commit found, DATE then empty), WHY naming the path. Returns 1 with ANS_WHY when the files cannot be
 # listed at all.
 ANS_FOR=""; ANS_ROWS=(); ANS_BAD=(); ANS_WHY=""
 answers_index() {
@@ -1275,12 +1288,13 @@ answers_index() {
   done
   for e in "${ents[@]}"; do
     p="${e#*$'\t'}"
-    [[ "$p" == docs/human-author/answers-* && "$p" != docs/human-author/answers-*/* ]] || continue
+    isanswers "$p" || continue
     d="${added[$p]-}"
     if [[ -z "$d" ]]; then ANS_BAD+=($'\t'"${p//[$'\n\t']/ } has no adding commit on the default branch's first-parent history"); continue; fi
+    if [[ "${e%% *}" == 100755 ]]; then ANS_BAD+=("$d"$'\t'"${p//[$'\n\t']/ } is an executable file on the default branch (only mode 100644 is read)"); continue; fi
     if ! main_file "$p" "$OPTION_AWK$ANSWERS_FILE_AWK"; then ANS_BAD+=("$d"$'\t'"${FILE_WHY//[$'\n\t']/ }"); continue; fi
-    while IFS=$'\t' read -r id l res; do
-      [[ -n "$id" ]] && ANS_ROWS+=("$id"$'\t'"$p"$'\t'"$l"$'\t'"$res"$'\t'"$d"$'\t'"${changed[$p]-$d}")
+    while IFS=$'\t' read -r id l res t; do
+      [[ -n "$id" ]] && ANS_ROWS+=("$id"$'\t'"$p"$'\t'"$l"$'\t'"$res"$'\t'"$d"$'\t'"${changed[$p]-$d}"$'\t'"$t")
     done <<<"$FILE_OUT"
   done
   ANS_FOR="$MAIN_SHA"
@@ -1296,23 +1310,33 @@ answers_index() {
 # else empties it; a caller that reads it (build-loop.sh --approved) calls
 # check_answer in its own shell, its output to a file.
 # The owner's answers files (answers_index) count too, for an entry found in
-# the questions files whose header has an Opened: date YYYY-MM-DD: a file
-# dated on or after it is read, an older one is not (an old file's Q-NNN may
-# name another question: the ID-collision history). Every "Q-NNN:" line those
-# files hold for the ID must read the same; then an open entry prints that
-# answer as "RESULT Q-NNN from PATH:LINE" (the first such line), and an
-# answered entry whose result is the same prints as before (the questions
-# file's own line wins, and it also wins over a file line read as
-# unrecognized: a prose answer the entry has since recorded as an option).
-# Any other disagreement, between two file lines or with the entry's own
-# answer, is a skip naming both; so is an answers-NAME entry in
-# that window that could not be read, and, for an open entry with no Opened:
-# date, any file line for the ID (none is read as its answer), and, for an
-# open entry, a line for the ID in a file added before Opened: but changed on
-# or after it. An entry recorded as prose (unrecognized) that meets a file's
-# option is a skip on purpose: neither source alone reads as that option.
-# A renamed or copied old file dates from its new name (renames are off): a
-# known limit of the window.
+# the questions files whose header has an Opened: date that is a real day
+# (realday): a file dated on or after it is read, an older one is not (an old
+# file's Q-NNN may name another question: the ID-collision history). Every
+# "Q-NNN:" line those files hold for the ID must read the same; then an open
+# entry prints that answer as "RESULT Q-NNN from PATH:LINE" (PATH:LINE the first
+# such line in tree order of the paths, then by line), RESULT unrecognized when
+# the line is prose (the owner answered, not as an option: read it as the
+# questions file's own unrecognized), and an answered entry whose result is the
+# same prints as before (the questions file's own line wins, and it also wins
+# over a file line read as unrecognized: a prose answer the entry has since
+# recorded as an option). But a bare "Q-NNN:" line whose next line reads as an
+# option (ANSWERS_FILE_AWK's HINT) other than the recorded option (keep, drop or
+# done; a recorded prose answer approves nothing already) is a skip: the
+# owner's later refusal there must not be read as agreement. Any other
+# disagreement, between two file lines or with the entry's own answer, is a
+# skip naming both; so is an answers-NAME entry in that window that could not
+# be read (it blocks every ID whose window holds it, not only IDs it names),
+# and, for an open entry with no Opened: date, any file line for the ID (none
+# is read as its answer), and, for an open entry, a line for the ID in a file
+# added before Opened: but changed on or after it. An answered entry with no
+# Opened: date has no window: every file line for the ID is compared with its
+# answer as above, and no unreadable file is named. An entry recorded as prose
+# (unrecognized) that meets a file's option is a skip on purpose: neither
+# source alone reads as that option. A renamed or copied old file dates from
+# its new name (renames are off): a known limit of the window. A same-line
+# prose refusal ("Q-NNN: no, hold it") against a recorded option is read as
+# prose, so the recorded option stands: a known limit of the option rule.
 # answer_word LINE ID: check_answer's line LINE for ID with an answers file's
 # " from PATH:LINE" suffix dropped (the same answer), for a caller that
 # matches the line whole; any other line is printed as it is.
@@ -1322,7 +1346,7 @@ answer_word() {
 ANSWER_HEADING=""
 # shellcheck disable=SC2034  # ANSWER_HEADING is read by the caller
 check_answer() {
-  local - a="$1" f e r hit="" where="" n why head="" opened="" rest row id p l res d c src="" fr=""; set -o pipefail  # as brief_fields
+  local - a="$1" f e r hit="" where="" n why head="" opened="" rest row id p l res d c t src="" fr=""; set -o pipefail  # as brief_fields
   ANSWER_HEADING=""
   if [[ ! "$a" =~ ^Q-[0123456789]+$ ]]; then echo "skip ${a//$'\n'/ }: not a question ID (Q- and digits)"; return; fi
   if ! main_by_name; then echo "skip $a: no default branch found by name (origin/HEAD, main or master), or resolve_main has not run"; return; fi
@@ -1350,31 +1374,35 @@ check_answer() {
   done
   if [[ -z "$hit" ]]; then echo "skip $a: no such entry in docs/working/questions.md or questions-archive.md on the default branch"; return; fi
   answers_index || { echo "skip $a: $ANS_WHY, so no answers file is read"; return; }
-  [[ "$opened" =~ ^[0123456789]{4}-[0123456789]{2}-[0123456789]{2}$ ]] || opened=""
-  if [[ -z "$opened" ]]; then
-    if [[ "$hit" == open ]]; then
-      for row in "${ANS_ROWS[@]}"; do
-        IFS=$'\t' read -r id p l _ <<<"$row"; [[ "$id" == "$a" ]] || continue
-        echo "skip $a: its entry in $where has no Opened: date (YYYY-MM-DD), so $p:$l is not read as its answer"; return
-      done
-    fi
+  realday "$opened" || opened=""  # the lib's one date rule: 2026-00-12 is no date
+  if [[ -z "$opened" && "$hit" == open ]]; then
+    for row in "${ANS_ROWS[@]}"; do
+      IFS=$'\t' read -r id p l _ <<<"$row"; [[ "$id" == "$a" ]] || continue
+      echo "skip $a: its entry in $where has no Opened: date (YYYY-MM-DD), so $p:$l is not read as its answer"; return
+    done
     ANSWER_HEADING="$head"; echo "$hit $a"; return
   fi
+  # With no Opened: date (an answered entry) no window applies: every file line is compared, none read as the answer.
   for row in "${ANS_BAD[@]}"; do
+    [[ -n "$opened" ]] || break
     d="${row%%$'\t'*}"; why="${row#*$'\t'}"  # not read: a tab is IFS whitespace, and an empty DATE would be dropped
     [[ -n "$d" && "$d" < "$opened" ]] && continue
     echo "skip $a: an answers file on or after its Opened: date cannot be read: $why"; return
   done
   for row in "${ANS_ROWS[@]}"; do
-    IFS=$'\t' read -r id p l res d c <<<"$row"
+    IFS=$'\t' read -r id p l res d c t <<<"$row"
     [[ "$id" == "$a" ]] || continue
-    if [[ "$d" < "$opened" ]]; then
+    if [[ -n "$opened" && "$d" < "$opened" ]]; then
       # An older file edited since: its line may be this entry's answer or an old one's (an ID collision).
       [[ "$c" < "$opened" || "$hit" != open ]] || { echo "skip $a: $p:$l is in a file added before the entry opened ($d) and changed since ($c), so it is not read"; return; }
       continue
     fi
     if [[ -z "$src" ]]; then fr="$res"; src="$p:$l"
     elif [[ "$res" != "$fr" ]]; then echo "skip $a: $src reads $fr but $p:$l reads $res"; return; fi
+    # A bare line's next line (HINT) can only refuse: an option there other than the recorded one is a conflict.
+    if [[ "$hit" =~ ^(keep|drop|done)$ && "$res" == unrecognized && -n "$t" && "$t" != unrecognized && "$t" != "$hit" ]]; then
+      echo "skip $a: its entry in $where reads $hit but $p:$l, a bare $a: line, has $t on its next line"; return
+    fi
   done
   # A recorded reading of a prose line (unrecognized in the file) is the recorder's; a different option is a conflict.
   if [[ -n "$src" && "$hit" != open && "$hit" != "$fr" && "$fr" != unrecognized ]]; then echo "skip $a: its entry in $where reads $hit but $src reads $fr"; return; fi
