@@ -35,4 +35,4 @@ Policy: review
 - `scripts/build-loop.sh` and other gate code: no gate change is needed.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
 Dispatched: 2
-Applied: Q-400=redispatch
+Applied: Q-400=redispatch, Q-404=merged

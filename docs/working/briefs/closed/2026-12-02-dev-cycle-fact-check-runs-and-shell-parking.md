@@ -39,3 +39,5 @@ Policy: review
 - Any change to `scripts/` or the gate's behaviour.
 - The review-fix loop's cap-exemption sentence for step 7 (it waits on the auto-send-back branch, Q-404).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+Dispatched: 1
+Applied: Q-408=merged
