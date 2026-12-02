@@ -26,9 +26,9 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-410](#q-410--merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd) | you: judgment | Merge one dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that says what its he... | 2026-12-02 |
-| [Q-411](#q-411--approval-carry-build-now-or-on-trigger) | you: judgment | You said "yes absolutely" to letting an approval carry to a branch's new tip when only main was merged in (... | 2026-12-02 |
-| [Q-412](#q-412--merge-gate-2026-12-02-cycle-readers-answers-review-fix-loop-a9d796ec3171) | you: judgment | Merge loop 2 of the full review-fix loops you asked for in Q-384: fixes to `check_answer`, the gate's reade... | 2026-12-02 |
+| [Q-410](#q-410--merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd) | you: judgment | Q-410: [1] | 2026-12-02 |
+| [Q-411](#q-411--approval-carry-build-now-or-on-trigger) | you: judgment | Q-411: [1], with a note: consider writing a script the owner can run to see whether this holds in other repos | 2026-12-02 |
+| [Q-412](#q-412--merge-gate-2026-12-02-cycle-readers-answers-review-fix-loop-a9d796ec3171) | you: judgment | Q-412: [1] | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the twelve changes you approved: build loops review with the code-review s... | 2026-12-01 |
 <!-- index:end -->
@@ -36,7 +36,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-412 · merge-gate-2026-12-02-cycle-readers-answers-review-fix-loop-a9d796ec3171
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-412: [1]
 
 Merge loop 2 of the full review-fix loops you asked for in Q-384: fixes to `check_answer`, the gate's reader of your answers, plus two small dev-cycle wording riders?
 
@@ -92,7 +93,8 @@ Real data: --check-answer over every entry on main reads the same before and aft
 - **If the answer differs:** nothing is redone.
 
 ### Q-411 · approval-carry-build-now-or-on-trigger
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-411: [1], with a note: consider writing a script the owner can run to see whether this holds in other repos
 
 You said "yes absolutely" to letting an approval carry to a branch's new tip when only main was merged in (Q-376 line B2). The design pass found that the carry, built safely, would have saved none of the five re-asks on record. Build it now anyway, or wait until it would have helped twice?
 
@@ -117,7 +119,8 @@ The re-asks are Q-354, Q-361, Q-375, Q-390 and Q-394: merge entries from 2026-11
 - **If the answer differs:** nothing is redone; the cycle briefs what you pick.
 
 ### Q-410 · merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-410: [1]
 
 Merge one dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that says what its headline counts today and what happens past the in-loop ~800-line re-check?
 
