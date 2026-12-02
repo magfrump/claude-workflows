@@ -1,7 +1,7 @@
 # 039 — The filtering resolver answers each exact name from the addresses the firewall admitted
 
 - **Goal**: stop tcp/443 names with rotating address pools (`dl.google.com`) from going unreachable between firewall runs, without widening which names or addresses are reachable.
-- **Project state**: merged at 9fa8bbd0 · released (Q-214, recorded 2026-10-28) · live result not on record, tracked in Q-255 (`herald-egress-fix-unconfirmed`).
+- **Project state**: merged at 9fa8bbd0 · released (Q-214, recorded 2026-10-28) · live result not on record, tracked in Q-255 (`herald-egress-fix-unconfirmed`). **Amended 2026-12-01 (Q-255, answered passed):** herald's check of 2026-11-20 found the pin in effect: 0 rejected addresses, 0 `FAIL sni=dl.google.com`, 40 `host-record` lines, and `:app:assembleDebug --refresh-dependencies` finished BUILD SUCCESSFUL (`docs/human-author/answers-11-20-26.txt`, committed 7df4654d). The probe resolved through the pinned resolver, so it shows connects going to admitted addresses; it cannot show whether the upstream pool rotated in that window (pin in effect; rotation not observed).
 - **Task status**: decided 2026-10-20 by the implementing agent (DD Path A, confidence ~85%). Full diverge/diagnose/match: `docs/working/dd-egress-pin-resolver.md`.
 
 ## Context
