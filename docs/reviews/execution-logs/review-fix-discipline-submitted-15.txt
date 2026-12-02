@@ -1,0 +1,27 @@
+2026-12-02T02:31:40Z
+1..23
+ok 1 review-fix-loop.md has the fix-discipline section with its four rules
+ok 2 pr-prep step 3b links to the fix discipline
+ok 3 the rubric tiers findings about the loop's own records Consider
+ok 4 the cap's counter carries across dispatches and past-cap loops decide first
+ok 5 code-review SKILL.md points to the workflow's exit rule and restates no clean-pass count or 0R+0A
+ok 6 Stage 1 runs the fact-check as three replicates
+ok 7 replicate prompts are byte-identical except the output path
+ok 8 replicates write per-replicate report paths and the merged report is canonical
+ok 9 the merge aggregator is most-severe-wins, not majority
+ok 10 the severity order is stated and runs Incorrect-high first, Verified last
+ok 11 every merged claim records per-replicate verdicts
+ok 12 the merged report ends with a Verdict stability section reporting the agreement rate
+ok 13 the k-reduction falsifier is stated (>=90% agreement on >=20 claims -> k=2)
+ok 14 fewer than two substantive replicates blocks the merge
+ok 15 the Confirmed-Good cross-check scans the per-replicate reports too
+ok 16 the merged-report header mandates the fields Gate 1h parses
+ok 17 the section-extraction end anchors exist (no silent extract-to-EOF)
+ok 18 replication is loop-aware: k=1 on loop passes per decision 031, k=3 standalone and on the final pass
+ok 19 a rich shared brief is required and shared verbatim across replicates
+ok 20 annotations merge by union and survive a lost verdict contest
+ok 21 pr-prep step 3a makes the loop's first pass a /code-review --loop-pass run and quotes decision-log row 63 for the run counts
+ok 22 replicate escalations aggregate into an Escalations section
+ok 23 unrouted escalations are force-surfaced by the dead-letter rule
+exit=0
+2026-12-02T02:31:42Z

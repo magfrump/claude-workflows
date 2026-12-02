@@ -27,7 +27,7 @@ The review→fix→re-review loop is bounded at **3 iterations**. This is a hard
 
 The cap is **per-branch, not per-session**: the counter belongs to the branch, not to the conversation, and another branch, a split's included, starts at zero.
 
-**The counter carries across dispatches on one branch.** A re-dispatched loop, a new session or a pass after merging the default branch continues the branch's count, reconciled against the branch's review artifacts (closed rubrics included), and never starts again at 1 (a `Loop closed at` line resets the review range, not this counter). A loop that finds its branch already past the cap writes the [cap decision](#iteration-4-cap-exceeded-decision-gate) before any further pass.
+**The counter carries across dispatches on one branch.** A re-dispatched loop, a new session or a pass after merging the default branch continues the branch's count, reconciled against the branch's review artifacts (closed rubrics included), and never starts again at 1 (a `Loop closed at` line resets the review range, not this counter). A loop whose branch has used its three iterations (or a granted bound's) and has no cap decision recorded for the next one writes the [cap decision](#iteration-4-cap-exceeded-decision-gate) before any further pass.
 
 **A superseding loop closes the old one.** When a new loop, or a new dated rubric file, starts on a branch whose previous rubric file still has open 🔴 or 🟡 rows, the new rubric opens with one [Carried forward table](../skills/code-review/references/rubric.md#carried-forward-table). It lists every such row by its old ID, either carried (with its ID in the new tables) or closed with a reason. Why: at f6dc3f15 four of the first loop's open rows were never carried or closed, and the merge message's "6 amber carried with author notes" named none of them (review-gap audit, `docs/working/research-2026-11-13-review-gap-audit.md`, landing 1).
 
@@ -102,7 +102,7 @@ In five loops, 76 of 97 red and amber rows a re-review pass raised were in the l
 
 - writes the fewest lines that remove the finding's cause;
 - restates no rule in a comment or record, and points to the rule's one source instead;
-- cites code in a record (rubric, research doc, override-log row, commit message) by path and name, not line number;
+- cites code in a record's prose by path and name, not line number;
 - treats a finding that re-fires after a fix as a sign to remove the restatement or rethink the approach, not to narrow the fix ([divergence detection](#divergence-detection-stuck-loop-signal)).
 
 ## Fix-commit drift check (lite)

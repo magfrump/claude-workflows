@@ -435,7 +435,7 @@ review-fix loop's own records (its rubric file, research doc, override-log rows 
 🟢 Consider, whatever its mapped tier, unless it misstates a verdict or a fact a reader acts
 on. To tell them apart, ask what a reader would do differently: a wrong tier, Status cell,
 count, line a script or a later pass parses (the `Commit:` stamp, a commit trailer, a
-`Failure-pattern` line) or claim about what the code or a fix does keeps its mapped tier; a stale line number,
+`Failure-pattern` line) or claim about what the code or a fix does keeps its mapped tier, and is not `Accepted-immutable` while its commit is unmerged (this tier applies before the immutable-history exception); a stale line number,
 typo or loose wording that changes no such action is 🟢 (evidence:
 `docs/working/research-2026-12-01-review-loop-cap-research.md`).
 

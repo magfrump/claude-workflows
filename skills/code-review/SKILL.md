@@ -125,11 +125,9 @@ pass updates the same dated file) or leave them out (if it starts a new one). If
 require an explicit `--range` or `--full`. State the scope used and where it came from in the plan
 summary (Step 7). Only the final confirming pass (the one run to declare the branch clean) runs
 without `--loop-pass`, and it keeps the full-branch default; when it is clean, it adds
-`Loop closed at <reviewed HEAD sha>` under the rubric's `Commit:` line. Every earlier pass in the loop
-takes the delta range. Each pass rewrites the
+`Loop closed at <reviewed HEAD sha>` under the rubric's `Commit:` line. Each pass rewrites the
 rubric's `Commit:` line to the HEAD it reviewed, which is what makes the next pass's range correct.
-Cost to recall: by default, code no fix touches is redrawn only on each loop's first and final passes, which
-weakens decision 031's N≥3 resampling argument for k=1 on that code; the mitigation is that the
+Cost to recall: by default, code no fix touches is redrawn only on each loop's first and final passes; the mitigation is that the
 final confirming pass reviews the full branch at k=3 (decision log 63, Q-087 [2]). Why: in Q-076 every round re-checked the whole diff although
 [pr-prep 3d](../../workflows/pr-prep.md#3-review-fix-loop) already said to review only the
 fixes; the instruction was prose nobody computed (`docs/working/proposal-2026-09-27-smaller-review-units.md`, B1).

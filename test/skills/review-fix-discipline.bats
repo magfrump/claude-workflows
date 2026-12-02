@@ -64,7 +64,7 @@ section() {
     || fail "review-fix-loop.md does not carry the counter across dispatches"
   echo "$l" | grep -qF 'never starts again at 1' \
     || fail "review-fix-loop.md does not forbid a re-dispatch restarting at 1"
-  echo "$l" | grep -qF 'already past the cap writes the [cap decision]' \
+  echo "$l" | grep -qF 'has no cap decision recorded for the next one writes the [cap decision]' \
     || fail "review-fix-loop.md does not make a past-cap loop write the cap decision first"
 }
 
