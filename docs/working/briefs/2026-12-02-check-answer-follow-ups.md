@@ -34,3 +34,4 @@ Paths: docs/working/research-2026-12-02-check-answer-follow-ups.md docs/working/
 
 - Any change to `scripts/`, `skills/` or tests: the fixes are later units.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+Dispatched: 1
