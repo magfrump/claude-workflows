@@ -83,7 +83,7 @@ fi
 
 Run these concurrently — both are fast, and either failing changes the plan:
 
-**a. Size gate (hard cap: ~400 code lines per review unit).** Before the review-fix loop starts, count the unit's changed code lines, leaving out `docs/` (review artifacts, working docs, decision records, thoughts). Generated report output and review-run data do not count either (Q-376 line B1): a path is left out when it sits in a directory that holds the record of an eval or review run rather than code the harness ships, which here is `test/skills/*/output/` (the skill-eval reports, stamps and transcripts the eval runner writes) and `runs/` (review-arm and cross-model run data, with the harness scripts and corpus fixtures of those runs, which review still reads but the count leaves out). The command's pathspec leaves out all three:
+**a. Size gate (hard cap: ~400 code lines per review unit).** Before the review-fix loop starts, count the unit's changed code lines, leaving out `docs/` (review artifacts, working docs, decision records, thoughts). Generated report output and review-run data do not count either (Q-376 line B1): a path is left out when it sits in a directory that holds the record of an eval or review run rather than code the harness ships, which here is `test/skills/*/output/` (the skill-eval reports, stamps and transcripts the eval runner writes) and `runs/` (review-arm and cross-model run data, with the run scripts, probes and corpus fixtures of those runs, which review still reads but the count leaves out). The command's pathspec leaves out all three:
 
 ```bash
 BASE=main   # a stacked unit whose lower unit has not merged yet: that unit's branch, the one directly below

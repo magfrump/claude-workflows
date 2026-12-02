@@ -6,14 +6,11 @@
 # repo, so removing an exclusion from the doc fails here (Q-376 line B1).
 
 load lib/hermetic-env
+load hooks/hermetic-git
 
 setup() {
   pin_hermetic_locale
-  # Shield the scratch repo from the caller's git: an inherited GIT_DIR (a run
-  # from a git hook) or a global config would otherwise reach it.
-  # shellcheck disable=SC2046  # word splitting is wanted: one name per line
-  unset $(git rev-parse --local-env-vars)
-  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+  pin_hermetic_git   # keeps the caller's git env, config, ignores and hooks out of the scratch repo
   WORKFLOW_DIR="${WORKFLOW_DIR:-$BATS_TEST_DIRNAME/../workflows}"
   PR_PREP="$WORKFLOW_DIR/pr-prep.md"
   [ -f "$PR_PREP" ] || { echo "missing $PR_PREP" >&2; return 1; }
