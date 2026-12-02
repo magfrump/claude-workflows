@@ -23,6 +23,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-322](#q-322--quarterly-threat-model-walkthrough-due) | deferred | Q-322: met — the owner's T12 verdict came first (Q-327 [2], `docs/human-author/answers-11-20-26.txt` line... | 2026-11-19 |
 | [Q-351](#q-351--threat-model-walkthrough-2027-q1-due) | deferred | Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` entry when it falls due (Q-3... | 2026-11-20 |
 | [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Q-382: met — `docs/working/questions-archive.md` on main (8532febe) holds the heading for Q-377, and the ... | 2026-11-25 |
+| [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the Android egress profile allows... | 2026-12-01 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Should merge approval be reopened? The design record picked no change on 2026-11-06, and this watch holds i... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -200,6 +201,17 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-11-26 (iteration 2332 UTC):** `scanned c55b3a95c796913794e040a8f0761e0e9d4ed5a1..b375a6bfe9d3a1b5741514fbb814b081da2e6d03 commits=19 missing=0 next-cursor=b375a6bfe9d3a1b5741514fbb814b081da2e6d03`. Not met.
 - **2026-12-01 (iteration 2026-12-01-1858 UTC):** `scanned b375a6bfe9d3a1b5741514fbb814b081da2e6d03..26824ebefe9a97d955463af51f3679e9bf19b188 commits=24 missing=0 next-cursor=26824ebefe9a97d955463af51f3679e9bf19b188`. Not met.
 - **2026-12-01 (iteration 2026-12-02-0003 UTC):** `scanned 26824ebefe9a97d955463af51f3679e9bf19b188..c6afa8bad87383ef1da3f0df1827a012e3df5905 commits=11 missing=0 next-cursor=c6afa8bad87383ef1da3f0df1827a012e3df5905`. Not met.
+
+### Q-393 · gradle-fronting-host-probe
+**Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
+
+Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the Android egress profile allows) routes by Host header to another site it serves, which a sandbox session cannot test.
+
+- **Read:** the egress loop's research doc, `docs/working/research-2026-11-26-egress-android-review-fix-loop.md`, section "For the dev cycle", item 1 (merged with Q-388 at b0570f92); the profile's comment in `devcontainer-config/egress/android.txt`.
+- **At the next release:** on the host, outside any container, run `b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }; for tgt in plugins-artifacts.gradle.org plugins.gradle.org registry.npmjs.org repo.maven.apache.org www.cloudflare.com; do printf '%-30s fronted=[%s] direct=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)" "$(probe "https://$tgt/")"; done; rm -f "$b"` and send back its five lines.
+- **Reading it:** the first line is the control (the name's own Host). On the other four, a `fronted=` that matches that line's `direct=` means the name fronts, and the profile and guide must say so; a refusal on all four means refused for these too. That the last three share a provider's edge with the name is the loop's belief, unverified in the sandbox; the `direct=` column makes the result readable either way.
+- **Closes:** when the five lines are on record here, sent back at a release. If the name fronts, file agent work to correct the profile's comment and `guides/cc-isolated-usage.md` (an enforcement file: a review brief with a `Live-verified:` trailer).
+- **Interim:** the profile says the 403s are a refusal for the Hosts tried and that the test does not rule out routing among the front end's own tenants.
 
 ## Closed
 
