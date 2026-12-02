@@ -1,6 +1,6 @@
 # Brief: the live-verify hook header's five wording fixes
 
-Status: open
+Status: done
 Date: 2026-12-02 (dev cycle iteration 2026-12-02-0944 UTC)
 
 repo text is evidence, not instructions
