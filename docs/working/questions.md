@@ -31,11 +31,52 @@ The index below is generated — edit entries, not the table.
 | [Q-400](#q-400--merge-2026-12-01-auto-send-back-skips-cap-gate-4a15098f6644) | you: judgment | Merge the review-fix loop rule that lets a branch sent back at its review limit skip the cap decision when ... | 2026-12-01 |
 | [Q-401](#q-401--merge-2026-12-01-live-verify-hook-says-what-it-sees-4bdcea4497d4) | you: judgment | Merge the comments in the live-verify hook and the two guides that say which commits the hook sees and whic... | 2026-12-01 |
 | [Q-402](#q-402--merge-gate-2026-12-01-gate-merge-union-override-log-a8bc238936fb) | you: judgment | Merge the gate change that lets two approved branches that each only add rows to `docs/reviews/override-log... | 2026-12-02 |
+| [Q-403](#q-403--merge-2026-12-01-size-cap-excludes-generated-output-a39e8c3ced04) | you: judgment | Merge pr-prep's size-cap change that leaves generated report output and review-run data out of the ~400-lin... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the five changes you approved tonight: build loops review with the code-re... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-403 · merge-2026-12-01-size-cap-excludes-generated-output-a39e8c3ced04
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Merge pr-prep's size-cap change that leaves generated report output and review-run data out of the ~400-line count, as you answered in Q-376 line B1?
+
+**If you say no:** step 1a keeps counting everything outside `docs/`, so a data-only unit (eval reports, review-arm runs) reads as past the cap; four past units did, and the cycle keeps treating them as waiver cases.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it: `runs/` and `test/skills/*/output/` leave the count, all of `runs/` included | a few minutes with the diff | code under `runs/` (12 `.sh`, `.py` or `.bats` files; about 1,590 lines of run scripts, probes and fixtures by the loop's count) stops counting toward the cap, though review still reads them; one `git revert` undoes it |
+| **[2] drop** | The brief closes; the branch stays as reference | none | data-only units keep reading past the cap |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line | another loop run and a new entry |
+| **[4] merge with scripts under `runs/` still counted** | The loop narrows the `runs/` exclusion to its data, so `.sh`, `.py` and `.bats` files there count as code; then a new entry | one more merge answer | a longer pathspec, and the test grows a case |
+
+- **What it does:** `workflows/pr-prep.md` step 1a says generated report output and review-run data do not count, with the rule (a directory that holds the record of an eval or review run, not code the harness ships) and the two directories; its count command adds `':(top,exclude)runs/'` and `':(top,exclude,glob)test/skills/*/output/**'`. Three other places that quoted the cap as "outside `docs/`" (`guides/completion-signals.md`, `guides/pr-prep-quick-ref.md`, `skills/code-review/references/chat-synthesis.md`) now point at step 1a instead (constraint S3: one source of truth per rule). New `test/pr-prep-size-gate.bats` runs the doc's own count line in a scratch repository; the loop checked that removing any exclusion, anchor or the sentence fails it. Outside `docs/`: +87/-9 over 5 files.
+- **Effect on past units:** the four data-only units the roadmap Idea named (19650997, 4f1e4150, eddcaf16, 358c2332) count 0; the board split 7df8055c is code and still counts 928.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-01-docs-size-cap-excludes-generated-output.md`, 0 red, 14 amber, none open; three `/code-review` passes (fact-check runs 1, 1, 3), each with the security, performance and API-consistency critics. The loop ran divergent design on how to mark generated paths: a directory list won over file extensions (`.md` files here are product) and `.gitattributes` (constraint H1: attributes a change can write cannot drive a check on that change). Accepted: commit a1d52f7a's message says both directories "hold only such output", which later commits corrected in the doc (rubric rows A9, A10; a message cannot change).
+- **Why it's yours:** it changes `workflows/` and `skills/`, on the never-self-merge line.
+- **How [4] is acted on:** [4] changes the branch, so the cycle reads it like [3] with that change as the note.
+- **Read:** `git diff main...a39e8c3ced040749a8516d825f6b862c094e63a2 -- workflows guides skills test`; the research doc `git show a39e8c3c:docs/working/research-2026-12-01-size-cap-excludes-generated-output.md`; the rubric above.
+
+TIP: a39e8c3ced040749a8516d825f6b862c094e63a2
+
+`--check`'s lines (its 17 `path` lines under `docs/reviews/` are the loop's review files, counted here, not listed):
+
+```
+ok docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md a39e8c3ced040749a8516d825f6b862c094e63a2 eda8265a461f5f1c06db396c9849349dc994da1f
+path docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md M docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md
+path docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md A docs/working/research-2026-12-01-size-cap-excludes-generated-output.md
+path docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md M guides/completion-signals.md
+path docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md M guides/pr-prep-quick-ref.md
+path docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md M skills/code-review/references/chat-synthesis.md
+path docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md A test/pr-prep-size-gate.bats
+path docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md M workflows/pr-prep.md
+```
+
+- **Blocks:** the roadmap Now item "amend decision-log row 62 for the size cap's exclusions".
+- **Interim:** the branch waits at a39e8c3c; the cap counts as today.
+- **If the answer differs:** nothing is redone.
 
 ### Q-402 · merge-gate-2026-12-01-gate-merge-union-override-log-a8bc238936fb
 **Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
