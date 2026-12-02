@@ -697,6 +697,27 @@ firewall() {
   [[ "$output" != *"dl.google.com"* ]]
 }
 
+@test "the android profile adds exactly its seven names to base, and no comment text" {
+  # android.txt carries long comment blocks (probe results, accepted risks). A
+  # comment line that lost its `#` in an edit would be composed as an allowlist
+  # entry, so the names the profile adds are pinned here: a deliberate change to
+  # the list changes this case with it. A lost `#` that leaves a line base already
+  # composes (or a second copy of a listed name) adds nothing and is not caught.
+  : > "$TEST_TMPDIR/profile"
+  run firewall
+  [ "$status" -eq 0 ]
+  printf '%s\n' "$output" | LC_ALL=C sort > "$TEST_TMPDIR/base.list"
+  echo 'android' > "$TEST_TMPDIR/profile"
+  run firewall
+  [ "$status" -eq 0 ]
+  printf '%s\n' "$output" | LC_ALL=C sort > "$TEST_TMPDIR/android.list"
+  local added expected
+  added="$(LC_ALL=C comm -13 "$TEST_TMPDIR/base.list" "$TEST_TMPDIR/android.list")"
+  expected="$(printf '%s\n' dl.google.com maven.google.com plugins-artifacts.gradle.org \
+    plugins.gradle.org repo.maven.apache.org repo1.maven.org services.gradle.org)"
+  [ "$added" = "$expected" ] || { printf 'android adds:\n%s\nexpected:\n%s\n' "$added" "$expected"; return 1; }
+}
+
 @test "a dotnet project gets NuGet on top of base, and only NuGet" {
   echo 'dotnet' > "$TEST_TMPDIR/profile"
   run firewall
