@@ -51,6 +51,13 @@ done
 # Tried alone first, so that exit 1 below comes from show-ref, which counts as
 # absent a ref it cannot use (a junk file, a dangling symbolic ref), as the block did.
 ( harden ) || no "$D6_OPT/scripts/lib/dev-cycle-read.sh did not load, or its git_harden refused this environment"
+# questions.sh and dev-cycle.sh write or read the checkout they run from, and
+# the skill runs them only from a linked worktree: a command that fell
+# through to the main worktree (the owner's checkout) runs neither.
+if [[ "$s" != build-loop.sh ]]; then
+  gd="$(g rev-parse --absolute-git-dir)" && cm="$(g rev-parse --path-format=absolute --git-common-dir)" || no "the current directory's git directory could not be read"
+  [[ ! "$gd" -ef "$cm" ]] || no "$s runs from a linked worktree, never the main worktree (the one whose git directory is the common one)"
+fi
 have=""
 for n in main master; do
   rc=0; g show-ref --verify -q "refs/heads/$n" || rc=$?

@@ -1782,7 +1782,47 @@ gate_msg() {
 # Sets NEW, or MERGE_WHY and returns 1 (a refusal after the write leaves NEW
 # set and, but after a racing branch switch in W, unreachable). Residuals
 # (Q-103) as the header names them.
-NEW=""; MERGE_WHY=""
+NEW=""; MERGE_WHY=""; RESTORE=(); RESTORED=(); declare -A QA=()
+# edits W: W's tracked edits (git status, in $GATE_TMP/wstatus) for land. One
+# at a path the merge leaves alone stays, and the fast-forward carries it; one
+# at a path it changes goes in RESTORE when the index equals HEAD there and
+# recoverable passes; any other, or an unmerged path, sets MERGE_WHY naming
+# each and returns 1.
+edits() {
+  local x o bad=""
+  while IFS= read -r -d '' x; do
+    o=""; [[ "${x:0:2}" != *[RC]* ]] || IFS= read -r -d '' o
+    if [[ "${x:0:2}" == *U* || "${x:0:2}" == AA || "${x:0:2}" == DD || ( -n "$o" && -n "${CHANGED[$o]-}" ) ]]; then bad+=" $(showpath "${x:3}")"
+    elif [[ -n "${CHANGED[${x:3}]-}" ]]; then
+      if [[ "${x:0:1}" == " " ]] && recoverable "$1" "${x:3}"; then RESTORE+=("${x:3}"); else bad+=" $(showpath "${x:3}")"; fi
+    fi
+  done < "$GATE_TMP/wstatus"
+  [[ -z "$bad" ]] || { MERGE_WHY="$in has tracked edits the land can neither carry nor restore:$bad"; return 1; }
+}
+restored() { local p; for p in "${RESTORED[@]}"; do echo "restored $(showpath "$p")"; done; }
+# recoverable W P: W's P is a regular file below real directories whose bytes
+# git holds: P's blob in the merge's tree, or what questions.sh archive (this
+# script's sibling, the image's under d6.sh) writes at P from MAIN_SHA's
+# questions files, run on copies in GATE_TMP.
+recoverable() {
+  local q="$2" b f
+  while [[ "$q" == */* ]]; do q="${q%/*}"; [[ -d "$1/$q" && ! -L "$1/$q" ]] || return 1; done
+  [[ -f "$1/$2" && ! -L "$1/$2" ]] && b="$(gate_git hash-object --no-filters -- "$1/$2")" || return 1
+  [[ "$b" != "$(gate_git rev-parse -q --verify "${VERDICT[tree]}:$2")" ]] || return 0
+  [[ "$2" == docs/working/questions.md || "$2" == docs/working/questions-archive.md || "$2" == docs/working/watching.md ]] || return 1
+  if [[ -z "${QA[done]-}" ]]; then
+    QA[done]=1; mkdir "$GATE_TMP/qa" || return 1
+    for f in questions.md questions-archive.md watching.md; do
+      gate_git cat-file blob "$MAIN_SHA:docs/working/$f" > "$GATE_TMP/qa/$f" || rm -f -- "$GATE_TMP/qa/$f"
+    done
+    (cd "$GATE_TMP/qa" && QUESTIONS_LIVE="$PWD/questions.md" QUESTIONS_ARCHIVE="$PWD/questions-archive.md" QUESTIONS_WATCHING="$PWD/watching.md" \
+      bash "$SCRIPT_DIR/questions.sh" archive) > /dev/null 2>&1 || return 1
+    for f in questions.md questions-archive.md watching.md; do
+      [[ ! -f "$GATE_TMP/qa/$f" ]] || QA[docs/working/$f]="$(gate_git hash-object --no-filters -- "$GATE_TMP/qa/$f")" || return 1
+    done
+  fi
+  [[ "$b" == "${QA[$2]-}" ]]
+}
 # state_is FILE WANT: a line of FILE is WANT, blanks and a CR at either end
 # dropped (more than git drops, so it matches wherever git would act).
 state_is() { LC_ALL=C awk -v w="$2" '{ sub(/^[ \t\r]+/, ""); sub(/[ \t\r]+$/, "") } $0 == w { f = 1 } END { exit !f }' "$1"; }
@@ -1791,7 +1831,7 @@ land() {
   [[ "$1" != approved ]] || what="approved merge"
   [[ "$1" != cycle ]] || what="cycle land"
   msg="build-loop: $what of ${VERDICT[stem]}"
-  NEW=""; MERGE_WHY=""
+  NEW=""; MERGE_WHY=""; RESTORE=(); RESTORED=()
   merge_ident || { MERGE_WHY="git knows no author or committer identity (GIT_AUTHOR_NAME and the like, or user.name and user.email in git config)"; return 1; }
   # NUL-ended fields; each record starts "worktree PATH".
   git worktree list --porcelain -z > "$GATE_TMP/wts" || { MERGE_WHY="the worktrees could not be listed"; return 1; }
@@ -1837,8 +1877,9 @@ land() {
       x="$(git -C "$w" rev-parse --path-format=absolute --git-path "$q")" && [[ ! -e "$x" && ! -L "$x" ]] \
         || { MERGE_WHY="$in is in the middle of a merge, cherry-pick, revert, rebase or bisect ($q)"; return 1; }
     done
-    git -C "$w" status --porcelain=v1 -z --untracked-files=no > "$GATE_TMP/wstatus" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" && ! -s "$GATE_TMP/wstatus" ]] \
-      || { MERGE_WHY="$in has a tracked change, or git status failed or warned there"; return 1; }
+    git -C "$w" status --porcelain=v1 -z --untracked-files=no > "$GATE_TMP/wstatus" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" ]] \
+      || { MERGE_WHY="git status failed or warned in $in"; return 1; }
+    edits "$w" || return 1
     for p in "${!CHANGED[@]}"; do
       [[ "${CHANGED[$p]}" == A ]] || continue
       [[ ! -e "$w/$p" && ! -L "$w/$p" ]] || { MERGE_WHY="$in holds an untracked or ignored $(showpath "$p"), a path the merge adds"; return 1; }
@@ -1857,6 +1898,10 @@ land() {
   NEW="$x"
   { state_gate && default_gate; } > "$GATE_TMP/state" \
     || { MERGE_WHY="the git state changed after the check ($(head -n 1 "$GATE_TMP/state"))"; return 1; }
+  for p in "${RESTORE[@]}"; do
+    git -C "$w" checkout-index -f -q -- "$p" || { MERGE_WHY="$(showpath "$p") could not be restored in $in"; return 1; }
+    RESTORED+=("$p")
+  done
   if [[ -z "$w" ]]; then
     git update-ref --no-deref -m "$msg" "refs/heads/$MAIN" "$NEW" "$MAIN_SHA" 2>/dev/null \
       || { MERGE_WHY="the default branch moved after the check, or could not be updated; it was left as it is"; return 1; }
@@ -2778,8 +2823,8 @@ land_cycle() {
   # Every key check_line sets, so land reads none unset (i1 architecture 4).
   VERDICT=([tip]="$h" [tree]="$r" [policy]=- [branch]="$b" [stem]="$b" [gate]=""); CHANGED=()
   for i in "${!RAW_P[@]}"; do CHANGED[${RAW_P[i]}]="${RAW_S[i]}"; done
-  land cycle || { echo "refuse HEAD: $MERGE_WHY"; return 1; }
-  echo "landed $b $h $r $NEW"
+  land cycle || { echo "refuse HEAD: $MERGE_WHY"; restored; return 1; }
+  echo "landed $b $h $r $NEW"; restored
 }
 
 # dispatch_lock WHAT: one dispatch at a time in the repository (i2 security 1:
@@ -2847,7 +2892,7 @@ case "$MODE" in
     if [[ "$AUTH" == self-merge && "${VERDICT[policy]}" != self-merge ]]; then v="refuse $a: the brief's policy is review; --merge lands it only with --approved Q-NNN"
     elif [[ "$AUTH" == approved ]] && ! approval "$APPROVED"; then v="refuse $a: $MERGE_WHY"
     elif land "$AUTH" "$APPROVED"; then v="merged $a ${VERDICT[tip]} ${VERDICT[tree]} $NEW"; else v="refuse $a: $MERGE_WHY"; fi
-    { echo "$v"; tail -n +2 "$GATE_TMP/line"; }
+    { echo "$v"; restored; tail -n +2 "$GATE_TMP/line"; }
     [[ "$v" == merged* ]] || exit 2
     ;;
   start|prompt)

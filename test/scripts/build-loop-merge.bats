@@ -128,10 +128,9 @@ Build-loop-gate: 2026-10-01-x" ]
     mrg "$B" --expect "$T"; [ "$status" -eq 0 ] && [ "$(git -C "$R" symbolic-ref HEAD)" = refs/heads/feat/y ] && [ "$(git -C "$R" rev-parse HEAD)" = "$M" ] || { show; return 1; }
 }
 
-@test "--merge refuses when the worktree with main checked out has a tracked change, is mid an operation, or holds a file at a path the merge adds; or a worktree rebases or bisects main (T23, F29, F50, U3a2)" {
+@test "--merge refuses when the worktree with main checked out is mid an operation, or holds a file at a path the merge adds; or a worktree rebases or bisects main (T23, F29, F50, U3a2)" {
     sm; orch
-    in="the worktree with the default branch checked out"; echo d >> "$R/docs/dev-cycle.md"; mrg "$B" --expect "$T"; refused "$in has a tracked change, or git status failed or warned there"
-    git -C "$R" checkout -q -- docs/dev-cycle.md
+    in="the worktree with the default branch checked out"
     echo u > "$R/work-feat-x.txt"; mrg "$B" --expect "$T"; refused "$in holds an untracked or ignored work-feat-x.txt, a path the merge adds"
     echo work-feat-x.txt > "$R/.git/info/exclude"; mrg "$B" --expect "$T"; refused "$in holds an untracked or ignored work-feat-x.txt, a path the merge adds"
     rm "$R/work-feat-x.txt"; for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_START; do
@@ -159,6 +158,22 @@ Build-loop-gate: 2026-10-01-x" ]
     chmod 000 "$x/rebase-merge"; mrg "$B" --expect "$T"; refused "a worktree's git directory or rebase state cannot be read"; chmod 755 "$x/rebase-merge"; rm -r "$x"
     echo main > "$a/BISECT_START"; mrg "$B" --expect "$T"; refused "a worktree is bisecting from the default branch"
     echo feat/x > "$a/BISECT_START"; mrg "$B" --expect "$T"; [ "$status" -eq 0 ] || { show; return 1; }
+}
+
+@test "--merge carries tracked edits at paths the merge leaves alone, restores an unstaged edit holding the landed bytes, and refuses a staged or other edit at a path the merge changes, naming it (brief 2026-12-01-land-carries-safe-edits)" {
+    echo base > shared.txt && commit_all shared; sm "work-feat-x.txt shared.txt"
+    git checkout -q feat/x && echo landed > shared.txt && commit_all landed && git checkout -q main
+    T="$(git rev-parse feat/x)"; TR="$(git merge-tree --write-tree main feat/x)"; orch
+    W="the worktree with the default branch checked out has tracked edits the land can neither carry nor restore:"
+    nref() { [ "$status" -eq 2 ] && [ "${lines[0]}" = "refuse $B: $W $1" ] && [ "$(git rev-parse main)" = "$M" ] || { echo "want: $1"; show; return 1; }; }
+    echo other > "$R/shared.txt"; echo d >> "$R/docs/dev-cycle.md"; mrg "$B" --expect "$T"; nref shared.txt
+    [ "$(cat "$R/shared.txt")" = other ] || return 1
+    # The landed bytes, but staged: the index differs from HEAD there.
+    echo landed > "$R/shared.txt"; git -C "$R" add shared.txt; mrg "$B" --expect "$T"; nref shared.txt
+    git -C "$R" reset -q -- shared.txt; git -C "$R" add docs/dev-cycle.md
+    mrg "$B" --expect "$T"; n="$(git rev-parse main)"
+    [ "$status" -eq 0 ] && [ "${lines[0]}" = "merged $B $T $TR $n" ] && [ "${lines[1]}" = "restored shared.txt" ] && [ -z "$stderr" ] || { show; return 1; }
+    [ "$(git -C "$R" rev-parse HEAD)" = "$n" ] && [ "$(cat "$R/shared.txt")" = landed ] && [ "$(git -C "$R" status --porcelain --untracked-files=no)" = "M  docs/dev-cycle.md" ] || { show; return 1; }
 }
 
 @test "--merge refuses a file or link where the merge adds a directory, and a worktree registered on main that is missing or has its work tree elsewhere (T23, U3a2; i1 security)" {
