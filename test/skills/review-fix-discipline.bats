@@ -73,10 +73,69 @@ section() {
   l=$(flat "$LOOP")
   echo "$l" | grep -qF 'A send-back with an unchanged code diff needs no cap decision.' \
     || fail "review-fix-loop.md has no send-back exemption from the cap decision"
-  echo "$l" | grep -qF 'git diff --quiet "$(git merge-tree --write-tree refs/heads/main REVIEWED)" HEAD -- '"':(top)' ':(top,exclude)docs/'" \
-    || fail "review-fix-loop.md does not name the merge-tree diff command for the send-back exemption"
-  echo "$l" | grep -qF 'means the cap decision comes first' \
+  echo "$l" | grep -qF 'writes `Cap-exempt: <REVIEWED sha>, exit 0` in the commit body' \
+    || fail "review-fix-loop.md does not record the exempt pass in a Cap-exempt line"
+  echo "$l" | grep -qF 'Any other exit, a missing `Loop closed at` line'"'"'s included, means the cap decision comes first.' \
     || fail "review-fix-loop.md does not send every other send-back to the cap decision"
+}
+
+# The bash block under the send-back paragraph, run as the loop runs it.
+sendback_block() {
+  awk '/A send-back with an unchanged code diff needs no cap decision/ { on = 1 }
+       on && /^```bash$/ { inb = 1; next }
+       inb && /^```$/ { exit }
+       inb' "$LOOP"
+}
+
+@test "the send-back block exits 0 only for an unchanged code diff" {
+  local blk repo rc
+  blk="$BATS_TEST_TMPDIR/block.sh"
+  sendback_block > "$blk"
+  [ -s "$blk" ] || fail "no bash block under the send-back paragraph"
+  repo="$BATS_TEST_TMPDIR/r"
+  git init -q -b main "$repo"
+  cd "$repo" || return 1
+  git config user.email t@t; git config user.name t
+  mkdir docs docs/reviews
+  printf 'a\n' > a.txt; printf 'm\n' > m.txt; printf 'k\n' > k.txt; printf 'd\n' > docs/x.md
+  git add .; git commit -qm init
+  git checkout -qb feat
+  printf 'b\n' >> a.txt; printf 'k2\n' >> k.txt; printf 'r\n' >> docs/x.md; git commit -qam feat
+  printf 'Commit: x\nLoop closed at %s\n' "$(git rev-parse HEAD)" > docs/reviews/rubric.md
+  git add docs/reviews/rubric.md; git commit -qm rubric
+  export RUBRIC="$repo/docs/reviews/rubric.md"
+  check() { rc=0; bash "$blk" >/dev/null 2>&1 || rc=$?; }
+
+  # A gap fix under docs/, without merging main, after main moved code: exempt.
+  git checkout -q main; printf 'm2\n' >> m.txt; git commit -qam m2; git checkout -q feat
+  printf 'skip\n' >> docs/x.md; git commit -qam gap
+  check; [ "$rc" -eq 0 ] || fail "docs-only gap fix without a merge: exit $rc, want 0"
+  # A clean merge of main, then a conflict that lies only under docs/: exempt.
+  git merge -q --no-edit main
+  git checkout -q main; printf 'M\n' >> docs/x.md; git commit -qam md; git checkout -q feat
+  git merge -q --no-edit main >/dev/null 2>&1 || true
+  git checkout -q --ours docs/x.md; git add docs/x.md; git commit -qm res
+  check; [ "$rc" -eq 0 ] || fail "docs-only conflict: exit $rc, want 0"
+  # Each of these leads to the cap decision.
+  printf 'z\n' >> m.txt; git commit -qam code
+  check; [ "$rc" -ne 0 ] || fail "a code edit after review exited 0"
+  git reset -q --hard HEAD~1
+  git checkout -q main; printf 'M\n' >> a.txt; git commit -qam ma; git checkout -q feat
+  git merge -q --no-edit main >/dev/null 2>&1 || true
+  git checkout -q --ours a.txt; git add a.txt; git commit -qm res2
+  check; [ "$rc" -ne 0 ] || fail "a code conflict resolved by the loop exited 0"
+  git reset -q --hard HEAD~1
+  git checkout -q main; git reset -q --hard HEAD~1; git rm -q k.txt; git commit -qm rmk; git checkout -q feat
+  git merge -q --no-edit main >/dev/null 2>&1 || true
+  git add k.txt; git commit -qm res3
+  check; [ "$rc" -ne 0 ] || fail "a modify/delete conflict kept by the loop exited 0"
+  git reset -q --hard HEAD~1
+  printf 'Commit: x\n' > "$RUBRIC"
+  check; [ "$rc" -ne 0 ] || fail "a rubric with no Loop closed at line exited 0"
+  # A sha off this branch whose code matches HEAD (a docs-only commit on a side branch).
+  local side; side=$(git commit-tree -p HEAD -m side "$(git rev-parse 'HEAD^{tree}')")
+  printf 'Loop closed at %s\n' "$side" > "$RUBRIC"
+  check; [ "$rc" -ne 0 ] || fail "a REVIEWED that is not an ancestor of HEAD exited 0"
 }
 
 @test "code-review SKILL.md points to the workflow's exit rule and restates no clean-pass count or 0R+0A" {

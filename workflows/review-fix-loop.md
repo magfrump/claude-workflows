@@ -29,7 +29,16 @@ The cap is **per-branch, not per-session**: the counter belongs to the branch, n
 
 **The counter carries across dispatches on one branch.** A re-dispatched loop, a new session or a pass after merging the default branch continues the branch's count, reconciled against the branch's review artifacts (closed rubrics included), and never starts again at 1 (a `Loop closed at` line resets the review range, not this counter). A loop whose branch has used its three iterations (or a granted bound's) and has no cap decision recorded for the next one writes the [cap decision](#iteration-4-cap-exceeded-decision-gate) before any further pass.
 
-**A send-back with an unchanged code diff needs no cap decision.** A pass after merging the default branch in, or after fixing a failure-pattern gap the gate named, is not a counted iteration when the new tip matches, outside `docs/`, the last reviewed tip (`REVIEWED`, the newest rubric's `Loop closed at` sha) merged with the default branch, which is when `git diff --quiet "$(git merge-tree --write-tree refs/heads/main REVIEWED)" HEAD -- ':(top)' ':(top,exclude)docs/'` exits 0: the loop runs its tests, puts that command and its exit in the commit body, and finishes. Any other exit, a merge-tree conflict's included, or no `Loop closed at` line, means the cap decision comes first.
+**A send-back with an unchanged code diff needs no cap decision.** When the dev cycle sends a ready branch at its cap back to its loop ([auto send-back](../skills/dev-cycle/SKILL.md#7-collect)) for a conflict with the default branch or a failure-pattern gap the merge gate named, the pass that merges the default branch in or fixes the gap is not a counted iteration if this block, run with `bash` and `RUBRIC` set to the loop's rubric ([code-review Step 1](../skills/code-review/SKILL.md#step-1-determine-scope)), exits 0:
+
+```bash
+REVIEWED=$(sed -n 's/^Loop closed at //p' "$RUBRIC"); git merge-base --is-ancestor "$REVIEWED" HEAD || exit 1
+out=$(git merge-tree --write-tree --name-only --no-messages "$(git merge-base HEAD refs/heads/main)" "$REVIEWED")
+printf '%s\n' "$out" | sed 1d | grep -qv -e '^docs/' -e '^$' && exit 1
+git diff --quiet "$(printf '%s\n' "$out" | head -n 1)" HEAD -- ':(top)' ':(top,exclude)docs/'
+```
+
+It exits 0 when, outside `docs/`, the tip is the reviewed tip plus what the default branch brought in and every conflict lay under `docs/`. The loop then runs its tests, writes `Cap-exempt: <REVIEWED sha>, exit 0` in the commit body, and proceeds to Phase 2 of pr-prep. Any other exit, a missing `Loop closed at` line's included, means the cap decision comes first.
 
 **A superseding loop closes the old one.** When a new loop, or a new dated rubric file, starts on a branch whose previous rubric file still has open 🔴 or 🟡 rows, the new rubric opens with one [Carried forward table](../skills/code-review/references/rubric.md#carried-forward-table). It lists every such row by its old ID, either carried (with its ID in the new tables) or closed with a reason. Why: at f6dc3f15 four of the first loop's open rows were never carried or closed, and the merge message's "6 amber carried with author notes" named none of them (review-gap audit, `docs/working/research-2026-11-13-review-gap-audit.md`, landing 1).
 
