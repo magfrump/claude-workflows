@@ -48,4 +48,4 @@ The skill needs one sentence in step 9's land (left out here on purpose: the one
 
 When the cycle writes that sentence it also decides whether this refusal, which now names its paths, joins the `main-checkout-files` terminal entry the skill files for untracked files (review pass 1, API finding 5), and corrects step 9's clause that the land "refuses while it has tracked edits".
 
-Lines changed (`git diff --numstat` from e01e519c, review pass 1 fixes included): `scripts/build-loop.sh` +74/-12 (net +62, the gate's growth), `scripts/d6.sh` +13/-1, tests +61/-6.
+Lines changed (`git diff --numstat` from e01e519c, review passes 1 and 2 fixes included): `scripts/build-loop.sh` +79/-12 (net +67, the gate's growth), `scripts/d6.sh` +15/-1, tests +63/-6.
