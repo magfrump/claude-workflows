@@ -83,12 +83,12 @@ fi
 
 Run these concurrently — both are fast, and either failing changes the plan:
 
-**a. Size gate (hard cap: ~400 code lines per review unit).** Before the review-fix loop starts, count the unit's changed code lines, leaving out `docs/` (review artifacts, working docs, decision records, thoughts):
+**a. Size gate (hard cap: ~400 code lines per review unit).** Before the review-fix loop starts, count the unit's changed code lines, leaving out `docs/` (review artifacts, working docs, decision records, thoughts). Generated report output and review-run data do not count either (Q-376 line B1): a path is generated when it sits in a directory that holds only such output, which here is `test/skills/*/output/` (the skill-eval reports, stamps and transcripts the eval runner writes) and `runs/` (review-arm and cross-model run data, with the small harness scripts that produced it). The command's pathspec leaves out all three:
 
 ```bash
 BASE=main   # a stacked unit whose lower unit has not merged yet: that unit's branch, the one directly below
-# ':(top)' anchors both pathspecs at the repository root, so the count is the same from any directory.
-git diff --numstat "$BASE"...HEAD -- ':(top)' ':(top,exclude)docs/' | awk '{ n += $1 + $2 } END { print n+0 }'
+# ':(top)' anchors every pathspec at the repository root, so the count is the same from any directory.
+git diff --numstat "$BASE"...HEAD -- ':(top)' ':(top,exclude)docs/' ':(top,exclude)runs/' ':(top,exclude,glob)test/skills/*/output/**' | awk '{ n += $1 + $2 } END { print n+0 }'
 ```
 
 The count checks nothing about `BASE`: set it to the branch directly below this unit (or `main`). A wrong `BASE`, such as one above this unit in the stack, can print a small or zero count and pass the gate, so check it before trusting a low number (Q-085 review R1; the user chose the plain command over a guarded one).
@@ -152,7 +152,7 @@ fi
 **This is a backstop, not the primary path.** If the trigger fires, treat that as a signal that the plan-time wiring failed for this branch and consider whether the workflow that produced this branch (RPI, spike, ad-hoc) needs to be adjusted — not just this single PR patched.
 
 **Completion criteria:**
-- [ ] The unit is at most 400 changed code lines (outside `docs/`, counted with step 1a's command against its base), OR it was split into stacked units, OR the user waived the cap and the PR description records the waiver with its `Q-NNN` entry and an expanded "Reviewer's path — start here" section (step 6) that walks the larger diff in read-order
+- [ ] The unit is at most 400 changed code lines (counted with step 1a's command against its base, which leaves out the paths step 1a names), OR it was split into stacked units, OR the user waived the cap and the PR description records the waiver with its `Q-NNN` entry and an expanded "Reviewer's path — start here" section (step 6) that walks the larger diff in read-order
 - [ ] No unmerged dependency PRs block this branch, OR base is set correctly for stacking
 - [ ] Fallback pre-mortem trigger was evaluated; if it fired, `docs/working/pre-mortem-<branch-slug>.md` exists and is cited in the PR description; if it did not fire, the reason is recorded
 
