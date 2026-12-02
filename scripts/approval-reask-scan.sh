@@ -10,7 +10,10 @@
 #            harness's scripts/ (its lib/ beside it), for example, inside the
 #            other checkout, /path/to/claude-workflows/scripts/approval-reask-scan.sh
 #            (or ~/.claude/scripts/approval-reask-scan.sh once a release has it).
-#   --since  only re-asks whose later entry was Opened on or after DATE.
+#   --since  only re-asks whose later entry was Opened on or after DATE
+#            (also --since=DATE); a later entry with no real Opened: date
+#            is kept and reads cannot-tell. Its cannot-tell count includes
+#            unread headings.
 #
 # It reads docs/working/questions.md and questions-archive.md on REPO's default
 # branch (never the working tree). A merge entry is "### Q-NNN · merge-STEM-SHA"
@@ -199,7 +202,8 @@ answers_index || true
 CLS=""
 declare -A LAST=() COUNT=([code-changed]=0 [union-log]=0 [union-able]=0 [floor-path]=0 [would-carry]=0 [cannot-tell]=0)
 re='^merge-(gate-)?(.+)-([0-9a-f]{7,64})$'
-insince() { [[ -z "$SINCE" || ( -n "$opened" && ! "$opened" < "$SINCE" ) ]]; }
+# An Opened: date that is not a real day is kept under --since and named (H2).
+insince() { [[ -z "$SINCE" ]] || ! realday "$opened" || [[ ! "$opened" < "$SINCE" ]]; }
 while IFS=$'\t' read -r id slug opened full; do
   if [[ ! "$slug" =~ $re ]]; then
     # Named, not dropped (H2); it also ends every chain whose stem it could belong to.
@@ -216,8 +220,9 @@ while IFS=$'\t' read -r id slug opened full; do
   # An unresolved tip prints as its entry names it (the TIP: line, else the heading's SHA).
   t1="$(tip "$psha" "$pfull")" || t1=""; t2="$(tip "$sha" "$full")" || t2=""
   if [[ "$ans" == skip\ * ]]; then cls="cannot-tell: $pid's answer cannot be read (${ans#skip "$pid": })"
-  elif [[ -z "$t1" ]]; then cls="cannot-tell: tip $psha is not in the repository"
-  elif [[ -z "$t2" ]]; then cls="cannot-tell: tip $sha is not in the repository"
+  elif [[ -n "$SINCE" ]] && ! realday "$opened"; then cls="cannot-tell: $id's Opened: date cannot be read"
+  elif [[ -z "$t1" ]]; then cls="cannot-tell: tip ${pfull:-$psha} is not in the repository"
+  elif [[ -z "$t2" ]]; then cls="cannot-tell: tip ${full:-$sha} is not in the repository"
   else
     cls="$(classify "$t1" "$t2" "$stem")" || true  # an exit inside leaves it empty
     [[ -n "$cls" ]] || cls="cannot-tell: the classification stopped (see the error above)"

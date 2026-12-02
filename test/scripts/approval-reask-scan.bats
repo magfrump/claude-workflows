@@ -152,7 +152,7 @@ counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 canno
     file_entries '[1]' "$gone" "$T2"
     scan
     [ "$status" -eq 0 ]
-    [ "${lines[0]}" = "Q-001 Q-002 $gone $T2 cannot-tell: tip 0123456789ab is not in the repository" ]
+    [ "${lines[0]}" = "Q-001 Q-002 $gone $T2 cannot-tell: tip $gone is not in the repository" ]
     [ "${lines[1]}" = "counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1" ]
 }
 
@@ -186,6 +186,18 @@ counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 canno
     scan --since 2026-11-04
     [ "$output" = "counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0" ]
     scan --since=2026-11-03
+    [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 would-carry" ]
+}
+
+@test "--since names a later entry whose Opened: date is not a real day" {
+    scenario src/a.txt
+    file_entries '[1]'
+    printf '%s\n' "$(sed 's/2026-11-03/2026-11-3/' "$P/docs/working/questions.md")" > "$P/docs/working/questions.md"
+    g add -A && g commit -q -m baddate
+    scan --since 2026-11-04
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 cannot-tell: Q-002's Opened: date cannot be read" ]
+    scan
     [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 would-carry" ]
 }
 
