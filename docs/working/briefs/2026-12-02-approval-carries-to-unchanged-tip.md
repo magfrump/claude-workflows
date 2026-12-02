@@ -35,3 +35,4 @@ Paths: docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md doc
 - Any change to `scripts/`, `skills/`, `workflows/` or tests: the build is the next unit, after the loop now changing those files merges.
 - Running a live model.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+Dispatched: 1
