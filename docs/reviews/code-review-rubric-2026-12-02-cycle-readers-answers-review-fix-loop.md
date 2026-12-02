@@ -1,15 +1,16 @@
-Commit: 8536e350
-Fact-check runs: 1
+Commit: 8b0dbed7
+Fact-check runs: 1, 1
 
 # Code Review Rubric
 
-**Scope:** three merges already on main, read at this branch: 3422221b (`feat/answers-file-route`), b62a25c2 (`fix/head-readers-set-e`) and f68df711 (`fix/board-weekly-future-date`, its cycle half); board files excluded | **Reviewed:** 2026-12-02 | **Status: 🟡 CONDITIONAL PASS** — pass 1's amber rows fixed; pass 2 pending
+**Scope:** three merges already on main, read at this branch: 3422221b (`feat/answers-file-route`), b62a25c2 (`fix/head-readers-set-e`) and f68df711 (`fix/board-weekly-future-date`, its cycle half); board files excluded | **Reviewed:** 2026-12-02 | **Status: 🟡 CONDITIONAL PASS** — passes 1 and 2: every amber row fixed or justified; final confirming pass pending
 
 This is the review-fix loop these units skipped (the owner's answer Q-384: "[1] and run full review-fix-loops on the changes that skipped it"). Every pass is a run of the code-review skill.
 
 Passes so far:
 
 - **Pass 1** (`--loop-pass`, reviewed 8536e350): one fact-check run (29 claims: 21 Verified, 7 Mostly accurate, 1 Incorrect) and five critics (security, performance, api-consistency, architecture-review, tech-debt-triage), all opus. No red; 14 amber, 24 green. Delivery mode: self-read (the diff file supplied; enclosing files over the 25k budget). Tokens: fact-check 188,624; security 146,660; performance 120,634; api-consistency 136,170; architecture 118,061; tech-debt 121,604; total 831,753.
+- **Pass 2** (`--loop-pass`, reviewed 8b0dbed7, range `8536e350..8b0dbed7`, the pass 1 fixes; partial scope labelled): one fact-check run (16 claims: 12 Verified, 3 Mostly accurate, 1 Incorrect) and four critics (security, performance, api-consistency, architecture-review), all opus. No red, 6 amber (B1-B6), 12 green (D1-D12). Tokens: fact-check 115,687; security 142,030; performance 83,100; api-consistency 111,840; architecture 93,317; total 545,974. Not clean: pass 3 is the final confirming pass.
 
 ---
 
@@ -36,6 +37,12 @@ None.
 | A11 | "the first such line" is the first in ls-tree byte order of paths, then line, so `answers-10-12-26-2.txt` is named before `answers-10-12-26.txt`. `scripts/lib/dev-cycle-read.sh:1302-1303` | Docs | Mostly accurate | fact-check FC11b | for-author | — | ✅ Fixed in a0d0975d | comment |
 | A12 | Skill step 0.2's `answers` class text leaves out the 100644 and no-subdirectory limits and the executable, delete, rename and mode-change commits that are `other`. `skills/dev-cycle/SKILL.md:394-397` | Docs | Mostly accurate | fact-check FC16 | for-author | — | ✅ Fixed in a0d0975d | skill step 0.2 |
 | A13 | Skill step 7's `--check-answer` text: OPTION can be `unrecognized`; the unrecognized-file-line exception, the no-Opened and changed-since skips, and that an unreadable file in the window blocks every ID are unmentioned. `skills/dev-cycle/SKILL.md:977-982` | Docs | Mostly accurate | fact-check FC18 | for-author | — | ✅ Fixed in a0d0975d | skill step 7 |
+| B1 | Skill step 7 says a bare `Q-NNN:` line "counts by the option on its next line"; it reads as prose, and the next line only refuses a recorded option (`Q-1: [1]` in one file and `Q-1:` + `[1]` in another is a skip). `skills/dev-cycle/SKILL.md:983-984` | Docs | Incorrect (high), doc | fact-check FC1; api-consistency F1 | for-author | — | ✅ Fixed in c7ea4826 | reworded |
+| B2 | `dev-cycle.sh`'s header: the bare-line exception does not apply to a recorded prose answer. `scripts/dev-cycle.sh:79-81` | Docs | Mostly accurate | fact-check FC2 | for-author | — | ✅ Fixed in c7ea4826 | header |
+| B3 | The same header: the changed-since skip is for open entries only. `scripts/dev-cycle.sh:81-83` | Docs | Mostly accurate | fact-check FC3 | for-author | — | ✅ Fixed in c7ea4826 | header |
+| B4 | "the script's header lists every case": three cases are only in the lib comment. `skills/dev-cycle/SKILL.md:986` | Docs | Mostly accurate | fact-check FC4 | for-author | — | ✅ Fixed in c7ea4826 | skill and header point to the lib comment |
+| B5 | An answered entry dropped a refusal in an answers file added before it opened and changed since (`keep Q-5` against a later `[2]`), and an undated answered entry ignored an unreadable file. `scripts/lib/dev-cycle-read.sh:1385-1398` | Security / correctness | Medium (executed; pre-existing on main) | security-reviewer 1 | for-author | — | ✅ Fixed in c7ea4826 | compared with the recorded answer; ANS_BAD blocks; test 175b6c03; real data unchanged |
+| B6 | The hint reads only a next line that starts with an option: "I'm inclined toward [2]", "  - [2]", "> [2]" under a bare line still leave a recorded keep standing. `scripts/lib/dev-cycle-read.sh:1240-1242` | Security / correctness | Medium (executed; not a regression) | security-reviewer 2 | for-author | — | Stands | documented as a known limit in the lib comment; a bracket scan was rejected in pass 1 (false skips, new owner stops, S10); revisit if an owner refusal in that form is ever read as agreement; routed to For the dev cycle |
 | X1 | Composed: every `Opened:` value check_answer cannot use takes the no-Opened branch, and for an answered entry that branch reads no answers file at all, so a typo in `Opened:` on an answered entry silences every file refusal; reuse `realday` (A2) and give that branch the disagreement check (A3). | Correctness | Composed (inherits Medium) | Composition cross-check (fragments: A2, A3) | for-author | — | ✅ Fixed in a0d0975d | by A2 and A3 |
 
 ---
@@ -61,6 +68,18 @@ None.
 | C15 | `check_answer` carries about 60 lines of branch logic. `scripts/lib/dev-cycle-read.sh:1324-1383` | tech-debt D7 | Low | for-author | — | 🟢 Open |
 | C16 | `TODAY` (`DEV_CYCLE_TODAY`) is not checked by `realday` before `date -u -d "$TODAY - 14 days"`. `scripts/dev-cycle.sh:147,255` | fact-check FC4/FC7 caveat; security sweep | Informational | for-author | — | 🟢 Open |
 | C17 | A sed read error on Gate 1h's report ends the run, though the check is advisory. `scripts/self-improvement.sh:1700` | fact-check FC14 caveat | Informational | for-author | — | 🟢 Open |
+| D1 | The mode half of the answers rule is an allow-list in `log_class` and a deny-list in `answers_index`; they agree because git has no other blob mode. `scripts/build-loop.sh:2435`, `scripts/lib/dev-cycle-read.sh:1294` | architecture-review F1 | Minor | for-author | — | 🟢 Routed to For the dev cycle |
+| D2 | ANS_ROWS stays correct only while HINT, its one empty field, is last. `scripts/lib/dev-cycle-read.sh:1257` | architecture-review F2 | Informational | for-author | — | ✅ Fixed in c7ea4826 (comment) |
+| D3 | The answers rule is described in four places. `skills/dev-cycle/SKILL.md`, `scripts/dev-cycle.sh`, `scripts/build-loop.sh` headers | architecture-review F3 | Informational | for-orchestrator-synthesis | — | ✅ Fixed in c7ea4826 (skill and header point to the lib comment) |
+| D4 | `check_answer` gains window modes as conditions inside its loops. `scripts/lib/dev-cycle-read.sh:1384-1400` | architecture-review F4 | Informational | for-author | — | 🟢 Routed (with C15) |
+| D5 | A numbered list under a bare line ("1. denied") gives a hint, and the skip names an option the owner did not choose. `scripts/lib/dev-cycle-read.sh:1242` | api-consistency F2 | Minor | for-orchestrator-synthesis | — | ✅ Fixed in c7ea4826 (documented limit; can only refuse) |
+| D6 | The skill's two lists of answer-holding `other` commits differ from the header's. `skills/dev-cycle/SKILL.md:396,976` | api-consistency F3 | Minor | for-author | — | ✅ Fixed in c7ea4826 |
+| D7 | The header's list of read failures hung off "two answers disagree". `scripts/dev-cycle.sh:68-74` | api-consistency F4; fact-check caveat | Informational | for-author | — | ✅ Fixed in c7ea4826 |
+| D8 | `realday` adds one `date` fork per call (about 2.2 ms). `scripts/lib/dev-cycle-read.sh:1377` | performance 1 | Informational | for-orchestrator-synthesis | — | 🟢 Open |
+| D9 | An undated answered entry now scans every row (about 9 ms at 138 rows). `scripts/lib/dev-cycle-read.sh:1378-1395` | performance 2 | Informational | for-orchestrator-synthesis | — | 🟢 Open |
+| D10 | `isanswers` says "any characters but a slash"; the reader also needs main_entry's path form. `scripts/lib/dev-cycle-read.sh:235` | security-reviewer 3 | Informational | for-orchestrator-synthesis | — | ✅ Fixed in c7ea4826 (comment) |
+| D11 | One unreadable or executable answers file blocks every ID in its window. `scripts/lib/dev-cycle-read.sh:1294` | security-reviewer 4 | Informational | for-orchestrator-synthesis | — | 🟢 Open (H2 as intended) |
+| D12 | The executable check matches 100755 only; a symlink goes through main_entry's own refusal. `scripts/lib/dev-cycle-read.sh:1294` | fact-check caveat | Informational | for-author | — | 🟢 Open |
 | C18 | The `--since=2026-02-30` case adds coverage but is no regression guard (the old code refused it too). `test/scripts/dev-cycle.bats:501` | fact-check FC23 | Informational | for-author | — | 🟢 Open |
 
 ---

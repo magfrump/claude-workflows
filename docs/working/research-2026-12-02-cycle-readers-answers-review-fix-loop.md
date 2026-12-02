@@ -118,4 +118,18 @@ Decisions:
 - **How to stop a recorded option beating a later file refusal** (four options). (a) Status quo: rejected, the defect was executed. (b) **Chosen**: a next-line hint that can only refuse. (c) Scan the line for any bracketed option: rejected, prose such as "not [2], keep it" would cause false skips. (d) Skip any prose file line against a recorded answer: rejected, a recorded option meeting the owner's own prose line is the normal flow, so this adds stops (S10). Path A. Residual, documented in the lib: a same-line prose refusal ("Q-NNN: no, hold it") against a recorded option still reads as the recorded option.
 - Routed rather than fixed (in "For the dev cycle"): C7/C8/C9 (index rebuilt per `$(...)` call; row 989 family), C1 and C5 (the board's handling of conflict skips and of the ` from ` suffix; board out of scope), C4 (`questions.sh`'s inline date rule), C16 (`DEV_CYCLE_TODAY` not checked by realday), C10 (window keyed on landing date), C14, C15, C17, C18, C2, C3.
 
-(later passes below)
+### Pass 2 (`--loop-pass`, at 8b0dbed7, range 8536e350..8b0dbed7)
+
+One fact-check run (16 claims: 12 Verified, 3 Mostly accurate, 1 Incorrect) and four critics (security, performance, api-consistency, architecture; tech-debt not triggered at 7 files and about 300 lines), all opus, 545,974 tokens. No red, 6 amber (B1-B6), 12 green (D1-D12). Both the api-consistency and security critics ran `--check-answer` on all 379 IDs with the old and new scripts against main: identical output. They found no new approval path and no new refusal on real data.
+
+| Row | Finding | Done |
+|---|---|---|
+| B1 | skill step 7 said a bare line counts by its next line (Incorrect) | reworded, c7ea4826 |
+| B2-B4 | header wording: recorded prose answers, open-only skip, "lists every case" | reworded; skill and header point to the lib comment as the one list (also D3) |
+| B5 | an answered entry dropped a refusal in an older file changed since it opened; an undated answered entry ignored an unreadable file (pre-existing on main) | test 175b6c03, fix c7ea4826: such a line is compared with the recorded answer, and ANS_BAD blocks an undated entry; real data unchanged |
+| B6 | the hint reads only a next line that starts with an option | stands, as a documented limit: pass 1's decision against a bracket scan holds (false skips would be new owner stops, S10); routed below |
+| D2, D5, D6, D7, D10 | comment and doc nits | fixed in c7ea4826 |
+
+Pre-mortem for B5 (a gate check change, criterion 6), bypass families: (1) the refusal still dropped: guarded by the new bats case for both paths; (2) a new false stop: an ID collision in an old file later edited for another reason now skips an answered entry; real data has one later edit of an answers file, and all 378 entries read the same after the fix; (3) widening: neither path can print a new option, only `skip`; (4) the undated path now names every unreadable file: no real entry lacks `Opened:`.
+
+(final pass below)
