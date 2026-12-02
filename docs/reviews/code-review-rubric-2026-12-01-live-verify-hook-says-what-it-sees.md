@@ -4,7 +4,9 @@ Commit: 72bc6a96
 
 **Scope:** pass 1 a54d6b0e..127bf0c1 (full branch); pass 2 127bf0c1..9e59f2cf (`--loop-pass` delta); final a54d6b0e..72bc6a96 (full branch, no `--loop-pass`) | **Reviewed:** 2026-12-01/02 | **Status: 🟡 CONDITIONAL PASS** — 5 amber item(s) open, each Acknowledged with an author note (wording only; iteration 3 of 3 reached)
 
-Fact-check runs: pass 1 k=1 (`docs/reviews/code-fact-check-report-live-verify-hook-says-pass1.md`); pass 2 k=1 (`docs/reviews/code-fact-check-report-live-verify-hook-says-pass2.md`); final k=3 (`docs/reviews/code-fact-check-report-live-verify-hook-says-final.md`, replicates `-final-r1/-r2/-r3.md`). Five fact-check runs in all: the brief's "three" counted the final pass once.
+Fact-check runs: 1, 1, 3
+
+Fact-check reports: pass 1 k=1 (`docs/reviews/code-fact-check-report-live-verify-hook-says-pass1.md`); pass 2 k=1 (`docs/reviews/code-fact-check-report-live-verify-hook-says-pass2.md`); final k=3 (`docs/reviews/code-fact-check-report-live-verify-hook-says-final.md`, replicates `-final-r1/-r2/-r3.md`). Five fact-check runs in all: the brief's "three" counted the final pass once.
 
 Iteration 3 of 3 (final confirming pass, full panel: fact-check k=3 then the security critic; 0 Incorrect, 0 Stale). Earlier: iteration 2 of 3. Pass 2 dispatched the security critic alongside the fact-check rather than after it (both small, comment-only; the critic was told the fact-check was not yet in hand).
 
