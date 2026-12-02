@@ -45,8 +45,11 @@ git 2.39.5.
   `GIT_CONFIG_COUNT` pairs reach `gate_repo` on purpose (`callervar`). Closed below by a
   check on the union's result.
 - `git diff --numstat --diff-algorithm=minimal BLOB1 BLOB2` prints `ADDED<TAB>REMOVED<TAB>...`;
-  REMOVED is 0 exactly when BLOB2 holds BLOB1's lines in order (a minimal diff; the default
-  Myers has a cost cut-off that can report a delete-and-add on large files).
+  for text, REMOVED is 0 exactly when BLOB2 holds BLOB1's lines in order (`minimal` asks for
+  a minimal diff, so the count is the true number of lines not kept; whether git's default
+  heuristics ever report a delete-and-add for a pure insertion was not checked). A blob git
+  reads as binary prints `-` for both counts even with `--text`, which the gate reads as a
+  removal: it refuses (fail closed).
 
 ## Design
 
@@ -69,8 +72,9 @@ choice left to the build had one dominant option or fewer than three viable ones
   A stricter count check (|result| = |main| + |tip| - |base|) was dropped: git's zealous
   merge level folds identical lines both sides inserted at a conflict's edge, so it would
   refuse honest merges.
-- Refusal wording: a conflict the union path never tried (an unlisted path) prints exactly
-  today's line. One it tried and refused appends `(PATH: why)`, so the dev cycle's auto
+- Refusal wording: a conflict on any unlisted path (or a stage line that does not parse)
+  prints exactly today's line. A conflict only in the list that refuses, before or after the
+  union merge runs, appends `(PATH: why)`, so the dev cycle's auto
   send-back, which keys on "conflicts with the default branch", still matches (H2: names
   the gap). `merge_result` prints the reason on stdout with return 1; both callers append it.
 - One function: `gate_merge P1 P2` does the plain merge and the union fallback; `merge_result`
@@ -90,7 +94,8 @@ Assume this shipped and the gate landed something it should not have. How:
 1. *Checkout-sourced attributes* (a branch's `.gitattributes`, a planted `.git/.gitattributes`,
    repo config widening the list). Closed as built: neither gate git dir reads a tree's or
    checkout's attributes or repo config; the list is in gate code. Tests: union 5 (a committed
-   `.gitattributes` naming another file and the log), the existing U2b1a case (untracked and
+   `.gitattributes` naming another file, whose conflict stays; the security critic's probe 2
+   showed a committed `-merge` for the log does not stop the gate's union either), the existing U2b1a case (untracked and
    planted files).
 2. *Silent union of a real conflict* (both sides edit one row; a deletion plus appends).
    Closed by the insertions-only check against the single base. Test: union 4 (both).
@@ -128,9 +133,9 @@ already past 2900 lines; it is not one of S8's two named no-growth files.
 
 ## Tests (criterion 9)
 
-The seven cases of the prior research, as nine bats tests: union 1-6 in
-`test/scripts/build-loop-check.bats` (6 split in two), union 7 in
-`test/scripts/build-loop-merge.bats`. Written first and committed failing (92fdcb48).
+The seven cases of the prior research, as eight bats tests: union 1-6 in
+`test/scripts/build-loop-check.bats` (seven tests, 6 split in two), union 7 in
+`test/scripts/build-loop-merge.bats` (one). Written first and committed failing (92fdcb48).
 
 `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT
 PRIMITIVE AVAILABLE — refusing to run." So the suites ran unconfined with bats, plus the

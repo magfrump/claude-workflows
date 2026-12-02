@@ -506,7 +506,7 @@ NOTINS="$OL: a side removes or changes a line; only inserted lines union-merge"
     tip main m2 "$tr" "$m1" "$s1"; tip feat/x s2 "$tr" "$s1" "$m1"; git checkout -q -f main
     [ "$(git merge-base --all main feat/x | wc -l)" -eq 2 ] || { echo "not criss-cross"; show; return 1; }
     olog feat/x '# log\n| a |\n| b |\n| B1 |\n'; olog main '# log\n| a |\n| b |\n| A1 |\n'
-    union_refused "the two have more than one merge base, so $OL is not union-merged"
+    union_refused "$OL: the merge has more than one merge base; only a single-base merge union-merges"
 }
 
 @test "--check --expect: the tip's full id passes in either order; a stale id refuses; a short id, a name, HEAD, upper case, no value, a second --expect or two briefs are usage errors (T17, U2b1a)" {

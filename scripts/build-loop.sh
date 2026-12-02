@@ -173,7 +173,8 @@
 #                 merge with git's defaults write it (no -s or -X, no merge.*
 #                 config, no merge attribute; the gate's union of the
 #                 override log, as --check states, counts); an amended or hand-resolved
-#                 merge is other. gate: two parents and
+#                 merge is other, unless its tree equals that union
+#                 merge's (then it reads as a gate or chore merge would). gate: two parents and
 #                 the message --merge writes, byte for byte. chore: two
 #                 parents, a subject "Merge branch 'B'" then the end, " into "
 #                 or ":" (any other text after the quote is other), B being chore/dev-cycle-DATE or
@@ -330,7 +331,9 @@
 #                 Not on such a branch; the default branch moved (merge it
 #                 into HEAD, run --cycle-diff again, land with --main at its
 #                 commit); staged changes; nothing the default branch lacks; a
-#                 conflict; a blob the merge names that the object store
+#                 conflict (the override log union-merges, and a conflict only
+#                 there carries " (REASON)" before "; merge", as --check
+#                 states); a blob the merge names that the object store
 #                 lacks; no such record; --merge's own refusals of the move; or a
 #                 read that fails (HEAD's commit, the merge, its paths).
 #   --check   the gate (D7), advisory when a loop runs it. First a state gate:
@@ -360,13 +363,15 @@
 #                 union-merge: when that merge conflicts only in
 #                 docs/reviews/override-log.md (UNION_LOGS), with one merge
 #                 base, and each side, against it, only inserted lines in a
-#                 regular file there, TREE is the same merge with git's union
+#                 regular file of mode 100644 there (text: git must not read
+#                 it as binary), TREE is the same merge with git's union
 #                 driver (attributes the gate supplies, never a checkout's),
-#                 kept when it drops no line of either side; anything else
-#                 there refuses as a conflict, naming the file and why.
+#                 kept when it drops no line of either side.
 #             refuse BRIEF: WHY
 #                 The brief is done, dropped or new on main, its branch is
-#                 absent or not ahead, TIP is not SHA, the merge conflicts,
+#                 absent or not ahead, TIP is not SHA, the merge conflicts
+#                 (WHY "BRANCH conflicts with the default branch", then, when
+#                 the conflict is only in the override log, " (PATH: REASON)"),
 #                 or the merge (or its changed paths) could not be computed:
 #                 git failed, or warned on stderr (a missing tree object), or
 #                 the tree of main, TIP or a merge base is missing. Or "the
@@ -1378,7 +1383,8 @@ blobs_present() {
     && [[ "$(printf '%s\n' "$out" | grep -cx blob)" -eq ${#ids[@]} ]]
 }
 # inserts_only BLOB1 BLOB2: a minimal diff from BLOB1 to BLOB2 removes no line
-# (BLOB2 holds BLOB1's lines in order); returns 1 when it removes one, 2 when git failed.
+# (BLOB2 holds BLOB1's lines in order); returns 1 when it removes one or git
+# reads either blob as binary (numstat prints "-"), 2 when git failed or warned.
 inserts_only() {
   local out re=$'^[0123456789]+\t0\t'
   out="$(gate_git diff --numstat --diff-algorithm=minimal --no-ext-diff --no-textconv --text "$1" "$2")" || return 2
@@ -1393,7 +1399,8 @@ inserts_only() {
 # union driver (ugit's attributes, never a checkout's), kept when its file
 # drops no line of either side (a merge.union.driver in the caller's git -c
 # pairs replaces git's own). Prints the tree; returns 1 on a conflict (printing
-# why, naming the file, when the union was tried), 2 when git failed or warned.
+# "PATH: why" when the conflict is only in UNION_LOGS; nothing otherwise),
+# 2 when git failed or warned.
 gate_merge() {
   local out rc=0 l p s x t ps=() re=$'^([01234567]{6}) ([0123456789abcdef]+) ([123])\t(.+)$' tre='^([0123456789abcdef]{40}|[0123456789abcdef]{64})$'
   local -A md id
@@ -1409,7 +1416,7 @@ gate_merge() {
   done < <(printf '%s\n' "${out#*$'\n'}")
   [[ ${#ps[@]} -gt 0 ]] || return 1
   out="$(gate_git merge-base --all "$1" "$2")" || return 2
-  [[ "$out" =~ $tre ]] || { echo "the two have more than one merge base, so ${ps[0]} is not union-merged"; return 1; }
+  [[ "$out" =~ $tre ]] || { echo "${ps[0]}: the merge has more than one merge base; only a single-base merge union-merges"; return 1; }
   for p in "${ps[@]}"; do
     [[ "${md[$p 1]-} ${md[$p 2]-} ${md[$p 3]-}" == "100644 100644 100644" ]] || { echo "$p: a side adds, deletes or retypes it; only a regular file both sides edit union-merges"; return 1; }
     for s in 2 3; do rc=0; inserts_only "${id[$p 1]}" "${id[$p $s]}" || rc=$?
@@ -1429,7 +1436,7 @@ gate_merge() {
 # The merge of TIP into MAIN_SHA as the gate lands it (D7; gate_merge, which
 # --main-log's clean_merge shares): prints the result tree; returns 1 on a
 # conflict (a gitlink both sides moved is one, since no submodule repository is
-# reachable), printing why when gate_merge tried a union, 2 when git failed or
+# reachable), printing why when the conflict is only in UNION_LOGS, 2 when git failed or
 # warned, or the tree of main, the tip or a merge base is missing (R6).
 merge_result() {
   local b bases rc=0
@@ -2384,8 +2391,8 @@ chore_record() {
 # empty). C, its changes and the record it adds are read in the gate
 # repository (no repo config or checkout attributes); any failed read makes C
 # other. A gate or chore subject counts only when the commit's tree is the
-# clean merge of its parents (clean_merge), as land and a default git merge
-# write it: an amended merge keeps both parents and the message (i1 security
+# gate's merge of its parents (clean_merge: a default git merge's, or the
+# gate's union of the override log, as land writes it): an amended merge keeps both parents and the message (i1 security
 # F1). Checked after the subject, so other merges cost no merge-tree run (i2
 # performance 1).
 log_class() {
