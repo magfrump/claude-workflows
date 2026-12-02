@@ -173,5 +173,5 @@ No upstream what-if analysis; narratives come from the design above. Prior art: 
 
 ## 7. Verification of this unit
 
-- `scripts/hermeticity-lint --root .` and `scripts/health-check.sh` on this branch (criterion 7): results in the commit that sets the brief to done.
-- Review: pr-prep's review-fix loop on this doc (a docs-only diff).
+- `scripts/hermeticity-lint --root .`: passes (exit 0) at the final change. `scripts/health-check.sh`: "All checks passed." (exit 0) at the final change, as after the first commit.
+- Review: pr-prep's review-fix loop on this doc (a docs-only diff), four rounds of code fact-check and security review. Every finding was fixed in the doc: the decision moved to Path C after round 1; the conflict-path refusal widened to the whole self-merge floor, read from NUL-delimited merge-tree records; the textconv test channel, the research-doc control-line refusal, the FP-entry form check and the union order were corrected. The final pass left only build-plan text fixes, folded in before this change.
