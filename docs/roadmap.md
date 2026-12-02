@@ -121,6 +121,19 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   waits for the code-review-every-pass branch, now sent back to its loop for a conflict.
   2026-11-26 (iteration 2332): loop 4 (the Android egress profile) is ready and waits on
   Q-388, its merge entry. It too ended at the cap with no clean pass: four of four.
+  2026-11-26 (iteration 2026-11-27-0018 UTC): loop 5 (the report-findings change) merged at
+  c15072c9 (Done; self-merge). Five of five finished loops ended at the cap. Spent so far
+  on review by the loops' own counts: the board 4.73M, the egress profile 1.98M, the
+  report fixtures 2.25M; loop 3 is running and loop 2 is not started.
+  2026-12-01 (iteration 1858): loop 3 (questions, feedback, write guard) is ready at d396a36f
+  and waits on Q-389, its merge entry; it too ended at the cap (about 3.78M tokens). Loop 2
+  still waits for the code-review-every-pass branch, whose loop is re-dispatched this
+  iteration after its session ended.
+  2026-12-01 (iteration 2026-12-02-0130 UTC): loop 4 (the Android egress profile) merged at
+  b0570f92 (Done). Loop 3 was approved (Q-389) but sent back for a conflict with main. Loop 2's
+  first hold, the code-review-every-pass branch, merged at 023cc81e; it now waits on the
+  blocked one-decision-entries branch (Q-391), which changes `skills/dev-cycle/SKILL.md`, one of
+  loop 2's files.
 - **Agent: keep the orchestrator's shell out of the iteration's worktree** (filed 2026-11-26,
   step 3; watch Q-338 fired, the watch on build loops refused a Bash call after the cycle
   removes a worktree). Motive: all six loops dispatched on 2026-11-26 lost one Bash call about
@@ -137,60 +150,25 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   its Rules, a rider for the next unit that changes `skills/dev-cycle/SKILL.md`; if a loop is
   still refused, brief option 2 of `docs/working/research-2026-11-20-loop-start-dir-research.md`
   (each removal moved to the next iteration) as a review brief.
-- **Agent: find why review-fix loops end at the cap** (filed 2026-11-26, step 2; decision 031's
-  revisit trigger "2-clean routinely fails to converge" fired;
-  `docs/decisions/031-review-loop-tier-and-factcheck-policy.md`). Motive: the first three loops
-  to finish under the restored review policy (the owner's Q-384 answer) all ended at the cap of
-  three iterations with no clean pass and a last fix commit no pass had read, as three of seven
-  did on 2026-11-25. By the loops' own notes the cause is not the one the trigger names (a
-  spurious blocking finding): each pass found real faults, several of them in the fixes of the
-  pass before. So the remedy the trigger names (demote more comment-only findings, or more
-  fact-check runs) does not fit, and the owner is not asked yet. First step, once the three
-  loops now running have handed off: a research brief, docs only. From the six rubrics and
-  research docs, tabulate for each pass what it found, how much of it sat in the previous
-  pass's fixes, and its tokens; then divergent design over what to change (smaller fix commits,
-  one light pass over the last fix, a higher cap for re-review loops, the status quo with the
-  unread commit named in the merge entry, as now). It ends in a recommendation, and in an
-  owner question only if the options left differ in what they cost the owner.
+  2026-11-26 (iteration 2026-11-27-0012 UTC): first result. The loop dispatched at 2332 from
+  a parked shell (the send-back of the code-review-every-pass brief) shows no refused call
+  after that iteration's worktree was removed (`grep -c` over its transcript: 0; the six
+  dispatched the old way show 1 each). One loop is not enough to write the rule on; the next
+  two dispatches are counted the same way.
+  2026-12-01 (iteration 2026-12-02-0003 UTC): counted. The three loops dispatched at 1858
+  from a parked shell show 0 refused calls each (`grep -c` over each transcript), so four of
+  four since the change. The rule is now two sentences in the dev-cycle skill's Rules, to
+  ride with the next unit that changes `skills/dev-cycle/SKILL.md` (the dev-cycle wording for
+  the `Fact-check runs` line, filed when Q-390's branch merges, is the likely one); the
+  orchestrator keeps parking its shell by hand until then.
+
+- **Agent: correct the records that still call the 2026-11-07 Android probe pending** (filed 2026-12-01, step 7, from the egress loop's "For the dev cycle" item 2, merged b0570f92). Motive: decision-log row 76 (`docs/decisions/log.md`) and decision 039's state line say the probe or its live result is pending, and three comments in enforcement files say the same (`devcontainer-config/init-firewall.sh` two places, `devcontainer-config/egress/lean.txt`). First step: `docs/decisions/` is the owner's file, so one `you: fyi` line or a note in the next merge entry for the two records; the comments are a review brief with a `Live-verified:` trailer and a bypass-family pre-mortem.
+- **Agent: dev-cycle wording for the rubric's `Fact-check runs:` line** (filed 2026-12-01, step 7, from the code-review-every-pass loop's marker, rubric rows A1, C30, C31). Motive: the gate now prints the line, and the skill's final-message rule, landings list and guard do not mention it. First step: a few sentences in `skills/dev-cycle/SKILL.md`. Hold: the blocked one-decision-entries branch changes that file (Q-391). The shell-parking rule (Now) rides with it.
 
 ## In flight
 
-- **Agent: build loops run the code-review skill on every review pass** (filed 2026-11-26,
-  on the owner's answer Q-384 [1], "restore the policy"; Q-384 is the archived entry that
-  followed the review measurement). Motive: nine of the last ten code merges were reviewed
-  by one hand-briefed reviewer per pass, with no final pass at three fact-check runs
-  (`docs/working/research-2026-11-25-fact-check-policy-practice.md`, section 2). The policy
-  on record is decision 031 as amended by decision-log row 63: one fact-check run on each
-  loop pass, three on the final confirming pass, and the critics the skill selects. The
-  owner chose it with the price in front of them: about 1.27M tokens for a full pass, and
-  about 2M for a loop on a unit of 390 lines
-  (`runs/review-arms/q377-2026-11-25/results.md`, sections 2 and 5). First step: one brief,
-  from row [2] of that research doc's "For the dev cycle" section. The build loop's
-  instructions (`scripts/build-loop.sh`, the heredoc that says "its review-fix loop") say
-  each review pass is a `/code-review` run, with `--loop-pass` on every pass but the
-  confirming one; pr-prep step 3a (`workflows/pr-prep.md`) says the same of the first pass,
-  quoting decision-log row 63 and not this item; the rubric format
-  (`skills/code-review/references/rubric.md`) gains one fixed line, `Fact-check runs: 1, 1, 3`,
-  which the merge-time rubric check (`scripts/lib/rubric-check.sh`) prints in the merge
-  entry, or reports missing. Policy: review (the gate's own code, and `workflows/`). That
-  brief changes nothing until it merges and a release carries it, so until then **every
-  brief the cycle writes names the review in its acceptance criteria**: each review pass is
-  a `/code-review` run (`--loop-pass` on every pass but the last, which makes three
-  fact-check runs), and the rubric says how many fact-check runs each pass made.
-  2026-11-26 (iteration 1931): briefed. Brief `docs/working/briefs/2026-11-26-code-review-every-pass.md`
-  (review: one merge entry). The standing rule above (every brief names the review in its
-  acceptance criteria) holds until this merges and a release carries it.
-  2026-11-26 (iteration 2130): the loop handed off ready at e062a15b; the gate's check passed,
-  and the merge is asked in Q-385 (the merge entry for this brief).
-  2026-11-26 (iteration 2253): the owner approved the merge in session (Q-385 [1]); the gate
-  merges it at the next iteration.
-  2026-11-26 (iteration 2304): the gate refused the approved merge: "feat/code-review-every-pass
-  conflicts with the default branch". The board's branch had merged a minute before, and both
-  add rows at the end of `docs/reviews/override-log.md`. Sent back to its loop without asking
-  (the rule for a conflict with main), to merge main in; it takes the next free slot. Its new
-  tip gets a new merge entry, since an approval does not carry to a new tip yet (Next 3,
-  step (b), would change that; step (c), union-merging the append-only logs, would have
-  prevented this conflict).
+- **Agent: review-fix loop fix discipline, record-finding tier, one exit rule** (filed 2026-12-01, step 6, from the merged research 6453f6e3, `docs/working/research-2026-12-01-review-loop-cap-research.md`, "For the dev cycle"). Motive: of 97 red and amber rows the eleven re-review passes raised, 56 sat in lines the loop's own fixes wrote and 20 in its own records; all five loops, and the one-decision-entries loop since, ended at the cap. First step: a fix-discipline section in `workflows/review-fix-loop.md`, record findings tiered Consider, one exit rule, a bats pin. Its hold (the code-review-every-pass branch) merged at 023cc81e. Brief `docs/working/briefs/2026-12-01-review-fix-discipline.md` (review: one merge entry); riders: name the Fact-check runs line in the code-review skill; link pr-prep 3a to the skill's Step 1.
+- **Agent: recover when the main checkout holds tracked edits the cycle did not mean to leave** (filed 2026-12-01, owner request in session 2026-12-02: "I'd really like that circumstance to be recoverable"). Motive: iteration 2026-12-02-0029's start fell through into `/workspace` and `questions.sh archive` edited it; `--land-cycle` then refuses, the permission classifier refused the restore, and the owner on a phone could not run the paste. First step: research and divergent design over refusing earlier, a self-restore of the cycle's own reproducible edits, setting edits aside, and landing without the main checkout. Brief `docs/working/briefs/2026-12-01-main-checkout-leftover-recovery.md` (self-merge, docs only).
 - **The review-fix loop for the questions script, the feedback script and the write guard**
   (loop 3 of five in the Now item "Agent: full review-fix loops for the changes that merged on
   one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
@@ -199,24 +177,25 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   that judges writes. First step: a first code-review pass over the three merge diffs as they
   stand on main. Brief `docs/working/briefs/2026-11-26-questions-feedback-guard-review-fix-loop.md`
   (review: one merge entry).
-- **The review-fix loop for the Android egress profile change and one guide line** (loop 4 of
-  five in the Now item "Agent: full review-fix loops for the changes that merged on
-  one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
-  review measurement). Motive: 65c65bc5 changed an enforcement file (which hosts a sandbox
-  session can reach) on one fact-check review with no rubric. First step: a first code-review
-  pass, the security critic included. Brief
-  `docs/working/briefs/2026-11-26-egress-android-review-fix-loop.md` (review: one merge entry).
-  2026-11-26 (iteration 2332): the loop handed off ready at 637a84e2 (wording only; no host
-  line changed); the gate's check passed, and the merge is asked in Q-388 (the merge entry
-  for this brief).
-- **The review-fix loop for the report-findings change to the skill test helpers** (loop 5 of
-  five in the Now item "Agent: full review-fix loops for the changes that merged on
-  one-reviewer passes"; the owner's answer Q-384 [1], the archived entry that followed the
-  review measurement). Motive: 58efb632 was reviewed by one reviewer per pass; its
-  hand-written part is 16 files under `test/skills/` (195 lines added), the rest generated
-  report outputs. First step: a first code-review pass over the hand-written files. Brief
-  `docs/working/briefs/2026-11-26-report-fixtures-review-fix-loop.md` (self-merge: test
-  helpers, tests and fixtures only).
+  2026-12-01 (iteration 1858): the loop handed off ready at d396a36f; the gate's check passed,
+  and the merge is asked in Q-389 (a `merge-gate-` entry: it changes `scripts/questions.sh`).
+  2026-12-01 (iteration 2026-12-02-0130 UTC): approved (Q-389 [1], in session), but the gate
+  refused the merge for a conflict with main in `docs/reviews/override-log.md`, after Q-390's
+  branch merged first. Sent back to its loop without asking, to merge main in; its new tip
+  gets a new merge entry.
+- **No bundled owner entries: one decision per entry, answerable from one screen** (from Next
+  item 4; the owner's feedback of 2026-11-25 on Q-376, the archived entry that asked for a
+  word on 28 roadmap Ideas at once). Motive: the owner answered 7 of that entry's 28 lines and
+  called it "a terrible way to present questions to me"; the skill's own steps do not repeat
+  the one-decision rule where entries are written, and its merge entries put the options
+  table below as many as sixty quoted lines. First step: the rule stated once in
+  `skills/dev-cycle/SKILL.md`, the options table moved above quoted material, and what the
+  cycle does with a loop's tentative-pick question. Three one-sentence riders ride with it
+  (the three Ideas of the 2026-11-26 brainstorm that name this skill). Brief
+  `docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md` (review: one merge entry).
+  2026-12-01 (iteration 2026-12-02-0130 UTC): the loop ended blocked at 7696642f after five
+  review passes, past the review-fix loop's cap: the tentative-pick reader drew a new gap on
+  every pass. Its question is Q-391 (pick [2]: the loop's pick becomes a default).
 
 ## Next
 
@@ -283,36 +262,27 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    (e) "Reader-test high-stakes owner entries before filing": yes, at the cost of one more
    agent run and a delay for such an entry.
    First step: (c) and (a) are a few lines each and share no files; brief them first.
-4. **No bundled owner entries: one decision per entry, answerable from one screen** (owner
-   feedback, 2026-11-25, in session, on Q-376: "this is a terrible way to present questions
-   to me--it completely ignores the one-at-a-time, give me all the context I need to answer on
-   one screen guidance"; they expected not to finish it "because it's too big a group").
-   Motive: the cycle filed 28 Ideas as one entry with lettered lines and defaults, as the
-   Ideas audit's research doc suggested; the global instructions already say one judgment per
-   entry. Two things followed: the owner answered 7 of 28 lines, and could not answer B12
-   because one sentence did not say what it was. An earlier signal from another repo:
-   philosophy-research F-007, "judgment-entry-buries-the-decision"
-   (`docs/working/feedback/philosophy-research.md`). A third thing the same answer showed:
-   the A lines said "nothing has pointed at these" without saying what had been searched,
-   and one (A4) was wrong once the other repos' feedback files were read. First step: a
-   brief for the dev-cycle skill's entry-filing rules (and `scripts/questions.sh check` if a
-   mechanical test is cheap): an entry carries one decision; when a research doc proposes
-   one entry for many, the cycle asks only the few that matter, one entry each, and lets
-   the rest take a recorded default without asking; a "no signal" claim names its sources.
-   Item 3(e) is the other half.
+   2026-11-26 (iteration 2026-11-27-0018 UTC): neither is briefed yet, and each has a hold
+   that names a file. (a) changes `workflows/pr-prep.md`, which the code-review-every-pass
+   branch is changing now; it follows that merge. (c) is not the one line it looks: the
+   gate's merge reads no checkout's `.gitattributes` (`scripts/build-loop.sh`, near line
+   1278) and its path rules refuse a `.git*` path, so a `merge=union` line would land
+   through no build loop and take effect in no gate merge. It needs a research step first
+   (what the gate's merge would have to do for the append-only logs), and that touches
+   `scripts/build-loop.sh`, which the same branch is changing. The need is real: on
+   2026-11-26 two approved branches conflicted only in `docs/reviews/override-log.md`, and
+   one went back to its loop.
 
 ## Ideas
 
 Unranked. Each names the signal that motivates it.
 
+- **From the report-fixtures review-fix loop (merged c15072c9), what it routed and did not fix.** Signal: the last section of `docs/working/research-2026-11-26-report-fixtures-review-fix-loop.md`; rubric rows are in `docs/reviews/code-review-rubric-2026-11-26-report-fixtures-review-fix-loop.md`. (1) A transcript for fact-check's runner (`FIXTURE_TRANSCRIPT=1` in `test/skills/fact-check/runner.bash`), so a failed run is marked failed where the information is, in place of a wording list that every review pass found new holes in (row A20, split off). It makes all 23 fact-check reports stale, so it needs a regeneration, a headless model run that waits on the owner's word (the report-dependent suites). (2) The tc-ts6 fixture: no committed suite runs its own test table, and its length cap counts lowercased text. (3) The Cowen critic's "market" keyword is required in every report though its section is optional in the skill. (4) The Yglesias format suite reads sections at one heading level only. (5) A check tied to what fixture tc-7.3 was sent (a PNG); a new check, so its own review. (6) Accept and reject sample lines for the other long report patterns. (7) Its final pass's fixes (96ea9936, e4299f25) have had no review pass.
 - **From the board's review-fix loop (merged e28999d5), what it routed and did not fix.** Signal: the last section of `docs/working/research-2026-11-26-board-review-fix-loop.md`; each is a finding of a full review pass, and rubric rows are in `docs/reviews/code-review-rubric-2026-11-26-fix-board-review-fix-loop.md`. (1) One shared reader for a project's main and its open rows: `answer`, `collect_repo` and `main_rows` each state it, and `main_rows` says nothing when the read fails, so a typo shaped like an entry name passes unread under a project whose main cannot be read (row A40, acknowledged; a unit of its own). (2) One table for the listing's line grammar, which `render_text` prints and `board_line` and `entry_line` parse by hand (row A2). (3) The last fix commit, 0a15ed00, has had no review pass, and four claims the last critics made about `main_rows` were never run. Read from that commit by the cycle, not run: a line the board itself prints that holds `==` (a path in a `feedback` or `weekly` line) now ends its project's answers, with a message. (4) Two test helpers before the next file is added beside `board.sh` (rows C30, C43). (5) The page's "(nothing open)" line still reads as an ignored line if pasted into an answers file.
 - **Four findings the board's loop made in the cycle's own readers.** Signal: the same section, item 5. They belong to loop 2 of the re-review loops (`scripts/lib/dev-cycle-read.sh`, `scripts/build-loop.sh`), whose brief names them when it is written: `scrub`'s comment names no second copy of its drop set, though `scripts/lib/board-html.py` holds one; `realday` cannot tell "not a real day" from "`date` could not run"; `check_answer` re-reads both questions files for every entry (about 7.5 s of an 11.8 s listing at 40 open entries); `wt_scan` in `scripts/lib/board-answer.sh` is a hand-kept copy of the worktree scan in `scripts/build-loop.sh` with nothing comparing them.
 - **The trailer scan refuses at a hook it does not model.** Signal: the trailer-scan loop's review (merged f0726391) found three faults, one per pass, in how the script reads the live-verify hook's two pattern lines, and split this off: the script would hold a list of digests of the hook versions it models and refuse at a hook not on the list, so a hook changed outside a tested branch is caught too. Today the suite pins one digest, which catches such a change only when the suite runs (`docs/working/research-2026-11-26-live-verify-trailer-scan.md`, "A follow-up I did not build").
 - **Two notes from the trailer-scan loop, neither recurring yet:** bats' `run`, given a flag such as `--separate-stderr`, overwrites a caller's variable named `i`, so a `for i` loop around it reads the wrong expectation afterwards; and `hooks/live-verify-gate.sh` is not gated by its own patterns, so a commit that narrows what it gates needs no trailer. Signal: the loop's marker at a74f63f0. The second belongs with the Idea "live-verify-gate: commits it does not see".
 - **One tests-only unit for git isolation in the test suites.** Signal: the hook-tests loop's note at cbff2522 (merged 11202839): before its pin, a run of the hook suites with an inherited `GIT_DIR` wrote 40 fixture commits into the repository that variable named, and only `test/hooks/` was swept. Move `pin_hermetic_git` from `test/hooks/hermetic-git.bash` to a shared `test/lib/` helper (sixteen other test files restate part of it inline), sweep the suites outside `test/hooks/` for the same fault, and fix the nine live-verify cases that fail when the temp root's path holds a blank. Tests only, so it can self-merge. (Brainstorm 2026-11-26.)
-- **A brief written as review by choice says why.** Signal: the asks rerun (9a4e67d8): of five merge entries in 2026-11-20 to 11-25 for briefs the self-merge floor would have let through, two had a stated reason. Rides with the next unit that changes `skills/dev-cycle/SKILL.md`; its change is one sentence in step 8: such a brief holds a sentence with the words `review by choice:`. (Brainstorm 2026-11-26.)
-- **The release entry counts, not lists, paths the image does not carry.** Signal: iteration 2026-11-26-1931 gave a count for 83 run-record files under `runs/` where step 0.1 says to list every path outside `docs/`. Rides with the next unit that changes `skills/dev-cycle/SKILL.md`; its change is one sentence in step 0.1. (Brainstorm 2026-11-26.)
-- **An Idea whose reported friction was closed another way.** Signal: the digest lists "Build-loop future directions (plan D4, D5)" as carrying reported friction on every iteration, though its own text says the friction that Idea cites (a philosophy-research harness-feedback entry of 2026-11-01) was fixed another way and none is open. Rides with the next unit that changes `skills/dev-cycle/SKILL.md`; its change is one sentence in step 6 saying such an Idea stays, with the reason on the record's `6.` line. A word the digest itself reads as closed would be gate code, and waits for a second such Idea. (Brainstorm 2026-11-26.)
 - **A tested script for a merge refused for files in the main checkout.** Signal: the owner's answer to Q-380 ([3], with the cycle's note: item 1 of the dev-cycle skill unit became one sentence, and its mechanism "a roadmap Idea for a tested script in its own unit"); the refusals of 2026-11-20 and 2026-11-21. Today the cycle writes that terminal entry by hand. The unit would have the gate print every file in the way and the filled-in paste, tested as a script; it would also fix the gate's test that calls a tracked directory "untracked" when a merge turns it into a file (reproduced in the unit's review). Starting material is on the branch's history at d6a45169. Gate code, a review unit; build on a third such refusal.
 - **Three notes from the dev-cycle skill unit's review (8a9f9a84), none recurring yet:** `scripts/questions.sh index` drops every line after a stray index start marker with no end marker; `scripts/questions.sh check` does not know the `- **At the next release:**` line, so a misspelt one is skipped in silence; and the merge entry quotes the gate's `--check` lines as printed, whose `rubric` line can carry a branch's own text. Signal: one finding each, from that unit's review passes. All gate code.
 - **A step that reads a merged unit's research doc for what it leaves the cycle.** Signal: the same unit's note: its "For the dev cycle" section (a watch's line, Ideas, sentences in the owner's doc) reaches the cycle only if the session that collects the brief reads it; on 2026-11-25 seven units left such sections and each was applied by hand. Would change: step 6 or 7 of `skills/dev-cycle/SKILL.md` (gate code).
@@ -401,6 +371,7 @@ Unranked. Each names the signal that motivates it.
   2026-11-21 (iteration 2026-11-21-0815): step 4b fired on 3422221b (Q-358, `skills/dev-cycle/SKILL.md` steps 0.2 and 7: answers files read as the owner's answer); the same sample takes it.
   2026-11-26 (iteration 2026-11-26-1931): step 4b fired twice. On `skills/dev-cycle/SKILL.md` as 8a9f9a84 changed it (Q-383: the "How it was reviewed" line, the "At the next release:" list, riders, the hand-written terminal entry). And on a drift finding in that unit's research doc (`docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md`, design choice 3): option [10] is pruned on soft constraint S8 alone and option [8] partly on soft S2; in design choice 1, option [13] on a brief line and soft S10. The picks stand. Same class as before: loops prune with soft lines; the same sample takes both.
   2026-11-26 (iteration 2026-11-26-2253): step 4b fired on a drift finding in f0726391's research doc (`docs/working/research-2026-11-26-live-verify-trailer-scan.md`, design choice D1): option (9) is pruned on soft constraint S10 alone ("26 lines nobody acts on"). The pick stands. Same class; the same sample takes it.
+  2026-12-01 (iteration 2026-12-01-1858): step 4b fired on a model change: this cycle ran on claude-opus-5-5, the last full block (2026-11-26-2332) on claude-fable-5-2. Conclusions earlier cycles drew on one model's reading (trigger verdicts, Path A picks) may read differently; the same sample takes it, and the next deep audit re-decides a handful of the last fortnight's trigger verdicts on this model as its first check.
 - **Record out-of-cycle session answers through `--answered`.** Signal: 4306aa88 (the owner's
   Q-281..284 answers, recorded on a hand branch) read as `other` in `--main-log`, making
   iteration 2026-11-13-2237 a full cycle with a health run.
@@ -618,11 +589,41 @@ Unranked. Each names the signal that motivates it.
 - **Hold the reader-testing skills until a second real session** (brainstorm 2026-11-18). Signal:
   ded17c89's lessons each rest on one contaminated session (its Confidence: medium note). Do nothing
   until a second session reports.
+- **Name a finished iteration's leftover worktrees at step 0.3** (brainstorm 2026-12-01). Signal:
+  iteration 2026-12-01-1858 found `wt-dev-cycle-2026-11-27-0025` and its health checkout
+  still registered, both at main 26824ebe, with no record block naming 0025: an iteration that
+  stopped before its land left them, and only `worktree list` shows them. Step 0.3 could name
+  any `wt-dev-cycle-*` whose branch has no commits beyond main and whose time no record names,
+  for the user to remove. A few lines in `skills/dev-cycle/SKILL.md`.
+- **Say in the record template that a day's file holds iterations past UTC midnight**
+  (brainstorm 2026-12-01). Signal: `cycle-2026-11-26.md` holds blocks 2026-11-27-0012 and
+  0018 (UTC branch names, local file date), so a search for the 2026-11-27 file finds none.
+  One sentence in step 9 of `skills/dev-cycle/SKILL.md`; rides with the next unit that
+  changes that file.
+- **Tell a stalled loop from a suspended host** (brainstorm 2026-12-01, iteration
+  2026-12-02-0003). Signal: the one-decision-entries loop's `timeout 540` wait returned four
+  hours after its call (19:43 to 23:45 UTC on 2026-12-01), most likely the host asleep, and
+  neither the loop nor the record shows the gap. A step 7 note, when a working loop's last
+  tool result came far past its call's own timeout, would keep such a gap from reading as a
+  stall. Needs a look at what step 7 can read of a loop's transcript first.
+
+- **The commit helper can commit a tree the tests did not see** (from the egress loop's "For the dev cycle" item 4, merged b0570f92). Signal: the helper stages what the child's ignore rules allow, Gate 1e (the self-improvement loop's test gate) tests the worktree, and nothing refuses files left behind, so a test pass can rest on a file the commit lacks. `guides/validation-gates.md` now says so; the fix (a refusal, the lib header's wording, the guide's Gate 1e section) is a unit of its own.
+- **An exact-set composition test for every egress profile** (from the egress loop's item 5). Signal: the new case in `test/cc-isolated-functions.bats` guards `android.txt` only; the other profiles could lose a `#` unseen.
+- **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
 
+- **Agent: build loops run the code-review skill on every review pass** (filed 2026-11-26, on the owner's answer Q-384 [1]): merged 023cc81e (approved merge, Q-390 [1], answered in session 2026-12-02 as "Q-388..390: [1]"; `--check-brief` done at 023cc81e). Brief `docs/working/briefs/closed/2026-11-26-code-review-every-pass.md`. Every build loop's prompt now says each review pass is a code-review skill run, and the gate prints a rubric's `Fact-check runs:` line, advisory. Live at the next release (Q-392). Its follow-ups: the dev-cycle wording for that line (Now), two Ideas, and two riders on the fix-discipline brief.
+- **The review-fix loop for the Android egress profile change and one guide line** (loop 4 of five in the Now item "Agent: full review-fix loops for the changes that merged on one-reviewer passes"): merged b0570f92 (approved merge, Q-388 [1], answered in session 2026-12-02; `--check-brief` done at b0570f92). Brief `docs/working/briefs/closed/2026-11-26-egress-android-review-fix-loop.md`. Comment lines only in `devcontainer-config/egress/android.txt` and wording in two guides. Its follow-ups: the host probe (watch Q-393, asked at the next release), the stale probe records (Now), two Ideas.
+- **Agent: find why review-fix loops end at the cap** (filed 2026-11-26, step 2): merged 6453f6e3
+  (self-merge, docs only). Research `docs/working/research-2026-12-01-review-loop-cap-research.md`;
+  brief `docs/working/briefs/closed/2026-12-01-review-loop-cap-research.md`. Path A: keep the cap
+  and the unread-last-commit note; add fix discipline and a record-finding tier (now a Now item);
+  no owner question.
 Items finished since the last cycle, with the merge.
 
+- **The review-fix loop for the report-findings change to the skill test helpers** (loop 5 of five in the Now item "Agent: full review-fix loops for the changes that merged on one-reviewer passes"; the owner's answer Q-384 [1]): merged c15072c9 (self-merge; `--check-brief` done at c15072c9). 21 files under `test/skills/`: three blocking findings and 25 of 26 lesser ones fixed, the last split off (a transcript for fact-check's runner). Reviewed in three code-review skill passes (fact-check runs 1, 1, 3), at the cap; the final pass's fixes (96ea9936, e4299f25) were read by no pass; 2.25M tokens. Brief `docs/working/briefs/closed/2026-11-26-report-fixtures-review-fix-loop.md`; research `docs/working/research-2026-11-26-report-fixtures-review-fix-loop.md` (its last section lists what it routed; the Idea "From the report-fixtures review-fix loop" carries it).
+- **Three one-sentence riders for the next dev-cycle skill unit** (Ideas of the 2026-11-26 brainstorm: a brief written as review by choice says why; the release entry counts, not lists, paths the image does not carry; an Idea whose reported friction was closed another way): attached to the brief `docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md` as its criterion 7 (iteration 2026-11-27-0018); they close with that brief.
 - **The board's full review-fix loop** (loop 1 of five in the Now item "Agent: full review-fix loops for the changes that merged on one-reviewer passes"; the owner's answer Q-384 [1]): merged e28999d5 (approved merge, Q-386 [1], answered in session 2026-11-26; `--check-brief` done at e28999d5). Eight blocking findings fixed, the three known `answer-file` defects among them; 70 cases in `test/scripts/board.bats`. Reviewed in three rounds of code-review skill passes (fact-check runs 3, 1, 1, 3, 1), ended at the cap with the last fix commit (0a15ed00) read by no pass; 4.73M tokens. Brief `docs/working/briefs/closed/2026-11-26-board-review-fix-loop.md`; research `docs/working/research-2026-11-26-board-review-fix-loop.md` (its last section lists what it routed; the Ideas below "From the board's review-fix loop" carry them).
 - **A tested script that lists gated commits on main with no trailer** (step (b) of Next item 2, "The live-verify hook: say which commits it sees, and watch the gap"; the owner's answer Q-379 [1]): merged f0726391 (self-merge; `--check-brief` done at f0726391). `scripts/live-verify-trailer-scan.sh`, a 21-case suite and one paragraph in `guides/devcontainer-setup.md`. Reviewed in three code-review skill passes (fact-check runs 1, 1, 3), at the cap; the last pass found one blocking fault in how the script reads the hook's patterns, fixed; the last commit of comment and doc fixes was read by no pass. Run from 2026-10-20 to today it lists no gated commit without its trailer. Watch Q-387 (`docs/working/watching.md`) now runs it at each full pass. Brief `docs/working/briefs/closed/2026-11-26-live-verify-trailer-scan.md`; research `docs/working/research-2026-11-26-live-verify-trailer-scan.md`.
 - **Agent: measure a full code-review pass against one reviewer** (filed 2026-11-25 on the owner's answer Q-377 [4]; run by hand in the owner's session of 2026-11-25): merged from `measure/q377-skill-pass-vs-one-reviewer` (self-merge, research and run records only; results at 7ac32147). Results `runs/review-arms/q377-2026-11-25/results.md`; plan `docs/working/research-2026-11-25-skill-pass-vs-one-reviewer.md`. Both sides read `feat/board-answer-file` as it stood before its first review. The skill pass (three fact-check runs, four critics, a check of the critics' claims) spent 1,267,118 tokens over 8 agents; one reviewer spent 148,954 on Fable 5.2, and 113,709 when the loop ran it on Opus 5.5. Both sides found the defect the loop fixed before merge (both briefs pointed at its code). Three defects are on main that the review before merge let through: the fresh reviewer found two, the skill pass a different two, and each was re-run on main (the Now item above). One change and one run of each side: a price and an example, not a rate. The choice it was run for was put to the owner as Q-384 and answered [1], restore the policy (the two Now items filed 2026-11-26).

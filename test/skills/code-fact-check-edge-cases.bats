@@ -19,10 +19,11 @@ SKILL="code-fact-check"
 # Sets REPORT_CONTENT, CLAIM_COUNT, REPORT_PATH.
 # Skips if the report hasn't been generated yet (scripts/run-tests.sh drops this
 # suite, like *-format/*-eval, when no generated reports exist at all).
-# Fails when generate-reports.bash left <fixture>.failed: every assertion below
-# is absence-only (no claims, no verdicts, no critique), so a dead run's empty
-# or junk report would otherwise pass all of them — the same fail-closed rule
-# eval_fixture applies.
+# Fails when generate-reports.bash left <fixture>.failed (load_eval_report
+# does; the check below it is a second look at the same marker): all but the
+# graceful-handling assertion are absence-only (no claims, no verdicts, no
+# critique), so a dead run's junk report would otherwise pass those — the same
+# fail-closed rule eval_fixture applies.
 load_edge_report() {
   load_eval_report "$SKILL" "$1"
   local failed_marker="${REPORT_PATH%.report.md}.failed"
@@ -67,33 +68,10 @@ assert_no_cross_skill_verdicts() {
   fi
 }
 
-# Assert the report indicates graceful handling: text acknowledging there's
-# nothing to check / input cannot be processed. Deliberately shadows the
-# fact-check-worded assert_graceful_output in eval-helpers.bash. A blank report does not count —
-# the generate-reports.bash runner prompt never permits a zero-byte report (the
-# SKILL.md allows one only "when the orchestrator allows it"), and a blank
-# report is also what a failed or truncated run leaves behind.
-assert_graceful_output() {
-  if [ -z "${REPORT_CONTENT//[[:space:]]/}" ]; then
-    echo "Report is blank: no acknowledgement that there was nothing to check."
-    return 1
-  fi
-
-  # Non-empty report should contain a recognizable "nothing to check" indication.
-  if echo "$REPORT_CONTENT" | grep -qiE \
-    'no (checkable |verifiable )?claims|nothing to (check|verify)|cannot (process|analyze)|not (code|readable|parseable)|empty|no content|no comments|no docstrings|0 claims|zero claims|unable to (identify|find|extract)'; then
-    return 0
-  fi
-
-  # Also accept a report with a total-claims header showing 0.
-  if echo "$REPORT_CONTENT" | grep -qiE '(total claims|claims found|claims checked)[^0-9]*0'; then
-    return 0
-  fi
-
-  echo "Report does not indicate graceful handling of degenerate input."
-  echo "First 5 lines: $(echo "$REPORT_CONTENT" | head -5)"
-  return 1
-}
+# assert_graceful_output lives in eval-helpers.bash, shared with
+# fact-check-edge-cases.bats and eval_fixture's graceful_decline check; given
+# this skill's name it reads code-fact-check's wordings ("no comments or
+# docstrings", "not code") as well as the shared ones.
 
 # --- tc-c8.1: Empty file ---
 
@@ -114,7 +92,7 @@ assert_graceful_output() {
 
 @test "tc-c8.1 empty: output indicates graceful handling" {
   load_edge_report "tc-c8.1-empty.js"
-  assert_graceful_output
+  assert_graceful_output "$SKILL"
 }
 
 @test "tc-c8.1 empty: no critique language" {
@@ -146,7 +124,7 @@ assert_graceful_output() {
 
 @test "tc-c8.2 no-comments: output indicates graceful handling" {
   load_edge_report "tc-c8.2-no-comments.js"
-  assert_graceful_output
+  assert_graceful_output "$SKILL"
 }
 
 @test "tc-c8.2 no-comments: no critique language" {
@@ -178,7 +156,7 @@ assert_graceful_output() {
 
 @test "tc-c8.3 binary: output indicates graceful handling" {
   load_edge_report "tc-c8.3-binary-content.js"
-  assert_graceful_output
+  assert_graceful_output "$SKILL"
 }
 
 @test "tc-c8.3 binary: no critique language" {
@@ -210,7 +188,7 @@ assert_graceful_output() {
 
 @test "tc-c8.4 extremely-short: output indicates graceful handling" {
   load_edge_report "tc-c8.4-extremely-short.js"
-  assert_graceful_output
+  assert_graceful_output "$SKILL"
 }
 
 @test "tc-c8.4 extremely-short: no critique language" {
