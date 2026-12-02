@@ -29,11 +29,40 @@ The index below is generated — edit entries, not the table.
 | [Q-404](#q-404--merge-2026-12-01-auto-send-back-skips-cap-gate-9f9bf2872420) | you: judgment | Merge the review-fix loop rule (reworked after your Q-400 answer) that lets a branch sent back at its revie... | 2026-12-02 |
 | [Q-405](#q-405--merge-2026-12-02-log-row-62-size-cap-exclusions-1579955d57c7) | you: judgment | Merge the dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that records the size... | 2026-12-02 |
 | [Q-406](#q-406--merge-2026-12-02-live-verify-hook-wording-fixes-400c1bada384) | you: judgment | Merge the five wording fixes to the live-verify hook (the commit hook that refuses an enforcement-file chan... | 2026-12-02 |
+| [Q-407](#q-407--log-row-031-trigger-4-accept-full-pass) | you: judgment | Add a decision-log row saying decision 031's fourth revisit trigger is answered "accept the full-pass cost"... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the nine changes you approved: build loops review with the code-review ski... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-407 · log-row-031-trigger-4-accept-full-pass
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Add a decision-log row saying decision 031's fourth revisit trigger is answered "accept the full-pass cost", so the fix-drift check (one cheap model call over each review round's fixes) stays prose-only and unchanged?
+
+**If you say no:** the trigger stays recorded as fired with no remedy chosen (log row 91); nothing that runs changes either way.
+
+The research (self-merged at 8335858c, research doc only) found: over the ten fix batches a full pass followed, that pass found 52 problems in lines the fixes wrote. The fix diff alone held enough to report 25; 23 of those were already the kind the check looks for, and it reported none. Widening it to code behaviour would add only 2. So the gap is how well it detects, not what it is asked to look for.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] add the row** | The cycle writes the row below into `docs/decisions/log.md`; nothing that runs changes | reading the row | a later replay showing a widened prompt catching 5 or more of the 25 reopens it |
+| **[2] widen the check anyway** | A brief to widen the prompt, gated first on a replay of the ten ranges (about 0.65-0.85M tokens; constraint S7 needs a measured recall check before a review-pipeline change) | the replay's tokens | spend on a change the evidence says adds about 2 rows |
+| **[3] leave it unrecorded** | Row 91 stays the last word | none | the next cycle that reads trigger 4 re-asks |
+
+- **Why it's yours:** `docs/decisions/` is your record; the cycle only proposes rows.
+- **Read:** `docs/working/research-2026-12-02-031-fix-drift-widen-or-accept.md` (the per-run table and "For the dev cycle"); decision `docs/decisions/031-review-loop-tier-and-factcheck-policy.md`.
+
+The proposed row, as the loop wrote it:
+
+```
+Decision 031's fourth revisit trigger (the fix-drift check misses a fix-introduced defect a full pass then catches) is answered "accept the full-pass cost": the fix-drift check stays as it is, prose only. Over the ten runs a pass followed, that pass found 52 rows in the fixes' lines. A check given only the fix diff had enough to report 25 of them; 23 of those were already in the check's class and it reported none, and only 2 were behaviour rows that widening would add. The misses are in what the check detects, not in what it is asked, so widening it would not have caught them. Nothing that runs changes. Revisit if a replay of the ten ranges shows a widened prompt reporting at least 5 of the 25 diff-enough rows. Source: `docs/working/research-2026-12-02-031-fix-drift-widen-or-accept.md`.
+```
+
+- **Blocks:** nothing.
+- **Interim:** no row; the check runs as it does now.
+- **If the answer differs:** nothing is redone.
 
 ### Q-406 · merge-2026-12-02-live-verify-hook-wording-fixes-400c1bada384
 **Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN

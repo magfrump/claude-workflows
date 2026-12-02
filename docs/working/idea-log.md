@@ -431,4 +431,5 @@ Trigger: roadmap Now holds no item ready for a brief (every one waits on Q-398 t
 - A script mode prints whether an iteration is light or full, from `--main-log` and the newest record, so step 0.5 is read rather than judged (signal: iteration 2026-12-02-0740 ran light though `--main-log` printed a `gate` line, 1212ceed)
 - Review replicates keep scratch under the loop's scratchpad, not `/tmp` (signal: the union research loop's fact-check replicate left four `/tmp/sim.*` directories the loop could not remove)
 - Do nothing new about `scripts/build-loop.sh`'s size (2960 lines, +74 in the union branch): S8 names only `cc-isolated.sh` and `install.sh` as no-growth files, and naming another is the owner's constraints call, not a roadmap item (signal: Q-402's size line)
-
+- Decide whether the fix-drift lite check earns its place: over ten fix batches it reported near none of the 25 problems its diff held; a replay of the ten ranges (about 0.65-0.85M tokens) would settle it (signal: docs/working/research-2026-12-02-031-fix-drift-widen-or-accept.md, For the dev cycle)
+- Stronger fix-drift detection (a bigger model, or one call per file), only after that replay shows a recall gain (S7) (signal: same research doc, candidate D)
