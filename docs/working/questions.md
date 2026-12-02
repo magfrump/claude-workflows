@@ -28,10 +28,64 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-388](#q-388--merge-2026-11-26-egress-android-review-fix-loop-637a84e23385) | you: judgment | Merge the wording fixes from the full review-fix loop on the Android egress profile, the fourth of the five... | 2026-11-26 |
 | [Q-389](#q-389--merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-d396a36f6890) | you: judgment | Merge the fixes from the full review-fix loop on three 2026-11-20 merges (the questions script's section ch... | 2026-12-01 |
+| [Q-390](#q-390--merge-gate-2026-11-26-code-review-every-pass-2a70f7b010b8) | you: judgment | Merge the change that makes every build loop review with the code-review skill on every pass, at its new ti... | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 <!-- index:end -->
 
 ## Open
+
+### Q-390 · merge-gate-2026-11-26-code-review-every-pass-2a70f7b010b8
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+
+Merge the change that makes every build loop review with the code-review skill on every pass, at its new tip? You approved an earlier tip of this same branch in Q-385 [1] (the archived merge entry), but the gate refused that merge for a conflict with main, and an approval does not carry to a new tip.
+
+**If you say no:** nothing changes on main; loops keep being told to use the skill only by a line in each brief the cycle writes, and loop 2 of the five re-reviews (the cycle's readers, which shares two files with this branch) stays unstarted.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges this tip; it takes effect at your next release | none, or a minute with the diff below | one `git revert` undoes it; the gate code it adds only prints an advisory line |
+| **[2] drop** | The brief closes; the branch stays as reference | none | the policy you chose in Q-384 stays written only in briefs |
+| **[3] changes needed** | Your note goes back to the loop | one line | another loop run (its fourth and last dispatch under the cap) and a new entry |
+
+- **What changed since the tip you approved (e062a15b):** main was merged in, and two more review passes ran. Their fixes outside `docs/` are small (commit 71c91903): one comment clause in `scripts/lib/rubric-check.sh`, one sentence of `workflows/pr-prep.md` step 3a that now points to the code-review skill's Step 1 for the range of a loop pass instead of restating it (the restatement was found incomplete four times), and one test's name. The rest is the review record and research doc.
+- **What the branch does, as in Q-385:** every build loop's prompt says each review pass is a run of the code-review skill (`--loop-pass` on every pass but the last, which makes three fact-check runs); the rubric format gains a `Fact-check runs: 1, 1, 3` line, which the gate prints in merge entries (advisory, no verdict changes); pr-prep step 3a says the same of the first pass. 298 lines added and 13 removed outside `docs/`, in 13 files, most of them tests (`git diff --stat main...2a70f7b010b8 -- . ':!docs'`).
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md`, 1 red and 32 amber rows, none open. By the loop's report, five code-review passes over three dispatches (fact-check runs 1, 1, 3, 3, 1); neither confirming pass came back clean, so the rubric has no "Loop closed at" line. The last pass read the fixes made after the last confirming pass.
+- **My read: merge it.** It is the change you already approved, plus a comment and a sentence.
+- **Why it's yours:** it changes `scripts/build-loop.sh` and `scripts/lib/` (the gate's own code), `workflows/pr-prep.md` (this repo's never-self-merge line) and skill text.
+- **What an attacker would want here:** text a stranger wrote that reaches a review rubric passing through the gate's new line into a merge entry as if checked; the line takes only digits and commas, anything else prints as one of three fixed words.
+- **Conflict note:** `git merge-tree` shows no conflict with main or with Q-388's branch, but one with Q-389's branch, in `docs/reviews/override-log.md` (both add rows at its end). If you approve both, the second to merge goes back to its loop once to merge main in, without asking you, and its new tip then gets a new merge entry (as happened to this branch after Q-385).
+- **Follow-ups the loop names, filed on the roadmap when this merges:** the dev-cycle skill has no wording yet for the new `Fact-check runs` line; `skills/code-review/SKILL.md` could name that line; two notes on code this branch did not change.
+- **Read:** `git diff main...2a70f7b010b8 -- scripts/build-loop.sh workflows/pr-prep.md skills/code-review/references/rubric.md`; the rubric and the research doc `docs/working/research-2026-11-26-code-review-every-pass.md` on the branch (`git show 2a70f7b010b8:PATH`), sections "Dispatch 2" and "Dispatch 3"; the brief `docs/working/briefs/2026-11-26-code-review-every-pass.md`.
+
+TIP: 2a70f7b010b8bc0635fda22f4ab48464b6735175
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-11-26-code-review-every-pass.md 2a70f7b010b8bc0635fda22f4ab48464b6735175 fd14be03ee8bc4b1eccc8b0e9d318bfe71730cc8
+path docs/working/briefs/2026-11-26-code-review-every-pass.md A docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M docs/reviews/override-log.md
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M docs/working/briefs/2026-11-26-code-review-every-pass.md
+path docs/working/briefs/2026-11-26-code-review-every-pass.md A docs/working/research-2026-11-26-code-review-every-pass.md
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M scripts/build-loop.sh
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M scripts/lib/landings.sh
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M scripts/lib/rubric-check.sh
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M skills/code-review/references/rubric.md
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M test/lib/build-loop-fixtures.bash
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M test/scripts/build-loop-check.bats
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M test/scripts/build-loop-dispatch.bats
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M test/scripts/build-loop-orchestrator.bats
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M test/scripts/dev-cycle-landings.bats
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M test/skills/code-review-factcheck-replication.bats
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M test/skills/code-review-format-contract.bats
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M test/skills/code-review/rubric-current-format.md
+path docs/working/briefs/2026-11-26-code-review-every-pass.md M workflows/pr-prep.md
+rubric docs/working/briefs/2026-11-26-code-review-every-pass.md: clean docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md: 1 red and 32 amber rows, none open
+```
+
+- **Blocks:** loop 2 of the Now item "full review-fix loops" and the Now item "review-fix loop fix discipline", both of which change files this branch changes.
+- **Interim:** the branch stays unmerged; every brief the cycle writes keeps naming the review rule in its acceptance criteria.
+- **If the answer differs:** nothing is redone.
 
 ### Q-389 · merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-d396a36f6890
 **Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
