@@ -6,11 +6,11 @@ Failure-pattern grep: FP-197, FP-198, FP-199, FP-201 (the board's answer-file an
 
 ## Sources and baseline
 
-Read at 4ede9fb3: section 7 and "For the dev cycle" of `docs/working/research-2026-12-02-cycle-readers-answers-review-fix-loop.md`; its rubric `docs/reviews/code-review-rubric-2026-12-02-cycle-readers-answers-review-fix-loop.md` (rows B6, C1, C5, C7-C9, C15, D1, D4, D8, D9, E3, G1, G4, G5); `scripts/lib/dev-cycle-read.sh` (`isanswers` 239, `realday` 246, `main_entry` 388-404, `ANSWERS_FILE_AWK` 1236-1251, `answers_index` 1252-1311, `check_answer` 1312-1428); `scripts/build-loop.sh` (`approval` 1838-1862, `log_class` 2407-2440); `scripts/board.sh` and its libs `scripts/lib/board-collect.sh` (199-205) and `scripts/lib/board-answer.sh` (233-239, 276-278); `scripts/lib/rubric-check.sh` (323-333); `docs/constraints.md`.
+Read at 4ede9fb3: section 7 and "For the dev cycle" of `docs/working/research-2026-12-02-cycle-readers-answers-review-fix-loop.md`; its rubric `docs/reviews/code-review-rubric-2026-12-02-cycle-readers-answers-review-fix-loop.md` (rows B6, C1, C5, C7-C9, C15, D1, D4, D8, D9, E3, G1, G4, G5); `scripts/lib/dev-cycle-read.sh` (`isanswers` 239, `realday` 246, `main_entry` 388-405, `ANSWERS_FILE_AWK` 1236-1251, `answers_index` 1252-1311, `check_answer` 1312-1428); `scripts/build-loop.sh` (`approval` 1839-1863, `log_class` 2407-2445); `scripts/board.sh` and its libs `scripts/lib/board-collect.sh` (199-205) and `scripts/lib/board-answer.sh` (233-239, 276-278); `scripts/lib/rubric-check.sh` (323-333); `docs/constraints.md`.
 
-The measurements ran on main 8727da33 (main moved during the run: two cycle chore commits, no change under `scripts/`, `docs/human-author/` or `docs/working/questions.md` since 4ede9fb3, checked with `git diff --stat`). Every touched file below is gate code: `GATE_CODE` (`dev-cycle-read.sh:1058`) matches `scripts/build-loop.sh` and all of `scripts/lib/`, the board's libs included. So every unit is on the self-merge floor and needs policy **review**.
+The measurements ran on main 8727da33 (main moved during the run: two cycle chore commits, no change under `scripts/`, `docs/human-author/` or `docs/working/questions.md` since 4ede9fb3, checked with `git diff --stat`). Every unit below touches gate code: `GATE_CODE` (`dev-cycle-read.sh:1058`) matches `scripts/build-loop.sh` and all of `scripts/lib/`, the board's libs included. So every unit is on the self-merge floor and needs policy **review**.
 
-Probe data (scratch, not committed): 381 question entries on main; `--check-answer` over all of them prints 211 keep, 37 drop, 21 done, 99 unrecognized, 2 open, 11 skip. All 11 skips are disagreements between an archived entry (or one answers file) and an answers file line (Q-045, Q-069 to Q-073, Q-103 to Q-106, Q-109, Q-116); none is a live entry, so the board never meets them.
+Probe data (scratch, not committed): 381 question entries on main; `--check-answer` over all of them prints 211 keep, 37 drop, 21 done, 99 unrecognized, 2 open, 11 skip. All 11 skips are disagreements between an archived entry (or one answers file) and an answers file line (Q-045, Q-069 to Q-071, Q-073, Q-103 to Q-106, Q-109, Q-116); none is a live entry, so the board never meets them.
 
 ## Item by item
 
@@ -22,11 +22,11 @@ Probe data (scratch, not committed): 381 question entries on main; `--check-answ
 - Files: `scripts/lib/dev-cycle-read.sh` (comment only), optionally a bats case that checks each named test exists in `dev-cycle.bats`. Size: about 50 lines replaced, plus 10-15 for the check.
 - Gate code: yes (review).
 
-Divergent design (four ways): (a) a table in the lib comment naming the bats cases; (b) move the spec to a doc and point the lib at it; (c) make table-driven bats cases the spec and shrink the comment to a pointer; (d) status quo. (b) adds a second file a change must keep level (S3 against the inline reader) and is off the path a reader of the code takes (S4). (c) is the most drift-proof, but `dev-cycle.bats` builds a git fixture per case, so a data-driven table there means a new harness in a 400-plus-line suite (S8). (d) leaves the recurring fact-check cost the loop measured. (a) plus a cheap "every named test exists" check keeps one source of truth in the place readers look, and the check catches a renamed test. Path A: (a).
+Divergent design (four ways): (a) a table in the lib comment naming the bats cases; (b) move the spec to a doc and point the lib at it; (c) make table-driven bats cases the spec and shrink the comment to a pointer; (d) status quo. (b) adds a second file a change must keep level (S3 against the inline reader) and is off the path a reader of the code takes (S4). (c) is the most drift-proof, but `dev-cycle.bats` builds a git fixture per case, so a data-driven table there means a new harness in a 2,162-line, 110-case suite (S8). (d) leaves the recurring fact-check cost the loop measured. (a) plus a cheap "every named test exists" check keeps one source of truth in the place readers look, and the check catches a renamed test. Path A: (a).
 
 ### 2. Parse the questions files once per main commit
 
-- Still true: `answers_index` caches only within one shell (`ANS_FOR`, `dev-cycle-read.sh:1279`), and every caller that wraps `check_answer` in `$(...)` rebuilds it: `board-collect.sh:200`, `rubric-check.sh:329`. Separately, each call re-reads both questions files with awk (`dev-cycle-read.sh:1372-1373`; the archive is 1,380,511 bytes).
+- Still true: `answers_index` caches only within one shell (`ANS_FOR`, `dev-cycle-read.sh:1279`), and every caller that wraps `check_answer` in `$(...)` rebuilds it: `board-collect.sh:200`, `rubric-check.sh:329`. Separately, each call re-reads both questions files with awk (`dev-cycle-read.sh:1367-1388`, the awk at 1375; the archive is 1,380,511 bytes).
 - Measured (S7), load average 19-25 on 16 cores, so absolute times are high and noisy; the ratios are the finding:
 
 | Pattern | IDs | Wall time | Per ID |
@@ -39,8 +39,8 @@ Divergent design (four ways): (a) a table in the lib comment naming the bats cas
 | startup only (`--check-answer X`) | 1 | 0.11-0.14 s | |
 
   Outputs of the first two rows are byte-identical.
-- Cost to leave: about 0.3-0.45 s per ID for the two `$(...)` callers. Today the board meets 2 live open entries in this repo, and rubric-check one call per distinct cited Q-ID (cached in `qdone`), so a few seconds per run at most. The remaining 80-100 ms per ID (the questions-file parse) matters only to a sweep of every ID, which no routine caller does.
-- Fix: call `answers_index` once in the parent before each `$(check_answer)` loop (a failure is harmless: `check_answer` retries and prints its own skip). About 4x per call by the measurement. Parsing the questions files once per MAIN_SHA as well is a new cache in the gate's reader for a cost nobody routinely pays: not worth a unit now.
+- Cost to leave: about 0.3-0.45 s per ID for the two `$(...)` callers. Today the board meets 2 live open entries in this repo, and rubric-check one call per distinct cited Q-ID (cached in `qdone`), so a few seconds per run at most. The remaining 80-100 ms per ID (the two questions-file reads and the `git ls-tree` lookups around them; not profiled further) matters only to a sweep of every ID, which no routine caller does.
+- Fix: call `answers_index || :` once in the parent before each `$(check_answer)` loop. The `|| :` matters: both callers run under errexit, and a bare failing call would end the board's read with no reason recorded (FP-201's shape); guarded, a failure is harmless, since `check_answer` retries and prints its own skip. About 4x per call by the measurement. Parsing the questions files once per MAIN_SHA as well is a new cache in the gate's reader for a cost nobody routinely pays: not worth a unit now.
 - Files: `scripts/lib/board-collect.sh`, `scripts/lib/rubric-check.sh` (2-4 lines each). Gate code: yes.
 
 Divergent design (three ways): (a) warm the index in the two callers; (b) a parse-once cache of both questions files keyed by MAIN_SHA, in the lib; (c) status quo. (b) is a larger change to approval-path code (H2: a stale cache is a new failure mode) for about 80 ms per ID; (c) leaves a measured 4x on the board's and rubric-check's calls. Path A: (a), folded into unit B, which already touches `board-collect.sh`.
@@ -54,7 +54,7 @@ Divergent design (three ways): (a) warm the index in the two callers; (b) a pars
 
 ### 4. A bare `Q-NNN:` line with the answer on the next line
 
-- Still true: `ANSWERS_FILE_AWK` (`dev-cycle-read.sh:1236-1251`) gives a bare line a HINT, and `check_answer` (1401-1403) uses it only to refuse a recorded option.
+- Still true: `ANSWERS_FILE_AWK` (`dev-cycle-read.sh:1236-1251`) gives a bare line a HINT, and `check_answer` (1419-1422) uses it only to refuse a recorded option.
 - Count on main: **56** of 124 answers-file lines are bare (the brief and the loop's last pass said 53; the probe reads every unrecognized line and matches `^(- )?Q-[0-9]+:[[:space:]]*$`). Their next lines read, by the option rule: 47 prose, 3 a code fence (no hint), 3 keep, 2 drop, 1 done.
 - What reading the next line as the answer would let through: the six non-prose next lines are Q-179 `[1] close this...`, Q-165 `[1], recalling...`, Q-038 `[2], and look for...`, Q-050 `[2] is intended...` (all four match what the cycle recorded), Q-068 `[3] has been my intent; I have been phasing toward re-running it but...` (recorded as prose; would read done), and Q-176 `1. denied`, the first line of a terminal result list (recorded as prose; would read **keep**, an answer the owner did not mean). Only a bracketed option avoids the Q-176 case; Q-068 shows a bracket can still open a hedge, but the same line written after the colon is read the same way today.
 - Cost to leave: none in safety. A bare-line answer reads `unrecognized ... from PATH:LINE`; the cycle reads the prose and records the option, so an answer reaches the gate one iteration later. For a merge entry that is one iteration of latency on a self-merge the owner has approved.
@@ -74,7 +74,7 @@ Divergent design for C1 (three ways): (a) status quo; (b) list the entry with it
 
 ### 6. Fold the executable-file rule into `isanswers`
 
-- Still true: `log_class` takes only mode 100644 for the answers class (`build-loop.sh:2435`), while `answers_index` refuses 100755 after `main_entry` allowed it (`dev-cycle-read.sh:1304`, 404). The two agree because git stores no other blob mode (D1).
+- Still true: `log_class` takes only mode 100644 for the answers class (`build-loop.sh:2435`), while `answers_index` refuses 100755 (`dev-cycle-read.sh:1304`) although `main_entry`, which it reaches next through `main_file`, allows it (404). The two agree because git stores no other regular-file mode, and both refuse a symlink (120000) (D1).
 - Cost to leave: no failure; two forms of one rule (S3).
 - Fix: `isanswers PATH [MODE]` (MODE given: true only for 100644), used by both. About 6 lines and one bats case per caller. Gate code: yes. Folded into unit A, which touches the same two files.
 
@@ -96,7 +96,7 @@ Two units, no shared files.
 
 **Unit B: the board and rubric-check as check_answer's callers** (item 5, and item 2's warm-up)
 
-- Goal: the board's collector lists a live entry whose `check_answer` line is a skip, with the reason on its row, and keeps the run's alarm, instead of ending the project's listing; the answer tool classifies the ` from ` suffix through `answer_word`; a bats case pins the post-write refusal (ref unmoved) for a bare answers-file line whose next line is a different option. Call `answers_index` once before the `$(check_answer)` loops in `board-collect.sh` and `rubric-check.sh` (measured about 4x per call). FP-199 and FP-201 apply.
+- Goal: the board's collector lists a live entry whose `check_answer` line is a skip, with the reason on its row, and keeps the run's alarm, instead of ending the project's listing; the answer tool classifies the ` from ` suffix through `answer_word`; a bats case pins the post-write refusal (ref unmoved) for a bare answers-file line whose next line is a different option. Call `answers_index || :` (guarded: both callers run under errexit) once before the `$(check_answer)` loops in `board-collect.sh` and `rubric-check.sh` (measured about 4x per call). FP-199 and FP-201 apply.
 - Paths: `scripts/lib/board-collect.sh`, `scripts/lib/board-answer.sh`, `scripts/lib/rubric-check.sh`, `test/scripts/board.bats`, `test/scripts/dev-cycle-landings.bats`.
 - Size: about 20 lines of code, 60-80 of tests. Policy: review (gate code under `scripts/lib/`).
 
@@ -120,6 +120,12 @@ The data: 6 of the 56 next lines start with an option. Four are bracketed and ma
 
 Tentative pick: [1], with nothing to build. Tiebreaker: no safety gain, and [2] widens what the gate reads as your consent to save one iteration on 4 of 56 lines so far. [2] is the cheap alternative if the latency matters to you; [3] is shown only to name the misread it would allow.
 
+## Review record
+
+Review artifacts stay in the session scratchpad (`docs/reviews/` is outside this brief's Paths); the results are recorded here. Core critics (security, performance, api-consistency) were skipped on every pass: the diff is one markdown file with no code, config or test change. No override-log row matched this diff.
+
+- Pass 1 (loop pass, k=1 opus fact-check, at a5f533f5): 29 claims; 2 Incorrect, 7 Mostly accurate, 2 Unverifiable, rest Verified. Fixed in the next commit: "every touched file is gate code" (the bats files are not; every unit touches gate code), the Status-done sentence (now true only with the last commit), five line citations, the skip list (Q-072 reads unrecognized, not a skip), the suite size, the mode-rule order and symlink wording, and Unit B's warm-up, which must be `answers_index || :` under errexit (FP-201). Unverifiable and left as stated, with the source named: the keep/drop/done/unrecognized tally (this run's full sweep, scratch) and the split of the warmed 80-100 ms (now worded as not profiled).
+
 ## Plan and verification
 
-This branch adds this doc and sets the brief's Status to done. Checks: `scripts/hermeticity-lint --root .` and the health check on the branch (criterion 7); pr-prep's failure-pattern advisory (Step 0) and its review-fix loop over the doc's claims.
+This branch adds this doc and, in its last change, sets the brief's Status to done. Checks: `scripts/hermeticity-lint --root .` and the health check on the branch (criterion 7); pr-prep's failure-pattern advisory (Step 0) and its review-fix loop over the doc's claims.
