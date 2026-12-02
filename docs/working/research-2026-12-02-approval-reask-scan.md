@@ -66,6 +66,7 @@ The brief asks for a guide at `guides/approval-reask-scan.md`, but a guide there
 ## 6. For the dev cycle
 
 - Ready for self-merge: new files only, each on the brief's Paths: line or its own review (`docs/reviews/code-review-rubric-2026-12-02-approval-reask-scan.md`, which the gate's own-file rule admits), none on the self-merge floor.
-- Health check: `scripts/health-check.sh` printed "All checks passed." (exit 0) at 3a663e0c; the run at the final change is recorded in the rubric's status line.
+- Health check: `scripts/health-check.sh` printed "All checks passed." (exit 0) at 3a663e0c and at 7ae1d1fc, the last code change; the run at the final change is in the marker commit.
+- Review: four passes of `/code-review`, the last full-branch at k=3 clean (rubric `docs/reviews/code-review-rubric-2026-12-02-approval-reask-scan.md`, loop closed at 3fe73814). Accepted residues there: C9, C12, C13, C19, C20 and the mtime freshening.
 - Watch Q-413 can run `scripts/approval-reask-scan.sh --since DATE` here instead of the hand count; after unit A (the failure-pattern list joining `UNION_LOGS`) a Q-361-shaped pair reads `union-log`.
 - One owner question (section 5), with [1] as the interim.

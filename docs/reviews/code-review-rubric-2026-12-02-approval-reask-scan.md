@@ -1,4 +1,5 @@
-Commit: 55d4e6b9
+Commit: 3fe73814
+Loop closed at 3fe73814
 
 # Code Review Rubric: feat/approval-reask-scan
 
@@ -44,6 +45,12 @@ None.
 | C12 | Pass 2: unread headings other than lower-case `merge-`, and mistyped stems, are not named | security 3 | ENTRY_AWK | Accepted: statistic only, conservative direction |
 | C13 | Pass 2: check_answer rereads both questions files per pair (~1 s a run) | performance 1 | main loop | Accepted: reuses the gate's one answer rule (S3) |
 | C14 | Pass 2: `[REPO]` positional, unread-heading column, usage line forms | api F3, F4, F5 | header | F4, F5 fixed at a37cf2e3; F3 accepted (brief criterion 2 names `[REPO]`) |
+| C15 | Pass 3: "Nothing is written to REPO" is wrong at the mtime level: git freshens a REPO object or pack merge-tree re-creates | pass-3 fact-check (r1, by probe) | header, research doc §2 | Fixed at 4b616379 (wording narrowed; freshening accepted: no content written) |
+| C16 | Pass 3: the missing-tip reason named the TIP: line when the heading SHA was looked up; header wording (perl, config file, cannot-tell list); rubric pass-1 count | pass-3 fact-check (r2, r3) | main loop, header | Fixed at 4b616379 (tipid) |
+| C17 | Pass 3: `--since` help text; reasons for an unreal date, an unresolved tip, a merge-base error; quoted UNION_LOGS; no test for a TIP: line not extending the heading SHA | pass-3 api F1-F3, security F1-F2 | header, main loop | Fixed at 7ae1d1fc (bats case added) |
+| C18 | Pass 4: header wording (whole D6 normalisation, object-format exit, pager, config pairs) | pass-4 fact-check | header | Fixed at 3fe73814 (comment-only) |
+| C19 | Pass 4: `merge-base --all` errors read "no merge base" | pass-4 api F1 (Minor) | `classify` | Accepted: reason text only, needs a broken object store; class, counts and exit unchanged |
+| C20 | Pass 4: the date reason omits the value read; an empty Opened: field shifts the tab-split record so the TIP: line is ignored; realday forks `date` per entry under `--since` | api F2, security F1, performance 1 (all Informational) | main loop, ENTRY_AWK | Accepted: each fails closed or costs ~0.15 s |
 
 ## ⏭️ Skipped Core Critics
 
@@ -56,3 +63,7 @@ No multi-source co-located clusters qualified (security 1 and the fact-check's c
 **Status (pass 1):** 0 red, 7 amber (all fixed), 10 consider (7 fixed, 1 open, 1 accepted, 1 owner question); A7 completed by A8 in pass 2. Single-sample review; absence of findings is not an attestation.
 
 **Pass 2** (final confirming pass, full branch at 1ae7e847/cff56621, fact-check k=3: 36, 33 and 41 claims; one Incorrect common to all three): 0 red, 3 amber (A8-A10, fixed), 4 consider (C11-C14). Not clean, so a further full-branch pass follows.
+
+**Pass 3** (full branch at bcd373ac/4b616379, fact-check k=3: 28, 31, 32 claims; critics at 4b616379): 0 red; findings C15-C17 fixed at 4b616379 and 7ae1d1fc. Not clean.
+
+**Pass 4** (final confirming pass, full branch at 7ae1d1fc/3fe73814, fact-check k=3: 30, 35, 22 claims, 0 Incorrect; critics at 3fe73814): 0 red, 0 amber; C18 fixed (comment-only), C19 and C20 accepted. Clean: loop closed at 3fe73814. Health check: "All checks passed." (exit 0) at 7ae1d1fc, the last code change; the run at the final change is in the marker. Single-model review; absence of findings is not an attestation.
