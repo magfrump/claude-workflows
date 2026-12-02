@@ -525,17 +525,15 @@ shim() {
     want "$(sect '### 3. Watched questions')" "becomes ${q}you: judgment${q} (the Rules' \"One decision per entry\")" || return 1
     want "$(sect '### 4b. Deep-audit check (conditional)')" "an entry for each one it proposes to change, the rest kept: the Rules' \"One decision per entry\"" || return 1
     want "$(sect '### 6. Roadmap')" "owner call (the Rules' \"One decision per entry\" says when); then it gets its own entry" || return 1
-    want "$(sect '### 6. Roadmap')" "but an ${q}apply Q-NNN, STEM's pick${q} item, which is step 7's:" || return 1
-    want "$(sect '### 3. Watched questions')" "One filed before the last cycle record, named by no open entry or watch and not an ${q}apply Q-NNN, STEM's pick${q} item (step 7's), is stale" || return 1
     a="$(sect '### 7. Collect')"
-    for f in "a second decision no merge entry carries (the Rules' \"One decision per entry\")" "it gets its own ${q}you: judgment${q} entry: the loop's pick as [1] and the interim, at most two of its other options as [2] and [3] (renumbered, the loop's number beside each; any others named below the table, not offered)" \
-        "a Now item ${q}- **Agent: apply Q-NNN, STEM's pick** (filed DATE, step 7).${q} whose ID the answers below are read for" "less those on its ${q}Applied:${q} line, and of each ${q}apply Q-NNN, STEM's pick${q} Now item" \
-        "${q}keep${q} (the loop's pick) moves the item to Done; ${q}drop${q} or ${q}done${q} (its [2] or [3], not actions) retitles it ${q}- **Agent: STEM, option OPTION**${q} (filed with this iteration's date, step 7), citing ${q}from PATH:LINE${q} if printed (no ID: its entry stays open)" "${q}unrecognized${q} (prose): as a different pick at a merge, what the answer names becomes agent work, cited as above, and the item goes to Done" \
-        "The merge entry quotes the body below its table, and merging takes no side" "the lines named here above the table, the grammar's closing lines below it, then the TIP, ${q}--check${q}'s lines and any marker body" \
+    for f in "its pick a default, never its own entry (Q-391): an owner answer the Rules name that settles it is applied, one line of the merge entry or record quoting it with its PATH:LINE; else it stands, named on the ${q}7.${q} line" \
+        "A review brief's merge entry names the pick in [1]'s cell and, if it needs the owner by the Rules' test, offers the loop's strongest other option written out as **[4] merge with ALT** (others named below the table), the body quoted below its table" \
+        "and [4] for a loop's pick (below)" "${q}done${q} re-dispatches it, naming the ID, as does an answer starting ${q}[4]${q} where offered, [4]'s ALT its note (${q}--approved${q} reads only [1], for one tip: the new tip gets its own merge entry)" \
+        "the lines named here above the table, the grammar's closing lines below it, then the TIP, ${q}--check${q}'s lines and any marker body" \
         "then the options table, then ${q}--marker${q}'s lines verbatim"; do want "$a" "$f" || return 1; done
+    ! grep -nF "STEM's pick" "$K" || return 1
     # Riders: review by choice (step 8), a count for directories the installer does not read (step 0.1), closed friction stays (step 6).
     want "$(sect '### 8. Build briefs')" "says why in one sentence holding ${q}review by choice:${q}" || return 1
-    want "$(sect '### 8. Build briefs')" "(no open ${q}you: judgment${q} names them; an ${q}apply Q-NNN, STEM's pick${q} item is step 7's)" || return 1
     want "$(sect '### 0. Start and digest')" "the installer does not read, give a count, not its paths; it reads ${q}devcontainer-config/${q} and the paths ${q}CLAUDE_HOME_SRC${q} names" || return 1
     want "$(sect '### 6. Roadmap')" "one whose own text calls its friction closed (fixed another way, nothing open), the ${q}6.${q} line giving that reason and the commit or entry that closed it" || return 1
 }
