@@ -1,13 +1,15 @@
-Commit: 5be5d979
+Commit: c17bcbb8
 
 # Code Review Rubric
 
-**Scope:** feat/dev-cycle-one-decision-entries, 129b8036...5be5d979 (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, the research doc; prose instructions and one bats case, no script) | **Reviewed:** 2026-12-01 | **Status: 🟡 MUST ADDRESS** — every red and amber row below is fixed in dcb0cf3b; the next pass reviews those fixes
+**Scope:** feat/dev-cycle-one-decision-entries; pass 1: 129b8036...5be5d979 (full branch); pass 2: 5be5d979..c17bcbb8 on the branch's three paths (`skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-orchestrator.bats`, the research doc; the merge of main in c17bcbb8 touches none of them) | **Reviewed:** 2026-12-01 | **Status: 🟡 MUST ADDRESS** — pass 2's amber rows are fixed in e8e1f655; the final confirming pass reviews the full branch
 
-Fact-check runs: 1
+Fact-check runs: 1, 1
 
 - **Pass 1 of the loop** (`/code-review --loop-pass`, full branch: no earlier rubric for this branch). Delivery mode: self-read (the skill is 105 KB, over the shared-block budget; each agent ran `git diff 129b8036...HEAD`). Stage 1: one code-fact-check agent (k=1, opus), 22 claims: 17 Verified, 4 Mostly accurate, 1 Incorrect (a line count in the research doc; doc only, so no short-circuit), 0 Unverifiable. Stage 2, in parallel (opus): security (3 Low, 2 Informational), API consistency (4 Inconsistent, 5 Minor, 2 Informational). Performance skipped (below). Stage 2.5 skipped (loop pass). Tokens: fact-check 176k, security 122k, API consistency 112k, about 410k in agents.
 - Reports: `docs/reviews/code-fact-check-report-one-decision-pass1.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass1.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass1.md`.
+- **Pass 2** (`/code-review --loop-pass`, delta since the stamp 5be5d979, partial scope labelled for every agent). Delivery mode: self-read. Stage 1: one code-fact-check agent (k=1, opus), 15 claims: 13 Verified, 2 Mostly accurate, 0 Incorrect; one escalation (the pick entry's reader), routed to both critics. Stage 2, in parallel (opus): security (1 Low, 1 Informational; pass-1 findings 1, 3, 5 closed, 2 mostly, 4 partly), API consistency (1 Inconsistent, 5 Minor, 2 Informational). Performance skipped (copy-only, as pass 1). Stage 2.5 skipped (loop pass; two security endorsement claims pending). Tokens: fact-check 127k, security 108k, API consistency 114k, about 350k in agents.
+- Pass 2 reports: `docs/reviews/code-fact-check-report-one-decision-pass2.md`, `docs/reviews/security-review-2026-12-01-one-decision-pass2.md`, `docs/reviews/api-consistency-review-2026-12-01-one-decision-pass2.md`.
 
 "Skill" is `skills/dev-cycle/SKILL.md`, "doc" the research doc `docs/working/research-2026-11-26-dev-cycle-one-decision-entries.md`, "suite" `test/scripts/build-loop-orchestrator.bats`; line numbers are at 5be5d979.
 
@@ -32,6 +34,8 @@ None.
 | A7 | `--marker` writes an empty line as a bare `>` (doc `:29`) | Docs | Mostly accurate | Pass 1: fact-check claim 11 | for-author | — | ✅ Fixed in dcb0cf3b | Reworded |
 | A8 | The blocked/stopped order keeps the loop-quoted `> Reason:` line above the table, against the Rules' "quoted verbatim goes last", with no exception in the skill (skill `:944-950`, `:128-131`) | Contract | Mostly accurate / Minor | Pass 1: fact-check claim 20; API consistency F5 | for-author | — | ✅ Fixed in dcb0cf3b | The Rules name the one-line reason as the exception |
 | A9 | The new case's comments claim the phrases are checked in the Rules and that steps point at the rule; it matched the whole file and pinned only step 7's pointer (suite `:491`, `:499`) | Tests | Mostly accurate | Pass 1: fact-check claim 22 | for-author | — | ✅ Fixed in dcb0cf3b | Rules phrases now matched against the bullet alone; steps 3, 4b and 6 pointers pinned |
+| A10 | The tentative-pick entry's answer still had no working reader: step 7's `--check-answer` call left its ID out, so an answers-file reply was never read, and step 6 has no outcome for a pick the owner changes (skill `:908-914`, `:764-775`, `:960-962`; `scripts/dev-cycle.sh:506-512`) | Contract | Inconsistent | Pass 2: API consistency N1; fact-check claim 13 (Mostly accurate) and its escalation; security 2 | for-author | — | ✅ Fixed in e8e1f655 | The call takes each `apply Q-NNN` item's ID; a new outcome: the loop's pick → Done, another option → agent work citing the answer's PATH:LINE (so the digest no longer counts it held), for step 3 or 8 |
+| A11 | `questions.sh index` takes a `Q-NNN:` answer line under Needs as the summary, so the summary is "the question" only on unanswered entries (doc `:27`) | Docs | Mostly accurate | Pass 2: fact-check claim 1 | for-author | — | ✅ Fixed in e8e1f655 | Reworded |
 
 ---
 
@@ -49,12 +53,20 @@ None.
 | C8 | The Rules said a loop's pick goes on a roadmap line; step 7 writes it on the `7.` line (skill `:121-122`, `:908`) | Pass 1: API consistency F10 | Minor | for-author | — | ✅ Fixed in dcb0cf3b: the Rules now say "a loop's pick: step 7", which says where |
 | C9 | The bullet's name differs from the global rule's ("One judgment per entry") | Pass 1: API consistency F9 | Informational | for-author | — | Declined: the bullet names the global rule it applies |
 | C10 | The re-ranking entry (unchanged text) does not point at the new rule | Pass 1: API consistency F11 | Informational | for-author | — | Declined: a re-ranking is one decision |
+| C11 | Owner words' source allowlist is by file; the questions files also hold quoted loop text and agent Interim lines, and decision records are often agent-written (skill `:125-135`) | Pass 2: security 1 | Low | for-author | — | ✅ Fixed in e8e1f655: a questions file's answer line, an answers file, or a decision record naming the owner's call |
+| C12 | The pick's Now item lacked the agent-work `(filed DATE, step N).` suffix step 3 reads (skill `:910-911`) | Pass 2: API consistency N2 | Minor | for-author | — | ✅ Fixed in e8e1f655 |
+| C13 | "After the signal" had no anchor on Now or Next lines, and the loop's-pick pointer sat in the roadmap-line clause (skill `:120-123`) | Pass 2: API consistency N3 | Minor | for-author | — | ✅ Fixed in e8e1f655: "(Now, Next: the motive)"; the pick "goes on the `7.` line" |
+| C14 | "A friction Idea: step 6" pointed at a step silent on defaults (skill `:123`) | Pass 2: API consistency N4 | Minor | for-author | — | ✅ Fixed in e8e1f655: "a friction Idea takes none (step 6)" |
+| C15 | Step 7's copy of the apply-an-answer rule lacked the source limit and PATH:LINE (skill `:908-910`) | Pass 2: API consistency N5 | Minor | for-author | — | ✅ Fixed in e8e1f655 |
+| C16 | The merge parenthetical put the grammar's closing lines above the table (skill `:891-892`) | Pass 2: API consistency N6 | Minor | for-author | — | ✅ Fixed in e8e1f655 |
+| C17 | The unit replaced for `<!--` in a cell or quote was unclear (skill `:134-135`) | Pass 2: API consistency N7 | Informational | for-author | — | ✅ Fixed in e8e1f655: the cell or line, a quote keeping its PATH:LINE |
+| C18 | Defaults can be overruled only in session | Pass 2: API consistency N8 | Informational | for-author | — | Declined: a default has no ID, and an asynchronous route would be a new channel |
 
 ---
 
 ## ↩️ Considered Overrides
 
-Step 3.5 scan of `docs/reviews/override-log.md`: rows 940-947 (`feat/dev-cycle-owner-facing-fixes`, 2026-11-26) name `skills/dev-cycle/SKILL.md`. Row 940 (the skill's size growth, Won't-Fix) matches by substance: this branch grows the skill by 29 lines, recorded in the doc's size paragraph under the brief's 30-line aim; treatment: inherited. Rows 941-947 concern step 0.1's grep, riders and the Rules' list filter, which this diff does not touch; no match.
+Step 3.5 scan of `docs/reviews/override-log.md`: rows 940-947 (`feat/dev-cycle-owner-facing-fixes`, 2026-11-26) name `skills/dev-cycle/SKILL.md`. Row 940 (the skill's size growth, Won't-Fix) matches by substance: this branch grows the skill by 34 lines after pass 2 (29 after pass 1), 4 over the brief's 30-line aim, recorded with its reason in the doc's size paragraph; treatment: inherited. Pass 2 also matched this branch's own pass-1 rows (C6, C9, C10: `review by choice:`, the bullet's name, the re-ranking pointer): none re-raised; treatment: inherited. Rows 941-947 concern step 0.1's grep, riders and the Rules' list filter, which this diff does not touch; no match.
 
 ---
 
@@ -85,3 +97,5 @@ None.
 | 1 | skill `:901-910`, `:949-958` | fact-check escalation, security 4, API consistency F1 | distinct defects: each fragment states the whole finding (the same one); one row, A1 |
 | 2 | skill `:944-950` | fact-check 20, API consistency F5 | distinct defects: each states the whole finding; one row, A8 |
 | 3 | skill `:120-126` | security 2, security 3, API consistency F3 | distinct defects: source of owner words, column-0 placement, Default placement; rows C2, C3, A3 |
+| 4 | skill `:908-914` (pass 2) | fact-check 13 and escalation, security 2, API consistency N1 | distinct defects: N1 states the whole finding (the others are its step-6 half); one row, A10 |
+| 5 | skill `:120-135` (pass 2) | security 1, API consistency N3, N4, N7 | distinct defects: source of owner words, Default placement, friction-Idea default, `<!--` unit; rows C11, C13, C14, C17 |
