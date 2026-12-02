@@ -26,7 +26,7 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-409](#q-409--merge-2026-12-02-log-row-031-trigger-4-accept-0008e1a80924) | you: judgment | Merge decision-log row 92, the row you approved in Q-407: decision 031's fourth revisit trigger answered "a... | 2026-12-02 |
+| [Q-409](#q-409--merge-2026-12-02-log-row-031-trigger-4-accept-0008e1a80924) | you: judgment | Q-409: [1] | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the twelve changes you approved: build loops review with the code-review s... | 2026-12-01 |
 <!-- index:end -->
@@ -34,7 +34,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-409 · merge-2026-12-02-log-row-031-trigger-4-accept-0008e1a80924
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-409: [1]
 
 Merge decision-log row 92, the row you approved in Q-407: decision 031's fourth revisit trigger answered "accept the full-pass cost"?
 
