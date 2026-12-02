@@ -5,7 +5,7 @@ router: "none — runs only inside pr-prep step 3, never on its own (see Relatio
 
 # Review → Fix → Revalidate Loop
 
-This document owns the review-fix loop's control rules: the iteration cap and its exit conditions, the early split trigger, the size re-check, the fix-drift check, and the two re-fire filters (divergence detection and re-flagged settled decisions). [pr-prep Step 3](pr-prep.md#3-review-fix-loop) owns the step sequence of each iteration (generate → triage and fix → test → re-review → exit) and when override-log rows are written. The code-review skill owns the tier definitions ([rubric](../skills/code-review/references/rubric.md)), the override-log format and verdicts ([override-log reference](../skills/code-review/references/override-log.md)), and `--loop-pass`. Each rule is stated in one place; the others link to it.
+This document owns the review-fix loop's control rules: the iteration cap and its exit conditions, the early split trigger, the size re-check, the fix-drift check, the fix discipline, and the two re-fire filters (divergence detection and re-flagged settled decisions). [pr-prep Step 3](pr-prep.md#3-review-fix-loop) owns the step sequence of each iteration (generate → triage and fix → test → re-review → exit) and when override-log rows are written. The code-review skill owns the tier definitions ([rubric](../skills/code-review/references/rubric.md)), the override-log format and verdicts ([override-log reference](../skills/code-review/references/override-log.md)), and `--loop-pass`. Each rule is stated in one place; the others link to it.
 
 ## Loop dynamics
 
@@ -25,7 +25,9 @@ In practice, most feature branches converge within a few loops, though this depe
 
 The review→fix→re-review loop is bounded at **3 iterations**. This is a hard cap, not a soft ceiling: iteration 4 cannot begin until an explicit `escalate | split | abandon` decision has been recorded in writing. The cap mirrors the 3-hypothesis escape hatch in the debugging defaults — unbounded iteration has diminishing returns.
 
-The cap is **per-loop, not per-session**. Each review-fix loop carries its own counter; starting a fresh loop on a different PR or branch within the same session resets the count to zero. The counter belongs to the loop instance, not to the conversation.
+The cap is **per-branch, not per-session**: the counter belongs to the branch, not to the conversation, and another branch, a split's included, starts at zero.
+
+**The counter carries across dispatches on one branch.** A re-dispatched loop, a new session or a pass after merging the default branch continues the branch's count, reconciled against the branch's review artifacts (closed rubrics included), and never starts again at 1 (a `Loop closed at` line resets the review range, not this counter). A loop whose branch has used its three iterations (or a granted bound's) and has no cap decision recorded for the next one writes the [cap decision](#iteration-4-cap-exceeded-decision-gate) before any further pass.
 
 **A superseding loop closes the old one.** When a new loop, or a new dated rubric file, starts on a branch whose previous rubric file still has open 🔴 or 🟡 rows, the new rubric opens with one [Carried forward table](../skills/code-review/references/rubric.md#carried-forward-table). It lists every such row by its old ID, either carried (with its ID in the new tables) or closed with a reason. Why: at f6dc3f15 four of the first loop's open rows were never carried or closed, and the merge message's "6 amber carried with author notes" named none of them (review-gap audit, `docs/working/research-2026-11-13-review-gap-audit.md`, landing 1).
 
@@ -50,7 +52,7 @@ If neither condition holds at the end of iteration 3, you have hit the cap. Do n
 
 ### Early split trigger (after any iteration)
 
-Do not wait for the cap to split. After triaging any iteration, count its Must Fix findings and fact-check Incorrect verdicts. If there are at least 3 and one item or one file group holds about 75% or more of them, and the unit has other parts that can merge without it, split that part off now. It moves to its own branch and loop with a fresh counter, and the rest continues toward exit on this loop's counter. Batches are already reviewed per item ([decision log 59](../docs/decisions/log.md)); this trigger covers one item that turns out to contain a hard part.
+Do not wait for the cap to split. After triaging any iteration, count its Must Fix findings and fact-check Incorrect verdicts. If there are at least 3 and one item or one file group holds about 75% or more of them, and the unit has other parts that can merge without it, split that part off now. It moves to its own branch and loop with a fresh counter, and the rest continues toward exit on this branch's counter. Batches are already reviewed per item ([decision log 59](../docs/decisions/log.md)); this trigger covers one item that turns out to contain a hard part.
 
 In /active mode, propose the split and wait. In /away mode and autonomous loops, split without asking, including when the unit has grown past the [size re-check](#size-re-check-after-any-iteration-and-before-merge)'s limit (~800 lines, or a waiver's). Record the split as an interim in `docs/working/questions.md` (in a build loop, in its marker body; see the cap gate's `split`) and in the commit body's `Notes:` line. A split is cheap to reverse; a blocking question is not. In the Q-076 batch, every Incorrect in three iterations was in Q-076. Reviewers had isolated it and offered a split by 21:50, but it was put as a blocking question only at the cap (00:09) and answered at 01:10, and the other items waited on it.
 
@@ -58,7 +60,7 @@ In /active mode, propose the split and wait. In /away mode and autonomous loops,
 
 [pr-prep step 1a](pr-prep.md#1-gate-checks) caps a unit at ~400 code lines before the loop starts, and fixes can grow it after that. Re-run step 1a's command after each iteration's fix commits and tests (pr-prep 3c), before the fix-commit drift check, and once more at pr-prep 6c, before the description is published (on the local-merge path, before the merge). `BASE` is set as in step 1a: the branch directly below this unit, or `main` once that branch has merged. The unit's limit is ~800 lines (twice the entry cap) until a waiver sets another. The check fires above the limit, and as in step 1a the "~" marks a round number, not a tolerance band. Note each count in the body of the commit that follows it (`Size: <count> code lines against <BASE>`).
 
-Past the limit, the unit splits before any further fix commit, drift check, re-review or merge. In /active mode, propose the split and wait. In /away mode and autonomous loops, split without asking, as [pr-prep step 1a](pr-prep.md#1-gate-checks) and the [early split trigger](#early-split-trigger-after-any-iteration) do, into stacked units under the limit (the unit that stays on this branch keeps this loop's iteration counter, so a split never resets the cap), and record the split as an interim in `docs/working/questions.md` (in a build loop, in its marker body) and in the commit body's `Notes:` line. Only when no split exists does the loop stop on this unit until the user answers a waiver entry (`Needs: you: judgment`) there. A granted waiver sets the new limit. Record it as step 1a records its waiver, in the PR description (the merge commit message on the local-merge path), citing the `Q-NNN` entry with the user's answer quoted verbatim.
+Past the limit, the unit splits before any further fix commit, drift check, re-review or merge. In /active mode, propose the split and wait. In /away mode and autonomous loops, split without asking, as [pr-prep step 1a](pr-prep.md#1-gate-checks) and the [early split trigger](#early-split-trigger-after-any-iteration) do, into stacked units under the limit (the unit that stays on this branch keeps this branch's iteration counter, so a split never resets the cap), and record the split as an interim in `docs/working/questions.md` (in a build loop, in its marker body) and in the commit body's `Notes:` line. Only when no split exists does the loop stop on this unit until the user answers a waiver entry (`Needs: you: judgment`) there. A granted waiver sets the new limit. Record it as step 1a records its waiver, in the PR description (the merge commit message on the local-merge path), citing the `Q-NNN` entry with the user's answer quoted verbatim.
 
 Q-104 [2] gives the re-measure, the ~800 tolerance and the waiver. The 6c point, the waiver setting the new limit and the `Size:` line are Q-160's reading of it (decision log 62). The /away split replaced Q-160's reading that the agent never splits the unit itself, which had no failure behind it: a split is one revert away, and a stopped loop waits on the user (restriction audit row K37, 2026-11-01).
 
@@ -93,6 +95,15 @@ The decision must be recorded in writing in one of: the latest review artifact (
 **What counts as "new" vs. "regression":** A regression is a finding that was introduced by a fix from a prior iteration (e.g., a typo in a renamed variable, a broken import from a file move). A new issue is anything the reviewer surfaces that existed before the fix or that reflects a deeper problem. When in doubt, treat it as new — false positives on the ceiling are cheap (one option-selection prompt), while false negatives waste iterations and disguise the underlying failure.
 
 **Tracking convergence:** Note in the PR description or commit message whether the loop converged cleanly (and in how many iterations) or hit the iteration-4 gate. If the gate was hit, record which option (`escalate`, `split`, or `abandon`) was selected. This creates an audit trail for calibrating the threshold over time and for evaluating whether the cap prevents unbounded cycles in practice.
+
+## Fix discipline
+
+In five loops, 76 of 97 red and amber rows a re-review pass raised were in the loop's own fixes and records, and each loop had a fix chain that narrowed a finding instead of removing its cause (`docs/working/research-2026-12-01-review-loop-cap-research.md`). So each fix in [pr-prep step 3b](pr-prep.md#3-review-fix-loop):
+
+- writes the fewest lines that remove the finding's cause;
+- restates no rule in a comment or record, and points to the rule's one source instead;
+- cites code in a record's prose by path and name, not line number;
+- treats a finding that re-fires after a fix as a sign to remove the restatement or rethink the approach, not to narrow the fix ([divergence detection](#divergence-detection-stuck-loop-signal)).
 
 ## Fix-commit drift check (lite)
 

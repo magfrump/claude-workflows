@@ -1,0 +1,45 @@
+2026-12-02T02:31:53Z
+== scripts/build-loop.sh
+132:#                 most 100 lines of 300 bytes (a character is never split),
+147:#             orchestrator runs it at the start of each iteration): ok, or
+159:#             orchestrator runs it at the start of each iteration with the last
+210:#             merges move main within an iteration). Prints ok, or exit 2 and:
+264:#                 its last "## Iteration" line (all of them when it has none)
+266:#                 for line up to the index's next "## Iteration" line, but for
+269:#                 and trailing blank lines: an iteration appends its own block
+270:#                 (not fence-aware: a "## Iteration" line inserted in the last
+760:# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+949:# orchestrator runs --state at the start of each iteration, so such a
+998:# orchestrator's --state at the start of its iteration covers both (row 690).
+1215:# The marker commit's size cap in bytes: over it, the body is not processed
+1239:  [[ "$n" -le "$MARKER_MAX" ]] || { echo "skip $a: its marker is $n bytes, over the $MARKER_MAX-byte cap"; return; }
+1363:  # shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+1567:# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+1572:# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+1956:  elif [[ "${STATUS[dispatched]}" -ge "$DISPATCH_CAP" ]]; then x="it was dispatched ${STATUS[dispatched]} times, and the cap is $DISPATCH_CAP"
+2014:    # check-ignore takes no pathspec magic, so git_harden's literal pathspecs
+2017:    [[ "$rc" -ne 0 ]] || GIT_LITERAL_PATHSPECS=0 git -C "$MAINWT" check-ignore -q -- "$WT_BASE_NAME/wt-x" 2>/dev/null || rc=$?
+2096:      rc=0; GIT_LITERAL_PATHSPECS=0 git -c core.excludesFile=/dev/null -C "$MAINWT" check-ignore -q -- "$p" 2>/dev/null || rc=$?
+2153:# while a reviewer runs; its "\$1" is escaped so the heredoc prints a literal $1.
+2190:# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+2313:# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+2340:# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+2410:# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+2427:# The cycle rules' cycle-record rule over the base's last iteration block
+2428:# (file 1, from its "## Iteration" line) and the listing's side from the same
+2429:# byte (file 2, up to its next "## Iteration" line: what follows is appended).
+2436:# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+2441:FNR > 1 && /^## Iteration( |$)/ { done = 1 }
+2455:# its last "## Iteration" line byte for byte (all of it when it has none), and
+2457:# landed (RECORD_AWK): an iteration appends its own block, and step 10's land
+2459:# 2026-11-20-cycle-diff-record-prefix: iteration 0121 landed a record holding
+2463:  k="$(LC_ALL=C grep -abE -- '^## Iteration( |$)' "$2")" || rc=$?
+2467:    echo "refuse $1: the base's text before its last ## Iteration block changed (an earlier block dropped or edited); an iteration only appends its own block"; return 1
+2472:  [[ -z "$w" ]] || { echo "refuse $1: the base's last block ($w) changed other than its 9. land: and 10. dispatch: lines and lines added under its ### Paths landed; an iteration only appends its own block"; return 1; }
+2509:# shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
+rc=0
+== scripts/lib/rubric-check.sh
+70:# "follow-up PR" (or PRs, pull request, release, branch, pass, iteration,
+83:# orchestrator's correction to the brief's criterion 2 (an agent can write an
+108:    my $NEG = qr/\b(unresolved|partly|partially|partial|half|except|remains|not yet|not fixed|not resolved|still open|pending|reopened|in part|mostly|for the most part|wip|work in progress|tbd)\b|\b(next|follow-up) (prs?|pull requests?|releases?|branch|pass|iteration|round)\b|\bfor\b[^;:.,()]*\bonly\b|\bonly for\b|^\W*(fixed|resolved)\s*(:|\?|\xE2\x80\x94|-)\s*(no|nope)\b(?!\s+[a-z])/;
+rc=0
