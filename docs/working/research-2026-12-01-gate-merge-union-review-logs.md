@@ -202,7 +202,7 @@ Candidates:
 | B'' | ok | ok | ~30 lines | same | yes | **yes: refuses 3 of today's** |
 | C | ok | ok | ~60-80 lines, a tree rewrite twice | same | yes | no |
 | D | ok if the driver is image-side | ok | driver script + config, shell string | gate code + a new script | yes | depends |
-| E | n/a | n/a | 11 live files name the log | skill, workflow and reference files, a hook, a lib script, tests | yes | n/a |
+| E | n/a | n/a | 11 live files name the log | skill, workflow and reference files, the roadmap, a hook and a lib script (comments), tests | yes | n/a |
 | F | ok | n/a | 1 line | `.gitattributes` (truth file) | **no** | no |
 
 B' fails H2 and B'' adds refusals, so both are dropped. F does not meet the goal. C and D
@@ -324,7 +324,13 @@ b0570f92, 023cc81e and 9a268937 stay clean merges, and the Q-385 and Q-389 overr
 conflicts are insertions only on both sides and land. Fixed in the next commit: case 7
 reworded as a hazard (and added to test 4), the exclusion set named, the cause marked as
 an inference. The fix touches only those sentences; a one-replicate check of that delta
-closes the loop (below).
+closes the loop.
+Pass 3 (delta 244c3636..74ebf577, fact-check k=1): 5 claims, 4 Verified (case 7 re-run:
+plain exit 1, union exit 0 dropping line 1; the 11-file count; 023cc81e; the three clean
+merges and the two insertions-only conflicts), 1 Mostly accurate: option E's cell left
+out `docs/roadmap.md`, and two of the 11 name the log only in comments. Fixed in the
+cell; a one-cell wording change, not re-reviewed. Rubric: 0 red, 0 amber open.
+Single-sample review; absence of findings is not an attestation.
 Security, performance and API critics: skipped (a markdown research doc; no code, no
 shipped string; the design's bypass families are for the build's own review).
 
