@@ -65,6 +65,24 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     done
 }
 
+@test "the prompt makes every review pass a run of the code-review skill, --loop-pass on all but the confirming pass, and names the rubric's Fact-check runs line, on --start and on --prompt (brief 2026-11-26-code-review-every-pass)" {
+    ready
+    for c in --start --prompt; do
+    [ "$c" = --start ] || git -C "$W" commit -q --allow-empty -m "handoff: stopped: test"
+    dsp "$c" "$B"
+    [ "$status" -eq 0 ] || { show; return 1; }
+    p="$(printf '%s\n' "${lines[@]:3}")"
+    # One line of the prompt, directly under the line that names the review-fix loop.
+    l="$(grep -A 1 -F "pr-prep's failure-pattern advisory (its Step 0) and its review-fix loop" <<<"$p" | tail -n 1)"
+    for w in "Each review pass of that loop is a run of the code-review skill (/code-review), for a small unit too, never one hand-briefed reviewer in its place" \
+        "pass --loop-pass on every pass but the final confirming one, which runs without it and makes three fact-check runs (decision-log row 63)" \
+        "Each pass adds its count to your rubric's \"Fact-check runs:\" line (skills/code-review/references/rubric.md)" \
+        "for a rubric with a red or amber table, the gate prints it, or says it is missing, malformed or repeated"; do
+        [[ "$l" == *"$w"* ]] || { echo "missing: $w"; echo "got: $l"; show; return 1; }
+    done
+    done
+}
+
 @test "the prompt has a loop wait inside its turn, bounded, and its subagents return reports as text (brief 2026-11-19-loop-wait-rule)" {
     ready
     dsp --start "$B"
