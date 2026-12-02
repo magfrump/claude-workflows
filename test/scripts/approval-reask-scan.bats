@@ -134,6 +134,18 @@ scan() { run bash "$SCAN" "$@" "$P"; }
     [ "${lines[0]}" = "counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0" ]
 }
 
+@test "a merge heading with no SHA is named, and ends its stem's chain" {
+    scenario src/a.txt
+    entry Q-001 "merge-$STEM-${T1:0:12}" 2026-11-02 ANSWERED 'Q-001: [1]' "$T1" >> "$P/docs/working/questions-archive.md"
+    entry Q-002 "merge-$STEM-oops" 2026-11-03 ANSWERED 'Q-002: [2]' none >> "$P/docs/working/questions-archive.md"
+    entry Q-003 "merge-$STEM-${T2:0:12}" 2026-11-04 OPEN '' "$T2" >> "$P/docs/working/questions.md"
+    g add -A && g commit -q -m entries
+    scan
+    [ "$status" -eq 0 ]
+    [ "$output" = "Q-002 - - - cannot-tell: heading not read as merge-STEM-SHA
+counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=1" ]
+}
+
 @test "a tip no longer in the repository: cannot-tell" {
     scenario src/a.txt
     gone=0123456789abcdef0123456789abcdef01234567
@@ -157,7 +169,7 @@ scan() { run bash "$SCAN" "$@" "$P"; }
     g rm -q docs/working/questions-archive.md && g commit -q -m gone
     scan
     [ "$status" -ne 0 ]
-    [[ "$output" == *"docs/working/questions-archive.md"* ]]
+    [[ "$output" == *"cannot read docs/working/questions-archive.md: not on the default branch"* ]]
 }
 
 @test "a questions file the fence reader refuses: non-zero, named" {
@@ -173,7 +185,7 @@ scan() { run bash "$SCAN" "$@" "$P"; }
     file_entries '[1]'
     scan --since 2026-11-04
     [ "$output" = "counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0" ]
-    scan --since 2026-11-03
+    scan --since=2026-11-03
     [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 would-carry" ]
 }
 
@@ -187,7 +199,10 @@ scan() { run bash "$SCAN" "$@" "$P"; }
     [ "$(snap)" = "$before" ]
 }
 
-@test "bad usage exits 1" {
+@test "bad usage exits 1; --help runs the file directly" {
+    run "$SCAN" --help
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"Usage: approval-reask-scan.sh"* ]]
     run bash "$SCAN" --since 2026-13-01 "$P"
     [ "$status" -eq 1 ]
     run bash "$SCAN" --bogus

@@ -13,13 +13,15 @@
 #
 # It reads docs/working/questions.md and questions-archive.md on REPO's default
 # branch (never the working tree). A merge entry is "### Q-NNN · merge-STEM-SHA"
-# or "merge-gate-STEM-SHA" (dev-cycle skill, step 7), its tip the "TIP:" line,
-# else the heading's SHA. Taken in Q-number order per STEM, an entry whose
+# or "merge-gate-STEM-SHA" (dev-cycle skill, step 7), its tip the "TIP:" line
+# when that is a full id starting with SHA, else SHA itself. Taken in Q-number order per STEM, an entry whose
 # previous one reads [1] (the gate's own rule, the lib's check_answer) is a
-# re-ask, printed as "Q-EARLIER Q-LATER T1 T2 CLASS[: WHY]"; a last line counts
-# each class. T1 is the approved tip, T2 the new one, M the default branch's
-# commit last merged into T2. Classes, first match wins:
-#   code-changed  D6 fails: the -U0 diff from merge-base(T, M) to T, outside
+# re-ask, printed as "Q-EARLIER Q-LATER T1 T2 CLASS[: WHY]" (T1, T2 full commit
+# ids; an unresolved tip as its entry names it); a last line counts each class. T1 is the approved tip, T2 the new one, M the second parent of
+# T2's newest first-parent merge after T1 (it must be on today's default
+# branch). Before the classes, cannot-tell catches what leaves no M or no
+# single merge base. Then, first match wins:
+#   code-changed  the carry's D6 rule fails: the -U0 diff from merge-base(T, M) to T, outside
 #                 docs/working/research-STEM.md and with hunk positions dropped,
 #                 differs between T1 and T2; or that research doc lost lines,
 #                 changed mode or gained a "Failure-pattern grep:/skip:" line.
@@ -27,15 +29,15 @@
 #                 union-merges (UNION_LOGS in build-loop.sh beside this file).
 #   union-able    as union-log, with docs/failure-patterns.md among them.
 #   floor-path    a conflicted path the self-merge floor refuses (the lib's
-#                 floor, judged on today's default branch).
+#                 floor, judged on today's default branch; a union log
+#                 conflicted beside another path is refused there too).
 #   would-carry   none of the above: a carry would have saved this ask.
-#   cannot-tell   WHY: a tip not in the repository, no merge of the default
-#                 branch between the tips, T1 not T2's ancestor, several merge
-#                 bases, an answer the gate cannot read, a failed git read.
-# Exit 0 when the scan ran; 1 on bad usage, no repository or default branch, a
-# questions file that cannot be read from the default branch (named), or no
-# UNION_LOGS line. Nothing is written to REPO: git runs hardened (git_harden:
-# no hooks, user config or transport; no pager), diffs with no textconv or
+#   cannot-tell   WHY names what was missing or unreadable: a tip, a merge, a
+#                 single merge base, the earlier answer, a git read, the floor.
+# Exit 0 when the scan ran; 1 on bad usage, a missing lib or perl, no
+# repository, default branch or object store, a questions file that cannot be
+# read from the default branch (named; a missing one too), or no UNION_LOGS
+# line. Nothing is written to REPO: git runs hardened (git_harden: no hooks, user config or transport; no pager), diffs with no textconv or
 # external diff, and diffs and merge-tree run in a config-less temp git dir
 # whose object store borrows REPO's as an alternate. Method and its limits:
 # docs/working/research-2026-12-02-approval-reask-scan.md.
@@ -54,6 +56,7 @@ SINCE=""; REPO=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --since) [[ -n "${2:-}" ]] || die "--since needs a date"; SINCE="$2"; shift 2 ;;
+    --since=*) SINCE="${1#--since=}"; [[ -n "$SINCE" ]] || die "--since needs a date"; shift ;;
     -h|--help) sed -n '2,/^[^#]/{/^#/p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     -*) die "unknown option: $1" ;;
     *) [[ -z "$REPO" ]] || die "one REPO only"; REPO="$1"; shift ;;
@@ -67,7 +70,7 @@ l="${l#UNION_LOGS=(}"; read -r -a UNION_LOGS <<<"${l%)}"
 export GIT_PAGER=cat PAGER=cat
 git_harden
 cd -- "${REPO:-.}" 2>/dev/null || die "cannot enter ${REPO:-.}"
-ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "not inside a git repository"
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || die "${REPO:-.} is not inside a git repository"
 cd -- "$ROOT"
 # shellcheck disable=SC2034  # read by the lib's floor and import walk
 ROOT_REAL="$(pwd -P)"
@@ -84,7 +87,7 @@ printf 'ref: refs/heads/none\n' > "$TMP/git/HEAD"
 printf '[core]\n\trepositoryformatversion = 1\n[extensions]\n\tobjectformat = %s\n' "$FMT" > "$TMP/git/config"
 printf '%s\n' "$OBJ" > "$TMP/git/objects/info/alternates"
 SENV=(env)
-for v in $(git rev-parse --local-env-vars); do  # keep only the config pairs git_harden extends
+for v in $(git rev-parse --local-env-vars); do  # keep git_harden's config pairs and replace-objects switch
   [[ "$v" == GIT_CONFIG_PARAMETERS || "$v" == GIT_CONFIG_COUNT || "$v" == GIT_NO_REPLACE_OBJECTS ]] || SENV+=(-u "$v")
 done
 SENV+=(GIT_DIR="$TMP/git")
@@ -103,7 +106,8 @@ END { flush(); if (odd) print "odd " odd " " oddwhy; else if (infence) print "un
 ENTRIES=""
 for f in docs/working/questions.md docs/working/questions-archive.md; do
   e="$(main_entry "$f")"
-  [[ "$e" == blob ]] || die "cannot read $f: $(entry_why "$e" "$f")"
+  [[ "$e" != absent ]] || die "cannot read $f: not on the default branch"
+  [[ "$e" == blob ]] || die "cannot read $f: $(entry_why "$e" "")"
   out="$(git cat-file blob "$MAIN_SHA:$f" | env LC_ALL=C awk "$FENCE_AWK$ENTRY_AWK")" || die "cannot read $f from the default branch"
   case "${out##*$'\n'}" in odd\ *|unbalanced\ *) die "cannot read $f: the fence reader refuses it (${out##*$'\n'})" ;; esac
   [[ -z "$out" ]] || ENTRIES+="$out"$'\n'
@@ -125,11 +129,11 @@ delta() {
 }
 # classify T1 T2 STEM: prints the class.
 classify() {
-  local t1="$1" t2="$2" stem="$3" m b1 b2 d1 d2 n p rc=0 out doc="docs/working/research-$3.md" tab=$'\t'
+  local t1="$1" t2="$2" stem="$3" m b1 b2 d1 d2 n p u x rc=0 out doc="docs/working/research-$3.md" tab=$'\t'
   local -a ps=(); local -A seen=()
   sgit merge-base --is-ancestor "$t1" "$t2" || { echo "cannot-tell: T1 is not an ancestor of T2"; return; }
   m="$(sgit rev-list --first-parent --merges -n 1 "$t1..$t2")" || { echo "cannot-tell: git rev-list failed"; return; }
-  [[ -n "$m" ]] || { echo "cannot-tell: no merge of the default branch between the tips"; return; }
+  [[ -n "$m" ]] || { echo "cannot-tell: no merge between the tips"; return; }
   m="$(sgit rev-parse --verify --quiet "$m^2")" || { echo "cannot-tell: the merge has no second parent"; return; }
   git merge-base --is-ancestor "$m" "$MAIN_SHA" || { echo "cannot-tell: the commit merged in last (${m:0:12}) is not on the default branch"; return; }
   b1="$(sgit merge-base --all "$t1" "$m")" || { echo "cannot-tell: no merge base"; return; }
@@ -148,36 +152,52 @@ classify() {
     sgit diff -U0 --no-ext-diff --no-textconv --text "$t1" "$t2" -- "$doc" > "$TMP/doc" || { echo "cannot-tell: git diff failed"; return; }
     ! env LC_ALL=C grep -qE '^\+Failure-pattern (grep|skip):' "$TMP/doc" || { echo "code-changed: the research doc gained a Failure-pattern line"; return; }
   fi
-  sgit merge-tree --write-tree --name-only -z --no-messages "$m" "$t1" > "$TMP/mt" 2>/dev/null || rc=$?
-  [[ "$rc" -le 1 ]] || { echo "cannot-tell: git merge-tree failed"; return; }
+  sgit merge-tree --write-tree --name-only -z --no-messages "$m" "$t1" > "$TMP/mt" 2> "$TMP/mterr" || rc=$?
+  # Any stderr refuses, as build-loop.sh's gate_git does (a missing object can warn and exit 0: R6).
+  [[ "$rc" -le 1 && ! -s "$TMP/mterr" ]] || { echo "cannot-tell: git merge-tree failed or warned"; return; }
   [[ "$rc" -eq 1 ]] || { echo would-carry; return; }
-  # NUL records: the tree id, then each conflicted path (once per stage).
+  # NUL records: the tree id, each conflicted path once, then an empty record.
   { IFS= read -r -d '' p || true
     while IFS= read -r -d '' p; do [[ -z "$p" || -n "${seen[$p]-}" ]] || { seen[$p]=1; ps+=("$p"); }; done; } < "$TMP/mt"
   [[ ${#ps[@]} -gt 0 ]] || { echo "cannot-tell: merge-tree reports a conflict but names no path"; return; }
   out=union-log
   for p in "${ps[@]}"; do
-    if [[ " ${UNION_LOGS[*]} " == *" $p "* ]]; then continue
+    x=""; for u in "${UNION_LOGS[@]}"; do [[ "$p" != "$u" ]] || x=1; done
+    if [[ -n "$x" ]]; then continue
     elif [[ "$p" == docs/failure-patterns.md ]]; then out=union-able
     else out=""; break; fi
   done
   [[ -z "$out" ]] || { echo "$out"; return; }
-  for p in "${ps[@]}"; do
-    floor "$p" "$stem" M "$(lower "$p")" || continue
-    [[ "$FLOOR_WHY" != walk ]] || { echo "cannot-tell: the self-merge floor could not walk the default branch's imports"; return; }
-    echo floor-path; return
-  done
-  echo would-carry
+  printf '%s\0' "${ps[@]}" > "$TMP/ps"; echo floor?  # floorclass runs the floor in the caller's shell
+}
+# floorclass STEM: the floor over $TMP/ps, run outside $(...) so the lib's
+# import-walk cache (keyed on MAIN_SHA) lasts the whole scan.
+floorclass() {
+  local p
+  while IFS= read -r -d '' p; do
+    floor "$p" "$1" M "$(lower "$p")" || continue
+    [[ "$FLOOR_WHY" != walk ]] || { CLS="cannot-tell: the self-merge floor could not walk the default branch's imports"; return; }
+    CLS=floor-path; return
+  done < "$TMP/ps"
+  CLS=would-carry
 }
 
+# Built once here: inside check_answer's $(...) the lib's cache would be lost per pair.
+answers_index || true
+CLS=""
 declare -A LAST=() COUNT=([code-changed]=0 [union-log]=0 [union-able]=0 [floor-path]=0 [would-carry]=0 [cannot-tell]=0)
 re='^merge-(gate-)?(.+)-([0-9a-f]{7,64})$'
+insince() { [[ -z "$SINCE" || ( -n "$opened" && ! "$opened" < "$SINCE" ) ]]; }
 while IFS=$'\t' read -r id slug opened full; do
-  [[ "$slug" =~ $re ]] || continue
+  if [[ ! "$slug" =~ $re ]]; then
+    # Named, not dropped (H2); it also ends every chain whose stem it could belong to.
+    for k in "${!LAST[@]}"; do [[ "$slug" != merge-"$k"* && "$slug" != merge-gate-"$k"* ]] || unset 'LAST[$k]'; done
+    insince || continue
+    echo "$id - - - cannot-tell: heading not read as merge-STEM-SHA"; COUNT[cannot-tell]=$(( COUNT[cannot-tell] + 1 )); continue
+  fi
   stem="${BASH_REMATCH[2]}"; sha="${BASH_REMATCH[3]}"
   prev="${LAST[$stem]-}"; LAST[$stem]="$id"$'\t'"$sha"$'\t'"$full"
-  [[ -n "$prev" ]] || continue
-  [[ -z "$SINCE" || ( -n "$opened" && ! "$opened" < "$SINCE" ) ]] || continue
+  if [[ -z "$prev" ]] || ! insince; then continue; fi
   IFS=$'\t' read -r pid psha pfull <<<"$prev"
   ans="$(check_answer "$pid")"
   case "$ans" in keep\ *|skip\ *) ;; *) continue ;; esac
@@ -187,8 +207,9 @@ while IFS=$'\t' read -r id slug opened full; do
   elif [[ -z "$t1" ]]; then cls="cannot-tell: tip $psha is not in the repository"
   elif [[ -z "$t2" ]]; then cls="cannot-tell: tip $sha is not in the repository"
   else
-    cls="$(classify "$t1" "$t2" "$stem")" || true  # an exit inside (need_root under floor) leaves it empty
+    cls="$(classify "$t1" "$t2" "$stem")" || true  # an exit inside leaves it empty
     [[ -n "$cls" ]] || cls="cannot-tell: the classification stopped (see the error above)"
+    if [[ "$cls" == "floor?" ]]; then floorclass "$stem"; cls="$CLS"; fi
   fi
   echo "$pid $id ${t1:-${pfull:-$psha}} ${t2:-${full:-$sha}} $cls"
   COUNT[${cls%%:*}]=$(( COUNT[${cls%%:*}] + 1 ))

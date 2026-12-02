@@ -6,11 +6,13 @@ Workflow: research-plan-implement (no plan gate), then pr-prep's Step 0 (failure
 
 Failure-pattern grep: `identity-by-value` (FP-161: the scan compares deltas by content, as D6 does on purpose, so it reports what a carry keyed on content would do, nothing more), `repo-local` and `textconv` (FP-188: a hardened git call still honoured repo-local config; every diff and merge-tree here runs in a config-less private git dir with `--no-textconv --no-ext-diff`), `read-only`, `merge-tree`, `alternate` (no entry).
 
+Failure-pattern skip: the fix commits are review findings on new, unmerged code (a comment, the file mode, two lib caches lost in a subshell, message wording), none a bug that shipped or a reusable diagnosis.
+
 ## 1. What exists (criterion 1)
 
 Read at 4ede9fb3.
 
-- **The design pass** (`docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`). Section 2 lists the five re-asks, found by searching the archive for "approved … earlier tip": Q-354 (after Q-344), Q-361 (Q-349), Q-375 (Q-373), Q-390 (Q-385), Q-394 (Q-389). Section 3 defines D6: the `-U0 --no-renames --binary` diff from each tip's merge base with M, `index` lines dropped and each whole hunk header reduced to `@@`, compared byte for byte, the loop's research doc exempt when it only gains lines. Section 4 adds the carry's refusals used here: T1 an ancestor of T2, one merge base each, no conflicted path the self-merge floor refuses, no appended `Failure-pattern grep:`/`skip:` line.
+- **The design pass** (`docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`). Section 2 lists the five re-asks, found by searching the archive for "approved … earlier tip": Q-354 (after Q-344), Q-361 (Q-349), Q-375 (Q-373), Q-390 (Q-385), Q-394 (Q-389). Section 3 defines D6: the `-U0 --no-renames --binary` diff from each tip's merge base with M, `index` lines dropped and each whole hunk header reduced to `@@`, compared byte for byte, the loop's research doc exempt when it only gains lines. Sections 4 to 6 add the carry's refusals used here: T1 an ancestor of T2, one merge base each, no conflicted path the self-merge floor refuses, no appended `Failure-pattern grep:`/`skip:` line.
 - **Merge entries** (`skills/dev-cycle/SKILL.md` step 7): headings `merge-STEM-SHA12` and `merge-gate-STEM-SHA12`, the full tip on a `TIP:` line. Older entries (Q-241) carry an 8-hex prefix and no `TIP:` line; the scan falls back to the heading's prefix.
 - **Parsers today**: `scripts/lib/dev-cycle-read.sh` has `check_answer` (the gate's answer rule: the entry's own line through `ANSWER_AWK`/`OPTION_AWK`, plus the owner's answers files under `docs/human-author/`, read from the default branch's commit), `FENCE_AWK` (refuses CR, NUL, BOM, odd fences), `main_entry`, `git_harden`, `resolve_main` and `floor`. `scripts/questions.sh` reads the same grammar for `check`/`index`; nothing in either enumerates merge entries, so the scan has one small awk of its own (`ENTRY_AWK`, run after `FENCE_AWK`) for heading, `Opened:` and `TIP:`; the answer is the lib's.
 - **The gate's merge** (`scripts/build-loop.sh` `gate_repo`, `gate_merge`, `UNION_LOGS=(docs/reviews/override-log.md)`): merge-tree in a config-less git dir from an empty directory, union-merging only `UNION_LOGS`.
@@ -26,6 +28,7 @@ No choice here had three or more viable options that differed on a constraint; e
 - **Which M** (the design doc does not say which main its probe used): the default branch's commit last merged into T2, the second parent of the newest merge on T2's first-parent line after T1. With the first merge instead, Q-354 (two merges of main) would compare main's later changes as the branch's and read `code-changed`. M must be on today's default branch, else `cannot-tell`.
 - **Pairs**: consecutive entries of one stem in Q-number order; `merge-` and `merge-gate-` headings share a stem (Q-344/Q-354 are both `merge-gate-`). An entry answered `[3]` breaks the chain (Q-380 then Q-383, Q-400 then Q-404 are not re-asks).
 - **Read-only**: every diff and merge-tree runs in a temp git dir with no config, no attributes, an empty work directory, and `objects/info/alternates` pointing at the repo's store, so merge-tree's written trees and blobs land in the temp dir. Lib reads run under `git_harden` (no hooks, user or system config, transport; `GIT_OPTIONAL_LOCKS=0`), with `GIT_PAGER=cat`. A bats case compares a listing and checksums of `.git` before and after.
+- **A `merge-` heading that does not parse** prints `Q-NNN - - - cannot-tell: heading not read as merge-STEM-SHA` and ends every chain whose stem it could belong to, so an unread `[2]` never lets the next entry pair with an older approval (security review, finding 1).
 - **`code-changed` with a reason**: the class word is the brief's; a short reason follows a colon (delta differs, research doc lost lines, changed mode, gained a `Failure-pattern` line), as `cannot-tell` carries one. The count keys on the word before the colon.
 - **The guide** (criterion 5): not written. `test/guide-index-sync.bats` (in the health check) fails for any `guides/*.md` not linked from `guides/README.md`, and that file is not on the brief's Paths: line, so adding the guide fails criterion 7 and adding the link fails the gate. The usage, the classes and how to run it from another checkout are in the script's header (`--help` prints it). Tentative pick, question in section 5.
 
@@ -42,14 +45,14 @@ Q-389 Q-394 d396a36f… b63d515e… union-log
 counts: code-changed=2 union-log=1 union-able=1 floor-path=1 would-carry=0 cannot-tell=0
 ```
 
-The same five, in the classes the brief's motive gives them, none differing. With no `--since`, three older re-asks appear, all `code-changed`: Q-231/Q-233, Q-244/Q-248, Q-243/Q-249 (2026-10-29 to 2026-11-01). About 5 s on this repo's 12,000-line archive.
+The same five, in the classes the brief's motive gives them, none differing. With no `--since`, three older re-asks appear, all `code-changed`: Q-231/Q-233, Q-244/Q-248, Q-243/Q-249 (2026-10-29 to 2026-11-01). About 5 s here, under load; before review the answer check rebuilt the lib's answers-file index for every pair (81% of a run), now built once (perf finding 1). Tips are abridged above; the script prints full ids.
 
 ## 4. Verification
 
-- `test/scripts/approval-reask-scan.bats`, written before the script was run against it: each class (would-carry, code-changed for a code commit and for an appended `Failure-pattern` line, union-log, union-able, floor-path for an instruction file and for gate code), an answer `[3]` (no line), a missing tip (`cannot-tell`), no merge entries (zero counts, exit 0), a missing and a fence-refused questions file (exit 1 naming it), `--since`, the read-only check, bad usage.
+- `test/scripts/approval-reask-scan.bats`, written before the script was run against it: each class (would-carry, code-changed for a code commit and for an appended `Failure-pattern` line, union-log, union-able, floor-path for an instruction file and for gate code), an answer `[3]` (no line), a merge heading with no SHA (named, ending its stem's chain), a missing tip (`cannot-tell`), no merge entries (zero counts, exit 0), a missing and a fence-refused questions file (exit 1 naming it), `--since`, the read-only check, bad usage.
 - `scripts/confine-tests.sh --probe` exits 3, first line: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the suite runs through `scripts/run-tests.sh` plus the hermeticity lint. The suite spawns no network binary.
-- `shellcheck` clean; `scripts/hermeticity-lint --root .` passes; health check results in section 6.
-- Size: script and tests about 390 changed lines outside `docs/`, under the ~400 cap (log row 62).
+- `shellcheck` clean; `scripts/hermeticity-lint --root .` passes; the health check's result is in section 6.
+- Size: script and tests 391 changed lines outside `docs/` at the first review, under the ~400 cap (log row 62); about 430 after the review's fixes, within the review-fix loop's ~800 re-check.
 
 ## 5. Question for the owner (tentative pick)
 
