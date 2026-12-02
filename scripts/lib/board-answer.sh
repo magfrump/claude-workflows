@@ -231,13 +231,18 @@ answer() {
   oslug="$slug"
   case "$route" in deferred|trigger) nope "$QID is a watch in watching.md, not an owner question" ;; esac
   check_answer "$QID" > "$TMP/r"; r="$(cat -- "$TMP/r")"; slug="$ANSWER_HEADING"
-  case "$r" in
-    "open $QID") ;;
-    "unrecognized $QID from "*) ;;  # a prose line in an answers file: the board records the option
-    *" $QID from "*) nope "$QID is already answered by the owner's answers file ${r#* from } on $MAIN" ;;
-    keep\ *|drop\ *|done\ *|unrecognized\ *) nope "$QID is already ANSWERED on $MAIN" ;;
-    *) nope "${r#skip }" ;;
-  esac
+  # answer_word drops an answers file's " from PATH:LINE" (the lib's one reader of that suffix): a changed line is one.
+  x="$(answer_word "$r" "$QID")"
+  if [[ "$x" != "$r" ]]; then
+    # A prose line in an answers file is no option: the board records one.
+    [[ "$x" == "unrecognized $QID" ]] || nope "$QID is already answered by the owner's answers file ${r#* from } on $MAIN"
+  else
+    case "$r" in
+      "open $QID") ;;
+      keep\ *|drop\ *|done\ *|unrecognized\ *) nope "$QID is already ANSWERED on $MAIN" ;;
+      *) nope "${r#skip }" ;;
+    esac
+  fi
   [[ -n "$route" ]] || nope "$QID is not an open entry of $f (questions-archive.md holds it)"
   [[ "$route" == you:* ]] || nope "$QID's route is $route, not an owner (you:) route"
   # answer-file's stale-file guard: the line's slug is the entry's on main.

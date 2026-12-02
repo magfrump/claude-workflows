@@ -24,7 +24,9 @@
 #   head PATH                  the project's registry line; always first, and
 #                              written by board.sh's loop before the read starts
 #   unreadable TEXT            an alarm: why the project, or one line of it
-#                              (feedback, weekly), could not be read or shown
+#                              (feedback, weekly), could not be read or shown;
+#                              after an entry record, why that entry's answer
+#                              could not be read (check_answer's skip)
 #   main DAY WATCHES           main's last-commit date and the open watch count
 #   feedback TEXT / weekly TEXT  that line, as the listing shows it (never an
 #                              alarm: a failed one is an unreadable record)
@@ -182,30 +184,39 @@ RECORDED=87
 # in its own subshell (it cds and sets MAIN_*); returns RECORDED after
 # recording why the project is unreadable.
 collect_repo() {
-  local n="$1" p="$2" d="$TMP/$1" id route slug r day x t watches=0 shown=0
-  local -a rows=()
+  local n="$1" p="$2" d="$TMP/$1" id route slug r day x t i watches=0 shown=0
+  local -a rows=() whys=()
   mkdir "$d"
   cd -- "$p"
   if ! resolve_main || ! main_by_name; then
     rec unreadable "UNREADABLE: no branch named main or master (nor origin/HEAD's), so no default branch to read"; return "$RECORDED"
   fi
   read_main "$d" || { rec unreadable "$WHY"; return "$RECORDED"; }
+  # The answers index, built once here so each $(check_answer) below reuses
+  # it (about 4x per call, measured). || : because this runs under errexit:
+  # a failure leaves no index, and each check_answer tries again and prints
+  # its own skip.
+  answers_index || :
   while IFS=$'\t' read -r id route slug; do
     [[ -n "$slug" ]] || { rec unreadable "UNREADABLE (questions.sh open: a line that is not ID, route and slug: $id)"; return "$RECORDED"; }
     case "$route" in
       deferred|trigger) watches=$((watches + 1)); continue ;;
       you:*)
         # open lists an ANSWERED live entry until its repo archives it: drop
-        # those, but never drop one silently on a skip (an unread file).
+        # those, but never drop one silently on a skip (an unread file, two
+        # answers that disagree): it is shown, its reason as an alarm under
+        # it, and the rest of the project still lists. board.sh answer refuses
+        # it with the same reason (its own check_answer).
         r="$(check_answer "$id")"
         case "$r" in
-          "open $id") ;;
+          "open $id") r="" ;;
           keep\ *|drop\ *|done\ *|unrecognized\ *) continue ;;
-          *) rec unreadable "UNREADABLE $id (check_answer: $r)"; return "$RECORDED" ;;
+          *) r="UNREADABLE $id (check_answer: $r)" ;;
         esac ;;
+      *) r="" ;;
     esac
     # Any other route (agent, say) is shown as printed rather than hidden.
-    rows+=("$id"$'\t'"$route"$'\t'"$(opened_of "$id" "$d/questions.md")"$'\t'"$slug")
+    rows+=("$id"$'\t'"$route"$'\t'"$(opened_of "$id" "$d/questions.md")"$'\t'"$slug"); whys+=("$r")
     shown=$((shown + 1))
   done < <(open_rows)
   if ! day="$(git log -1 --format=%cd --date=short "$MAIN_SHA")" || [[ -z "$day" ]]; then
@@ -227,7 +238,7 @@ collect_repo() {
       [[ -z "$x" ]] || rec "$t" "${x#   }"
     done
   fi
-  for x in "${rows[@]}"; do rec entry "$x"; done
+  for i in "${!rows[@]}"; do rec entry "${rows[i]}"; [[ -z "${whys[i]}" ]] || rec unreadable "${whys[i]}"; done
   rec end "$shown"
 }
 
