@@ -24,7 +24,7 @@ Words used here. The **hook** is `hooks/live-verify-gate.sh`, the PreToolUse hoo
 ## Gotchas
 
 - Failure-pattern grep: no matches found (`grep -inE 'live-verify|trailer|hook.*(cwd|directory)|git -C' docs/failure-patterns.md`).
-- The scan suite pins a digest of the hook's code lines, so any non-comment edit to the hook turns it red.
+- The scan suite pins a digest of the hook's code lines, so an edit to the hook turns it red unless it touches only comment lines, blank lines or the two pattern values (`enforcement=` and `host_tools=`), which the digest ignores.
 
 ## Verification
 

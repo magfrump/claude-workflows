@@ -973,7 +973,8 @@ its message carries a `Live-verified:` trailer — the hash `--list` shows after
 passing probe, or `Live-verified: no — <reason>`. The host-only tools
 (`cc-exit-scan.sh`, `cc-gitdir.sh`, `cc-push.sh`, `cc-verify.sh`) carry `Host-tool-tested:`
 instead. The hook is a backstop with known gaps, so write the trailer on every commit that
-changes a gated file: it reads only the index of the worktree it runs in, so a commit made in
+changes a gated file: it reads only the index of the worktree it runs in (plus, when the command carries `-a`
+or `--all`, that worktree's unstaged changes to tracked files), so a commit made in
 another checkout (`git -C DIR commit`, `cd DIR && git commit`) goes unchecked (or is judged by
 the wrong index), and so do some commits from the right place; the
 [hook's header](../hooks/live-verify-gate.sh) ("WHICH COMMITS IT SEES") names the main ones. The full loop is in

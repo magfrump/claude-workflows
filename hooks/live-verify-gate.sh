@@ -51,7 +51,9 @@
 # project directory). Disable with CC_LIVE_VERIFY_GATE_DISABLE=1.
 #
 # WHICH COMMITS IT SEES. It lists the commit's files from the index of the
-# worktree it runs in, never from the directory the command names. So it checks
+# worktree it runs in (plus, when the command carries `-a` or `--all`, that
+# worktree's unstaged changes to tracked files), never from the directory the
+# command names. So it checks
 # a commit only when that commit's worktree is the hook's own: `git commit`, and
 # `git -C SUBDIR commit` or `cd SUBDIR && git commit` with SUBDIR inside that
 # same worktree, are checked (subject to the exceptions below). A commit in any
@@ -61,12 +63,14 @@
 # exits 0, and from any other checkout (another repository, or another worktree
 # of this one) it judges that checkout's index instead, which can also refuse
 # an unrelated commit (test/hooks/live-verify-gate.bats, the KNOWN GAP cases,
-# pin the first two). Build loops and the dev cycle commit this way. Unchecked
+# pin the no-repository and other-repository cases; the other-worktree case is
+# probed, not tested). Build loops and the dev cycle commit this way. Unchecked
 # even in the right worktree, among others (probed, not tested): files the same
 # command stages (`git add F && git commit`), paths named on the commit itself
 # and not staged (`git commit -m x PATH`), a trailer's name anywhere in the
 # command text (read as the trailer), and spellings the pattern below does not
-# match, such as `git -c KEY=VALUE commit`; the full list is section 5 of
+# match, such as `git -c KEY=VALUE commit`; the full list is section 5 and the
+# bypass-family table ("Bypass families a plan must cover") of
 # docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md. The
 # owner chose to leave it so (Q-379 [1]): write the trailer on every commit
 # that changes a gated file, and treat this hook as a backstop. After the fact,
@@ -85,8 +89,8 @@ cmd="$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null)"
 [ -n "$cmd" ] || exit 0
 
 # Only `git commit` (possibly after other commands in a chain, possibly with -C DIR
-# or single-dash options written as one word, such as `-p` or `-cKEY=VALUE`,
-# between `git` and `commit`; `-c KEY=VALUE` as two words is not matched, see
+# or single-dash options written as one word, such as `-p`, between `git` and
+# `commit`; `-c KEY=VALUE` as two words is not matched, see
 # WHICH COMMITS IT SEES above).
 printf '%s' "$cmd" | grep -Eq '(^|[;&|[:space:]])git([[:space:]]+-[A-Za-z][^[:space:]]*|[[:space:]]+-C[[:space:]]+[^[:space:]]+)*[[:space:]]+commit([[:space:]]|$)' || exit 0
 
