@@ -11,6 +11,8 @@ user's order).
 
 ## Now
 
+- **Agent: answer decision 031's fourth revisit trigger** (filed 2026-12-01, step 7, from the decision-records loop's "For the dev cycle"; log row 91 on its branch, Q-398). Motive: the trigger (the fix-drift check misses fix-introduced defects the next full pass finds) fired in ten of ten runs, and its own response is "widen it or accept the full-pass cost"; row 91 records the firing but picks neither. First step: a research brief that reads the ten runs' missed rows (finding 5 of `docs/working/research-2026-12-01-review-loop-cap-research.md`) and tests whether a widened check would have reported them; the answer becomes one log row. Hold: Q-398 (the row it amends must land first).
+
 Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0002).
 
 - **Agent: confine-tests follow-ups** (filed 2026-11-07, step 7). Motive: the research
@@ -162,12 +164,47 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   the `Fact-check runs` line, filed when Q-390's branch merges, is the likely one); the
   orchestrator keeps parking its shell by hand until then.
 
-- **Agent: correct the records that still call the 2026-11-07 Android probe pending** (filed 2026-12-01, step 7, from the egress loop's "For the dev cycle" item 2, merged b0570f92). Motive: decision-log row 76 (`docs/decisions/log.md`) and decision 039's state line say the probe or its live result is pending, and three comments in enforcement files say the same (`devcontainer-config/init-firewall.sh` two places, `devcontainer-config/egress/lean.txt`). First step: `docs/decisions/` is the owner's file, so one `you: fyi` line or a note in the next merge entry for the two records; the comments are a review brief with a `Live-verified:` trailer and a bypass-family pre-mortem. 2026-12-01 (iteration 2026-12-02-0546 UTC): the two records ride with the In flight brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md`, so the owner reads them in its merge entry; what remains here is the three enforcement-file comments.
+- **Agent: correct the records that still call the 2026-11-07 Android probe pending** (filed 2026-12-01, step 7, from the egress loop's "For the dev cycle" item 2, merged b0570f92). Motive: decision-log row 76 (`docs/decisions/log.md`) and decision 039's state line say the probe or its live result is pending, and three comments in enforcement files say the same (`devcontainer-config/init-firewall.sh` two places, `devcontainer-config/egress/lean.txt`). First step: `docs/decisions/` is the owner's file, so one `you: fyi` line or a note in the next merge entry for the two records; the comments are a review brief with a `Live-verified:` trailer and a bypass-family pre-mortem. 2026-12-01 (iteration 2026-12-02-0546 UTC): the two records ride with the In flight brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md`, so the owner reads them in its merge entry; what remains here is the three enforcement-file comments. 2026-12-01 (iteration 2026-12-02-0626 UTC): the records' branch is ready (Q-398). Its loop found this item's comment claim wrong: the comments do not call the probe pending. The real gap is that the RESIDUAL comment in `devcontainer-config/init-firewall.sh` says "front ends refused (403)" with no limit and no 2026-11-07 result; `lean.txt`'s "refused (403)" is about lean names, not this probe. That comment now rides with watch Q-393's close (`docs/working/watching.md`), which files it as agent work once the release probe is read. Held: until watch Q-393 closes.
+
 - **Agent: dev-cycle wording for the rubric's `Fact-check runs:` line** (filed 2026-12-01, step 7, from the code-review-every-pass loop's marker, rubric rows A1, C30, C31). Motive: the gate now prints the line, and the skill's final-message rule, landings list and guard do not mention it. First step: a few sentences in `skills/dev-cycle/SKILL.md`. Hold: the blocked one-decision-entries branch changes that file (Q-391). The shell-parking rule (Now) rides with it. So does step 9's sentence on what the land carries, restores and refuses: the land unit merged at eb75f60e, and the sentence is in its research doc's "For the dev cycle" section. 2026-12-01 (iteration 2026-12-02-0546 UTC): still held; the one-decision-entries branch is re-dispatched on Q-391.
 
 ## In flight
 
+- **The live-verify hook: say which commits it sees, and watch the gap** (owner answer,
+  2026-11-25: Q-379 [1], "leave it, say so, watch"; Q-379 is the archived entry on
+  `hooks/live-verify-gate.sh` not seeing commits made by build loops or the dev cycle).
+  Motive: the tests merged at 42e61464 show the hook does not check a commit made as
+  `git -C DIR commit` or `cd DIR && git commit` from another directory, which is how every
+  loop commits; all 137 gated commits since 2026-09-19 carry their trailer anyway, so the
+  owner chose to state the limit and watch, not to add enforcement. Three steps, each
+  sketched in `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`
+  ("For the dev cycle", under the tentative pick [1]):
+  (a) a comments-and-prose brief, no behaviour change: the hook's header and the two guides
+  that describe it (`guides/devcontainer-setup.md`, `guides/cc-isolated-usage.md`) say which
+  commits the hook sees and which it does not;
+  (b) a small tested script, its own brief, that lists commits on main changing a gated
+  file with no trailer of that file's kind; the research doc lists what it must do (read
+  the patterns from the hook on main, read names with `-z`, take and print a cursor, say
+  what it leaves out);
+  (c) once (b) has merged, a watch in `docs/working/watching.md` whose check is that
+  script: reopen the Idea "live-verify-gate: commits it does not see" if a gated commit
+  lands with no trailer.
+  First step: (a) and (b) share no files and can be briefed together. Until (b) exists
+  nothing checks for the gap.
+  2026-11-26 (iteration 1931): (b) is briefed and In flight, as a self-merge brief
+  (`docs/working/briefs/2026-11-26-live-verify-trailer-scan.md`); one slot was free, and (b)
+  is the step the watch waits on. (a) takes a later slot: it changes the hook's header, an
+  enforcement file, so it ends in a merge entry.
+  2026-11-26 (iteration 2218): (b) merged at f0726391 (Done) and (c) is filed: watch Q-387
+  in `docs/working/watching.md`, first reading nothing missing. What remains is (a), the
+  comments-and-prose brief; it waits for the egress re-review loop, which may change
+  `guides/cc-isolated-usage.md`, one of (a)'s two guides. Since (a) changes only comment
+  lines of the hook, it does not need the script's paths the watch entry names for briefs. Not agent work: the sentence in `CLAUDE.md` that says the
+  hook "refuses the commit otherwise" is the owner's to reword.
+  2026-12-01 (iteration 2026-12-02-0626 UTC): (a) is briefed, `docs/working/briefs/2026-12-01-live-verify-hook-says-what-it-sees.md` (review: the hook is an enforcement file), in the slot the records branch freed; its hold (the egress re-review loop) merged at b0570f92.
+
 - **Decision records match what runs: decision 031's k=1 pairing, and the Android probe's state** (filed 2026-12-01, step 7, on the owner's Q-397 [1]: "amend to what runs"). Motive: decision 031 (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`) says one fact-check run per pass is safe because loops also need two clean passes, which no instruction requires now; its fourth revisit trigger has fired in ten of ten runs. Log row 76 and decision 039's state line still call the 2026-11-07 Android probe pending. First step: one decision-log row recording that k=1 is paired with the three-run final fact-check (log row 63), not 2-clean, and that trigger 4 fired; corrected state for row 76 and decision 039. Brief `docs/working/briefs/2026-12-01-decision-records-match-what-runs.md` (review: `docs/decisions/` is the owner's, so one merge entry).
+  2026-12-01 (iteration 2026-12-02-0626 UTC): ready at c751b890 after three review passes (fact-check runs 1, 3, 3; the last found no incorrect claim); merge asked in Q-398.
 - **Agent: an auto send-back at the cap goes back without the cap gate** (filed 2026-12-01, step 7, from the merged fix-discipline research, `docs/working/research-2026-12-01-review-fix-discipline.md`, "For the dev cycle"). Motive: the pass count now carries across dispatches, so a branch at its cap that the gate sends back only to merge main in meets the cap gate first and, in away mode, can file an owner question, though a send-back whose code diff is unchanged needs no new review (as Q-394's loop showed). First step: one sentence in `workflows/review-fix-loop.md` exempting a send-back whose diff outside `docs/` is byte-identical, with a bats pin. Hold: none. Brief `docs/working/briefs/2026-12-01-auto-send-back-skips-cap-gate.md` (review: `workflows/` is on the never line). Briefed 2026-12-01 (iteration 2026-12-02-0546 UTC).
 
 - **No bundled owner entries: one decision per entry, answerable from one screen** (from Next
@@ -202,38 +239,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    no answered `you: walkthrough` entry, so "too few to decide". The three open questions
    are drafted in the loop's marker and held until another repo reports its own count,
    since the first (which project to try first) depends on which repos have walkthroughs.
-2. **The live-verify hook: say which commits it sees, and watch the gap** (owner answer,
-   2026-11-25: Q-379 [1], "leave it, say so, watch"; Q-379 is the archived entry on
-   `hooks/live-verify-gate.sh` not seeing commits made by build loops or the dev cycle).
-   Motive: the tests merged at 42e61464 show the hook does not check a commit made as
-   `git -C DIR commit` or `cd DIR && git commit` from another directory, which is how every
-   loop commits; all 137 gated commits since 2026-09-19 carry their trailer anyway, so the
-   owner chose to state the limit and watch, not to add enforcement. Three steps, each
-   sketched in `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md`
-   ("For the dev cycle", under the tentative pick [1]):
-   (a) a comments-and-prose brief, no behaviour change: the hook's header and the two guides
-   that describe it (`guides/devcontainer-setup.md`, `guides/cc-isolated-usage.md`) say which
-   commits the hook sees and which it does not;
-   (b) a small tested script, its own brief, that lists commits on main changing a gated
-   file with no trailer of that file's kind; the research doc lists what it must do (read
-   the patterns from the hook on main, read names with `-z`, take and print a cursor, say
-   what it leaves out);
-   (c) once (b) has merged, a watch in `docs/working/watching.md` whose check is that
-   script: reopen the Idea "live-verify-gate: commits it does not see" if a gated commit
-   lands with no trailer.
-   First step: (a) and (b) share no files and can be briefed together. Until (b) exists
-   nothing checks for the gap.
-   2026-11-26 (iteration 1931): (b) is briefed and In flight, as a self-merge brief
-   (`docs/working/briefs/2026-11-26-live-verify-trailer-scan.md`); one slot was free, and (b)
-   is the step the watch waits on. (a) takes a later slot: it changes the hook's header, an
-   enforcement file, so it ends in a merge entry.
-   2026-11-26 (iteration 2218): (b) merged at f0726391 (Done) and (c) is filed: watch Q-387
-   in `docs/working/watching.md`, first reading nothing missing. What remains is (a), the
-   comments-and-prose brief; it waits for the egress re-review loop, which may change
-   `guides/cc-isolated-usage.md`, one of (a)'s two guides. Since (a) changes only comment
-   lines of the hook, it does not need the script's paths the watch entry names for briefs. Not agent work: the sentence in `CLAUDE.md` that says the
-   hook "refuses the commit otherwise" is the owner's to reword.
-3. **Build the five Ideas the owner said yes to in Q-376** (owner answers, 2026-11-25; Q-376
+2. **Build the five Ideas the owner said yes to in Q-376** (owner answers, 2026-11-25; Q-376
    is the archived entry that asked for a word on 28 roadmap Ideas at once). Each is its own
    unit, and each Idea's full text is under its title in Ideas, with the answer on its last
    line. All five change files that never self-merge, so each ends in a merge entry:
@@ -262,6 +268,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    one went back to its loop.
 
 ## Ideas
+
+- **A merge entry's answer note reaches the loop or the record.** Signal: iteration 2026-12-02-0626, where `dev-cycle.sh --check-answer` read Q-391's "[2], amended: ..." as `drop`; for a blocked entry the loop reads the whole answer, but a merge entry answered "[1], with this change" reads `keep` and merges with the note unread. What it would change: step 7 quotes any text after the option number in the record and the final message, or routes a merge answer with a note to `done` (send back) rather than `keep`.
+- **Move a brief merged in step 7 only after merging main into WT.** Signal: iteration 2026-12-02-0546, where `git mv` of the land brief, staged before main (which the merge had just moved, and which set that brief's status to done) was merged in, made the merge of main refuse and would have landed the brief as `Status: open`; the iteration committed first, merged main, then moved it. What it would change: one sentence in the dev-cycle skill's step 6 or 9 (a few lines; rides with the next unit that changes `skills/dev-cycle/SKILL.md`).
 
 Unranked. Each names the signal that motivates it.
 
@@ -360,6 +369,7 @@ Unranked. Each names the signal that motivates it.
   2026-11-26 (iteration 2026-11-26-1931): step 4b fired twice. On `skills/dev-cycle/SKILL.md` as 8a9f9a84 changed it (Q-383: the "How it was reviewed" line, the "At the next release:" list, riders, the hand-written terminal entry). And on a drift finding in that unit's research doc (`docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md`, design choice 3): option [10] is pruned on soft constraint S8 alone and option [8] partly on soft S2; in design choice 1, option [13] on a brief line and soft S10. The picks stand. Same class as before: loops prune with soft lines; the same sample takes both.
   2026-11-26 (iteration 2026-11-26-2253): step 4b fired on a drift finding in f0726391's research doc (`docs/working/research-2026-11-26-live-verify-trailer-scan.md`, design choice D1): option (9) is pruned on soft constraint S10 alone ("26 lines nobody acts on"). The pick stands. Same class; the same sample takes it.
   2026-12-01 (iteration 2026-12-01-1858): step 4b fired on a model change: this cycle ran on claude-opus-5-5, the last full block (2026-11-26-2332) on claude-fable-5-2. Conclusions earlier cycles drew on one model's reading (trigger verdicts, Path A picks) may read differently; the same sample takes it, and the next deep audit re-decides a handful of the last fortnight's trigger verdicts on this model as its first check.
+  2026-12-01 (iteration 2026-12-02-0626): step 4b fired on 9a268937 (Q-395, the review-fix discipline: `skills/code-review/SKILL.md`, its rubric reference, `workflows/review-fix-loop.md` and `workflows/pr-prep.md`); the same sample takes it.
 - **Record out-of-cycle session answers through `--answered`.** Signal: 4306aa88 (the owner's
   Q-281..284 answers, recorded on a hand branch) read as `other` in `--main-log`, making
   iteration 2026-11-13-2237 a full cycle with a health run.
