@@ -28,11 +28,68 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-410](#q-410--merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd) | you: judgment | Merge one dated amendment to decision-log row 62 (the ~400-line cap on a review unit) that says what its he... | 2026-12-02 |
 | [Q-411](#q-411--approval-carry-build-now-or-on-trigger) | you: judgment | You said "yes absolutely" to letting an approval carry to a branch's new tip when only main was merged in (... | 2026-12-02 |
+| [Q-412](#q-412--merge-gate-2026-12-02-cycle-readers-answers-review-fix-loop-a9d796ec3171) | you: judgment | Merge loop 2 of the full review-fix loops you asked for in Q-384: fixes to `check_answer`, the gate's reade... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the twelve changes you approved: build loops review with the code-review s... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-412 · merge-gate-2026-12-02-cycle-readers-answers-review-fix-loop-a9d796ec3171
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Merge loop 2 of the full review-fix loops you asked for in Q-384: fixes to `check_answer`, the gate's reader of your answers, plus two small dev-cycle wording riders?
+
+**If you say no:** the three units it reviewed stay on main as they merged on 2026-11-20, reviewed by one reviewer per pass, and the fixes below are not made; nothing that runs today breaks either way.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; it runs from the next image release (Q-392's paste) | reading the summary below | one `git revert` undoes it |
+| **[2] drop** | The brief closes; the fixes are not made | none | the gaps below stay in the answer reader |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** the change is gate code (`scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/dev-cycle/SKILL.md`), which self-merge never lands.
+- **What it changes, by the loop's account:** in `check_answer` (which reads `Q-NNN: ANSWER` lines from the questions files and your answers files): a bare `Q-NNN:` line whose next line refuses a recorded keep, drop or done becomes a skip, never an answer; an `Opened:` date that is not a real day counts as no date; an answered entry now meets a refusal in an older or retyped answers file; an executable answers file is named as unreadable; one path rule (`isanswers`) is shared with `--main-log`. No output line changes shape, only `skip` reasons are new. Run over every entry on main, `--check-answer` prints byte-identical output before and after, so this adds no approval path and no new stop for you today. Riders: `scripts/d6.sh`'s header quotes the wrapped call form; skill step 7 says to quote `restored PATH` lines under a `merged` line.
+- **Two limits the loop left documented:** a refusal written as prose under a bare `Q-NNN:` line ("I'm inclined toward [2]") is not seen; and a wrong but real `Opened:` date plus an ID collision in an old answers file could let an open entry read a keep from that file (two honest slips at once).
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-02-cycle-readers-answers-review-fix-loop.md`: 0 red and 32 amber rows, none open. By the loop's account the loop ended at its cap of three review passes, not two clean ones (fact-check runs 1, 1, 3); the final pass's 12 ambers were fixed after it, tests first (one stands as a documented limit), and no review run read those last fixes. Touched suites (328 ok), shellcheck, hermeticity lint, `migrations.sh check` and the health check pass.
+- **What an attacker would want here:** a stranger's text that reaches a session (a pasted message, a fetched page) written into an answers file so `check_answer` reads it as your keep on a merge entry; the change narrows that reader (more lines become skips) and adds no new place an answer is read from.
+- **Read:** `git diff main...a9d796ec31716c8fe4cbc154eada6a25aae42067 -- scripts/ skills/` · the loop's research doc `docs/working/research-2026-12-02-cycle-readers-answers-review-fix-loop.md` on that branch (section 7: findings, decisions, and its "For the dev cycle" list).
+
+TIP: a9d796ec31716c8fe4cbc154eada6a25aae42067
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md a9d796ec31716c8fe4cbc154eada6a25aae42067 588743899445279dfb1d86118802a15882b18a71
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md A docs/reviews/code-review-rubric-2026-12-02-cycle-readers-answers-review-fix-loop.md
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md A docs/working/research-2026-12-02-cycle-readers-answers-review-fix-loop.md
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M scripts/build-loop.sh
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M scripts/d6.sh
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M scripts/dev-cycle.sh
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M scripts/lib/dev-cycle-read.sh
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M skills/dev-cycle/SKILL.md
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M test/scripts/build-loop-check.bats
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M test/scripts/build-loop-merge.bats
+path docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md M test/scripts/dev-cycle.bats
+rubric docs/working/briefs/2026-12-02-cycle-readers-answers-review-fix-loop.md: clean docs/reviews/code-review-rubric-2026-12-02-cycle-readers-answers-review-fix-loop.md: 0 red and 32 amber rows, none open
+```
+
+The loop's marker body (loop text, data):
+
+```
+This marker replaces the one below it, whose line 4 was over 300 bytes.
+The full review-fix loop for three units merged on 2026-11-20 is done: the answers-file route (3422221b), the pipe readers under set -e (b62a25c2) and the cycle half of realday (f68df711).
+The loop ended at its cap of three review iterations, not after two clean passes. Every pass was a /code-review run with the security critic, giving fact-check runs 1, 1, 3. The final confirming pass found 12 amber rows. Eleven were fixed after it (tests first).
+One stands as a documented limit. No code-review run has read those last fixes.
+The touched suites, shellcheck, the hermeticity lint, migrations.sh check and the health check pass.
+Real data: --check-answer over every entry on main reads the same before and after the loop. No new approval path and no new owner stop.
+```
+
+- **Notes on paths:** `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh` and `skills/dev-cycle/SKILL.md` are gate code; self-merge's floor would have refused them.
+- **Blocks:** roadmap Next 2 (d) and (e), and Q-411's build, which change the same files.
+- **Interim:** the branch waits at a9d796ec.
+- **If the answer differs:** nothing is redone.
 
 ### Q-411 · approval-carry-build-now-or-on-trigger
 **Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -101,12 +158,13 @@ Install the release that carries the twelve changes you approved: build loops re
 **If you say no:** sessions keep running the image built from main 26824ebe (the release you installed for Q-374). Loops keep being told to use the code-review skill on every pass only by a line in each brief, the gate does not print a rubric's `Fact-check runs` line, any tracked edit left in the main checkout keeps stopping every land and merge until someone clears it at a terminal, and an approved branch that conflicts with main only in `docs/reviews/override-log.md` keeps going back to its loop. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** 5b4ee2b1a8f9fad234af1914b0f3fe8a48c5f130
+- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** 4dabe662c119b45694cfd9d98c907152dafd4cf5
 - **Merged without your review:**
   - 6453f6e3 "Merge branch 'docs/review-loop-cap-research' (build-loop self-merge)": one research doc under `docs/` (why every review-fix loop ended at its cap) and its brief's status line. The image carries none of `docs/`.
   - 1205b9fa "Merge branch 'docs/main-checkout-leftover-recovery' (build-loop self-merge)": one research doc under `docs/` (how the cycle can recover when the main checkout holds stray tracked edits) and its brief's status line.
   - 1212ceed "Merge branch 'docs/gate-merge-union-review-logs' (build-loop self-merge)": one research doc under `docs/` (what the gate's merge would need to union-merge the append-only review logs) and its brief's status line.
   - 8335858c "Merge branch 'docs/031-fix-drift-widen-or-accept' (build-loop self-merge)": one research doc under `docs/` (decision 031's fourth revisit trigger: accept the full-pass cost) and its brief's status line.
+  - 2c58781b "Merge branch 'research/approval-carries-to-unchanged-tip' (build-loop self-merge)": one research doc under `docs/` (the design pass behind Q-411) and its brief's status line.
 - **What changes for you:**
   - 023cc81e "Merge branch 'feat/code-review-every-pass' (build-loop approved merge)": every build loop's prompt says each review pass is a run of the code-review skill (`--loop-pass` on every pass but the last, which makes three fact-check runs); the rubric format gains a `Fact-check runs: 1, 1, 3` line, which the gate prints, advisory, in merge entries; pr-prep step 3a says the same of the first pass. This changes the gate's own code (`scripts/build-loop.sh`, `scripts/lib/`), so it is what makes the image count as behind.
   - b0570f92 "Merge branch 'fix/egress-android-review-fix-loop' (build-loop approved merge)": comment lines only in `devcontainer-config/egress/android.txt` (no allowed host changes) and wording in two guides. Because the profile's file changes, the install re-blesses it: see the first ask below.
@@ -123,9 +181,9 @@ Install the release that carries the twelve changes you approved: build loops re
   - f251fc7e "Merge branch 'docs/live-verify-hook-wording-fixes' (build-loop approved merge)": comment lines only in `hooks/live-verify-gate.sh` and two guides (Q-406). No behaviour change.
   - 3d47f5e2 "Merge branch 'feat/dev-cycle-fact-check-runs-and-shell-parking' (build-loop approved merge)": the dev-cycle skill parks the cycle's shell in `.worktrees` for the whole iteration, words the gate's `Fact-check runs` line and says what the land carries (Q-408). Gate code, with test pins.
   - 6c5eb957 "Merge branch 'docs/log-row-031-trigger-4-accept' (build-loop approved merge)": the decision-log row answering decision 031's fourth revisit trigger (Q-409). Records under `docs/` only, which the image does not carry.
-- **Routine merges:** 44 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..5b4ee2b1a8f9fad234af1914b0f3fe8a48c5f130`
-- **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/completion-signals.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/pr-prep-quick-ref.md`, `guides/validation-gates.md`, `hooks/guard-trusted-writes.py`, `hooks/live-verify-gate.sh`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/harness-feedback.py`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `scripts/lite-review.py`, `scripts/questions.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`, and 16 test files (and 170 under `docs/`, which the image does not carry).
+- **Routine merges:** 49 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..4dabe662c119b45694cfd9d98c907152dafd4cf5`
+- **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/completion-signals.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/pr-prep-quick-ref.md`, `guides/validation-gates.md`, `hooks/guard-trusted-writes.py`, `hooks/live-verify-gate.sh`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/harness-feedback.py`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `scripts/lite-review.py`, `scripts/questions.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`, and 16 test files (and 174 under `docs/`, which the image does not carry).
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: right after the install and before any probe, send back three lines: the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'`. This release changes files under `devcontainer-config/` and `hooks/`, so the install re-blesses and the ask applies. (for watch Q-167, which waits for proof that a bless reads as a review, not a test)
@@ -134,7 +192,7 @@ Install the release that carries the twelve changes you approved: build loops re
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "5b4ee2b1a8f9fad234af1914b0f3fe8a48c5f130:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "4dabe662c119b45694cfd9d98c907152dafd4cf5:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
