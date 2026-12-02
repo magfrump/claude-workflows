@@ -142,8 +142,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Agent: decision-log row 92, decision 031's fourth trigger accepted** (filed 2026-12-02, step 7, from Q-407 [1]). `docs/working/briefs/2026-12-02-log-row-031-trigger-4-accept.md` (review: `docs/decisions/`). 2026-12-02 (iteration 2026-12-02-1805): ready at 0008e1a8; merge asked in Q-409.
-
 ## Next
 
 1. **Agent first-pass playtest before each `you: walkthrough`** (owner request, 2026-11-12;
@@ -539,6 +537,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- decision-log row 92, decision 031's fourth trigger accepted: merged at 6c5eb957 on Q-409 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-02-log-row-031-trigger-4-accept.md`.
 
 - an auto send-back at the cap goes back without the cap gate: merged at 38427192 on Q-404 [1] (2026-12-02); brief `docs/working/briefs/closed/2026-12-01-auto-send-back-skips-cap-gate.md`.
 
