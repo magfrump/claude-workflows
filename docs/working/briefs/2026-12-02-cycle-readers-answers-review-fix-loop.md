@@ -43,3 +43,4 @@ Policy: review
 - The board: `scripts/board.sh`, `scripts/lib/board-*`, `guides/cross-project-board.md` and `test/scripts/board.bats` were reviewed by loop 1. Read the two board lines 3422221b added; put any finding on them in "For the dev cycle".
 - New features in any of these scripts, and changes to the review policy itself.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+Dispatched: 1

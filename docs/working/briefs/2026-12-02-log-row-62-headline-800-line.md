@@ -32,3 +32,4 @@ Policy: review
 - Any change to `workflows/pr-prep.md`, `workflows/review-fix-loop.md` or the size count itself.
 - Other rows of the decision log.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
