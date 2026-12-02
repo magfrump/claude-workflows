@@ -27,7 +27,7 @@ No choice here had three or more viable options that differ on a tradeoff axis w
 
 - **What the final message does with a `fact-check-runs` line** (three options: name every one, name none, name only the ones that are not a count). Path A: name only those that are not a count. Naming every one adds a line per merge to the owner's read (S10, row A1 (b)); naming none hides the only signal the line carries (a loop that did not report its runs). The well-formed count still goes in the record and merge entry through the "How it was reviewed" line.
 - **The clause's wording**: "fact-check runs per pass: WORDS", WORDS the line's own words after the PATH. One clause for all five forms, so a new form needs no new wording, and the gate's "not checked" travels with the count (row C5 of the earlier loop: the count must not borrow the gate's authority). The name `fact-check-runs` stays (row C30 asked only that the skill word it).
-- **Shell parking**: rewrite D13's last sentence rather than add a bullet (S3, one source); park with a bare `cd WTB` call once step 0.3 prints WTB; every checkout command in a subshell; the d6 line becomes `( cd WT && bash … )` so the Rules do not contradict themselves. Step 0.3's own bare `cd WTB` before each removal stays: it re-parks after anything that moved the shell, and changing the removal form is out of scope.
+- **Shell parking**: rewrite D13's last sentence rather than add a bullet (S3, one source); park with a bare `cd WTB` call once step 0.3 prints WTB; every checkout command in a subshell; the d6 line becomes `( cd WT && bash … )` so the Rules do not contradict themselves. Step 0.3's own bare `cd WTB` before each removal stays: it re-parks after anything that moved the shell, and changing the removal form is out of scope. Residual (review pass 1, security finding 1): WTB is `.worktrees` inside MAIN_WT, so a loop's Bash call that slips its `cd DIR &&` now runs git against MAIN_WT on `main` for the whole iteration, not only after a removal as before; git finds MAIN_WT's repository from any directory under it, and every directory inside the Bash tool's working directories is under it, so no park spot avoids this. It is detected, not prevented: step 2's main-log anchor names any non-cycle commit on main and step 4 files it for post-hoc review. Revisit trigger: a main-log `other` line or an out-of-loop landing traced to a loop's slipped command; then option 2 of `docs/working/research-2026-11-20-loop-start-dir-research.md` replaces parking.
 - **The land sentence**: replace the stale clause in place with the research doc's sentence, shortened, and point to `--land-cycle`'s header for the full refusal list (S3: link the script's header, do not restate it). Whether this refusal should file a `you: terminal` entry like `main-checkout-files` (the land research doc's open point): not decided here; it stays a stop the final message explains, the status quo (S5, S10, and out of the brief's Goal).
 - **Step 7's `--merge`** prints the same `restored PATH` lines; the brief limits item 3 to step 9, so step 7 is left alone and named below.
 
@@ -38,19 +38,23 @@ Failure-pattern grep: FP-076, FP-119, FP-169, FP-196
 
 - FP-119 (dropping a flag left the whole suite green): each new pin was run against the skill at 2493f38d and fails there (tests 1, 16, 17 and 18 of the `SKILL.md` filter), so none is vacuous.
 - FP-196 (prose told an agent to put gate-printed paths in a host paste, and the gate prints `?` for an unsafe path): the land sentence has the final message quote `restored PATH` lines, never paste them, so a `?` is harmless there.
+Failure-pattern skip: the fix(...) commits are review fixes to wording and a test comment (a pointer one hop short, a clause missing its PATH, a rule wider than meant, a grep narrower than its comment), with no new symptom-cause pair worth a library entry.
+
 - FP-076 and FP-169 matched on keywords only (`cwd`, `prose-`) and bear on nothing here.
 
 ## Plan (as built)
 
-1. `skills/dev-cycle/SKILL.md`: D13 sentence, d6 line, step 4 kinds list, step 7 final-message rule, the "How it was reviewed" clause, step 9 step 4. Net +8 lines (19 added, 11 removed).
+1. `skills/dev-cycle/SKILL.md`: D13 sentence, d6 line, step 4 kinds list, step 7 final-message rule, the "How it was reviewed" clause, step 9 step 4. Net +8 lines as first built (19 added, 11 removed); review fixes changed words, not lines.
 2. `test/scripts/build-loop-orchestrator.bats`: d6 pin updated; D13 pins for parking, the subshell and no bare `cd WT &&` anywhere; the clause, the final-message rule and the landings list pinned; the kind-word guard's comment rewritten and `fact-check-runs` added to the printed-words list; a new test for step 9's land sentence that also checks the gate still prints the words it quotes.
 
 ## Tests
 
-Recorded in the review record and the final marker.
+Before review, at 894e2717: `bats test/scripts/build-loop-orchestrator.bats` through `scripts/run-tests.sh` (62 ok, exit 0); the other suites that read the skill (`test/questions-doc.bats`, `test/scripts/build-loop-check.bats`, `build-loop-free.bats`, `build-loop-health-prep.bats`, `convention-migrations.bats`: 194 ok, exit 0); `scripts/hermeticity-lint --root .` (exit 0); `scripts/health-check.sh` (exit 0). `scripts/confine-tests.sh --probe` exits 3 ("confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."), so the runs above rely on `scripts/run-tests.sh` plus the hermeticity lint. Later runs are in the review rubric, `docs/reviews/code-review-rubric-2026-12-02-feat-dev-cycle-fact-check-runs-and-shell-parking.md`, and the ready marker.
 
 ## For the dev cycle
 
 - Step 7's `--merge` prints `restored PATH` lines too (same `land`), and the skill does not say to quote them; a one-sentence rider for the next unit that changes step 7.
+- `scripts/d6.sh`'s header still quotes the skill's call as `cd CHECKOUT && bash /opt/claude-workflows/scripts/d6.sh SCRIPT ARG...`; the skill's form is now `( cd WT && … )`. Nothing parses the comment. A one-line rider for the next unit that changes `scripts/d6.sh` (gate code; this brief puts `scripts/` out of scope).
+- Parking the shell in WTB means a loop's command that slips its `cd` runs git against MAIN_WT on `main` (residual under "Design choices" above); watch the main-log for it.
 - The land research doc's open point stays open: whether a land refused for tracked edits in the main checkout files a `you: terminal` entry like `main-checkout-files`, or stays a stop the final message explains (status quo, kept here).
 - The roadmap Now items "keep the orchestrator's shell out of the iteration's worktree" and "dev-cycle wording for the rubric's `Fact-check runs:` line" are done once this merges; the parking observable (no "no longer exists, so this command was not run" in loop transcripts) keeps running, and option 2 of `docs/working/research-2026-11-20-loop-start-dir-research.md` is the fallback if it fails.
