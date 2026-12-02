@@ -30,11 +30,52 @@ The index below is generated — edit entries, not the table.
 | [Q-399](#q-399--merge-gate-2026-11-26-dev-cycle-one-decision-entries-ca8bfc4eac87) | you: judgment | Merge the dev-cycle skill change that files one decision per owner entry, as rebuilt on your Q-391 answer (... | 2026-12-01 |
 | [Q-400](#q-400--merge-2026-12-01-auto-send-back-skips-cap-gate-4a15098f6644) | you: judgment | Merge the review-fix loop rule that lets a branch sent back at its review limit skip the cap decision when ... | 2026-12-01 |
 | [Q-401](#q-401--merge-2026-12-01-live-verify-hook-says-what-it-sees-4bdcea4497d4) | you: judgment | Merge the comments in the live-verify hook and the two guides that say which commits the hook sees and whic... | 2026-12-01 |
+| [Q-402](#q-402--merge-gate-2026-12-01-gate-merge-union-override-log-a8bc238936fb) | you: judgment | Merge the gate change that lets two approved branches that each only add rows to `docs/reviews/override-log... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the five changes you approved tonight: build loops review with the code-re... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-402 · merge-gate-2026-12-01-gate-merge-union-override-log-a8bc238936fb
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+Merge the gate change that lets two approved branches that each only add rows to `docs/reviews/override-log.md` merge without a send-back?
+
+**If you say no:** an approved branch that conflicts with main only in that log keeps going back to its loop for a merge of main and a full review re-run (2 send-backs and 4 hand merges since 2026-11-26, Q-385 and Q-389 among them).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; it runs from the image after the next release (Q-392 then names it) | ten minutes with the gate diff | a union the checks miss lands both sides' rows in the log; one `git revert` undoes it |
+| **[2] drop** | The brief closes; the branch stays as reference | none | override-log send-backs continue |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line | another loop run and a new entry |
+| **[4] merge with `--main-log` kept on its own plain merge** | The loop drops the shared function for `--main-log` only, so a hand-resolved merge that matches the union result still reads `other` (a full cycle) instead of `gate` or `chore`; then a new entry | one more merge answer | the two merge derivations stay separate, the drift the 2026-10-12 override-log row warns about stays possible |
+
+- **What it does:** a new `gate_merge` in `scripts/build-loop.sh` runs today's plain merge first. Only when that conflicts, every conflicted path is on a fixed one-file list (`UNION_LOGS`: the override log), there is one merge base, the file is a plain text file on all three sides, and each side only inserted lines against the base, does it re-run the merge with git's union driver. The attribute turning union on comes from a git directory the gate builds itself, never a checkout or a branch's `.gitattributes` (constraint H1 in `docs/constraints.md`: the gate's logic never comes from files a change can edit). It keeps the result only if no line of either side was dropped. `--check`, `--merge`, `--land-cycle` and `--main-log` all use the one function (closing the drift risk the 2026-10-12 override-log row names). A union refusal adds ` (PATH: why)` to the usual "conflicts with the default branch" line, which the cycle's auto send-back still matches.
+- **Side effect:** `--main-log` now reads a hand-resolved merge whose tree equals the union result as `gate` or `chore` rather than `other`, which can make a later iteration a light pass. [4] undoes only that.
+- **Size:** `scripts/build-loop.sh` +99/-25 (about 45 code lines, the rest comments and header text; the brief said about 40; the file is 2960 lines); 9 new bats cases (+93 lines), 8 committed failing before the fix.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-01-feat-gate-merge-union-override-log.md`, 0 red, 13 amber, none open. Four `/code-review` passes (fact-check runs 1, 1, 3, 1), the security, performance and API-consistency critics on passes 1 and 3. Pass 2 found, and a run confirmed, a refusal that blamed the log for a directory-rename conflict next to it; fixed with a test. Accepted, not fixed: a union driver set in the caller's git config that adds lines passes the result check (needs a deliberately crafted config: out of scope under S1, gates guard honest slips); a union re-run that still conflicts gives no hint it was tried; no test drives `--land-cycle` into a union refusal; about 40-50 ms per union attempt. Touched suites 172/172, hermeticity lint and health check passed; confinement unavailable (exit 3), as for every loop.
+- **Why it's yours:** it changes `scripts/build-loop.sh`, gate code, which self-merge's floor refuses.
+- **What an attacker would want here:** a branch that rewrites or deletes another branch's override row while appearing to only add its own, so an override you recorded vanishes in the merge; the inserts-only checks against the base and against the result refuse that. Fabricated new rows are possible, as they are today with no union.
+- **How [4] is acted on:** [4] changes the branch, so the cycle reads it like [3] with that change as the note.
+- **Read:** `git diff main...a8bc238936fb585893cfa622bbda8807e6e95487 -- scripts test`; the research doc `git show a8bc2389:docs/working/research-2026-12-01-gate-merge-union-override-log.md` (design, pre-mortem with nine bypass families, review record); the earlier research merged at 1212ceed.
+
+TIP: a8bc238936fb585893cfa622bbda8807e6e95487
+
+`--check`'s lines (its 2 `path` lines under `docs/reviews/` are the loop's review files, counted here, not listed):
+
+```
+ok docs/working/briefs/2026-12-01-gate-merge-union-override-log.md a8bc238936fb585893cfa622bbda8807e6e95487 2cf6fac2d35131b5f2e87d24cd981f80f7eb9292
+path docs/working/briefs/2026-12-01-gate-merge-union-override-log.md M docs/working/briefs/2026-12-01-gate-merge-union-override-log.md
+path docs/working/briefs/2026-12-01-gate-merge-union-override-log.md A docs/working/research-2026-12-01-gate-merge-union-override-log.md
+path docs/working/briefs/2026-12-01-gate-merge-union-override-log.md M scripts/build-loop.sh
+path docs/working/briefs/2026-12-01-gate-merge-union-override-log.md M test/scripts/build-loop-check.bats
+path docs/working/briefs/2026-12-01-gate-merge-union-override-log.md M test/scripts/build-loop-merge.bats
+```
+
+- **Blocks:** nothing on the roadmap; it ends Next 2 step (c).
+- **Interim:** the branch waits at a8bc2389; override-log conflicts send branches back as today.
+- **If the answer differs:** nothing is redone.
 
 ### Q-401 · merge-2026-12-01-live-verify-hook-says-what-it-sees-4bdcea4497d4
 **Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
