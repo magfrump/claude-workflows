@@ -1,10 +1,10 @@
-Commit: 91cea010
-Fact-check runs: 1
+Commit: 2e41610f
+Fact-check runs: 1, 1
 # Code Review Rubric
 
-**Scope:** `fix/auto-send-back-skips-cap-gate`; pass 1 full branch `main...91cea010` (`--loop-pass`, fact-check k=1; no earlier rubric for this branch slug); delivery mode inline (shared block read from a scratch file) | **Reviewed:** 2026-12-01 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation (pass 1's 5 amber rows fixed; awaiting pass 2)
+**Scope:** `fix/auto-send-back-skips-cap-gate`; pass 1 full branch `main...91cea010` (`--loop-pass`, fact-check k=1; no earlier rubric for this branch slug); pass 2 `91cea010..2e41610f` (`--loop-pass`, k=1); delivery mode inline (shared block read from a scratch file) | **Reviewed:** 2026-12-01 | **Status: 🟡 CONDITIONAL PASS** — 4 amber item(s) awaiting resolution or justification
 
-Pass 1: fact-check k=1 (`docs/reviews/code-fact-check-report.md`), security (`docs/reviews/security-review-2026-12-01-auto-send-back.md`), performance (`docs/reviews/performance-review-2026-12-01-auto-send-back.md`), api-consistency (`docs/reviews/api-consistency-review-2026-12-01-auto-send-back.md`). No contextual critic matched (tests changed with the doc; no module structure).
+Pass 1: fact-check k=1 (`docs/reviews/code-fact-check-report.md`), security (`docs/reviews/security-review-2026-12-01-auto-send-back.md`), performance (`docs/reviews/performance-review-2026-12-01-auto-send-back.md`), api-consistency (`docs/reviews/api-consistency-review-2026-12-01-auto-send-back.md`). No contextual critic matched (tests changed with the doc; no module structure). Pass 2: fact-check k=1 (`docs/reviews/code-fact-check-report.md`, now at 2e41610f), security (`docs/reviews/security-review-2026-12-01-auto-send-back-pass2.md`), performance (`docs/reviews/performance-review-2026-12-01-auto-send-back-pass2.md`, no findings), api-consistency (`docs/reviews/api-consistency-review-2026-12-01-auto-send-back-pass2.md`).
 
 ---
 
@@ -24,6 +24,11 @@ No red findings.
 | A4 | A non-counted pass leaves no header and no greppable record, while the counter is reconciled from artifacts (same paragraph against § Per-iteration header) | API consistency | Inconsistent | api-consistency F4 | for-author | — | Fixed in the iteration-1 fix commit (`Cap-exempt:` line) | — |
 | A5 | "the gate" in "a failure-pattern gap the gate named" means the merge gate; elsewhere in the file "the gate" is the cap decision gate (same paragraph) | API consistency | Inconsistent | api-consistency F2 | for-author | — | Fixed in the iteration-1 fix commit | — |
 
+| A6 | The block reads only HEAD, so run mid-merge or on an uncommitted code edit it exits 0 and the later commit carries an unreviewed resolution (`workflows/review-fix-loop.md`, send-back block) | Security | Medium | security pass 2 #1 | for-author | — | 🟡 Open | — |
+| A7 | A `Loop closed at` line naming a ref (`HEAD`, `@`, a branch) or a later sha passes; the research doc and A3's note call this slip pre-existing ("narrows the next review's range"), but the line forces full-branch scope and nothing read its sha before (research doc, Review iteration 1; this rubric, A3) | Security / Fact-check | Medium; Incorrect | security pass 2 #2; fact-check pass 2 claims 2b, 8b | for-author | — | 🟡 Open | — |
+| A8 | The bats run case has no git-environment guard: under an inherited `GIT_DIR` it commits to, re-branches and resets that repository and still passes (`test/skills/review-fix-discipline.bats`, the run case) | Security / API consistency | Medium; Inconsistent; Incorrect | security pass 2 #3; api-consistency pass 2 F1; fact-check pass 2 claim 26 | for-author | — | 🟡 Open | — |
+| A9 | Both ✅ Confirmed Good rows describe 91cea010's one-line command and its string pin, which 2e41610f replaced (this rubric) | Fact-check | Stale | fact-check pass 2 claim 3 | for-author | — | 🟡 Open | — |
+
 ---
 
 ## 🟢 Consider
@@ -40,7 +45,17 @@ No red findings.
 | C8 | Commit 91cea010's body says the diff is "against the last reviewed tip"; it is against `REVIEWED` merged with main (a record finding about an unmerged commit message) | fact-check claim 19 | Mostly accurate | for-author | — | 🟢 Open |
 | C9 | `git merge-tree --write-tree` leaves loose objects; negligible at once per send-back | performance 2 | Informational | for-orchestrator-synthesis | — | 🟢 Open |
 | C10 | The check runs plain `git merge-tree` under the checkout's own config and attributes (needs a hostile author; out of scope under constraint S1) | security 3 | Informational | for-orchestrator-synthesis | — | Out of scope (S1) |
-
+| C11 | 2e41610f's `Size: 89 code lines against main`; step 1a's count was 81 (a record finding about an unmerged commit message) | fact-check pass 2 claim 24 | Incorrect | for-author | — | 🟢 Open |
+| C12 | 2e41610f's message: "failed a gap fix that did not merge main" needs "once main moved code" | fact-check pass 2 claim 23 | Mostly accurate | for-author | — | 🟢 Open |
+| C13 | "the merge gate" is not what dev-cycle step 7 or `scripts/build-loop.sh` call it | fact-check pass 2 claim 20 | Mostly accurate | for-author | — | 🟢 Open |
+| C14 | The run case's comment calls the side commit "a docs-only commit on a side branch"; it is an empty unreferenced child of HEAD | fact-check pass 2 claim 17 | Mostly accurate | for-author | — | 🟢 Open |
+| C15 | The block reads `RUBRIC` but never checks it is set | api-consistency pass 2 F3 | Minor | for-author | — | 🟢 Open |
+| C16 | The counter-carry paragraph's "writes the cap decision before any further pass" does not point at the exemption | api-consistency pass 2 F4 | Minor | for-author | — | 🟢 Open |
+| C17 | The block's `sed -n` may be denied under the sandbox allowlist (`guides/sandbox-tool-map.md`) | api-consistency pass 2 F2 | Minor | for-author | — | 🟢 Open |
+| C18 | `Cap-exempt: <REVIEWED sha>, exit 0` carries a fixed suffix; sibling lines carry a value only | api-consistency pass 2 F5 | Informational | for-author | — | 🟢 Open |
+| C19 | The run case exports over the suite's `RUBRIC` variable | api-consistency pass 2 F6 | Informational | for-author | — | 🟢 Open |
+| C20 | `sendback_block` does not stop at the end of its section | api-consistency pass 2 F7 | Informational | for-author | — | 🟢 Open |
+| C21 | The `Cap-exempt:` line is self-reported and nothing recomputes it (the brief declined the gate remedy) | security pass 2 #4 | Informational | for-orchestrator-synthesis | — | 🟢 Open |
 ---
 
 ## Considered overrides
