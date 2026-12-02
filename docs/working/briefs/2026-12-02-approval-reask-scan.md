@@ -35,3 +35,4 @@ Paths: scripts/approval-reask-scan.sh test/scripts/approval-reask-scan.bats guid
 - The carry itself, and any change to `scripts/build-loop.sh`, `scripts/lib/`, `scripts/questions.sh` or the dev-cycle skill.
 - Running it against other repositories: the owner does that.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+Dispatched: 1
