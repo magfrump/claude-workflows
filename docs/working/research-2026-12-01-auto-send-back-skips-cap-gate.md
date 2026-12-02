@@ -58,6 +58,20 @@ Other choices (one line each):
 - The block runs plain `git` in the loop's checkout, so checkout config could shape it; that needs a hostile author, out of scope under S1.
 - The loop runs the block itself and writes `Cap-exempt:` itself; nothing recomputes it (security pass 2, finding 4). The run case keeps the block's own logic tested; a gate-side recheck is the remedy the brief put out of scope.
 - A later sha written into both the `Commit:` and `Loop closed at` lines passes (A7's remainder).
+- The block errs strict: an untracked file outside `docs/`, a doubled `Loop closed at` line, or `Commit:` and `Loop closed at` naming different commits each send the pass to the cap decision. In `docs/reviews/`, 4 of 53 closed rubrics have differing shas and 1 has the line twice (final fact-check claim 5).
+- Reach: the block needs a `Loop closed at` line, which only a clean final pass writes. A loop that shipped under exit condition 2, with open 🟡 rows (Q-394's, and this one), never qualifies and still meets the cap decision on a send-back (final api-consistency F1; rubric A11).
+- The `Cap-exempt:` commit is made after the block ran, and nothing re-runs the block on it; only the paragraph's "a code fix after a failed test means the cap decision" guards a code edit bundled into it (final security finding 1; rubric A10). Nor does the text say whether a failed send-back's merge commit stands (rubric A13).
+
+## Review iteration 3 (the final confirming pass, same rubric)
+
+Not clean: no red, four new amber rows. A12 (a blank line splitting the rubric's amber table) is a record and is fixed. A10, A11 and A13 ship open with author notes under exit condition 2, since a fix would start a fourth iteration past the cap; they are in Residual risk above and in "For the dev cycle". Size: the unit is 108 code lines (pr-prep step 1a), with a 10-line block, against the brief's "one or two sentences" and "a few lines outside tests"; each block line is a guard one of A1 to A7 needed, and removing any of them fails the run case.
+
+Open question (A11, for the owner): may the rubric's `Commit:` stamp stand in for `Loop closed at` when the final pass shipped with open 🟡 rows? Tentative pick: [1], keep the requirement; tiebreaker: it fails closed (H2) and A7's sha check rests on the line a clean pass writes.
+
+| Option | What it means | Cost | If it is wrong |
+|---|---|---|---|
+| [1] Keep `Loop closed at` (pick) | Only loops that closed clean skip the cap decision | Send-backs of loops shipped with open 🟡 still file a cap question | The owner keeps answering those questions |
+| [2] Accept `Commit:` too | Any ready branch's last reviewed HEAD counts | A one-line block change and a run-case outcome | A `Commit:` stamp from a non-final pass could exempt unreviewed fixes |
 
 ## Tests
 
@@ -66,4 +80,6 @@ Other choices (one line each):
 
 ## For the dev cycle
 
-- The dev-cycle skill's step 7 "Auto send-back" could gain one sentence: "A loop sent back at its cap skips the cap decision when its new tip passes the check block in `workflows/review-fix-loop.md` § Hard cap (a send-back with an unchanged code diff)." Not edited here (the one-decision-entries branch owns the skill).
+- The dev-cycle skill's step 7 "Auto send-back" could gain one sentence: "A loop sent back at its cap skips the cap decision when its new tip passes the check block in `workflows/review-fix-loop.md` § Hard cap (a send-back with an unchanged code diff, from a loop whose final pass closed clean)." Not edited here (the one-decision-entries branch owns the skill).
+- Follow-up brief (rubric A10 and A13, one or two sentences in the same paragraph): re-run the block on the commit that carries `Cap-exempt:` (or put the line on an empty commit and run the block there), and say that a failed send-back's merge or fix commit stands and the cap decision governs the next pass.
+- Owner question A11 (above): whether `Commit:` may stand in for `Loop closed at`.

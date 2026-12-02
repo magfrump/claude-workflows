@@ -1,10 +1,10 @@
-Commit: 2e41610f
-Fact-check runs: 1, 1
+Commit: 20624360
+Fact-check runs: 1, 1, 3
 # Code Review Rubric
 
-**Scope:** `fix/auto-send-back-skips-cap-gate`; pass 1 full branch `main...91cea010` (`--loop-pass`, fact-check k=1; no earlier rubric for this branch slug); pass 2 `91cea010..2e41610f` (`--loop-pass`, k=1); delivery mode inline (shared block read from a scratch file) | **Reviewed:** 2026-12-01 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation (all amber rows fixed by the iteration-2 fix commit; the final confirming pass rewrites this line)
+**Scope:** `fix/auto-send-back-skips-cap-gate`; pass 1 full branch `main...91cea010` (`--loop-pass`, fact-check k=1; no earlier rubric for this branch slug); pass 2 `91cea010..2e41610f` (`--loop-pass`, k=1); pass 3, the final confirming pass, full branch `main...20624360` (no `--loop-pass`, fact-check k=3); delivery mode inline (shared block read from a scratch file) | **Reviewed:** 2026-12-01 | **Status: 🟡 CONDITIONAL PASS** — 3 amber item(s) awaiting resolution or justification (A10, A11, A13; each carries an author note; the loop is at its cap, so they ship as known issues under exit condition 2)
 
-Pass 1: fact-check k=1 (`docs/reviews/code-fact-check-report.md`), security (`docs/reviews/security-review-2026-12-01-auto-send-back.md`), performance (`docs/reviews/performance-review-2026-12-01-auto-send-back.md`), api-consistency (`docs/reviews/api-consistency-review-2026-12-01-auto-send-back.md`). No contextual critic matched (tests changed with the doc; no module structure). Pass 2: fact-check k=1 (`docs/reviews/code-fact-check-report.md`, now at 2e41610f), security (`docs/reviews/security-review-2026-12-01-auto-send-back-pass2.md`), performance (`docs/reviews/performance-review-2026-12-01-auto-send-back-pass2.md`, no findings), api-consistency (`docs/reviews/api-consistency-review-2026-12-01-auto-send-back-pass2.md`).
+Pass 1: fact-check k=1 (`docs/reviews/code-fact-check-report.md`), security (`docs/reviews/security-review-2026-12-01-auto-send-back.md`), performance (`docs/reviews/performance-review-2026-12-01-auto-send-back.md`), api-consistency (`docs/reviews/api-consistency-review-2026-12-01-auto-send-back.md`). No contextual critic matched (tests changed with the doc; no module structure). Pass 2: fact-check k=1 (`docs/reviews/code-fact-check-report.md`, now at 2e41610f), security (`docs/reviews/security-review-2026-12-01-auto-send-back-pass2.md`), performance (`docs/reviews/performance-review-2026-12-01-auto-send-back-pass2.md`, no findings), api-consistency (`docs/reviews/api-consistency-review-2026-12-01-auto-send-back-pass2.md`). Pass 3: fact-check k=3 (merged `docs/reviews/code-fact-check-report.md`; replicates `docs/reviews/code-fact-check-report-auto-send-back-final-r1.md` to `-r3.md`), security (`docs/reviews/security-review-2026-12-01-auto-send-back-final.md`), performance (`docs/reviews/performance-review-2026-12-01-auto-send-back-final.md`, no findings), api-consistency (`docs/reviews/api-consistency-review-2026-12-01-auto-send-back-final.md`).
 
 ---
 
@@ -23,11 +23,14 @@ No red findings.
 | A3 | `REVIEWED` is hand-transcribed and nothing re-checks it: using HEAD, or a post-fix sha, after an unreviewed code edit exits 0 and skips both the cap decision and any review (same paragraph) | Security | Medium | security 1 | for-author | — | Fixed in the iteration-1 fix commit (read from the rubric, ancestor check); the rubric line's own slip is A7 | — |
 | A4 | A non-counted pass leaves no header and no greppable record, while the counter is reconciled from artifacts (same paragraph against § Per-iteration header) | API consistency | Inconsistent | api-consistency F4 | for-author | — | Fixed in the iteration-1 fix commit (`Cap-exempt:` line) | — |
 | A5 | "the gate" in "a failure-pattern gap the gate named" means the merge gate; elsewhere in the file "the gate" is the cap decision gate (same paragraph) | API consistency | Inconsistent | api-consistency F2 | for-author | — | Fixed in the iteration-1 fix commit | — |
-
-| A6 | The block reads only HEAD, so run mid-merge or on an uncommitted code edit it exits 0 and the later commit carries an unreviewed resolution (`workflows/review-fix-loop.md`, send-back block) | Security | Medium | security pass 2 #1 | for-author | — | Fixed in the iteration-2 fix commit (MERGE_HEAD and pending-change guards) | — |
+| A6 | The block reads only HEAD, so run mid-merge or on an uncommitted code edit it exits 0 and the later commit carries an unreviewed resolution (`workflows/review-fix-loop.md`, send-back block) | Security | Medium | security pass 2 #1 | for-author | — | Fixed in the iteration-2 fix commit (a merge in progress or an uncommitted code change stops the block) | — |
 | A7 | A `Loop closed at` line naming a ref (`HEAD`, `@`, a branch) or a later sha passes; the research doc and A3's note call this slip pre-existing ("narrows the next review's range"), but the line forces full-branch scope and nothing read its sha before (research doc, Review iteration 1; this rubric, A3) | Security / Fact-check | Medium; Incorrect | security pass 2 #2; fact-check pass 2 claims 2b, 8b | for-author | — | Fixed in the iteration-2 fix commit (hex sha matching the `Commit:` line; research doc corrected) | — |
 | A8 | The bats run case has no git-environment guard: under an inherited `GIT_DIR` it commits to, re-branches and resets that repository and still passes (`test/skills/review-fix-discipline.bats`, the run case) | Security / API consistency | Medium; Inconsistent; Incorrect | security pass 2 #3; api-consistency pass 2 F1; fact-check pass 2 claim 26 | for-author | — | Fixed in the iteration-2 fix commit (`pin_hermetic_git`) | — |
 | A9 | Both ✅ Confirmed Good rows describe 91cea010's one-line command and its string pin, which 2e41610f replaced (this rubric) | Fact-check | Stale | fact-check pass 2 claim 3 | for-author | — | Fixed in the iteration-2 fix commit | — |
+| A10 | The `Cap-exempt:` commit comes after the check and nothing re-runs the block on it, so a code fix bundled into it (say after a failed test) skips the cap decision unless the loop follows the paragraph's parenthetical (`workflows/review-fix-loop.md`, the send-back paragraph's last sentences) | Security | Medium | security final #1 | for-author | — | 🟡 Open | Ships open: the paragraph already sends a code fix after a failed test to the cap decision; the remedy (re-run the block on the carrier commit) is one sentence but would start a fourth iteration past the cap. Routed in the marker body for the cycle to brief. |
+| A11 | The block needs a `Loop closed at` line, which only a clean final pass writes, so a loop that shipped under exit condition 2 (open 🟡, like Q-394's and this one) never qualifies; the research doc and the proposed step-7 sentence did not say so (`workflows/review-fix-loop.md`, block line 4) | API consistency | Inconsistent | api-consistency final F1 | for-author | — | 🟡 Open | Ships open: it fails closed (cap decision, the status quo). Whether the rubric's `Commit:` stamp may stand in when the final pass was not clean is a design choice for the owner; filed as the marker's question. The research doc now names the gap. |
+| A12 | A blank line split the 🟡 table, so the rubric parser saw A1–A5 only (this rubric) | Fact-check / API consistency | Incorrect; Minor | fact-check final claim 1; api-consistency final F2 | for-author | — | Fixed in the final record commit | — |
+| A13 | The text does not say whether a send-back's merge or fix commit stands when the block then fails, or which commit carries `Cap-exempt:` (`workflows/review-fix-loop.md`, the counter-carry and send-back paragraphs) | Fact-check / API consistency | Mostly accurate; Minor | fact-check final claim 8; api-consistency final F3 | for-author | — | 🟡 Open | Ships open: the commit stands as ordinary branch history and the cap decision then governs the next pass, as for any branch at its cap; stating it is a one-clause follow-up routed with A10. |
 
 ---
 
@@ -56,6 +59,15 @@ No red findings.
 | C19 | The run case exports over the suite's `RUBRIC` variable | api-consistency pass 2 F6 | Informational | for-author | — | Fixed in the iteration-2 fix commit (a local `rub`) |
 | C20 | `sendback_block` does not stop at the end of its section | api-consistency pass 2 F7 | Informational | for-author | — | Fixed in the iteration-2 fix commit |
 | C21 | The `Cap-exempt:` line is self-reported and nothing recomputes it (the brief declined the gate remedy) | security pass 2 #4 | Informational | for-orchestrator-synthesis | — | Fixed in the iteration-2 fix commit (named in the research doc's Residual risk) |
+| C22 | The status line attributed A1–A5's fixes to the iteration-2 commit | fact-check final claim 6 | Mostly accurate | for-author | — | Fixed in the final record commit (status line rewritten) |
+| C23 | Confirmed Good row 1 said each guard line's removal fails the run case; the `${RUBRIC:?}` line's does not | fact-check final claim 3 | Mostly accurate | for-author | — | Fixed in the final record commit (row narrowed) |
+| C24 | The run case's last step empties `RUBRIC` (message says "unset") and cannot detect the `${RUBRIC:?}` guard's removal (`test/skills/review-fix-discipline.bats`, the run case) | fact-check final claim 4 | Mostly accurate | for-author | — | 🟢 Open |
+| C25 | The run case's comment says global config would "send the fixture's commits elsewhere"; it shapes them | fact-check final claim 7 | Mostly accurate | for-author | — | 🟢 Open |
+| C26 | `hermetic-git` is loaded from `test/hooks/` and called inside the test, not `setup()`, against the helper's header | api-consistency final F4 | Minor | for-author | — | 🟢 Open |
+| C27 | The unit is larger than the brief's "one or two sentences" and "a few lines outside tests" (a 10-line block); the growth came from A1–A7 | api-consistency final F5 | Informational | for-author | — | Fixed in the final record commit (stated in the research doc) |
+| C28 | The block also refuses an untracked file outside `docs/`, a doubled `Loop closed at` line and mismatched stamps (4 of 53 closed rubrics have differing `Commit:` and `Loop closed at` shas) | fact-check final claim 5 | Mostly accurate | for-author | — | Fixed in the final record commit (named in the research doc's Residual risk) |
+| C29 | pr-prep Phase 2 can rewrite history after the exemption (pre-existing) | security final #2 | Informational | for-orchestrator-synthesis | — | 🟢 Open |
+
 ---
 
 ## Considered overrides
@@ -68,8 +80,8 @@ No prior overrides matched this diff.
 
 | Item | Verdict | Evidence | Source | Legibility-target |
 |---|---|---|---|---|
-| The send-back block exits non-zero for a code edit, a code or modify/delete conflict, a pending merge or edit, a ref-named, mismatched, non-ancestor or missing `Loop closed at` sha, and an unset `RUBRIC` | ✅ Confirmed | `test/skills/review-fix-discipline.bats`, the run case (twelve outcomes; each guard line's removal fails it) | fact-check pass 2 claim 21 (executed, 30 scenarios); orchestrator mutants | for-orchestrator-synthesis |
-| The run case cannot reach an inherited `GIT_DIR` repository | ✅ Confirmed | `pin_hermetic_git` in the run case; a run with `GIT_DIR` at a scratch repo left it unchanged | orchestrator probe after A8 | for-orchestrator-synthesis |
+| The send-back block exits non-zero for a code edit, a code or modify/delete conflict, a pending merge or edit, a ref-named, mismatched, non-ancestor or missing `Loop closed at` sha, and an empty or unset `RUBRIC`, and exits 0 for the two exempt shapes | ✅ Confirmed | `test/skills/review-fix-discipline.bats`, the run case (twelve outcomes; removing any of the six guards or the merge base fails it) | fact-check final claim 10 (executed, k=3, 21 to 30 scenarios per replicate) | for-orchestrator-synthesis |
+| The run case cannot reach an inherited `GIT_DIR` repository | ✅ Confirmed | `pin_hermetic_git` in the run case; a run with `GIT_DIR` at a scratch repo left it unchanged | fact-check final claim 13 (executed, k=3) | for-orchestrator-synthesis |
 
 ---
 
@@ -90,3 +102,4 @@ None skipped.
 | Cluster | Span | Fragments | Disposition |
 |---|---|---|---|
 | `workflows/review-fix-loop.md` send-back paragraph | :32 | A1, A2, A3, A4, A5, C2, C5 | distinct defects: each fragment states its own mechanism and fix |
+| `workflows/review-fix-loop.md` send-back paragraph, last sentences | :47 | A10, A13 | distinct defects: A10 is an unchecked carrier commit, A13 an unstated status of a failed send-back's commit; one follow-up sentence can address both |
