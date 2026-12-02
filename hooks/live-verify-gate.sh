@@ -49,6 +49,22 @@
 # Message sources checked: the command text itself (-m strings, heredocs) and any
 # `-F <file>` / `--file=<file>` it names, read relative to the hook's cwd (the
 # project directory). Disable with CC_LIVE_VERIFY_GATE_DISABLE=1.
+#
+# WHICH COMMITS IT SEES. It lists the commit's files from the index of the
+# directory it runs in, never from the directory the command names. Seen: `git
+# commit`, `git -C SUBDIR commit` and `cd SUBDIR && git commit`, with SUBDIR in
+# the repository the hook runs in. Not seen: `git -C DIR commit` and `cd DIR &&
+# git commit` when the hook runs outside DIR; from a directory that is no
+# repository it exits 0, and from another repository it judges that repository's
+# index instead (test/hooks/live-verify-gate.bats, the KNOWN GAP cases). Build
+# loops and the dev cycle commit this way. Also unseen, even from the right
+# directory (probed, not tested): files the same command stages (`git add F &&
+# git commit`) and spellings the pattern below does not match, such as `git -c
+# KEY=VALUE commit` (docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md,
+# section 5). The owner chose to leave it so (Q-379 [1]). After the fact,
+# scripts/live-verify-trailer-scan.sh lists commits on main that change a gated
+# file with no trailer of its kind; the dev cycle's watch Q-387
+# (docs/working/watching.md) runs it.
 
 # No `set -e`: every internal failure must fall through to exit 0.
 

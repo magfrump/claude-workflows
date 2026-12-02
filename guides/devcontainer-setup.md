@@ -263,8 +263,11 @@ for six days while every root-run probe reported a healthy boundary (#43 refuted
   stay in it); `git log --grep 'Host-tool-tested: no'` lists the host-tool debt (see the
   host-tools note below).
 
-The hook checks a commit as the command runs, and it misses some: a commit made from
-another directory, for one. `scripts/live-verify-trailer-scan.sh CURSOR` is the check
+The hook checks a commit as the command runs, and it misses some. It reads the index of
+the directory it runs in, so a `git -C DIR commit` or `cd DIR && git commit` made from
+outside DIR goes unchecked, and that is how build loops and the dev cycle commit; the
+hook's header ("WHICH COMMITS IT SEES") lists the forms it sees and those it does not.
+Write the trailer yourself either way. `scripts/live-verify-trailer-scan.sh CURSOR` is the check
 after the fact. It lists the commits on the default branch (main) after `CURSOR` that
 change a gated file and carry no trailer of that file's kind, and prints the cursor for
 the next run. It is written as the check for a dev cycle watch on that gap; `--help`

@@ -971,7 +971,10 @@ The repo-side half of the same gate is `hooks/live-verify-gate.sh`: a `git commi
 that includes any manifest-hashed file under `devcontainer-config/` is blocked unless
 its message carries a `Live-verified:` trailer — the hash `--list` shows after a
 passing probe, or `Live-verified: no — <reason>`. The host-only tools
-(`cc-exit-scan.sh`, `cc-gitdir.sh`, `cc-push.sh`) carry `Host-tool-tested:` instead. The full loop is in
+(`cc-exit-scan.sh`, `cc-gitdir.sh`, `cc-push.sh`) carry `Host-tool-tested:` instead. The hook
+reads the index of the directory it runs in, not of the one the command names: a `git -C DIR
+commit` or `cd DIR && git commit` from outside DIR goes unchecked, so write the trailer
+yourself; the hook's header ("WHICH COMMITS IT SEES") lists the forms. The full loop is in
 [`devcontainer-setup.md`](devcontainer-setup.md) → "Changing the boundary".
 
 Profile entries are `domain[:port[,port...]]`; a domain needs two or more labels (a
