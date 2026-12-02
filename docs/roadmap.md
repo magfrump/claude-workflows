@@ -11,6 +11,8 @@ user's order).
 
 ## Now
 
+- **Agent: amend decision-log row 62 for the size cap's exclusions** (filed 2026-12-02, step 7, from the size-cap loop's marker). Motive: row 62 in `docs/decisions/log.md` says the cap is "counted outside `docs/`", which the size-cap branch changes (Q-376 line B1). First step: one amendment line under row 62 citing Q-376 line B1 and the merge, by a brief (the cycle does not edit `docs/decisions/` in-cycle). Hold: Q-403.
+
 - **Agent: the live-verify hook header's five wording fixes** (filed 2026-12-01, step 7, from the live-verify loop's "For the dev cycle" in `docs/working/research-2026-12-01-live-verify-hook-says-what-it-sees.md`). Motive: the review left five loose phrasings in the hook header and guides (rubric rows A7 to A11). First step: a review-policy brief applying A7 to A11 as that section lists them. Hold: Q-401 (same files; a [4] answer folds them into that branch instead). The `CLAUDE.md` sentence stays the owner's to reword, as (a)'s note above says; Q-401 quotes the loop's suggested wording.
 
 - **Agent: close the auto send-back exemption's two open rows** (filed 2026-12-01, step 7, from the auto-send-back loop's "For the dev cycle"; rubric rows A10 and A13 of `docs/reviews/code-review-rubric-2026-12-01-fix-auto-send-back-skips-cap-gate.md` on its branch). Motive: the commit that carries `Cap-exempt:` is made after the check block runs and nothing re-runs it there (A10), and the text does not say whether a failed send-back's merge commit stands (A13). First step: one or two sentences in `workflows/review-fix-loop.md`'s hard-cap section, with a bats pin; plus the dev-cycle step 7 sentence the research doc names, once the skill is free. Hold: Q-400 (same file).
@@ -175,6 +177,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 ## In flight
 
 - **pr-prep's size cap says generated output does not count** (Next 2 step (a), the owner's Q-376 line B1: "I'd lean toward reports not counting toward cap size"). First step: one or two sentences and the command's pathspec in `workflows/pr-prep.md` step 1a. Brief `docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md` (review: `workflows/` is on the never line).
+  2026-12-02 (iteration 2026-12-02-0811): ready at a39e8c3c after three passes, no open rubric rows; merge asked in Q-403, its [4] keeping scripts under `runs/` counted.
 
 - **Union-merge the override log in the gate's merge** (Next 2 step (c), the owner's Q-376 yes; research merged 1212ceed). Motive: approved branches keep conflicting only in `docs/reviews/override-log.md`. First step: option B as revised in `docs/working/research-2026-12-01-gate-merge-union-review-logs.md`: a fixed one-file list in `scripts/build-loop.sh`, union only after a plain conflict on listed paths, insertions-only check. Brief `docs/working/briefs/2026-12-01-gate-merge-union-override-log.md` (review: gate code).
   2026-12-02 (iteration 2026-12-02-0806): ready at a8bc2389 after four passes, no open rubric rows; merge asked in Q-402 (gate code), its [4] keeping `--main-log` on its own plain merge.
@@ -280,6 +283,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-01 (iteration 2026-12-02-0652 UTC): (c)'s research step is briefed and In flight (`docs/working/briefs/2026-12-01-gate-merge-union-review-logs.md`, self-merge, docs only). 2026-12-01 (iteration 2026-12-02-0730): it merged at 1212ceed, and (c)'s build is In flight (`docs/working/briefs/2026-12-01-gate-merge-union-override-log.md`, review: gate code). (a) is briefed too (`docs/working/briefs/2026-12-01-size-cap-excludes-generated-output.md`, review), iteration 2026-12-02-0730: the auto-send-back branch turned out not to touch `workflows/pr-prep.md`.
 
 ## Ideas
+
+- **Move `hermetic-git.bash` to a shared test library.** Signal: the size-cap branch (a39e8c3c) loads `test/hooks/hermetic-git.bash` from `test/`, which its header does not mention (its rubric row C8). Would change: the helper moves to `test/lib/` with its callers updated, so a suite outside `test/hooks/` does not reach into another suite's directory.
 
 - **A script says whether an iteration is light or full.** Signal: iteration 2026-12-02-0740 ran a light pass though `--main-log` printed a `gate` line (the 0730 research self-merge, 1212ceed), which step 0.5 says means a full cycle; the record of 2026-12-02-0806 corrects it. Would change: step 0.5 reads one line a `build-loop.sh` mode prints (from `--main-log` and the newest record's blocks), instead of the orchestrator applying the two conditions by hand.
 - **Review replicates keep scratch under the loop's scratchpad.** Signal: the union research loop (merged 1212ceed) reported four `/tmp/sim.*` directories a fact-check replicate left, which the loop could not remove. Would change: the code-review skill's replicate brief names the scratch directory the loop prompt already gives its subagents.
