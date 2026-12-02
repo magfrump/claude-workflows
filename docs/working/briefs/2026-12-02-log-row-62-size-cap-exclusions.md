@@ -32,3 +32,4 @@ Policy: review
 - Any change to `workflows/pr-prep.md` or the cap itself.
 - Other decision records or log rows (named in the research doc instead, per criterion 3).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
