@@ -34,6 +34,15 @@ Words used here. The **hook** is `hooks/live-verify-gate.sh`, the PreToolUse hoo
 - `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So I rely on `scripts/run-tests.sh` plus the lint, as the brief says.
 - `scripts/health-check.sh` and `scripts/run-tests.sh`: see "Final test gate" below.
 
+## Final test gate
+
+Run at d5070e26 (after review pass 2; later commits change only this doc and review records), each to a file, with no probe running:
+
+- `scripts/run-tests.sh --jobs 4`: exit 0, 3074 ok, 0 not ok (two report-dependent suites not run, as the runner reports when no generated reports exist).
+- `bats test/hooks/live-verify-gate.bats test/scripts/live-verify-trailer-scan.bats`: exit 0 (the scan suite's "the hook's code is the code the scan was written against" passes).
+- `scripts/hermeticity-lint --root .`: exit 0.
+- `scripts/health-check.sh`: exit 0, "All checks passed." (the scratch copy of the hermetic-git suite waits on the shared health-check lock when another checkout holds it; it finished once that was released).
+
 ## For the dev cycle
 
 - The header and both guides now say which commits the hook sees; the watch Q-387 is named in the header as the after-the-fact check.
