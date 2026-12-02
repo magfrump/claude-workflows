@@ -27,11 +27,33 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-414](#q-414--merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3) | you: judgment | Merge the change you chose in Q-411 [1]: the gate's own merge also unions `docs/failure-patterns.md`, so an... | 2026-12-02 |
+| [Q-415](#q-415--bare-answer-line-next-line) | you: judgment | When you write `Q-NNN:` alone on a line in an answers file and your answer on the next line, should the gat... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the twelve changes you approved: build loops review with the code-review s... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-415 · bare-answer-line-next-line
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+
+When you write `Q-NNN:` alone on a line in an answers file and your answer on the next line, should the gate read that next line as your answer?
+
+**If you say no:** nothing changes: such a next line can only refuse an answer already recorded, and the cycle records your option from the prose one iteration later, so a merge you approve that way waits one iteration.
+
+- **Why it's yours:** it decides what the gate treats as your consent, including `[1]` on a merge entry. Q-345 [1], your earlier answer, is what made the gate read answers files at all.
+- **The data, from the research pass:** 56 of the 124 answer lines in your answers files (`docs/human-author/answers-*`) are a bare `Q-NNN:` line. Only 6 of the 56 next lines start with an option. Five are bracketed: four match what the cycle recorded (Q-179, Q-165, Q-038, Q-050), and Q-068's is "[3] has been my intent; ..." with a hedge after it. Q-176's next line is "1. denied", the first item of a list of command results; option [3] would read that as keep, which you did not mean.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Status quo** | A next line only refuses; the cycle records the option | none; a bare-line answer counts one iteration later | a merge you approved that way waits one iteration |
+| **[2] Bracket only** | A next line starting `[1]`, `[2]` or `[3]` is the answer | none | a hedge that opens with a bracket ("[3] has been my intent; ...") reads as that option |
+| **[3] Any option** | Same rule as an answer on the colon's line ("1.", "keep" count too) | none | a numbered list under a bare line (Q-176) reads as keep |
+
+- **Interim:** [1], nothing built; the loop's tentative pick. Its tiebreaker: [2] widens what the gate reads as consent to save one iteration on 4 lines so far.
+- **Blocks:** nothing.
+- **If the answer differs:** [2] or [3] becomes a small gate-code unit in `check_answer` (`scripts/lib/dev-cycle-read.sh`), with a merge entry for you.
+- **Read:** the research doc `docs/working/research-2026-12-02-check-answer-follow-ups.md`, item 4 and "For the dev cycle" (merged at 154829a0). The data lines above were edited after the loop's last review pass, so the doc's figures are the ones to trust if they differ.
 
 ### Q-414 · merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3
 **Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
