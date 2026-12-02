@@ -14,19 +14,19 @@ Brief: `docs/working/briefs/2026-11-26-dev-cycle-one-decision-entries.md` (dispa
 - Step 4b: a deep audit asks per constraint "(one `you: judgment` entry)". A bundle.
 - Step 7, ready marker with a body: "a review brief's merge entry quotes it under the `--check` lines, so [1] accepts the pick". Two decisions in one entry. For a self-merge brief the question went only to the record and the final message, with no entry, which the Final message rule ("an owner call only beside the questions-file entry that asks it") already forbids.
 - Step 7 blocked/stopped: question, If-you-say-no, reason, then the marker verbatim; "A blocked entry's options are the loop's, in the quoted body", so its table sat inside the quote, last.
-- Examples of today's shape: Q-385 (table after about 50 fenced, quoted lines), Q-386 (after about 80), Q-388 (after about 70). Q-386 already answered the board loop's question from the owner's Q-384 words in one line, with no second entry.
-- Q-376: 28 Ideas in one entry, lettered lines with defaults, as the Ideas audit suggested (`docs/working/research-2026-11-25-roadmap-ideas-audit.md` line 362). The owner answered 7 lines, could not answer B12 (its sentence did not say what it was), and A1-A6's "nothing has pointed at these" had not read `docs/working/feedback/`; A4 was wrong once it was read (philosophy-research F-008).
+- Examples of today's shape: Q-385 (table after about 50 fenced, quoted lines), Q-386 (after about 71), Q-388 (after about 70). Q-386 already answered the board loop's question from the owner's Q-384 words in one line, with no second entry.
+- Q-376: 28 Ideas in one entry, lettered lines with defaults, as the Ideas audit suggested (`docs/working/research-2026-11-25-roadmap-ideas-audit.md` line 362). The owner answered six Ideas by name plus "park the rest", could not answer B12 (its sentence did not say what it was), and A1-A6's "nothing has pointed at these" had not read `docs/working/feedback/`; A4 was wrong once it was read (philosophy-research F-008).
 - philosophy-research F-007 ("judgment-entry-buries-the-decision"): an entry referring to sixteen sub-decisions held elsewhere.
 
 ## How the gate finds an entry and its answer (criterion 5)
 
 Read: `ANSWER_AWK` in `scripts/lib/dev-cycle-read.sh` (`--check-answer`, and `--merge --approved` through `approval()` in `scripts/build-loop.sh`), `QKEYS_AWK`/`QDIFF_AWK` and `ANSWERS_AWK` in `scripts/build-loop.sh` (`--cycle-diff`, `--land-cycle`, `--main-log`), and `render_index` in `scripts/questions.sh`.
 
-- `--check-answer` finds the entry by its `### Q-NNN` heading, reads the first `**Needs:**` line for Status and Opened, and the first line, outside fences, that starts `Q-NNN:` (or `- Q-NNN:`) or `**Answer`; any `#`/`##`/`###` line outside a fence ends the entry. `--approved` compares only the heading text with `merge-[gate-]STEM-SHA12`.
+- `--check-answer` finds the entry by its `### Q-NNN` heading, reads the first `**Needs:**` line for Status and Opened, and the first line, outside fences, that starts `Q-NNN:` (or `- Q-NNN:`), `**Answer:`, `**Answer (` or `**Answered` (any case); any `#`/`##`/`###` line outside a fence ends the entry. `--approved` compares only the heading text with `merge-[gate-]STEM-SHA12`.
 - `--cycle-diff` compares, per entry, only key lines: heading, Needs lines, answer lines (same labels), outside fences, in file order.
 - `questions.sh index` takes ID, slug, route, Opened and Status from the heading and Needs lines, and its summary from the first prose line after them (it does not track fences): the question, unless a `Q-NNN:` answer line sits under Needs, and the same in either order.
 - Answers are written directly under the Needs line (Q-385, Q-386, Q-374 and step 0.1's close all do), so they precede every body line in either order.
-- Quoted material is either inside a fence (the `--check` lines, the marker body in Q-385/386/388) or `> `-prefixed (`--marker` prefixes every line with `> `, an empty one with a bare `>`, `scripts/build-loop.sh` lines 131, 1206, 1215; the `> Reason:` line), so no quoted line is a heading, a Needs line or an answer line, wherever it sits. Table rows start with `|`.
+- Quoted material is either inside a fence (the `--check` lines, the marker body in Q-385/386/388) or `> `-prefixed (`--marker` prefixes every line with `> `, an empty one with a bare `>`, `scripts/build-loop.sh` line 131 and the `--marker` code near line 1282, at c6c5f843; the `> Reason:` line), so no quoted line is a heading, a Needs line or an answer line, wherever it sits. Table rows start with `|`.
 
 So moving the table above the quoted material changes no key line and no key-line order: none of the three readers sees a difference. No stop.
 
@@ -70,11 +70,11 @@ One-line notes on the other choices:
 
 ## Riders (criterion 7)
 
-All three fit in their sentence: step 8 (`review by choice:`), step 0.1 (a count for `docs/` and each other top-level directory `/opt/claude-workflows` does not hold, `devcontainer-config/` still listed because the installer reads it), step 6 (an Idea whose own text calls its friction closed stays, with the reason on the `6.` line). None left out.
+All three fit in their sentence: step 8 (`review by choice:`), step 0.1 (a count for `docs/` and each other top-level directory the installer does not read: it reads `devcontainer-config/` and the `CLAUDE_HOME_SRC` paths), step 6 (an Idea whose own text calls its friction closed stays, with the reason on the `6.` line). None left out.
 
 ## Size (criterion 8)
 
-`skills/dev-cycle/SKILL.md` goes from 1250 lines (main at 47cabb98) to 1282: net +32 after dispatch 4's review pass 7 (+37 at dispatch 3's pass 5, the pick entry's reader the overshoot). Dropping the reader and rewrapping the Rules bullet and step 7's ready paragraph took it to +32, 2 over the 30-line aim: the 21-line Rules bullet and the three riders (+5) are most of it. S2's 30-line budget is for always-loaded context, and the skill loads only when the dev cycle runs.
+`skills/dev-cycle/SKILL.md` goes from 1250 lines (main at 47cabb98) to 1284: net +34 after dispatch 4's final review pass (+37 at dispatch 3's pass 5, the pick entry's reader the overshoot). Dropping the reader and rewrapping the Rules bullet and step 7's ready paragraph took it to +32; the final pass's fixes (step 7's against-the-pick clause, step 10's [4] line) to +34, 4 over the 30-line aim: the 21-line Rules bullet and the three riders (+5) are most of it. S2's 30-line budget is for always-loaded context, and the skill loads only when the dev cycle runs.
 
 ## Invariants
 
@@ -98,15 +98,17 @@ All three fit in their sentence: step 8 (`review by choice:`), step 0.1 (a count
 ## Tests
 
 - New case in `test/scripts/build-loop-orchestrator.bats` pins the rule, step 7's new lines, the removed bundling sentences and the three riders.
-- Ran: `test/scripts/build-loop-orchestrator.bats`, `test/questions-doc.bats`, `test/scripts/convention-migrations.bats`, `test/scripts/build-loop-free.bats`, `test/scripts/build-loop-health-prep.bats`, `test/scripts/build-loop-check.bats` (the suites that read the skill): 233 of 233 pass. `scripts/hermeticity-lint --root .` passes. `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the suites ran unconfined and the health check is the full gate.
+- Ran: `test/scripts/build-loop-orchestrator.bats`, `test/questions-doc.bats`, `test/scripts/convention-migrations.bats`, `test/scripts/build-loop-free.bats`, `test/scripts/build-loop-health-prep.bats`, `test/scripts/build-loop-check.bats` (the suites that read the skill): 233 of 233 at dispatch 3, 247 of 247 after merging main in dispatch 4 (and again after the final fixes). `scripts/hermeticity-lint --root .` passes. `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the suites ran unconfined and the health check is the full gate.
 
 ## Review plan
 
-Token estimate before the first pass: about 2M (two `--loop-pass` passes at about 0.5M each on a 60-line prose diff in a 105 KB skill, and a final pass with three fact-check runs at about 1M).
+Token estimate before the first pass: about 2M. Dispatch 4's estimate, before pass 6: about 1.5M (two `--loop-pass` passes at about 0.35M on a 30 KB diff, and the final pass, k=3 plus two critics, at about 0.8M) (two `--loop-pass` passes at about 0.5M each on a 60-line prose diff in a 105 KB skill, and a final pass with three fact-check runs at about 1M).
 
 ## Review-fix loop
 
 Five passes, over the 3-iteration cap (`workflows/review-fix-loop.md`); decision `escalate`, recorded in the rubric, with the question in the branch's `handoff: blocked` marker. The pick reader (step 7) drew new gaps on passes 2-5; everything else settled by pass 2. Fact-check runs: 1, 1, 1, 1, 1. Tokens: about 3.3M across five passes against the 2M estimate.
+
+Dispatch 4, after the owner's Q-391 answer granted a re-review (read as a bound of 8): pass 6 (`--loop-pass`, k=1) found a behavioural red (step 7 acted on a [4] answer `--check-answer` cannot show) and short-circuited; pass 7 (`--loop-pass`, k=1, security and API consistency) found ambers in the [4] path, which 79fe11ed fixed by removing the cycle's own read of the answer line; pass 8, the final pass (k=3, full branch, two critics), found no red and no behavioural Incorrect, doc-only stale counts in this doc, and three ambers in the skill (step 10 gave a re-dispatched loop no pointer for a note-less [4]; an answers file's PATH:LINE was lost if the send-back slipped; an owner answer settling the pick against the loop still merged). Those are fixed after the final pass and unreviewed, the loop's bound reached: decision `escalate` in the rubric, the merge entry being the human review. Fact-check runs: 1, 1, 3. Tokens: about 1.3M across the three passes.
 
 ## For the dev cycle
 
@@ -122,7 +124,7 @@ Last verified: 2026-12-01 (dispatch 4)
 skills/dev-cycle/SKILL.md
 global-instructions/CLAUDE.md (as loaded: "Running questions document")
 docs/working/questions-archive.md (Q-376, Q-385, Q-386, Q-374)
-docs/working/questions.md (Q-388)
+docs/working/questions-archive.md (Q-388, archived by 47cabb98)
 docs/roadmap.md
 docs/working/idea-log.md
 docs/working/research-2026-11-25-roadmap-ideas-audit.md

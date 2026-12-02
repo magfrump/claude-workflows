@@ -907,7 +907,8 @@ new tip still gets its own merge entry.
   reads as working): `--marker BRIEF`, keeping its lines. A body (lines after the `ok` line)
   is a question the loop proceeded past on a tentative pick (divergent design's Path C), its
   pick a default, never its own entry (Q-391): an owner answer the Rules name that settles
-  it is applied, one line of the merge entry or record quoting it with its PATH:LINE; else
+  it is applied, one line of the merge entry or record quoting it with its PATH:LINE (one
+  against the pick re-dispatches as `done`, before any merge or merge entry); else
   it stands, named on the `7.` line. A review brief's merge entry names the pick in [1]'s
   cell and, if it needs the owner by the Rules' test, offers the loop's strongest other
   option written out as **[4] merge with ALT** (others named below the table), the body
@@ -988,7 +989,7 @@ entry's own answer, or a file it cannot read, prints a `skip` naming both or the
   auto send-back (above), whose item is then `Q-NNN=redispatch`. `drop` closes the brief; `done` re-dispatches it, naming the ID; `unrecognized`: the record and
   the final message, but on an entry offering [4] it re-dispatches as `done` (the loop reads
   the answer from the default branch: a [4] has it apply ALT; `--approved` reads only [1], for
-  one tip, so the new tip gets its own merge entry). An answer the user gave in session is read here once
+  one tip, so the new tip gets its own merge entry; a printed PATH:LINE goes on the `7.` line). An answer the user gave in session is read here once
   step 9 has landed it (as `--answered`), so it is acted on in the next iteration, like one they
   committed.
 
@@ -1236,7 +1237,8 @@ ones:
   isolation) whose prompt is every line after `dispatched N`, as printed, never retyped
   (plus, for a send-back, one last line: "Answered for you: Q-NNN, ..., read from the
   default branch's questions files." (an answers file's answer: its PATH:LINE added), the `Applied:` IDs for TIP, its merge entry's
-  included, whose answer carries a note for the loop; for an auto send-back, step 7's
+  included, whose answer carries a note for the loop or that offered [4], given as "Q-NNN (its
+  first `Q-NNN:` line, or PATH:LINE, decides: [4] applies that row's option; no line keeps the pick)"; for an auto send-back, step 7's
   `auto@TIP12=redispatch` or refused approved merge, that line is instead "Sent back for
   you: the gate refused TIP: REFUSAL-LINE; merge the default branch in (see the merge rule
   above) or fix the gap it names.", REFUSAL-LINE the `refuse` line, and any `gap` lines,

@@ -526,12 +526,13 @@ shim() {
     want "$(sect '### 4b. Deep-audit check (conditional)')" "an entry for each one it proposes to change, the rest kept: the Rules' \"One decision per entry\"" || return 1
     want "$(sect '### 6. Roadmap')" "owner call (the Rules' \"One decision per entry\" says when); then it gets its own entry" || return 1
     a="$(sect '### 7. Collect')"
-    for f in "its pick a default, never its own entry (Q-391): an owner answer the Rules name that settles it is applied, one line of the merge entry or record quoting it with its PATH:LINE; else it stands, named on the ${q}7.${q} line" \
+    for f in "its pick a default, never its own entry (Q-391): an owner answer the Rules name that settles it is applied, one line of the merge entry or record quoting it with its PATH:LINE (one against the pick re-dispatches as ${q}done${q}, before any merge or merge entry); else it stands, named on the ${q}7.${q} line" \
         "A review brief's merge entry names the pick in [1]'s cell and, if it needs the owner by the Rules' test, offers the loop's strongest other option written out as **[4] merge with ALT** (others named below the table), the body quoted below its table" \
-        "and [4] for a loop's pick (below)" "but on an entry offering [4] it re-dispatches as ${q}done${q} (the loop reads the answer from the default branch: a [4] has it apply ALT; ${q}--approved${q} reads only [1], for one tip, so the new tip gets its own merge entry)" "or ${q}noted${q} (${q}unrecognized${q}, but ${q}redispatch${q} on an entry offering [4])" \
+        "and [4] for a loop's pick (below)" "but on an entry offering [4] it re-dispatches as ${q}done${q} (the loop reads the answer from the default branch: a [4] has it apply ALT; ${q}--approved${q} reads only [1], for one tip, so the new tip gets its own merge entry; a printed PATH:LINE goes on the ${q}7.${q} line)" "or ${q}noted${q} (${q}unrecognized${q}, but ${q}redispatch${q} on an entry offering [4])" \
         "the lines named here above the table, the grammar's closing lines below it, then the TIP, ${q}--check${q}'s lines and any marker body" \
         "then the options table, then ${q}--marker${q}'s lines verbatim"; do want "$a" "$f" || return 1; done
     ! grep -nF "STEM's pick" "$K" || return 1
+    want "$(sect '### 10. Dispatch')" "or that offered [4], given as \"Q-NNN (its first ${q}Q-NNN:${q} line, or PATH:LINE, decides: [4] applies that row's option; no line keeps the pick)\"" || return 1
     # Riders: review by choice (step 8), a count for directories the installer does not read (step 0.1), closed friction stays (step 6).
     want "$(sect '### 8. Build briefs')" "says why in one sentence holding ${q}review by choice:${q}" || return 1
     want "$(sect '### 0. Start and digest')" "the installer does not read, give a count, not its paths; it reads ${q}devcontainer-config/${q} and the paths ${q}CLAUDE_HOME_SRC${q} names" || return 1
