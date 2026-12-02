@@ -29,11 +29,89 @@ The index below is generated — edit entries, not the table.
 | [Q-391](#q-391--blocked-2026-11-26-dev-cycle-one-decision-entries-1) | you: judgment | Brief 2026-11-26-dev-cycle-one-decision-entries's build loop asks: how should the dev-cycle skill handle a ... | 2026-12-01 |
 | [Q-394](#q-394--merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-b63d515edd0c) | you: judgment | Merge the questions-script, feedback-script and write-guard fixes at their new tip? You approved them in Q-... | 2026-12-01 |
 | [Q-395](#q-395--merge-2026-12-01-review-fix-discipline-f026018f9d41) | you: judgment | Merge the review-fix loop's fix discipline, record-finding tier and single exit rule? | 2026-12-01 |
+| [Q-396](#q-396--merge-gate-2026-12-01-land-carries-safe-edits-db7daa520fe6) | you: judgment | Merge the change that lets the land carry or restore stray edits in the main checkout, instead of stopping ... | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the two changes you approved tonight: build loops review with the code-rev... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-396 · merge-gate-2026-12-01-land-carries-safe-edits-db7daa520fe6
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+
+Merge the change that lets the land carry or restore stray edits in the main checkout, instead of stopping on any of them? This is the fix for the case you asked to make recoverable on 2026-12-02 ("I'd really like that circumstance to be recoverable").
+
+**If you say no:** any tracked edit left in `/workspace` (by a crashed session, say) keeps stopping every land and merge until someone at a terminal clears it, as happened when you were on your phone.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; it takes effect at your next release (Q-392) | none, or a few minutes with the diff | one `git revert` undoes it; the worst case is a refusal, as today |
+| **[2] drop** | The brief closes; the branch stays as reference | none | stray edits keep stopping the cycle until you clear them by hand |
+| **[3] changes needed** | Your note goes back to the loop | one line | another loop run (well past its review limit) and a new entry |
+
+- **What it does:** the land (`scripts/build-loop.sh --merge` and `--land-cycle`) keeps tracked edits at paths the merge leaves alone. At a path the merge changes, it restores an unstaged edit only when git already holds those exact bytes (the landed file, or what `questions.sh archive` writes from the last commit), and prints `restored PATH` for each. Anything else it refuses, naming every path; your edits and other sessions' are never overwritten. `scripts/d6.sh` refuses to run `questions.sh` and `dev-cycle.sh` from the main checkout, which is how the 2026-12-02 edits got there. 191 lines added and 19 removed outside `docs/`, 80 of them tests (`git diff --stat main...db7daa520fe6 -- . ':!docs'`).
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-01-feat-land-carries-safe-edits.md`, closed at fad2cf2f, with two amber rows left open on purpose: A8, a window of a few git calls in which a save to a file being restored is still overwritten (git has no way to close it), accepted; A7, the dev-cycle skill's step 9 still says the land refuses any tracked edit, deferred to the Now item "dev-cycle wording". Eight code-review passes (fact-check runs 1, 1, 3, 3, 3, 3, 3, 3).
+- **The loop went past the review limit.** The limit is three passes, after which it should have stopped and asked; it ran eight. Passes 3 to 6 each found a real new way the questions-archive restore could lose entries (a merge that changes only the archive, a renamed `questions.md`, a git flag hiding an edit), each fixed with a test that fails without the fix; pass 8 found nothing new. Q-395's branch (the review-fix discipline, not merged yet) makes the limit hold across dispatches; nothing in this loop's prompt stopped it.
+- **My read: merge it.** The later passes found real data-loss paths, all now closed. Where the code is unsure, it refuses, which is today's behaviour.
+- **Why it's yours:** it changes `scripts/build-loop.sh` and `scripts/d6.sh`, the gate's own code.
+- **What an attacker would want here:** an edit in the main checkout that the land would treat as safe and write over or carry into a merge; the restore writes only bytes git already holds, re-hashed just before writing.
+- **Left for later, named in the research doc:** several refusal paths have no test of their own (a rename whose source the merge changes, a symlink, a deleted file at a changed path, two unmerged-file states); accepted risks: a restore that fails partway, a lost executable bit, and no refusal in a bare-repository layout.
+- **Health check note:** one of the loop's health runs failed in `test/scripts/build-loop-dispatch.bats` (a timing check this branch does not touch); it passed alone and in a full rerun.
+- **Conflict note:** `git merge-tree` shows no conflict with main or with the branches of Q-394 and Q-395.
+- **Read:** `git diff main...db7daa520fe6 -- scripts`; the research doc `git show db7daa520fe6:docs/working/research-2026-12-01-land-carries-safe-edits.md`, sections "Residuals" and "For the dev cycle"; the brief `docs/working/briefs/2026-12-01-land-carries-safe-edits.md`.
+
+TIP: db7daa520fe675c4f3daf4306a79e357dbc8d066
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-01-land-carries-safe-edits.md db7daa520fe675c4f3daf4306a79e357dbc8d066 444fc9838c9b9d667a744f10a4779b578007ff21
+path docs/working/briefs/2026-12-01-land-carries-safe-edits.md A docs/reviews/code-review-rubric-2026-12-01-feat-land-carries-safe-edits.md
+path docs/working/briefs/2026-12-01-land-carries-safe-edits.md M docs/working/briefs/2026-12-01-land-carries-safe-edits.md
+path docs/working/briefs/2026-12-01-land-carries-safe-edits.md A docs/working/research-2026-12-01-land-carries-safe-edits.md
+path docs/working/briefs/2026-12-01-land-carries-safe-edits.md M scripts/build-loop.sh
+path docs/working/briefs/2026-12-01-land-carries-safe-edits.md M scripts/d6.sh
+path docs/working/briefs/2026-12-01-land-carries-safe-edits.md M test/scripts/build-loop-merge.bats
+path docs/working/briefs/2026-12-01-land-carries-safe-edits.md M test/scripts/build-loop-orchestrator.bats
+rubric docs/working/briefs/2026-12-01-land-carries-safe-edits.md: open docs/reviews/code-review-rubric-2026-12-01-feat-land-carries-safe-edits.md A8 amber: Accepted residual
+rubric docs/working/briefs/2026-12-01-land-carries-safe-edits.md: open docs/reviews/code-review-rubric-2026-12-01-feat-land-carries-safe-edits.md A7 amber: Deferred
+```
+
+The loop's handoff note, as `--marker` printed it (its words):
+
+```
+> The land (build-loop.sh --merge and --land-cycle) now carries tracked edits at
+> paths the merge leaves alone, restores an unstaged edit at a changed path only
+> when its bytes are the landed blob or questions.sh archive's output from HEAD
+> (printing "restored PATH"), and refuses everything else, naming each path.
+> d6.sh refuses questions.sh and dev-cycle.sh from the main worktree with
+> "refuse d6:"; build-loop.sh still runs there.
+>
+> Review: eight /code-review passes; the loop closed at fad2cf2f (rubric
+> docs/reviews/code-review-rubric-2026-12-01-feat-land-carries-safe-edits.md,
+> pass 8: no new finding from the three fact-check replicates or the security,
+> performance and api-consistency critics). Passes 3 to 6 each found a way the
+> restore of questions-archive.md could lose entries (archive-only merge, a
+> renamed questions.md, an index flag hiding the edit); all fixed with a bats
+> line that fails without the fix.
+>
+> Gates at the tip: build-loop suites 163 ok, hermeticity-lint and shellcheck
+> pass, health check passes. One health run failed in
+> test/scripts/build-loop-dispatch.bats test 1157 (the --ended time check), a
+> test this branch does not touch; it passed alone at the base and at the tip,
+> and the rerun of the whole health check passed. It looks timing-sensitive.
+>
+> build-loop.sh growth: +96/-12 (net +84). d6.sh +15/-1, tests +80/-6.
+>
+> For the cycle: the dev-cycle skill's step 9 sentence (left out on purpose by
+> the brief) is in the research doc's "For the dev cycle" section. Several
+> refusals have no bats case of their own (named in the research doc's H2 line,
+> rubric row C32); adding them is left to a later brief.
+```
+
+- **Blocks:** the step 9 sentence in the Now item "dev-cycle wording" (also held on Q-391).
+- **Interim:** the branch waits at db7daa52; stray edits in `/workspace` still stop the land.
+- **If the answer differs:** nothing is redone.
 
 ### Q-395 · merge-2026-12-01-review-fix-discipline-f026018f9d41
 **Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -238,15 +316,15 @@ Install the release that carries the two changes you approved tonight: build loo
 **If you say no:** sessions keep running the image built from main 26824ebe (the release you installed for Q-374). Loops keep being told to use the code-review skill on every pass only by a line in each brief, and the gate does not print a rubric's `Fact-check runs` line. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** 6dcb4159c63a3d6fc7f7adb281e3570ae750ad46
+- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** d4dd1fc2a343ccedf63af35951adfb01062ee4bf
 - **Merged without your review:**
   - 6453f6e3 "Merge branch 'docs/review-loop-cap-research' (build-loop self-merge)": one research doc under `docs/` (why every review-fix loop ended at its cap) and its brief's status line. The image carries none of `docs/`.
   - 1205b9fa "Merge branch 'docs/main-checkout-leftover-recovery' (build-loop self-merge)": one research doc under `docs/` (how the cycle can recover when the main checkout holds stray tracked edits) and its brief's status line.
 - **What changes for you:**
   - 023cc81e "Merge branch 'feat/code-review-every-pass' (build-loop approved merge)": every build loop's prompt says each review pass is a run of the code-review skill (`--loop-pass` on every pass but the last, which makes three fact-check runs); the rubric format gains a `Fact-check runs: 1, 1, 3` line, which the gate prints, advisory, in merge entries; pr-prep step 3a says the same of the first pass. This changes the gate's own code (`scripts/build-loop.sh`, `scripts/lib/`), so it is what makes the image count as behind.
   - b0570f92 "Merge branch 'fix/egress-android-review-fix-loop' (build-loop approved merge)": comment lines only in `devcontainer-config/egress/android.txt` (no allowed host changes) and wording in two guides. Because the profile's file changes, the install re-blesses it: see the first ask below.
-- **Routine merges:** 11 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..6dcb4159c63a3d6fc7f7adb281e3570ae750ad46`
+- **Routine merges:** 12 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..d4dd1fc2a343ccedf63af35951adfb01062ee4bf`
 - **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/cc-isolated-usage.md`, `guides/validation-gates.md`, `scripts/build-loop.sh`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `skills/code-review/references/rubric.md`, `test/cc-isolated-functions.bats`, `test/lib/build-loop-fixtures.bash`, `test/scripts/build-loop-check.bats`, `test/scripts/build-loop-dispatch.bats`, `test/scripts/build-loop-orchestrator.bats`, `test/scripts/dev-cycle-landings.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/skills/code-review-format-contract.bats`, `test/skills/code-review/rubric-current-format.md`, `workflows/pr-prep.md` (and 22 under `docs/`, which the image does not carry).
 - **Not in this paste:** Q-389's branch (questions script, feedback script, write guard), which you approved too. The gate refused its merge for a conflict with main in `docs/reviews/override-log.md` (Q-390's branch, merged first, also adds rows there). Its loop merged main in, and its new tip, with the same code, is asked in Q-394. You can install now and again after that.
 
@@ -257,7 +335,7 @@ Install the release that carries the two changes you approved tonight: build loo
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "6dcb4159c63a3d6fc7f7adb281e3570ae750ad46:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "d4dd1fc2a343ccedf63af35951adfb01062ee4bf:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
