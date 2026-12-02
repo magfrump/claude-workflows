@@ -976,7 +976,7 @@ instead. The hook is a backstop with known gaps, so write the trailer on every c
 changes a gated file: it reads only the index of the worktree it runs in, so a commit made in
 another checkout (`git -C DIR commit`, `cd DIR && git commit`) goes unchecked (or is judged by
 the wrong index), and so do some commits from the right place; the
-[hook's header](../hooks/live-verify-gate.sh) ("WHICH COMMITS IT SEES") lists them. The full loop is in
+[hook's header](../hooks/live-verify-gate.sh) ("WHICH COMMITS IT SEES") names the main ones. The full loop is in
 [`devcontainer-setup.md`](devcontainer-setup.md) → "Changing the boundary".
 
 Profile entries are `domain[:port[,port...]]`; a domain needs two or more labels (a

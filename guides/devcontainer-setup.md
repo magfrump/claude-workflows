@@ -267,7 +267,7 @@ The hook checks a commit as the command runs, and it misses some. It reads only 
 of the worktree it runs in, so a commit made in another checkout (`git -C DIR commit`,
 `cd DIR && git commit`) goes unchecked (or is judged by the wrong index), and that is how
 build loops and the dev cycle commit; some commits from the right place go unchecked too.
-The [hook's header](../hooks/live-verify-gate.sh) ("WHICH COMMITS IT SEES") lists what it checks and what it misses, so treat it as a backstop and
+The [hook's header](../hooks/live-verify-gate.sh) ("WHICH COMMITS IT SEES") says what it checks and names the main misses, so treat it as a backstop and
 write the trailer on every commit that changes a gated file. `scripts/live-verify-trailer-scan.sh CURSOR` is the check
 after the fact. It lists the commits on the default branch (main) after `CURSOR` that
 change a gated file and carry no trailer of that file's kind, and prints the cursor for

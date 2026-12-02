@@ -28,7 +28,7 @@ Words used here. The **hook** is `hooks/live-verify-gate.sh`, the PreToolUse hoo
 
 ## Verification
 
-- Comment-only check: `git diff -U0 a54d6b0e -- hooks/ | rg '^[+-]' | rg -v '^(\+\+\+|---) ' | rg -v '^[+-]#'` prints nothing: every added or removed line in the hook starts with `#`. No changed file is one the hook gates (its two patterns cover only `devcontainer-config/` paths; the hook itself and the guides are not gated), so no trailer is needed. The comment-only check is what keeps `test/scripts/live-verify-trailer-scan.bats`'s digest of the hook's code lines unchanged.
+- Comment-only check: `git diff -U0 a54d6b0e -- hooks/ | rg '^[+-]' | rg -v '^(\+\+\+|---) ' | rg -v '^[+-]#'` prints nothing: every added or removed line in the hook starts with `#`. No changed file is one the hook gates (its two patterns cover only `devcontainer-config/` paths; the hook itself and the guides are not gated), so no trailer is needed. The comment-only check shows the edit cannot move `test/scripts/live-verify-trailer-scan.bats`'s digest of the hook (taken over its non-comment, non-blank lines, with the two pattern values blanked).
 - `bats test/hooks/live-verify-gate.bats test/scripts/live-verify-trailer-scan.bats test/hooks/hermetic-git.bats test/link-claude-home-wiring.bats`: 89 ok, 0 failures (the scan suite's digest case passes, so the code is unchanged).
 - `scripts/hermeticity-lint --root .`: exit 0.
 - `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So I rely on `scripts/run-tests.sh` plus the lint, as the brief says.
