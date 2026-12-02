@@ -34,3 +34,4 @@ Policy: review
 - Unit A (the contract table, `isanswers` mode rule, the named file in a refused `--approved`): briefed after Q-414's branch, which also changes `scripts/build-loop.sh`, settles.
 - Q-415 (reading the line under a bare `Q-NNN:`): the owner's call.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+Dispatched: 1
