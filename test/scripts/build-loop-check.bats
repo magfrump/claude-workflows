@@ -442,14 +442,14 @@ path $B A work-feat-x.txt" ] && [ -z "$stderr" ] || { show; return 1; }
 # The gate's union merge of the override log (brief 2026-12-01-gate-merge-union-override-log).
 # OL: the log's path. olog BRANCH TEXT: BRANCH commits OL holding TEXT (printf %b); back on main.
 # ubase: main holds OL as "# log | a | | b |", then gated feat/x. ok_log WANT: --check is ok
-# and its merged tree holds OL as WANT. union_refused WHY: refused as a conflict naming WHY.
+# and its merged tree holds OL (or PATH, ok_log WANT PATH) as WANT. union_refused WHY: refused as a conflict naming WHY.
 OL=docs/reviews/override-log.md
 olog() { git checkout -q "$1" && mkdir -p docs/reviews && printf '%b' "$2" > "$OL" && commit_all "log on $1" && git checkout -q main; }
 ubase() { olog main '# log\n| a |\n| b |\n'; gated feat/x; }
 ok_log() {
     chk "$B"; local t="${lines[0]##* }"
     [ "$status" -eq 0 ] && [ "${lines[0]}" = "ok $B $(git rev-parse feat/x) $t" ] && [ -z "$stderr" ] \
-        && [ "$(git cat-file -p "$t:$OL")" = "$(printf '%b' "$1")" ] || { echo "want: $1"; show; return 1; }
+        && [ "$(git cat-file -p "$t:${2:-$OL}")" = "$(printf '%b' "$1")" ] || { echo "want: $1"; show; return 1; }
 }
 union_refused() { chk "$B"; [ "$status" -eq 2 ] && [ "$output" = "refuse $B: feat/x conflicts with the default branch${1:+ ($1)}" ] || { echo "want: $1"; show; return 1; }; }
 NOTINS="$OL: a side removes or changes a line; only inserted lines union-merge"
@@ -516,6 +516,41 @@ NOTINS="$OL: a side removes or changes a line; only inserted lines union-merge"
     [ "$(git merge-base --all main feat/x | wc -l)" -eq 2 ] || { echo "not criss-cross"; show; return 1; }
     olog feat/x '# log\n| a |\n| b |\n| B1 |\n'; olog main '# log\n| a |\n| b |\n| A1 |\n'
     union_refused "$OL: the merge has more than one merge base; only a single-base merge union-merges"
+}
+
+# The failure-pattern library joins the union (brief 2026-12-02-gate-union-failure-patterns).
+# flog BRANCH TEXT: BRANCH commits the library holding TEXT; back on main. fbase: main holds
+# two entries, then gated feat/x. FPL is set with the library's gap cases below.
+flog() { git checkout -q "$1" && mkdir -p docs && printf '%b' "$2" > "$FPL" && commit_all "lib on $1" && git checkout -q main; }
+fbase() { flog main '# lib\n- **FP-001** a\n- **FP-002** b\n'; gated feat/x; }
+
+@test "--check union-merges failure-pattern entries both sides append at the library's end, main's first (union 8)" {
+    fbase; flog feat/x '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-004** x\n'; flog main '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-003** m\n'
+    run git merge-tree --write-tree main feat/x; [ "$status" -eq 1 ] || { echo "the plain merge does not conflict"; show; return 1; }
+    ok_log '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-003** m\n- **FP-004** x' "$FPL"
+}
+
+@test "--check refuses a union of the library where a side changes an entry, naming the path (union 9)" {
+    fbase; flog feat/x '# lib\n- **FP-001** a\n- **FP-003** b\n- **FP-004** x\n'; flog main '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-003** m\n'
+    union_refused "$FPL: a side removes or changes a line; only inserted lines union-merge"
+}
+
+@test "--check union-merges two sides taking one entry number, then refuses it as a duplicate the merge adds (union 10)" {
+    fbase; flog feat/x '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-003** x\n'; flog main '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-003** m\n'
+    fpref 1 "the merge of feat/x holds FP-003 2 times in $FPL (renumber the branch's entry)"
+}
+
+@test "--check refuses a union where the branch inserts a line naming FP-NNN that is no library entry fp_nums counts, as not in the entry form (union 11, F7)" {
+    fbase; flog main '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-003** m\n'
+    for l in '- **FP-003:** x' '  - **FP-003** x' '* **FP-003** x' 'see FP-003 x'; do
+        flog feat/x "# lib\n- **FP-001** a\n- **FP-002** b\n$l\n"
+        union_refused "$FPL: the branch inserts a line naming FP-NNN that is not in the library's entry form (a line starting \"- **FP-NNN**\"); only entry lines union-merge" || { echo "line: $l"; return 1; }
+    done
+    # An entry beside such a line in the same insertion refuses too; the entry form alone, CR included, passes.
+    flog feat/x '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-004** x\n- **FP-005:** y\n'
+    union_refused "$FPL: the branch inserts a line naming FP-NNN that is not in the library's entry form (a line starting \"- **FP-NNN**\"); only entry lines union-merge"
+    flog feat/x '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-004** x see FP-001\r\n'
+    ok_log '# lib\n- **FP-001** a\n- **FP-002** b\n- **FP-003** m\n- **FP-004** x see FP-001\r' "$FPL"
 }
 
 @test "--check --expect: the tip's full id passes in either order; a stale id refuses; a short id, a name, HEAD, upper case, no value, a second --expect or two briefs are usage errors (T17, U2b1a)" {

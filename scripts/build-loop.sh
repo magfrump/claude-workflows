@@ -172,7 +172,7 @@
 #                 the merged objects as --check's does), as --merge and a git
 #                 merge with git's defaults write it (no -s or -X, no merge.*
 #                 config, no merge attribute; the gate's union of the
-#                 override log, as --check states, counts); an amended or hand-resolved
+#                 logs --check names, as --check states, counts); an amended or hand-resolved
 #                 merge is other, unless its tree equals that union
 #                 merge's (then it reads as a gate or chore merge would). gate: two parents and
 #                 the message --merge writes, byte for byte. chore: two
@@ -333,8 +333,8 @@
 #                 Not on such a branch; the default branch moved (merge it
 #                 into HEAD, run --cycle-diff again, land with --main at its
 #                 commit); staged changes; nothing the default branch lacks; a
-#                 conflict (the override log union-merges, and a conflict whose
-#                 every listed path is that log, refused by one of the union's
+#                 conflict (the logs --check names union-merge, and a conflict whose
+#                 every listed path is such a log, refused by one of the union's
 #                 checks, carries " (PATH: REASON)" before "; merge", as
 #                 --check states; a union re-run that still conflicts prints
 #                 the plain line); a blob the merge names that the object store
@@ -363,20 +363,24 @@
 #                 --expect is given, a full 40- or 64-hex id with exactly one
 #                 brief); TREE is the merge of TIP into main as merge-tree
 #                 writes it, run where no repo config or checkout attributes
-#                 are read; and no changed path is denied. One file may
+#                 are read; and no changed path is denied. Two logs may
 #                 union-merge: when that merge conflicts only in
-#                 docs/reviews/override-log.md (UNION_LOGS), with one merge
+#                 docs/reviews/override-log.md or docs/failure-patterns.md
+#                 (UNION_LOGS), with one merge
 #                 base, and each side, against it, only inserted lines in a
 #                 regular file of mode 100644 there (text: git must not read
 #                 it as binary), TREE is the same merge with git's union
 #                 driver (attributes the gate supplies, never a checkout's),
-#                 kept when it drops no line of either side.
+#                 kept when it drops no line of either side. In the
+#                 failure-pattern library every line the branch inserts that
+#                 names FP-<digit> must be an entry ("- **FP-NNN**"), and
+#                 fp_gaps then refuses a number the union holds twice.
 #             refuse BRIEF: WHY
 #                 The brief is done, dropped or new on main, its branch is
 #                 absent or not ahead, TIP is not SHA, the merge conflicts
 #                 (WHY "BRANCH conflicts with the default branch", then, when
-#                 every path merge-tree lists as conflicted is the override
-#                 log and one of the union's checks refuses it, " (PATH:
+#                 every path merge-tree lists as conflicted is in UNION_LOGS
+#                 and one of the union's checks refuses it, " (PATH:
 #                 REASON)"; a union re-run that still conflicts prints none),
 #                 or the merge (or its changed paths) could not be computed:
 #                 git failed, or warned on stderr (a missing tree object), or
@@ -518,8 +522,8 @@
 #                 when there are any. PATH is "?" unless every character is
 #                 one pathform allows (showpath).
 #   --merge   lands a self-merge brief (D7), or with --approved a brief of
-#             either policy (TREE as --check computes it, the override
-#             log's union-merge included): --check's lines for BRIEF at --expect's tip
+#             either policy (TREE as --check computes it, the union-merge
+#             of its logs included): --check's lines for BRIEF at --expect's tip
 #             (under --approved, without the S rules or the checkout
 #             refusal; --expect still binds the tip), but an ok
 #             verdict line becomes
@@ -1346,7 +1350,14 @@ gate_repo() {
 # 2026-12-01-gate-merge-union-override-log). Only a log whose rows carry no
 # number, or whose numbers the gate checks for duplicates after the merge, may
 # join: union keeps two rows that took one number (so never docs/decisions/log.md).
-UNION_LOGS=(docs/reviews/override-log.md)
+# The failure-pattern library (FP_LIB, brief 2026-12-02-gate-union-failure-patterns)
+# meets that rule on every caller: check_line runs fp_gaps' duplicate check, and
+# gate_merge refuses a line naming FP-NNN that fp_nums does not count (fp_form);
+# --land-cycle runs no fp_gaps and is safe only because cycle_rules refuses any
+# change to FP_LIB (truthrule reads it as a record). Let the cycle edit the
+# library, and that caller needs fp_gaps' duplicate check first.
+FP_LIB=docs/failure-patterns.md
+UNION_LOGS=(docs/reviews/override-log.md "$FP_LIB")
 union_git() { local GATE_ENV=("${GATE_ENV[@]}" GIT_DIR="$GATE_TMP/ugit"); gate_git "$@"; }
 # gate_git ARGS...: git in the gate repository, stdout passed through; returns
 # git's status, or 3 when git wrote anything to stderr (a missing object can
@@ -1396,6 +1407,19 @@ inserts_only() {
   out="$(gate_git diff --numstat --diff-algorithm=minimal --no-ext-diff --no-textconv --text "$1" "$2")" || return 2
   [[ -z "$out" || "$out" =~ $re ]]
 }
+# fp_form BLOB1 BLOB2: every line BLOB2 inserts against BLOB1 that names
+# FP-<digit> is a library entry fp_nums counts (F7: union keeps a "- **FP-207:**"
+# beside main's FP-207, a duplicate fp_gaps would not see). Returns 1 when one is
+# not, 2 when git or a read failed.
+fp_form() {
+  local n g
+  gate_git diff -U0 --diff-algorithm=minimal --no-color --no-ext-diff --no-textconv --text "$1" "$2" > "$GATE_TMP/fpd" || return 2
+  # shellcheck disable=SC2016  # awk code, not shell
+  LC_ALL=C awk '/^@@/ { h = 1; next } h && /^\+/ { print substr($0, 2) }' "$GATE_TMP/fpd" > "$GATE_TMP/fpi" \
+    && n="$(fp_nums "$GATE_TMP/fpi" | wc -l)" && g="$(LC_ALL=C awk '/FP-[0-9]/ { c++ } END { print c + 0 }' "$GATE_TMP/fpi")" \
+    && [[ "$n" =~ ^[[:space:]]*[0-9]+$ && "$g" =~ ^[0-9]+$ ]] || return 2
+  [[ "$g" -eq "$n" ]] || return 1
+}
 # gate_merge P1 P2: the merge of P2 into P1 as the gate lands it, the one
 # derivation merge_result and clean_merge share (two would drift, and every gate
 # merge would read other: override-log row of 2026-10-12). merge-tree with no
@@ -1428,6 +1452,10 @@ gate_merge() {
     [[ "${md[$p 1]-} ${md[$p 2]-} ${md[$p 3]-}" == "100644 100644 100644" ]] || { echo "$p: a side adds, deletes or retypes it; only a regular file both sides edit union-merges"; return 1; }
     for s in 2 3; do rc=0; inserts_only "${id[$p 1]}" "${id[$p $s]}" || rc=$?
       [[ "$rc" -ne 1 ]] || { echo "$p: a side removes or changes a line; only inserted lines union-merge"; return 1; }; [[ "$rc" -eq 0 ]] || return 2; done
+    [[ "$p" == "$FP_LIB" ]] || continue
+    rc=0; fp_form "${id[$p 1]}" "${id[$p 3]}" || rc=$?
+    [[ "$rc" -ne 1 ]] || { echo "$p: the branch inserts a line naming FP-NNN that is not in the library's entry form (a line starting \"- **FP-NNN**\"); only entry lines union-merge"; return 1; }
+    [[ "$rc" -eq 0 ]] || return 2
   done
   rc=0; out="$(union_git merge-tree --write-tree --no-messages "$1" "$2")" || rc=$?
   [[ "$rc" -le 1 && "${out%%$'\n'*}" =~ $tre ]] || return 2
@@ -1684,7 +1712,6 @@ fp_nums() { LC_ALL=C awk '{ sub(/\r$/, "") } match($0, /^- \*\*FP-[0-9]+\*\*/) {
 # empty result; set -e applies here (check_line calls it plainly), so every
 # command that can fail is guarded.
 FP_GAPS=()
-FP_LIB=docs/failure-patterns.md
 # The library's path before migration failure-patterns-out-of-thoughts
 # (scripts/lib/migrations.sh, whose remedy FP_REMEDY repeats; a bats case
 # holds the two equal). While main still holds it, a fix(...) branch without a
@@ -2401,7 +2428,7 @@ chore_record() {
 # repository (no repo config or checkout attributes); any failed read makes C
 # other. A gate or chore subject counts only when the commit's tree is the
 # gate's merge of its parents (clean_merge: a default git merge's, or the
-# gate's union of the override log, as land writes it): an amended merge keeps both parents and the message (i1 security
+# gate's union of UNION_LOGS, as land writes it): an amended merge keeps both parents and the message (i1 security
 # F1). Checked after the subject, so other merges cost no merge-tree run (i2
 # performance 1).
 log_class() {

@@ -1,0 +1,55 @@
+# Research: the gate's merge unions the failure-pattern list
+
+Brief: `docs/working/briefs/2026-12-02-gate-union-failure-patterns.md` (unit A of section 6 of `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`). Policy: review (gate code, so the merge goes to a `merge-gate-` entry).
+
+Failure-pattern grep: `rg -n -i 'union|duplicate|entry form|silent|path-keyed' docs/failure-patterns.md`: FP-151 (a path-keyed guard disarmed by a file move) bears on the union list being keyed by path, so the library's path is written once (`FP_LIB`) and the list reads it; FP-205 (a reader that stops at the first line it refuses) bears on the entry-form check, which counts every inserted line rather than stopping at one. No entry on union merges.
+
+## 1. What the code does today
+
+- `scripts/build-loop.sh` `gate_merge P1 P2` (the one merge `merge_result`, so `--check`, `--merge` and `--land-cycle`, and `--main-log`'s `clean_merge` share): a plain `merge-tree`; when it conflicts only in `UNION_LOGS` paths, with one merge base, each such file mode 100644 in all three stages and each side inserting lines only (`inserts_only`), it re-runs the merge in the twin repo `ugit`, whose `info/attributes` names each `UNION_LOGS` path `merge=union`, and keeps it when the result drops no line of either side. `UNION_LOGS=(docs/reviews/override-log.md)`; its comment admits a log only when its rows carry no number or the gate checks duplicates after the merge.
+- `fp_nums` counts library entries (`^- \*\*FP-NNN\*\*`); `fp_gaps` (run by `check_line`, so `--check` and `--merge`) refuses a merge that holds a number more often than main does and twice or more. So the failure-pattern list meets the admission rule on those callers.
+- `--land-cycle` runs `merge_result` then `cycle_rules`, not `fp_gaps`. `cycle_rules` refuses every changed path `truthrule` reads as a record, and `docs/failure-patterns.md` is one (`scripts/lib/dev-cycle-read.sh` `truthrule`). That refusal is what keeps the admission rule true there (F6).
+- F7: a line naming `FP-NNN` in another form (`- **FP-207:**`, an indented entry) is not counted by `fp_nums`, so a branch's such line beside main's FP-207 lands as a silent duplicate once the union admits it.
+
+## 2. Design choices
+
+Only one choice has three viable options: where the F7 entry-form check lives.
+
+| Option | What | Verdict |
+|---|---|---|
+| (a) in `gate_merge`'s union step, for `FP_LIB` only, on the lines the incoming side (stage 3) inserts | refuses the union as a conflict naming the path, as the other union checks do | **chosen** |
+| (b) in `fp_gaps`, over every merge's new lines | covers non-union merges too, but changes an existing case (an indented `    - **FP-002**` would gain a second gap) and widens the change past "the union" | dominated: scope and the "existing cases unchanged" criterion |
+| (c) widen `fp_nums` to count `- **FP-207:**` | the duplicate check would then see it, but the malformed line would also count as a new entry for the fix rule, and the brief asks for an "entry form" refusal | rejected |
+
+Path A: (a). The F7 risk exists only because the union keeps both sides' lines at one place; without the union such a branch conflicts and goes back to its loop as today.
+
+One-line notes on the other choices:
+- Which lines count as "naming FP-NNN": any inserted line holding `FP-` and a digit, compared by count with `fp_nums` over the same lines (every line naming a number must be an entry). Reuses `fp_nums` (S3) and is stricter than an "entry-like start" pattern; the library has only three non-entry lines naming numbers, all in its header, which a branch does not insert at the end.
+- Which side: stage 3 only, the side the merge brings in (the branch for `merge_result`, the second parent for `clean_merge`). Main's own lines were judged when they landed.
+- `FP_LIB` moves up beside `UNION_LOGS` and the list names it, so the path is written once (FP-151).
+
+## 3. Plan
+
+1. Tests first. `test/scripts/build-loop-check.bats`, beside the override-log union cases: (U8) two branches each appending an FP entry at the end merge clean, main's first; (U9) a side changing an existing entry refuses with "a side removes or changes a line"; (U10) two sides appending one number union-merge and then refuse as the `fp_gaps` duplicate; (U11, F7) a branch inserting `- **FP-207:** x` or `  - **FP-207** x` beside main's `- **FP-207**` refuses as "not in the library's entry form". `test/scripts/build-loop-merge.bats`: (U12, F6) `--land-cycle` refuses a chore branch whose FP line conflicts with main's: the union merges, `cycle_rules` refuses the record path. `ok_log` gains an optional path argument; no existing case changes.
+2. `scripts/build-loop.sh`: `UNION_LOGS=(docs/reviews/override-log.md "$FP_LIB")`, `FP_LIB` moved above it; the comment names the F6 coupling; `gate_merge` runs the entry-form check for `FP_LIB` after the inserts-only check; header text (`--check`'s union paragraph, `--land-cycle`, `--merge`, `--main-log`, `log_class`) names the list.
+3. Run the touched suites, shellcheck, hermeticity lint, health check, `confine-tests.sh --probe`.
+
+## 4. Pre-mortem: bypass families (what a planted or mistaken FP line could slip through the union)
+
+Seeded from the approval-carry research doc's section 5 (families (a)-(h) there; F6 and F7 of its security review).
+
+1. **Duplicate number through the union** (the motive's own risk). Two sides take one number. Union keeps both; `fp_gaps` refuses as a duplicate on `--check`/`--merge` (U10), and step 7's auto send-back handles it. Residual: none on those callers.
+2. **A caller that runs no `fp_gaps`** (F6): `--land-cycle`. Kept safe only by `cycle_rules` refusing any change to the library (`truthrule` record). If someone later lets the cycle edit the library, the union would land duplicates unseen; the `UNION_LOGS` comment names this coupling and U12 pins the refusal.
+3. **A line the counter does not see** (F7): `- **FP-207:**`, an indent, a code span, a CR. Refused when the incoming side inserts any line naming `FP-<digit>` that `fp_nums` does not count (U11). A CR-terminated entry counts (fp_nums strips it). Residual: a line naming the number without the `FP-` prefix (`FP 207`, `FP‑207` with a non-ASCII hyphen) is not a number any reader of the library resolves either, so it duplicates nothing the gate or a grep for `FP-207` reads.
+4. **Edit hidden as insertion**: a side changes an existing entry (renumbers main's). `inserts_only` refuses any removed or changed line before the union runs (U9), and the post-union check refuses a merge that drops a side's line (existing union 4 case, path-agnostic).
+5. **Config or attributes that widen the union**: the union attributes are the gate's (`ugit`), never a checkout's; a branch's `.gitattributes` naming another file is ignored (existing union 5). A caller's `merge.union.driver` is caught by the drop check (existing union 4).
+6. **`--main-log` reading a hand-made merge as gate or chore**: `clean_merge` shares `gate_merge`, so a merge whose tree equals the union (and passes the entry-form check) reads as the gate's; one that does not stays other. No new path.
+7. **Main's own malformed line**: not checked (stage 2). Main's lines landed through the gate or the owner; out of scope for an honest same-uid loop (S1).
+
+## 5. Verification
+
+(filled in after implementation)
+
+## For the dev cycle
+
+(filled in at the end)

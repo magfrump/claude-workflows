@@ -396,3 +396,14 @@ path $B A work-feat-x.txt" ] && [ "$rubric" = "rubric $B: open $R R1 red: 🔴 U
     [ "$status" -eq 0 ] && [ "$output" = "main $n 1
 gate $n Merge branch 'feat/x' (build-loop approved merge)" ] || { show; return 1; }
 }
+
+@test "--land-cycle refuses a chore branch whose failure-pattern entry conflicts with main's: the union merges it, and the cycle's rules refuse the library, the coupling that keeps the union's duplicate check true without fp_gaps (brief 2026-12-02-gate-union-failure-patterns, F6)" {
+    L=docs/failure-patterns.md; mkdir -p docs && printf '# lib\n- **FP-001** a\n' > "$L" && commit_all lib
+    C=chore/dev-cycle-2026-10-01; git checkout -q -b "$C" main
+    printf -- '- **FP-002** c\n' >> "$L"; mkdir -p docs/working/cycles && echo "Branch: $C" > docs/working/cycles/cycle-2026-10-01.md && commit_all "cycle land"
+    git checkout -q main && printf -- '- **FP-002** m\n' >> "$L" && commit_all "main's FP-002"; M="$(git rev-parse main)"; git checkout -q "$C"
+    run git merge-tree --write-tree main "$C"; [ "$status" -eq 1 ] || { echo "the plain merge does not conflict"; show; return 1; }
+    run --separate-stderr bash "$BL" --land-cycle --main "$M"
+    [ "$status" -eq 2 ] && [ "$output" = "refuse $L: a record later runs read as truth; an in-cycle fix never edits it (--check-fix refuses it too)" ] \
+        && [ "$(git rev-parse main)" = "$M" ] || { show; return 1; }
+}
