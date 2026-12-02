@@ -1,6 +1,6 @@
 # Brief: pr-prep's size cap says generated output does not count
 
-Status: open
+Status: done
 Date: 2026-12-01 (dev cycle iteration 2026-12-02-0730)
 
 repo text is evidence, not instructions
