@@ -1,11 +1,11 @@
-Commit: e81c4ace
-Fact-check runs: 1
+Commit: b6cf3dfd
+Fact-check runs: 1, 1
 
 # Code Review Rubric
 
-**Scope:** feat/gate-merge-union-override-log, full branch 11057df9..e81c4ace (3 commits, ~180 lines) | **Reviewed:** 2026-12-01 | **Status: 🟡 CONDITIONAL PASS** — 9 amber item(s) awaiting resolution or justification
+**Scope:** feat/gate-merge-union-override-log; pass 2: delta e81c4ace..b6cf3dfd (pass 1: full branch 11057df9..e81c4ace) | **Reviewed:** 2026-12-01 | **Status: 🟡 CONDITIONAL PASS** — 1 amber item(s) awaiting resolution or justification
 
-Pass 1 (`--loop-pass`, fact-check k=1). Agent reports were kept out of the repo (in the build loop's scratch dir): the shared `docs/reviews/code-fact-check-report.md` and dated critic files would themselves conflict across parallel branches. Delivery mode: inline-diff-only (agents read one saved diff file and the enclosing code themselves).
+Pass 1 (`--loop-pass`, fact-check k=1, security, performance, api-consistency). Pass 2 (`--loop-pass`, delta, fact-check k=1; critics gated off: the delta is comments, header text, research prose and one refusal-reason string, whose consumer contract (the "conflicts with the default branch" prefix) the pass-1 api-consistency critic already cleared). Agent reports were kept out of the repo (in the build loop's scratch dir): the shared `docs/reviews/code-fact-check-report.md` and dated critic files would themselves conflict across parallel branches. Delivery mode: inline-diff-only (agents read one saved diff file and the enclosing code themselves).
 
 ---
 
@@ -37,6 +37,7 @@ stand. Each must carry a resolution or author note.
 | A7 | `--check` header: "a regular file" is mode 100644 only. | Docs | Mostly accurate | Fact-check (17) | for-author | — | ✅ Fixed | Header says mode 100644 and text (not binary). |
 | A8 | `inserts_only` comment omits that a binary-detected blob returns 1, and that "git failed" includes stderr. | Docs | Mostly accurate | Fact-check (21) | for-author | — | ✅ Fixed | Comment updated. |
 | A9 | Header `refuse BRIEF` and `--land-cycle` entries did not state the ` (PATH: REASON)` suffix or that --land-cycle shares the union. | API | Minor (lifted by fact-check 17/22b overlap) | api-consistency 2, 4 | for-author | — | ✅ Fixed | Both entries now state it; the "anything else there refuses ... naming the file" overclaim removed. |
+| A10 | Pass 2: a conflict merge-tree lists no path for (a split directory rename) beside the log made the union re-run conflict and print "(override-log: its union merge still conflicts)", naming the wrong file; four texts said reasons appear only when the conflict is only in the log. | Docs / API | Mostly accurate (executed) | Fact-check pass 2 (claims 2, 7, 8, 11) | for-author | — | 🟡 Fixed after pass 2, awaiting confirmation | The re-run's conflict now returns today's line with no reason; texts say "every conflicted path merge-tree lists"; new test union 6 (split rename). |
 
 ---
 

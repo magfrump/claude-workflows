@@ -493,9 +493,19 @@ NOTINS="$OL: a side removes or changes a line; only inserted lines union-merge"
     union_refused ""
 }
 
-@test "--check refuses a union of the override log where an unlisted path also conflicts (union 6)" {
+@test "--check refuses a union of the override log where an unlisted path also conflicts, with today's line (union 6)" {
     ubase; olog feat/x '# log\n| a |\n| b |\n| B1 |\n'; olog main '# log\n| a |\n| b |\n| A1 |\n'
     git checkout -q feat/x && echo clashB > work-feat-x.txt && commit_all clashB && git checkout -q main && echo clashA > work-feat-x.txt && commit_all clashA
+    union_refused ""
+    union_refused ""
+}
+
+@test "--check refuses with today's line where a conflict merge-tree lists no path for sits beside the override log's: a split directory rename (union 6)" {
+    olog main '# log\n| a |\n| b |\n'; mkdir a && echo x > a/x && echo y > a/y && commit_all dirs; gated feat/x
+    git checkout -q feat/x && mkdir b c && git mv a/x b/x && git mv a/y c/y && commit_all split && git checkout -q main && echo z > a/z && commit_all az
+    olog feat/x '# log\n| a |\n| b |\n| B1 |\n'; olog main '# log\n| a |\n| b |\n| A1 |\n'
+    run git merge-tree --write-tree --name-only --no-messages main feat/x
+    [ "$status" -eq 1 ] && [ "$(printf '%s\n' "$output" | tail -n +2 | grep -v '^$' | sort -u)" = "$OL" ] || { echo "the split is not a conflict that lists no path"; show; return 1; }
     union_refused ""
 }
 

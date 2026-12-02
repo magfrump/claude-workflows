@@ -331,9 +331,9 @@
 #                 Not on such a branch; the default branch moved (merge it
 #                 into HEAD, run --cycle-diff again, land with --main at its
 #                 commit); staged changes; nothing the default branch lacks; a
-#                 conflict (the override log union-merges, and a conflict only
-#                 there carries " (REASON)" before "; merge", as --check
-#                 states); a blob the merge names that the object store
+#                 conflict (the override log union-merges, and a conflict whose
+#                 every listed path is that log carries " (REASON)" before
+#                 "; merge", as --check states); a blob the merge names that the object store
 #                 lacks; no such record; --merge's own refusals of the move; or a
 #                 read that fails (HEAD's commit, the merge, its paths).
 #   --check   the gate (D7), advisory when a loop runs it. First a state gate:
@@ -371,7 +371,8 @@
 #                 The brief is done, dropped or new on main, its branch is
 #                 absent or not ahead, TIP is not SHA, the merge conflicts
 #                 (WHY "BRANCH conflicts with the default branch", then, when
-#                 the conflict is only in the override log, " (PATH: REASON)"),
+#                 every path merge-tree lists as conflicted is the override
+#                 log and the union refuses it, " (PATH: REASON)"),
 #                 or the merge (or its changed paths) could not be computed:
 #                 git failed, or warned on stderr (a missing tree object), or
 #                 the tree of main, TIP or a merge base is missing. Or "the
@@ -1399,7 +1400,8 @@ inserts_only() {
 # union driver (ugit's attributes, never a checkout's), kept when its file
 # drops no line of either side (a merge.union.driver in the caller's git -c
 # pairs replaces git's own). Prints the tree; returns 1 on a conflict (printing
-# "PATH: why" when the conflict is only in UNION_LOGS; nothing otherwise),
+# "PATH: why" when every conflicted path merge-tree lists is in UNION_LOGS and a
+# check refuses it; nothing otherwise),
 # 2 when git failed or warned.
 gate_merge() {
   local out rc=0 l p s x t ps=() re=$'^([01234567]{6}) ([0123456789abcdef]+) ([123])\t(.+)$' tre='^([0123456789abcdef]{40}|[0123456789abcdef]{64})$'
@@ -1424,7 +1426,9 @@ gate_merge() {
   done
   rc=0; out="$(union_git merge-tree --write-tree --no-messages "$1" "$2")" || rc=$?
   [[ "$rc" -le 1 && "${out%%$'\n'*}" =~ $tre ]] || return 2
-  [[ "$rc" -eq 0 ]] || { echo "${ps[0]}: its union merge still conflicts"; return 1; }
+  # Still a conflict: one merge-tree lists no path for (a split directory rename,
+  # say), or a git without union; today's refusal, naming no file.
+  [[ "$rc" -eq 0 ]] || return 1
   t="${out%%$'\n'*}"
   for p in "${ps[@]}"; do
     x="$(gate_git rev-parse --verify "$t:$p")" || return 2
@@ -1436,7 +1440,7 @@ gate_merge() {
 # The merge of TIP into MAIN_SHA as the gate lands it (D7; gate_merge, which
 # --main-log's clean_merge shares): prints the result tree; returns 1 on a
 # conflict (a gitlink both sides moved is one, since no submodule repository is
-# reachable), printing why when the conflict is only in UNION_LOGS, 2 when git failed or
+# reachable), printing why as gate_merge does, 2 when git failed or
 # warned, or the tree of main, the tip or a merge base is missing (R6).
 merge_result() {
   local b bases rc=0

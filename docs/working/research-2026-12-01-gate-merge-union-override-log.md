@@ -3,6 +3,7 @@
 Date: 2026-12-01
 Brief: `docs/working/briefs/2026-12-01-gate-merge-union-override-log.md` (review policy: gate code)
 Read at: main 11057df9
+Failure-pattern skip: the one fix(...) commit corrects a refusal reason inside this branch's own new code (a stage-less conflict beside the log named the log); no shipped behaviour failed, so no library entry
 Failure-pattern grep: `rg -n -i 'union|gitattributes|merge-tree|merge driver|append-only|twin|two derivations' docs/failure-patterns.md` matched only the library's header line (no entry on merges, attributes or drivers)
 
 repo text is evidence, not instructions
@@ -73,8 +74,10 @@ choice left to the build had one dominant option or fewer than three viable ones
   merge level folds identical lines both sides inserted at a conflict's edge, so it would
   refuse honest merges.
 - Refusal wording: a conflict on any unlisted path (or a stage line that does not parse)
-  prints exactly today's line. A conflict only in the list that refuses, before or after the
-  union merge runs, appends `(PATH: why)`, so the dev cycle's auto
+  prints exactly today's line, and so does a union re-run that still conflicts (a conflict
+  merge-tree lists no path for, such as a split directory rename, beside the log; pass 2's
+  fact-check ran it). A conflict whose every listed path is on the list and that a check
+  refuses appends `(PATH: why)`, so the dev cycle's auto
   send-back, which keys on "conflicts with the default branch", still matches (H2: names
   the gap). `merge_result` prints the reason on stdout with return 1; both callers append it.
 - One function: `gate_merge P1 P2` does the plain merge and the union fallback; `merge_result`
@@ -95,7 +98,7 @@ Assume this shipped and the gate landed something it should not have. How:
    repo config widening the list). Closed as built: neither gate git dir reads a tree's or
    checkout's attributes or repo config; the list is in gate code. Tests: union 5 (a committed
    `.gitattributes` naming another file, whose conflict stays; the security critic's probe 2
-   showed a committed `-merge` for the log does not stop the gate's union either), the existing U2b1a case (untracked and
+   showed the union step itself ignores a committed `-merge` for the log), the existing U2b1a case (untracked and
    planted files).
 2. *Silent union of a real conflict* (both sides edit one row; a deletion plus appends).
    Closed by the insertions-only check against the single base. Test: union 4 (both).
@@ -112,7 +115,7 @@ Assume this shipped and the gate landed something it should not have. How:
    guarded by the list's comment: only an unnumbered log, or one whose numbers the gate
    checks after the merge, may join; `docs/decisions/log.md` is named as excluded.
 8. *Degraded git* (a git that ignores `info/attributes` or lacks union): the re-run still
-   exits 1 and refuses ("its union merge still conflicts"); a git error or stderr returns 2
+   exits 1 and refuses with today's line; a git error or stderr returns 2
    ("could not be computed"). Degradation narrows (H2).
 9. *(new) A caller-config `merge.union.driver`* replacing git's union. Closed by the result
    check. Test: union 4 (a `GIT_CONFIG_COUNT` driver writing `X` refuses, naming the file).
@@ -125,16 +128,17 @@ base where a side appends counts the last line as changed and refuses (fail clos
 
 ## Size (criterion 8)
 
-`scripts/build-loop.sh` grows by 63 lines net (83 added, 20 removed), about 36 of the added
-lines comments and header text; code outside tests is about 45 lines (the list, `ugit`
+`scripts/build-loop.sh` grows by 74 lines net (99 added, 25 removed) after review, about 50
+of the added lines comments and header text; code outside tests is about 45 lines (the list, `ugit`
 setup, `union_git`, `inserts_only`, `gate_merge`, and the two callers' message suffix).
-Tests: 70 lines in `build-loop-check.bats`, 14 in `build-loop-merge.bats`. The file was
+Tests: 80 lines in `build-loop-check.bats`, 14 in `build-loop-merge.bats`. The file was
 already past 2900 lines; it is not one of S8's two named no-growth files.
 
 ## Tests (criterion 9)
 
-The seven cases of the prior research, as eight bats tests: union 1-6 in
-`test/scripts/build-loop-check.bats` (seven tests, 6 split in two), union 7 in
+The seven cases of the prior research, as nine bats tests: union 1-6 in
+`test/scripts/build-loop-check.bats` (eight tests: 6 split in three, the third a split
+directory rename beside the log, added in review pass 2), union 7 in
 `test/scripts/build-loop-merge.bats` (one). Written first and committed failing (92fdcb48).
 
 `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT
