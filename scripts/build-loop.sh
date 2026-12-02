@@ -320,6 +320,8 @@
 #                 the default branch's (its reflog entry reads "build-loop:
 #                 cycle land of B", with git's ": Fast-forward" after it on
 #                 the fast-forward path).
+#             then a "restored PATH" line for each file --merge restored in
+#             that worktree (after a refuse HEAD line too, if any was);
 #             or refuse lines and exit 2: --cycle-diff's rules' (PATH a file;
 #             a copy of the merge is "its merge copy"), or
 #             refuse HEAD: WHY
@@ -528,7 +530,15 @@
 #                 file not), each email non-empty; EMAIL or a guess from the
 #                 host refuses instead. With the branch checked out in no
 #                 worktree it moves by compare-and-swap from the checked
-#                 commit; checked out in a worktree W, by merge --ff-only in W.
+#                 commit; checked out in a worktree W, by merge --ff-only in W:
+#                 a tracked edit in W at a path the merge leaves alone stays
+#                 and is carried; one at a path it changes, unstaged (the
+#                 index as HEAD there), in a regular file whose bytes are
+#                 that path's blob in TREE or what this script's sibling
+#                 questions.sh archive writes from HEAD's three questions
+#                 files, is first restored to HEAD's bytes, and a line
+#             restored PATH
+#                 follows the verdict line, one per file (PATH "?" as above).
 #             The rubric lines follow the path lines, as --check prints them,
 #             and an open red does not stop the landing while the check is
 #             advisory (docs/working/research-2026-11-14-merge-rubric-gate.md
@@ -552,8 +562,10 @@
 #             W is missing, is not its own top level (or not the
 #             worktree whose git directory names the branch) or not on it at
 #             the checked commit, is mid a merge, cherry-pick, revert,
-#             rebase, bisect or sequence, has a tracked change (or git status
-#             fails or warns there), holds an untracked or ignored file at a
+#             rebase, bisect or sequence, has any other tracked edit at a
+#             path the merge changes, or an unmerged path (WHY names each
+#             such PATH), or git status fails or warns there, cannot restore
+#             a file, holds an untracked or ignored file at a
 #             path the merge adds (or a file or link where it adds a
 #             directory), or its fast-forward fails or leaves the branch
 #             elsewhere. --check's own refusals and skips print as they are

@@ -1,0 +1,48 @@
+# Research: the land carries what it can prove safe, and d6 refuses the cycle's writers in the main checkout
+
+Date: 2026-12-01
+Brief: `docs/working/briefs/2026-12-01-land-carries-safe-edits.md` (read at e01e519c)
+Branch: feat/land-carries-safe-edits
+Upstream: `docs/working/research-2026-12-01-main-checkout-leftover-recovery.md` (its divergent design took Path A: options [C] restore what is provably reproducible, [E2] land past edits the merge leaves alone, and [B] refuse earlier in `d6.sh`). That decision is loaded here as given; this doc records only the implementation choices under it.
+
+- Failure-pattern grep: one related entry, FP-109 (git checkout restores from the index, so commits survive a reset); keywords searched in `docs/failure-patterns.md`: main checkout, main worktree, dirty, tracked change, restore, fall-through, fell through, fast-forward. FP-109 bears on the restore: it uses `git checkout-index`, which writes the index's bytes, and is reached only when the index equals HEAD at that path, so the index's bytes are HEAD's.
+- Failure-pattern skip: the branch has no fix(...) commits.
+
+## What the code did (at e01e519c)
+
+- `land` in `scripts/build-loop.sh` (shared by `--merge` and `--land-cycle`) ran `git status --porcelain=v1 -z --untracked-files=no` in the worktree W that has main checked out and refused on any output at all. `CHANGED` (path to A/M/D, from the merge's diff against main) is set by both callers before `land` runs.
+- `d6.sh` ran any of its three scripts from wherever the caller stood.
+- Scratch probe (git 2.39.5): `merge --ff-only` carries both unstaged and staged edits at paths it does not change, and refuses an edit at a path it changes even when the bytes already match. `checkout-index -f -- PATH` writes the index's bytes back.
+
+## Invariants kept
+
+- Nothing is written before every edit is judged: `edits` runs before the merge commit is written; the restores run after the state gate's second pass, just before the move.
+- Only bytes git holds are overwritten: the landed blob (compared raw, `hash-object --no-filters`, in the gate's config-free repository), or the blob of what the sibling `questions.sh archive` writes from MAIN_SHA's three questions files, run on copies in GATE_TMP with all three `QUESTIONS_*` overrides set (never the checkout's defaults).
+- Staged (index differs from HEAD), unmerged, a rename or copy whose other side the merge changes, a symlink, a file below a symlinked or missing directory, or a deleted file at a changed path: refused, each path named.
+- The fast-forward is still the backstop: if git finds anything left to overwrite, it refuses as before.
+
+## Design choices (none had 3 or more viable options)
+
+- Where the `restored PATH` lines print: right after the verdict line (`merged`/`refuse` for `--merge`; `landed`/`refuse HEAD` for `--land-cycle`), so the path and rubric lines keep their order; printed after a refusal too when a restore already happened (only a failed fast-forward can follow one).
+- How to restore: `checkout-index -f` from the index (equal to HEAD by the precondition) over `checkout HEAD --`, which also writes the index; both are one line, and the index write is not needed.
+- A file deleted in W at a path the merge deletes (a killed fast-forward can leave one) is refused, not restored: the brief names bytes equal to a blob, and accepting absence adds a branch with its own tests for a case no record shows. A rarer residual than the brief's two.
+- The file mode is not compared: an edit whose bytes match but whose executable bit differs is restored, losing only the bit. Stated as a residual.
+- `d6.sh` reads the git dir and the common dir with two hardened `rev-parse` calls and compares them with `-ef`, before the default-branch check, so a caller outside any repository gets its own refusal; a bare repository's git dir is the common dir, so it refuses there too (narrowing, as H2 allows).
+
+## Constraint check
+
+H1: both run from the image copy under `d6.sh`; the archive reproduction runs the image's `questions.sh`, the sibling of the running `build-loop.sh`. H2: every new failure path has a bats case asserting its message (unmatched edit, staged edit, main worktree, unreadable git dir). H3: all hermetic bats in scratch repositories. S3: reuses `land`, `gate_git` and the image's own `questions.sh`. S8: `scripts/build-loop.sh` (gate code) grows by 66 lines net (about 42 of code, the rest header text); `scripts/d6.sh` by 11 lines; tests add about 50 lines. One revert undoes it.
+
+## Residuals
+
+- A write to a restored file between the check and `checkout-index` (milliseconds) would be lost.
+- An executable-bit change on a restored file is lost (bytes are kept in git).
+- Reaches the cycle at the next image release.
+
+## For the dev cycle
+
+The skill needs one sentence in step 9's land (left out here on purpose: the one-decision-entries branch changes `skills/dev-cycle/SKILL.md`), to add with the pending skill-wording item:
+
+> The land carries tracked edits in MAIN_WT at paths it does not change, and restores an unstaged edit at a path it changes when its bytes are the landed file's or `questions.sh archive`'s output from HEAD; quote each `restored PATH` line it prints in the final message. It still refuses, naming each path, for any other edit at a path it changes, which stays a stop.
+
+Lines changed: `scripts/build-loop.sh` +77/-11, `scripts/d6.sh` +11/-1 (counts at the final commit are in the review rubric).
