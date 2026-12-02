@@ -28,11 +28,90 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-391](#q-391--blocked-2026-11-26-dev-cycle-one-decision-entries-1) | you: judgment | Brief 2026-11-26-dev-cycle-one-decision-entries's build loop asks: how should the dev-cycle skill handle a ... | 2026-12-01 |
 | [Q-394](#q-394--merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-b63d515edd0c) | you: judgment | Merge the questions-script, feedback-script and write-guard fixes at their new tip? You approved them in Q-... | 2026-12-01 |
+| [Q-395](#q-395--merge-2026-12-01-review-fix-discipline-f026018f9d41) | you: judgment | Merge the review-fix loop's fix discipline, record-finding tier and single exit rule? | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the two changes you approved tonight: build loops review with the code-rev... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-395 · merge-2026-12-01-review-fix-discipline-f026018f9d41
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+
+Merge the review-fix loop's fix discipline, record-finding tier and single exit rule?
+
+**If you say no:** review loops keep re-reviewing their own fixes and records until the three-pass cap: in the research merged at 6453f6e3, 56 of 97 red and amber findings sat in lines the loops' own fixes wrote and 20 in their own records, and every loop since has ended at the cap.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; build loops read it from their next dispatch | none, or a few minutes with the diff | one `git revert` undoes it |
+| **[2] drop** | The brief closes; the branch stays as reference | none | loops keep spending passes on their own records |
+| **[3] changes needed** | Your note goes back to the loop | one line | the loop has used its three passes, so it meets the cap gate first |
+
+- **What it does:** `workflows/review-fix-loop.md` gains a fix-discipline section (fix only what the finding names, re-read the lines the fix touched), and pr-prep step 3b links to it. In the rubric (`skills/code-review/references/rubric.md`), a finding about the loop's own records is tiered 🟢 (consider) unless it misstates a verdict, a fact a reader acts on, or a line a script or later pass parses. `skills/code-review/SKILL.md` links the workflow's exit conditions and no longer states its own clean-pass count; the pass count carries across dispatches on one branch. 38 lines added and 22 removed outside tests and `docs/`, plus an 82-line test (`git diff --stat main...f026018f9d41 -- . ':!docs'`).
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-01-feat-review-fix-discipline.md`, 0 red and 20 amber rows, none open; three code-review passes (fact-check runs 1, 1, 3). The final pass found 7 amber, all fixed in 9f04a85e, which no pass has read.
+- **My read: merge it.** It is the response the cap research recommended. The unread fix commit is small, and a revert undoes it.
+- **Choices the loop made that you may want the other way:** (a) the record tier applies before the immutable-history exception (an Incorrect about a commit message no new commit can edit), so one earlier accepted row was re-tiered 🟢 and its override-log row struck through. Both critics recommended this order. (b) Because the pass count now carries across dispatches, a branch at its cap that is sent back after a conflict with main meets the cap gate before any further pass; in away mode that gate can file a question for you.
+- **For you, not this merge:** decision 031 (`docs/decisions/031-review-loop-tier-and-factcheck-policy.md`, the review-loop tier and fact-check policy) relied on two clean passes in a row to make one fact-check run per pass safe. No instruction states that pairing any more. Its fourth revisit trigger (the fix-drift check misses what the next pass finds) fired again. The decision record is yours to amend; I'll file it as its own entry if you merge this.
+- **Why it's yours:** it changes skill and workflow files (`skills/code-review/`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`), which this repo never self-merges.
+- **What an attacker would want here:** a finding about a loop's own records that hides a real defect, tiered 🟢 so it never blocks; the tier excludes anything a script parses or a reader acts on.
+- **Conflict note:** `git merge-tree` shows no conflict with main or with Q-394's branch.
+- **Read:** `git diff main...f026018f9d41 -- workflows skills`; the research doc on the branch, `git show f026018f9d41:docs/working/research-2026-12-01-review-fix-discipline.md`, section "For the dev cycle"; the brief `docs/working/briefs/2026-12-01-review-fix-discipline.md`.
+
+TIP: f026018f9d41bde873ddeb706869cc81f3aad158
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-01-review-fix-discipline.md f026018f9d41bde873ddeb706869cc81f3aad158 b879f15d928bcd5fbde1e535522ea932d6fb3fb5
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/api-consistency-review-2026-12-01-review-fix-discipline-final.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/api-consistency-review-2026-12-01-review-fix-discipline-pass2.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/api-consistency-review-2026-12-01-review-fix-discipline.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/code-fact-check-report-review-fix-discipline-final-r1.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/code-fact-check-report-review-fix-discipline-final-r2.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/code-fact-check-report-review-fix-discipline-final-r3.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/code-fact-check-report-review-fix-discipline-final.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/code-fact-check-report-review-fix-discipline-pass1.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/code-fact-check-report-review-fix-discipline-pass2.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/code-fact-check-submitted-claims-review-fix-discipline.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/code-review-rubric-2026-12-01-feat-review-fix-discipline.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/execution-logs/review-fix-discipline-submitted-14.txt
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/execution-logs/review-fix-discipline-submitted-15.txt
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/execution-logs/review-fix-discipline-submitted-16.txt
+path docs/working/briefs/2026-12-01-review-fix-discipline.md M docs/reviews/override-log.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/security-review-2026-12-01-review-fix-discipline-final.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/security-review-2026-12-01-review-fix-discipline-pass2.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/reviews/security-review-2026-12-01-review-fix-discipline.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md M docs/working/briefs/2026-12-01-review-fix-discipline.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A docs/working/research-2026-12-01-review-fix-discipline.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md M skills/code-review/SKILL.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md M skills/code-review/references/rubric.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md M test/skills/code-review-factcheck-replication.bats
+path docs/working/briefs/2026-12-01-review-fix-discipline.md A test/skills/review-fix-discipline.bats
+path docs/working/briefs/2026-12-01-review-fix-discipline.md M workflows/pr-prep.md
+path docs/working/briefs/2026-12-01-review-fix-discipline.md M workflows/review-fix-loop.md
+rubric docs/working/briefs/2026-12-01-review-fix-discipline.md: clean docs/reviews/code-review-rubric-2026-12-01-feat-review-fix-discipline.md: 0 red and 20 amber rows, none open
+```
+
+The loop's handoff note, as `--marker` printed it (its words):
+
+```
+> The fix discipline, the record-finding tier and the single exit rule are in place, pinned by test/skills/review-fix-discipline.bats. The brief's Status is now done.
+> Review: three /code-review passes on this branch, the cap. The last was the final confirming pass: full branch, fact-check k=3, full critic panel. Rubric: docs/reviews/code-review-rubric-2026-12-01-feat-review-fix-discipline.md.
+> - Final pass: 0 red, 7 amber, 8 green. All seven amber are fixed in 9f04a85e. No pass has read that fix commit, so the loop exits by exit condition 2 at the cap ("Iteration 4" would need a cap decision). Fix-drift: not run on 9f04a85e.
+> - Gates: the touched suites, scripts/hermeticity-lint --root . and scripts/health-check.sh all pass. scripts/confine-tests.sh --probe exits 3; its first line: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
+> Items for the cycle (details in the research doc's "For the dev cycle", docs/working/research-2026-12-01-review-fix-discipline.md):
+> - Decision 031 (the review-loop tier and fact-check policy record in docs/decisions/) has its fourth revisit trigger firing again: the fix-drift check misses what the next pass finds. Its 2-clean pairing is now stated in no instruction. Reconciling it belongs to the owner.
+> - The counter carry reaches auto send-backs. This branch has used all three iterations, so a send-back after a merge of main meets the cap gate before any further pass.
+> - The new rule orders the record tier before the immutable-history exception (an Incorrect about an unmergeable commit message). Both critics recommended that order; the other order is a valid owner choice.
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaHhQFu3wENNe6RRJtt
+```
+
+- **Blocks:** roadmap Now "full review-fix loops" loops 2 and 4 read better with this rule in place, but neither waits on it.
+- **Interim:** the branch waits at f026018f.
+- **If the answer differs:** nothing is redone.
 
 ### Q-394 · merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-b63d515edd0c
 **Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -159,15 +238,15 @@ Install the release that carries the two changes you approved tonight: build loo
 **If you say no:** sessions keep running the image built from main 26824ebe (the release you installed for Q-374). Loops keep being told to use the code-review skill on every pass only by a line in each brief, and the gate does not print a rubric's `Fact-check runs` line. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** 31ed877778600730e62eadd35550656a994dfcb4
+- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** 6dcb4159c63a3d6fc7f7adb281e3570ae750ad46
 - **Merged without your review:**
   - 6453f6e3 "Merge branch 'docs/review-loop-cap-research' (build-loop self-merge)": one research doc under `docs/` (why every review-fix loop ended at its cap) and its brief's status line. The image carries none of `docs/`.
   - 1205b9fa "Merge branch 'docs/main-checkout-leftover-recovery' (build-loop self-merge)": one research doc under `docs/` (how the cycle can recover when the main checkout holds stray tracked edits) and its brief's status line.
 - **What changes for you:**
   - 023cc81e "Merge branch 'feat/code-review-every-pass' (build-loop approved merge)": every build loop's prompt says each review pass is a run of the code-review skill (`--loop-pass` on every pass but the last, which makes three fact-check runs); the rubric format gains a `Fact-check runs: 1, 1, 3` line, which the gate prints, advisory, in merge entries; pr-prep step 3a says the same of the first pass. This changes the gate's own code (`scripts/build-loop.sh`, `scripts/lib/`), so it is what makes the image count as behind.
   - b0570f92 "Merge branch 'fix/egress-android-review-fix-loop' (build-loop approved merge)": comment lines only in `devcontainer-config/egress/android.txt` (no allowed host changes) and wording in two guides. Because the profile's file changes, the install re-blesses it: see the first ask below.
-- **Routine merges:** 10 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..31ed877778600730e62eadd35550656a994dfcb4`
+- **Routine merges:** 11 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..6dcb4159c63a3d6fc7f7adb281e3570ae750ad46`
 - **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/cc-isolated-usage.md`, `guides/validation-gates.md`, `scripts/build-loop.sh`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `skills/code-review/references/rubric.md`, `test/cc-isolated-functions.bats`, `test/lib/build-loop-fixtures.bash`, `test/scripts/build-loop-check.bats`, `test/scripts/build-loop-dispatch.bats`, `test/scripts/build-loop-orchestrator.bats`, `test/scripts/dev-cycle-landings.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/skills/code-review-format-contract.bats`, `test/skills/code-review/rubric-current-format.md`, `workflows/pr-prep.md` (and 22 under `docs/`, which the image does not carry).
 - **Not in this paste:** Q-389's branch (questions script, feedback script, write guard), which you approved too. The gate refused its merge for a conflict with main in `docs/reviews/override-log.md` (Q-390's branch, merged first, also adds rows there). Its loop merged main in, and its new tip, with the same code, is asked in Q-394. You can install now and again after that.
 
@@ -178,7 +257,7 @@ Install the release that carries the two changes you approved tonight: build loo
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "31ed877778600730e62eadd35550656a994dfcb4:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "6dcb4159c63a3d6fc7f7adb281e3570ae750ad46:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
