@@ -12,14 +12,14 @@ Upstream: `docs/working/research-2026-12-01-main-checkout-leftover-recovery.md` 
 
 - `land` in `scripts/build-loop.sh` (shared by `--merge` and `--land-cycle`) ran `git status --porcelain=v1 -z --untracked-files=no` in the worktree W that has main checked out and refused on any output at all. `CHANGED` (path to A/M/D/T, from the merge's diff against main) is set by both callers before `land` runs.
 - `d6.sh` ran any of its three scripts from wherever the caller stood.
-- Scratch probe (git 2.39.5): `merge --ff-only` carries both unstaged and staged edits at paths it does not change, and refuses an edit at a path it changes even when the bytes already match. `checkout-index -f -- PATH` writes the index's bytes back.
+- Scratch probe (git 2.39.5): `merge --ff-only` carries both unstaged and staged edits at paths it does not change, and refuses an unstaged edit at a path it changes even when the bytes already match (a staged one holding the landed bytes fast-forwards). `checkout-index -f -- PATH` writes the index's bytes back.
 
 ## Invariants kept
 
 - Nothing is written before every edit is judged: `edits` runs before the merge commit is written; the restores run after the state gate's second pass, just before the move.
-- Only bytes git can give back are overwritten: the landed blob (compared raw, `hash-object --no-filters`, in the gate's config-free repository), or what the sibling `questions.sh archive` writes from MAIN_SHA's three questions files, run on copies in GATE_TMP with all three `QUESTIONS_*` overrides set (never the checkout's defaults) and no stdin. Before any restore, each file is hashed again with `-w` (its bytes stay in the object store: on the landed-blob rule they are the merge tree's own blob; on the archive rule, or after a land that then refuses, a blob no ref reaches, until gc prunes it, findable with `git fsck --lost-found`), and a mismatch with the first hash refuses before anything is written (review passes 1 and 2, security findings 1 and 3).
+- Only bytes git can give back are overwritten: the landed blob (compared raw, `hash-object --no-filters`, in the gate's config-free repository), or what the sibling `questions.sh archive` writes from MAIN_SHA's three questions files, run on copies in GATE_TMP with all three `QUESTIONS_*` overrides set (never the checkout's defaults) and no stdin. Before any restore, each file is hashed again with `-w` (its bytes stay in the object store: on the landed-blob rule they are the merge tree's own blob; on the archive rule, a blob no ref reaches, until gc prunes it, findable with `git fsck --lost-found`), and a mismatch with the first hash refuses before anything is written (review passes 1 and 2, security findings 1 and 3).
 - At a path the merge changes, staged (index differs from HEAD); anywhere, unmerged; a rename or copy whose source the merge changes (WHY names its destination); a symlink, a file below a symlinked or missing directory, or a deleted file at a changed path: refused, each path named.
-- No entry is lost: `questions-archive.md` is restored by the archive rule only if every edited `questions.md` and `watching.md` (a rename's source too) is restored; otherwise the land refuses with its own message naming those files; otherwise the restored archive file would drop the entries the carried live file no longer holds (final review, security finding 1).
+- No entry is lost: `questions-archive.md` is restored by the archive rule only if `questions.md` and `watching.md` are each restored or hold HEAD's bytes in W, judged by bytes, not by status (a rename away or an index flag such as assume-unchanged would hide the edit from status); otherwise the land refuses with its own message naming them by their HEAD paths, since the restored archive file would drop the entries the carried live file no longer holds (final reviews 1-3, security finding 1 each).
 - The fast-forward is still the backstop: if git finds anything left to overwrite, it refuses as before.
 
 ## Design choices
@@ -42,7 +42,7 @@ Chose [2]: the loss comes only from restoring the file the entries move into; [1
 
 ## Constraint check
 
-H1: both run from the image copy under `d6.sh`; the archive reproduction runs the image's `questions.sh`, the sibling of the running `build-loop.sh`. H2: the new failure paths have bats cases asserting their messages (unmatched edit, staged edit, unmerged path, bytes changed after the check, an archive-file restore that would lose entries, main worktree, unreadable git dir, a GIT_* variable set); the reworded "git status failed or warned" refusal has none (the old combined message was asserted only through its tracked-change half, which no longer refuses). H3: all hermetic bats in scratch repositories. S3: reuses `land`, `gate_git` and the image's own `questions.sh`. S8: see the line counts at the end of this doc (from `git diff --numstat`). One revert undoes it.
+H1: both run from the image copy under `d6.sh`; the archive reproduction runs the image's `questions.sh`, the sibling of the running `build-loop.sh`. H2: the new failure paths have bats cases asserting their messages (unmatched edit, staged edit, unmerged path, bytes changed after the check, an archive-file restore that would lose entries, including through a rename or an assume-unchanged flag, main worktree, unreadable git dir, a GIT_* variable set); the reworded "git status failed or warned" refusal has none (the old combined message was asserted only through its tracked-change half, which no longer refuses). H3: all hermetic bats in scratch repositories. S3: reuses `land`, `gate_git` and the image's own `questions.sh`. S8: see the line counts at the end of this doc (from `git diff --numstat`). One revert undoes it.
 
 ## Residuals
 
@@ -61,4 +61,4 @@ The skill needs one sentence in step 9's land (left out here on purpose: the one
 
 When the cycle writes that sentence it also decides whether this refusal, which now names its paths, joins the `main-checkout-files` terminal entry the skill files for untracked files (review pass 1, API finding 5), and corrects step 9's clause that the land "refuses while it has tracked edits".
 
-Lines changed (`git diff --numstat` from e01e519c, review fixes included): `scripts/build-loop.sh` +95/-12 (net +83, the gate's growth), `scripts/d6.sh` +15/-1, tests +78/-6.
+Lines changed (`git diff --numstat` from e01e519c, review fixes included): `scripts/build-loop.sh` +97/-12 (net +85, the gate's growth), `scripts/d6.sh` +15/-1, tests +80/-6.

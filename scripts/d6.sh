@@ -18,13 +18,13 @@
 # dev-cycle.sh or questions.sh, then that script's own.
 # Exit: the script's own status; 2 and one "refuse d6: WHY" line on stdout, with
 # nothing run, for an image-copy file that is missing or not a regular file (a
-# partial image), questions.sh or dev-cycle.sh run from the main worktree (the
-# one whose git directory is the common one; build-loop.sh still runs there,
-# for step 0's reads), from a directory whose git directory git cannot read,
-# or with any of build-loop.sh's stray_vars (GIT_DIR and the like) set, an
-# image lib that does not load or whose git_harden refuses
+# partial image), an image lib that does not load or whose git_harden refuses
 # the caller's environment, a default branch that is not exactly one of main and
-# master, or a git read that exits above 1 (git may add a line on stderr); 1 for
+# master, a git read that exits above 1 (git may add a line on stderr), or
+# questions.sh or dev-cycle.sh run from the main worktree (the one whose git
+# directory is the common one; build-loop.sh still runs there, for step 0's
+# reads), from a directory whose git directory git cannot read, or with any of
+# build-loop.sh's stray_vars (GIT_DIR and the like) set; 1 for
 # another first argument. An image with no d6.sh at all prints nothing of this:
 # bash exits 127 naming the path, which the skill's Rules read as this refusal.
 # Its git is the image lib's git_harden, in a subshell, so the script starts

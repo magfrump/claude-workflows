@@ -1250,9 +1250,11 @@ restored docs/working/questions.md" ] && [ -z "$stderr" ] || { show; return 1; }
     W="refuse HEAD: the worktree with the default branch checked out has edited questions files the land would carry while restoring docs/working/questions-archive.md, losing the entries moved out of them:"
     [ "$status" -eq 2 ] && [ "$output" = "$W docs/working/questions.md" ] || { show; return 1; }
     [ "$(git -C "$R" rev-parse HEAD)" = "$M" ] && grep -q Q-003 "$R/docs/working/questions-archive.md" || { git -C "$R" status; return 1; }
-    # A rename's source counts too (final review 2, security 1).
+    # A rename's source counts too (final review 2, security 1), and so does an edit an index flag hides (final review 3, security 1).
     git -C "$R" mv docs/working/questions.md docs/working/q2.md; bl --land-cycle --main "$M"
     [ "$status" -eq 2 ] && [ "$output" = "$W docs/working/questions.md" ] || { show; return 1; }
+    git -C "$R" mv docs/working/q2.md docs/working/questions.md; git -C "$R" reset -q -- docs/working; git -C "$R" update-index --assume-unchanged docs/working/questions.md
+    bl --land-cycle --main "$M"; [ "$status" -eq 2 ] && [ "$output" = "$W docs/working/questions.md" ] || { show; return 1; }
 }
 
 @test "--land-cycle refuses a merge that names a blob the object store lacks, which merge-tree passes by id unread (i1 architecture 1; brief 2026-11-01-relax-gate-git-state)" {
