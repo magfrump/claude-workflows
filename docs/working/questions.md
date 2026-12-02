@@ -26,16 +26,17 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-388](#q-388--merge-2026-11-26-egress-android-review-fix-loop-637a84e23385) | you: judgment | Merge the wording fixes from the full review-fix loop on the Android egress profile, the fourth of the five... | 2026-11-26 |
-| [Q-389](#q-389--merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-d396a36f6890) | you: judgment | Merge the fixes from the full review-fix loop on three 2026-11-20 merges (the questions script's section ch... | 2026-12-01 |
-| [Q-390](#q-390--merge-gate-2026-11-26-code-review-every-pass-2a70f7b010b8) | you: judgment | Merge the change that makes every build loop review with the code-review skill on every pass, at its new ti... | 2026-12-01 |
+| [Q-388](#q-388--merge-2026-11-26-egress-android-review-fix-loop-637a84e23385) | you: judgment | Q-388: [1] | 2026-11-26 |
+| [Q-389](#q-389--merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-d396a36f6890) | you: judgment | Q-389: [1] | 2026-12-01 |
+| [Q-390](#q-390--merge-gate-2026-11-26-code-review-every-pass-2a70f7b010b8) | you: judgment | Q-390: [1] | 2026-12-01 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 <!-- index:end -->
 
 ## Open
 
 ### Q-390 · merge-gate-2026-11-26-code-review-every-pass-2a70f7b010b8
-**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-390: [1]
 
 Merge the change that makes every build loop review with the code-review skill on every pass, at its new tip? You approved an earlier tip of this same branch in Q-385 [1] (the archived merge entry), but the gate refused that merge for a conflict with main, and an approval does not carry to a new tip.
 
@@ -88,7 +89,8 @@ rubric docs/working/briefs/2026-11-26-code-review-every-pass.md: clean docs/revi
 - **If the answer differs:** nothing is redone.
 
 ### Q-389 · merge-gate-2026-11-26-questions-feedback-guard-review-fix-loop-d396a36f6890
-**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-389: [1]
 
 Merge the fixes from the full review-fix loop on three 2026-11-20 merges (the questions script's section check, the feedback script's `rename` command, and the write guard's deny of a path spelled with `..`), the last of the five re-reviews you asked for in Q-384 (the archived entry that restored the review policy)?
 
@@ -176,7 +178,8 @@ The loop's handoff note, as `--marker` printed it (its words, not checked line b
 ```
 
 ### Q-388 · merge-2026-11-26-egress-android-review-fix-loop-637a84e23385
-**Needs:** you: judgment · **Opened:** 2026-11-26 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-11-26 · **Status:** ANSWERED
+Q-388: [1]
 
 Merge the wording fixes from the full review-fix loop on the Android egress profile, the fourth of the five re-reviews you asked for in Q-384 (the archived entry that followed the review measurement)?
 
