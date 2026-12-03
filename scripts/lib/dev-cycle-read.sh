@@ -1343,10 +1343,10 @@ answers_index() {
 #  2 | no default branch found by name | skip ID: no default branch found by name (origin/HEAD, main or master), or resolve_main has not run | t13
 #  3 | F is not a regular file under plain directories, or the tree is unreadable | skip ID: WHY (entry_why), so no entry in F is read | t12 t14
 #  4 | F's blob cannot be read (never a fall-through to the other file) | skip ID: F could not be read from the default branch | t14
-#  5 | FENCE_AWK refuses a line of F (whatever ID) | skip ID: line N of F WHY, so no entry in F is read | t11 t15
+#  5 | FENCE_AWK refuses a line of F (whatever ID) | skip ID: line N of F WHY, so no entry in F is read | t11 t15 t18
 #  6 | a code fence in F never closes | skip ID: the code fence opened at line N of F is never closed, so no entry in F is read | t10
 #  7 | a question heading in F sits inside a fence | skip ID: line N of F is a question heading inside a code fence (...), so no entry in F is read | t9
-#  8 | F holds two entries with ID's heading | skip ID: more than one entry with this heading in F | t2
+#  8 | F holds two entries with ID's heading | skip ID: more than one entry with this heading in F | t2 t18
 #  9 | both questions files hold the entry | skip ID: an entry with this heading in both docs/working/questions.md and F | t14
 # 10 | neither holds it | skip ID: no such entry in docs/working/questions.md or questions-archive.md on the default branch | t1 t2
 # 11 | the answers files cannot be listed | skip ID: WHY (ANS_WHY), so no answers file is read | none
@@ -1381,6 +1381,7 @@ answers_index() {
 #   t15  dev-cycle.bats  open comments, stray CRs and a BOM refuse the file
 #   t16  build-loop-merge.bats  --merge --approved refuses an answer other than [1]
 #   t17  dev-cycle.bats  --check-answer reads main's commit
+#   t18  dev-cycle.bats  a fence refusal in a questions file outranks a duplicate heading
 # Why: an old file's Q-NNN may name another question (the ID-collision
 # history), so a file read for an entry dates on or after its Opened:; a bare
 # line's HINT can only refuse, never answer (Q-415 [1] kept that); a recorded

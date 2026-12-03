@@ -1154,6 +1154,24 @@ keep Q-9" ] || { echo "$output"; echo "$stderr"; return 1; }
     done
 }
 
+@test "a fence refusal in a questions file outranks a duplicate heading there, and either in questions.md outranks the archive (check_answer's table rows 5-9; brief 2026-12-03-check-answer-contract-table)" {
+    mkdir -p docs/working
+    q() { printf '### %s · keep-or-drop-x-1\n**Needs:** you: judgment · **Status:** ANSWERED\n\n**Answer:** [1]\n\n' "$1"; }
+    { echo '# Questions'; echo; q Q-1; q Q-1; printf 'x <!-- open\n'; } > docs/working/questions.md
+    git add -A && git commit -qm dup-and-comment
+    run --separate-stderr bash "$DC" --check-answer Q-1
+    [[ "$output" == "skip Q-1: line 13 of docs/working/questions.md opens an HTML comment"* ]] || { echo "$output"; return 1; }
+    { echo '# Questions'; echo; q Q-1; q Q-1; } > docs/working/questions.md
+    { echo '# Archive'; echo; q Q-1; printf 'x <!-- open\n'; } > docs/working/questions-archive.md
+    git add -A && git commit -qm dup-then-archive-comment
+    run --separate-stderr bash "$DC" --check-answer Q-1
+    [ "$output" = "skip Q-1: more than one entry with this heading in docs/working/questions.md" ] || { echo "$output"; return 1; }
+    { echo '# Questions'; echo; q Q-1; } > docs/working/questions.md
+    git add -A && git commit -qm hit-then-archive-comment
+    run --separate-stderr bash "$DC" --check-answer Q-1
+    [[ "$output" == "skip Q-1: line 8 of docs/working/questions-archive.md opens an HTML comment"* ]] || { echo "$output"; return 1; }
+}
+
 @test "isanswers PATH MODE: an answers file is an answers-NAME path of mode 100644 only; without MODE the path rule alone (brief 2026-12-03-check-answer-contract-table)" {
     run bash -c 'source "$1/scripts/lib/dev-cycle-read.sh"
         for a in "docs/human-author/answers-a.txt" "docs/human-author/answers-a.txt 100644" "docs/human-author/answers-a.txt 100755" \

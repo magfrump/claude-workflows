@@ -36,7 +36,7 @@ Facts that shape the plan:
 - A mode rule moved to one place that a caller then skips: a caller calls `isanswers PATH` without MODE and reads an executable or symlinked file as answers. Guard: both callers pass the mode (the new bats case checks the function; the orchestrator test at 215 checks log_class's executable, and dev-cycle.bats 1092 answers_index's); a future third caller without MODE gets the path rule alone, which the comment says.
 - An empty or unset MODE read as "no mode given": `isanswers P ""` must be false. Guard: the rule keys on `$#`, and the new case asserts the empty MODE.
 - A message naming a path an attacker controls (FP-196): the suffix's PATH comes from `ANS_ROWS`, filled only after `pathform`; a name with a newline or tab never reaches it (it is named unreadable in `ANS_BAD` instead, with those bytes replaced). The suffix is appended to `MERGE_WHY`, which `--merge` prints on its one refusal line; no shell re-parses it.
-- A changed decision: `approval` still decides on `answer_word`'s output; the suffix is computed before the `case` but appended only inside the refusal arms it selects, and takes no part in the selection. The sweep comparison checks check_answer itself.
+- A changed decision: `approval` still decides on `answer_word`'s output; the suffix is computed before the `case` but appended only to refusals (the drop, done and not-read arms, and the heading check after the `case`), and takes no part in the selection. The sweep comparison checks check_answer itself.
 - The table drifting from the code: the check pins only that named tests exist, not that a row is right; the review's fact-check reads each row against the code.
 
 ## Verification

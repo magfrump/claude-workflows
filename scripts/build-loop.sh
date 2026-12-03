@@ -580,9 +580,10 @@
 #             when: without --approved, the policy --status reads is review;
 #             with it, Q-NNN is open, skipped (WHY quotes the skip) or
 #             answered with another option or an answer not read (WHY names
-#             which), or its heading is not the one above; for an answer read
-#             from an owner's answers file, each of the last two WHYs ends
-#             " (from PATH:LINE)", check_answer's PATH:LINE;
+#             which), or its heading is not the one above; when the answer
+#             was read from an owner's answers file, the WHY of an answer with
+#             another option, of one not read, and of a wrong heading ends
+#             " (from FILE:LINE)", check_answer's PATH:LINE for it;
 #             no identity is known; the worktrees, the git directory or a
 #             worktree's own git directory, HEAD or rebase or bisect state
 #             cannot be read (exists but is not a readable plain file in a
