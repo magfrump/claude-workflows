@@ -3,6 +3,7 @@
 Brief: `docs/working/briefs/2026-12-03-check-answer-contract-table.md` (Unit A of `docs/working/research-2026-12-02-check-answer-follow-ups.md`, items 1, 6 and 7).
 Branch: fix/check-answer-contract-table, dispatched at 2c4304e1. Policy: review (gate code: `GATE_CODE` matches `scripts/build-loop.sh` and `scripts/lib/`).
 Failure-pattern grep: FP-196 (a gate message naming a path the owner then acts on), FP-199 (a path with a line break splitting a line-based record); FP-197, FP-198, FP-200 are the board's and bind Unit B, not this unit.
+Failure-pattern skip: the one fix(...) commit (bd211152) rewrites a contract comment and folds a duplicated rule, with no failure behind it; review's one Incorrect (the table's row order) was a transcription slip in a comment, caught by the fact-check and now pinned by a test, not a recurring mechanism.
 
 ## Sources
 
@@ -43,3 +44,17 @@ Facts that shape the plan:
 
 - Sweep: base lib (2c4304e1) and this branch's lib run back to back over every ID on the same main commit, `cmp` of the two outputs.
 - Suites: `test/scripts/dev-cycle.bats`, `build-loop-merge.bats`, `build-loop-check.bats`, `build-loop-orchestrator.bats` (log_class); `scripts/hermeticity-lint --root .`; shellcheck on the two scripts; the health check.
+- Sweep result: base lib (2c4304e1) and the branch's lib, run back to back over all 384 IDs on main 83ea6281: byte-identical (`cmp`), counts as in the baseline above. The pass 1 fact-check reproduced it independently.
+- Results: the four suites pass (292 cases at bd211152); shellcheck at warning level and `scripts/hermeticity-lint --root .` pass; the health check passes on the branch (006fc160, "All checks passed."). `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.", so the suites ran unconfined with the hermeticity lint as the check.
+
+## Review record
+
+Rubric: `docs/reviews/code-review-rubric-2026-12-02-fix-check-answer-contract-table.md`. Each pass was a code-review run (fact-check, then the security, performance and api-consistency critics, opus); loop passes at k=1, the final confirming pass at k=3.
+
+- Pass 1 (full branch at bd211152): 0 red; 6 amber, the one Incorrect being the table's row order (the duplicate-heading row listed before the fence rows), plus wording in the usage text and this doc. Fixed in 006fc160.
+- Pass 2 (bd211152..006fc160): 0 red; 4 amber, all wording (the usage text counted refusals by position) and a missing test for the fence-before-duplicate order. Fixed in 63a58e7a.
+
+## For the dev cycle
+
+- Done: the contract is a 21-row table (t1-t18 legend, checked by a dev-cycle.bats case); `isanswers PATH [MODE]` holds the 100644 rule for `answers_index` and `log_class`; a refused `--approved` read from an answers file ends " (from FILE:LINE)". check_answer's output is unchanged on main.
+- Left: row 11 (the answers files cannot be listed) has no test; pinning it needs a git failure injected mid-listing. Unit B (the board and rubric-check as check_answer's callers) is untouched and still waits on Q-416.
