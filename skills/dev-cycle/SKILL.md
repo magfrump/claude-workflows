@@ -1174,9 +1174,11 @@ file the Write tool wrote, remove every unnoted name, every noted one that is no
 `.md` file (`test -f` and not `test -L`) or whose sha256 changed, and list every noted name now
 missing, each a write, so no reader-chosen name is typed into a command line; and read every
 remaining file for the same quoted paths or credential-shaped text, deleting it and recording
-it as a write. After land step 1 stages the kept files and before its commit, compare each
-staged blob's sha256 (`git show :PATH`, PATH a noted name) with the noted one: a mismatch is
-unstaged (`git restore --staged -- PATH`) and recorded as a write. This sees a moved HEAD, a
+it as a write. After land step 1 stages the kept files, and before it lists `### Paths
+landed` and makes the record's last write, compare each staged blob's sha256 (`git show
+:PATH`, PATH a noted name) with the noted one, and have a static script confirm that `git diff
+--cached --name-only -z -- FOLDER` lists only noted names: a mismatch or an extra path is
+unstaged (`git restore --staged -- PATH`), deleted and recorded as a write. This sees a moved HEAD, a
 branch switch, a new path at git's listing granularity, a content change to or deletion of a
 clean tracked file or of a file either checkout listed as changed or untracked, a mode change
 to a clean tracked file, and any run-folder file the orchestrator did not write or that changed
@@ -1184,8 +1186,9 @@ or went missing. It does not see writes inside an ignored folder git lists as on
 (MAIN_WT's `.worktrees/` and `.claude/` among them), content changes to ignored files (a new
 ignored path shows as a status line, but an ignored name in the run folder is never listed, so
 never removed or staged), mode-only changes to a file listed with unstaged changes or as
-untracked, writes outside the two checkouts, changes inside `.git` other than HEAD and the
-branch (index flags such as `assume-unchanged` among them), a write after the exit check to a
+untracked, writes outside the two checkouts, changes inside `.git` other than HEAD,
+the branch and the index's content (index flags such as `assume-unchanged`, other refs and
+config among them), a write after the exit check to a
 file outside the run folder or a new run-folder file (a process a reader left running; the new
 file is never staged), reads, or web and MCP calls. MAIN_WT is shared, so a change there may
 be the owner's or another session's: the record names it as a write all the same, and the
@@ -1210,11 +1213,11 @@ files the check kept, by name, and `--cycle-diff` bounds them as `.md` files und
 The test never holds an entry: when the skill, a subagent or the profile is missing, or a run
 fails part way or is abandoned, the entry is filed as written. This is an added advisory
 check, not a gate, so it follows H4 (a model's judgment detects, never enforces), not H2's
-refusal. Under `### Questions filed`, each such entry's line drops any closing full stop and
-ends with `; reader test: ` and then exactly one of: `not high stakes`; `TEST, ran FOLDER, Nk
+refusal. Under `### Questions filed`, each entry decided above has a line (a rewritten entry
+too), which drops any closing full stop and ends with `; reader test: ` and then exactly one of: `not high stakes`; `TEST, ran FOLDER, Nk
 tokens, M min; revised: <WHAT / unchanged>; claims changed: <ITEM / none>; open: <ITEM /
 none>; writes: <none / PATHS / not checked: why>`; or `TEST, not run (REASON)[,
-abandoned][, Nk tokens, M min; writes: <none / PATHS / not checked: why>]` (the bracketed
+abandoned][, FOLDER, Nk tokens, M min; writes: <none / PATHS / not checked: why>]` (the bracketed
 counts only when a subagent was spawned, `abandoned` when the bound stopped the run). TEST
 is `<H-line / misread / H-line+misread>`, the tests that held; FOLDER is the run folder's path; N counts the
 subagents' tokens at completion or at their stop, written `Nk+?` when any reports none; M is
@@ -1279,7 +1282,8 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
 
 1. Stage by name only the cycle's own files, the reader-test run folder (above) and paths `--check-fix` printed `ok` for (rows
    764, 769, 771), never `-a`, after `questions.sh index` and `check` in WT when this iteration
-   filed or edited entries or watches (`check` exiting 1 names what to fix before staging). Before the record's last write, list under `### Paths landed`
+   filed or edited entries or watches (`check` exiting 1 names what to fix before staging), then
+   step 9's staged-blob check on the run folder. Before the record's last write, list under `### Paths landed`
    what the land carries: `git -C WT diff --cached --no-renames --name-status BASE`, BASE
    being `git -C WT merge-base HEAD refs/heads/main` (or master), so a commit that reached
    the branch some other way shows (rows 722, 772; step 10's land lists its own).
