@@ -65,9 +65,10 @@
 # anywhere but in a plain read ($NAME, ${NAME}, ${NAME[@]}, ${NAME[*]},
 # ${#NAME}, ${#NAME[@]}, ${#NAME[*]}): an assignment of any form, a declare,
 # read, mapfile, printf -v, wait -p, for, unset, a {NAME}> redirection, an
-# expansion with an operator, or a string or trailing comment holding it all
-# count. Any other shape exits 1 naming the file and what it could not read
-# (and the line, when there is one). Not seen: a name never spelled out on one
+# expansion with an operator, or a string or trailing comment holding it
+# (other than as plain-read text, such as $NAME) all count. Any other shape
+# exits 1 naming the file and what it could not read (and the line, when
+# there is one). Not seen: a name never spelled out on one
 # line (split by a backslash-newline, quotes or escapes such as NA''ME or
 # $'\x4e', built from other text by eval, a nameref or any builtin handed the
 # name in a variable, as in declare/read/printf -v "$x", or set in a file it
