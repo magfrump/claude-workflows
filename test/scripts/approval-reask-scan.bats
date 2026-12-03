@@ -195,7 +195,7 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
     check 'F=a' 'f() { local F=b; }' 'UNION_LOGS=("$F")'
     [[ "$output" == *"expected one line that names F (any mention but a plain read; see --help), found 2"* ]]
     # Forms that set a name without NAME= text are seen too.
-    for set in 'read -r F <<<b' ': "${F:=b}"' ': "${F=b}"' ': "${F[0]=b}"' ': "${F[a[1]]=b}"' 'exec {F}>/dev/null' 'x=${F:-y}' 'printf -v F b' 'printf -vF b' 'read -aF <<<b' 'for F in b; do :; done' 'unset F'; do
+    for set in 'read -r F <<<b' ': "${F:=b}"' ': "${F=b}"' ': "${F[0]=b}"' ': "${F[a[1]]=b}"' 'exec {F}>/dev/null' 'x=${F:-y}' 'printf -v F b' 'printf -vF b' 'read -aF <<<b' 'wait -pF' 'for F in b; do :; done' 'unset F'; do
         check 'F=a' "$set" 'UNION_LOGS=("$F")'
         [[ "$output" == *"expected one line that names F (any mention but a plain read; see --help), found 2"* ]]
     done

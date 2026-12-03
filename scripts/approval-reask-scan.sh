@@ -60,16 +60,17 @@
 # and it is UNION_LOGS=(ITEM ...) on that line, each ITEM a plain path
 # ([A-Za-z0-9._/-]+) or "$NAME" / "${NAME}", where NAME is likewise named on
 # exactly one line, above the list, a plain NAME=path. A line names NAME when
-# NAME stands in it as a whole word, or glued to an option (-vNAME), anywhere
-# but in a plain read ($NAME, ${NAME}, ${NAME[@]}, ${NAME[*]}, ${#NAME},
+# NAME stands in it as a whole word, or ends a word of - and letters (-vNAME),
+# anywhere but in a plain read ($NAME, ${NAME}, ${NAME[@]}, ${NAME[*]}, ${#NAME},
 # ${#NAME[@]}, ${#NAME[*]}): an assignment of any form, a declare, read,
 # mapfile, printf -v, wait -p, for, unset, a {NAME}> redirection, an
 # expansion with an operator, or a string or trailing comment holding it all
 # count. Any other shape exits 1 naming the file and what it could not read
 # (and the line, when there is one). Not seen: a name never spelled out on one
 # line (split by a backslash-newline, quotes or escapes such as NA''ME or
-# $'\x4e', built from other text by eval, printf -v or a nameref, or set in a
-# file it sources), or one on a line that starts with # but continues the line
+# $'\x4e', built from other text by eval, a nameref or any builtin handed the
+# name in a variable, as in declare/read/printf -v "$x", or set in a file it
+# sources), or one on a line that starts with # but continues the line
 # before it (after a backslash-newline or inside an open quote): lines are
 # read one at a time, not parsed as bash. No object,
 # ref, index or config is written to REPO (git may refresh the mtime of a REPO
@@ -117,7 +118,7 @@ names() {
       next if /^\s*#/;
       (my $t = $_) =~ s/\$\{#?\Q$n\E(?:\[[\@*]\])?\}//g;
       $t =~ s/\$\Q$n\E(?![A-Za-z0-9_])//g;
-      print "$.:$_" if $t =~ /(?:(?<![A-Za-z0-9_])|-[A-Za-z]*)\Q$n\E(?![A-Za-z0-9_])/;
+      print "$.:$_" if $t =~ /(?:(?<![A-Za-z0-9_])|(?<![A-Za-z0-9_-])-[A-Za-z]*)\Q$n\E(?![A-Za-z0-9_])/;
     }
     close($h) or exit 2;
   ' -- "$1" "$GATE" || printf '\nunread:\n'  # own line even after a cut-off one
