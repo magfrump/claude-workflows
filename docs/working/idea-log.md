@@ -434,3 +434,4 @@ Trigger: roadmap Now holds no item ready for a brief (every one waits on Q-398 t
 
 - Decide whether the fix-drift lite check earns its place: over ten fix batches it reported near none of the 25 problems its diff held; a replay of the ten ranges (about 0.65-0.85M tokens) would settle it (signal: docs/working/research-2026-12-02-031-fix-drift-widen-or-accept.md, For the dev cycle)
 - Stronger fix-drift detection (a bigger model, or one call per file), only after that replay shows a recall gain (S7) (signal: same research doc, candidate D)
+- A self-merge brief that changes code lists its `docs/reviews/` rubric path on its Paths: line, so the review lands with it (signal: 2026-12-03 the re-ask scan fix merged with "rubric none" because its brief, written by the cycle, left the rubric path off Paths:)
