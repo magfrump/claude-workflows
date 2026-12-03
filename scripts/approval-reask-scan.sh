@@ -2,7 +2,8 @@
 # approval-reask-scan.sh: list the merge entries that asked the owner again for
 # a branch they had already approved, each sorted by what an approval carry
 # (D6, section 3 of docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md)
-# would have done with it. Read-only (bash, git, perl for the output scrub and the list reader).
+# would have done with it. Read-only (bash, git, perl for the output scrub and
+# the UNION_LOGS reader).
 #
 # Usage: approval-reask-scan.sh [--since YYYY-MM-DD] [REPO]
 #   REPO     a checkout that runs the dev cycle (default: the current
@@ -61,8 +62,8 @@
 # ([A-Za-z0-9._/-]+) or "$NAME" / "${NAME}", where NAME is likewise named on
 # exactly one line, above the list, a plain NAME=path. A line names NAME when
 # NAME stands in it as a whole word, or ends a word of - and letters (-vNAME),
-# anywhere but in a plain read ($NAME, ${NAME}, ${NAME[@]}, ${NAME[*]}, ${#NAME},
-# ${#NAME[@]}, ${#NAME[*]}): an assignment of any form, a declare, read,
+# anywhere but in a plain read ($NAME, ${NAME}, ${NAME[@]}, ${NAME[*]},
+# ${#NAME}, ${#NAME[@]}, ${#NAME[*]}): an assignment of any form, a declare, read,
 # mapfile, printf -v, wait -p, for, unset, a {NAME}> redirection, an
 # expansion with an operator, or a string or trailing comment holding it all
 # count. Any other shape exits 1 naming the file and what it could not read
@@ -71,11 +72,11 @@
 # $'\x4e', built from other text by eval, a nameref or any builtin handed the
 # name in a variable, as in declare/read/printf -v "$x", or set in a file it
 # sources); one on a line that starts with # but continues the line before
-# it (after a backslash-newline or inside an open quote); or a NAME= or
-# UNION_LOGS= line that never runs at top level (inside an if, a function or a
-# heredoc body), which is read as if it did: lines are read one at a time, not
-# parsed as bash. No object,
-# ref, index or config is written to REPO (git may refresh the mtime of a REPO
+# it (after a backslash-newline or inside an open quote); or an unindented
+# NAME= or UNION_LOGS= line that never runs at top level (inside an if, a
+# function or a heredoc body), which is read as if it did (an indented one
+# refuses): lines are read one at a time, not parsed as bash. No object, ref,
+# index or config is written to REPO (git may refresh the mtime of a REPO
 # object or pack that merge-tree re-creates): git runs hardened (git_harden: no
 # hooks, user or system config, or transport) with no pager, diffs with no
 # textconv or external diff, and diffs and merge-tree run in a temp git dir
@@ -88,7 +89,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 READ_LIB="$SCRIPT_DIR/lib/dev-cycle-read.sh"
 die() { echo "approval-reask-scan.sh: $1" >&2; exit 1; }
 [[ -f "$READ_LIB" ]] || die "needs $READ_LIB"
-command -v perl >/dev/null || die "needs perl (the lib's output scrub and the UNION_LOGS reader)"
+command -v perl >/dev/null || die "needs perl (for the output scrub and the UNION_LOGS reader)"
 # shellcheck source=lib/dev-cycle-read.sh
 source "$READ_LIB"
 scrub_reexec "${BASH_SOURCE[0]}" "$@"
