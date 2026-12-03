@@ -333,6 +333,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-345](#q-345--answers-file-counts-as-answer) | Q-345: [1] | 2026-11-20 |
 | [Q-348](#q-348--merge-gate-2026-11-20-si-commit-literal-pathspecs-1925b0ea957e) | Q-348: [1] | 2026-11-20 |
 | [Q-349](#q-349--merge-2026-11-20-report-findings-f8-f12-0df118cda24b) | Q-349: [1] | 2026-11-20 |
+| [Q-350](#q-350--threat-model-walkthrough-2026-q4) | Q-350: R1 [1], R2 [1] + [a] + [b], R3 [1], R4 [1], R5 [1], R6 [1], R7 [1], R8 [2], R9 [1], R10 [1], R11 [1]... | 2026-11-20 |
 | [Q-352](#q-352--merge-2026-11-20-board-pending-feedback-87ce7a6d7475) | Q-352: [1] | 2026-11-20 |
 | [Q-353](#q-353--merge-gate-2026-11-20-out-of-loop-landings-93e88269fbd1) | Q-353: [1] | 2026-11-20 |
 | [Q-354](#q-354--merge-gate-2026-11-20-ask-counter-8a4df684dfae) | Q-354: [1] | 2026-11-20 |
@@ -12750,5 +12751,28 @@ path docs/working/briefs/2026-12-03-check-answer-contract-table.md M test/script
 path docs/working/briefs/2026-12-03-check-answer-contract-table.md M test/scripts/dev-cycle.bats
 rubric docs/working/briefs/2026-12-03-check-answer-contract-table.md: clean docs/reviews/code-review-rubric-2026-12-02-fix-check-answer-contract-table.md: 0 red and 14 amber rows, none open
 ```
+
+
+### Q-350 · threat-model-walkthrough-2026-q4
+**Needs:** you: walkthrough · **Opened:** 2026-11-20 · **Status:** ANSWERED
+Q-350: R1 [1], R2 [1] + [a] + [b], R3 [1], R4 [1], R5 [1], R6 [1], R7 [1], R8 [2], R9 [1], R10 [1], R11 [1], R12 [1], R13-R16 [2]. Plus: retire scripts/self-improvement.sh (roadmap Next 3); multi-author repo setups (Next 4); gate audit (Idea). Given in session 2026-12-03, written by the session.
+
+Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tighten or retire.
+
+**If you say no:** every residual stays accepted as listed, and the next walkthrough comes back on or after 2027-02-20 (watch Q-351).
+
+- **Why it's yours:** these are risks you accepted (mostly in Q-103, the build-loop policy entry, answered self-merge on 2026-10-17); only you can keep or retire them. You asked for this each quarter in Q-340 [1].
+- **Read:** the table and checks in `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md` §3-§5 (16 rows, R1 to R16; R13 to R16 are out of scope under constraint S1, a hostile author, and get one question together).
+- **Time:** about 20 minutes; the checks are git and `rg` commands, one `scripts/questions.sh check`, and a look at GitHub's branch list and `/artifacts`; the host install check (C11) waits for the next release.
+- **Three rows worth your look first** (the preparation found them; none is decided): R2's stated bound changed after you accepted it (the plan says the sandbox bounds a steered loop, but decision-log row 88 removed the sandbox on 2026-11-12, so the bound is the container plus `permissions.deny` and the approve hook); R6 is reachable today (`/workspace` holds main and other sessions switch its branch); R10 occurred once (Q-339's approving answer line was written by a cycle session from your in-session answer, and nothing in git records that you gave it).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] keep all** | Every residual stays accepted as listed. | About 20 minutes. | A risk that has moved stays unaddressed until next quarter. |
+| **[2] keep, with changes** | Answer per row, for example "R2 tighten, R8 retire". | About 20 minutes plus one line. | A tighten becomes a roadmap item the cycle builds. |
+
+- **Blocks:** nothing.
+- **Interim:** every residual stays accepted as it was; nothing changes until you answer.
+- **If the answer differs:** each "tighten" becomes a roadmap item; each "retire" gets a decision-log row and leaves next quarter's table.
 
 

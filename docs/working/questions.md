@@ -27,7 +27,6 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-420](#q-420--merge-gate-2026-12-02-runtime-log-trigger-route-cd71c2c29eca) | you: judgment | Merge the branch that lets the dev cycle read decision 039's runtime log (the SNI proxy's log and the resol... | 2026-12-03 |
-| [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-419](#q-419--image-lag) | you: terminal | Install the release that carries the two changes you approved today: `check_answer`'s contract as a tested ... | 2026-12-03 |
 <!-- index:end -->
 
@@ -114,25 +113,4 @@ sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git r
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
-
-### Q-350 · threat-model-walkthrough-2026-q4
-**Needs:** you: walkthrough · **Opened:** 2026-11-20 · **Status:** OPEN
-
-Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tighten or retire.
-
-**If you say no:** every residual stays accepted as listed, and the next walkthrough comes back on or after 2027-02-20 (watch Q-351).
-
-- **Why it's yours:** these are risks you accepted (mostly in Q-103, the build-loop policy entry, answered self-merge on 2026-10-17); only you can keep or retire them. You asked for this each quarter in Q-340 [1].
-- **Read:** the table and checks in `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md` §3-§5 (16 rows, R1 to R16; R13 to R16 are out of scope under constraint S1, a hostile author, and get one question together).
-- **Time:** about 20 minutes; the checks are git and `rg` commands, one `scripts/questions.sh check`, and a look at GitHub's branch list and `/artifacts`; the host install check (C11) waits for the next release.
-- **Three rows worth your look first** (the preparation found them; none is decided): R2's stated bound changed after you accepted it (the plan says the sandbox bounds a steered loop, but decision-log row 88 removed the sandbox on 2026-11-12, so the bound is the container plus `permissions.deny` and the approve hook); R6 is reachable today (`/workspace` holds main and other sessions switch its branch); R10 occurred once (Q-339's approving answer line was written by a cycle session from your in-session answer, and nothing in git records that you gave it).
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] keep all** | Every residual stays accepted as listed. | About 20 minutes. | A risk that has moved stays unaddressed until next quarter. |
-| **[2] keep, with changes** | Answer per row, for example "R2 tighten, R8 retire". | About 20 minutes plus one line. | A tighten becomes a roadmap item the cycle builds. |
-
-- **Blocks:** nothing.
-- **Interim:** every residual stays accepted as it was; nothing changes until you answer.
-- **If the answer differs:** each "tighten" becomes a roadmap item; each "retire" gets a decision-log row and leaves next quarter's table.
 

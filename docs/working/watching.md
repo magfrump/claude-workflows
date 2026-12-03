@@ -166,6 +166,7 @@ Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` e
 - **Read:** `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md` (the first one's table, checks and script); Q-350 (the first walkthrough).
 - **Condition:** the first cycle iteration on or after 2027-02-20.
 - **When it fires:** refresh the table from the decision records and questions files since the last walkthrough (a research brief like the first), file the entry, and open the next quarter's watch. Then close this one.
+- **Also revisit:** R12 (constraints-builder trusts the repo's git config), since the owner expects multi-author repos in 2027Q1 (Q-350 R12 [1]); see roadmap Next 4, multi-author repo setups.
 - **Interim:** nothing is scheduled; Q-350 is the current walkthrough.
 
 ### Q-381 · asks-load-after-rerun
