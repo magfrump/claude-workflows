@@ -44,7 +44,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 - **Next 2 (e): reader-test high-stakes owner entries before filing** (Q-376 line B10 "yes"; review, skill text). Brief `docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md`.
 - **check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved** (Unit A of the follow-ups research; review, gate code). Brief `docs/working/briefs/2026-12-03-check-answer-contract-table.md`; ready at 4a599d6e, merge entry Q-417.
-- **check_answer's callers: the board and rubric-check** (Unit B of the follow-ups research, merged at 154829a0; review, gate code). Brief `docs/working/briefs/2026-12-02-check-answer-callers.md`; blocked at 3155f483 past the review cap, merge entry Q-416.
 
 ## Next
 
@@ -448,6 +447,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-03: check_answer's callers, the board and rubric-check (Unit B of the follow-ups research; brief `docs/working/briefs/closed/2026-12-02-check-answer-callers.md`; 13607ef2 on Q-416). Its loop's leftovers (C3-C5, C7, C11-C13) are in its research doc's "For the dev cycle".
 
 - 2026-12-03: main's red health after 36da6539 fixed: the re-ask scan reads the gate's union list in its `"$FP_LIB"` form (brief `docs/working/briefs/closed/2026-12-03-reask-scan-reads-union-list.md`; self-merge 6d40d829). Q-361 now reads `union-log`.
 
