@@ -388,6 +388,8 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-410](#q-410--merge-2026-12-02-log-row-62-headline-800-line-5f395c6a00fd) | Q-410: [1] | 2026-12-02 |
 | [Q-411](#q-411--approval-carry-build-now-or-on-trigger) | Q-411: [1], with a note: consider writing a script the owner can run to see whether this holds in other repos | 2026-12-02 |
 | [Q-412](#q-412--merge-gate-2026-12-02-cycle-readers-answers-review-fix-loop-a9d796ec3171) | Q-412: [1] | 2026-12-02 |
+| [Q-414](#q-414--merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3) | Q-414: [1] | 2026-12-02 |
+| [Q-415](#q-415--bare-answer-line-next-line) | Q-415: [1], with a note: the owner separates lines when clarification is needed, and a delay that buys extr... | 2026-12-02 |
 <!-- index:end -->
 
 ## Answered
@@ -12509,5 +12511,65 @@ rubric docs/working/briefs/2026-12-02-log-row-62-headline-800-line.md: none: doc
 - **Blocks:** nothing.
 - **Interim:** the branch waits at 5f395c6a.
 - **If the answer differs:** nothing is redone.
+
+
+### Q-415 · bare-answer-line-next-line
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-415: [1], with a note: the owner separates lines when clarification is needed, and a delay that buys extra consideration is working as intended; spot-check how well that has worked
+
+When you write `Q-NNN:` alone on a line in an answers file and your answer on the next line, should the gate read that next line as your answer?
+
+**If you say no:** nothing changes: such a next line can only refuse an answer already recorded, and the cycle records your option from the prose one iteration later, so a merge you approve that way waits one iteration.
+
+- **Why it's yours:** it decides what the gate treats as your consent, including `[1]` on a merge entry. Q-345 [1], your earlier answer, is what made the gate read answers files at all.
+- **The data, from the research pass:** 56 of the 124 answer lines in your answers files (`docs/human-author/answers-*`) are a bare `Q-NNN:` line. Only 6 of the 56 next lines start with an option. Five are bracketed: four match what the cycle recorded (Q-179, Q-165, Q-038, Q-050), and Q-068's is "[3] has been my intent; ..." with a hedge after it. Q-176's next line is "1. denied", the first item of a list of command results; option [3] would read that as keep, which you did not mean.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Status quo** | A next line only refuses; the cycle records the option | none; a bare-line answer counts one iteration later | a merge you approved that way waits one iteration |
+| **[2] Bracket only** | A next line starting `[1]`, `[2]` or `[3]` is the answer | none | a hedge that opens with a bracket ("[3] has been my intent; ...") reads as that option |
+| **[3] Any option** | Same rule as an answer on the colon's line ("1.", "keep" count too) | none | a numbered list under a bare line (Q-176) reads as keep |
+
+- **Interim:** [1], nothing built; the loop's tentative pick. Its tiebreaker: [2] widens what the gate reads as consent to save one iteration on 4 lines so far.
+- **Blocks:** nothing.
+- **If the answer differs:** [2] or [3] becomes a small gate-code unit in `check_answer` (`scripts/lib/dev-cycle-read.sh`), with a merge entry for you.
+- **Read:** the research doc `docs/working/research-2026-12-02-check-answer-follow-ups.md`, item 4 and "For the dev cycle" (merged at 154829a0). The data lines above were edited after the loop's last review pass, so the doc's figures are the ones to trust if they differ.
+
+
+### Q-414 · merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-414: [1]
+
+Merge the change you chose in Q-411 [1]: the gate's own merge also unions `docs/failure-patterns.md`, so an approved branch that only conflicts there no longer comes back to you?
+
+**If you say no:** an approved branch whose only conflict with main is in the failure-pattern list keeps going back to its loop and then back to you as a new merge entry (Q-361's case); watch Q-413 (when to build the approval carry) never starts its 30 days.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; it runs from the next image release (Q-392's paste) | reading the summary below | one `git revert` undoes it |
+| **[2] drop** | The brief closes; the list is not unioned | none | re-asks like Q-361 continue |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** the change is gate code (`scripts/build-loop.sh`), which self-merge never lands.
+- **What it changes, by the loop's account:** `UNION_LOGS` (the files the gate's merge may combine line by line, today only `docs/reviews/override-log.md`) gains `docs/failure-patterns.md`. A new check, `fp_form`, refuses a branch line that names an FP number but is not written as an entry (`- **FP-NNN**`), because the duplicate-number check would not count it and it could land as a silent duplicate. Two sides taking the same FP number still merge and are then refused as a duplicate, which step 7 already sends back. The comment names why `--land-cycle` stays safe (the cycle's own rules refuse any change to the list), and a test pins that. `scripts/build-loop.sh` gains 50 lines and loses 13 (the brief estimated about 40; most of the excess is comments).
+- **Two limits the loop left documented, both already true before:** `--main-log` may classify a hand-made merge holding one FP number twice as a gate or chore merge; a malformed FP line that main added (not the branch) is not form-checked.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-02-feat-gate-union-failure-patterns.md`: 0 red and 3 amber rows, none open; two `/code-review` passes, the final one over the whole branch with the fact-check run three times (0 Incorrect claims). Touched suites 180 ok; shellcheck, hermeticity lint and the health check pass. `confine-tests.sh --probe` exit 3 (no confinement primitive in the sandbox), so the suites ran unconfined, as the brief allows.
+- **What an attacker would want here:** a branch line in the failure-pattern list that slips past the duplicate-number check by union-merging beside main's entry; `fp_form` refuses the malformed shape, and a well-formed duplicate still refuses as a gap.
+- **Read:** `git diff main...eb622ca0e0c310b656cc8e09991f4fb10cacf32c -- scripts/ test/` · the loop's research doc `docs/working/research-2026-12-02-gate-union-failure-patterns.md` on that branch (section 4, items 6 and 7; "For the dev cycle") · the design pass `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`, section 6, unit A.
+
+TIP: eb622ca0e0c310b656cc8e09991f4fb10cacf32c
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-02-gate-union-failure-patterns.md eb622ca0e0c310b656cc8e09991f4fb10cacf32c 2e028ec8af51d7dfca5ae634780de5b282f81b23
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md A docs/reviews/code-review-rubric-2026-12-02-feat-gate-union-failure-patterns.md
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M docs/working/briefs/2026-12-02-gate-union-failure-patterns.md
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md A docs/working/research-2026-12-02-gate-union-failure-patterns.md
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M scripts/build-loop.sh
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M test/scripts/build-loop-check.bats
+path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M test/scripts/build-loop-merge.bats
+rubric docs/working/briefs/2026-12-02-gate-union-failure-patterns.md: clean docs/reviews/code-review-rubric-2026-12-02-feat-gate-union-failure-patterns.md: 0 red and 3 amber rows, none open
+```
 
 

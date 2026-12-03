@@ -13,7 +13,7 @@ user's order).
 
 Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0002).
 
-- **Agent: check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved** (filed 2026-12-02, step 6). Unit A of `docs/working/research-2026-12-02-check-answer-follow-ups.md`; review, gate code. Held until Q-414's branch (also `scripts/build-loop.sh` and its suites) merges or drops; then brief it as that doc words it.
+- **Agent: check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved** (filed 2026-12-02, step 6). Unit A of `docs/working/research-2026-12-02-check-answer-follow-ups.md`; review, gate code. Unheld (Q-414's branch merged at 36da6539); waits for a slot behind the red-health fix.
 
 - **Agent: confine-tests follow-ups** (filed 2026-11-07, step 7). Motive: the research
   merged at be12889c (`docs/working/research-2026-11-07-confine-tests-situation.md`) found
@@ -44,7 +44,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Next 2 (b), unit A: the gate's merge unions the failure-pattern list** (Q-411 [1]; review, gate code). Brief `docs/working/briefs/2026-12-02-gate-union-failure-patterns.md`; ready at eb622ca0, merge entry Q-414. Unit B, the carry, waits on watch Q-413.
+- **Main's health check is red: the re-ask scan no longer reads the gate's union list** (found 2026-12-03, step 1; self-merge). Brief `docs/working/briefs/2026-12-03-reask-scan-reads-union-list.md`.
+- **Spot-check of answers written under a bare `Q-NNN:` line** (Q-415's note: "Probably worth examining how well that's worked, at least a spot check"; self-merge, research doc only). Brief `docs/working/briefs/2026-12-03-bare-answer-line-spot-check.md`.
 - **check_answer's callers: the board and rubric-check** (Unit B of the follow-ups research, merged at 154829a0; review, gate code). Brief `docs/working/briefs/2026-12-02-check-answer-callers.md`.
 
 ## Next
@@ -445,6 +446,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-02: Next 2 (b) unit A, the gate's merge unions `docs/failure-patterns.md` (brief `docs/working/briefs/closed/2026-12-02-gate-union-failure-patterns.md`; 36da6539 on Q-414). Unit B, the carry, waits on watch Q-413.
 
 - 2026-12-02: `scripts/approval-reask-scan.sh`, the re-ask scan Q-411's note asked for (brief `docs/working/briefs/closed/2026-12-02-approval-reask-scan.md`; self-merge 559e42c5). On this repo since 2026-11-20 it reproduces the hand count: would-carry 0 of 5. Its `--help` header is its guide (the loop's tentative pick: a file under `guides/` needs a `guides/README.md` link outside its Paths).
 
