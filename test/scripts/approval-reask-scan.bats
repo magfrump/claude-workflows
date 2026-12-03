@@ -105,7 +105,7 @@ scan() { run bash "$SCAN" "$@" "$P"; }
 }
 
 # harness LINE...: a copy of the scan and its lib beside a build-loop.sh made of
-# LINE..., so the list's shapes can be tested; HSCAN runs that copy.
+# LINE..., so the list's shapes can be tested; hscan runs that copy.
 harness() {
     H="$BATS_TEST_TMPDIR/harness"
     mkdir -p "$H/lib"
@@ -125,7 +125,7 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
     [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 union-log" ]
 }
 
-@test "the real gate's list lines, copied into a harness, read both logs" {
+@test "the real gate's list lines, copied into a harness, read the failure-pattern log through \$FP_LIB" {
     fp="$(grep -E '^FP_LIB=' "$REPO_ROOT/scripts/build-loop.sh")"
     ul="$(grep -E '^UNION_LOGS=' "$REPO_ROOT/scripts/build-loop.sh")"
     [ "$ul" = 'UNION_LOGS=(docs/reviews/override-log.md "$FP_LIB")' ]
@@ -171,7 +171,7 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
     [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 union-log" ]
 }
 
-@test "a list shape the scan cannot read: exit 1, naming the file and line" {
+@test "a list shape the scan cannot read: exit 1, naming the file (and the line, when there is one)" {
     g add -A && g commit -q -m init
     check() { harness "$@"; hscan; [ "$status" -eq 1 ]; [[ "$output" == *"$H/build-loop.sh"* ]]; }
     check 'UNION_LOGS=(a "$NOPE")'
@@ -194,7 +194,7 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
     [[ "$output" == *"expected one line that names UNION_LOGS (any mention but a plain read; see --help), found 0 (lines: none)"* ]]
     check 'F=a' 'f() { local F=b; }' 'UNION_LOGS=("$F")'
     [[ "$output" == *"expected one line that names F (any mention but a plain read; see --help), found 2"* ]]
-    # Forms that set a name without NAME= text are seen too.
+    # Forms that set a name, or expand it with an operator, without NAME= text are seen too.
     for set in 'read -r F <<<b' ': "${F:=b}"' ': "${F=b}"' ': "${F[0]=b}"' ': "${F[a[1]]=b}"' 'exec {F}>/dev/null' 'x=${F:-y}' 'printf -v F b' 'printf -vF b' 'read -aF <<<b' 'wait -pF' 'for F in b; do :; done' 'unset F'; do
         check 'F=a' "$set" 'UNION_LOGS=("$F")'
         [[ "$output" == *"expected one line that names F (any mention but a plain read; see --help), found 2"* ]]
