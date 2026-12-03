@@ -1,11 +1,11 @@
-Commit: 3ac3b17b
+Commit: bf58c7e4
 Loop-pass short-circuit: used at 79585a77
 
 # Code Review Rubric
 
-**Scope:** fix/check-answer-callers; pass 1 6064a14b...6df98930 (loop pass, full branch: no earlier rubric); pass 2 6df98930..79585a77 (loop pass, delta); pass 3 79585a77..3141f434 (loop pass, delta); pass 4 6064a14b...00dc3320 (final confirming pass, full branch, not clean); pass 5 6064a14b...3ac3b17b (final confirming pass, full branch, not clean) | **Reviewed:** 2026-12-02 | **Status: 🟡 PASSES WITH ITEMS** — 1 red and 17 amber, all fixed (pass 3 confirmed the red's fix; A9-A15 from pass 4 are fixed in 3ac3b17b, A16-A17 from pass 5 in the commit after it, which a new final pass reviews)
+**Scope:** fix/check-answer-callers; pass 1 6064a14b...6df98930 (loop pass, full branch: no earlier rubric); pass 2 6df98930..79585a77 (loop pass, delta); pass 3 79585a77..3141f434 (loop pass, delta); pass 4 6064a14b...00dc3320 (final confirming pass, full branch, not clean); pass 5 6064a14b...3ac3b17b (final confirming pass, full branch, not clean); pass 6 6064a14b...bf58c7e4 (final confirming pass, full branch, not clean; cap decision: escalate) | **Reviewed:** 2026-12-02 | **Status: 🟡 PASSES WITH ITEMS** — 1 red and 19 amber, all fixed (pass 3 confirmed the red's fix; A9-A15 fixed in 3ac3b17b, A16-A17 in 86323359, A18-A19 from pass 6 in the commit after bf58c7e4, not re-reviewed). Loop not closed: escalate (below)
 
-Fact-check runs: 1, 1, 1, 3, 3
+Fact-check runs: 1, 1, 1, 3, 3, 3
 
 Pass 1 ran fact-check k=1 (opus) and the security, performance and api-consistency critics (opus). No contextual critic was selected: the tests change with the code, 8 files and under 500 lines, and no module, public API or data model is restructured. Review reports were returned to the orchestrator, not written to the repo (the build loop's rule); their summaries are in the research doc's review record.
 
@@ -16,6 +16,10 @@ Pass 3 (loop pass, delta 79585a77..3141f434) ran fact-check k=1 (12 claims: 0 In
 Pass 4 (meant as the final confirming pass: full branch 6064a14b...00dc3320, no `--loop-pass`) ran fact-check k=3 opus, merged most-severe-wins (45, 40 and 52 claims; 0 Incorrect in every replicate; 1 Stale, the rest Mostly accurate wording, each replicate re-running both suites and the new cases on the base code) and the security, performance and api-consistency critics (opus). No red; seven amber (A9-A15), so the pass is not clean and a new final pass follows the fixes.
 
 Pass 5 (final confirming pass: full branch 6064a14b...3ac3b17b, no `--loop-pass`) ran fact-check k=3 opus, merged (34, 38 and 33 claims; 0 Incorrect, 0 Stale; each replicate re-ran both suites and the new cases on base code; one also ran build-loop-check.bats, 93/93) and the security, performance and api-consistency critics. No red; two amber (A16-A17), so not clean.
+
+Pass 6 (final confirming pass: full branch 6064a14b...bf58c7e4, no `--loop-pass`) ran fact-check k=3 opus, merged (30, 42 and 40 claims; 0 Incorrect; 1 Stale, about 6 Mostly accurate, all wording; each replicate re-ran both suites and the new cases on base code, two also build-loop-check.bats 93/93). No red; two amber (A18-A19). The core critics were not run (see the cap decision).
+
+**Cap decision: escalate.** The review-fix loop's hard cap is 3 iterations (`workflows/review-fix-loop.md`). Passes 4, 5 and 6 ran past it without the written escalate/split/abandon decision the cap requires; each was meant as the final confirming pass and each found only wording ambers in text the previous fix had added, never code. Convergence diagnosis: k=3 full-branch fact-checking keeps sampling new wording nits in the guide, rubric and record, so no pass comes back with zero ambers. The branch has no separable part to split, so the default is escalate: the pass-6 wording is fixed in the commit after bf58c7e4 without another review, and the build loop ends `handoff: blocked` with the merge question for the owner.
 
 ---
 
@@ -47,6 +51,8 @@ Pass 5 (final confirming pass: full branch 6064a14b...3ac3b17b, no `--loop-pass`
 | A15 | Research doc timings: 5.4x and 45-56 ms are load-dependent scratch runs (replicates 3.9-4.8x, 32-40 ms); the warm call also reads questions.md | Docs | Mostly accurate | Fact-check pass 4 (2 of 3) | for-author | — | ✅ Fixed | the replicated range and the full read list added |
 | A16 | Guide :103's new refusal bullet said answer refuses an entry "already answered in an owner's answers file"; a line the cycle reads as prose does not refuse (the board records the option), and answer's text keeps any `==` | Docs/API | Mostly accurate | Fact-check pass 5 (3 of 3) | for-author | — | ✅ Fixed | "with an option", the prose case and its bare-line exception (the G4 case), and "with any `==` as the file has it" |
 | A17 | Rubric and record wording: A8's status named the superseded pointer, A10 cited a precedent at guide :90 that is not there, C12's 255-byte cap holds for checkouts not git trees, the record's immutable-commit list left out a58de9ce | Docs | Mostly accurate | Fact-check pass 5 (1-2 of 3) | for-orchestrator-synthesis | — | ✅ Fixed | each reworded |
+| A18 | Rubric bookkeeping: C8 still said the comments say "about 5x" (now about 4-5x, A13); C12's 1.1 s at 65,536 is load-dependent (replicates 1.6-5.3 s); of override rows 92-97 only three cite board-answer.sh | Docs | Stale / Mostly accurate | Fact-check pass 6 (1-2 of 3) | for-orchestrator-synthesis | — | ✅ Fixed, not re-reviewed (cap decision: escalate) | reworded |
+| A19 | Wording: research doc's warm-call cost ceiling (30-56 ms; replicates 55-65 ms under load); guide :67 said the page footer repeats the Columns rule, but `board-html.py`'s RULE lacks the new clause; guide :103 "with any `==` as the file has it" (it is the file's name); board-collect.sh's header list of lib functions left out answers_index | Docs | Mostly accurate | Fact-check pass 6 (1-3 of 3) | for-author | — | ✅ Fixed, not re-reviewed (cap decision: escalate) | "30-65 ms, rising with load"; "without the unreadable-entry clause"; "in a file name as check_answer prints it"; answers_index added |
 | A7 | Research doc bypass family 4: "any line holding ==" too broad (a `Q-` line only prints IGNORED), and the fix claim failed for `===` | Docs | Incorrect / Mostly accurate | Fact-check pass 2 | for-author | — | ✅ Fixed | ca5ae56b rewords it with the loop fix |
 
 ---
@@ -62,10 +68,10 @@ Pass 5 (final confirming pass: full branch 6064a14b...3ac3b17b, no `--loop-pass`
 | C5 | The page's answers template lists a skipped entry with no reason line beside it (`board-html.py` `template()`; answer-file still refuses it) | api-consistency-reviewer | Informational | for-author | — | Deferred: `board-html.py` is outside this brief; noted in "For the dev cycle" |
 | C6 | The records header tied the reason's meaning to its position | api-consistency-reviewer | Informational | for-author | — | ✅ Fixed in a58de9ce (tied to its text) |
 | C7 | Raw answers-file names (C0 bytes) print in terminal skip text, now once per entry (pre-existing; a hostile name is out of scope, constraint S1) | security-reviewer | Informational | for-author | — | Deferred: pre-existing in `entry_why`; noted in "For the dev cycle" |
-| C8 | Two speed-up figures (about 4x in comments, 5x in the commit and doc) | fact-check, performance-reviewer | Informational | for-author | — | ✅ Fixed in a58de9ce (comments say about 5x) |
+| C8 | Two speed-up figures (about 4x in comments, 5x in the commit and doc) | fact-check, performance-reviewer | Informational | for-author | — | ✅ Fixed in a58de9ce (comments then said about 5x; about 4-5x since 3ac3b17b, A13) |
 | C9 | Whole-board timings in the research doc are the author's scratch runs | Fact-check (Unverifiable) | Informational | for-author | — | 🟢 Open (labelled as scratch runs) |
 | C11 | The feedback and weekly lines carry the checkout's and harness repo's paths; a path holding `==` makes answer-file end that project's answers before its entries (executed; fails closed with IGNORED lines and exit 1; already on main, not from this branch) | security-reviewer pass 3 | Low | for-author | — | Deferred: outside this brief's change; filed in the research doc's "For the dev cycle" (apply the same no-`==` rewrite to those lines) |
-| C12 | The warm-up builds the index (about 124 ms) even when every cited Q-ID would skip before needing it; per-entry retries when the build itself fails; the `==` loop is quadratic in bash for very long `=` runs (measured: 1.1 s at 65,536) | performance-reviewer pass 4 | Informational | for-author | — | Open: cold or error paths; a name committed from a filesystem checkout is at most 255 bytes (a git tree can hold longer), and a hostile name is out of scope (S1) |
+| C12 | The warm-up builds the index (about 124 ms) even when every cited Q-ID would skip before needing it; per-entry retries when the build itself fails; the `==` loop is quadratic in bash for very long `=` runs (measured: about 1-5 s at 65,536, load-dependent) | performance-reviewer pass 4 | Informational | for-author | — | Open: cold or error paths; a name committed from a filesystem checkout is at most 255 bytes (a git tree can hold longer), and a hostile name is out of scope (S1) |
 | C13 | `answers_index` does not test every step (its here-string reads) and runs with errexit off, so an untested failure could cache a partial index (pre-existing; the warm-ups do not widen it) | security-reviewer pass 4 | Informational | for-author | — | Deferred: `answers_index` is outside this brief; noted in "For the dev cycle" |
 | C14 | answer()'s comment called answer_word "the lib's one reader" of the suffix while the message still takes the path with `${r#* from }` | api-consistency-reviewer pass 4 | Informational | for-author | — | ✅ Fixed (answer_word "decides" it) |
 | C15 | A project whose only unreadable entries are `you: walkthrough` or `you: fyi` now lands by its routes (Playable, Active or Parked), not in Waiting on you as a stopped read did | api-consistency-reviewer pass 5 | Informational | for-author | — | ✅ Fixed (the guide's Columns rule says an unreadable entry counts by its route) |
@@ -76,13 +82,15 @@ Pass 5 (final confirming pass: full branch 6064a14b...3ac3b17b, no `--loop-pass`
 
 ## ⏭️ Skipped Core Critics
 
+Pass 6: security-reviewer, performance-reviewer, api-consistency-reviewer: not run, the cap-exceeded gate (cap decision: escalate). Pass 5's critics reviewed 3ac3b17b; since then only wording changed (86323359, bf58c7e4 and the commit after it touch docs, the guide and one header comment).
+
 Pass 2: security-reviewer, performance-reviewer, api-consistency-reviewer: loop-pass short-circuit (behavioral red confirmed at fact-check, R1). They ran on pass 3.
 
 ---
 
 ## ↩️ Considered Overrides
 
-Rows 92-97 of `docs/reviews/override-log.md` (branch `fix/board-answer-paste-on-early-stop`, 2026-11-25) touch `scripts/lib/board-answer.sh` but cite lines outside this diff's hunks (the post-write marker path, `project_line`, a commit-message label); none was re-flagged and none bears on the answer_word change. No other prior overrides matched this diff.
+Rows 92-97 of `docs/reviews/override-log.md` (branch `fix/board-answer-paste-on-early-stop`, 2026-11-25; three of them cite `scripts/lib/board-answer.sh`, the others a guide index, `dev-cycle-read.sh:145` and an old rubric) cite lines outside this diff's hunks (the post-write marker path, `project_line`, a commit-message label); none was re-flagged and none bears on the answer_word change. No other prior overrides matched this diff.
 
 ---
 

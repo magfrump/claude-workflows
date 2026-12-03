@@ -8,7 +8,7 @@
 #
 # Sourced, never run, by board.sh from its own directory, after
 # lib/dev-cycle-read.sh (resolve_main, main_by_name, main_entry, entry_why,
-# check_answer, realday, isweekly, FENCE_AWK and ANSWER_AWK). Reads board.sh's
+# answers_index, check_answer, realday, isweekly, FENCE_AWK and ANSWER_AWK). Reads board.sh's
 # QS, HF, TODAY, REG, TMP and REC.
 #
 # Records: $TMP/N.rec for registry line N, each record NUL-ended, its fields
