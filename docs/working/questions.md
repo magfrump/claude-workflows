@@ -26,87 +26,29 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-414](#q-414--merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3) | you: judgment | Q-414: [1] | 2026-12-02 |
-| [Q-415](#q-415--bare-answer-line-next-line) | you: judgment | Q-415: [1], with a note: the owner separates lines when clarification is needed, and a delay that buys extr... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
-| [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the twelve changes you approved: build loops review with the code-review s... | 2026-12-01 |
+| [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the fourteen changes you approved: build loops review with the code-review... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
 
-### Q-415 · bare-answer-line-next-line
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
-Q-415: [1], with a note: the owner separates lines when clarification is needed, and a delay that buys extra consideration is working as intended; spot-check how well that has worked
-
-When you write `Q-NNN:` alone on a line in an answers file and your answer on the next line, should the gate read that next line as your answer?
-
-**If you say no:** nothing changes: such a next line can only refuse an answer already recorded, and the cycle records your option from the prose one iteration later, so a merge you approve that way waits one iteration.
-
-- **Why it's yours:** it decides what the gate treats as your consent, including `[1]` on a merge entry. Q-345 [1], your earlier answer, is what made the gate read answers files at all.
-- **The data, from the research pass:** 56 of the 124 answer lines in your answers files (`docs/human-author/answers-*`) are a bare `Q-NNN:` line. Only 6 of the 56 next lines start with an option. Five are bracketed: four match what the cycle recorded (Q-179, Q-165, Q-038, Q-050), and Q-068's is "[3] has been my intent; ..." with a hedge after it. Q-176's next line is "1. denied", the first item of a list of command results; option [3] would read that as keep, which you did not mean.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] Status quo** | A next line only refuses; the cycle records the option | none; a bare-line answer counts one iteration later | a merge you approved that way waits one iteration |
-| **[2] Bracket only** | A next line starting `[1]`, `[2]` or `[3]` is the answer | none | a hedge that opens with a bracket ("[3] has been my intent; ...") reads as that option |
-| **[3] Any option** | Same rule as an answer on the colon's line ("1.", "keep" count too) | none | a numbered list under a bare line (Q-176) reads as keep |
-
-- **Interim:** [1], nothing built; the loop's tentative pick. Its tiebreaker: [2] widens what the gate reads as consent to save one iteration on 4 lines so far.
-- **Blocks:** nothing.
-- **If the answer differs:** [2] or [3] becomes a small gate-code unit in `check_answer` (`scripts/lib/dev-cycle-read.sh`), with a merge entry for you.
-- **Read:** the research doc `docs/working/research-2026-12-02-check-answer-follow-ups.md`, item 4 and "For the dev cycle" (merged at 154829a0). The data lines above were edited after the loop's last review pass, so the doc's figures are the ones to trust if they differ.
-
-### Q-414 · merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
-Q-414: [1]
-
-Merge the change you chose in Q-411 [1]: the gate's own merge also unions `docs/failure-patterns.md`, so an approved branch that only conflicts there no longer comes back to you?
-
-**If you say no:** an approved branch whose only conflict with main is in the failure-pattern list keeps going back to its loop and then back to you as a new merge entry (Q-361's case); watch Q-413 (when to build the approval carry) never starts its 30 days.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The gate merges it; it runs from the next image release (Q-392's paste) | reading the summary below | one `git revert` undoes it |
-| **[2] drop** | The brief closes; the list is not unioned | none | re-asks like Q-361 continue |
-| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
-
-- **Why it's yours:** the change is gate code (`scripts/build-loop.sh`), which self-merge never lands.
-- **What it changes, by the loop's account:** `UNION_LOGS` (the files the gate's merge may combine line by line, today only `docs/reviews/override-log.md`) gains `docs/failure-patterns.md`. A new check, `fp_form`, refuses a branch line that names an FP number but is not written as an entry (`- **FP-NNN**`), because the duplicate-number check would not count it and it could land as a silent duplicate. Two sides taking the same FP number still merge and are then refused as a duplicate, which step 7 already sends back. The comment names why `--land-cycle` stays safe (the cycle's own rules refuse any change to the list), and a test pins that. `scripts/build-loop.sh` gains 50 lines and loses 13 (the brief estimated about 40; most of the excess is comments).
-- **Two limits the loop left documented, both already true before:** `--main-log` may classify a hand-made merge holding one FP number twice as a gate or chore merge; a malformed FP line that main added (not the branch) is not form-checked.
-- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-02-feat-gate-union-failure-patterns.md`: 0 red and 3 amber rows, none open; two `/code-review` passes, the final one over the whole branch with the fact-check run three times (0 Incorrect claims). Touched suites 180 ok; shellcheck, hermeticity lint and the health check pass. `confine-tests.sh --probe` exit 3 (no confinement primitive in the sandbox), so the suites ran unconfined, as the brief allows.
-- **What an attacker would want here:** a branch line in the failure-pattern list that slips past the duplicate-number check by union-merging beside main's entry; `fp_form` refuses the malformed shape, and a well-formed duplicate still refuses as a gap.
-- **Read:** `git diff main...eb622ca0e0c310b656cc8e09991f4fb10cacf32c -- scripts/ test/` · the loop's research doc `docs/working/research-2026-12-02-gate-union-failure-patterns.md` on that branch (section 4, items 6 and 7; "For the dev cycle") · the design pass `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`, section 6, unit A.
-
-TIP: eb622ca0e0c310b656cc8e09991f4fb10cacf32c
-
-`--check`'s lines:
-
-```
-ok docs/working/briefs/2026-12-02-gate-union-failure-patterns.md eb622ca0e0c310b656cc8e09991f4fb10cacf32c 2e028ec8af51d7dfca5ae634780de5b282f81b23
-path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md A docs/reviews/code-review-rubric-2026-12-02-feat-gate-union-failure-patterns.md
-path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M docs/working/briefs/2026-12-02-gate-union-failure-patterns.md
-path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md A docs/working/research-2026-12-02-gate-union-failure-patterns.md
-path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M scripts/build-loop.sh
-path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M test/scripts/build-loop-check.bats
-path docs/working/briefs/2026-12-02-gate-union-failure-patterns.md M test/scripts/build-loop-merge.bats
-rubric docs/working/briefs/2026-12-02-gate-union-failure-patterns.md: clean docs/reviews/code-review-rubric-2026-12-02-feat-gate-union-failure-patterns.md: 0 red and 3 amber rows, none open
-```
-
 ### Q-392 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-01 · **Status:** OPEN
 
-Install the release that carries the twelve changes you approved: build loops review with the code-review skill on every pass (Q-390), the Android egress profile's wording fixes (Q-388), the questions-script, feedback-script and write-guard fixes (Q-394), the review-fix discipline (Q-395), the land that carries or restores safe stray edits (Q-396), the gate's union merge of the override log (Q-402), pr-prep's size cap leaving generated output out (Q-403), the live-verify hook's comments (Q-401) one decision per owner entry in the dev-cycle skill (Q-399), the auto send-back at the cap skipping the cap gate (Q-404), the live-verify hook's wording fixes (Q-406), and the dev-cycle skill's shell-parking and `Fact-check runs` wording (Q-408).
+Install the release that carries the fourteen changes you approved: build loops review with the code-review skill on every pass (Q-390), the Android egress profile's wording fixes (Q-388), the questions-script, feedback-script and write-guard fixes (Q-394), the review-fix discipline (Q-395), the land that carries or restores safe stray edits (Q-396), the gate's union merge of the override log (Q-402), pr-prep's size cap leaving generated output out (Q-403), the live-verify hook's comments (Q-401) one decision per owner entry in the dev-cycle skill (Q-399), the auto send-back at the cap skipping the cap gate (Q-404), the live-verify hook's wording fixes (Q-406), the dev-cycle skill's shell-parking and `Fact-check runs` wording (Q-408), the fixes to `check_answer`, the gate's reader of your answers (Q-412), and the gate's union merge of the failure-pattern list (Q-414).
 
-**If you say no:** sessions keep running the image built from main 26824ebe (the release you installed for Q-374). Loops keep being told to use the code-review skill on every pass only by a line in each brief, the gate does not print a rubric's `Fact-check runs` line, any tracked edit left in the main checkout keeps stopping every land and merge until someone clears it at a terminal, and an approved branch that conflicts with main only in `docs/reviews/override-log.md` keeps going back to its loop. Nothing else waits on it.
+**If you say no:** sessions keep running the image built from main 26824ebe (the release you installed for Q-374). Loops keep being told to use the code-review skill on every pass only by a line in each brief, the gate does not print a rubric's `Fact-check runs` line, any tracked edit left in the main checkout keeps stopping every land and merge until someone clears it at a terminal, and an approved branch that conflicts with main only in `docs/reviews/override-log.md` keeps going back to its loop, as does one whose only conflict is in `docs/failure-patterns.md`. Watch Q-413 (when to build the approval carry) counts from the merge, not the install. Nothing else waits on it.
 
 - **Why it's yours:** the release runs on your host machine, not in a sandbox session.
-- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** c62c12bcc1aedaf28e401df5ba0651e62a1d7a08
+- **C (the image's commit):** 26824ebefe9a97d955463af51f3679e9bf19b188 · **M (main):** 36da653974cc85d80911db3a133b87aefdd116af
 - **Merged without your review:**
   - 6453f6e3 "Merge branch 'docs/review-loop-cap-research' (build-loop self-merge)": one research doc under `docs/` (why every review-fix loop ended at its cap) and its brief's status line. The image carries none of `docs/`.
   - 1205b9fa "Merge branch 'docs/main-checkout-leftover-recovery' (build-loop self-merge)": one research doc under `docs/` (how the cycle can recover when the main checkout holds stray tracked edits) and its brief's status line.
   - 1212ceed "Merge branch 'docs/gate-merge-union-review-logs' (build-loop self-merge)": one research doc under `docs/` (what the gate's merge would need to union-merge the append-only review logs) and its brief's status line.
   - 8335858c "Merge branch 'docs/031-fix-drift-widen-or-accept' (build-loop self-merge)": one research doc under `docs/` (decision 031's fourth revisit trigger: accept the full-pass cost) and its brief's status line.
   - 2c58781b "Merge branch 'research/approval-carries-to-unchanged-tip' (build-loop self-merge)": one research doc under `docs/` (the design pass behind Q-411) and its brief's status line.
+  - 154829a0 "Merge branch 'research/check-answer-follow-ups' (build-loop self-merge)": one research doc under `docs/` (loop 2's seven `check_answer` follow-ups sorted into units; behind Q-415) and its brief's status line.
+  - 559e42c5 "Merge branch 'feat/approval-reask-scan' (build-loop self-merge)": a new read-only script, `scripts/approval-reask-scan.sh`, and its test suite: it lists merge entries that asked again for a branch you had approved and sorts each by whether an approval carry would have saved it (your Q-411 note). Nothing calls it but you and watch Q-413.
 - **What changes for you:**
   - 023cc81e "Merge branch 'feat/code-review-every-pass' (build-loop approved merge)": every build loop's prompt says each review pass is a run of the code-review skill (`--loop-pass` on every pass but the last, which makes three fact-check runs); the rubric format gains a `Fact-check runs: 1, 1, 3` line, which the gate prints, advisory, in merge entries; pr-prep step 3a says the same of the first pass. This changes the gate's own code (`scripts/build-loop.sh`, `scripts/lib/`), so it is what makes the image count as behind.
   - b0570f92 "Merge branch 'fix/egress-android-review-fix-loop' (build-loop approved merge)": comment lines only in `devcontainer-config/egress/android.txt` (no allowed host changes) and wording in two guides. Because the profile's file changes, the install re-blesses it: see the first ask below.
@@ -125,9 +67,10 @@ Install the release that carries the twelve changes you approved: build loops re
   - 6c5eb957 "Merge branch 'docs/log-row-031-trigger-4-accept' (build-loop approved merge)": the decision-log row answering decision 031's fourth revisit trigger (Q-409). Records under `docs/` only, which the image does not carry.
   - d80084a7 "Merge branch 'docs/log-row-62-headline-800-line' (build-loop approved merge)": the dated amendment to decision-log row 62's headline and its 800-line sentence (Q-410). Records under `docs/` only, which the image does not carry.
   - c62c12bc "Merge branch 'fix/cycle-readers-answers-review-fix-loop' (build-loop approved merge)": the review-fix loop's fixes to `check_answer`, the gate's reader of your answers (Q-412): a bare `Q-NNN:` line whose next line refuses a recorded option is a skip, an `Opened:` date that is not a real day is no date, answered entries meet refusals in older answers files, an executable answers file is named unreadable; plus `d6.sh`'s header and skill step 7 wording. No output line changes shape. Gate code (`scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/dev-cycle/`), with tests.
-- **Routine merges:** 51 (cycle lands, records only).
-- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..c62c12bcc1aedaf28e401df5ba0651e62a1d7a08`
-- **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/completion-signals.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/pr-prep-quick-ref.md`, `guides/validation-gates.md`, `hooks/guard-trusted-writes.py`, `hooks/live-verify-gate.sh`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/harness-feedback.py`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `scripts/lite-review.py`, `scripts/questions.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`, and 17 test files (and 177 under `docs/`, which the image does not carry).
+  - 36da6539 "Merge branch 'feat/gate-union-failure-patterns' (build-loop approved merge)": the gate's merge also unions `docs/failure-patterns.md` when each side only added entries, and refuses an added line that names an FP number but is not written as an entry (Q-414). Gate code.
+- **Routine merges:** 58 (cycle lands, records only).
+- **Full list:** `git -c log.showSignature=false log --first-parent --format='%h %s' 26824ebefe9a97d955463af51f3679e9bf19b188..36da653974cc85d80911db3a133b87aefdd116af`
+- **Paths changed outside `docs/`:** `devcontainer-config/egress/android.txt`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/completion-signals.md`, `guides/devcontainer-setup.md`, `guides/harness-feedback.md`, `guides/pr-prep-quick-ref.md`, `guides/validation-gates.md`, `hooks/guard-trusted-writes.py`, `hooks/live-verify-gate.sh`, `scripts/approval-reask-scan.sh`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/harness-feedback.py`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh`, `scripts/lite-review.py`, `scripts/questions.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/chat-synthesis.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`, and 18 test files (and 187 under `docs/`, which the image does not carry).
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: right after the install and before any probe, send back three lines: the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'`. This release changes files under `devcontainer-config/` and `hooks/`, so the install re-blesses and the ask applies. (for watch Q-167, which waits for proof that a bless reads as a review, not a test)
@@ -136,11 +79,11 @@ Install the release that carries the twelve changes you approved: build loops re
 Run on the host, from a checkout at main's tip, then start a new sandbox session:
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "c62c12bcc1aedaf28e401df5ba0651e62a1d7a08:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "36da653974cc85d80911db3a133b87aefdd116af:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 - **Blocks:** nothing.
-- **Interim:** the image's gate (main 26824ebe) runs; what it lacks is the code-review-every-pass prompt line, the rubric line's report, the land's carry-and-restore of safe stray edits, the override-log union merge, the dev-cycle skill's one-decision entries and shell-parking wording, and the auto send-back's cap-gate skip.
+- **Interim:** the image's gate (main 26824ebe) runs; what it lacks is the code-review-every-pass prompt line, the rubric line's report, the land's carry-and-restore of safe stray edits, the override-log union merge, the dev-cycle skill's one-decision entries and shell-parking wording, the auto send-back's cap-gate skip, the answer reader's fixes and the failure-pattern union.
 - **If the answer differs:** nothing is redone; the next release carries these merges too.
 
 ### Q-350 · threat-model-walkthrough-2026-q4
