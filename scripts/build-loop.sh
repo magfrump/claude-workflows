@@ -580,7 +580,9 @@
 #             when: without --approved, the policy --status reads is review;
 #             with it, Q-NNN is open, skipped (WHY quotes the skip) or
 #             answered with another option or an answer not read (WHY names
-#             which), or its heading is not the one above;
+#             which), or its heading is not the one above (WHY ending
+#             " (from PATH:LINE)" when the answer is an owner's answers file
+#             line, check_answer's PATH:LINE);
 #             no identity is known; the worktrees, the git directory or a
 #             worktree's own git directory, HEAD or rebase or bisect state
 #             cannot be read (exists but is not a readable plain file in a
@@ -1880,24 +1882,27 @@ merge_ident() {
 # "Q-NNN · merge-STEM-SHA12", SHA12 the tip's first 12 hex digits, or
 # "merge-gate-STEM-SHA12" when VERDICT[gate] is set; exactly, so an answer
 # for another brief, an older tip or a merge without the gate's code does not
-# carry. Sets MERGE_WHY and returns 1 when it does not.
+# carry. Sets MERGE_WHY and returns 1 when it does not; when the answer came
+# from an owner's answers file, MERGE_WHY ends " (from PATH:LINE)".
 approval() {
-  local r s="merge-" g=""
+  local r raw from="" s="merge-" g=""
   [[ -z "${VERDICT[gate]}" ]] || { s="merge-gate-"; g=" (the merge changes the gate's own code)"; }
   s+="${VERDICT[stem]}-${VERDICT[tip]:0:12}"
   # In this shell, to a file: ANSWER_HEADING would not leave a $(...).
-  check_answer "$1" > "$GATE_TMP/answer"; r="$(< "$GATE_TMP/answer")"
-  r="$(answer_word "$r" "$1")"  # an answers file's answer names it after " from ": the same answer
+  check_answer "$1" > "$GATE_TMP/answer"; raw="$(< "$GATE_TMP/answer")"
+  r="$(answer_word "$raw" "$1")"  # an answers file's answer names it after " from ": the same answer
+  # Its PATH:LINE, for every refusal of such an answer (the path passed main_entry's pathform: no line break).
+  [[ "$raw" == "$r" ]] || from=" (from ${raw#"$r from "})"
   case "$r" in
     "keep $1") ;;
     "open $1") MERGE_WHY="$1 does not approve this merge: it is not answered on the default branch"; return 1 ;;
     "skip $1: "*) MERGE_WHY="$1 does not approve this merge: ${r#"skip $1: "}"; return 1 ;;
-    "drop $1") MERGE_WHY="$1 does not approve this merge: its answer on the default branch is option 2"; return 1 ;;
-    "done $1") MERGE_WHY="$1 does not approve this merge: its answer on the default branch is option 3"; return 1 ;;
-    *) MERGE_WHY="$1 does not approve this merge: its answer on the default branch is not read as an option ([1], 1 or keep approve)"; return 1 ;;
+    "drop $1") MERGE_WHY="$1 does not approve this merge: its answer on the default branch is option 2$from"; return 1 ;;
+    "done $1") MERGE_WHY="$1 does not approve this merge: its answer on the default branch is option 3$from"; return 1 ;;
+    *) MERGE_WHY="$1 does not approve this merge: its answer on the default branch is not read as an option ([1], 1 or keep approve)$from"; return 1 ;;
   esac
   [[ "$ANSWER_HEADING" == "$1 · $s" ]] \
-    || { MERGE_WHY="$1 approves no merge of this tip: its heading must read \"$1 · $s\"$g"; return 1; }
+    || { MERGE_WHY="$1 approves no merge of this tip: its heading must read \"$1 · $s\"$g$from"; return 1; }
 }
 # gate_msg BRANCH WHAT STEM [Q-NNN]: the message of the merge --merge writes
 # (land) and --main-log reads as gate, its one definition (row 662). WHAT is
@@ -2467,10 +2472,10 @@ log_class() {
     ! chore_record "$b" || CLASS=chore
   elif [[ ${#ps[@]} -eq 1 ]]; then
     gate_git diff-tree -r --no-renames --raw -z "${ps[0]}" "$c" > "$GATE_TMP/d" && raw_records "$GATE_TMP/d" && [[ ${#RAW_P[@]} -gt 0 ]] || return 0
-    # An owner's answers files alone (check_answer reads them): each added or changed, a regular 100644 file (the lib's isanswers).
+    # An owner's answers files alone (check_answer reads them): each added, or changed with both sides one (the lib's isanswers PATH MODE).
     x=1
     for i in "${!RAW_P[@]}"; do
-      if ! { [[ "${RAW_NM[i]}" == 100644 && ( "${RAW_S[i]}" == A || "${RAW_OM[i]} ${RAW_S[i]}" == "100644 M" ) ]] && isanswers "${RAW_P[i]}"; }; then x=""; break; fi
+      if ! { isanswers "${RAW_P[i]}" "${RAW_NM[i]}" && { [[ "${RAW_S[i]}" == A ]] || { [[ "${RAW_S[i]}" == M ]] && isanswers "${RAW_P[i]}" "${RAW_OM[i]}"; }; }; }; then x=""; break; fi
     done
     if [[ -n "$x" ]]; then CLASS=answers; return 0; fi
     for i in "${!RAW_P[@]}"; do

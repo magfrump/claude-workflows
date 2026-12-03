@@ -232,11 +232,14 @@ anybrief() { isbrief "$1" || isclosed "$1"; }
 isrecord() { [[ "$1" =~ ^docs/working/cycles/cycle-$DIGIT{4}-$DIGIT{2}-$DIGIT{2}\.md$ ]]; }
 # A weekly digest: the skill's step 9 writes one a week, and it lands with the record.
 isweekly() { [[ "$1" =~ ^docs/working/weekly/$DIGIT{4}-$DIGIT{2}-$DIGIT{2}\.md$ ]]; }
-# An owner's answers file: docs/human-author/answers-NAME, NAME any characters but
-# a slash. The one path rule for check_answer's reader and --main-log's answers class
-# (the reader also needs main_entry's path form: a name outside NAMECHARS is named
-# unreadable, so it blocks rather than answers).
-isanswers() { [[ "$1" == docs/human-author/answers-* && "$1" != docs/human-author/answers-*/* ]]; }
+# isanswers PATH [MODE]: an owner's answers file, docs/human-author/answers-NAME,
+# NAME any characters but a slash; with MODE (a git tree mode), also a regular file
+# of mode 100644, so an executable, a symlink or a directory is not one (an empty
+# MODE is none of them). The one path and mode rule for check_answer's reader
+# (answers_index) and --main-log's answers class (log_class), both of which pass
+# the mode (the reader also needs main_entry's path form: a name outside NAMECHARS
+# is named unreadable, so it blocks rather than answers).
+isanswers() { [[ "$1" == docs/human-author/answers-* && "$1" != docs/human-author/answers-*/* && ( $# -lt 2 || "$2" == 100644 ) ]]; }
 # A YYYY-MM-DD that names a real calendar day (GNU date: 2026-13-40 and
 # 2026-02-30 do not): the one date rule for the digest's cycle records,
 # --since and brainstorm date, check_answer's Opened: date, and the board's TODAY and
@@ -1266,9 +1269,8 @@ END {
 # per answer line, CHANGED the newest add or change, HINT ANSWERS_FILE_AWK's; HINT
 # is the only field that can be empty, so it stays last: a tab is IFS whitespace)
 # and ANS_BAD ("DATE<TAB>WHY" per answers-NAME entry (isanswers) that could not
-# be read: not a regular file or not an allowed path form (main_entry), an
-# executable file (--main-log's answers class takes only mode 100644, so one is
-# never read here either), a read that failed, a file FENCE_AWK refuses, or no
+# be read: not of mode 100644 (isanswers PATH MODE: an executable is named as one),
+# not an allowed path form (main_entry), a read that failed, a file FENCE_AWK refuses, or no
 # adding commit found, DATE then empty), WHY naming the path. Returns 1 with ANS_WHY when the files cannot be
 # listed at all.
 ANS_FOR=""; ANS_ROWS=(); ANS_BAD=(); ANS_WHY=""
@@ -1301,7 +1303,10 @@ answers_index() {
     isanswers "$p" || continue
     d="${added[$p]-}"
     if [[ -z "$d" ]]; then ANS_BAD+=($'\t'"${p//[$'\n\t']/ } has no adding commit on the default branch's first-parent history"); continue; fi
-    if [[ "${e%% *}" == 100755 ]]; then ANS_BAD+=("$d"$'\t'"${p//[$'\n\t']/ } is an executable file on the default branch (only mode 100644 is read)"); continue; fi
+    if ! isanswers "$p" "${e%% *}"; then
+      t="$(entry_why notfile "$p")"; [[ "${e%% *}" != 100755 ]] || t="$p is an executable file on the default branch (only mode 100644 is read)"
+      ANS_BAD+=("$d"$'\t'"${t//[$'\n\t']/ }"); continue
+    fi
     if ! main_file "$p" "$OPTION_AWK$ANSWERS_FILE_AWK"; then ANS_BAD+=("$d"$'\t'"${FILE_WHY//[$'\n\t']/ }"); continue; fi
     while IFS=$'\t' read -r id l res t; do
       [[ -n "$id" ]] && ANS_ROWS+=("$id"$'\t'"$p"$'\t'"$l"$'\t'"$res"$'\t'"$d"$'\t'"${changed[$p]-$d}"$'\t'"$t")
@@ -1309,48 +1314,80 @@ answers_index() {
   done
   ANS_FOR="$MAIN_SHA"
 }
-# One answer, from docs/working/questions.md and questions-archive.md on the
-# default branch's commit, never the working tree: an answer that unblocks
-# autonomous work must have reached main (plan D8), because a build loop can
-# write any working tree. A file stored as anything but a regular file under
-# plain directories there is not read (main_entry). It reads only git objects,
-# so it needs no ROOT_REAL and adds nothing to SKIPPED. For any result but a
-# skip (open included) it sets ANSWER_HEADING to the entry's heading text after
-# "### " (as written, CR dropped; "Q-NNN · SLUG" by the questions grammar),
-# else empties it; a caller that reads it (build-loop.sh --approved) calls
-# check_answer in its own shell, its output to a file.
-# The owner's answers files (answers_index) count too, for an entry found in
-# the questions files whose header has an Opened: date that is a real day
-# (realday): a file dated on or after it is read, an older one is not (an old
-# file's Q-NNN may name another question: the ID-collision history). Every
-# "Q-NNN:" line those files hold for the ID must read the same; then an open
-# entry prints that answer as "RESULT Q-NNN from PATH:LINE" (PATH:LINE the first
-# such line in tree order of the paths, then by line), RESULT unrecognized when
-# the line is prose (the owner answered, not as an option: read it as the
-# questions file's own unrecognized), and an answered entry whose result is the
-# same prints as before (the questions file's own line wins, and it also wins
-# over a file line read as unrecognized: a prose answer the entry has since
-# recorded as an option). But a bare "Q-NNN:" line whose next line reads as an
-# option (ANSWERS_FILE_AWK's HINT) other than the recorded option (keep, drop or
-# done; a recorded prose answer approves nothing already) is a skip: the
-# owner's later refusal there must not be read as agreement. Any other
-# disagreement, between two file lines or with the entry's own answer, is a
-# skip naming both; so is an answers-NAME entry in that window that could not
-# be read (it blocks every ID whose window holds it, not only IDs it names),
-# and, for an open entry with no Opened: date, any file line for the ID (none
-# is read as its answer), and, for an open entry, a line for the ID in a file
-# added before Opened: but changed on or after it (for an answered entry such a
-# line is compared with its answer as above). An answered entry with no
-# Opened: date has no window: every file line for the ID is compared with its
-# answer as above, and every unreadable answers file is a skip. An entry recorded as prose
-# (unrecognized) that meets a file's option is a skip on purpose: neither
-# source alone reads as that option. A renamed or copied old file dates from
-# its new name (renames are off): a known limit of the window. A same-line
-# prose refusal ("Q-NNN: no, hold it") against a recorded option is read as
-# prose, so the recorded option stands: a known limit of the option rule. So is
-# a next line that does not start with the option ("I'm inclined toward [2]",
-# "  - [2]", "> [2]"): its HINT reads unrecognized, which refuses nothing; and
-# a numbered list ("1. denied") reads as an option, which can only refuse.
+# check_answer ID: one answer, read from the default branch's commit, never a
+# working tree: an answer that unblocks autonomous work must have reached main
+# (plan D8), because a build loop can write any working tree. It reads
+# docs/working/questions.md, then questions-archive.md (each only as a regular
+# file under plain directories: main_entry; an absent one is passed over), then
+# the owner's answers files (answers_index), and prints one line. It reads only
+# git objects, so it needs no ROOT_REAL and adds nothing to SKIPPED. For any
+# result but a skip it sets ANSWER_HEADING to the entry's heading text after
+# "### " (CR dropped; "Q-NNN · SLUG" by the questions grammar), else empties it;
+# a caller that reads it (build-loop.sh --approved) calls check_answer in its
+# own shell, its output to a file.
+# Terms: F a questions file; W the one holding the entry; H the entry's own
+# reading (ANSWER_AWK: open unless marked ANSWERED, else keep, drop, done or
+# unrecognized by the option rule); O its Opened: date if realday takes it, else
+# none. A file line: a "Q-NNN:" line for ID in an answers file, in tree order of
+# the paths, then by line; P:L its path and line, R its option-rule reading,
+# HINT a bare line's next line read the same way (ANSWERS_FILE_AWK), D the
+# date its file was added and C the last it changed (answers_index). SRC is the
+# first file line not passed over (row 17), R1 its reading.
+# The first row that matches decides; rows 17-19 are checked line by line, in
+# order. The last column names the tests that pin the row (the legend below).
+#  1 | ID is not Q- and digits | skip ID: not a question ID (Q- and digits) | t1
+#  2 | no default branch found by name | skip ID: no default branch found by name (origin/HEAD, main or master), or resolve_main has not run | t13
+#  3 | F is not a regular file under plain directories, or the tree is unreadable | skip ID: WHY (entry_why), so no entry in F is read | t12 t14
+#  4 | F's blob cannot be read (never a fall-through to the other file) | skip ID: F could not be read from the default branch | t14
+#  5 | F holds two entries with ID's heading | skip ID: more than one entry with this heading in F | t2
+#  6 | FENCE_AWK refuses a line of F (whatever ID) | skip ID: line N of F WHY, so no entry in F is read | t11 t15
+#  7 | a code fence in F never closes | skip ID: the code fence opened at line N of F is never closed, so no entry in F is read | t10
+#  8 | a question heading in F sits inside a fence | skip ID: line N of F is a question heading inside a code fence (...), so no entry in F is read | t9
+#  9 | both questions files hold the entry | skip ID: an entry with this heading in both docs/working/questions.md and F | t14
+# 10 | neither holds it | skip ID: no such entry in docs/working/questions.md or questions-archive.md on the default branch | t1 t2
+# 11 | the answers files cannot be listed | skip ID: WHY (ANS_WHY), so no answers file is read | none
+# 12 | H open, O none, any file line | skip ID: its entry in W has no Opened: date (YYYY-MM-DD) (or: an Opened: date that is not a real day), so P:L is not read as its answer | t5 t7
+# 13 | H open, O none, no file line (no answers file read, an unreadable one included) | open ID | t4
+# 14 | an answers file that cannot be read (ANS_BAD), with O none | skip ID: an answers file cannot be read: WHY | t8
+# 15 | the same, its D none or on or after O (one before O is passed over) | skip ID: an answers file on or after its Opened: date cannot be read: WHY | t6 t7
+# 16 | H open, a file line with D before O and C on or after O | skip ID: P:L is in a file added before the entry opened (D) and changed since (C), so it is not read | t6
+# 17 | a file line (D and C before O: passed over, never read) whose R is not R1 | skip ID: SRC reads R1 but P:L reads R | t5 t8
+# 18 | H keep, drop or done, a file line with R unrecognized and HINT an option other than H | skip ID: its entry in W reads H but P:L, a bare ID: line, has HINT on its next line | t7
+# 19 | H answered, R1 keep, drop or done and not H | skip ID: its entry in W reads H but SRC reads R1 | t5 t7
+# 20 | H open, SRC set | R1 ID from SRC | t5 t7
+# 21 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
+# Every result but a skip sets ANSWER_HEADING (t16, through --approved's heading
+# check); an answer only in a working tree or on a branch is not read (t17).
+# Tests (test/scripts/; each prefix starts exactly one @test title, which the
+# contract-table case in dev-cycle.bats checks):
+#   t1  dev-cycle.bats  --check-answer reads keep-or-drop answers in the archive's real shapes
+#   t2  dev-cycle.bats  --check-answer: notes cannot flip an answer
+#   t3  dev-cycle.bats  --check-answer reads a you: fyi's seen as no option
+#   t4  dev-cycle.bats  --check-answer reads nothing from an entry not marked ANSWERED
+#   t5  dev-cycle.bats  --check-answer reads an owner's answers file added on or after
+#   t6  dev-cycle.bats  --check-answer names an answers file it cannot read
+#   t7  dev-cycle.bats  --check-answer: a bare Q-NNN: line's next line
+#   t8  dev-cycle.bats  --check-answer: an answered entry meets a refusal in an older answers file
+#   t9  dev-cycle.bats  a question heading inside a fence refuses the whole file
+#   t10  dev-cycle.bats  header status fields, a second answer line
+#   t11  dev-cycle.bats  an indented or list-marker fence line anywhere refuses the whole file
+#   t12  dev-cycle.bats  --check-answer refuses a questions file or directory that is not plain on main
+#   t13  dev-cycle.bats  check_answer reads git only
+#   t14  dev-cycle.bats  an unreadable blob or a tree naming a file twice is a skip
+#   t15  dev-cycle.bats  open comments, stray CRs and a BOM refuse the file
+#   t16  build-loop-merge.bats  --merge --approved refuses an answer other than [1]
+#   t17  dev-cycle.bats  --check-answer reads main's commit
+# Why: an old file's Q-NNN may name another question (the ID-collision
+# history), so a file read for an entry dates on or after its Opened:; a bare
+# line's HINT can only refuse, never answer (Q-415 [1] kept that); a recorded
+# prose answer approves nothing already, so a file's option against it is a
+# skip (neither source alone reads as that option). Known limits: Opened: and
+# %cs are both local dates, and a wrong but real Opened: day is not caught; a
+# renamed or copied old file dates from its new name (renames are off); a
+# same-line prose refusal ("Q-NNN: no, hold it") reads as prose, so a recorded
+# option stands; a HINT that does not start with the option ("I'm inclined
+# toward [2]", "  - [2]", "> [2]") reads unrecognized and refuses nothing; a
+# numbered list ("1. denied") reads as an option, which can only refuse.
 # answer_word LINE ID: check_answer's line LINE for ID with an answers file's
 # " from PATH:LINE" suffix dropped (the same answer), for a caller that
 # matches the line whole; any other line is printed as it is.
