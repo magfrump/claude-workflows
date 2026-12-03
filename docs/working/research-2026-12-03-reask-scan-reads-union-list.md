@@ -38,14 +38,13 @@ One viable option, so no divergent design (one-line notes):
 
 Rules the reader applies (all refusals exit 1 naming the file and the gap, and the line when there is one, H2):
 
-- exactly one line (whole-line comments aside) names `UNION_LOGS` as a bare word or as `${UNION_LOGS=...}` / `${UNION_LOGS:=...}` (subscripted or not), so `=`, `+=`, `[i]=`, `declare`, `read`, `mapfile`, `printf -v`, `for`, `unset` all count, and it is `UNION_LOGS=(...)` on one line;
+- exactly one line (whole-line comments aside) names `UNION_LOGS`, and it is `UNION_LOGS=(...)` on one line;
 - each item is a plain path (`[A-Za-z0-9._/-]+`) or `"$NAME"` / `"${NAME}"`;
-- NAME is named on exactly one such line, above the list, as plain `NAME=path`.
-- Not seen (residual): a name that never appears literally: set through `source`, or through `eval`, `printf -v` or a nameref whose name is computed from another variable's value. The gate file and the libs it sources use none of these for either name today, and the list line is pinned verbatim by a test.
+- NAME is named on exactly one such line, above the list, as plain `NAME=path`;
+- a line names a name when it stands there as a whole word anywhere but in a plain read (`$NAME`, `${NAME}`, `${NAME[@]}`, `${NAME[*]}`, `${#NAME[@]}`, `${#NAME[*]}`). So every setter that spells the name counts (any assignment, `declare`, `read`, `mapfile`, `printf -v`, `for`, `unset`, `{NAME}>` redirections, `${NAME...=...}` with any subscript), and so do expansions with an operator, strings and trailing comments, which refuse rather than pass (fail closed).
+- Not seen (residual): a name that never stands in the file as a whole word, built from other text by `eval`, `printf -v` or a nameref, or set in a file the gate sources. The gate file and the libs it sources set neither name in such a way today, and the list line is pinned verbatim by a test.
 
-Review pass 1 (fact-check) found the first version counted only lines with `NAME=` text, so `read NAME`, `${NAME:=x}`, `printf -v`, `for`, `mapfile` and `unset` passed silently; the detector now matches the bare word, and each form has a test case. The first commit's body says "its whole suite went red" (17 of 18, as above) and "refuses any other shape" (still short after pass 1's fix: pass 2's fact-check and security critic found `${NAME[i]=...}` unseen, now matched and tested; what remains is the residual above); commit bodies are not rewritten.
-
-Review pass 2 also had the refusals say "names" (as the header does) rather than "sets", since a comment or string that mentions the name also refuses, and the item refusal names both accepted forms.
+How the rule got here (review-fix loop): the first version counted only lines with `NAME=` text, and pass 1's fact-check found `read`, `${NAME:=x}`, `printf -v`, `for`, `mapfile` and `unset` passing silently. Pass 2 matched bare words, and its fact-check and security critic found `${NAME[i]=x}` unseen; pass 3 found `{NAME}>` redirections and subscripts holding `]` still unseen. Each pass enumerated more setters, so the rule was inverted: any whole-word mention counts unless it is one of the six plain read forms, which leaves only names that are never spelled out. The first commit's body says "its whole suite went red" (17 of 18, as above) and "refuses any other shape" (true only of the final rule, within the residual); commit bodies are not rewritten. Pass 2 also had the refusals say "names", and pass 3 glossed it as "any mention but a plain read", since a comment or string that mentions the name refuses too.
 
 The `union-able` class stays: it fires only when the list lacks
 `docs/failure-patterns.md` (now a harness fixture). Keeping it keeps the counts
@@ -53,13 +52,14 @@ line's six columns, which watch Q-413 and the owner read.
 
 ## Verification
 
-- `bats test/scripts/approval-reask-scan.bats`: 21 of 21 pass. New cases: the
+- `bats test/scripts/approval-reask-scan.bats`: 22 of 22 pass. New cases: the
   failure-pattern list conflict reads `union-log` against the real
   `scripts/build-loop.sh`; the real file's `FP_LIB=` and `UNION_LOGS=` lines,
   copied into a harness, read both logs (and the `UNION_LOGS` line is asserted
   verbatim, so its next rewrite fails this suite); a list without the file reads
-  `union-able` (and `${NAME}` reads); twenty-one unreadable shapes each exit 1 naming the
-  file and the gap.
+  `union-able` (and `${NAME}` reads); twenty-five unreadable shapes each exit 1 naming the
+  file and the gap; plain reads of both names elsewhere in the file, and a
+  whole-line comment naming them, are allowed.
 - `--since 2026-11-20 .` on this repo prints the same five pairs as at 559e42c5,
   except Q-349/Q-361 now reads `union-log` (was `union-able`):
   `counts: code-changed=2 union-log=2 union-able=0 floor-path=1 would-carry=0 cannot-tell=0`.
@@ -68,7 +68,7 @@ line's six columns, which watch Q-413 and the owner read.
   script beside the 559e42c5 build-loop.sh, which still prints `union-able`.
 - shellcheck (script and suite) and `scripts/hermeticity-lint --root .` pass;
   `scripts/health-check.sh` on the branch at 8b726e1e: "All checks passed." (rc 0);
-  re-run after the review fixes, result in the review-fix commit's body.
+  the re-run on the final code is recorded in the commit that sets the brief to done.
 
 ## For the dev cycle
 

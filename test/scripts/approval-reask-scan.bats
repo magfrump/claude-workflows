@@ -146,13 +146,24 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
     [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 union-able" ]
 }
 
+@test "plain reads of the list names elsewhere in the gate file are allowed" {
+    harness 'F=docs/reviews/override-log.md' 'UNION_LOGS=("$F")' \
+        'f() { for u in "${UNION_LOGS[@]}"; do echo "$u" "${#UNION_LOGS[*]}" "${F}" $F; done; }' \
+        '# a comment: UNION_LOGS=(other) F=other'
+    scenario docs/reviews/override-log.md
+    file_entries '[1]'
+    hscan
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 union-log" ]
+}
+
 @test "a list shape the scan cannot read: exit 1, naming the file and line" {
     g add -A && g commit -q -m init
     check() { harness "$@"; hscan; [ "$status" -eq 1 ]; [[ "$output" == *"$H/build-loop.sh"* ]]; }
     check 'UNION_LOGS=(a "$NOPE")'
-    [[ "$output" == *"expected one line that names NOPE (any line that could set it), found 0 (lines: none)"* ]]
+    [[ "$output" == *"expected one line that names NOPE (any mention but a plain read), found 0 (lines: none)"* ]]
     check 'F=a' 'F=b' 'UNION_LOGS=("$F")'
-    [[ "$output" == *"expected one line that names F (any line that could set it), found 2 (lines: 2,3)"* ]]
+    [[ "$output" == *"expected one line that names F (any mention but a plain read), found 2 (lines: 2,3)"* ]]
     check 'F="$G"' 'UNION_LOGS=("$F")'
     [[ "$output" == *"build-loop.sh:2: F is not a plain F=path line"* ]]
     check 'UNION_LOGS=("$F")' 'F=a'
@@ -164,19 +175,19 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
     check 'UNION_LOGS=(a' '  b)'
     [[ "$output" == *"build-loop.sh:2: not a one-line UNION_LOGS=(...) list"* ]]
     check 'UNION_LOGS=(a)' 'UNION_LOGS+=(b)'
-    [[ "$output" == *"expected one line that names UNION_LOGS (any line that could set it), found 2 (lines: 2,3)"* ]]
+    [[ "$output" == *"expected one line that names UNION_LOGS (any mention but a plain read), found 2 (lines: 2,3)"* ]]
     check '# UNION_LOGS=(a)'
-    [[ "$output" == *"expected one line that names UNION_LOGS (any line that could set it), found 0 (lines: none)"* ]]
+    [[ "$output" == *"expected one line that names UNION_LOGS (any mention but a plain read), found 0 (lines: none)"* ]]
     check 'F=a' 'f() { local F=b; }' 'UNION_LOGS=("$F")'
-    [[ "$output" == *"expected one line that names F (any line that could set it), found 2"* ]]
+    [[ "$output" == *"expected one line that names F (any mention but a plain read), found 2"* ]]
     # Forms that set a name without NAME= text are seen too.
-    for set in 'read -r F <<<b' ': "${F:=b}"' ': "${F=b}"' ': "${F[0]=b}"' 'printf -v F b' 'for F in b; do :; done' 'unset F'; do
+    for set in 'read -r F <<<b' ': "${F:=b}"' ': "${F=b}"' ': "${F[0]=b}"' ': "${F[a[1]]=b}"' 'exec {F}>/dev/null' 'x=${F:-y}' 'printf -v F b' 'for F in b; do :; done' 'unset F'; do
         check 'F=a' "$set" 'UNION_LOGS=("$F")'
-        [[ "$output" == *"expected one line that names F (any line that could set it), found 2"* ]]
+        [[ "$output" == *"expected one line that names F (any mention but a plain read), found 2"* ]]
     done
-    for set in 'mapfile -t UNION_LOGS < x' 'read -ra UNION_LOGS <<<b' ': "${UNION_LOGS[1]:=b}"' 'unset UNION_LOGS'; do
+    for set in 'mapfile -t UNION_LOGS < x' 'read -ra UNION_LOGS <<<b' ': "${UNION_LOGS[1]:=b}"' 'unset UNION_LOGS' 'exec {UNION_LOGS}>/dev/null'; do
         check 'UNION_LOGS=(a)' "$set"
-        [[ "$output" == *"expected one line that names UNION_LOGS (any line that could set it), found 2 (lines: 2,3)"* ]]
+        [[ "$output" == *"expected one line that names UNION_LOGS (any mention but a plain read), found 2 (lines: 2,3)"* ]]
     done
 }
 
