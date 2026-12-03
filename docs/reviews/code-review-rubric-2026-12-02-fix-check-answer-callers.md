@@ -1,15 +1,17 @@
-Commit: 79585a77
+Commit: 3141f434
 Loop-pass short-circuit: used at 79585a77
 
 # Code Review Rubric
 
-**Scope:** fix/check-answer-callers; pass 1 6064a14b...6df98930 (loop pass, full branch: no earlier rubric); pass 2 6df98930..79585a77 (loop pass, delta) | **Reviewed:** 2026-12-02 | **Status: 🔴 DOES NOT PASS** until re-reviewed — 1 red (fixed in ca5ae56b, not yet reviewed), 7 amber, all fixed
+**Scope:** fix/check-answer-callers; pass 1 6064a14b...6df98930 (loop pass, full branch: no earlier rubric); pass 2 6df98930..79585a77 (loop pass, delta); pass 3 79585a77..3141f434 (loop pass, delta) | **Reviewed:** 2026-12-02 | **Status: 🟡 PASSES WITH ITEMS** — 1 red and 8 amber, all fixed (pass 3 confirmed the red's fix; the last amber is fixed in the commit after 3141f434)
 
-Fact-check runs: 1, 1
+Fact-check runs: 1, 1, 1
 
 Pass 1 ran fact-check k=1 (opus) and the security, performance and api-consistency critics (opus). No contextual critic was selected: the tests change with the code, 8 files and under 500 lines, and no module, public API or data model is restructured. Review reports were returned to the orchestrator, not written to the repo (the build loop's rule); their summaries are in the research doc's review record.
 
 Pass 2 (loop pass, delta 6df98930..79585a77) ran fact-check k=1 (opus): 17 claims, 2 Incorrect (one behavioural: R1), 3 Mostly accurate, 1 Unverifiable. The behavioural red short-circuited the pass (first-red rule, once per loop): the critics were skipped and run on pass 3.
+
+Pass 3 (loop pass, delta 79585a77..3141f434) ran fact-check k=1 (12 claims: 0 Incorrect, 1 Mostly accurate, 1 Unverifiable; it executed the loop on runs up to 1000 `=` and the board.bats case with one substitution pass, red) and the security, performance and api-consistency critics (they also read a58de9ce, which pass 2's critics skipped). No red; one amber (A8).
 
 ---
 
@@ -31,6 +33,7 @@ Pass 2 (loop pass, delta 6df98930..79585a77) ran fact-check k=1 (opus): 17 claim
 | A4 | The guide's list of skip causes reads as complete; any check_answer skip lists this way (`guides/cross-project-board.md:36`) | Docs | Mostly accurate | Fact-check | for-author | — | ✅ Fixed | a58de9ce makes them examples |
 | A5 | The test comment said only Q-001 reads the unreadable file; Q-003 does too, and the listing glob spanned its lines (`test/scripts/board.bats:367`) | Tests | Incorrect (comment) | Fact-check pass 2 | for-author | — | ✅ Fixed | ca5ae56b names Q-003 and anchors the Q-003 reason line directly above Q-002 |
 | A6 | "the same reason": the listing's reason now has `=` runs broken up while `board.sh answer` prints the original (`guides/cross-project-board.md:36`) | Docs | Mostly accurate | Fact-check pass 2 | for-author | — | ✅ Fixed | ca5ae56b says so |
+| A8 | The guide said answer-file "would read [the reason] as a header"; the guide and code elsewhere say "possible header" (it ends the project above and ignores the answers below) (`guides/cross-project-board.md:36`) | Docs/API | Minor / Mostly accurate | api-consistency-reviewer + Fact-check pass 3 | for-author | — | ✅ Fixed | the commit after 3141f434 rewords it, names the dropped `skip ` prefix, says "the board" (the page shows it too) and points to Answering from a file |
 | A7 | Research doc bypass family 4: "any line holding ==" too broad (a `Q-` line only prints IGNORED), and the fix claim failed for `===` | Docs | Incorrect / Mostly accurate | Fact-check pass 2 | for-author | — | ✅ Fixed | ca5ae56b rewords it with the loop fix |
 
 ---
@@ -48,13 +51,14 @@ Pass 2 (loop pass, delta 6df98930..79585a77) ran fact-check k=1 (opus): 17 claim
 | C7 | Raw answers-file names (C0 bytes) print in terminal skip text, now once per entry (pre-existing; a hostile name is out of scope, constraint S1) | security-reviewer | Informational | for-author | — | Deferred: pre-existing in `entry_why`; noted in "For the dev cycle" |
 | C8 | Two speed-up figures (about 4x in comments, 5x in the commit and doc) | fact-check, performance-reviewer | Informational | for-author | — | ✅ Fixed in a58de9ce (comments say about 5x) |
 | C9 | Whole-board timings in the research doc are the author's scratch runs | Fact-check (Unverifiable) | Informational | for-author | — | 🟢 Open (labelled as scratch runs) |
+| C11 | The feedback and weekly lines carry the checkout's and harness repo's paths; a path holding `==` makes answer-file end that project's answers before its entries (executed; fails closed with IGNORED lines and exit 1; already on main, not from this branch) | security-reviewer pass 3 | Low | for-author | — | Deferred: outside this brief's change; filed in the research doc's "For the dev cycle" (apply the same no-`==` rewrite to those lines) |
 | C10 | The review record's pass-1 counts cannot be checked from the repo (reports were returned to the loop, not committed) | Fact-check pass 2 (Unverifiable) | Informational | for-author | — | 🟢 Open (the build loop's rule keeps reports out of the repo) |
 
 ---
 
 ## ⏭️ Skipped Core Critics
 
-Pass 2: security-reviewer, performance-reviewer, api-consistency-reviewer: loop-pass short-circuit (behavioral red confirmed at fact-check, R1). They run on pass 3.
+Pass 2: security-reviewer, performance-reviewer, api-consistency-reviewer: loop-pass short-circuit (behavioral red confirmed at fact-check, R1). They ran on pass 3.
 
 ---
 
