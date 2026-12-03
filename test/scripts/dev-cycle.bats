@@ -1154,7 +1154,7 @@ keep Q-9" ] || { echo "$output"; echo "$stderr"; return 1; }
     done
 }
 
-@test "a fence refusal in a questions file outranks a duplicate heading there, and either in questions.md outranks the archive (check_answer's table rows 5-9; brief 2026-12-03-check-answer-contract-table)" {
+@test "a fence refusal in a questions file outranks a duplicate heading there, and a duplicate in questions.md outranks the archive's fence refusal (check_answer's table rows 5 and 8, file by file; brief 2026-12-03-check-answer-contract-table)" {
     mkdir -p docs/working
     q() { printf '### %s · keep-or-drop-x-1\n**Needs:** you: judgment · **Status:** ANSWERED\n\n**Answer:** [1]\n\n' "$1"; }
     { echo '# Questions'; echo; q Q-1; q Q-1; printf 'x <!-- open\n'; } > docs/working/questions.md

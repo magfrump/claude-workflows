@@ -235,7 +235,7 @@ isweekly() { [[ "$1" =~ ^docs/working/weekly/$DIGIT{4}-$DIGIT{2}-$DIGIT{2}\.md$ 
 # isanswers PATH [MODE]: an owner's answers file, docs/human-author/answers-NAME,
 # NAME any characters but a slash; with MODE (a git tree mode), also a regular file
 # of mode 100644, so an executable, a symlink or a directory is not one (an empty
-# MODE is none of them). Without MODE it is the path rule alone, for listing
+# MODE is false too). Without MODE it is the path rule alone, for listing
 # (answers_index picks its entries so): a call that decides what is read passes
 # the mode. The one path and mode rule for check_answer's reader (answers_index)
 # and --main-log's answers class (log_class) (the reader also needs main_entry's
@@ -1272,8 +1272,9 @@ END {
 # is the only field that can be empty, so it stays last: a tab is IFS whitespace)
 # and ANS_BAD ("DATE<TAB>WHY" per answers-NAME entry (isanswers) that could not
 # be read: not of mode 100644 (isanswers PATH MODE: an executable is named as one),
-# not an allowed path form (main_entry), a read that failed, a file FENCE_AWK refuses, or no
-# adding commit found, DATE then empty), WHY naming the path. Returns 1 with ANS_WHY when the files cannot be
+# not an allowed path form or listed twice by the tree (main_entry; the mode is
+# checked first, so a non-regular entry is named as one whatever its name), a read
+# that failed, a file FENCE_AWK refuses, or no adding commit found, DATE then empty), WHY naming the path. Returns 1 with ANS_WHY when the files cannot be
 # listed at all.
 ANS_FOR=""; ANS_ROWS=(); ANS_BAD=(); ANS_WHY=""
 answers_index() {

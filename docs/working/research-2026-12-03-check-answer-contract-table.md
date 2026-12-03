@@ -3,7 +3,7 @@
 Brief: `docs/working/briefs/2026-12-03-check-answer-contract-table.md` (Unit A of `docs/working/research-2026-12-02-check-answer-follow-ups.md`, items 1, 6 and 7).
 Branch: fix/check-answer-contract-table, dispatched at 2c4304e1. Policy: review (gate code: `GATE_CODE` matches `scripts/build-loop.sh` and `scripts/lib/`).
 Failure-pattern grep: FP-196 (a gate message naming a path the owner then acts on), FP-199 (a path with a line break splitting a line-based record); FP-197, FP-198, FP-200 are the board's and bind Unit B, not this unit.
-Failure-pattern skip: the one fix(...) commit (bd211152) rewrites a contract comment and folds a duplicated rule, with no failure behind it; review's one Incorrect (the table's row order) was a transcription slip in a comment, caught by the fact-check and now pinned by a test, not a recurring mechanism.
+Failure-pattern skip: the one fix(...) commit (bd211152) rewrites a contract comment and folds a duplicated rule, with no failure behind it; review's two Incorrects came from one slip, the table's row order (A1 in the comment, fixed; A3 the same claim in bd211152's message, kept, not rewritten): a transcription slip in a comment, caught by the fact-check and now pinned by a test, not a recurring mechanism.
 
 ## Sources
 
@@ -21,7 +21,7 @@ Facts that shape the plan:
 
 - The contract's form (item 1): the follow-ups doc already ran divergent design over four forms and picked (a), a table in the lib comment with a check that each named test exists (Path A). Nothing since changes its inputs; taken as decided.
 - The test reference form (two viable options, one-line note): name each test by a unique prefix of its `@test` title in a legend under the table, the check requiring exactly one match per prefix in the file the legend line names. The other option, renaming tests to carry row numbers, churns titles the review history cites.
-- `isanswers PATH [MODE]` (one-line note): MODE given and not 100644 is false, an empty MODE included (fails closed). `answers_index` names a refused executable as today and any other refused mode with `entry_why notfile`'s words, so the existing test texts stay; one wording changes, for a symlink or directory whose name `pathform` also refuses (was "not an allowed path form", now "not a regular file"): both refuse, and main has no such entry. A second wording change, found in review: a tree listing an answers-NAME twice read "the tree of the default branch could not be read" and now reads "not a regular file" when the entry is not 100644 (both refuse).
+- `isanswers PATH [MODE]` (one-line note): MODE given and not 100644 is false, an empty MODE included (fails closed). `answers_index` names a refused executable as today and any other refused mode with `entry_why notfile`'s words, so the existing test texts stay; one wording changes, for a symlink or directory whose name `pathform` also refuses (was "not an allowed path form", now "not a regular file"): both refuse, and main has no such entry. A second wording change, found in review: a tree listing an answers-NAME twice read "the tree of the default branch could not be read" and now reads "not a regular file" when the entry is neither 100644 nor 100755 (both refuse).
 - The suffix (one-line note): ` (from PATH:LINE)` goes on every `--approved` refusal whose check_answer line carried ` from `: drop, done, unrecognized, and keep under the wrong heading. open and skip lines never carry it.
 
 ## Plan
@@ -51,8 +51,9 @@ Facts that shape the plan:
 
 Rubric: `docs/reviews/code-review-rubric-2026-12-02-fix-check-answer-contract-table.md`. Each pass was a code-review run (fact-check, then the security, performance and api-consistency critics, opus); loop passes at k=1, the final confirming pass at k=3.
 
-- Pass 1 (full branch at bd211152): 0 red; 6 amber, the one Incorrect being the table's row order (the duplicate-heading row listed before the fence rows), plus wording in the usage text and this doc. Fixed in 006fc160.
+- Pass 1 (full branch at bd211152): 0 red; 6 amber, two Incorrects from one slip, the table's row order (the duplicate-heading row listed before the fence rows; A1 fixed in the comment, A3 the same claim in bd211152's message, kept), plus wording in the usage text and this doc. Fixed in 006fc160.
 - Pass 2 (bd211152..006fc160): 0 red; 4 amber, all wording (the usage text counted refusals by position) and a missing test for the fence-before-duplicate order. Fixed in 63a58e7a.
+- Final confirming pass (full branch at b2808465, fact-check k=3, no --loop-pass): 0 red; 4 amber, all wording in comments, this doc and t18's title (no behaviour finding: the 384-ID sweep, the log_class equivalence and the suffix placement were each re-run and held). Fixed in the next commit, comment and doc text only; the security and performance critics found nothing, and api-consistency's FILE:LINE placeholder note stays as chosen in pass 2.
 
 ## For the dev cycle
 
