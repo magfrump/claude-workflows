@@ -42,7 +42,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Next 2 (e): reader-test high-stakes owner entries before filing** (Q-376 line B10 "yes"; review, skill text). Brief `docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md`.
+- **Next 2 (e): reader-test high-stakes owner entries before filing** (Q-376 line B10 "yes"; review, skill text). Brief `docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md`; ready at 3b4eede0, merge entry Q-418.
 - **check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved** (Unit A of the follow-ups research; review, gate code). Brief `docs/working/briefs/2026-12-03-check-answer-contract-table.md`; ready at 4a599d6e, merge entry Q-417.
 
 ## Next
