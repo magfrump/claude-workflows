@@ -32,3 +32,4 @@ Any other runtime log or file outside the repo; changing decision 039 itself; th
 Branch: feat/runtime-log-trigger-route
 
 Policy: review
+Dispatched: 1
