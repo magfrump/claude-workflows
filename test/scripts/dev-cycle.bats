@@ -1136,6 +1136,60 @@ keep Q-9" ] || { echo "$output"; echo "$stderr"; return 1; }
     [ "$output" = "skip Q-6: docs/human-author/answers-10-5-26.txt:3 reads keep but docs/human-author/answers-link.txt:1 reads drop" ] || { echo "$output"; return 1; }
 }
 
+@test "check_answer's contract table names only tests that exist: each row's labels have a legend line, each legend prefix starts exactly one @test title (brief 2026-12-03-check-answer-contract-table)" {
+    # The comment from "# check_answer ID:" to the function: rows "#  N | when | prints | tA tB", legend "#   tN  FILE.bats  PREFIX".
+    c="$(awk '/^# check_answer ID: /{ on = 1 } /^check_answer\(\) \{/{ on = 0 } on' "$REPO_ROOT/scripts/lib/dev-cycle-read.sh")"
+    rows="$(printf '%s\n' "$c" | grep -E '^# +[0-9]+ \| ')" || { echo "no table rows"; return 1; }
+    legend="$(printf '%s\n' "$c" | grep -E '^#   t[0-9]+  [a-z-]+\.bats  ')" || { echo "no legend"; return 1; }
+    [ "$(printf '%s\n' "$rows" | wc -l)" -ge 15 ] || { echo "$rows"; return 1; }
+    while IFS= read -r l; do
+        [[ "$l" =~ ^\#\ \ \ (t[0-9]+)\ \ ([a-z-]+\.bats)\ \ (.+)$ ]] || { echo "bad legend line: $l"; return 1; }
+        t="${BASH_REMATCH[1]}"; f="${BASH_REMATCH[2]}"; p="${BASH_REMATCH[3]}"
+        n="$(grep -cF -- "@test \"$p" "$REPO_ROOT/test/scripts/$f")" || :
+        [ "$n" = 1 ] || { echo "$t: $n tests in $f start with: $p"; return 1; }
+    done <<<"$legend"
+    for t in $(printf '%s\n' "$rows" | awk -F'|' '{ print $NF }'); do
+        [[ "$t" =~ ^t[0-9]+$ || "$t" == none ]] || { echo "row label $t is not tN or none"; return 1; }
+        [[ "$t" == none ]] || printf '%s\n' "$legend" | grep -qE "^#   $t  " || { echo "row label $t has no legend line"; return 1; }
+    done
+}
+
+@test "a fence refusal in a questions file outranks a duplicate heading there, and a duplicate in questions.md outranks the archive's fence refusal (check_answer's table rows 5 and 8, file by file; brief 2026-12-03-check-answer-contract-table)" {
+    mkdir -p docs/working
+    q() { printf '### %s · keep-or-drop-x-1\n**Needs:** you: judgment · **Status:** ANSWERED\n\n**Answer:** [1]\n\n' "$1"; }
+    { echo '# Questions'; echo; q Q-1; q Q-1; printf 'x <!-- open\n'; } > docs/working/questions.md
+    git add -A && git commit -qm dup-and-comment
+    run --separate-stderr bash "$DC" --check-answer Q-1
+    [[ "$output" == "skip Q-1: line 13 of docs/working/questions.md opens an HTML comment"* ]] || { echo "$output"; return 1; }
+    { echo '# Questions'; echo; q Q-1; q Q-1; } > docs/working/questions.md
+    { echo '# Archive'; echo; q Q-1; printf 'x <!-- open\n'; } > docs/working/questions-archive.md
+    git add -A && git commit -qm dup-then-archive-comment
+    run --separate-stderr bash "$DC" --check-answer Q-1
+    [ "$output" = "skip Q-1: more than one entry with this heading in docs/working/questions.md" ] || { echo "$output"; return 1; }
+    { echo '# Questions'; echo; q Q-1; } > docs/working/questions.md
+    git add -A && git commit -qm hit-then-archive-comment
+    run --separate-stderr bash "$DC" --check-answer Q-1
+    [[ "$output" == "skip Q-1: line 8 of docs/working/questions-archive.md opens an HTML comment"* ]] || { echo "$output"; return 1; }
+}
+
+@test "isanswers PATH MODE: an answers file is an answers-NAME path of mode 100644 only; without MODE the path rule alone (brief 2026-12-03-check-answer-contract-table)" {
+    run bash -c 'source "$1/scripts/lib/dev-cycle-read.sh"
+        for a in "docs/human-author/answers-a.txt" "docs/human-author/answers-a.txt 100644" "docs/human-author/answers-a.txt 100755" \
+                 "docs/human-author/answers-a.txt 120000" "docs/human-author/answers-a.txt 040000" "docs/human-author/answers-a.txt -" \
+                 "docs/human-author/answers-d/a.txt 100644" "docs/human-author/notes.txt 100644"; do
+            read -r p m <<<"$a"; [[ "$m" == - ]] && m=""
+            if [[ "$a" == *" "* ]]; then isanswers "$p" "$m" && echo "yes $a" || echo "no $a"; else isanswers "$p" && echo "yes $a" || echo "no $a"; fi
+        done' _ "$REPO_ROOT"
+    [ "$output" = "yes docs/human-author/answers-a.txt
+yes docs/human-author/answers-a.txt 100644
+no docs/human-author/answers-a.txt 100755
+no docs/human-author/answers-a.txt 120000
+no docs/human-author/answers-a.txt 040000
+no docs/human-author/answers-a.txt -
+no docs/human-author/answers-d/a.txt 100644
+no docs/human-author/notes.txt 100644" ] || { echo "$output"; return 1; }
+}
+
 @test "--check-brief reads the status line from the default branch only" {
     mkdir -p docs/working/briefs
     printf '# Brief\nStatus: open\n\n- set this brief to Status: done in the merge\n' > docs/working/briefs/2026-01-01-a.md

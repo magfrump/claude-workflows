@@ -284,15 +284,20 @@ Build-loop-approved: Q-001" ]
         && [ "$(git rev-parse main)" = "$M" ] || { show; return 1; }
 }
 
-@test "--merge --approved takes an answer from the owner's answers file on the default branch, as --check-answer reads it (brief 2026-11-20-answers-file-route)" {
-    rv; no="Q-001 does not approve this merge"
+@test "--merge --approved takes an answer from the owner's answers file on the default branch, as --check-answer reads it, and a refusal names the file and line (briefs 2026-11-20-answers-file-route, 2026-12-03-check-answer-contract-table)" {
+    rv; no="Q-001 does not approve this merge"; from=" (from docs/human-author/answers-a.txt:1)"
     approve Q-001 "$S" OPEN; git checkout -q main; mkdir -p docs/human-author
     printf 'Q-001: [2]\n' > docs/human-author/answers-a.txt; commit_all answers; git checkout -q --detach main; M="$(git rev-parse main)"
-    mrg "$B" --expect "$T" --approved Q-001; refused "$no: its answer on the default branch is option 2"
+    mrg "$B" --expect "$T" --approved Q-001; refused "$no: its answer on the default branch is option 2$from"
+    git checkout -q main; printf 'Q-001: [3]\n' > docs/human-author/answers-a.txt; commit_all answers; git checkout -q --detach main; M="$(git rev-parse main)"
+    mrg "$B" --expect "$T" --approved Q-001; refused "$no: its answer on the default branch is option 3$from"
     # A prose line in the file (unrecognized Q-001 from PATH:LINE) approves nothing.
     git checkout -q main; printf 'Q-001: merge it once the docs are fixed\n' > docs/human-author/answers-a.txt; commit_all answers; git checkout -q --detach main; M="$(git rev-parse main)"
-    mrg "$B" --expect "$T" --approved Q-001; refused "$no: its answer on the default branch is not read as an option ([1], 1 or keep approve)"
-    git checkout -q main; printf 'Q-001: [1]\n' > docs/human-author/answers-a.txt; commit_all answers; git checkout -q --detach main; M="$(git rev-parse main)"
+    mrg "$B" --expect "$T" --approved Q-001; refused "$no: its answer on the default branch is not read as an option ([1], 1 or keep approve)$from"
+    # A [1] in the file under another entry's heading names the file too (an answer in the questions file names none: the next test).
+    approve Q-001 "merge-2026-10-01-x-000000000000" OPEN; git checkout -q main; printf 'Q-001: [1]\n' > docs/human-author/answers-a.txt; commit_all answers; git checkout -q --detach main; M="$(git rev-parse main)"
+    mrg "$B" --expect "$T" --approved Q-001; refused "Q-001 approves no merge of this tip: its heading must read \"Q-001 · $S\"$from"
+    approve Q-001 "$S" OPEN
     mrg "$B" --expect "$T" --approved Q-001; n="$(git rev-parse main)"
     [ "$status" -eq 0 ] && [ "$output" = "merged $B $T $(git rev-parse "$n^{tree}") $n
 path $B A work-feat-x.txt" ] && [ "$(git rev-parse "$n^1")" = "$M" ] || { show; return 1; }
