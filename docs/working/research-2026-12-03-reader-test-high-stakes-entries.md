@@ -6,7 +6,7 @@ Workflow: research-plan-implement (no plan-approval gate), then pr-prep Step 0 a
 
 ## Motive
 
-The owner said "yes" to roadmap Next item (e) in Q-376 line B10 (the archived 2026-11-25 entry that asked about 28 roadmap Ideas at once), "at the cost of one more agent run and a delay for such an entry". Two signals: Q-278 (the returned question about the test-confinement script's weaker tool) was misread by the owner as a question about the reverted Bash sandbox, while both simulated readers of its reader test caught the script's name (`docs/working/reader-testing/q278-2026-11-18/findings.md`, finding C1); and Q-376 reached the owner as 28 lines in one entry, one of which (B12) they could not answer because it did not say what the thing was ("no, I don't know what that is").
+The owner said "yes" to roadmap Next item (e) in Q-376 line B10 (the archived 2026-11-25 entry that asked about 28 roadmap Ideas at once), whose line asked for it "at the cost of an extra agent run and a delay each time". Two signals: Q-278 (the returned question about the test-confinement script's weaker tool) was misread by the owner as a question about the reverted Bash sandbox, while both simulated readers of its reader test caught the script's name (`docs/working/reader-testing/q278-2026-11-18/findings.md`, finding C1); and Q-376 reached the owner as 28 lines in one entry, one of which (B12) they could not answer because it did not say what the thing was ("no, I don't know what that is").
 
 The benefit is real but narrow (constraint S5, establish the motive): it helps only the few entries where a misread costs most. The status quo (no test) was the alternative; the owner chose against it.
 
@@ -14,7 +14,7 @@ The benefit is real but narrow (constraint S5, establish the motive): it helps o
 
 - `skills/reader-testing/SKILL.md` has a light tier for "one entry or message to one reader": the one or two archetypes that act on it, a fresh grader, a verifier on correctness candidates, plus the real reader. Q-278's run cost 63k, 75k and 115k subagent tokens (about 250k). The skill names no callers (no callers list; its only mentions of runs are the two worked examples), so brief criterion 7's "add this one" does not apply.
 - `docs/audiences/owner.md` has four archetypes (decider, operator, returner, acting agent); Q-278's light run used the decider and the acting agent, the two that act on an entry.
-- `skills/dev-cycle/SKILL.md`: entries are written at steps 0 (state and image entries), 2 (a fired trigger that reopens a choice), 3 (a stuck agent item), 6 (owner calls), 7 (blocked, stopped, capped and merge entries, `main-checkout-files`), 8 (owner calls a brief needs), and 10 (settings faults). All but step 10's reach main at step 9's land, which is the one point every such entry passes before the owner can see it. Step 10's entries are settings faults (constraints doc unreadable, review policy unset), never a reopened constraint or a misread follow-up.
+- `skills/dev-cycle/SKILL.md`: entries are written at steps 0 (state and image entries), 1b (`migrate-` terminal pastes, out of scope), 2 (a fired trigger that reopens a choice), 3 (a stuck agent item), 6 (owner calls), 7 (blocked, stopped, capped and merge entries, `main-checkout-files`), 8 (owner calls a brief needs), and 10 (settings faults, and `capped-STEM-N` keep-or-drop entries for a brief dispatched 4 times). All but step 10's reach main at step 9's land, which is the one point every such entry passes before the owner can see it. Step 10's entries land after it; a settings fault (constraints doc unreadable, review policy unset) and a capped entry (keep the brief open or drop it) neither reopen a hard line nor follow a misread, so they are left untested.
 - `--cycle-diff` accepts any `.md` under `docs/`, so a run folder under `docs/working/reader-testing/` lands with the iteration's record without a gate change.
 - The skill's step text is pinned in `test/scripts/build-loop-orchestrator.bats` through its `sect` helper and `want` checks.
 
@@ -38,7 +38,7 @@ One test run per iteration covers 4 iterations in 30 days (2026-11-10, 11-11, 11
 
 An eligible entry (not a merge entry, not a `you: terminal` paste) is high stakes when either holds:
 
-1. **It reopens a hard constraint:** its question or an option in its table would add, remove, reword or make an exception to an `H` line of `docs/constraints.md`. Mechanically: run `rg -n -w -e 'H[0-9]+' -e hard` over the drafted entry; for each entry it matches, read the question and every option and decide; an entry with no match is not high stakes on this test.
+1. **It reopens a hard constraint:** its question or an option in its table would add, remove, reword or make an exception to an `H` line of `docs/constraints.md`. Mechanically: run `rg -n -i -w -e 'H[0-9]+' -e hard` (case-insensitive, so "Hard" matches) over the drafted entry; for each entry it matches, read the question and every option and decide; an entry with no match is not high stakes on this test.
 2. **It follows a misread:** it re-asks, rewrites, withdraws or follows up an earlier entry whose owner answer showed a misread. The cycle knows from one of three signals, each quotable: the owner's own words say they did not know what it was or misread it (B12's "I don't know what that is"); the answer is about a different subject than the entry asked, the record naming both in one line; or a reader test graded the answer *misread* or *unsettled* (Q-278's C1).
 
 Each eligible entry's record line says which held, or `not high stakes`, so an entry that should have been tested and was not shows in the record.
@@ -76,7 +76,7 @@ Bypass families (the skill is gate code under GATE_CODE in `scripts/lib/dev-cycl
 
 ## Gotchas
 
-- Entries filed at step 10 land with step 10's own land, after step 9; they are settings faults and are never high stakes, which the step text says.
+- Entries filed at step 10 land with step 10's own land, after step 9; they are settings faults or `capped-` keep-or-drop entries, neither of which reopens a hard line or follows a misread, which the step text says. (First review pass: the text first called them all settings faults.)
 - A reader-test answer of the owner's is testimony, never the entry's answer (the reader-testing skill's step 5): this step never asks the owner a task, so the case does not arise.
 
 Failure-pattern grep: FP-157 (unrelated: a cost guard bypassed by a pinned value; the grep was `grep -inE 'reader.test|owner.entr|misread|questions\.md|skill.text|dev-cycle/SKILL|pinned|bundled' docs/failure-patterns.md`)

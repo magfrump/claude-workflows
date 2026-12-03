@@ -549,14 +549,14 @@ shim() {
     s="$(sect '### 9. Record and land')"
     for f in "but a merge entry and a ${q}you: terminal${q} paste, whether it is high stakes, by either test" \
         "**It reopens a hard constraint:** its question or an option in its table would add, remove, reword or make an exception to an ${q}H${q} line of ${q}docs/constraints.md${q}" \
-        "every option of each entry that ${q}rg -n -w -e 'H[0-9]+' -e hard${q} matches" \
+        "every option of each entry whose text ${q}rg -n -i -w -e 'H[0-9]+' -e hard${q} matches (run over the entry alone)" \
         "**It follows a misread:** it re-asks, rewrites, withdraws or follows up an earlier entry whose owner answer showed a misread, known by one of:" \
         "or a reader test graded the answer misread or unsettled" \
         "Run the ${q}reader-testing${q} skill's light tier once for all of them" "the profile ${q}docs/audiences/owner.md${q}, the readers its decider and acting agent" \
         "under the skill's claim-preservation gate" "an option's consequence, the interim or a pick only where a Part A item made it wrong" \
         "The test never holds an entry" "the entry is filed as written" "so it follows H4 (a model's judgment detects, never enforces), not H2's refusal" \
         "${q}reader test: not high stakes${q}" "${q}reader test: did not run (WHY)${q}" "the final message names each that did not run" \
-        "Step 10's entries (settings faults) are never high stakes"; do want "$s" "$f" || return 1; done
+        "Step 10's entries land after this test and are not tested: a settings fault, or a ${q}capped-${q} keep-or-drop entry, neither reopening an ${q}H${q} line nor following a misread."; do want "$s" "$f" || return 1; done
     # It sits before the record is written, so the record's lines can say it ran.
     awk '/^\*\*Reader test of high-stakes entries\*\*/ { t = NR } /^Write the record/ { w = NR } END { exit !(t && w && t < w) }' "$K" || return 1
 }

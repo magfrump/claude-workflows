@@ -1120,8 +1120,8 @@ merge entry and a `you: terminal` paste, whether it is high stakes, by either te
 
 - **It reopens a hard constraint:** its question or an option in its table would add, remove,
   reword or make an exception to an `H` line of `docs/constraints.md`. Read the question and
-  every option of each entry that `rg -n -w -e 'H[0-9]+' -e hard` matches; one it does not
-  match is not high stakes on this test.
+  every option of each entry whose text `rg -n -i -w -e 'H[0-9]+' -e hard` matches (run over
+  the entry alone); one it does not match is not high stakes on this test.
 - **It follows a misread:** it re-asks, rewrites, withdraws or follows up an earlier entry
   whose owner answer showed a misread, known by one of: the owner's words say they did not
   know what it was or misread it (Q-376 line B12: "I don't know what that is"); the answer is
@@ -1144,7 +1144,8 @@ This is an added advisory check, not a gate, so it follows H4 (a model's judgmen
 never enforces), not H2's refusal. Under `### Questions filed`, each such entry's line ends
 `reader test: not high stakes`, `reader test: ran (FOLDER; revised: WHAT / unchanged; claims
 changed: ITEM, or none)` or `reader test: did not run (WHY)`, and the final message names each
-that did not run. Step 10's entries (settings faults) are never high stakes.
+that did not run. Step 10's entries land after this test and are not tested: a settings
+fault, or a `capped-` keep-or-drop entry, neither reopening an `H` line nor following a misread.
 
 Write the record `docs/working/cycles/cycle-YYYY-MM-DD.md`, dated as the digest dates
 (`date +%F`, local time; the branch name's DATE-HHMM is UTC): one file per day, each
