@@ -63,8 +63,8 @@
 # exactly one line, above the list, a plain NAME=path. A line names NAME when
 # NAME stands in it as a whole word, or ends a word of - and letters (-vNAME),
 # anywhere but in a plain read ($NAME, ${NAME}, ${NAME[@]}, ${NAME[*]},
-# ${#NAME}, ${#NAME[@]}, ${#NAME[*]}): an assignment of any form, a declare, read,
-# mapfile, printf -v, wait -p, for, unset, a {NAME}> redirection, an
+# ${#NAME}, ${#NAME[@]}, ${#NAME[*]}): an assignment of any form, a declare,
+# read, mapfile, printf -v, wait -p, for, unset, a {NAME}> redirection, an
 # expansion with an operator, or a string or trailing comment holding it all
 # count. Any other shape exits 1 naming the file and what it could not read
 # (and the line, when there is one). Not seen: a name never spelled out on one

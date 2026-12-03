@@ -149,7 +149,7 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
 @test "a gate file the reader cannot read through: exit 1, named" {
     g add -A && g commit -q -m init
     harness 'UNION_LOGS=(a)'
-    # A perl shim that fails only the list reader (its body opens the file
+    # A perl shim that fails only the UNION_LOGS reader (its body opens the file
     # named in its argv); the lib's output scrub still runs the real perl.
     real="$(command -v perl)"
     mkdir -p "$BATS_TEST_TMPDIR/bin"
