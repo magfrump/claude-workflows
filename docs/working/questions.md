@@ -26,7 +26,7 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-416](#q-416--merge-gate-2026-12-02-check-answer-callers-3155f483d3eb) | you: judgment | Merge the fix to `check_answer`'s callers (the board and rubric-check) as it stands, though its loop went p... | 2026-12-03 |
+| [Q-416](#q-416--merge-gate-2026-12-02-check-answer-callers-3155f483d3eb) | you: judgment | Q-416: [1] | 2026-12-03 |
 | [Q-417](#q-417--merge-gate-2026-12-03-check-answer-contract-table-4a599d6e385d) | you: judgment | Merge the `check_answer` cleanup: its contract written as a table pinned to tests, one rule for which answe... | 2026-12-03 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the fourteen changes you approved: build loops review with the code-review... | 2026-12-01 |
@@ -71,7 +71,8 @@ rubric docs/working/briefs/2026-12-03-check-answer-contract-table.md: clean docs
 ```
 
 ### Q-416 · merge-gate-2026-12-02-check-answer-callers-3155f483d3eb
-**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** ANSWERED
+Q-416: [1]
 
 Merge the fix to `check_answer`'s callers (the board and rubric-check) as it stands, though its loop went past the three-round review cap and its last wording fix was never re-reviewed?
 
