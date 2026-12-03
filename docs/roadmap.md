@@ -46,7 +46,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 - **Main's health check is red: the re-ask scan no longer reads the gate's union list** (found 2026-12-03, step 1; self-merge). Brief `docs/working/briefs/2026-12-03-reask-scan-reads-union-list.md`.
 - **Spot-check of answers written under a bare `Q-NNN:` line** (Q-415's note: "Probably worth examining how well that's worked, at least a spot check"; self-merge, research doc only). Brief `docs/working/briefs/2026-12-03-bare-answer-line-spot-check.md`.
-- **check_answer's callers: the board and rubric-check** (Unit B of the follow-ups research, merged at 154829a0; review, gate code). Brief `docs/working/briefs/2026-12-02-check-answer-callers.md`.
+- **check_answer's callers: the board and rubric-check** (Unit B of the follow-ups research, merged at 154829a0; review, gate code). Brief `docs/working/briefs/2026-12-02-check-answer-callers.md`; blocked at 3155f483 past the review cap, merge entry Q-416.
 
 ## Next
 
