@@ -61,13 +61,16 @@
 # ([A-Za-z0-9._/-]+) or "$NAME" / "${NAME}", where NAME is likewise named on
 # exactly one line, above the list, a plain NAME=path. A line names NAME when
 # NAME stands in it as a whole word anywhere but in a plain read ($NAME,
-# ${NAME}, ${NAME[@]}, ${NAME[*]}, ${#NAME[@]}, ${#NAME[*]}): an assignment
+# ${NAME}, ${NAME[@]}, ${NAME[*]}, ${#NAME}, ${#NAME[@]}, ${#NAME[*]}): an assignment
 # of any form, a declare, read, mapfile, printf -v, for, unset, a {NAME}>
 # redirection, an expansion with an operator, or a string or trailing comment
 # holding it all count. Any other shape exits 1 naming the file and what it
 # could not read (and the line, when there is one). Not seen: a name that never
-# stands in the file as a whole word (built from other text by eval, printf -v
-# or a nameref, or set in a file it sources). No object,
+# stands in the file as a whole word on one line (split by a backslash-newline,
+# built from other text by eval, printf -v or a nameref, or set in a file it
+# sources), or one on a line that starts with # but continues the line before
+# it (after a backslash-newline or inside an open quote): lines are read one at
+# a time, not parsed as bash. No object,
 # ref, index or config is written to REPO (git may refresh the mtime of a REPO
 # object or pack that merge-tree re-creates): git runs hardened (git_harden: no
 # hooks, user or system config, or transport) with no pager, diffs with no
@@ -106,18 +109,27 @@ GATE="$SCRIPT_DIR/build-loop.sh"
 # arrive as arguments, and \Q...\E quotes NAME inside each pattern.
 names() {
   # shellcheck disable=SC2016  # perl code, not shell expansions
-  env LC_ALL=C perl -ne '
-    BEGIN { $n = shift @ARGV }
-    next if /^\s*#/;
-    ($t = $_) =~ s/\$\{#?\Q$n\E(?:\[[\@*]\])?\}//g;
-    $t =~ s/\$\Q$n\E(?![A-Za-z0-9_])//g;
-    print "$.:$_" if $t =~ /(?<![A-Za-z0-9_])\Q$n\E(?![A-Za-z0-9_])/;
-  ' -- "$1" "$GATE" || echo "0:perl could not read the file"
+  env LC_ALL=C perl -e '
+    my ($n, $f) = @ARGV;
+    open(my $h, "<", $f) or exit 2;
+    while (<$h>) {
+      next if /^\s*#/;
+      (my $t = $_) =~ s/\$\{#?\Q$n\E(?:\[[\@*]\])?\}//g;
+      $t =~ s/\$\Q$n\E(?![A-Za-z0-9_])//g;
+      print "$.:$_" if $t =~ /(?<![A-Za-z0-9_])\Q$n\E(?![A-Za-z0-9_])/;
+    }
+    close($h) or exit 2;
+  ' -- "$1" "$GATE" || printf 'unread:\n'
+}
+# got NAME: asg = the lines that name NAME; an unread file stops the scan.
+got() {
+  mapfile -t asg < <(names "$1")
+  [[ "${asg[*]: -1}" != unread: ]] || die "cannot read $GATE (the gate's UNION_LOGS list)"
 }
 # at: the line numbers of the lines in asg, for a refusal.
 at() { local a o=""; for a in "${asg[@]}"; do o+="${o:+,}${a%%:*}"; done; printf '%s' "${o:-none}"; }
-mapfile -t asg < <(names UNION_LOGS)
-[[ ${#asg[@]} -eq 1 ]] || die "$GATE: expected one line that names UNION_LOGS (any mention but a plain read), found ${#asg[@]} (lines: $(at))"
+got UNION_LOGS
+[[ ${#asg[@]} -eq 1 ]] || die "$GATE: expected one line that names UNION_LOGS (any mention but a plain read; see --help), found ${#asg[@]} (lines: $(at))"
 ln="${asg[0]%%:*}"; l="${asg[0]#*:}"
 [[ "$l" =~ ^UNION_LOGS=\((.*)\)$ ]] || die "$GATE:$ln: not a one-line UNION_LOGS=(...) list: $l"
 read -r -a items <<<"${BASH_REMATCH[1]}"
@@ -127,8 +139,8 @@ for it in "${items[@]}"; do
   [[ "$it" =~ ^\"\$([A-Za-z_][A-Za-z0-9_]*)\"$ || "$it" =~ ^\"\$\{([A-Za-z_][A-Za-z0-9_]*)\}\"$ ]] \
     || die "$GATE:$ln: UNION_LOGS item $it is neither a plain path nor \"\$NAME\" / \"\${NAME}\""
   nm="${BASH_REMATCH[1]}"
-  mapfile -t asg < <(names "$nm")
-  [[ ${#asg[@]} -eq 1 ]] || die "$GATE:$ln: UNION_LOGS item $it: expected one line that names $nm (any mention but a plain read), found ${#asg[@]} (lines: $(at))"
+  got "$nm"
+  [[ ${#asg[@]} -eq 1 ]] || die "$GATE:$ln: UNION_LOGS item $it: expected one line that names $nm (any mention but a plain read; see --help), found ${#asg[@]} (lines: $(at))"
   [[ "${asg[0]#*:}" =~ ^$nm=([A-Za-z0-9._/-]+)$ ]] || die "$GATE:${asg[0]%%:*}: $nm is not a plain $nm=path line: ${asg[0]#*:}"
   [[ "${asg[0]%%:*}" -lt "$ln" ]] || die "$GATE:${asg[0]%%:*}: $nm is set after the UNION_LOGS line ($ln)"
   UNION_LOGS+=("${BASH_REMATCH[1]}")
