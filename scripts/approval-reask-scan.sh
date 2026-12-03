@@ -61,14 +61,14 @@
 # and it is UNION_LOGS=(ITEM ...) on that line, each ITEM a plain path
 # ([A-Za-z0-9._/-]+) or "$NAME" / "${NAME}", where NAME is likewise named on
 # exactly one line, above the list, a plain NAME=path. A line names NAME when
-# NAME stands in it as a whole word, or ends a word of - and letters (-vNAME),
-# anywhere but in a plain read ($NAME, ${NAME}, ${NAME[@]}, ${NAME[*]},
-# ${#NAME}, ${#NAME[@]}, ${#NAME[*]}): an assignment of any form, a declare,
-# read, mapfile, printf -v, wait -p, for, unset, a {NAME}> redirection, an
-# expansion with an operator, or a string or trailing comment holding it
-# (other than as plain-read text, such as $NAME) all count. Any other shape
-# exits 1 naming the file and what it could not read (and the line, when
-# there is one). Not seen: a name never spelled out on one
+# NAME stands in it as a whole word, or ends a word made of one leading - then
+# letters (-vNAME), anywhere but in a plain read ($NAME, ${NAME}, ${NAME[@]},
+# ${NAME[*]}, ${#NAME}, ${#NAME[@]}, ${#NAME[*]}): an assignment of any form,
+# a declare, read, mapfile, printf -v, wait -p, for, unset, a {NAME}>
+# redirection, an expansion with an operator, or a string or trailing comment
+# holding it (other than as plain-read text, such as $NAME) all count. Any
+# other shape exits 1 naming the file and what it could not read (and the
+# line, when there is one). Not seen: a name never spelled out on one
 # line (split by a backslash-newline, quotes or escapes such as NA''ME or
 # $'\x4e', built from other text by eval, a nameref or any builtin handed the
 # name in a variable, as in declare/read/printf -v "$x", or set in a file it
