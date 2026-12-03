@@ -211,6 +211,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-02 (iteration 2026-12-02-2031 UTC):** `scanned d1e69205ed2087e7bc30f2074c496989ead0f504..5b4ee2b1a8f9fad234af1914b0f3fe8a48c5f130 commits=75 missing=0 next-cursor=5b4ee2b1a8f9fad234af1914b0f3fe8a48c5f130`. Not met.
 - **2026-12-02 (iteration 2026-12-02-2202 UTC):** `scanned 5b4ee2b1a8f9fad234af1914b0f3fe8a48c5f130..4dabe662c119b45694cfd9d98c907152dafd4cf5 commits=19 missing=0 next-cursor=4dabe662c119b45694cfd9d98c907152dafd4cf5`. Not met.
 - **2026-12-02 (iteration 2026-12-02-2253 UTC):** `scanned 4dabe662c119b45694cfd9d98c907152dafd4cf5..8727da336428d9896cf23ac310ff28aa2f8815e4 commits=35 missing=0`.
+- **2026-12-02 (iteration 2026-12-03-0718 UTC):** `scanned 8727da336428d9896cf23ac310ff28aa2f8815e4..87a3ef892c52703ffc68050b8bede1c9de7c64ad commits=147 missing=0 next-cursor=87a3ef892c52703ffc68050b8bede1c9de7c64ad`. Not met.
 
 ### Q-393 · gradle-fronting-host-probe
 **Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -236,6 +237,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-02 (iteration 2026-12-02-2351 UTC):** the scan script is on main (559e42c5); window not started (unit A waits on Q-414). Its baseline on this repo, `--since 2026-11-20`: `counts: code-changed=2 union-log=1 union-able=1 floor-path=1 would-carry=0 cannot-tell=0`.
 - **2026-12-03 (iteration 2026-12-03-0014 UTC):** the window started: unit A merged at 36da6539 (committer date 2026-12-02) on Q-414 [1]; it ends 2027-01-01. It runs from the next image release (Q-392) for the gate's merge, but the count reads merge entries, so it starts now.
 - **2026-12-03 (iteration 2026-12-03-0152 UTC):** the scan's fix (6d40d829) reads the failure-pattern list as unioned, so Q-361 moves from `union-able` to `union-log`; baseline now `counts: code-changed=2 union-log=2 union-able=0 floor-path=1 would-carry=0 cannot-tell=0`. The trigger counts only `would-carry`, so nothing else changes.
+- **2026-12-02 (iteration 2026-12-03-0718 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **Interim:** the carry is not built; an approved branch that comes back for a conflict gets a new merge entry, as today.
 
 ## Closed
