@@ -91,7 +91,10 @@
 #   found by name (origin/HEAD, main or master): they read its commit.
 #
 # Every revisit trigger is printed every run (an output line over 4096 bytes is cut);
-# nothing carries forward. Section 6b lists each first-parent commit in the
+# nothing carries forward. A record whose trigger names /run/cc-sni-proxy/proxy.log
+# (decision 039) is followed by "Runtime evidence": that log's FAIL lines by name
+# and address, each unpinned, pinned, no-pin or address-unknown against
+# /etc/dnsmasq.d/cc-allowlist.conf, or "Not readable" with the reason (lib/runtime-log.sh). Section 6b lists each first-parent commit in the
 # window that changes skills/, workflows/, scripts/ or hooks/ and is not a
 # build-loop merge (no Build-loop-gate: line), with the code-review rubric it
 # carried and that rubric's open rows (lib/landings.sh; advisory, no verdict).
@@ -327,6 +330,16 @@ for f in "${decisions_glob[@]}"; do
   # A newline in a file name would otherwise print a line of its own.
   echo "### ${f//$'\n'/ } (last committed on this branch: ${d:-never, uncommitted})"
   trig < "$f" | sed 's/^/> /'
+  # A trigger naming the proxy log gets lib/runtime-log.sh's evidence (fixed paths, read-only).
+  if trig < "$f" | env LC_ALL=C grep -qF -- /run/cc-sni-proxy/proxy.log; then
+    rl="$SCRIPT_DIR/lib/runtime-log.sh"
+    if [[ ! -f "$rl" || -L "$rl" ]] || ! bash -n -- "$rl" 2>/dev/null; then
+      echo; echo "**Runtime evidence was NOT read** — lib/runtime-log.sh is missing beside this script or does not parse: decide \"cannot tell\"."
+    else
+      # shellcheck source=lib/runtime-log.sh
+      source "$rl"; rt_section
+    fi
+  fi
 done
 if inrepo docs/decisions/log.md; then
   # Two log layouts are read. Numbered (this repo's): | N | date | ... |, named
