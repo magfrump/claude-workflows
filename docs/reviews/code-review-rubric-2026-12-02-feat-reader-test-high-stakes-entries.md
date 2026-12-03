@@ -1,6 +1,7 @@
-Commit: 9d7ce403
+Commit: de790c91
+Loop closed at de790c91
 Loop-pass short-circuit: used at 21cae484
-Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3
+Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 3
 
 # Code Review Rubric: feat/reader-test-high-stakes-entries
 
@@ -16,9 +17,10 @@ Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3
 **Pass 9 (final confirming, no red; ambers open):** full branch `1f326f56...db8c5f5d`, no `--loop-pass`: code-fact-check k=3 on opus (24, 27 and 26 claims; 0 Incorrect, 0 Stale; Mostly accurate on the does-not-see list), then security, performance and API-consistency critics on opus. Health check and hermeticity lint pass at db8c5f5d. Ambers fixed at 58e5c2aa; the final pass runs again to confirm.
 **Pass 10 (final confirming, no red; ambers open):** full branch `1f326f56...acb227ee`, no `--loop-pass`: code-fact-check k=3 on opus (30, 31 and 29 claims; 0 Incorrect, 0 Stale; Mostly accurate on list wording and research D5), then security (2 Medium), performance (no findings) and API-consistency (2 Minor) critics on opus. Health check and hermeticity lint pass at acb227ee. Ambers fixed at eabe5985; the final pass runs again to confirm.
 **Pass 11 (final confirming, no red; ambers open):** full branch `1f326f56...9d7ce403`, no `--loop-pass`: code-fact-check k=3 on opus (29, 29 and 20 claims; 0 Incorrect, 0 Stale; Mostly accurate on wording, mostly the research doc), then security (no findings; one hardening idea), performance (no findings) and API-consistency (1 Inconsistent, 3 Minor) critics on opus. Health check and hermeticity lint pass at 9d7ce403. Ambers fixed at the next commit; the final pass runs again to confirm.
+**Pass 12 (final confirming, no red; loop closed, conditional):** full branch `1f326f56...de790c91`, no `--loop-pass`: code-fact-check k=3 on opus, merged most-severe-wins (0 Incorrect, 0 Stale; Mostly accurate on the `.git` item and research D3's pass citation), then security (1 Informational), performance (no findings) and API-consistency (2 Minor) critics on opus. Health check and hermeticity lint pass at de790c91. No red; the one open amber (A35) carries an author note, so the loop closes as a conditional pass.
 **Considered overrides:** no prior overrides matched this diff.
 **Agent reports:** returned as messages; this branch lands only its own review record, so the per-critic and fact-check files are not committed.
-**Reviewed:** 2026-12-02 | **Status: 🔴 DOES NOT PASS** — 0 red items at 9d7ce403; 2 amber rows (A33, A34) fixed after it, for the next final pass to confirm
+**Reviewed:** 2026-12-02 | **Status: 🟡 CONDITIONAL PASS** — 0 red items at de790c91; A33 and A34 confirmed fixed; 1 amber row (A35) ships open with an author note; green rows C29 and C30 open
 
 ## 🔴 Must Fix
 
@@ -70,8 +72,9 @@ Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3
 | A30 | Snapshot hashing and the removal's "as argv" option still let a reader-chosen name reach a typed command line | pass-10 security F1 | Medium | step 9 | Fixed at eabe5985 (static scripts read `git ... -z` themselves; "as argv" dropped); a tested `scripts/` helper filed as follow-up in the research doc |
 | A31 | Re-hash before staging left a check/add window | pass-10 security F2 | Medium | step 9 | Fixed at eabe5985 (staged blobs checked after staging, before the commit; mismatches unstaged) |
 | A32 | Coverage wording (clean tracked edits, mode scope, new run-folder file after the check); research D5 and line 9 | pass-10 fact-check k=3 (Mostly accurate) | Mostly accurate | step 9; research doc | Fixed at eabe5985 |
-| A33 | Land step 1 never named the staged-blob check; its order against `### Paths landed` and the record's last write was unstated | pass-11 API F1 | Inconsistent | land step 1; step 9 | Fixed (land step 1 runs it before listing paths and the record's last write; bats pin) |
-| A34 | Wording: research line 9 (C1 later settled), D3 (ignored names), D5 (`--check-answer` forms); skill's `.git` item (index content is seen) | pass-11 fact-check k=3 (Mostly accurate) | Mostly accurate | research doc; step 9 | Fixed |
+| A33 | Land step 1 never named the staged-blob check; its order against `### Paths landed` and the record's last write was unstated | pass-11 API F1 | Inconsistent | land step 1; step 9 | Fixed at 6f49122b (land step 1 runs it before listing paths and the record's last write; bats pin); confirmed by pass 12 |
+| A34 | Wording: research line 9 (C1 later settled), D3 (ignored names), D5 (`--check-answer` forms); skill's `.git` item (index content is seen) | pass-11 fact-check k=3 (Mostly accurate) | Mostly accurate | research doc; step 9 | Fixed at 6f49122b; confirmed by pass 12 |
+| A35 | The `.git` item implies index content is seen, but a new staged blob on an already-listed MM or AM path changes no status line or worktree hash; research D3 cites "passes 1 to 6" where pass 7 also found it | pass-12 fact-check k=3 (Mostly accurate) | Mostly accurate | step 9; research D3 | 🟡 Acknowledged. Author note: narrow residual (a reader must restage a path the owner already has staged and modified, inside the S1 same-uid residual). Tracked follow-up: the tested `scripts/` snapshot-and-removal helper in the research doc's "For the dev cycle" section, which should hash index blobs (`git ls-files -s`) too. Revisit trigger: any reader-test record line with `writes:` other than `none`, or the helper being built |
 
 ## 🟢 Consider
 
@@ -101,7 +104,9 @@ Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3
 | C25 | Staging named "the files the check listed" (deleted ones included); comma lists collided with `abandoned` and the next label; research TEST values; --check-answer reason scope | pass-9 API F1-F4 | Minor / Informational | step 9; research doc | Fixed at 58e5c2aa |
 | C26 | Orchestrator's own reads not in N; abandon rate not aggregated across records | pass-9 performance F1, F2 | Informational | step 9 | Open: accepted, the first real runs measure both |
 | C27 | `not checked: WHY` case; orchestrator's own later run-folder writes (findings.md revision brief) lacked a re-note rule | pass-10 API F1, F2 | Minor | step 9 | Fixed at eabe5985 |
-| C28 | Blob-check mismatch kept on disk; rewritten entries lacked a record line; `not run` lacked FOLDER; staged paths beyond noted names unchecked | pass-11 API F2-F4; security hardening idea | Minor / advisory | step 9 | Fixed |
+| C28 | Blob-check mismatch kept on disk; rewritten entries lacked a record line; `not run` lacked FOLDER; staged paths beyond noted names unchecked | pass-11 API F2-F4; security hardening idea | Minor / advisory | step 9 | Fixed at 6f49122b |
+| C29 | Who runs the unstage-and-delete of an extra staged path is unstated, so an unnoted (reader-chosen) name could be typed into a command line; land step 1's "the reader-test run folder" vs step 9's "by name" | pass-12 security F1 | Informational | step 9; land step 1 | Open: accepted for this unit (gives nothing beyond the S1 same-uid residual); one-clause fix folded into the `scripts/` helper follow-up, where the static script does the unstage and delete |
+| C30 | "Graded ... unsettled" is not a reader-testing grade (*pending reader*); PATHS does not say how a path with `;`, `,` or a newline is written (git's C-quoted form would match `### Paths landed`) | pass-12 API F1, F2 | Minor | step 9 | Open: accepted for this unit; C1's example fixes the misread intent, and the first real record line with a non-`none` PATHS is the revisit trigger |
 | C6 | Staged continuations grow input tokens faster than linearly | performance 4 | Low | step 9 | Open: folded into A6's "unmeasured" caveat; no change |
 | C7 | Each run adds a run folder (~112K) | performance 5 | Informational | step 9 | Open: accepted |
 | C8 | Keyword grep misses are silent (advisory) | security 4 | Informational | step 9 | Open: accepted; record line states each verdict |
