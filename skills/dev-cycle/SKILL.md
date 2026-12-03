@@ -1165,19 +1165,28 @@ not run. On every exit (finished, failed part way or abandoned), before any revi
 land: stop each of the run's subagents still running by its task ID and confirm each has ended
 (one that cannot be confirmed makes the line's writes `not checked: WHY`, named in the final
 message); take the same record again and compare, a moved HEAD, a new, changed or vanished
-status line, or a new or changed hash outside the run folder being a write; check `post.md`
-against the sha256 `tasks.md` holds; list the run folder's files with `git ls-files -o
---exclude-standard -- FOLDER`, and delete, recording it as a write, any that is not a regular
-`.md` file (`test -f` and not `test -L`) or whose sha256 is not one the orchestrator noted; and
-read every remaining file for the same quoted paths or credential-shaped text, deleting it and
-recording it as a write. This sees a moved HEAD, a branch switch, a new path at git's listing
-granularity, any content change to a file either checkout listed as changed or untracked, and
-any run-folder file the orchestrator did not write. It does not see writes inside an ignored
-folder git lists as one line (MAIN_WT's `.worktrees/` and `.claude/` among them), content
-changes to ignored files, mode-only changes, writes outside the two checkouts, changes inside
-`.git` other than HEAD, the branch and the index, reads, or web and MCP calls. MAIN_WT is
-shared, so a change there may be the owner's or another session's: the record names it as a
-write all the same, and the final message says it may not be the readers'.
+status line, or a new, changed or missing hash outside the run folder being a write; check
+`post.md` against the sha256 `tasks.md` holds; list the run folder's files with `git ls-files
+-o -z --exclude-standard -- FOLDER` and compare the names with those the orchestrator noted
+in its own reading, before any shell sees them; then remove every unnoted name, every noted
+one that is not a regular `.md` file (`test -f` and not `test -L`) or whose sha256 changed, and
+count every noted name now missing, each as a write, passing names to a static script as argv
+or NUL-separated on stdin, never interpolated into a command line; and read every remaining
+file for the same quoted paths or credential-shaped text, deleting it and recording it as a
+write. Just before land step 1 stages them, check the kept files' sha256 again: a changed one
+is left out of the stage and recorded as a write. This sees a moved HEAD, a branch switch, a
+new path at git's listing granularity, any content change to or deletion of a file either
+checkout listed as changed or untracked, a mode change to a clean tracked file, and any
+run-folder file the orchestrator did not write or that changed or went missing. It does not
+see writes inside an ignored folder git lists as one line (MAIN_WT's `.worktrees/` and
+`.claude/` among them), content changes to ignored files (a new ignored path shows as a status
+line, but an ignored name in the run folder is never listed, so never removed or staged),
+mode-only changes to a file already listed, writes outside the two checkouts, changes inside
+`.git` other than HEAD and the branch (index flags such as `assume-unchanged` among them), a
+write after the exit check to a file outside the run folder (a process a reader left running),
+reads, or web and MCP calls. MAIN_WT is shared, so a change there may be the owner's or
+another session's: the record names it as a write all the same, and the final message says it
+may not be the readers'.
 Revise each entry on the findings' Part A and its failed recall and tasks, under the skill's
 claim-preservation gate: a revision rewords, glosses and adds what a reader lacked, and
 changes the question, an option's consequence, the interim or a pick only where a Part A
@@ -1185,29 +1194,31 @@ item made it wrong. It never renumbers, relabels, reorders, removes or adds an o
 table's rows, and never edits loop text (a blocked entry's options, a quoted marker, a `> `
 line, loop text in a table cell): a gloss goes in the entry's own lines above them, as step 7
 glosses a marker body, and the claim-change list names each such gloss. An option a Part A
-item made wrong gets a gloss saying so, because the owner answers by number and
-`--check-answer` maps the entry's `[1]`, `[2]` and `[3]` to keep, drop and done. Part A,
+item made wrong gets a gloss saying so, because the owner answers by number and,
+for an entry a brief or loop reads,
+`--check-answer` maps its `[1]`, `[2]` and `[3]` to keep, drop and done. Part A,
 which blocks posting in the reader-testing skill, does not block filing here: an item left
 PLAUSIBLE, or one no revision under these rules repairs, gets a gloss in the entry saying it
 is unchecked or wrong, and the record line names it under `open:`. The run folder
 `docs/working/reader-testing/qNNN-YYYY-MM-DD/` (the first tested entry's ID lower-cased
 without its hyphen, `Q-278` giving `q278`, and `date +%F`; `-2`, `-3` if the name is taken)
 holds only `.md` files. The digest's section 8 does not check it: land step 1 stages the
-files the check listed, by name, and `--cycle-diff` bounds them as `.md` files under `docs/`.
+files the check kept, by name, and `--cycle-diff` bounds them as `.md` files under `docs/`.
 The test never holds an entry: when the skill, a subagent or the profile is missing, or a run
 fails part way or is abandoned, the entry is filed as written. This is an added advisory
 check, not a gate, so it follows H4 (a model's judgment detects, never enforces), not H2's
 refusal. Under `### Questions filed`, each such entry's line drops any closing full stop and
 ends with `; reader test: ` and then exactly one of: `not high stakes`; `TEST, ran FOLDER, Nk
-tokens, M min, revised: <WHAT / unchanged>, claims changed: <ITEM / none>, open: <ITEM /
-none>, writes: <none / PATHS / not checked: WHY>`; or `TEST, not run (REASON)[, Nk tokens, M
-min, writes: <none / PATHS / not checked: WHY>][, abandoned]` (the bracketed counts only when
-a subagent was spawned, `abandoned` when the bound stopped the run). TEST is `<H-line /
+tokens, M min; revised: <WHAT / unchanged>; claims changed: <ITEM / none>; open: <ITEM /
+none>; writes: <none / PATHS / not checked: WHY>`; or `TEST, not run (REASON)[,
+abandoned][, Nk tokens, M min; writes: <none / PATHS / not checked: WHY>]` (the bracketed
+counts only when a subagent was spawned, `abandoned` when the bound stopped the run). TEST is `<H-line /
 misread / H-line+misread>`, the tests that held; FOLDER is the run folder's path; N counts the
 subagents' tokens at completion or at their stop, written `Nk+?` when any reports none; M is
 the minutes from the step's start (the key) to its last revision, or to the stop; FOLDER, N,
 M and writes are the run's totals, repeated on each tested entry's line, so a sum counts each
-FOLDER once; WHAT, ITEM, REASON, PATHS and WHY carry no `;`. The final message
+FOLDER once; WHAT, ITEM, REASON, PATHS and WHY carry no `;` (a list
+in them is comma-separated, so each list ends at the next `; `). The final message
 names each entry whose test did not run, any open Part A item, and any write the check found.
 Step 10's entries land after this test and are not tested: `constraints-doc-missing` (the
 doc missing, unreadable or with no hard line), `build-loop-policy-unset`, or a `capped-`
