@@ -42,7 +42,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Next 2 (d): give decision 039's runtime-log trigger a readable route** (Q-376 line B7 "let it read"; review, gate code). Brief `docs/working/briefs/2026-12-02-runtime-log-trigger-route.md`.
+- **Next 2 (d): give decision 039's runtime-log trigger a readable route** (Q-376 line B7 "let it read"; review, gate code). Brief `docs/working/briefs/2026-12-02-runtime-log-trigger-route.md`. Ready at cd71c2c2, merge entry Q-420.
 
 ## Next
 
