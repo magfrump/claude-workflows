@@ -1,6 +1,6 @@
-Commit: 29bb984d
+Commit: c2b4dcf1
 Loop-pass short-circuit: used at 21cae484
-Fact-check runs: 1, 1, 1, 1
+Fact-check runs: 1, 1, 1, 1, 3
 
 # Code Review Rubric: feat/reader-test-high-stakes-entries
 
@@ -9,9 +9,10 @@ Fact-check runs: 1, 1, 1, 1
 **Pass 2:** code-fact-check k=1 (33 claims: 23 Verified, 8 Mostly accurate, 2 Incorrect); security, performance and API-consistency critics (opus), run in full (short-circuit already used). Delivery mode: inline-diff-only (one shared patch file). Contextual critics: none triggered (tests changed with the text; 3 files; no manifest, UI or module-structure change).
 **Pass 3:** `--loop-pass`, delta `86a97f3e..d3fa218b` (partial scope, the rest of the branch labelled context only): code-fact-check k=1 (17 claims: 11 Verified, 4 Mostly accurate, 2 Incorrect; `--cycle-diff` acceptance of a new run folder verified by execution); security, performance and API-consistency critics in full (short-circuit already used).
 **Pass 4:** `--loop-pass`, delta `d3fa218b..29bb984d` (partial scope, rest of the branch context only): code-fact-check k=1 (20 verdicts: 14 Verified, 3 Mostly accurate, 1 Stale, 1 Incorrect, 1 Unverifiable; the Incorrect and Stale are research-doc prose); security, performance and API-consistency critics in full.
+**Pass 5 (final confirming, not clean):** full branch `1f326f56...c2b4dcf1`, no `--loop-pass`: code-fact-check k=3 on opus, merged most-severe-wins (39, 34 and 33 claims; the same two Incorrect claims in all three); security, performance and API-consistency critics in full. Not clean, so no `Loop closed at` line; fixed at dda52dd4 and the final pass runs again.
 **Considered overrides:** no prior overrides matched this diff.
 **Agent reports:** returned as messages; this branch lands only its own review record, so the per-critic and fact-check files are not committed.
-**Reviewed:** 2026-12-02 | **Status: 🔴 DOES NOT PASS** — no red open at 29bb984d; 4 amber items fixed at fb6b34ac, for the next pass to confirm
+**Reviewed:** 2026-12-02 | **Status: 🔴 DOES NOT PASS** — 2 red items open at c2b4dcf1 (fixed at dda52dd4, for the next final pass to confirm)
 
 ## 🔴 Must Fix
 
@@ -19,6 +20,8 @@ Fact-check runs: 1, 1, 1, 1
 |---|---|---|---|---|---|
 | R1 | "Step 10's entries (settings faults) are never high stakes": step 10 also files `capped-STEM-N` keep-or-drop entries | pass-1 fact-check claims 20, 5b | Incorrect | `skills/dev-cycle/SKILL.md` step 9; research doc | Fixed at 370c184b; confirmed by pass-2 fact-check (27a) |
 | R3 | Record-line list made `claims changed: ITEM` a standalone fourth outcome; df7d5b0d's message called it one shape | pass-3 fact-check 14, 17; API 2 | Incorrect | `skills/dev-cycle/SKILL.md` step 9 | Fixed at 4622e198 (three outcomes, pinned) |
+| R4 | The write check (`git status --porcelain` in WT) cannot see the readers' folders, ignored paths or the main checkout, yet the residual named only reads and `.git` | pass-5 fact-check k=3 (claims 30, 21, 19) | Incorrect | step 9 | Fixed at dda52dd4 (both checkouts, `--ignored`, before and after; residual names what goes unchecked) |
+| R5 | "An answer naming a struck row is read as unrecognized": `--check-answer` reads `[1]`-`[3]` by number with fixed meanings, and an appended `[3]` means done | pass-5 fact-check k=3 (claims 32, 25, 23); API F1 | Incorrect / Inconsistent | step 9 | Fixed at dda52dd4 (no row removed or added; a wrong option gets a gloss) |
 | R2 | The run folder "lands with the iteration", but land step 1 stages only the cycle's own files and `--check-fix` ok paths, and `--check-fix` skips `docs/working/` | pass-2 fact-check 8b, 25; API 1; security 3 | Incorrect / Inconsistent / Medium | `skills/dev-cycle/SKILL.md` step 9, Rules own-files list | Fixed at df7d5b0d (named among the cycle's own files, .md only; test pin) |
 
 ## 🟡 Must Address
@@ -41,6 +44,10 @@ Fact-check runs: 1, 1, 1, 1
 | A13 | Write check skipped on abandoned and failed runs; stop not confirmed | pass-4 security 1 | Medium | step 9 | Fixed at fb6b34ac (confirm ended; check on every exit; `writes:` on the record line) |
 | A14 | Bash residual called covered; the check only detects writes, reads and `.git` unchecked | pass-4 security 2; fact-check 3, 8 | Medium / Mostly accurate | step 9; research D3 | Fixed at fb6b34ac (stated as detect-only, residual named) |
 | A15 | Run folder in the staging sentence but not the write sentence | pass-4 API F1 | Inconsistent | Rules | Fixed at fb6b34ac |
+| A16 | The 45-minute wakeup would start the next iteration, never cancelled; bound unenforced | pass-5 performance 1, 2; API F2; fact-check (unverifiable) | Medium / Inconsistent | step 9 | Fixed at dda52dd4 (checked inside the iteration, no wakeup) |
+| A17 | `rg` over entry text unspecified, inviting shell interpolation of backtick-dense text | pass-5 security 1 | Medium | step 9 | Fixed at dda52dd4 (Write-tool file, `-- FILE`) |
+| A18 | Readers keep web and MCP tools with no evidence line; residual understated | pass-5 security 2; API F5; fact-check (mostly accurate) | Medium / Minor | step 9; research D3 | Fixed at dda52dd4 (full residual stated, disclosed in the findings header) |
+| A19 | Reader transcripts staged unscanned; run folder exempt from the check, `post.md` unverified | pass-5 security 3, 4 | Medium | step 9 | Fixed at dda52dd4 (session-file read, sha256 check, files staged by name as listed) |
 
 ## 🟢 Consider
 
@@ -59,6 +66,9 @@ Fact-check runs: 1, 1, 1, 1
 | C14 | "own files to the scripts"; an answer naming a struck row | pass-4 API F4; security 4 | Informational | step 9 | Fixed at fb6b34ac |
 | C15 | Run-folder files land with no mode or blob check in `cycle_rules` | pass-4 security 3 | Informational | `scripts/build-loop.sh` | Open: gate code, out of this brief's scope; a separate brief with a live-verify trailer |
 | C16 | "task ID" vs reader-testing's "agent ID"; Q-278 reader type unverifiable | pass-4 API F5; fact-check 2 | Informational / Unverifiable | step 9; research doc | Open: accepted |
+| C17 | Serial releases scale with entries; `did not run (WHY)` vocabulary; template lacked the suffix; N unknown for stopped runs; task vs agent ID | pass-5 performance 3, 6; API F3, F4, F7 | Low / Minor / Informational | step 9; template | Fixed at dda52dd4 |
+| C18 | Research doc: `--cycle-diff` "any .md", section 8 "hand-kept list", S8 claim, Q-278 reader type, classifier spellings | pass-5 fact-check (mostly accurate, unverifiable); security 5 | Mostly accurate / Informational | research doc | Fixed at dda52dd4 |
+| C19 | Abandoned run discards finished reader sessions; Explore-reader cost unmeasured; run folder named for the first entry | pass-5 performance 4, 5; API F6 | Low / Informational | step 9 | Open: accepted (a few runs a month; record lines measure it) |
 | C6 | Staged continuations grow input tokens faster than linearly | performance 4 | Low | step 9 | Open: folded into A6's "unmeasured" caveat; no change |
 | C7 | Each run adds a run folder (~112K) | performance 5 | Informational | step 9 | Open: accepted |
 | C8 | Keyword grep misses are silent (advisory) | security 4 | Informational | step 9 | Open: accepted; record line states each verdict |
@@ -77,4 +87,4 @@ Pass 1 only: security, performance and API-consistency critics, loop-pass short-
 
 ## 🧩 Composition check
 
-Pass 4: cluster at step 9's bound and exit sentences (performance 1, security 1): distinct defects, the wakeup and the write check, each fixed (A12, A13). Pass 3: cluster at step 9's bound sentence (performance 1, 2; security 4): distinct defects, each with its own fix (A10). Pass 2: cluster at `skills/dev-cycle/SKILL.md:1140-1141` (fact-check 8b, API 1, security 3, performance 5): distinct defects — all state the same complete mechanism (R2), nothing composed.
+Pass 5: cluster at step 9's write-check sentence (fact-check k=3, security 3, 4): distinct defects (coverage, transcript content, post.md), each fixed (R4, A19). Pass 4: cluster at step 9's bound and exit sentences (performance 1, security 1): distinct defects, the wakeup and the write check, each fixed (A12, A13). Pass 3: cluster at step 9's bound sentence (performance 1, 2; security 4): distinct defects, each with its own fix (A10). Pass 2: cluster at `skills/dev-cycle/SKILL.md:1140-1141` (fact-check 8b, API 1, security 3, performance 5): distinct defects — all state the same complete mechanism (R2), nothing composed.
