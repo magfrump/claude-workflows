@@ -2,7 +2,8 @@
 # approval-reask-scan.sh: list the merge entries that asked the owner again for
 # a branch they had already approved, each sorted by what an approval carry
 # (D6, section 3 of docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md)
-# would have done with it. Read-only (bash, git, perl for the output scrub).
+# would have done with it. Read-only (bash, git, perl for the output scrub and
+# the UNION_LOGS reader).
 #
 # Usage: approval-reask-scan.sh [--since YYYY-MM-DD] [REPO]
 #   REPO     a checkout that runs the dev cycle (default: the current
@@ -38,7 +39,10 @@
 #   union-log     every path conflicted in merge(M, T1) is in UNION_LOGS
 #                 (build-loop.sh beside this file); the gate's further union
 #                 checks (inserted lines only, mode 100644) are not run.
-#   union-able    as union-log, with docs/failure-patterns.md among them.
+#   union-able    as union-log, with docs/failure-patterns.md among them while
+#                 the list lacks it. The gate's list holds that file now, so
+#                 only a test fixture reaches this class; it stays so the
+#                 counts line keeps its six columns.
 #   floor-path    a conflicted path the self-merge floor refuses (the lib's
 #                 floor, on today's default branch and the checkout's files
 #                 it lacks; a union log conflicted beside another path is
@@ -51,8 +55,29 @@
 # Exit 0 when the scan ran; 1 on bad usage, a missing lib or perl, a
 # GIT_CONFIG_COUNT that is not plain decimal, no repository, default branch,
 # object store or object format, a questions file that cannot be read from the
-# default branch (named; a missing one too), or no UNION_LOGS line. No object,
-# ref, index or config is written to REPO (git may refresh the mtime of a REPO
+# default branch (named; a missing one too), or a UNION_LOGS list it cannot
+# read. The list is read as text from build-loop.sh beside this file, never
+# run. Exactly one line of it (whole-line comments aside) names UNION_LOGS,
+# and it is UNION_LOGS=(ITEM ...) on that line, each ITEM a plain path
+# ([A-Za-z0-9._/-]+) or "$NAME" / "${NAME}", where NAME is likewise named on
+# exactly one line, above the list, a plain NAME=path. A line names NAME when
+# NAME stands in it as a whole word, or ends a word made of one leading - then
+# letters (-vNAME), anywhere but in a plain read ($NAME, ${NAME}, ${NAME[@]},
+# ${NAME[*]}, ${#NAME}, ${#NAME[@]}, ${#NAME[*]}): an assignment of any form,
+# a declare, read, mapfile, printf -v, wait -p, for, unset, a {NAME}>
+# redirection, an expansion with an operator, or a string or trailing comment
+# holding it (other than as plain-read text, such as $NAME) all count. Any
+# other shape exits 1 naming the file and what it could not read (and the
+# line, when there is one). Not seen: a name never spelled out on one
+# line (split by a backslash-newline, quotes or escapes such as NA''ME or
+# $'\x4e', built from other text by eval, a nameref or any builtin handed the
+# name in a variable, as in declare/read/printf -v "$x", or set in a file it
+# sources); one on a line that starts with # but continues the line before
+# it (after a backslash-newline or inside an open quote); or an unindented
+# NAME= or UNION_LOGS= line that never runs at top level (inside an if, a
+# function or a heredoc body), which is read as if it did (an indented one
+# refuses): lines are read one at a time, not parsed as bash. No object, ref,
+# index or config is written to REPO (git may refresh the mtime of a REPO
 # object or pack that merge-tree re-creates): git runs hardened (git_harden: no
 # hooks, user or system config, or transport) with no pager, diffs with no
 # textconv or external diff, and diffs and merge-tree run in a temp git dir
@@ -65,7 +90,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 READ_LIB="$SCRIPT_DIR/lib/dev-cycle-read.sh"
 die() { echo "approval-reask-scan.sh: $1" >&2; exit 1; }
 [[ -f "$READ_LIB" ]] || die "needs $READ_LIB"
-command -v perl >/dev/null || die "needs perl (the lib's output scrub)"
+command -v perl >/dev/null || die "needs perl (for the output scrub and the UNION_LOGS reader)"
 # shellcheck source=lib/dev-cycle-read.sh
 source "$READ_LIB"
 scrub_reexec "${BASH_SOURCE[0]}" "$@"
@@ -81,9 +106,51 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ -z "$SINCE" ]] || realday "$SINCE" || die "--since needs a real date, YYYY-MM-DD"
-# The gate's union list, from build-loop.sh beside this file (one source).
-l="$(grep -m1 -E '^UNION_LOGS=\(([A-Za-z0-9._/-]+( [A-Za-z0-9._/-]+)*)?\)$' -- "$SCRIPT_DIR/build-loop.sh")" || die "no UNION_LOGS=(...) line in $SCRIPT_DIR/build-loop.sh"
-l="${l#UNION_LOGS=(}"; read -r -a UNION_LOGS <<<"${l%)}"
+# The gate's union list, from build-loop.sh beside this file (one source), read
+# as text, never run: see the header for the shapes it reads.
+GATE="$SCRIPT_DIR/build-loop.sh"
+[[ -f "$GATE" && -r "$GATE" ]] || die "cannot read $GATE (the gate's UNION_LOGS list)"
+# names NAME: the gate file's lines, "N:text", that name NAME as the header
+# says, whole-line comments aside. The perl body is static; NAME and the file
+# arrive as arguments, and \Q...\E quotes NAME inside each pattern.
+names() {
+  # shellcheck disable=SC2016  # perl code, not shell expansions
+  env LC_ALL=C perl -e '
+    my ($n, $f) = @ARGV;
+    open(my $h, "<", $f) or exit 2;
+    while (<$h>) {
+      next if /^\s*#/;
+      (my $t = $_) =~ s/\$\{#?\Q$n\E(?:\[[\@*]\])?\}//g;
+      $t =~ s/\$\Q$n\E(?![A-Za-z0-9_])//g;
+      print "$.:$_" if $t =~ /(?:(?<![A-Za-z0-9_])|(?<![A-Za-z0-9_-])-[A-Za-z]*)\Q$n\E(?![A-Za-z0-9_])/;
+    }
+    close($h) or exit 2;
+  ' -- "$1" "$GATE" || printf '\nunread:\n'  # own line even after a cut-off one
+}
+# got NAME: asg = the lines that name NAME; an unread file stops the scan.
+got() {
+  mapfile -t asg < <(names "$1")
+  [[ "${asg[*]: -1}" != unread: ]] || die "cannot read $GATE (the gate's UNION_LOGS list)"
+}
+# at: the line numbers of the lines in asg, for a refusal.
+at() { local a o=""; for a in "${asg[@]}"; do o+="${o:+,}${a%%:*}"; done; printf '%s' "${o:-none}"; }
+got UNION_LOGS
+[[ ${#asg[@]} -eq 1 ]] || die "$GATE: expected one line that names UNION_LOGS (any mention but a plain read; see --help), found ${#asg[@]} (lines: $(at))"
+ln="${asg[0]%%:*}"; l="${asg[0]#*:}"
+[[ "$l" =~ ^UNION_LOGS=\((.*)\)$ ]] || die "$GATE:$ln: not a one-line UNION_LOGS=(...) list: $l"
+read -r -a items <<<"${BASH_REMATCH[1]}"
+UNION_LOGS=()
+for it in "${items[@]}"; do
+  if [[ "$it" =~ ^[A-Za-z0-9._/-]+$ ]]; then UNION_LOGS+=("$it"); continue; fi
+  [[ "$it" =~ ^\"\$([A-Za-z_][A-Za-z0-9_]*)\"$ || "$it" =~ ^\"\$\{([A-Za-z_][A-Za-z0-9_]*)\}\"$ ]] \
+    || die "$GATE:$ln: UNION_LOGS item $it is neither a plain path nor \"\$NAME\" / \"\${NAME}\""
+  nm="${BASH_REMATCH[1]}"
+  got "$nm"
+  [[ ${#asg[@]} -eq 1 ]] || die "$GATE:$ln: UNION_LOGS item $it: expected one line that names $nm (any mention but a plain read; see --help), found ${#asg[@]} (lines: $(at))"
+  [[ "${asg[0]#*:}" =~ ^$nm=([A-Za-z0-9._/-]+)$ ]] || die "$GATE:${asg[0]%%:*}: $nm is not a plain $nm=path line: ${asg[0]#*:}"
+  [[ "${asg[0]%%:*}" -lt "$ln" ]] || die "$GATE:${asg[0]%%:*}: $nm is set after the UNION_LOGS line ($ln)"
+  UNION_LOGS+=("${BASH_REMATCH[1]}")
+done
 
 export GIT_PAGER=cat PAGER=cat
 git_harden

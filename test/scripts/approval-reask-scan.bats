@@ -5,6 +5,7 @@
 # main (T2), and a second merge entry for T2. Each class, a non-[1] answer, a
 # missing tip, no merge entries, an unreadable questions file, --since, and
 # that the scan writes nothing to the repository.
+# shellcheck disable=SC2016  # gate-file lines and messages hold a literal $NAME
 
 bats_require_minimum_version 1.5.0
 
@@ -103,11 +104,105 @@ scan() { run bash "$SCAN" "$@" "$P"; }
     [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 union-log" ]
 }
 
-@test "the only conflict is in the failure-pattern list: union-able" {
+# harness LINE...: a copy of the scan and its lib beside a build-loop.sh made of
+# LINE..., so the list's shapes can be tested; hscan runs that copy.
+harness() {
+    H="$BATS_TEST_TMPDIR/harness"
+    mkdir -p "$H/lib"
+    cp -- "$SCAN" "$H/approval-reask-scan.sh"
+    cp -- "$REPO_ROOT/scripts/lib/dev-cycle-read.sh" "$H/lib/"
+    printf '%s\n' '#!/bin/bash' "$@" > "$H/build-loop.sh"
+}
+hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
+
+@test "the failure-pattern list, which the real gate's list holds: union-log" {
+    # Runs against the real scripts/build-loop.sh: a rewrite of its list into a
+    # shape the scan cannot read fails here, not only in the health check.
     scenario docs/failure-patterns.md
     file_entries '[1]'
     scan
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 union-log" ]
+}
+
+@test "the real gate's list lines, copied into a harness, read the failure-pattern log through \$FP_LIB" {
+    fp="$(grep -E '^FP_LIB=' "$REPO_ROOT/scripts/build-loop.sh")"
+    ul="$(grep -E '^UNION_LOGS=' "$REPO_ROOT/scripts/build-loop.sh")"
+    [ "$ul" = 'UNION_LOGS=(docs/reviews/override-log.md "$FP_LIB")' ]
+    harness "$fp" "$ul"
+    scenario docs/failure-patterns.md
+    file_entries '[1]'
+    hscan
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 union-log" ]
+}
+
+@test "a list without the failure-pattern file: union-able; \${NAME} reads too" {
+    harness 'X=docs/reviews/override-log.md' 'UNION_LOGS=("${X}")'
+    scenario docs/failure-patterns.md
+    file_entries '[1]'
+    hscan
+    [ "$status" -eq 0 ]
     [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 union-able" ]
+}
+
+@test "a gate file the reader cannot read through: exit 1, named" {
+    g add -A && g commit -q -m init
+    harness 'UNION_LOGS=(a)'
+    # A perl shim that fails only the UNION_LOGS reader (its body opens the file
+    # named in its argv); the lib's output scrub still runs the real perl.
+    real="$(command -v perl)"
+    mkdir -p "$BATS_TEST_TMPDIR/bin"
+    printf '%s\n' '#!/bin/bash' 'case "${2-}" in *"my (\$n, \$f) = @ARGV"*) exit 2 ;; esac' "exec \"$real\" \"\$@\"" > "$BATS_TEST_TMPDIR/bin/perl"
+    chmod +x "$BATS_TEST_TMPDIR/bin/perl"
+    PATH="$BATS_TEST_TMPDIR/bin:$PATH" hscan
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"cannot read $H/build-loop.sh (the gate's UNION_LOGS list)"* ]]
+}
+
+@test "plain reads of the list names elsewhere in the gate file are allowed" {
+    harness 'F=docs/reviews/override-log.md' 'UNION_LOGS=("$F")' \
+        'f() { for u in "${UNION_LOGS[@]}"; do echo "$u" "${#UNION_LOGS[*]}" "${F}" $F "${#F}"; done; }' \
+        '# a comment: UNION_LOGS=(other) F=other'
+    scenario docs/reviews/override-log.md
+    file_entries '[1]'
+    hscan
+    [ "$status" -eq 0 ]
+    [ "${lines[0]}" = "Q-001 Q-002 $T1 $T2 union-log" ]
+}
+
+@test "a list shape the scan cannot read: exit 1, naming the file (and the line, when there is one)" {
+    g add -A && g commit -q -m init
+    check() { harness "$@"; hscan; [ "$status" -eq 1 ]; [[ "$output" == *"$H/build-loop.sh"* ]]; }
+    check 'UNION_LOGS=(a "$NOPE")'
+    [[ "$output" == *"expected one line that names NOPE (any mention but a plain read; see --help), found 0 (lines: none)"* ]]
+    check 'F=a' 'F=b' 'UNION_LOGS=("$F")'
+    [[ "$output" == *"expected one line that names F (any mention but a plain read; see --help), found 2 (lines: 2,3)"* ]]
+    check 'F="$G"' 'UNION_LOGS=("$F")'
+    [[ "$output" == *"build-loop.sh:2: F is not a plain F=path line"* ]]
+    check 'UNION_LOGS=("$F")' 'F=a'
+    [[ "$output" == *"F is set after the UNION_LOGS line (2)"* ]]
+    check 'UNION_LOGS=(a $F)'
+    [[ "$output" == *'UNION_LOGS item $F is neither a plain path nor "$NAME" / "${NAME}"'* ]]
+    check 'UNION_LOGS=(a "$(cat x)")'
+    [[ "$output" == *"is neither a plain path"* ]]
+    check 'UNION_LOGS=(a' '  b)'
+    [[ "$output" == *"build-loop.sh:2: not a one-line UNION_LOGS=(...) list"* ]]
+    check 'UNION_LOGS=(a)' 'UNION_LOGS+=(b)'
+    [[ "$output" == *"expected one line that names UNION_LOGS (any mention but a plain read; see --help), found 2 (lines: 2,3)"* ]]
+    check '# UNION_LOGS=(a)'
+    [[ "$output" == *"expected one line that names UNION_LOGS (any mention but a plain read; see --help), found 0 (lines: none)"* ]]
+    check 'F=a' 'f() { local F=b; }' 'UNION_LOGS=("$F")'
+    [[ "$output" == *"expected one line that names F (any mention but a plain read; see --help), found 2"* ]]
+    # Forms that set a name, or expand it with an operator, beyond plain NAME= assignments are seen too.
+    for set in 'read -r F <<<b' ': "${F:=b}"' ': "${F=b}"' ': "${F[0]=b}"' ': "${F[a[1]]=b}"' 'exec {F}>/dev/null' 'x=${F:-y}' 'printf -v F b' 'printf -vF b' 'read -aF <<<b' 'wait -pF' 'for F in b; do :; done' 'unset F'; do
+        check 'F=a' "$set" 'UNION_LOGS=("$F")'
+        [[ "$output" == *"expected one line that names F (any mention but a plain read; see --help), found 2"* ]]
+    done
+    for set in 'mapfile -t UNION_LOGS < x' 'read -ra UNION_LOGS <<<b' ': "${UNION_LOGS[1]:=b}"' 'unset UNION_LOGS' 'exec {UNION_LOGS}>/dev/null'; do
+        check 'UNION_LOGS=(a)' "$set"
+        [[ "$output" == *"expected one line that names UNION_LOGS (any mention but a plain read; see --help), found 2 (lines: 2,3)"* ]]
+    done
 }
 
 @test "a conflict in an instruction file: floor-path" {
