@@ -1,513 +1,625 @@
-Commit: 46342d66
+Commit: 201a4f87
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.claude/wt-q180 (branch `chore/q180-repin-pastes`, HEAD 46342d66, vs main b71a4e9e)
-**Scope:** full branch diff `git diff main...HEAD` (docs/roadmap.md, docs/working/checkpoint-build-loop-handoff.md, docs/working/questions.md) plus the two commit messages in `git log main..HEAD`; claims checked against the branches and commits they name. Replicate 2.
-**Checked:** 2026-10-15
-**Total claims checked:** 27
-**Summary:** 24 verified, 2 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-02-runtime-log-trigger-route (branch `feat/runtime-log-trigger-route`, HEAD 201a4f87, base de858aa0)
+**Scope:** full branch `git diff de858aa0...201a4f87` excluding docs/reviews (scripts/lib/runtime-log.sh, scripts/dev-cycle.sh, skills/dev-cycle/SKILL.md, test/scripts/dev-cycle-runtime-log.bats, docs/working/research-2026-12-02-runtime-log-trigger-route.md) plus the commit messages in `git log de858aa0..HEAD`; claims checked against the writers (devcontainer-config/cc-sni-proxy.py, devcontainer-config/init-firewall.sh) and decision 039. Final confirming pass, replicate 2 of 3.
+**Checked:** 2026-12-02
+**Total claims checked:** 35
+**Summary:** 28 verified, 6 mostly accurate, 1 stale, 0 incorrect, 0 unverifiable
 
-Hallucination log: `docs/reviews/hallucination-patterns.md` read; no logged pattern resembles any claim here (the closest, a miscounted test tally, does not match: every count below recounted equal).
+Hallucination log: `docs/reviews/hallucination-patterns.md` read. The nearest logged pattern is the 2026-11-26 entry ("a specific name asserted without running it"). Every symbol, option and count named in scope was grepped or run. The one name that no longer exists, `rt_read` (Claim 7), existed at 4cb6e0e1, so it is a stale rename, not a fabrication. Nothing was added to the log.
 
-Execution environment for all `executed` claims: bash 5 / zsh in the review container, git as installed, scratch directory `/tmp/claude-1000/-workspace/736a173d-70f8-4751-993a-da117d91dc21/scratchpad/cfc-r2/` (abbreviated `$S` below; all logs live there because this run may write only this report). Every probe ran under `timeout`; the detached worktree and scratch clones were removed before reporting, and no process was left running.
+Execution environment for all `executed` claims: bash in the review container, cwd `/workspace/.worktrees/wt-2026-12-02-runtime-log-trigger-route` unless stated otherwise. Captured output is in the scratch dir `/tmp/claude-1000/-workspace/8b62f00b-565e-4662-8848-9e2c0577e21c/scratchpad/2026-12-02-runtime-log-trigger-route/review-3/fc2/`, abbreviated `$S` below. Every process ran under `timeout` and exited; none of mine was left running. The real `/run` and `/etc` files were read read-only, by one live digest run, one `ls -ld` and probe E. No test read them.
+
+Runs referenced below:
+- **R-bats**: `timeout 900 bats test/scripts/dev-cycle.bats test/scripts/dev-cycle-runtime-log.bats test/scripts/dev-cycle-landings.bats`, exit 0, 2026-12-02T23:38-08:00. Output: `$S/bats-3suites.txt` (1..140, 140 `ok`, 0 `not ok`), plus `$S/bats-ts.txt`.
+- **R-live**: `env -u DEV_CYCLE_RUNTIME_ROOT -u DEV_CYCLE_RUNTIME_UID timeout 300 bash scripts/dev-cycle.sh`, exit 0, 2026-12-02T23:40-08:00. Output: `$S/live-digest.txt`, plus `$S/live-digest-ts.txt`.
+- **R-probes**: cwd `$S`, 2026-12-02T23:42:39-08:00. The lib was sourced into `bash -c` against a temp root at `$S/probe/rt`: one pin `dl.example.test,203.0.113.7`, one unpinned FAIL and one pinned FAIL. The cases were (A) a `cat` shim exiting 1 under `set -euo pipefail`; (B) the same `cat` shim without pipefail; (C) a `sort` shim exiting 2 under pipefail; (D) normal; (E) `DEV_CYCLE_RUNTIME_UID=1000` with no root, reading the real files. Every case exited 0. Output: `$S/probes.txt`.
+- **R-counts**: `wc -l`, `git show de858aa0:scripts/dev-cycle.sh | wc -l`, `git diff --numstat de858aa0...201a4f87` and `printf 'filler %.0s' $(seq 1 12000) | wc -c`, exit 0, 2026-12-02T23:38:50-08:00. Output: `$S/counts.txt`. The per-commit `@test` counts are in `$S/test-counts.txt`.
+- **R-lint**: `timeout 120 shellcheck scripts/lib/runtime-log.sh scripts/dev-cycle.sh test/scripts/dev-cycle-runtime-log.bats` (exit 0), `timeout 120 scripts/hermeticity-lint --root .` (exit 0) and `timeout 60 scripts/confine-tests.sh --probe` (exit 3), 2026-12-02T23:43:42-08:00. Output: `$S/lint.txt`.
+- **R-fp**: `grep -inE 'silent zero|read as zero|missing file|runtime log|symlink|not root-owned|env override|override reachable' docs/failure-patterns.md`, exit 0. Output: `$S/fp-grep.txt`.
+- **R-checkpath**: `timeout 60 bash scripts/dev-cycle.sh --check-path /run/cc-sni-proxy/proxy.log /etc/dnsmasq.d/cc-allowlist.conf`, exit 0, 2026-12-02T23:43:15-08:00. Output: `$S/checkpath.txt`.
+- **R-ls**: `ls -ld /run/cc-sni-proxy /run/cc-sni-proxy/proxy.log /etc/dnsmasq.d /etc/dnsmasq.d/cc-allowlist.conf`. Output: `$S/live-ls.txt`.
 
 ---
 
-## Claim 1: "Cycle 2 (2026-10-14): 42 multi-file landings after cac2ba0c (cycle 1's own three landings excluded); 25/42 carry the line, 38/42 committed a rubric, 4/42 have neither (df18413a, 0fbf9742, b8807e76, 52053432)"
+## Claim 1: "`log()` prints `%Y-%m-%dT%H:%M:%S <msg>`; the FAIL line is `FAIL sni=<name> orig_dst=<ip>:<port>: <error> (...)`. The name has passed `normalise_name` ... `orig_dst` is `inet_ntoa` ... or `unknown`. The daemon opens the log as root ... before dropping to `ccproxy`, with `O_TRUNC`"
 
-**Location:** `docs/roadmap.md:77-80`
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:12`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the proxy's log line format, name normalisation, `orig_dst` values and the root-opened, truncating log fd. Does not establish that `init-firewall.sh` reaches the proxy start on every firewall run (Claim 31 covers that).
+
+`print(time.strftime("%Y-%m-%dT%H:%M:%S"), msg, flush=True)` (`devcontainer-config/cc-sni-proxy.py:171`). `log(f"FAIL sni={sni} orig_dst={orig}: {e} (name unresolvable, or address not admitted by the ipset)")` (`cc-sni-proxy.py:205`). `name = raw.decode("ascii").lower().rstrip(".")` (`cc-sni-proxy.py:72`). `return f"{socket.inet_ntoa(ip)}:{port}"` … `return "unknown"` (`original_dst`, which ends at `cc-sni-proxy.py:164`). `log_fd = os.open(args.log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)` (`cc-sni-proxy.py:260`) runs before `os.fork()` and before the child's `os.setuid(pw.pw_uid)` (`cc-sni-proxy.py:262, 303`). The child writes to the log only through `os.dup2(log_fd, 1)` (`cc-sni-proxy.py:288`).
+
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:69-77`, `devcontainer-config/cc-sni-proxy.py:157-171`, `devcontainer-config/cc-sni-proxy.py:185-207`, `devcontainer-config/cc-sni-proxy.py:251-311`
+
+---
+
+## Claim 2: "In this container both files are `root:root` 0644 under `root:root` 0755 directories."
+
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:13`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the four figures and four hashes as first-parent merges of b279a2ba after cac2ba0c touching more than one file, "line" = `← carried from RPI` in the body, "rubric" = an A/M `docs/reviews/code-review-rubric*` path; does not establish the "About 36" estimate or the cycle-3 figures.
+**Scope:** Covers the modes and owners in this container at 2026-12-02T23:40 (time-varying). Does not establish the modes in other images.
 
-cac2ba0c is the *latest* of cycle 1's three landings on the first-parent line (`git log --first-parent b279a2ba`: `cac2ba0c 2026-10-02 18:20`, `188e0a7d 16:51`, `90364c73 14:43`), so "after cac2ba0c" alone excludes all three, matching the parenthetical. Command `bash $S/uptake.sh b279a2ba cac2ba0c` (cwd the worktree, exit 0, 2026-10-15T14:05) printed:
+R-ls (cwd the worktree, exit 0, 2026-12-02T23:40-08:00) printed `drwxr-xr-x 2 root root … /etc/dnsmasq.d`, `-rw-r--r-- 1 root root 1797 … cc-allowlist.conf`, `drwxr-xr-x 2 root root … /run/cc-sni-proxy` and `-rw-r--r-- 1 root root 7854 … proxy.log`.
 
-```
-tip=b279a2ba since=cac2ba0c skip=[] n=42 line=25 rubric=38 neither: df18413a 0fbf9742 b8807e76 52053432
-```
-
-**Evidence:** `docs/roadmap.md:77-80`; `$S/uptake.sh` (output quoted above, captured in this session's transcript; rerunnable)
+**Evidence:** `$S/live-ls.txt`, `devcontainer-config/init-firewall.sh:994-996`, `devcontainer-config/init-firewall.sh:1263-1264`
 
 ---
 
-## Claim 2: "U4c merged at 308196e7 (Q-144 [1]); U5 built and reviewed on `feat/build-loop-u5` (tip 7c91b974 …), not merged … it lands inside `merge/build-loop-u5-resolved-r2` 7326d715 or `merge/u5-and-q145-r2` 6c841192"
+## Claim 3: "`GATE_CODE` already covers `scripts/lib/`, so the new lib is gate code with no change to that pattern"
 
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:2-3`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:20`
+**Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the merge commit, its subject's Q-144 tag, U5's tip and non-merge state, and ancestry of 7c91b974 in both named branches; does not establish the review history inside U5's rubric beyond its loop-outcome line.
+**Scope:** Covers the regex's coverage of `scripts/lib/runtime-log.sh`. Does not establish how every consumer of `GATE_CODE` treats a match.
 
-`git log -1 308196e7`: `Merge branch 'feat/build-loop-u4c': … step 0.1's image checks (Q-144 [1])`, an ancestor of main. `git rev-parse feat/build-loop-u5` = `7c91b97455db…`; `git merge-base --is-ancestor 7c91b974 main` fails (not merged). 7326d715's second parent is e088c7e3, whose second parent is 7c91b974; 6c841192's second parent is 7326d715. The rubric's "Loop outcome" line says the final pass "met exit condition 2" and a narrow k=1 check followed (`docs/reviews/code-review-rubric-2026-10-14-feat-build-loop-u5.md:140-144` at 7c91b974), consistent with "loop ended escalate, narrow check held".
+`GATE_CODE='^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/'` (`scripts/lib/dev-cycle-read.sh:1063`). The branch diff does not touch that file (paraphrased, no quote available because the claim is about the absence of a change: `git diff --numstat` in R-counts lists no `dev-cycle-read.sh`).
 
-**Evidence:** `docs/working/checkpoint-build-loop-handoff.md:2-3`; `git log --first-parent 09a2876f..6c841192`; rubric at 7c91b974 `:140-144`
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1063`, `$S/counts.txt`
 
 ---
 
-## Claim 3: "Order for the user's pastes, all in the container's `/workspace`: land `chore/q180-repin-pastes` …, then Q-162 (`merge/ready-2026-10-15-r2`, 09a2876f), then Q-164 [1] and, if wanted, Q-163, in either order, then Q-156's release"
+## Claim 4: "`DEV_CYCLE_RUNTIME_ROOT` prefixes both fixed paths and `DEV_CYCLE_RUNTIME_UID` (honoured only with it) sets the owner ... the section prints a bold 'Test override' line whenever the root is set" / "every component below the root is tested with `-L`, then the opened fd is re-checked ... a component swapped for a symlink to another root-owned file after the walk is not, and only root can make that swap"
 
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:10`
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:36-37`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the branch's own Q-162/163/164 paste blocks run verbatim (only `cd /workspace` re-targeted and the deletion loop replaced by an echo) in scratch clones under bash and zsh, chore branch landed first; does not establish Q-156's release paste or behaviour on a /workspace with planted config (see Claim 9b).
+**Scope:** Covers the prefixing, the UID gating, the bold banner (printed only inside `rt_section`), the `-L` walk below the root, and the stated residual. Does not establish that the root prefix's own components are checked (they are not: the walk starts below `$base`).
 
-Command: `bash $S/paste-run.sh {bash,zsh} $S/pr-{bash,zsh}` (cwd scratchpad, 2026-10-15T14:06:16, runner exit 0 both). Excerpt of `$S/paste-run.log`:
+`own="${DEV_CYCLE_RUNTIME_UID:-0}"` is set only inside `if [[ -n "${DEV_CYCLE_RUNTIME_ROOT-}" ]]` (`scripts/lib/runtime-log.sh:49-52`), and `local own=0` is the default (`runtime-log.sh:46`). In R-probes case E, `DEV_CYCLE_RUNTIME_UID=1000` with no root read the real root-owned files (`FAIL lines: 0 of 83 lines … Pins read: 23`) and printed no Test-override line, so the UID was ignored. Case D printed `**Test override**: DEV_CYCLE_RUNTIME_ROOT is set, …`. The walk is `[[ ! -L "$base$p" ]] || { RT_WHY="reached through a symlink ($p)"; return 1; }` (`runtime-log.sh:32`). After the open, the fd checks are `-f` and owner only (`runtime-log.sh:38-40`), so a symlink swapped in after the walk is not seen, as the doc says.
 
-```
---- Q-163 before Q-162:  Q-162's merge is not on main: run it first   exit=1
---- Q-164 before Q-162:  Q-162's merge is not on main: run it first   exit=1
---- Q-162:  Merge made by the 'ort' strategy.  DELETION-STEP-REACHED   exit=0
---- Q-164:  Auto-merging docs/roadmap.md / Auto-merging docs/working/questions.md … exit=0 merged 2nd parent=7326d715
---- Q-163:  exit=0 merged 2nd parent=6c841192
-final tree e12d4a6a…  expected (6c841192 merged with chore): e12d4a6a…
-```
-
-The reverse order (Q-163 then Q-164) was run with merge-tree/commit-tree in `$S/orders.sh` (log `$S/orders.log`, exit 0, 14:01:16), including the chore-first variant: every step merged cleanly and both orders give tree 55bca2bf, equal to 6c841192's.
-
-**Evidence:** `docs/working/questions.md:88-92,117-123,149-155`; `$S/paste-run.sh`, `$S/paste-run.log`, `$S/orders.sh`, `$S/orders.log`
+**Evidence:** `scripts/lib/runtime-log.sh:26-52`, `$S/probes.txt`
 
 ---
 
-## Claim 4: "The first Q-162 paste on 2026-10-15 aborted on the override-log conflict, as its note said (a760a5e5 predated Q-178's landing); main was left clean."
+## Claim 5: "a FAIL for a name with no `host-record` line prints as `no-pin` rather than as the trigger; telling a zone from an exact name needs the proxy's allowlist, a third file out of scope."
 
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:10` (also commit 46342d66's body)
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers that merging a760a5e5 into main conflicts only in the override log and that the main checkout shows no merge in progress and no merge on main's reflog; does not establish from a log that the user's paste actually ran (the event itself left only indirect traces).
-
-`git merge-tree --write-tree --name-only main a760a5e5` exits 1 with `CONFLICT (content): Merge conflict in docs/reviews/override-log.md` and no other path. `/workspace/.git/MERGE_HEAD` does not exist, `/workspace/.git/ORIG_HEAD` holds `b71a4e9e…` (what an aborted merge at main leaves), and `git reflog refs/heads/main` tops out at `b71a4e9e … merge chore/dev-cycle-2026-10-15-0357`. Medium, because ORIG_HEAD is also written by other commands (paraphrased — no quote available because the claim is about a past interactive event that left no log of its own).
-
-**Evidence:** `docs/working/checkpoint-build-loop-handoff.md:10`; `/workspace/.git/ORIG_HEAD`; `git reflog refs/heads/main`
-
----
-
-## Claim 5: "U5 was built and reviewed on 2026-10-14 (rubric `docs/reviews/code-review-rubric-2026-10-14-feat-build-loop-u5.md` on the branch)"
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:48`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the file's presence at 7c91b974 and absence on main; does not establish the "Q-149..Q-155 and Q-103 become the live asks" projection, which is a plan, not a fact.
-
-`git ls-tree 7c91b974 docs/reviews/code-review-rubric-2026-10-14-feat-build-loop-u5.md` lists blob `88ade200…`; the same `ls-tree` on main prints nothing.
-
-**Evidence:** `docs/working/checkpoint-build-loop-handoff.md:48`
-
----
-
-## Claim 6: "Paste the block into the container's shell … never in your host checkout: it runs git in `/workspace`, where an agent session can plant hooks and config." (and Q-163/Q-164: "run it in the container's shell, as for Q-162")
-
-**Location:** `docs/working/questions.md:84`, `:115`, `:147`
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:38`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers that each of the three pastes begins `cd /workspace` and now carries the container-shell instruction (closing prior finding F2); does not establish that hooks and config are the only agent-plantable inputs (see Claim 9b).
+**Scope:** Covers the classifier's branch and the fact that zone and exact entries are told apart only in the allowlist file. Does not establish that `no-pin` is the right reading of decision 039 for an exact name (see Claim 28b).
 
-Each block's first line is `cd /workspace && test "$(git branch --show-current)" = main && \` (`docs/working/questions.md:89`, `:118`, `:150`), and the prose lines quoted above appear at `:84`, `:115`, `:147`.
+`else if (!(name in named)) c = "no-pin"` (`scripts/lib/runtime-log.sh:89`). Exact and zone names are distinguished only in the proxy's allowlist, `echo "$domain"` … `echo ".$zone"` > `"$SNI_ALLOWLIST"` (`devcontainer-config/init-firewall.sh:1271-1280`), a file the lib does not open.
 
-**Evidence:** `docs/working/questions.md:84,89,115,118,147,150`
-
----
-
-## Claim 7: "`merge/ready-2026-10-15-r2` … 09a2876f … That branch is main (as of b71a4e9e) plus seven reviewed units, the branch-verify research and spike docs …, and the decision-015 divergent design …, each merged with `--no-ff`"
-
-**Location:** `docs/working/questions.md:84`, `:86`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the nine first-parent merges of 09a2876f over b71a4e9e and their second parents, and that each of a760a5e5's ten cycle-record merges is already on main; does not establish that each unit tip is the reviewed one (taken from the brief's list).
-
-`git log --first-parent --format='%h %p %s' main..09a2876f` gives nine merges whose second parents are, in order, 4ee81106, f5b7e49d, c8e87a69, 4a44d2f3, 8717fd72, d25254da, f050b487, 47da5a4b, f6f37fad, with first parent of the oldest `b71a4e9e`; `merge-base 09a2876f main` = b71a4e9e. Of a760a5e5's chore merges, second parents de9590ad, 8781b882, b9b4d59a, 5f0f00d9, 7550465b, d4445c9a, e1ad59fd, 3356974b, 782036de and 92f3b080 are all ancestors of main.
-
-**Evidence:** `docs/working/questions.md:84,86`; `git log --first-parent main..09a2876f`, `git log --first-parent 92f3b080..a760a5e5`
+**Evidence:** `scripts/lib/runtime-log.sh:88-91`, `devcontainer-config/init-firewall.sh:1266-1281`
 
 ---
 
-## Claim 8: "five of those nine merges (Q-110, doc drift, Q-160 and the two docs branches) conflict with an earlier one, each only in the append-only `docs/reviews/override-log.md`"
+## Claim 6: "a new lib (`scripts/lib/runtime-log.sh`, 115 lines after review round 2, by `wc -l`) ... (784 lines at the base, 801 after). Lines changed outside tests: 149 added, 3 removed"
 
-**Location:** `docs/working/questions.md:84`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers a replay of each of the nine merges with `git merge-tree --write-tree` on its actual first parent, and that each recorded merge tree differs from git's automatic result only in the override log; does not establish the row ordering chosen inside the resolutions.
-
-Replay (cwd the worktree, 14:00, exit 0): `4ee81106 rc=0`, `f5b7e49d rc=1 docs/reviews/override-log.md`, `c8e87a69 rc=1 …override-log.md`, `4a44d2f3 rc=1 …override-log.md`, `8717fd72 rc=0`, `d25254da rc=1 …override-log.md`, `f050b487 rc=1 …override-log.md`, `47da5a4b rc=0`, `f6f37fad rc=0`. Diffing each recorded merge against its merge-tree result lists only `docs/reviews/override-log.md` for exactly those five commits, nothing for the other four.
-
-**Evidence:** `docs/working/questions.md:84`; replay loop output in this session's transcript (rerunnable from the commit list in Claim 7)
-
----
-
-## Claim 9a: "once the paste has checked that no replace refs, `info/grafts` or `shallow` file exists, and the merge itself ignores replace refs" (the guard's mechanics)
-
-**Location:** `docs/working/questions.md:84`, guard at `:90`, `:119`, `:151`
-**Type:** Behavioral / Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the guard line verbatim under bash and zsh: replace refs, empty and dangling-symlink `info/grafts` and `shallow`, a linked worktree, `GIT_GRAFT_FILE`, and the failure arm's `git merge --abort`; does not establish behaviour under `GIT_REPLACE_REF_BASE` beyond what is noted, or the merge-driver residual (Claim 9b).
-
-The guard:
-
-```sh
-# docs/working/questions.md:90
-{ test -z "$(git for-each-ref refs/replace/)" && g="$(git rev-parse --git-path info/grafts)" && s="$(git rev-parse --git-path shallow)" && test ! -e "$g" && test ! -L "$g" && test ! -e "$s" && test ! -L "$s" || { echo "replace refs, info/grafts or shallow present: stop"; false; }; } && \
-```
-
-`bash|zsh $S/guard-probe.sh` (14:02:09, exit 0 both; `$S/guard-probe.log`): clean repo PASS; empty grafts, empty shallow, dangling-symlink grafts or shallow, and a replace ref each print the stop line, from the main worktree and from a linked worktree. In a linked worktree `--git-path info/grafts` and `--git-path shallow` resolve to the common dir (`…/r/.git/info/grafts`, `…/r/.git/shallow`), which is where git reads them (a per-worktree `shallow` is not read: `is-shallow: false`). `GIT_GRAFT_FILE=$P/gf` is honoured by `--git-path` (prints `$P/gf`), so that route is refused too. `GIT_REPLACE_REF_BASE=refs/alt/` passes the guard (`refs/replace/` is empty) and redirects lookups in the unguarded `merge-base --is-ancestor` selection, but `GIT_NO_REPLACE_OBJECTS=1` restores the real object for the merge (`log` of A shows `b` under the base, `a` with NO_REPLACE). Failure arm (`$S/abort-probe.log`, 14:06:58): on a real conflict it aborts, leaves no MERGE_HEAD and returns 1; on a non-conflict failure (dirty tracked file) `git merge --abort` prints `fatal: There is no merge to abort`, the line still prints "conflict: merge aborted, nothing deleted" and returns 1, so nothing merges or is deleted; only the word "conflict" is wrong in that case.
-
-**Evidence:** `docs/working/questions.md:90-91,119-122,151-154`; `$S/guard-probe.sh`, `$S/guard-probe.log`, `$S/abort-probe.sh`, `$S/abort-probe.log`
-
----
-
-## Claim 9b: "a branch name can move; the hash names fixed content once the paste has checked … and the merge itself ignores replace refs" (the guarantee the sentence gives for what the paste lands)
-
-**Location:** `docs/working/questions.md:84`
-**Type:** Invariant
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:39`
+**Type:** Configuration
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-author
-**Scope:** Covers whether the paste's merge form lands only the pinned content when /workspace's own config is agent-written; does not establish exploitability end to end in the real container or any fix.
+**Scope:** Covers the four counts. Does not establish the brief's "about 60-120" budget, which was not re-read.
 
-The literal statement holds: with no replace refs, grafts or shallow, the hash names one commit graph and tree, and alternates do not change that mapping (paraphrased — no quote available because this is git's content-addressing model, not repo code). But the sentence is the reason the paste is safe to run, and the paste runs in `/workspace`, whose config the same entry says an agent can plant. `git -c core.hooksPath=/dev/null` turns off hooks only. `bash $S/driver-probe.sh $S/dp` (14:02:21, exit 0; `$S/driver-probe.log`) ran the paste's exact merge form in a repo with `merge.evil.driver` in `.git/config` and `f merge=evil` in `.git/info/attributes`:
+R-counts (exit 0, 2026-12-02T23:38:50-08:00) printed `115 scripts/lib/runtime-log.sh`, `801 scripts/dev-cycle.sh`, `784` for the base, and numstat rows `20 3 scripts/dev-cycle.sh`, `115 0 scripts/lib/runtime-log.sh`, `14 0 skills/dev-cycle/SKILL.md` and `112 0 docs/working/research-…md`. 20 + 115 + 14 = 149 added and 3 removed, so the figure holds only for code plus the skill. The research doc is also outside the tests and adds 112 more. The precise wording is "149 added, 3 removed in code and the skill (the research doc and reviews excluded)".
 
-```
-Merge made by the 'ort' strategy.   merge exit=0
-merged f:  planted-content
-merge tree == ort tree without driver? no
-driver.log: driver-ran      fsm.log lines: 4   (core.fsmonitor also ran)
-```
-
-In the documented order (chore branch first), Q-164's merge three-way merges `docs/roadmap.md` and `docs/working/questions.md` (`Auto-merging docs/roadmap.md`, `Auto-merging docs/working/questions.md` in `$S/paste-run.log`), so a planted driver would decide what lands in those two files. Gate code changes on one side only and is not passed through a driver. A precise version: "the hash names fixed content …; what lands can still differ through repo-config merge drivers or filters, so the guard does not cover a planted `.git/config`" (or add `-c` overrides / a config check for `merge.*.driver`).
-
-**Evidence:** `docs/working/questions.md:84,91,122,154`; `$S/driver-probe.sh`, `$S/driver-probe.log`, `$S/paste-run.log`
+**Evidence:** `$S/counts.txt`
 
 ---
 
-## Claim 10: "then deletes the twelve build-loop branches already merged into main, along with their worktrees"
+## Claim 7: "`scripts/lib/runtime-log.sh` with `rt_read` and `rt_section`; `dev-cycle.sh` sources it after a record whose trigger names the log"
 
-**Location:** `docs/working/questions.md:84`, loop at `:92`
-**Type:** Behavioral
-**Verdict:** Verified
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:44`
+**Type:** Staleness / Architectural
+**Verdict:** Stale
 **Confidence:** High
 **Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers that each of the twelve `feat/build-loop-<u>` branches named in the loop is an ancestor of main and has a clean worktree at `.claude/wt-build-loop-<u>`; does not establish the loop's behaviour if a removal fails midway (it stops that iteration's `&&` only).
+**Legibility-target:** for-author
+**Scope:** Covers the plan step's function name and load point against HEAD. Does not establish anything about the plan's other steps.
 
-For u3a1, u3a2, u3a3, u3b1, u3b2, u3b3, u3c, u3d, u4a, u4b1, u4b2, u4c: `merge-base --is-ancestor <branch> main` succeeds, the worktree exists, is on that branch, and `status --porcelain` is empty (output: `u3a1 merged wt on=feat/build-loop-u3a1 dirty=0` … `u4c merged wt on=feat/build-loop-u4c dirty=0`).
+At 4cb6e0e1 the lib defined `rt_read() {` and `dev-cycle.sh` ran `source "$rl"; rt_section` inside the per-record loop (`git show 4cb6e0e1:scripts/dev-cycle.sh` line 340). At HEAD, `rt_read` does not exist: `grep -rn rt_read scripts test` returns no matches, and the function is `rt_open() {` (`scripts/lib/runtime-log.sh:26`). The lib is sourced once, before the loop: `source "$rl"; rt_loaded=1` (`scripts/dev-cycle.sh:301`). The doc's own round-1 notes (line 75) record the move, but the Plan still names `rt_read` and the per-record load while line 6 reads "Task status: implemented". Fix: `rt_open`, and "sources it once at section 2".
 
-**Evidence:** `docs/working/questions.md:92`
+**Evidence:** `scripts/lib/runtime-log.sh:26`, `scripts/dev-cycle.sh:298-304`, `docs/working/research-2026-12-02-runtime-log-trigger-route.md:6`, `docs/working/research-2026-12-02-runtime-log-trigger-route.md:75`
 
 ---
 
-## Claim 11: "Run it before Q-163 and Q-164: their pastes stop unless this merge is on main."
+## Claim 8: Pre-mortem: the override "only prefixes the two fixed paths ... keeps the root-owner check unless `DEV_CYCLE_RUNTIME_UID` is also set, and it is printed in bold"; look-alikes "never count pinned (tested)"; "Any other line holding `FAIL sni=` is counted as unclassified, in bold"; "missing and symlink tested on both files; FIFO on the log; wrong owner on the pins file, read first"; "Residual: a FIFO swapped in after the `-f` check would block the open"
 
-**Location:** `docs/working/questions.md:84`
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:49-52`
+**Type:** Behavioral / Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each bullet against the lib and the passing bats cases. Does not establish the residual FIFO race by execution (static reading only: `-f` at `:36` precedes the `exec` open at `:37`).
+
+R-bats passed `ok 116 a look-alike of a pinned address, another name's pin or a bad shape is never counted pinned`, `ok 117 … a missing log or pins file reads NOT read` and `ok 118 a symlinked log or pins file, a symlinked directory above it, a FIFO or a file not owned by the owner is refused`. Case 118 uses `mkfifo "$RT/run/cc-sni-proxy/proxy.log"` and then `unset DEV_CYCLE_RUNTIME_UID`, after which it expects `cc-allowlist.conf is owned by uid $(id -u), not 0` (`test/scripts/dev-cycle-runtime-log.bats:96-103`). `rt_open "$RT_PINS"` runs before `rt_open "$RT_LOG"` (`scripts/lib/runtime-log.sh:53-55`), which is the "read first" part. A line holding `FAIL sni=` that fails `ok` reaches `else { bad++; next }` (`runtime-log.sh:87`) and is printed bold at `:99`. R-probes case E covers the UID gating.
+
+**Evidence:** `scripts/lib/runtime-log.sh:35-37`, `scripts/lib/runtime-log.sh:53-55`, `scripts/lib/runtime-log.sh:81-99`, `test/scripts/dev-cycle-runtime-log.bats:55-104`, `$S/bats-3suites.txt`, `$S/probes.txt`
+
+---
+
+## Claim 9: "Failure-pattern grep: FP-034, FP-146, FP-167, FP-193" (with each ID's gloss) and "Failure-pattern skip: ... FP-034 and FP-193 already name the path-resolution shape."
+
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:56-60`, `docs/working/research-2026-12-02-runtime-log-trigger-route.md:80`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the IDs' existence, the match between each ID and its gloss, and the stated grep returning exactly these four, both at HEAD and at de858aa0. Does not establish whether the grep's keywords were the right ones.
+
+R-fp (exit 0) returned exactly `**FP-034** **FP-146** **FP-167** **FP-193**`, with the same set at de858aa0. The entries are `FP-034 … symptom:fixed-tmp-path-symlink-toctou cause:path-resolution`, `FP-146 … symlink-hashed-by-target-only-rewritten-content-invisible`, `FP-167 … tracked-symlink-to-absolute-host-path-is-dangling cause:path-resolution` and `FP-193 … existence-test-followed-a-symlinked-parent-directory … cause:path-resolution` (`docs/failure-patterns.md:176, 288, 309, 335`). Each gloss in the doc matches its entry.
+
+**Evidence:** `docs/failure-patterns.md:176`, `docs/failure-patterns.md:288`, `docs/failure-patterns.md:309`, `docs/failure-patterns.md:335`, `$S/fp-grep.txt`
+
+---
+
+## Claim 10: "`bats test/scripts/dev-cycle.bats test/scripts/dev-cycle-runtime-log.bats test/scripts/dev-cycle-landings.bats`: 132 ok before review, 138 after round 1, 140 after round 2."
+
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:64`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers 140 passing at HEAD (run) and the 132 and 138 totals as `@test` counts at aa43fe31 and 17b960b7. Does not establish that all 132 and all 138 passed at those commits, which was not re-run.
+
+R-bats printed `1..140`, with 140 `ok` and no `not ok`. Counting `^@test` across the three suites gave `aa43fe31 132`, `17b960b7 138` and `d3662b70 140` (`$S/test-counts.txt`).
+
+**Evidence:** `$S/bats-3suites.txt`, `$S/bats-ts.txt`, `$S/test-counts.txt`
+
+---
+
+## Claim 11: "shellcheck on the lib, `dev-cycle.sh` and the new bats file: clean. `scripts/hermeticity-lint --root .`: clean. `scripts/confine-tests.sh --probe` exits 3: 'confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.'"
+
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:65-66`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the three commands at HEAD in this container. Does not establish confined (ground-truth) hermeticity, which cannot run here.
+
+R-lint: shellcheck exited 0 with no output. hermeticity-lint printed `hermeticity-lint: 162 test file(s) checked, no unstubbed network spawns.` and exited 0. confine-tests printed `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` and exited 3.
+
+**Evidence:** `$S/lint.txt`
+
+---
+
+## Claim 12: "Live: the digest in this container prints, under decision 039, `FAIL lines: 0 of 58 lines.` (58 at that moment; the log grows) with every class 0 (real files, root-owned)."
+
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:67`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers both pastes run before Q-162 under bash and zsh; does not establish behaviour if 09a2876f reached main by some other route (the check accepts any ancestry, which is the intent).
+**Scope:** Covers the live section's shape and the zero classes now, true as of the live log at 2026-12-02T23:40-08:00. Does not establish the historical 58, which the log's growth makes impossible to reproduce.
 
-```sh
-# docs/working/questions.md:120
-{ git merge-base --is-ancestor 09a2876ff5ea6f7e5b86eea723c2aa0094759145 HEAD || { echo "Q-162's merge is not on main: run it first"; false; }; } && \
-```
+R-live (exit 0) printed `#### Runtime evidence: …` and `FAIL lines: 0 of 82 lines. unpinned (…): 0; pinned (…): 0; no-pin (…): 0; address-unknown (…): 0. Pins read: 23 host-record line(s).`. It also printed `**2 line(s) in none of the proxy's … shapes**`, quoting the asyncio `Task was destroyed but it is pending!` warning lines. The doc's line does not mention that bold line, but the claim does not deny it.
 
-Run before Q-162, each paste printed that line and exited 1 with HEAD unchanged (`$S/paste-run.log`, both shells).
-
-**Evidence:** `docs/working/questions.md:120,152`; `$S/paste-run.log`
+**Evidence:** `$S/live-digest.txt`, `$S/live-digest-ts.txt`
 
 ---
 
-## Claim 12: "Its diff from a760a5e5 is exactly main's own change since then"
+## Claim 13: "a bats case uses an 84,000-byte section."
 
-**Location:** `docs/working/questions.md:86`
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:72`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the filler's size. Does not count the few bytes of trigger sentence around it.
+
+`big="$(printf 'filler %.0s' $(seq 1 12000))"` (`test/scripts/dev-cycle-runtime-log.bats:142`). R-counts printed `84000` for that expression.
+
+**Evidence:** `test/scripts/dev-cycle-runtime-log.bats:141-145`, `$S/counts.txt`
+
+---
+
+## Claim 14: "a bats case holds the writers' format strings (`cc-sni-proxy.py`'s FAIL f-string and timestamp, init-firewall.sh's `host-record` echo) ... `cc-sni-proxy.py` is an enforcement file"
+
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:76`
+**Type:** Reference / Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the bats greps and the gate's enforcement regex. Does not establish that the bats case ties the ALLOW, REJECT or `orig_dst` formats (it does not, see Claim 20).
+
+`grep -qF 'log(f"FAIL sni={sni} orig_dst={orig}: '`, `grep -qF 'time.strftime("%Y-%m-%dT%H:%M:%S"), msg'` and `grep -qF 'echo "host-record=$name,$ip"'` (`test/scripts/dev-cycle-runtime-log.bats:159-163`). `enforcement='^devcontainer-config/(Dockerfile|devcontainer\.json|init-firewall\.sh|cc-sni-proxy\.py|…'` (`hooks/live-verify-gate.sh:116`). The branch changes no file under `devcontainer-config/` (paraphrased, no quote available because the claim is about an absence: `git diff --name-only de858aa0...201a4f87 -- devcontainer-config` lists nothing).
+
+**Evidence:** `test/scripts/dev-cycle-runtime-log.bats:158-164`, `hooks/live-verify-gate.sh:116`
+
+---
+
+## Claim 15: Review round 2: "Section 2 now unsets `RT_LOG`/`RT_PINS` before sourcing and dispatches on `rt_loaded`"; "The summary is now captured and printed only on success"; "prints the number of host-record lines read, and a bold 'cannot tell' when FAIL lines exist and no pin was read"; `address-unknown` "gets a bold 'cannot tell' line"; the in-band `\037`: "the root writer's name and address checks cannot emit one"
+
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:85-90`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each round-2 fix against the code and the passing bats cases 124, 126 and 127. The `\037` claim rests on static reading of `compose_dnsmasq_conf` (medium confidence for that bullet alone). Does not re-establish the round-2 caveats in Claim 24.
+
+`unset RT_LOG RT_PINS` and the dispatch `[[ $rt_loaded -eq 0 || "$t" != *"$RT_LOG"* ]] || rt_section` are at `scripts/dev-cycle.sh:298, 346`. The `if ! out="$( … )"; then RT_WHY="unread: …"; out=""; fi` block is at `scripts/lib/runtime-log.sh:62-108`. `if (fails && !pins) printf "**No host-record line was read …` and `if (cnt["address-unknown"]) printf "**%d FAIL line(s) carry no address**: decide \"cannot tell\"` are at `runtime-log.sh:97-98`. R-bats passed cases 124, 126 and 127. On `\037`: every line `compose_dnsmasq_conf` writes is either a fixed literal, `listen-address=127.0.0.1,${bind_addr}`, `server=/$d/$ns` with `$d` matched against `$HOST_RE`, or `host-record=$name,$ip` with both fields regex-checked (`devcontainer-config/init-firewall.sh:232-284`). None of these can be a bare `\037` line. That `bind_addr` and `ns` stay within that set is paraphrased: no quote is available because their values come from `CONTAINER_IP` and `compose_dns_resolvers` outside this function, and those were not read end to end.
+
+**Evidence:** `scripts/dev-cycle.sh:294-304`, `scripts/dev-cycle.sh:343-346`, `scripts/lib/runtime-log.sh:62-110`, `devcontainer-config/init-firewall.sh:232-284`, `$S/bats-3suites.txt`
+
+---
+
+## Claim 16: "A record whose trigger names lib/runtime-log.sh's fixed log (decision 039's) is followed by 'Runtime evidence': its FAIL lines by class and by name and address, or a bold 'NOT read' line (one at the top of section 2 when the lib is missing); the lib's header says more."
+
+**Location:** `scripts/dev-cycle.sh:94-97`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers the section's placement and content and the lib-missing line. Does not establish the lib's own refusal reasons (Claim 19).
+
+The dispatch is `[[ $rt_loaded -eq 0 || "$t" != *"$RT_LOG"* ]] || rt_section` after the record's quoted trigger (`scripts/dev-cycle.sh:346`). The top-of-section line is printed when `! [[ -f "$rl" && ! -L "$rl" ]] && bash -n …` fails, that is, when the lib is missing, is a symlink or does not parse: `"**Runtime evidence was NOT read** — lib/runtime-log.sh is missing beside this script, a symlink, or does not parse: …"` (`scripts/dev-cycle.sh:299-303`). The header names only "missing". Precise version: "when the lib is missing, a symlink, or does not parse".
+
+**Evidence:** `scripts/dev-cycle.sh:94-97`, `scripts/dev-cycle.sh:298-304`, `scripts/dev-cycle.sh:343-346`
+
+---
+
+## Claim 17: "Without it, say so once, here." / "Dispatch keys on rt_loaded, never on RT_LOG alone: the caller's environment may carry an RT_LOG of its own." / "A trigger naming the lib's fixed log gets its evidence (read-only)."
+
+**Location:** `scripts/dev-cycle.sh:295-297`, `scripts/dev-cycle.sh:345`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the single NOT-read line, the `rt_loaded` dispatch with a caller-exported `RT_LOG`, and the read-only claim. Does not establish behaviour when the lib parses but defines no `rt_section` (`bash -n` checks syntax only).
+
+`rl=…; rt_loaded=0; unset RT_LOG RT_PINS` (`scripts/dev-cycle.sh:298`). `source "$rl"; rt_loaded=1` (`:301`). R-bats passed `ok 124 a missing lib/runtime-log.sh is reported once, never as no evidence`, which runs with `RT_LOG=/run/cc-sni-proxy/proxy.log` exported and asserts `grep -c 'Runtime evidence was NOT read'` = 1 and exit 0 (`test/scripts/dev-cycle-runtime-log.bats:147-156`). The lib opens files only with `exec {RT_FD}<…` (read) (`scripts/lib/runtime-log.sh:37`).
+
+**Evidence:** `scripts/dev-cycle.sh:294-304`, `scripts/dev-cycle.sh:345-346`, `test/scripts/dev-cycle-runtime-log.bats:147-156`, `$S/bats-3suites.txt`
+
+---
+
+## Claim 18: "Sourced by dev-cycle.sh at section 2, which calls rt_section after a decision record whose `## Revisit triggers` text names RT_LOG: repo text decides only whether this runs, never what it reads. ... the SNI proxy's log (created by root, written by the proxy as ccproxy through root's fd) and the resolver's pins (written by root's init-firewall.sh)."
+
+**Location:** `scripts/lib/runtime-log.sh:2-9`
+**Type:** Architectural / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the caller, the constant paths and both writers' identities. Does not establish who owns a pre-existing log file that `O_TRUNC` reuses (on tmpfs `/run` none exists at boot).
+
+`RT_LOG=/run/cc-sni-proxy/proxy.log` and `RT_PINS=/etc/dnsmasq.d/cc-allowlist.conf` (`runtime-log.sh:20-21`) are never reassigned from repo text. The caller compares only `"$t" != *"$RT_LOG"*` (`scripts/dev-cycle.sh:346`). The log is opened by root before the `setuid` and written by the ccproxy child via dup'd fds (`devcontainer-config/cc-sni-proxy.py:260, 288-289, 303`). The pins come from `compose_dnsmasq_conf … > "$DNSMASQ_CONF"` (`devcontainer-config/init-firewall.sh:995`), which runs as root. That `init-firewall.sh` runs as root is paraphrased: no quote is available because it is established by the sudo note at `init-firewall.sh:620-623` rather than by a single line.
+
+**Evidence:** `scripts/lib/runtime-log.sh:1-21`, `scripts/dev-cycle.sh:346`, `devcontainer-config/cc-sni-proxy.py:251-311`, `devcontainer-config/init-firewall.sh:620-624`, `devcontainer-config/init-firewall.sh:994-996`
+
+---
+
+## Claim 19: "Each is read only when no component of its path is a symlink and the opened file is a regular file owned by root; otherwise the section prints a bold 'NOT read' line with the reason, never a zero."
+
+**Location:** `scripts/lib/runtime-log.sh:9-12`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers content: outside the override log `git diff a760a5e5 09a2876f` is byte-identical to `git diff 92f3b080 main` (92f3b080 being a760a5e5's last main-side input), and in the override log the same 15 lines are added; does not establish row *position*: main's 15 rows sit at a different place relative to a760a5e5's rows, so the two patches are not byte-identical as whole files.
+**Scope:** Covers the walk (production: every component from `/`), the `-f` checks and the owner check on the opened fd, and the refusal printing no `FAIL lines:`. Does not establish components of a test root prefix, or a component swapped for a symlink after the walk (Claim 22).
 
-`cmp` of the two path-limited patches excluding `docs/reviews/override-log.md`: `REST-IDENTICAL`; `cmp` of their `+`/`-` lines inside the override log: `SAME-ADDED-LINES` (15). The whole patches first differ at the override-log hunk header (`@@ -825,6 +825,21 @@` vs `@@ -825,3 +825,18 @@`).
+The function is `rt_open`, quoted in full at `runtime-log.sh:26-43`: walk `:29-33`, `[[ -f "$base$1" ]]` at `:36`, fd checks `:38-40`. After a refusal, `rt_refused` prints `**Runtime evidence was NOT read** — $1 is $RT_WHY. …` (`:114`) and `rt_section` returns before the awk (`:53, :55`). R-bats case 118 asserts the refusal and `!= *"FAIL lines:"*` for each cause, and passed. R-live read the real root-owned files.
 
-**Evidence:** `docs/working/questions.md:86`; `$S/d1.patch`, `$S/d2.patch`, `$S/o1`, `$S/o2`, `$S/x1`, `$S/x2`
+**Evidence:** `scripts/lib/runtime-log.sh:26-56`, `scripts/lib/runtime-log.sh:113-115`, `test/scripts/dev-cycle-runtime-log.bats:80-104`, `$S/bats-3suites.txt`, `$S/live-digest.txt`
 
 ---
 
-## Claim 13: "its override-log rows are exactly the union of a760a5e5's and main's"
+## Claim 20: "a bats case holds the writers' format strings, and a line in none of the proxy's ALLOW, REJECT, FAIL or listening shapes is counted aloud, so a changed format never reads as zero."
 
-**Location:** `docs/working/questions.md:86`
+**Location:** `scripts/lib/runtime-log.sh:12-15`
 **Type:** Invariant
 **Verdict:** Verified
-**Confidence:** High
+**Confidence:** Medium
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the set of distinct lines (853 in each); does not establish ordering, and the only repeated line is the blank line (13 copies), so no row is duplicated.
+**Scope:** Covers the narrow reading: a line whose timestamp or second field is outside {ALLOW, REJECT, listening} and that holds no `FAIL sni=` is counted and quoted in bold, and a `FAIL sni=` line in a changed shape is counted as unclassified. Does not establish two things. First, the "shape" for ALLOW, REJECT and listening is only timestamp plus keyword, so a changed failure format that reused one of those keywords would read as zero. Second, the bats case does not hold the ALLOW, REJECT or `original_dst` format strings.
 
-`sort -u` of a760a5e5's and main's files equals `sort -u` of 09a2876f's (`UNION-SET-EQUAL`, 853 lines); `uniq -c | awk '$1>1'` on 09a2876f's sorted file shows only `13 ` (blank).
+`if (!/FAIL sni=/) { if (!ts || ($2 != "ALLOW" && $2 != "REJECT" && $2 != "listening")) { if (++other <= 5) O[other] = … } next }` (`runtime-log.sh:79`), and the bold line is at `:100`. R-bats passed `ok 122 lines in none of the proxy's shapes are counted aloud; ALLOW, REJECT and listening are not` (an `ERROR sni=` line and a Traceback line are counted as 2) and `ok 125 the lib's formats are the writers' own`. The bats greps cover the FAIL f-string, `listening on`, the timestamp and `host-record` (`test/scripts/dev-cycle-runtime-log.bats:159-163`). R-live shows the count working on real asyncio warnings.
 
-**Evidence:** `docs/working/questions.md:86`; `$S/a.txt`, `$S/m.txt`, `$S/r.txt`, `$S/u.txt`, `$S/ru.txt`
-
----
-
-## Claim 14: "The first tip, a760a5e5, added after that gate the rebuild-hint and one-workspace unit merges …, two docs-branch merges and nine cycle-record merges."
-
-**Location:** `docs/working/questions.md:103`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the first-parent merges of a760a5e5 after 3fe6d6e3; does not establish the 3fe6d6e3 gate result itself (unchanged text).
-
-After 3fe6d6e3 the first-parent line has rebuild-hint (c29d1acf), one-workspace (fc4c6840), two docs merges (a53e1bc2, 11184f2b) and nine `chore/dev-cycle-2026-10-15-0357` merges (7e9c039c, 9660d4f6, 184396ea, 00a27a2f, 5e6e9266, 1d67d12c, 7a9cf412, 302c3810, a760a5e5).
-
-**Evidence:** `docs/working/questions.md:103`; `git log --first-parent 92f3b080..a760a5e5`
+**Evidence:** `scripts/lib/runtime-log.sh:75-80`, `scripts/lib/runtime-log.sh:100-101`, `test/scripts/dev-cycle-runtime-log.bats:130-139`, `test/scripts/dev-cycle-runtime-log.bats:158-164`, `$S/bats-3suites.txt`, `$S/live-digest.txt`
 
 ---
 
-## Claim 15: "Gate for the rebuilt tip (09a2876f …): the fast suites had one red, build-loop-merge's T23 test, whose log shows the Q-145 `/tmp` race …; it passes 3/3 alone. The slow suites, run separately: 300/300. Shellcheck and the other checks passed."
+## Claim 21: "DEV_CYCLE_RUNTIME_ROOT exists only so tests can put both paths under a temp dir, and DEV_CYCLE_RUNTIME_UID (honoured only with it) the owner they need; when the root is set the section says so in bold. Read-only."
 
-**Location:** `docs/working/questions.md:104`
+**Location:** `scripts/lib/runtime-log.sh:16-18`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the two logs' content and an independent 3/3 re-run of that test at 09a2876f; does not establish from the logs themselves which commit they ran at (they carry no commit stamp).
+**Scope:** Covers the UID gating, the bold banner (printed whenever `rt_section` runs with the root set) and the absence of writes. Does not establish that the root cannot be set outside tests: any caller can export it, which the research doc's pre-mortem accepts.
 
-`health-ready-r2.log` has one `not ok` (`not ok 1103 --merge refuses a file or link where the merge adds a directory … (T23, U3a2; i1 security)`, with `# find: '/tmp/bats-run-0FMk9A/bats.1565803.out': No such file or directory` at `:1310`) and one `✗` (`:1772`, fast suites; slow skipped). `slow-ready-r2.log`: `1..300`, 300 `ok`, 0 `not ok`. Re-run: `timeout 600 bats -f 'merge refuses a file or link where the merge adds a directory' test/scripts/build-loop-merge.bats` in a detached worktree at 09a2876f, three times, exit 0 each (14:00:22, :24, :26), `ok 1 …`.
+R-probes case E (UID without root) applied owner 0 and read the real files. Case D printed `**Test override**: …`. The lib's only file operations are read opens and fd closes, `exec {RT_FD}<"$base$1"`, `exec {RT_FD}<&-` and `exec {pfd}<&- {lfd}<&-` (`runtime-log.sh:37, 42, 109`). That there is no other write path is paraphrased: no quote is available because the claim is about an absence, checked by reading all 115 lines.
 
-**Evidence:** `docs/working/questions.md:104`; `/tmp/claude-1000/-workspace/736a173d-70f8-4751-993a-da117d91dc21/scratchpad/health-ready-r2.log:1301-1310,1772`; `/tmp/claude-1000/-workspace/736a173d-70f8-4751-993a-da117d91dc21/scratchpad/slow-ready-r2.log`; `$S/t23-run1.log`, `$S/t23-run2.log`, `$S/t23-run3.log`
-
----
-
-## Claim 16: "Q-180 rebuilt the branch and hardened this paste (its review: `docs/reviews/code-review-rubric-2026-10-15-chore-q180-repin-pastes.md`)"
-
-**Location:** `docs/working/questions.md:105`
-**Type:** Reference
-**Verdict:** Unverifiable
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the file's presence at 46342d66; does not establish whether this review will write that path.
-
-The path does not exist at 46342d66 or in the worktree (`git ls-tree -r --name-only HEAD docs/reviews | grep -i q180` prints nothing). It is a forward reference to the rubric this review produces. It needs that file committed before landing.
-
-**Evidence:** `docs/working/questions.md:105`
+**Evidence:** `scripts/lib/runtime-log.sh:45-56`, `scripts/lib/runtime-log.sh:109`, `$S/probes.txt`
 
 ---
 
-## Claim 17: Q-163: "It merges `merge/q145-r2` at 35e13638 (Q-162's branch plus this unit …), or `merge/u5-and-q145-r2` at 6c841192 (that plus U5) if U5 is already on main … both orders of Q-163 and Q-164 were run against main and land the same tree. The unit's own tip, c035f2e7, is unchanged inside them."
+## Claim 22: "rt_open PATH OWNER: open the file on fd RT_FD, or set RT_WHY and return 1. The fd is re-checked after the open, so a swap to a non-regular or non-root file after the path checks is seen (the directories are root's)."
 
-**Location:** `docs/working/questions.md:115`, paste `:117-123`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers branch composition, the `if … is-ancestor 7c91b974` selection in both cases, conflicts (override log only, resolved) and both orders; does not establish the Q-145 fix's correctness.
-
-35e13638 = merge(09a2876f, c035f2e7); 6c841192 = merge(35e13638, 7326d715). Each conflicts only in the override log, and each recorded tree differs from git's automatic one only there. The selection `if git merge-base --is-ancestor 7c91b974… HEAD; then B=6c841192…; else B=35e13638…; fi` (`:121`) picked 35e13638 when U5 was absent and 6c841192 after Q-164 had landed 7326d715 (`$S/paste-run.log`, `$S/orders.log`); both orders end at tree 55bca2bf (= 6c841192's) on main, e12d4a6a with the chore branch first. c035f2e7 is 35e13638's second parent, so its content is unchanged inside.
-
-**Evidence:** `docs/working/questions.md:115,121`; `$S/orders.log`, `$S/paste-run.log`
-
----
-
-## Claim 18: Q-164: "`merge/build-loop-u5-resolved-r2` at 7326d715 (Q-162's branch plus U5, by the earlier reviewed resolution e088c7e3, with the questions, roadmap and override-log conflicts resolved again: main's Next 3–6 kept and U5's C5 item added as 7, both Ideas lists kept, U5's decision-015 idea dropped since main's Next 5 holds it, indexes regenerated; U5's entries Q-103 and Q-149..Q-156 are byte-identical to e088c7e3's), or `merge/u5-and-q145-r2` at 6c841192 if Q-145 is already on main"
-
-**Location:** `docs/working/questions.md:147`, paste `:149-155`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers parentage, the conflicted paths, the roadmap resolution, entry byte-equality and index validity, and the c035f2e7 selection; does not establish that "questions" in the prose includes `questions-archive.md`, which also conflicted and was resolved (Q-154 lives there).
-
-7326d715's parents are 09a2876f and e088c7e3. `merge-tree 09a2876f e088c7e3` conflicts in override-log, roadmap, questions-archive and questions, and the recorded tree differs from the automatic one in exactly those four. Roadmap at 7326d715: Next items 1–6 are main's (`5. **Decision 015's re-run: apply the outcome (Q-170).**`), plus `7. **Revisit the light pass between full cycles (C5, Q-154).**`; `grep -c 'Re-run decision 015'` = 0; diff main→7326d715 in Ideas is additions only. sha256 of each entry (heading to next `### Q-`): Q-103, Q-149–Q-153, Q-155, Q-156 in questions.md and Q-154 in questions-archive.md are identical across e088c7e3, 7326d715 and 6c841192 (e.g. `Q-103 e0e912961785`, `Q-154 cf6070d6e9da`). `questions.sh check` at 7326d715, 6c841192, 35e13638 and 46342d66: `structure valid, indexes current`, exit 0 (`$S/qcheck.log`). The selection `if … --is-ancestor c035f2e7… HEAD; then B=6c841192…; else B=7326d715…` picked 7326d715 first and 6c841192 after Q-163 (`$S/orders.log`).
-
-**Evidence:** `docs/working/questions.md:147,153`; `$S/qcheck.log`, `$S/orders.log`
-
----
-
-## Claim 19a: "each of the first three must print an ERROR and `exit=2` with nothing done" for line 3 `cc-isolated --profile '#' --list` (on the fixed launcher)
-
-**Location:** `docs/working/questions.md:220`, `:225`
+**Location:** `scripts/lib/runtime-log.sh:23-25`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers f6f37fad's launcher run with a scratch HOME and config dir; does not establish the installed host copy.
+**Scope:** Covers the post-open `-f` and owner checks on `/dev/fd/$RT_FD` (which resolve to the opened file) and the closing of the fd on refusal. Does not establish detection of a component swapped for a symlink to another root-owned regular file after the walk; the comment does not claim this and the research doc names it as a residual. The parenthetical "(the directories are root's)" holds in the image (R-ls), not under a test root.
 
 ```bash
-# devcontainer-config/cc-isolated.sh:795-797 (f6f37fad), excerpt of main()'s option loop (continues to :811 — read)
-        case "$2" in
-          \#*) pasted_note_error "$2" "an egress profile" ;;
-          -*)  arg_usage_error "$(printf -- '--profile needs a value, not the flag %q.' "$2")" ;;
+# scripts/lib/runtime-log.sh:37-42
+  { exec {RT_FD}<"$base$1"; } 2>/dev/null || { RT_WHY="not openable"; return 1; }
+  if [[ ! -f "/dev/fd/$RT_FD" ]]; then RT_WHY="not a regular file"
+  elif ! u="$(stat -L -c %u -- "/dev/fd/$RT_FD" 2>/dev/null)"; then RT_WHY="of unreadable ownership"
+  elif [[ "$u" != "$2" ]]; then RT_WHY="owned by uid $u, not $2"; fi
+  [[ -z "$RT_WHY" ]] && return 0
+  exec {RT_FD}<&-; return 1
 ```
+(excerpt ends :42, and enclosing `rt_open()` ends at :43, read.) The owner check on the opened fd fired in bats case 118 (`owned by uid $(id -u), not 0`). A real race was not reproduced.
 
-`HOME=$S/home-f6f37fad bash …/cc-isolated.sh --profile '#' --list` (14:03:40) printed `ERROR: \# is not an egress profile; it looks like a pasted comment.`, the usage text, `exit=2`, and created nothing under HOME (`$S/cc-profile-probe.log`).
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:758-811` (f6f37fad); `$S/cc-profile-probe.log`
+**Evidence:** `scripts/lib/runtime-log.sh:23-43`, `test/scripts/dev-cycle-runtime-log.bats:100-103`, `$S/live-ls.txt`
 
 ---
 
-## Claim 19b: "(on a launcher older than the fix, the third prints the project list instead: the install has not taken effect, so stop there)"
+## Claim 23: "Checked before the open too: opening a FIFO would block the digest."
 
-**Location:** `docs/working/questions.md:220`
+**Location:** `scripts/lib/runtime-log.sh:35`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a FIFO present at check time. Does not establish behaviour for a FIFO swapped in between `:36` and `:37` (the documented residual).
+
+`[[ -f "$base$1" ]] || { RT_WHY="not a regular file"; return 1; }` (`runtime-log.sh:36`) precedes the open at `:37`. Bats case 118 makes `mkfifo …/proxy.log` and expects `is not a regular file.` under `timeout 60`. It passed, so the digest did not block.
+
+**Evidence:** `scripts/lib/runtime-log.sh:35-37`, `test/scripts/dev-cycle-runtime-log.bats:96-98`, `$S/bats-3suites.txt`
+
+---
+
+## Claim 24: "The summary (about 40 lines) prints only if every read and awk succeeded; otherwise the refusal, never a partial zero."
+
+**Location:** `scripts/lib/runtime-log.sh:57-59`
+**Type:** Error-handling
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers a read (`cat`) failure and an awk failure under the one real caller, which runs `set -euo pipefail` (`scripts/dev-cycle.sh:111`). Does not cover a caller without pipefail, or a failure in the awk's inner `sort | cut | head` pipe.
+
+The capture is `if ! out="$( { cat <&"$pfd" && printf '\n\037\n' && cat <&"$lfd"; } | LC_ALL=C awk '…' )"; then RT_WHY="unread: a read or awk failed partway"; out=""; fi` (`runtime-log.sh:62-108`). The lib does not set pipefail itself, so a `cat` failure is caught only because the caller set it. Executed in R-probes (cwd `$S`, every case exit 0, 2026-12-02T23:42:39-08:00):
+- (A) `cat` exits 1, pipefail on: the refusal `… is unread: a read or awk failed partway.` was printed. Correct.
+- (B) `cat` exits 1, no pipefail: `FAIL lines: 0 of 0 lines. … Pins read: 0 host-record line(s).` was printed. That is the partial zero the comment rules out, though dev-cycle.sh never runs this way.
+- (C) `sort` exits 2, pipefail on: the full summary (`FAIL lines: 2 of 2 lines … unpinned …: 1; pinned …: 1`) printed with no pair list and no refusal. The awk's `close("sort | cut -f 2- | head -n 30")` return value is not checked (`runtime-log.sh:103-104`).
+
+"About 40 lines" is right: the awk prints at most 1 + 4 + 5 + 30 + 1 = 41 lines. Precise version: "the counts print only if every read and the awk succeeded (with the caller's pipefail); the pair list's sort is not checked".
+
+**Evidence:** `scripts/lib/runtime-log.sh:57-110`, `scripts/dev-cycle.sh:111`, `test/scripts/dev-cycle-runtime-log.bats:173-182`, `$S/probes.txt`
+
+---
+
+## Claim 25: "Pairs sort by class rank, so the trigger's pairs are listed first."
+
+**Location:** `scripts/lib/runtime-log.sh:60`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers ordering by rank 1-4 (single digits, sorted under `LC_ALL=C`) and the cut at 30. Does not establish the order within a class (lexical on "class name ip").
+
+`rank["unpinned"] = 1; rank["address-unknown"] = 2; rank["no-pin"] = 3; rank["pinned"] = 4` and `print rank[K[1]] "\t- " k ": " by[k] | "sort | cut -f 2- | head -n 30"` (`runtime-log.sh:102-103`). R-probes case D listed `- unpinned …` before `- pinned …`. Bats case 121 (31 no-pin pairs plus 1 unpinned) passed with the unpinned pair present and `… 2 more`. Under name order, `no-pin` sorts before `unpinned` and the unpinned pair would have been cut.
+
+**Evidence:** `scripts/lib/runtime-log.sh:102-105`, `test/scripts/dev-cycle-runtime-log.bats:122-128`, `$S/probes.txt`, `$S/bats-3suites.txt`
+
+---
+
+## Claim 26: The awk classifier reads the writers' real shapes: FAIL `<ts> FAIL sni=<lower-case name> orig_dst=<dotted quad>:<port>:` or `orig_dst=unknown:`, `host-record=<name>,<ipv4>` pins with names folded to lower case, and unpinned / pinned / no-pin / address-unknown classes.
+
+**Location:** `scripts/lib/runtime-log.sh:62-93`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the field positions against `log()` and the FAIL f-string, the trailing colon after the port, the `unknown:` form, `substr($0, 13)` against the 12-byte `host-record=` prefix, and case folding. Does not establish handling of an exception text containing a newline (which would become an "other" line, counted aloud).
+
+The FAIL test is `ok = ts && $2 == "FAIL" && $3 ~ /^sni=[a-z0-9][a-z0-9.-]*$/ && $4 ~ /^orig_dst=/` (`runtime-log.sh:83`), with `dst ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:[0-9]+:$/` and `dst == "unknown:"` at `:85-86`. These match `print(time.strftime(…), msg)` plus `f"FAIL sni={sni} orig_dst={orig}: {e} …"`, where `orig` is `ip:port` or `unknown` (`devcontainer-config/cc-sni-proxy.py:164, 171, 205`) and `sni` has passed `LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")` after `.lower()` (`cc-sni-proxy.py:58, 72`). The pin parse is `nm = tolower(F[j])`, against the writer's `echo "host-record=$name,$ip"` (`init-firewall.sh:282`). R-bats passed cases 114, 115, 116 and 120 (capitals). R-probes case D classed one unpinned and one pinned FAIL as expected.
+
+**Evidence:** `scripts/lib/runtime-log.sh:62-93`, `devcontainer-config/cc-sni-proxy.py:58`, `devcontainer-config/cc-sni-proxy.py:69-77`, `devcontainer-config/cc-sni-proxy.py:157-171`, `devcontainer-config/cc-sni-proxy.py:205`, `devcontainer-config/init-firewall.sh:274-284`, `$S/bats-3suites.txt`, `$S/probes.txt`
+
+---
+
+## Claim 27: "(`scripts/lib/runtime-log.sh`; those two fixed root-owned files are the only reads outside the repo, and the cycle opens neither itself)"
+
+**Location:** `skills/dev-cycle/SKILL.md:618-622`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the narrow reading: the only data files outside the repo that the digest reads as evidence are these two, and the cycle's own path gate refuses both. Does not establish two other things. First, the digest also executes `$HOME/.claude/scripts/questions.sh` as a fallback (`scripts/dev-cycle.sh:423`). Second, it consults the git common dir for a linked worktree. Neither is a data read.
+
+R-checkpath (exit 0) printed `skip /run/cc-sni-proxy/proxy.log: not an allowed path form` and `skip /etc/dnsmasq.d/cc-allowlist.conf: not an allowed path form`. A grep of `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh` and `scripts/lib/landings.sh` for `/etc/`, `/run/`, `/proc` and `$HOME` found only `QS="$HOME/.claude/scripts/questions.sh"` (`dev-cycle.sh:423`) and the `import_home` realpath of `$HOME` (`dev-cycle-read.sh:853`). Neither reads a data file.
+
+**Evidence:** `scripts/dev-cycle.sh:423`, `scripts/lib/dev-cycle-read.sh:850-854`, `$S/checkpath.txt`
+
+---
+
+## Claim 28a: "`unpinned` above zero fires the trigger; `pinned` is residual 1 (a dead pin), not the trigger"
+
+**Location:** `skills/dev-cycle/SKILL.md:622-623`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the two classes against decision 039's trigger text and the classifier. Does not establish that the image was "built with this change", a condition the trigger also states.
+
+Decision 039 says: "shows `FAIL sni=<exact name>` for an address that is NOT among that name's `host-record` lines … A FAIL for a pinned address is residual 1 (a dead pin), not this trigger." (`docs/decisions/039-pin-resolver-to-phase-a.md:35`). The classifier sets `pinned` when `(name SUBSEP ip) in pin`, and `unpinned` when the name has pins but none at that address (`scripts/lib/runtime-log.sh:90-91`).
+
+**Evidence:** `docs/decisions/039-pin-resolver-to-phase-a.md:35`, `scripts/lib/runtime-log.sh:88-91`
+
+---
+
+## Claim 28b: "`no-pin` (a zone name, or a name never pinned) is evidence only."
+
+**Location:** `skills/dev-cycle/SKILL.md:623-624`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers zone names, which the trigger's `<exact name>` excludes, and the mechanism that leaves an exact name unpinned. Does not establish which reading of the trigger the owner intends for an exact name with zero pins.
+
+Decision 039's literal text fires on `FAIL sni=<exact name>` "for an address that is NOT among that name's `host-record` lines". An exact allowlisted name that phase A failed to resolve gets no pin: `echo "WARNING: Failed to resolve $domain - skipping (stays blocked)"; continue` comes before `PINNED_HOSTS=…` (`devcontainer-config/init-firewall.sh:590-591, 609-614`). Any FAIL for such a name is literally for an address not among its (zero) host-record lines, yet the digest classes it `no-pin`, and step 2 calls that "evidence only". The trigger's own gloss, "That would mean the pin is not being served", supports the skill's reading, because no pin exists. The research doc (line 38) also records that the lib cannot tell a zone from an exact name. Precise version: "`no-pin` is evidence only for a zone name; for an exact name it means phase A did not pin it, so check the firewall log before calling it not fired".
+
+**Evidence:** `docs/decisions/039-pin-resolver-to-phase-a.md:35`, `devcontainer-config/init-firewall.sh:581-591`, `devcontainer-config/init-firewall.sh:609-614`, `scripts/lib/runtime-log.sh:89`, `docs/working/research-2026-12-02-runtime-log-trigger-route.md:38`
+
+---
+
+## Claim 29: "Each bold line names its own verdict: FAIL lines with no address or in no known shape, or no pins read, mean 'cannot tell' for what they may hide; lines in none of the proxy's shapes (asyncio warnings, quoted) mean 'cannot tell' only if one could be a connection failure."
+
+**Location:** `skills/dev-cycle/SKILL.md:624-627`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-author
-**Scope:** Covers main's launcher on lines 1–3 with a scratch HOME (no devcontainer CLI); does not establish line 1's behaviour on a host where the CLI is installed and `~/code/b` exists.
+**Scope:** Covers the four awk bold lines and the NOT-read line. Does not establish the reading of the `**Test override**` bold line, which names no verdict.
 
-Line 3 on main's launcher lists, as stated: `--profile` stores `profiles="$2"` with no check (`devcontainer-config/cc-isolated.sh:745` at main), `--list` sets `action="list"`, and `list) list_projects; exit 0` (`:790`). Run: `No projects registered …`, `exit=0` (`$S/cc-profile-probe.log`). But the third line is not the first sign. Line 2 (`cc-isolated --list  # registered projects; …`) also lists and exits 0 on the old launcher, because `#` falls to `*) ws_arg="$1"` (`:749`) and `--list` ignores it (`$S/cc-lines-probe.log`: main prints `No blessed config …`). Line 1 (`~/code/a ~/code/b`) takes the last word as the workspace and goes on toward a launch; it stopped here only at `ERROR: devcontainer CLI not found`. Precise version: "on a launcher older than the fix, the first line tries a launch and the second and third print the project list: stop at the first line that does not print an ERROR."
+The four verdict-bearing lines are at `scripts/lib/runtime-log.sh:97-100`: `**No host-record line … decide \"cannot tell\"`, `**%d FAIL line(s) carry no address**: decide \"cannot tell\"`, `**%d FAIL line(s) in no known shape …**: decide \"cannot tell\"` and `**%d line(s) in none of the proxy's … shapes** … decide \"cannot tell\" only if one could be a connection failure`. Each matches the skill. The section also prints `**Test override**: DEV_CYCLE_RUNTIME_ROOT is set, so both paths are read under it …` (`runtime-log.sh:51`, seen in R-probes case D), a bold line with no verdict. Precise version: "each bold line except the test-override notice".
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:732-751,790` (main); `$S/cc-profile-probe.log`, `$S/cc-lines-probe.log`
+**Evidence:** `scripts/lib/runtime-log.sh:49-52`, `scripts/lib/runtime-log.sh:97-101`, `$S/probes.txt`
 
 ---
 
-## Claim 20: Q-169 paste pinned to `d25254dae30fe05fd385b3ff430104fb63c39158`; "The hash must be `032cc9a8…afb7`"; "498 lines with its fences"
+## Claim 30: "**Runtime evidence was NOT read**, with the reason (a missing, symlinked, non-regular, unopenable or non-root file, a failed read, or the lib missing), means 'cannot tell', never zero FAIL lines."
 
-**Location:** `docs/working/questions.md:263-267`
-**Type:** Configuration
-**Verdict:** Verified
+**Location:** `skills/dev-cycle/SKILL.md:627-629`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
 **Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the paste's own extraction command run at d25254da (and at a760a5e5 and 09a2876f for comparison); does not establish the script's inner `script sha256 a65f4c30…` line (unchanged text).
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers the list against every `RT_WHY` value and the lib-missing line. Does not establish wording beyond the causes.
 
-The paste's `git -c core.useReplaceRefs=false show <c>:docs/working/spike-cc-verify-q117.md | awk '/^```bash$/{f=1;next} f&&/^```$/{exit} f'` gives sha256 `032cc9a81e4e1c9266ec3ad3b5fe7053d9876eb21f5ffa7f0a35f2ccfed4afb7` and 496 lines (498 with fences) at d25254da, a760a5e5 and 09a2876f alike. The doc has one ```` ```bash ```` fence. d25254da is the docs branch's tip and an ancestor of 09a2876f.
+The `RT_WHY` values are `reached through a symlink`, `missing (or a directory above it is unreadable)`, `not a regular file` (twice), `not openable`, `of unreadable ownership`, `owned by uid $u, not $2` and `unread: a read or awk failed partway` (`scripts/lib/runtime-log.sh:32-40, 107`). The lib-level line also fires for a symlinked or unparseable lib (`scripts/dev-cycle.sh:303`). The skill's list omits "of unreadable ownership" (a `stat` failure on the fd) and the awk-failure half of `:107`, and calls the lib case only "missing". Every one of these prints the NOT-read shape, so the conclusion holds. Precise version: add "unreadable ownership", "a failed read or awk" and "the lib missing, symlinked or unparseable".
 
-**Evidence:** `docs/working/questions.md:263-267`; `$S/q117-d25254dae30fe05fd385b3ff430104fb63c39158.txt`
+**Evidence:** `scripts/lib/runtime-log.sh:26-43`, `scripts/lib/runtime-log.sh:106-115`, `scripts/dev-cycle.sh:299-304`
 
 ---
 
-## Claim 21: "'Not verified' (12 items only this run can show)"
+## Claim 31: "The log restarts empty each time the firewall starts, so zero covers only the time since then."
 
-**Location:** `docs/working/questions.md:270`
-**Type:** Reference
+**Location:** `skills/dev-cycle/SKILL.md:629-630`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the numbered top-level items under the doc's "Not verified" heading at d25254da; does not count item 8's two sub-bullets separately.
+**Scope:** Covers `O_TRUNC` on every `--daemon` start and `init-firewall.sh` starting the daemon on each run that reaches its SNI block. Does not establish behaviour for a firewall run that exits before that block (then the old log stays). Execution would need root and a firewall restart, which this sandbox does not allow.
 
-`docs/working/spike-cc-verify-q117.md:664` (d25254da) is `## Not verified (needs the host run)`, followed by items `1. **Image naming**` … `12. **The build's network, time and cache.**`.
+`log_fd = os.open(args.log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)` (`devcontainer-config/cc-sni-proxy.py:260`) runs in `daemonize`. `init-firewall.sh` runs `"$SNI_PROXY_BIN" --daemon --pidfile "$SNI_PIDFILE" --user ccproxy … --log "$SNI_LOG"` unconditionally in its SNI block (`devcontainer-config/init-firewall.sh:1286-1290`), with `SNI_LOG="$SNI_RUN_DIR/proxy.log"` (`:672`).
 
-**Evidence:** `docs/working/spike-cc-verify-q117.md:664-690` (d25254da)
+**Evidence:** `devcontainer-config/cc-sni-proxy.py:251-260`, `devcontainer-config/init-firewall.sh:669-672`, `devcontainer-config/init-firewall.sh:1262-1290`
 
 ---
 
-## Claim 22: "since 2026-09-09 88 of 116 `devcontainer-config/` commits carry `Live-verified: no`"
+## Claim 32: "Every case points both fixed paths under a temp dir with DEV_CYCLE_RUNTIME_ROOT: none reads the real /run or /etc."
 
-**Location:** `docs/working/questions.md:280`
-**Type:** Configuration
+**Location:** `test/scripts/dev-cycle-runtime-log.bats:4-5`
+**Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
+**Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers non-merge commits touching `devcontainer-config/` since 2026-09-09 reachable from the DD's commit f050b487, with body lines starting `Live-verified: no`; does not establish the count at later refs (88 of 110 on main, 95 of 123 at 09a2876f), and the doc this entry points to still says 87 (`dd-015-step4-isolation-mechanism.md:34`).
+**Scope:** Covers all 14 cases. Does not establish anything about other suites.
 
-`bash -c 'for h in $(git log --no-merges --since=2026-09-09 --format=%H f050b487 -- devcontainer-config/); …grep -q "^Live-verified: no"…'` printed `f050b487 no-merges total=116 lvno=88` (14:04). Without `--no-merges` the total is 118, so the 116 is the non-merge count, as in the DD (`of the 116 non-merge commits touching devcontainer-config/, **87 carry`).
+`setup()` exports `DEV_CYCLE_RUNTIME_ROOT="$RT"` (`:21`). No case unsets it. Case 118 unsets only `DEV_CYCLE_RUNTIME_UID` (`:101`). Case 124 runs with the lib removed, so nothing is opened. Case 127 sources the lib in a child that inherits the exported root (`:178`).
 
-**Evidence:** `docs/working/questions.md:280`; `docs/working/dd-015-step4-isolation-mechanism.md:34` (09a2876f)
+**Evidence:** `test/scripts/dev-cycle-runtime-log.bats:9-37`, `test/scripts/dev-cycle-runtime-log.bats:100-103`, `test/scripts/dev-cycle-runtime-log.bats:147-182`
 
 ---
 
-## Claim 23: "`mkdir ~/q092 && mkdir ~/q092/.claude && …`" and "It also stops if `~/q092` already exists, so nothing planted there is reused"
+## Claim 33: Each bats test name matches what its body asserts (14 cases, `@test` lines 39-173).
 
-**Location:** `docs/working/questions.md:390`, `:406`
+**Location:** `test/scripts/dev-cycle-runtime-log.bats:39-182`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the two `mkdir` steps (a stand-in subdirectory name was used because the harness blocks Bash writes naming `.claude` settings files) for absent, directory, symlink-to-directory, dangling symlink and regular-file `~/q092` under bash and zsh; does not establish anything about a same-uid writer racing after the `mkdir` succeeds.
+**Scope:** Covers name against assertion for every case, and that all pass. Does not establish exercise of a read failure: case 127 ("a read or awk failure partway …") shims only `awk`. R-probes case A shows a `cat` failure is also refused under pipefail.
 
-`bash|zsh $S/mkdir-probe.sh` (14:04:11, exit 0; `$S/mkdir-probe.log`): absent → proceeds; existing dir, symlink to dir, dangling symlink (target not created), regular file → stops; main's old `mkdir -p` on an existing dir → proceeds. That confirms prior finding F4 is closed.
+Every name was read against its body. For example: case 116's name lists a look-alike, another name's pin and a bad shape, and the body asserts `unpinned … 1; pinned … 0` and `**2 FAIL line(s) in no known shape …**` (`:62-63`). Case 121 asserts the unpinned pair survives the 30-pair cut and `… 2 more` (`:126-127`). Case 127 asserts the refusal, no `FAIL lines:` and `AFTER` (`:180-181`). That the other 11 match is paraphrased: no quote is available because quoting all 14 bodies would duplicate the file. Each was read whole. R-bats: `ok 114` … `ok 127`, all pass.
 
-**Evidence:** `docs/working/questions.md:390,406`; `$S/mkdir-probe.sh`, `$S/mkdir-probe.log`
+**Evidence:** `test/scripts/dev-cycle-runtime-log.bats:39-182`, `$S/bats-3suites.txt`
 
 ---
 
-## Claim 24: Commit 53bd1a56's message (re-pins, guard, ancestor check, Q-167(b)/Q-176/Q-169 changes, wording, gate)
+## Claim 34: Commit messages de858aa0..HEAD (d4ffb3ff, 4cb6e0e1, aa43fe31, 17b960b7, d3662b70; a8978063 and 201a4f87 carry subjects only)
 
-**Location:** commit `53bd1a56` body
-**Type:** Reference
+**Location:** `git log de858aa0..201a4f87`
+**Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers each bullet against the diff and the claims above (branch hashes, "the old ones are kept", F1–F4 changes, 12 items, 88 of 116, gate); does not re-verify "Confidence: high", which is a judgment.
+**Scope:** Covers each message against the tree at its own commit. Does not establish that the earlier messages' wording still describes HEAD: 4cb6e0e1's "Not readable" and d4ffb3ff's "reads not readable" were superseded by 17b960b7's bold NOT-read shape, as that message says.
 
-The four `-r2` hashes match `git branch --list 'merge/*'`, and the old `merge/ready-2026-10-15` a760a5e5, `merge/build-loop-u5-resolved` 0f94bb77 and `merge/u5-and-q145` a04d9776 still exist. "Each says it runs in the container (F2)" holds for Q-162/163/164 (Claim 6). "Both orders were run against main and land the same tree" is Claim 17. The other bullets are Claims 15 and 19–23. "Q-163/164 gained the Q-162-first ancestor check" matches `:120` and `:152`.
+At 4cb6e0e1 the lib refused on `reached through a symlink`, `not a regular file` and `owned by uid $u, not $2`, and printed `"Not readable: $p is $RT_WHY. …"`, which matches "refused through a symlink, when not regular, or not root-owned, and then reads 'Not readable'". d4ffb3ff's six cases match its body. 17b960b7's "lib loads once at section 2", case fold, rank sort, five quoted lines, bold refusals and streamed fds are all present at 17b960b7 (`rl=` at its `dev-cycle.sh:295`, `tolower` at `:67`, `rank` at `:97`, `other <= 5` at `:76`). d3662b70's unset, `rt_loaded` dispatch, captured summary, pin count and address-unknown flag are at HEAD (Claim 15). The "in-band separator is kept" note matches research doc line 90.
 
-**Evidence:** `git log -1 53bd1a56`; `docs/working/questions.md:84-155`
-
----
-
-## Claim 25: Commit 46342d66's message: "It now records the paste order (Q-180's branch, Q-162, Q-164/Q-163, Q-156) and that the first Q-162 paste aborted cleanly on the stale pin."
-
-**Location:** commit `46342d66` body
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the checkpoint diff carrying both statements; the "aborted cleanly" event rests on Claim 4's indirect evidence.
-
-The checkpoint's Blocked-on line carries the order and the abort sentence (`docs/working/checkpoint-build-loop-handoff.md:10`); see Claims 3 and 4.
-
-**Evidence:** `git log -1 46342d66`; `docs/working/checkpoint-build-loop-handoff.md:10`
+**Evidence:** `scripts/lib/runtime-log.sh:1-115`, `scripts/dev-cycle.sh:294-346`, `docs/working/research-2026-12-02-runtime-log-trigger-route.md:90`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- none
+None.
 
 ### Stale
-- none
+- **Claim 7** (`docs/working/research-2026-12-02-runtime-log-trigger-route.md:44`): the Plan names `rt_read` (now `rt_open`) and a per-record source (now once at section 2).
 
 ### Mostly Accurate
-- **Claim 9b** (`docs/working/questions.md:84`): the hash pin plus the guard does not fix what lands. Repo-config merge drivers (and `core.fsmonitor`) still run under the paste's merge form, and in the documented order Q-164 three-way merges questions.md and roadmap.md. Narrow the sentence, or add a check or `-c` override for `merge.*.driver`/filters.
-- **Claim 19b** (`docs/working/questions.md:220`): on a pre-fix launcher, line 2 already prints the project list and line 1 heads for a launch, so "the third prints the project list" is not the first signal. Say to stop at the first line that does not print an ERROR.
+- **Claim 6** (`docs/working/research-2026-12-02-runtime-log-trigger-route.md:39`): "149 added, 3 removed outside tests" counts code and the skill only. The research doc adds 112 more.
+- **Claim 16** (`scripts/dev-cycle.sh:94-97`): the lib-level NOT-read line also fires for a symlinked or unparseable lib, not only a missing one.
+- **Claim 24** (`scripts/lib/runtime-log.sh:57-59`): "never a partial zero" depends on the caller's pipefail, which the lib does not set (executed: without it a `cat` failure prints `FAIL lines: 0 of 0`). A failing `sort` silently drops the pair list.
+- **Claim 28b** (`skills/dev-cycle/SKILL.md:623-624`): `no-pin` as "evidence only" also covers an exact name phase A failed to pin, which decision 039's literal text would count.
+- **Claim 29** (`skills/dev-cycle/SKILL.md:624-627`): "Each bold line names its own verdict" excludes the bold Test-override line.
+- **Claim 30** (`skills/dev-cycle/SKILL.md:627-629`): the NOT-read cause list omits "of unreadable ownership", the awk failure, and the lib being symlinked or unparseable.
 
 ### Unverifiable
-- **Claim 16** (`docs/working/questions.md:105`): the cited rubric `docs/reviews/code-review-rubric-2026-10-15-chore-q180-repin-pastes.md` does not exist at 46342d66. Commit it before landing.
-
-Minor notes (no verdict change): the failure arm prints "conflict" for a non-conflict merge failure too (Claim 9a). Q-170's "88" now disagrees with the DD doc's "87", which the entry tells the reader to open (Claim 22). Q-164's "questions … conflicts" also covers questions-archive.md (Claim 18).
+None.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a markdown report at the output path you were given, structured per your skill.
-- Answered: yes. All 12 brief claim groups checked, most by execution; F1–F4 confirmed closed.
-- Out of scope: the real container and host (probes ran on scratch repos and launchers with a scratch HOME); Q-156's release paste.
-- Escalate: Claim 9b's residual (planted merge drivers/fsmonitor in /workspace's config still act under the hardened pastes) for the security critic to weigh; Claim 16's missing rubric before landing.
-- Decisions I made: verdicted the hash sentence in two parts (literal mechanics Verified, implied landing guarantee Mostly accurate); treated "exactly main's change" as content equality and noted the row-position difference in Scope.
+- Success criterion (restated verbatim): a code-fact-check report saved to docs/reviews/code-fact-check-report-r2.md in /workspace/.worktrees/wt-2026-12-02-runtime-log-trigger-route (overwrite the stale file there), first line `Commit: 201a4f87`, every claim tagged with a Legibility-target and a Scope: line, ending with a Goal-Alignment Note; your final message carries the summary. Do not commit.
+- Answered: yes. All eight fc-brief areas were checked: 35 claims, with 13 run, including the three suites (140 ok), the live digest and five lib probes.
+- Out of scope: whether the code is good. That belongs to the security, performance, API and architecture critics, and none of these findings is code-quality feedback.
+- Escalate: (1) Claim 28b goes to the orchestrator, which may route it to `you: judgment` only if it is not already settled. When the digest prints `no-pin` for an exact name (one phase A failed to pin), is that "not fired", or does decision 039's literal trigger count it? The lib cannot tell a zone from an exact name. (2) Claim 24 goes to the security-reviewer or architecture-review: the refusal depends on the caller's `pipefail`, and the `sort` stage is unchecked. This is low risk because dev-cycle.sh is the only caller and sets `set -euo pipefail`.
+- Decisions I made: I verdicted the commit messages against their own commits, not HEAD. I treated the historical "58 lines" as outside the Verified scope rather than Unverifiable, because the doc itself says the log grows.

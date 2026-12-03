@@ -1,8 +1,8 @@
-Commit: a8978063
-Fact-check runs: 1, 1
+Commit: 201a4f87
+Fact-check runs: 1, 1, 3
 # Code Review Rubric
 
-**Scope:** pass 1 full branch `de858aa0...aa43fe31`; pass 2 (--loop-pass) the round-1 fix `aa43fe31..a8978063` | **Reviewed:** 2026-12-02 | **Status: 🟡 PASSES WITH CONDITIONS** — 0 red; pass-2 ambers B1-B5 fixed in round 2, pending the final confirming pass
+**Scope:** pass 1 full branch `de858aa0...aa43fe31`; pass 2 (--loop-pass) `aa43fe31..a8978063`; final confirming pass full branch `de858aa0...201a4f87` (k=3) | **Reviewed:** 2026-12-02 | **Status: 🟢 PASSES** — 0 red; every amber fixed (final-pass D1-D4 in bb1ca6b9, after the pass, not re-reviewed); single-sample review; absence of findings is not an attestation
 
 ---
 
@@ -32,6 +32,10 @@ None.
 | B3 | Pins-format drift silent: zero host-record lines makes every FAIL no-pin and unpinned 0 (`runtime-log.sh:62-71`) | Coupling / H2 | Medium | Architecture P2-F2 + Security P2-3 + fact-check E2 | for-author | — | Fixed | review round 2: pins count in summary, bold cannot-tell when FAILs and no pins; bats case |
 | B4 | Skill groups `address-unknown` with no-pin as evidence only, though it can hide a pinned name's failure (`SKILL.md:623-625`) | API consistency | Inconsistent | API P2-B1 | for-author | — | Fixed | review round 2: bold cannot-tell line in the digest and in step 2 |
 | B5 | Doc and wording: research doc counts (107 vs 106 lines; 84,000 vs 96 KB); stale test name; header line 124 columns; refusal grammar ("is cannot be opened"); ASCII "..." vs the digest's "…"; step 2's refusal list incomplete; other-shape line gives no verdict | Documentation / API | Incorrect / Minor | Fact-check 2a, 6b, 30 + API P2-B2..B5 + Security P2-4 | for-author | — | Fixed | review round 2 |
+| D1 | "Never a partial zero" held only under the caller's `pipefail`; a failing `sort` child dropped the pair list unseen (`scripts/lib/runtime-log.sh:57-110`) | Correctness / H2 | Low (executed) | Fact-check r1+r2+r3 + Security F1, F2 + Architecture F1 | for-author | — | Fixed | bb1ca6b9: `local -; set -o pipefail` in rt_section; pairs picked in awk; bats case without caller pipefail, failing awk and cat |
+| D2 | Step 2 calls `no-pin` evidence only, though an exact name that went unpinned matches the trigger's words (`skills/dev-cycle/SKILL.md:622-624`) | API consistency | Minor | Fact-check r1+r2+r3 + API F2 + Security F3 + Architecture F2 | for-author | — | Fixed | bb1ca6b9: zone name not the trigger; exact name "cannot tell", looked up in the tracked egress profiles |
+| D3 | Research doc Plan names `rt_read` and a per-record load (Stale); NOT-read cause lists incomplete; header omits symlinked/unparseable lib and keeps a 123-column line; "each bold line" includes Test override; rt_open comment overclaims a FIFO swap; doc counts | Documentation | Stale / Mostly accurate / Minor | Fact-check r1+r2+r3 + API F1, F3-F5 + Architecture F3, F4 | for-author | — | Fixed | bb1ca6b9 |
+| D4 | Test 14's name promises a read or awk failure, tests awk only; test 12's name says the lib's formats | Tests | Mostly accurate | Fact-check r1, r3 | for-author | — | Fixed | bb1ca6b9: both injected; renamed |
 
 ---
 
@@ -46,6 +50,8 @@ None.
 | C5 | A registry in the style of `lib/migrations.sh` if a second runtime trigger arrives | Architecture F5 | Informational | for-orchestrator-synthesis | — | Deferred |
 | C6 | Section 8 "no input was skipped" can print while both runtime files were refused | API A6 | Informational | for-author | — | Won't-Fix |
 | C7 | An unreadable parent directory reports "missing" rather than "cannot be opened" (still fails closed) | Security info | Informational | for-author | — | Fixed |
+| C11 | `unpinned` keys on the FAIL line's `orig_dst`, not the address the proxy dialled; a stale client address for a pinned name reads as the trigger (errs toward firing) | Security F4 + fact-check r1, r3 | Informational | for-orchestrator-synthesis | — | Won't-Fix |
+| C12 | Test-only overrides work outside tests (announced in bold; hostile use out of scope, S1) | Security F5 | Informational | for-orchestrator-synthesis | — | Won't-Fix |
 | C8 | In-band `\037` separator between pins and log; `/dev/fd/N` operands would remove it | Architecture P2-F3 | Minor | for-author | — | Won't-Fix |
 | C9 | Sorting every distinct pair costs 6 s at a synthetic 1M distinct FAILs | Performance P2-F1 | Informational | for-author | — | Won't-Fix |
 | C10 | `dev-cycle.sh` 784 → 801 lines; the lib-load guard is a third hand-written copy | Architecture P2-F4 | Informational | for-author | — | Won't-Fix |
@@ -64,3 +70,19 @@ None: security, performance and api-consistency ran; architecture-review auto-se
 
 - `scripts/dev-cycle.sh:332-341` (A1, A4; security, performance, architecture, fact-check): distinct defects — A1 is the pipe's exit status, A4 the duplicated literal; one rewrite of the line fixes both but neither states the other.
 - `scripts/lib/runtime-log.sh:65-85` (A2, A5; security, architecture): composed → A5 already names A2 as its instance (writer-format drift); no new row.
+
+## ✅ Confirmed Good
+
+| Claim | Evidence | Backing |
+|---|---|---|
+| `rt_open` refuses a symlinked file or directory component, a FIFO, a mode-000 file and a wrong owner, each with the bold NOT-read line | `scripts/lib/runtime-log.sh:26-43`; probe cases in review-3/sub | Submitted claim 11, Verified, executed (scope: non-root caller; post-check swap is root-only) |
+| A FAIL line counts `pinned` only on an exact match of its address against the same name's pins | `scripts/lib/runtime-log.sh:63-92` (awk classifier) | Submitted claim 13, Verified, executed (13 lines incl. look-alikes, other name, broken shapes) |
+
+Submitted claim 12 (fixed paths) is Mostly accurate: the paths are constants, but `DEV_CYCLE_RUNTIME_ROOT` prefixes them (announced in bold), so it is not a ✅ row.
+
+## Final pass record
+
+- Stage 1: k=3, merged most-severe-wins in `docs/reviews/code-fact-check-report.md` (0 Incorrect, 1 Stale, 9 Mostly accurate; agreement 6 of 10 written-out clusters).
+- Stage 2: security, performance, api-consistency, architecture (`*-2026-12-02-final.md`); no red, no Must Fix.
+- Stage 2.5: 3 claims, `docs/reviews/code-fact-check-submitted-claims.md`.
+- Considered overrides: no prior override matched this diff; this run appended three Won't-Fix rows (C4/C10, C6, C8) to `docs/reviews/override-log.md`.
