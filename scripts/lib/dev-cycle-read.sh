@@ -235,10 +235,12 @@ isweekly() { [[ "$1" =~ ^docs/working/weekly/$DIGIT{4}-$DIGIT{2}-$DIGIT{2}\.md$ 
 # isanswers PATH [MODE]: an owner's answers file, docs/human-author/answers-NAME,
 # NAME any characters but a slash; with MODE (a git tree mode), also a regular file
 # of mode 100644, so an executable, a symlink or a directory is not one (an empty
-# MODE is none of them). The one path and mode rule for check_answer's reader
-# (answers_index) and --main-log's answers class (log_class), both of which pass
-# the mode (the reader also needs main_entry's path form: a name outside NAMECHARS
-# is named unreadable, so it blocks rather than answers).
+# MODE is none of them). Without MODE it is the path rule alone, for listing
+# (answers_index picks its entries so): a call that decides what is read passes
+# the mode. The one path and mode rule for check_answer's reader (answers_index)
+# and --main-log's answers class (log_class) (the reader also needs main_entry's
+# path form: a name outside NAMECHARS is named unreadable, so it blocks rather
+# than answers).
 isanswers() { [[ "$1" == docs/human-author/answers-* && "$1" != docs/human-author/answers-*/* && ( $# -lt 2 || "$2" == 100644 ) ]]; }
 # A YYYY-MM-DD that names a real calendar day (GNU date: 2026-13-40 and
 # 2026-02-30 do not): the one date rule for the digest's cycle records,
@@ -1304,7 +1306,7 @@ answers_index() {
     d="${added[$p]-}"
     if [[ -z "$d" ]]; then ANS_BAD+=($'\t'"${p//[$'\n\t']/ } has no adding commit on the default branch's first-parent history"); continue; fi
     if ! isanswers "$p" "${e%% *}"; then
-      t="$(entry_why notfile "$p")"; [[ "${e%% *}" != 100755 ]] || t="$p is an executable file on the default branch (only mode 100644 is read)"
+      if [[ "${e%% *}" == 100755 ]]; then t="$p is an executable file on the default branch (only mode 100644 is read)"; else t="$(entry_why notfile "$p")"; fi
       ANS_BAD+=("$d"$'\t'"${t//[$'\n\t']/ }"); continue
     fi
     if ! main_file "$p" "$OPTION_AWK$ANSWERS_FILE_AWK"; then ANS_BAD+=("$d"$'\t'"${FILE_WHY//[$'\n\t']/ }"); continue; fi
@@ -1333,16 +1335,18 @@ answers_index() {
 # HINT a bare line's next line read the same way (ANSWERS_FILE_AWK), D the
 # date its file was added and C the last it changed (answers_index). SRC is the
 # first file line not passed over (row 17), R1 its reading.
-# The first row that matches decides; rows 17-19 are checked line by line, in
-# order. The last column names the tests that pin the row (the legend below).
+# The first row that matches decides, with three qualifiers: rows 3-9 are
+# checked file by file (all of questions.md before the archive); rows 16-18 are
+# checked line by line, each line against all three in order; row 19 after the
+# last line. The last column names the tests that pin the row (the legend below).
 #  1 | ID is not Q- and digits | skip ID: not a question ID (Q- and digits) | t1
 #  2 | no default branch found by name | skip ID: no default branch found by name (origin/HEAD, main or master), or resolve_main has not run | t13
 #  3 | F is not a regular file under plain directories, or the tree is unreadable | skip ID: WHY (entry_why), so no entry in F is read | t12 t14
 #  4 | F's blob cannot be read (never a fall-through to the other file) | skip ID: F could not be read from the default branch | t14
-#  5 | F holds two entries with ID's heading | skip ID: more than one entry with this heading in F | t2
-#  6 | FENCE_AWK refuses a line of F (whatever ID) | skip ID: line N of F WHY, so no entry in F is read | t11 t15
-#  7 | a code fence in F never closes | skip ID: the code fence opened at line N of F is never closed, so no entry in F is read | t10
-#  8 | a question heading in F sits inside a fence | skip ID: line N of F is a question heading inside a code fence (...), so no entry in F is read | t9
+#  5 | FENCE_AWK refuses a line of F (whatever ID) | skip ID: line N of F WHY, so no entry in F is read | t11 t15
+#  6 | a code fence in F never closes | skip ID: the code fence opened at line N of F is never closed, so no entry in F is read | t10
+#  7 | a question heading in F sits inside a fence | skip ID: line N of F is a question heading inside a code fence (...), so no entry in F is read | t9
+#  8 | F holds two entries with ID's heading | skip ID: more than one entry with this heading in F | t2
 #  9 | both questions files hold the entry | skip ID: an entry with this heading in both docs/working/questions.md and F | t14
 # 10 | neither holds it | skip ID: no such entry in docs/working/questions.md or questions-archive.md on the default branch | t1 t2
 # 11 | the answers files cannot be listed | skip ID: WHY (ANS_WHY), so no answers file is read | none

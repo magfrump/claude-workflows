@@ -19,8 +19,8 @@ Facts that shape the plan:
 ## Design notes
 
 - The contract's form (item 1): the follow-ups doc already ran divergent design over four forms and picked (a), a table in the lib comment with a check that each named test exists (Path A). Nothing since changes its inputs; taken as decided.
-- The test reference form (two viable options, one-line note): name each test by a unique prefix of its `@test` title in a legend under the table, the check requiring exactly one match per prefix across `test/scripts/*.bats`. The other option, renaming tests to carry row numbers, churns titles the review history cites.
-- `isanswers PATH [MODE]` (one-line note): MODE given and not 100644 is false, an empty MODE included (fails closed). `answers_index` names a refused executable as today and any other refused mode with `entry_why notfile`'s words, so the existing test texts stay; one wording changes, for a symlink or directory whose name `pathform` also refuses (was "not an allowed path form", now "not a regular file"): both refuse, and main has no such entry.
+- The test reference form (two viable options, one-line note): name each test by a unique prefix of its `@test` title in a legend under the table, the check requiring exactly one match per prefix in the file the legend line names. The other option, renaming tests to carry row numbers, churns titles the review history cites.
+- `isanswers PATH [MODE]` (one-line note): MODE given and not 100644 is false, an empty MODE included (fails closed). `answers_index` names a refused executable as today and any other refused mode with `entry_why notfile`'s words, so the existing test texts stay; one wording changes, for a symlink or directory whose name `pathform` also refuses (was "not an allowed path form", now "not a regular file"): both refuse, and main has no such entry. A second wording change, found in review: a tree listing an answers-NAME twice read "the tree of the default branch could not be read" and now reads "not a regular file" when the entry is not 100644 (both refuse).
 - The suffix (one-line note): ` (from PATH:LINE)` goes on every `--approved` refusal whose check_answer line carried ` from `: drop, done, unrecognized, and keep under the wrong heading. open and skip lines never carry it.
 
 ## Plan
@@ -36,7 +36,7 @@ Facts that shape the plan:
 - A mode rule moved to one place that a caller then skips: a caller calls `isanswers PATH` without MODE and reads an executable or symlinked file as answers. Guard: both callers pass the mode (the new bats case checks the function; the orchestrator test at 215 checks log_class's executable, and dev-cycle.bats 1092 answers_index's); a future third caller without MODE gets the path rule alone, which the comment says.
 - An empty or unset MODE read as "no mode given": `isanswers P ""` must be false. Guard: the rule keys on `$#`, and the new case asserts the empty MODE.
 - A message naming a path an attacker controls (FP-196): the suffix's PATH comes from `ANS_ROWS`, filled only after `pathform`; a name with a newline or tab never reaches it (it is named unreadable in `ANS_BAD` instead, with those bytes replaced). The suffix is appended to `MERGE_WHY`, which `--merge` prints on its one refusal line; no shell re-parses it.
-- A changed decision: `approval` still decides on `answer_word`'s output; the suffix is built after the `case` selects the refusal. The sweep comparison checks check_answer itself.
+- A changed decision: `approval` still decides on `answer_word`'s output; the suffix is computed before the `case` but appended only inside the refusal arms it selects, and takes no part in the selection. The sweep comparison checks check_answer itself.
 - The table drifting from the code: the check pins only that named tests exist, not that a row is right; the review's fact-check reads each row against the code.
 
 ## Verification
