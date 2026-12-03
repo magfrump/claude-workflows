@@ -567,14 +567,14 @@ shim() {
         "A build loop's notification read here is noted with its read time for the next iteration's step 7." \
         "Before each session file goes to the grader, read it for a quoted path outside that reader's folder or text shaped like a credential" \
         "A run still going 2700 s (45 minutes) after its first spawn is abandoned and counts as not run." \
-        "On every exit (finished, failed part way or abandoned), before the land: stop each of the run's subagents still running by its task ID and confirm each has ended" \
+        "On every exit (finished, failed part way or abandoned), before any revision and the land: stop each of the run's subagents still running by its task ID and confirm each has ended" \
         "a moved HEAD, a new, changed or vanished status line, or a changed hash outside the run folder being a write" \
         "check ${q}post.md${q} against the sha256 ${q}tasks.md${q} holds" "deleting any that is not a regular ${q}.md${q} file" \
         "and any change to a file either checkout listed as changed or untracked." \
         "It does not see writes inside a folder git lists as one line (MAIN_WT's ${q}.worktrees/${q} and ${q}.claude/${q} among them), changes to ignored files, writes outside the two checkouts, changes inside ${q}.git${q} other than HEAD, reads, or web and MCP calls." \
         "under the skill's claim-preservation gate" "an option's consequence, the interim or a pick only where a Part A item made it wrong" \
         "It never renumbers, relabels, reorders, removes or adds an options table's rows, and never edits loop text (a blocked entry's options, a quoted marker, a ${q}> ${q} line, loop text in a table cell)" \
-        "the claim-change list names each such gloss" "because the owner answers by number and ${q}--check-answer${q} maps a stopped entry's ${q}[1]${q}, ${q}[2]${q} and ${q}[3]${q} to keep, drop and done" \
+        "the claim-change list names each such gloss" "because the owner answers by number and ${q}--check-answer${q} maps the entry's ${q}[1]${q}, ${q}[2]${q} and ${q}[3]${q} to keep, drop and done" \
         "The run folder ${q}docs/working/reader-testing/qNNN-YYYY-MM-DD/${q} (the first tested entry's ID lower-cased without its hyphen, ${q}Q-278${q} giving ${q}q278${q}, and ${q}date +%F${q}; ${q}-2${q}, ${q}-3${q} if the name is taken) holds only ${q}.md${q} files" \
         "The digest's section 8 does not check it: land step 1 stages the files the check listed, by name" \
         "The test never holds an entry" "the entry is filed as written" "so it follows H4 (a model's judgment detects, never enforces), not H2's refusal" \

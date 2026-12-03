@@ -1157,8 +1157,8 @@ noted with its read time for the next iteration's step 7. Before each session fi
 the grader, read it for a quoted path outside that reader's folder or text shaped like a
 credential, and withhold and delete any such file, recording it as a write. A run still going
 2700 s (45 minutes) after its first spawn is abandoned and counts as not run. On every exit
-(finished, failed part way or abandoned), before the land: stop each of the run's subagents
-still running by its task ID and confirm each has ended (one that cannot be confirmed makes
+(finished, failed part way or abandoned), before any revision and the land: stop each of the
+run's subagents still running by its task ID and confirm each has ended (one that cannot be confirmed makes
 the line's writes `unchecked`, named in the final message); take the same record again and
 compare, a moved HEAD, a new, changed or vanished status line, or a changed hash outside
 the run folder being a write; check `post.md` against the sha256 `tasks.md` holds; list the run
@@ -1177,7 +1177,7 @@ table's rows, and never edits loop text (a blocked entry's options, a quoted mar
 line, loop text in a table cell): a gloss goes in the entry's own lines above them, as step 7
 glosses a marker body, and the claim-change list names each such gloss. An option a Part A
 item made wrong gets a gloss saying so, because the owner answers by number and
-`--check-answer` maps a stopped entry's `[1]`, `[2]` and `[3]` to keep, drop and done. The run
+`--check-answer` maps the entry's `[1]`, `[2]` and `[3]` to keep, drop and done. The run
 folder `docs/working/reader-testing/qNNN-YYYY-MM-DD/` (the first tested entry's ID
 lower-cased without its hyphen, `Q-278` giving `q278`, and `date +%F`; `-2`, `-3` if the name
 is taken) holds only `.md` files. The digest's section 8 does not check it: land step 1
