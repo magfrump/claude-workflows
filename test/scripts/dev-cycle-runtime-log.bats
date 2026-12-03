@@ -61,10 +61,11 @@ sec() { run --separate-stderr timeout 60 bash "$DC"; [ "$status" -eq 0 ]; sed -n
     out="$(sec)"
     [[ "$out" == *"unpinned ("*"): 1; pinned ("*"): 0; no-pin ("*"): 1; address-unknown ("*"): 1."* ]] || { echo "$out"; return 1; }
     [[ "$out" == *"**2 FAIL line(s) in no known shape were not classified**"* ]] || { echo "$out"; return 1; }
+    [[ "$out" == *"**1 FAIL line(s) carry no address**"* && "$out" == *"Pins read: 2 host-record line(s)."* ]] || { echo "$out"; return 1; }
     [[ "$out" == *"- unpinned dl.example.test 203.0.113.70: 1"* && "$out" == *"- no-pin other.example.test 203.0.113.7: 1"* ]] || { echo "$out"; return 1; }
 }
 
-@test "a readable empty log reads zero; a missing log or pins file reads not readable, never zero" {
+@test "a readable empty log reads zero; a missing log or pins file reads NOT read, never zero" {
     out="$(sec)"
     [[ "$out" == *"FAIL lines: 0 of 0 lines."* ]] || { echo "$out"; return 1; }
     rm "$RT/run/cc-sni-proxy/proxy.log"
@@ -123,7 +124,7 @@ sec() { run --separate-stderr timeout 60 bash "$DC"; [ "$status" -eq 0 ]; sed -n
     log "2026-12-01T10:00:02 FAIL sni=dl.example.test orig_dst=198.51.100.9:443: x"
     out="$(sec)"
     [[ "$out" == *"- unpinned dl.example.test 198.51.100.9: 1"* ]] || { echo "$out"; return 1; }
-    [[ "$out" == *"... 2 more name and address pairs not listed"* ]] || { echo "$out"; return 1; }
+    [[ "$out" == *"… 2 more name and address pairs not listed"* ]] || { echo "$out"; return 1; }
 }
 
 @test "lines in none of the proxy's shapes are counted aloud; ALLOW, REJECT and listening are not" {
@@ -146,9 +147,11 @@ sec() { run --separate-stderr timeout 60 bash "$DC"; [ "$status" -eq 0 ]; sed -n
 @test "a missing lib/runtime-log.sh is reported once, never as no evidence" {
     cp -R "$REPO_ROOT/scripts" "$BATS_TEST_TMPDIR/scripts"
     rm "$BATS_TEST_TMPDIR/scripts/lib/runtime-log.sh"
-    run --separate-stderr timeout 60 bash "$BATS_TEST_TMPDIR/scripts/dev-cycle.sh"
-    [ "$status" -eq 0 ]
+    # An RT_LOG in the caller's environment must not stand in for the lib.
+    RT_LOG=/run/cc-sni-proxy/proxy.log run --separate-stderr timeout 60 bash "$BATS_TEST_TMPDIR/scripts/dev-cycle.sh"
+    [ "$status" -eq 0 ] || { echo "${stderr-}"; return 1; }
     [[ "$output" == *"**Runtime evidence was NOT read** — lib/runtime-log.sh is missing beside this script"* ]] || { echo "$output"; return 1; }
+    [ "$(grep -c 'Runtime evidence was NOT read' <<< "$output")" -eq 1 ]
     [[ "$output" != *"#### Runtime evidence"* ]]
 }
 
@@ -158,4 +161,22 @@ sec() { run --separate-stderr timeout 60 bash "$DC"; [ "$status" -eq 0 ]; sed -n
     grep -qF 'time.strftime("%Y-%m-%dT%H:%M:%S"), msg' "$REPO_ROOT/devcontainer-config/cc-sni-proxy.py"
     # shellcheck disable=SC2016  # the writer's literal text, not an expansion
     grep -qF 'echo "host-record=$name,$ip"' "$REPO_ROOT/devcontainer-config/init-firewall.sh"
+}
+
+@test "a pins file with no host-record line and some FAIL lines reads cannot tell" {
+    printf 'server=1.1.1.1\naddress=/dl.example.test/203.0.113.7\n' > "$RT/etc/dnsmasq.d/cc-allowlist.conf"
+    log "2026-12-01T10:00:01 FAIL sni=dl.example.test orig_dst=198.51.100.9:443: x"
+    out="$(sec)"
+    [[ "$out" == *"Pins read: 0 host-record line(s)."*"**No host-record line was read from the pins file**"* ]] || { echo "$out"; return 1; }
+}
+
+@test "a read or awk failure partway prints the refusal, never a partial zero" {
+    mkdir -p "$BATS_TEST_TMPDIR/shim"
+    printf '#!/bin/sh\nexit 2\n' > "$BATS_TEST_TMPDIR/shim/awk"; chmod +x "$BATS_TEST_TMPDIR/shim/awk"
+    log "2026-12-01T10:00:01 FAIL sni=dl.example.test orig_dst=198.51.100.9:443: x"
+    # shellcheck disable=SC2016  # $1 expands in the child shell
+    run --separate-stderr timeout 30 env PATH="$BATS_TEST_TMPDIR/shim:$PATH" bash -c 'set -euo pipefail; source "$1"; rt_section; echo AFTER' _ "$REPO_ROOT/scripts/lib/runtime-log.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"**Runtime evidence was NOT read** — /run/cc-sni-proxy/proxy.log (or /etc/dnsmasq.d/cc-allowlist.conf) is unread: a read or awk failed partway."* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"FAIL lines:"* && "$output" == *AFTER ]]
 }

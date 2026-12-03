@@ -34,9 +34,9 @@ rt_open() {
   [[ -e "$base$1" ]] || { RT_WHY="missing (or a directory above it is unreadable)"; return 1; }
   # Checked before the open too: opening a FIFO would block the digest.
   [[ -f "$base$1" ]] || { RT_WHY="not a regular file"; return 1; }
-  { exec {RT_FD}<"$base$1"; } 2>/dev/null || { RT_WHY="cannot be opened"; return 1; }
+  { exec {RT_FD}<"$base$1"; } 2>/dev/null || { RT_WHY="not openable"; return 1; }
   if [[ ! -f "/dev/fd/$RT_FD" ]]; then RT_WHY="not a regular file"
-  elif ! u="$(stat -L -c %u -- "/dev/fd/$RT_FD" 2>/dev/null)"; then RT_WHY="its owner cannot be read"
+  elif ! u="$(stat -L -c %u -- "/dev/fd/$RT_FD" 2>/dev/null)"; then RT_WHY="of unreadable ownership"
   elif [[ "$u" != "$2" ]]; then RT_WHY="owned by uid $u, not $2"; fi
   [[ -z "$RT_WHY" ]] && return 0
   exec {RT_FD}<&-; return 1
@@ -55,12 +55,15 @@ rt_section() {
   if ! rt_open "$RT_LOG" "$own"; then exec {pfd}<&-; rt_refused "$RT_LOG"; return 0; fi
   lfd="$RT_FD"
   # One stream, read straight from the checked fds: the pins, a lone US
-  # (\037) line, then the log. Sorted by class rank, so the trigger's pairs
-  # are listed first.
-  { cat <&"$pfd"; printf '\n\037\n'; cat <&"$lfd"; } | LC_ALL=C awk '
+  # (\037) line, then the log. The summary (about 40 lines) prints only if
+  # every read and awk succeeded; otherwise the refusal, never a partial zero.
+  # Pairs sort by class rank, so the trigger's pairs are listed first.
+  local out
+  if ! out="$( { cat <&"$pfd" && printf '\n\037\n' && cat <&"$lfd"; } | LC_ALL=C awk '
     !inlog && $0 == "\037" { inlog = 1; next }
     !inlog {
       if ($0 !~ /^host-record=/) next
+      pins++
       m = split(substr($0, 13), F, ","); k = 0
       for (j = 1; j <= m; j++) if (F[j] ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) A[++k] = F[j]
       for (j = 1; j <= m; j++) if (F[j] ~ /[A-Za-z]/ && F[j] !~ /:/) {
@@ -89,17 +92,22 @@ rt_section() {
       cnt[c]++; by[c " " name " " ip]++
     }
     END {
-      printf "FAIL lines: %d of %d lines. unpinned (an address not among the name'"'"'s host-record lines: the trigger): %d; pinned (residual 1, a dead pin, not the trigger): %d; no-pin (the name has no host-record line: a zone name, or one not pinned): %d; address-unknown (the proxy logged no address): %d.\n", \
-        fails, lines, cnt["unpinned"], cnt["pinned"], cnt["no-pin"], cnt["address-unknown"]
+      printf "FAIL lines: %d of %d lines. unpinned (an address not among the name'"'"'s host-record lines: the trigger): %d; pinned (residual 1, a dead pin, not the trigger): %d; no-pin (the name has no host-record line: a zone name, or one not pinned): %d; address-unknown (the proxy logged no address): %d. Pins read: %d host-record line(s).\n", \
+        fails, lines, cnt["unpinned"], cnt["pinned"], cnt["no-pin"], cnt["address-unknown"], pins
+      if (fails && !pins) printf "**No host-record line was read from the pins file**: every name reads no-pin, so decide \"cannot tell\" (a changed pins format, or nothing pinned).\n"
+      if (cnt["address-unknown"]) printf "**%d FAIL line(s) carry no address**: decide \"cannot tell\" for them (a pinned name'"'"'s failure could hide there).\n", cnt["address-unknown"]
       if (bad) printf "**%d FAIL line(s) in no known shape were not classified**: decide \"cannot tell\" for what they may hide.\n", bad
-      if (other) printf "**%d line(s) in none of the proxy'"'"'s ALLOW, REJECT, FAIL or listening shapes** (Python warnings, or a changed format): the first ones, cut at 200 bytes:\n", other
+      if (other) printf "**%d line(s) in none of the proxy'"'"'s ALLOW, REJECT, FAIL or listening shapes** (asyncio warnings, or a changed format): decide \"cannot tell\" only if one could be a connection failure. The first ones, cut at 200 bytes:\n", other
       for (i = 1; i <= other && i <= 5; i++) print "  > " O[i]
       rank["unpinned"] = 1; rank["address-unknown"] = 2; rank["no-pin"] = 3; rank["pinned"] = 4
       for (k in by) { nk++; split(k, K, " "); print rank[K[1]] "\t- " k ": " by[k] | "sort | cut -f 2- | head -n 30" }
       close("sort | cut -f 2- | head -n 30")
-      if (nk > 30) printf "... %d more name and address pairs not listed (unpinned are listed first).\n", nk - 30
-    }'
+      if (nk > 30) printf "\342\200\246 %d more name and address pairs not listed (unpinned are listed first).\n", nk - 30
+    }' )"; then
+    RT_WHY="unread: a read or awk failed partway"; out=""
+  fi
   exec {pfd}<&- {lfd}<&-
+  if [[ -n "$RT_WHY" ]]; then rt_refused "$RT_LOG (or $RT_PINS)"; else printf '%s\n' "$out"; fi
 }
 
 rt_refused() {

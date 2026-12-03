@@ -36,7 +36,7 @@ Path A: [1] dominates. Smaller choices, one line each:
 - Test override: `DEV_CYCLE_RUNTIME_ROOT` prefixes both fixed paths and `DEV_CYCLE_RUNTIME_UID` (honoured only with it) sets the owner; the owner stays root unless the test names one, and the section prints a bold "Test override" line whenever the root is set. Alternatives (a PATH-shimmed `stat`, owner taken from the parent directory) are less direct.
 - Symlinks: every component below the root is tested with `-L`, then the opened fd is re-checked (regular, owner), so a swap to a non-regular or non-root file after the path checks is seen; a component swapped for a symlink to another root-owned file after the walk is not, and only root can make that swap (FP-193 below).
 - Zone and unpinned exact names: a FAIL for a name with no `host-record` line prints as `no-pin` rather than as the trigger; telling a zone from an exact name needs the proxy's allowlist, a third file out of scope.
-- Placement: a new lib (`scripts/lib/runtime-log.sh`, 106 lines after review round 1) rather than growing `dev-cycle.sh` (784 lines at the base, 798 after). Lines changed outside tests: 139 added, 3 removed, above the brief's "about 60-120": review round 1 added the case folding, the class-rank sort, the unrecognised-line count, the streamed read and the once-per-section lib load.
+- Placement: a new lib (`scripts/lib/runtime-log.sh`, 115 lines after review round 2, by `wc -l`) rather than growing `dev-cycle.sh` (784 lines at the base, 801 after). Lines changed outside tests: 149 added, 3 removed, above the brief's "about 60-120": review rounds 1 and 2 added the case folding, the class-rank sort, the unrecognised-line count, the streamed read and the once-per-section lib load.
 
 ## Plan
 
@@ -61,7 +61,7 @@ Grep: `grep -inE 'silent zero|read as zero|missing file|runtime log|symlink|not 
 
 ## Verification
 
-- `bats test/scripts/dev-cycle.bats test/scripts/dev-cycle-runtime-log.bats test/scripts/dev-cycle-landings.bats`: 132 ok before review, 138 ok after review round 1.
+- `bats test/scripts/dev-cycle.bats test/scripts/dev-cycle-runtime-log.bats test/scripts/dev-cycle-landings.bats`: 132 ok before review, 138 after round 1, 140 after round 2.
 - shellcheck on the lib, `dev-cycle.sh` and the new bats file: clean. `scripts/hermeticity-lint --root .`: clean.
 - `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the suites ran under `bats` plus the hermeticity lint.
 - Live: the digest in this container prints, under decision 039, `FAIL lines: 0 of 58 lines.` (58 at that moment; the log grows) with every class 0 (real files, root-owned).
@@ -69,7 +69,7 @@ Grep: `grep -inE 'silent zero|read as zero|missing file|runtime log|symlink|not 
 ## Review round 1
 
 Pass 1 of `/code-review` (rubric `docs/reviews/code-review-rubric-2026-12-02-feat-runtime-log-trigger-route.md`) found no red and eight ambers; all are fixed in the round-1 commit:
-- The trigger test was `trig | grep -q` under `pipefail`: grep's early exit could kill `trig` with SIGPIPE past about 4 KB and drop the section with no line at all. Now the trigger text is captured once and matched in bash; a bats case uses a 96 KB section.
+- The trigger test was `trig | grep -q` under `pipefail`: grep's early exit could kill `trig` with SIGPIPE past about 4 KB and drop the section with no line at all. Now the trigger text is captured once and matched in bash; a bats case uses an 84,000-byte section.
 - Pin names fold to lower case (the proxy logs lower-cased names; init-firewall.sh admits capitals).
 - The pair listing sorts by class rank, `unpinned` first, so the trigger's own pairs are never the ones cut at 30.
 - The log path is matched through the lib's `RT_LOG`; the lib loads once at section 2, and a missing lib prints one bold "NOT read" line there.
@@ -78,6 +78,16 @@ Pass 1 of `/code-review` (rubric `docs/reviews/code-review-rubric-2026-12-02-fea
 - The log and pins stream straight from the checked fds into one awk (no copy in bash memory, no environment-size limit).
 
 Failure-pattern skip: the review-round fix(...) commit repairs this branch's own unmerged code (a pipe exit status and a case fold caught in review), not a shipped failure; FP-034 and FP-193 already name the path-resolution shape.
+
+## Review round 2
+
+Pass 2 (`--loop-pass` over the round-1 fix) found no red; its ambers are fixed in the round-2 commit:
+- With the lib missing and an `RT_LOG` in the caller's environment, the digest called an undefined `rt_section` and died. Section 2 now unsets `RT_LOG`/`RT_PINS` before sourcing and dispatches on `rt_loaded`; the lib-missing bats case exports `RT_LOG` and counts the NOT-read line once.
+- A read or awk failure partway printed a zero summary before the digest died. The summary is now captured and printed only on success; otherwise the bold refusal (a bats case with a failing `awk` shim).
+- Pins-format drift was silent. The summary prints the number of host-record lines read, and a bold "cannot tell" when FAIL lines exist and no pin was read.
+- `address-unknown` could hide a pinned name's failure; it now gets a bold "cannot tell" line, and step 2 says so.
+- Wording: refusal reasons read as English after "is" ("not openable", "of unreadable ownership"); the cut list uses the digest's "…"; the stale test name is fixed; step 2 lists every refusal cause.
+- Not changed: the in-band `\037` separator (architecture pass 2, Minor): a pins line equal to it would turn the rest into loud "other" lines, and the root writer's name and address checks cannot emit one.
 
 ## Files read
 

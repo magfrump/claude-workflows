@@ -91,9 +91,10 @@
 #   found by name (origin/HEAD, main or master): they read its commit.
 #
 # Every revisit trigger is printed every run (an output line over 4096 bytes is cut);
-# nothing carries forward. A record whose trigger names lib/runtime-log.sh's fixed
-# log (decision 039's) is followed by "Runtime evidence": its FAIL lines by class
-# and by name and address, or a bold "NOT read" line; the lib's header says more.
+# nothing carries forward. A record whose trigger names lib/runtime-log.sh's
+# fixed log (decision 039's) is followed by "Runtime evidence": its FAIL lines
+# by class and by name and address, or a bold "NOT read" line (one at the top
+# of section 2 when the lib is missing); the lib's header says more.
 # Section 6b lists each first-parent commit in the window that changes skills/, workflows/, scripts/ or hooks/ and is not a
 # build-loop merge (no Build-loop-gate: line), with the code-review rubric it
 # carried and that rubric's open rows (lib/landings.sh; advisory, no verdict).
@@ -292,10 +293,12 @@ echo "$n_merges merge(s) on \`$MAIN\`'s first-parent line; $commits commit(s) re
 printf '\n%s\n\n' "## 2. Revisit triggers"
 # lib/runtime-log.sh, beside the reader lib: runtime evidence for a trigger
 # that names its fixed log (decision 039). Without it, say so once, here.
-rl="$SCRIPT_DIR/lib/runtime-log.sh"
+# Dispatch keys on rt_loaded, never on RT_LOG alone: the caller's
+# environment may carry an RT_LOG of its own.
+rl="$SCRIPT_DIR/lib/runtime-log.sh"; rt_loaded=0; unset RT_LOG RT_PINS
 if [[ -f "$rl" && ! -L "$rl" ]] && bash -n -- "$rl" 2>/dev/null; then
   # shellcheck source=lib/runtime-log.sh
-  source "$rl"
+  source "$rl"; rt_loaded=1
 else
   echo "**Runtime evidence was NOT read** — lib/runtime-log.sh is missing beside this script, a symlink, or does not parse: decide any trigger naming a runtime log \"cannot tell\"."; echo
 fi
@@ -340,7 +343,7 @@ for f in "${decisions_glob[@]}"; do
   t="$(trig < "$f")"
   [[ -z "$t" ]] || printf '%s\n' "$t" | sed 's/^/> /'
   # A trigger naming the lib's fixed log gets its evidence (read-only).
-  [[ -z "${RT_LOG-}" || "$t" != *"$RT_LOG"* ]] || rt_section
+  [[ $rt_loaded -eq 0 || "$t" != *"$RT_LOG"* ]] || rt_section
 done
 if inrepo docs/decisions/log.md; then
   # Two log layouts are read. Numbered (this repo's): | N | date | ... |, named
