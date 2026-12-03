@@ -94,9 +94,84 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-02 (iteration 2026-12-02-2217 UTC): Q-411 answered [1], with a note asking for a script to check the finding in other repos. Unit A (the failure-pattern union) and the script are In flight; the carry (unit B) waits on watch Q-413. Loop 2 merged at c62c12bc (Q-412), so (d) and (e) are no longer held by its files; they wait for a free slot.
    2026-12-03 (iteration 2026-12-03-0259 UTC): (e) briefed (In flight). (d) waits: it reads a runtime log through the cycle's readers, which the `check_answer` cleanup branch (Q-417) changes.
    2026-12-03 (iteration 2026-12-03-0632 UTC): (e) merged at 00d11a29 on Q-418 (Done). The `check_answer` cleanup merged at da18200f on Q-417, so (d) is no longer held by its files; (d) briefed (In flight).
+3. **Retire `scripts/self-improvement.sh`** (owner request, 2026-12-03, in the Q-350
+   threat-model walkthrough while answering R4 [1]). Motive: the owner expects the dev
+   cycle's brainstorm paths to cover the self-improvement loop's use cases. It is also the
+   one self-mergeable script that starts headless `claude -p` runs, and three changes to it
+   self-merged on 2026-11-20 (7b46a90e, 5eab5704, 8daaa173). First step: a research pass
+   that lists each thing the loop does (ideas, tasks, implement, self-eval, the morning
+   summary) and names the dev-cycle step that covers it, or says none does. If one is
+   uncovered, that goes to the owner before anything is deleted. Then the removal unit:
+   the script, `scripts/lib/si-*.sh`, its tests (`test/scripts/self-improvement-*.bats`,
+   `test/si-clean-state.bats`, `test/rubric-selection.bats`, and the cases in
+   `test/function-inventory.bats`, `test/hermeticity-lint.bats` and
+   `test/q125-verify-check.bats`), the references in `guides/`,
+   `skills/code-review/SKILL.md`, `workflows/divergent-design.md`,
+   `scripts/archive-working-docs.sh`, `scripts/flag-removal-candidates.sh` and the
+   hermeticity adapter, and a decision-log row that supersedes decisions 005 and 020.
+   Watch out: this repo's `CLAUDE.md` names `claude_headless_flags()` in this script as the
+   builder for headless `claude -p`. The rule and the function need a new home, or the
+   rule's wording changes, before the script goes. `CLAUDE.md` and `workflows/` never
+   self-merge, so the unit ends in a merge entry.
+
+4. **Multi-author repo setups: which ones the harness fits, and how** (owner request,
+   2026-12-03, in the Q-350 threat-model walkthrough while answering R13–R16 [2]). Motive:
+   the owner expects to work in multi-author repos in 2027Q1. They do not want to model a
+   coworker in a 2–3 author repo as a deliberately hostile party. That differs from a public
+   repo that accepts PRs from strangers. First step: a research pass, done before 2027Q1,
+   that lists the plausible setups (for example: a small team in a shared private repo; the
+   owner's repo plus occasional outside PRs; a public repo accepting community
+   contributions; the owner as a non-maintainer contributor to someone else's repo). For
+   each setup it says which parts of the harness make sense there and which don't: the
+   self-merge policy and the floor, build loops and the gate, `questions.md` and the
+   roadmap as one owner's queue, the `Claude-Session` trailer as the way to tell commits
+   apart, and constraints-builder's sole-author v1 scope (log row 73,
+   `docs/working/constraints-builder-hardening.md`). It also says where S1's same-uid,
+   honest-author premise stops holding. Inputs: Q-350's S1 group (R13–R16 in
+   `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md` §3; R16, markup
+   built to hide a line from the gate's readers, is the first to change once outside text
+   reaches the gate) and R12. The output goes to the owner as findings, not as built changes.
+5. **Deny or flag loop writes to `.git/hooks` and `.git/config`** (owner, 2026-12-03, Q-350
+   R2 [1] with follow-up [b]). Motive: R2 means a loop steered by text in a brief acts outside
+   git. Its real bound is the container, `permissions.deny` and the hooks: cc-isolated has no
+   Claude Code sandbox (decision-log rows 53, 88). The checks found `.git/hooks` empty and
+   `core.hooksPath` unset, but nothing stops a loop writing either, and a planted hook or
+   config entry runs in later git calls. That includes `install.sh`'s git calls on the host
+   (R11) and constraints-builder runs (R12, whose deliberate half this narrows). First step:
+   choose between a `permissions.deny` / `guard-trusted-writes.py` rule (refuse) and a
+   `--main-log`-time check (flag), citing decision 037's 2026-09-25 mitigation (reviews R1 and
+   P2-R1) as prior art. The change touches `hooks/`, so it needs a `Live-verified:` trailer
+   and a pre-mortem.
+6. **Bring the threat-model checks and docs in line with Q-350's answers** (owner, 2026-12-03,
+   Q-350 R2 [a], R3 [1]). Before the next walkthrough (watch Q-351, on or after 2027-02-20),
+   update `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md`, or the brief
+   that refreshes it:
+   - C2 also checks `.git/hooks` (no active hooks), `git config --show-origin -l` (no
+     `core.hooksPath`, `include.path` or `core.fsmonitor`), files git ignores that changed
+     since the last walkthrough, and the auto-memory directory
+     (`~/.claude/projects/-workspace/memory/`), which persists and is unprotected.
+   - C3 records "push blocked: no credentials" as a stated bound (`GH_TOKEN` empty, no
+     credential helper, `git push --dry-run` fails) and adds the `RemoteTrigger` and
+     `CronList` lists (both empty on 2026-12-03).
+   - F21 in `docs/working/plan-build-loop-handoff.md:147` and R2's row name the real bound
+     (container, `permissions.deny`, hooks), not "the sandbox".
+   - Two prep errors are fixed: R2's bound did not change after acceptance (row 53 was
+     amended on 2026-09-27, before Q-103's answer on 10-17), and C8's drift checks did
+     find things (about 9 findings since 11-20).
+7. **Constraints-builder amend pass on this repo's `docs/constraints.md`** (owner, 2026-12-03,
+   Q-350 R8 [2]). Motive: the drift check works, but nothing feeds its findings back.
+   `docs/constraints.md` is unchanged since 2026-10-19, while about 9 drift findings since
+   2026-11-20 show soft lines (S1, S2, S3, S8, S10) pruning options they should only rank,
+   and two unwritten rules deciding Path A picks. They are collected under the Idea "The next
+   deep audit's sample". First step: run the constraints-builder skill's amend mode with
+   those findings as input. It proposes which soft lines to sharpen or promote and whether to
+   write down the two unwritten rules. Output: a proposed diff that goes to the owner, who
+   alone ratifies `docs/constraints.md`. The deep-audit Idea keeps any finding the pass does
+   not settle.
 
 ## Ideas
 
+- **Audit the merge gate's configuration and purpose** (owner, 2026-12-03, answering Q-350 R1 [1]). Signal: the owner separated R1's surface (commits that skip the gate, each with a known explanation shape) from drift in the gate itself, and called the latter "a reminder to do an audit of the merge gate, which is a separate task". Would change: a research pass that reads `build-loop.sh --merge`, the floor (Q-149 [2]), and the `--main-log` classes against what the gate is meant to stop today. It lists checks that no longer match their purpose, and purposes no check covers. It is separate from the deep audit's constraint-drift sample ("The next deep audit's sample" below).
 - **Track Q-149's end state** (from the bare-line spot check, 2026-12-03): the owner's goal of moving off symlinks and keeping working repo files apart from those the image references is prose only (`docs/dev-cycle.md:57-59`); H1 records only the interim exception. A research pass would list what the exception still covers and what retiring it takes.
 - **Q-171's general rule** (same source): "If there are red findings that predate the unit it's more important to fix those first than it is to land new work", drafted for the dev-cycle skill's pick order (`docs/working/constraints-draft-2026-10-19.md:206`) and never adopted. It is the owner's general principle, so any drop should say so.
 
