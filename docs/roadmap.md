@@ -45,7 +45,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 ## In flight
 
 - **Main's health check is red: the re-ask scan no longer reads the gate's union list** (found 2026-12-03, step 1; self-merge). Brief `docs/working/briefs/2026-12-03-reask-scan-reads-union-list.md`.
-- **Spot-check of answers written under a bare `Q-NNN:` line** (Q-415's note: "Probably worth examining how well that's worked, at least a spot check"; self-merge, research doc only). Brief `docs/working/briefs/2026-12-03-bare-answer-line-spot-check.md`.
 - **check_answer's callers: the board and rubric-check** (Unit B of the follow-ups research, merged at 154829a0; review, gate code). Brief `docs/working/briefs/2026-12-02-check-answer-callers.md`; blocked at 3155f483 past the review cap, merge entry Q-416.
 
 ## Next
@@ -98,6 +97,9 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-02 (iteration 2026-12-02-2217 UTC): Q-411 answered [1], with a note asking for a script to check the finding in other repos. Unit A (the failure-pattern union) and the script are In flight; the carry (unit B) waits on watch Q-413. Loop 2 merged at c62c12bc (Q-412), so (d) and (e) are no longer held by its files; they wait for a free slot.
 
 ## Ideas
+
+- **Track Q-149's end state** (from the bare-line spot check, 2026-12-03): the owner's goal of moving off symlinks and keeping working repo files apart from those the image references is prose only (`docs/dev-cycle.md:57-59`); H1 records only the interim exception. A research pass would list what the exception still covers and what retiring it takes.
+- **Q-171's general rule** (same source): "If there are red findings that predate the unit it's more important to fix those first than it is to land new work", drafted for the dev-cycle skill's pick order (`docs/working/constraints-draft-2026-10-19.md:206`) and never adopted. It is the owner's general principle, so any drop should say so.
 
 - **Move `hermetic-git.bash` to a shared test library.** Signal: the size-cap branch (a39e8c3c) loads `test/hooks/hermetic-git.bash` from `test/`, which its header does not mention (its rubric row C8). Would change: the helper moves to `test/lib/` with its callers updated, so a suite outside `test/hooks/` does not reach into another suite's directory.
 
@@ -446,6 +448,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-03: spot-check of answers written under a bare `Q-NNN:` line (Q-415's note; brief `docs/working/briefs/closed/2026-12-03-bare-answer-line-spot-check.md`; self-merge 264d086a). 23 of 56 sampled: 22 acted on, 1 recorded but not acted on (Q-149's end state), 0 lost or misread; the one long delay (about four days, October) predates the cycle reading answers files. Supports Q-415 [1].
 
 - 2026-12-02: Next 2 (b) unit A, the gate's merge unions `docs/failure-patterns.md` (brief `docs/working/briefs/closed/2026-12-02-gate-union-failure-patterns.md`; 36da6539 on Q-414). Unit B, the carry, waits on watch Q-413.
 
