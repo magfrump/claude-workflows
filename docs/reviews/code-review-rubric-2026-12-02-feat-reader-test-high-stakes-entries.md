@@ -1,6 +1,6 @@
-Commit: acb227ee
+Commit: 9d7ce403
 Loop-pass short-circuit: used at 21cae484
-Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3, 3, 3
+Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3
 
 # Code Review Rubric: feat/reader-test-high-stakes-entries
 
@@ -15,9 +15,10 @@ Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3, 3, 3
 **Pass 8 (final confirming, no red; ambers open):** full branch `1f326f56...07d9ee58`, no `--loop-pass`: code-fact-check k=3 on opus (25, 23 and 28 claims; 0 Incorrect; 1 Stale; Mostly accurate on the coverage wording), then security, performance and API-consistency critics on opus. Health check and hermeticity lint pass at 07d9ee58. Ambers fixed at 3094472c; the final pass runs again to confirm.
 **Pass 9 (final confirming, no red; ambers open):** full branch `1f326f56...db8c5f5d`, no `--loop-pass`: code-fact-check k=3 on opus (24, 27 and 26 claims; 0 Incorrect, 0 Stale; Mostly accurate on the does-not-see list), then security, performance and API-consistency critics on opus. Health check and hermeticity lint pass at db8c5f5d. Ambers fixed at 58e5c2aa; the final pass runs again to confirm.
 **Pass 10 (final confirming, no red; ambers open):** full branch `1f326f56...acb227ee`, no `--loop-pass`: code-fact-check k=3 on opus (30, 31 and 29 claims; 0 Incorrect, 0 Stale; Mostly accurate on list wording and research D5), then security (2 Medium), performance (no findings) and API-consistency (2 Minor) critics on opus. Health check and hermeticity lint pass at acb227ee. Ambers fixed at eabe5985; the final pass runs again to confirm.
+**Pass 11 (final confirming, no red; ambers open):** full branch `1f326f56...9d7ce403`, no `--loop-pass`: code-fact-check k=3 on opus (29, 29 and 20 claims; 0 Incorrect, 0 Stale; Mostly accurate on wording, mostly the research doc), then security (no findings; one hardening idea), performance (no findings) and API-consistency (1 Inconsistent, 3 Minor) critics on opus. Health check and hermeticity lint pass at 9d7ce403. Ambers fixed at the next commit; the final pass runs again to confirm.
 **Considered overrides:** no prior overrides matched this diff.
 **Agent reports:** returned as messages; this branch lands only its own review record, so the per-critic and fact-check files are not committed.
-**Reviewed:** 2026-12-02 | **Status: 🔴 DOES NOT PASS** — 0 red items at acb227ee; 3 amber rows (A30-A32) fixed at eabe5985, for the next final pass to confirm
+**Reviewed:** 2026-12-02 | **Status: 🔴 DOES NOT PASS** — 0 red items at 9d7ce403; 2 amber rows (A33, A34) fixed after it, for the next final pass to confirm
 
 ## 🔴 Must Fix
 
@@ -69,6 +70,8 @@ Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3, 3, 3
 | A30 | Snapshot hashing and the removal's "as argv" option still let a reader-chosen name reach a typed command line | pass-10 security F1 | Medium | step 9 | Fixed at eabe5985 (static scripts read `git ... -z` themselves; "as argv" dropped); a tested `scripts/` helper filed as follow-up in the research doc |
 | A31 | Re-hash before staging left a check/add window | pass-10 security F2 | Medium | step 9 | Fixed at eabe5985 (staged blobs checked after staging, before the commit; mismatches unstaged) |
 | A32 | Coverage wording (clean tracked edits, mode scope, new run-folder file after the check); research D5 and line 9 | pass-10 fact-check k=3 (Mostly accurate) | Mostly accurate | step 9; research doc | Fixed at eabe5985 |
+| A33 | Land step 1 never named the staged-blob check; its order against `### Paths landed` and the record's last write was unstated | pass-11 API F1 | Inconsistent | land step 1; step 9 | Fixed (land step 1 runs it before listing paths and the record's last write; bats pin) |
+| A34 | Wording: research line 9 (C1 later settled), D3 (ignored names), D5 (`--check-answer` forms); skill's `.git` item (index content is seen) | pass-11 fact-check k=3 (Mostly accurate) | Mostly accurate | research doc; step 9 | Fixed |
 
 ## 🟢 Consider
 
@@ -98,6 +101,7 @@ Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3, 3, 3
 | C25 | Staging named "the files the check listed" (deleted ones included); comma lists collided with `abandoned` and the next label; research TEST values; --check-answer reason scope | pass-9 API F1-F4 | Minor / Informational | step 9; research doc | Fixed at 58e5c2aa |
 | C26 | Orchestrator's own reads not in N; abandon rate not aggregated across records | pass-9 performance F1, F2 | Informational | step 9 | Open: accepted, the first real runs measure both |
 | C27 | `not checked: WHY` case; orchestrator's own later run-folder writes (findings.md revision brief) lacked a re-note rule | pass-10 API F1, F2 | Minor | step 9 | Fixed at eabe5985 |
+| C28 | Blob-check mismatch kept on disk; rewritten entries lacked a record line; `not run` lacked FOLDER; staged paths beyond noted names unchecked | pass-11 API F2-F4; security hardening idea | Minor / advisory | step 9 | Fixed |
 | C6 | Staged continuations grow input tokens faster than linearly | performance 4 | Low | step 9 | Open: folded into A6's "unmeasured" caveat; no change |
 | C7 | Each run adds a run folder (~112K) | performance 5 | Informational | step 9 | Open: accepted |
 | C8 | Keyword grep misses are silent (advisory) | security 4 | Informational | step 9 | Open: accepted; record line states each verdict |
