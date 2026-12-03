@@ -202,11 +202,12 @@ collect_repo() {
         # those, but never drop one silently on a skip (an unread file, two
         # answers that disagree): it is shown, its reason as an alarm under
         # it, and the rest of the project still lists. board.sh answer refuses
-        # it with the same reason (its own check_answer).
+        # it for the same skip (its own check_answer; its text has no "skip "
+        # and keeps any "==" the listing breaks up).
         # The answers index, built once (at the first owner entry) so each
-        # $(check_answer) reuses it (about 5x per call, measured). || : because
-        # this runs under errexit: a failure leaves no index, and each
-        # check_answer tries again and prints its own skip.
+        # $(check_answer) reuses it (about 4-5x per call, measured). || :
+        # because this runs under errexit: a failure leaves no index, and each
+        # check_answer tries again, printing its own skip if that fails too.
         [[ -n "$warm" ]] || { warm=1; answers_index || :; }
         r="$(check_answer "$id")"
         case "$r" in

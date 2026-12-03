@@ -231,7 +231,7 @@ answer() {
   oslug="$slug"
   case "$route" in deferred|trigger) nope "$QID is a watch in watching.md, not an owner question" ;; esac
   check_answer "$QID" > "$TMP/r"; r="$(cat -- "$TMP/r")"; slug="$ANSWER_HEADING"
-  # answer_word drops an answers file's " from PATH:LINE" (the lib's one reader of that suffix): a changed line is one.
+  # answer_word drops an answers file's " from PATH:LINE" and so decides whether the line is an answers-file answer: a changed line is one.
   x="$(answer_word "$r" "$QID")"
   if [[ "$x" != "$r" ]]; then
     # A prose line in an answers file is no option: the board records one.

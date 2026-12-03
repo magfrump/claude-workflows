@@ -1,17 +1,19 @@
-Commit: 3141f434
+Commit: 00dc3320
 Loop-pass short-circuit: used at 79585a77
 
 # Code Review Rubric
 
-**Scope:** fix/check-answer-callers; pass 1 6064a14b...6df98930 (loop pass, full branch: no earlier rubric); pass 2 6df98930..79585a77 (loop pass, delta); pass 3 79585a77..3141f434 (loop pass, delta) | **Reviewed:** 2026-12-02 | **Status: 🟡 PASSES WITH ITEMS** — 1 red and 8 amber, all fixed (pass 3 confirmed the red's fix; the last amber is fixed in the commit after 3141f434)
+**Scope:** fix/check-answer-callers; pass 1 6064a14b...6df98930 (loop pass, full branch: no earlier rubric); pass 2 6df98930..79585a77 (loop pass, delta); pass 3 79585a77..3141f434 (loop pass, delta); pass 4 6064a14b...00dc3320 (final confirming pass, full branch, not clean) | **Reviewed:** 2026-12-02 | **Status: 🟡 PASSES WITH ITEMS** — 1 red and 15 amber, all fixed (pass 3 confirmed the red's fix; A9-A15 from pass 4 are fixed in the commit after 00dc3320, which a new final pass reviews)
 
-Fact-check runs: 1, 1, 1
+Fact-check runs: 1, 1, 1, 3
 
 Pass 1 ran fact-check k=1 (opus) and the security, performance and api-consistency critics (opus). No contextual critic was selected: the tests change with the code, 8 files and under 500 lines, and no module, public API or data model is restructured. Review reports were returned to the orchestrator, not written to the repo (the build loop's rule); their summaries are in the research doc's review record.
 
 Pass 2 (loop pass, delta 6df98930..79585a77) ran fact-check k=1 (opus): 17 claims, 2 Incorrect (one behavioural: R1), 3 Mostly accurate, 1 Unverifiable. The behavioural red short-circuited the pass (first-red rule, once per loop): the critics were skipped and run on pass 3.
 
 Pass 3 (loop pass, delta 79585a77..3141f434) ran fact-check k=1 (12 claims: 0 Incorrect, 1 Mostly accurate, 1 Unverifiable; it executed the loop on runs up to 1000 `=` and the board.bats case with one substitution pass, red) and the security, performance and api-consistency critics (they also read a58de9ce, which pass 2's critics skipped). No red; one amber (A8).
+
+Pass 4 (meant as the final confirming pass: full branch 6064a14b...00dc3320, no `--loop-pass`) ran fact-check k=3 opus, merged most-severe-wins (45, 40 and 52 claims; 0 Incorrect in every replicate; 1 Stale, the rest Mostly accurate wording, each replicate re-running both suites and the new cases on the base code) and the security, performance and api-consistency critics (opus). No red; seven amber (A9-A15), so the pass is not clean and a new final pass follows the fixes.
 
 ---
 
@@ -34,6 +36,13 @@ Pass 3 (loop pass, delta 79585a77..3141f434) ran fact-check k=1 (12 claims: 0 In
 | A5 | The test comment said only Q-001 reads the unreadable file; Q-003 does too, and the listing glob spanned its lines (`test/scripts/board.bats:367`) | Tests | Incorrect (comment) | Fact-check pass 2 | for-author | — | ✅ Fixed | ca5ae56b names Q-003 and anchors the Q-003 reason line directly above Q-002 |
 | A6 | "the same reason": the listing's reason now has `=` runs broken up while `board.sh answer` prints the original (`guides/cross-project-board.md:36`) | Docs | Mostly accurate | Fact-check pass 2 | for-author | — | ✅ Fixed | ca5ae56b says so |
 | A8 | The guide said answer-file "would read [the reason] as a header"; the guide and code elsewhere say "possible header" (it ends the project above and ignores the answers below) (`guides/cross-project-board.md:36`) | Docs/API | Minor / Mostly accurate | api-consistency-reviewer + Fact-check pass 3 | for-author | — | ✅ Fixed | the commit after 3141f434 rewords it, names the dropped `skip ` prefix, says "the board" (the page shows it too) and points to Answering from a file |
+| A9 | Confirmed Good said board.bats 73/73; it is 74/74 at HEAD (the `===` case came later) | Docs | Stale | Fact-check pass 4 (2 of 3) | for-orchestrator-synthesis | — | ✅ Fixed | the row now says 74/74 |
+| A10 | Guide :36 pointed to "Answering from a file", a section that does not exist | Docs/API | Minor / Mostly accurate | api-consistency-reviewer + Fact-check pass 4 (2 of 3) | for-author | — | ✅ Fixed | now `see "Answering several at once"`, quoted as at :90 |
+| A11 | Guide :36 sends the user to `answer`'s refusal, but its "prints instead when" list named neither an answers-file answer nor an unreadable answer | API | Minor | api-consistency-reviewer | for-author | — | ✅ Fixed | one bullet added to the list |
+| A12 | `board-collect.sh` comment "refuses it with the same reason": answer's text drops `skip ` and keeps `==` | Docs | Mostly accurate | Fact-check pass 4 (3 of 3) | for-author | — | ✅ Fixed | reworded; commit 4211e68c's message keeps the old wording (immutable history, only commits are added) |
+| A13 | Warm-up comments "prints its own skip" hold only if the retry fails too; "about 5x" replicated at 3.9-4.8x (`board-collect.sh`, `rubric-check.sh`) | Docs | Mostly accurate | Fact-check pass 4 (2 of 3) | for-author | — | ✅ Fixed | "if that fails too" and "about 4-5x"; commits bdb010ee and a58de9ce keep "about 5x" (immutable history) |
+| A14 | Research doc: "the listing stopped at that entry" (no entry listed at all on base); "skips any line starting UNREADABLE" twice without the `==` exception | Docs | Mostly accurate | Fact-check pass 4 (3 of 3) | for-author | — | ✅ Fixed | reworded; commit 4211e68c's "ended … at the first entry" kept (immutable history) |
+| A15 | Research doc timings: 5.4x and 45-56 ms are load-dependent scratch runs (replicates 3.9-4.8x, 32-40 ms); the warm call also reads questions.md | Docs | Mostly accurate | Fact-check pass 4 (2 of 3) | for-author | — | ✅ Fixed | the replicated range and the full read list added |
 | A7 | Research doc bypass family 4: "any line holding ==" too broad (a `Q-` line only prints IGNORED), and the fix claim failed for `===` | Docs | Incorrect / Mostly accurate | Fact-check pass 2 | for-author | — | ✅ Fixed | ca5ae56b rewords it with the loop fix |
 
 ---
@@ -52,6 +61,9 @@ Pass 3 (loop pass, delta 79585a77..3141f434) ran fact-check k=1 (12 claims: 0 In
 | C8 | Two speed-up figures (about 4x in comments, 5x in the commit and doc) | fact-check, performance-reviewer | Informational | for-author | — | ✅ Fixed in a58de9ce (comments say about 5x) |
 | C9 | Whole-board timings in the research doc are the author's scratch runs | Fact-check (Unverifiable) | Informational | for-author | — | 🟢 Open (labelled as scratch runs) |
 | C11 | The feedback and weekly lines carry the checkout's and harness repo's paths; a path holding `==` makes answer-file end that project's answers before its entries (executed; fails closed with IGNORED lines and exit 1; already on main, not from this branch) | security-reviewer pass 3 | Low | for-author | — | Deferred: outside this brief's change; filed in the research doc's "For the dev cycle" (apply the same no-`==` rewrite to those lines) |
+| C12 | The warm-up builds the index (about 124 ms) even when every cited Q-ID would skip before needing it; per-entry retries when the build itself fails; the `==` loop is quadratic in bash for very long `=` runs (measured: 1.1 s at 65,536) | performance-reviewer pass 4 | Informational | for-author | — | Open: cold or error paths; a path component is at most 255 bytes, and a hostile name is out of scope (S1) |
+| C13 | `answers_index` does not test every step (its here-string reads) and runs with errexit off, so an untested failure could cache a partial index (pre-existing; the warm-ups do not widen it) | security-reviewer pass 4 | Informational | for-author | — | Deferred: `answers_index` is outside this brief; noted in "For the dev cycle" |
+| C14 | answer()'s comment called answer_word "the lib's one reader" of the suffix while the message still takes the path with `${r#* from }` | api-consistency-reviewer pass 4 | Informational | for-author | — | ✅ Fixed (answer_word "decides" it) |
 | C10 | The review record's pass-1 counts cannot be checked from the repo (reports were returned to the loop, not committed) | Fact-check pass 2 (Unverifiable) | Informational | for-author | — | 🟢 Open (the build loop's rule keeps reports out of the repo) |
 
 ---
@@ -72,5 +84,5 @@ Rows 92-97 of `docs/reviews/override-log.md` (branch `fix/board-answer-paste-on-
 
 | Item | Verdict | Evidence | Source | Legibility-target |
 |---|---|---|---|---|
-| The new cases tell base from HEAD | ✅ Confirmed | executed: on 6064a14b's code the conflicted-entry, unclosed-fence and answer_word cases fail and the landings case counts 2 builds, not 1; on HEAD all pass (board.bats 73/73, dev-cycle-landings.bats 13/13) | Fact-check (executed) | for-orchestrator-synthesis |
+| The new cases tell base from HEAD | ✅ Confirmed | executed: on 6064a14b's code the conflicted-entry, unclosed-fence and answer_word cases fail and the landings case counts 2 builds, not 1; on HEAD all pass (board.bats 74/74, dev-cycle-landings.bats 13/13, re-run by each pass-4 replicate) | Fact-check (executed) | for-orchestrator-synthesis |
 | A failed warm-up leaves no partial index | ✅ Confirmed | `scripts/lib/dev-cycle-read.sh:1310` — "ANS_FOR=\"$MAIN_SHA\"" is the function's last line; landings case counts 3 builds with rows open under `set -euo pipefail` | Fact-check (executed) | for-orchestrator-synthesis |

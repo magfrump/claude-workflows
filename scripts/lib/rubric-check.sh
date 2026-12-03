@@ -326,9 +326,9 @@ rubric_lines() {
             cl=open
             for x in $q; do
               if [[ -z "${qdone[$x]-}" ]]; then
-                # The answers index, built once in this shell so each $(check_answer) reuses it (about 5x
+                # The answers index, built once in this shell so each $(check_answer) reuses it (about 4-5x
                 # per call, measured); || : under build-loop.sh's errexit: a failure leaves no index, and
-                # check_answer tries again and prints its own skip, which leaves the row open.
+                # check_answer tries again; if that fails too, its skip leaves the row open.
                 [[ -n "$warm" ]] || { warm=1; answers_index || :; }
                 out="$(check_answer "$x")" || out=""; qdone[$x]=n; out="$(answer_word "$out" "$x")"
                 case "$out" in "keep $x"|"drop $x"|"done $x"|"unrecognized $x") qdone[$x]=y ;; esac
