@@ -26,8 +26,8 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-414](#q-414--merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3) | you: judgment | Merge the change you chose in Q-411 [1]: the gate's own merge also unions `docs/failure-patterns.md`, so an... | 2026-12-02 |
-| [Q-415](#q-415--bare-answer-line-next-line) | you: judgment | When you write `Q-NNN:` alone on a line in an answers file and your answer on the next line, should the gat... | 2026-12-02 |
+| [Q-414](#q-414--merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3) | you: judgment | Q-414: [1] | 2026-12-02 |
+| [Q-415](#q-415--bare-answer-line-next-line) | you: judgment | Q-415: [1], with a note: the owner separates lines when clarification is needed, and a delay that buys extr... | 2026-12-02 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the twelve changes you approved: build loops review with the code-review s... | 2026-12-01 |
 <!-- index:end -->
@@ -35,7 +35,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-415 · bare-answer-line-next-line
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-415: [1], with a note: the owner separates lines when clarification is needed, and a delay that buys extra consideration is working as intended; spot-check how well that has worked
 
 When you write `Q-NNN:` alone on a line in an answers file and your answer on the next line, should the gate read that next line as your answer?
 
@@ -56,7 +57,8 @@ When you write `Q-NNN:` alone on a line in an answers file and your answer on th
 - **Read:** the research doc `docs/working/research-2026-12-02-check-answer-follow-ups.md`, item 4 and "For the dev cycle" (merged at 154829a0). The data lines above were edited after the loop's last review pass, so the doc's figures are the ones to trust if they differ.
 
 ### Q-414 · merge-gate-2026-12-02-gate-union-failure-patterns-eb622ca0e0c3
-**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-02 · **Status:** ANSWERED
+Q-414: [1]
 
 Merge the change you chose in Q-411 [1]: the gate's own merge also unions `docs/failure-patterns.md`, so an approved branch that only conflicts there no longer comes back to you?
 
