@@ -38,12 +38,14 @@ One viable option, so no divergent design (one-line notes):
 
 Rules the reader applies (all refusals exit 1 naming the file and the gap, and the line when there is one, H2):
 
-- exactly one line (whole-line comments aside) names `UNION_LOGS` as a bare word or as `${UNION_LOGS:=...}`, so `=`, `+=`, `[i]=`, `declare`, `read`, `mapfile`, `printf -v`, `for`, `unset` all count, and it is `UNION_LOGS=(...)` on one line;
+- exactly one line (whole-line comments aside) names `UNION_LOGS` as a bare word or as `${UNION_LOGS=...}` / `${UNION_LOGS:=...}` (subscripted or not), so `=`, `+=`, `[i]=`, `declare`, `read`, `mapfile`, `printf -v`, `for`, `unset` all count, and it is `UNION_LOGS=(...)` on one line;
 - each item is a plain path (`[A-Za-z0-9._/-]+`) or `"$NAME"` / `"${NAME}"`;
 - NAME is named on exactly one such line, above the list, as plain `NAME=path`.
-- Not seen (residual): a name set indirectly, through `eval`, `source`, another variable's value or a nameref declared elsewhere. The gate file uses none of these for either name today, and its line is pinned verbatim by a test.
+- Not seen (residual): a name that never appears literally: set through `source`, or through `eval`, `printf -v` or a nameref whose name is computed from another variable's value. The gate file and the libs it sources use none of these for either name today, and the list line is pinned verbatim by a test.
 
-Review pass 1 (fact-check) found the first version counted only lines with `NAME=` text, so `read NAME`, `${NAME:=x}`, `printf -v`, `for`, `mapfile` and `unset` passed silently; the detector now matches the bare word, and each form has a test case. The first commit's body says "its whole suite went red" (17 of 18, as above) and "refuses any other shape" (true only after this fix); commit bodies are not rewritten.
+Review pass 1 (fact-check) found the first version counted only lines with `NAME=` text, so `read NAME`, `${NAME:=x}`, `printf -v`, `for`, `mapfile` and `unset` passed silently; the detector now matches the bare word, and each form has a test case. The first commit's body says "its whole suite went red" (17 of 18, as above) and "refuses any other shape" (still short after pass 1's fix: pass 2's fact-check and security critic found `${NAME[i]=...}` unseen, now matched and tested; what remains is the residual above); commit bodies are not rewritten.
+
+Review pass 2 also had the refusals say "names" (as the header does) rather than "sets", since a comment or string that mentions the name also refuses, and the item refusal names both accepted forms.
 
 The `union-able` class stays: it fires only when the list lacks
 `docs/failure-patterns.md` (now a harness fixture). Keeping it keeps the counts
@@ -56,7 +58,7 @@ line's six columns, which watch Q-413 and the owner read.
   `scripts/build-loop.sh`; the real file's `FP_LIB=` and `UNION_LOGS=` lines,
   copied into a harness, read both logs (and the `UNION_LOGS` line is asserted
   verbatim, so its next rewrite fails this suite); a list without the file reads
-  `union-able` (and `${NAME}` reads); eighteen unreadable shapes each exit 1 naming the
+  `union-able` (and `${NAME}` reads); twenty-one unreadable shapes each exit 1 naming the
   file and the gap.
 - `--since 2026-11-20 .` on this repo prints the same five pairs as at 559e42c5,
   except Q-349/Q-361 now reads `union-log` (was `union-able`):

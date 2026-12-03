@@ -150,33 +150,33 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
     g add -A && g commit -q -m init
     check() { harness "$@"; hscan; [ "$status" -eq 1 ]; [[ "$output" == *"$H/build-loop.sh"* ]]; }
     check 'UNION_LOGS=(a "$NOPE")'
-    [[ "$output" == *"expected one line that sets NOPE, found 0 (lines: none)"* ]]
+    [[ "$output" == *"expected one line that names NOPE (any line that could set it), found 0 (lines: none)"* ]]
     check 'F=a' 'F=b' 'UNION_LOGS=("$F")'
-    [[ "$output" == *"expected one line that sets F, found 2 (lines: 2,3)"* ]]
+    [[ "$output" == *"expected one line that names F (any line that could set it), found 2 (lines: 2,3)"* ]]
     check 'F="$G"' 'UNION_LOGS=("$F")'
     [[ "$output" == *"build-loop.sh:2: F is not a plain F=path line"* ]]
     check 'UNION_LOGS=("$F")' 'F=a'
     [[ "$output" == *"F is set after the UNION_LOGS line (2)"* ]]
     check 'UNION_LOGS=(a $F)'
-    [[ "$output" == *'UNION_LOGS item $F is neither a plain path nor "$NAME"'* ]]
+    [[ "$output" == *'UNION_LOGS item $F is neither a plain path nor "$NAME" / "${NAME}"'* ]]
     check 'UNION_LOGS=(a "$(cat x)")'
     [[ "$output" == *"is neither a plain path"* ]]
     check 'UNION_LOGS=(a' '  b)'
     [[ "$output" == *"build-loop.sh:2: not a one-line UNION_LOGS=(...) list"* ]]
     check 'UNION_LOGS=(a)' 'UNION_LOGS+=(b)'
-    [[ "$output" == *"expected one line that sets UNION_LOGS, found 2 (lines: 2,3)"* ]]
+    [[ "$output" == *"expected one line that names UNION_LOGS (any line that could set it), found 2 (lines: 2,3)"* ]]
     check '# UNION_LOGS=(a)'
-    [[ "$output" == *"expected one line that sets UNION_LOGS, found 0 (lines: none)"* ]]
+    [[ "$output" == *"expected one line that names UNION_LOGS (any line that could set it), found 0 (lines: none)"* ]]
     check 'F=a' 'f() { local F=b; }' 'UNION_LOGS=("$F")'
-    [[ "$output" == *"expected one line that sets F, found 2"* ]]
+    [[ "$output" == *"expected one line that names F (any line that could set it), found 2"* ]]
     # Forms that set a name without NAME= text are seen too.
-    for set in 'read -r F <<<b' ': "${F:=b}"' 'printf -v F b' 'for F in b; do :; done' 'unset F'; do
+    for set in 'read -r F <<<b' ': "${F:=b}"' ': "${F=b}"' ': "${F[0]=b}"' 'printf -v F b' 'for F in b; do :; done' 'unset F'; do
         check 'F=a' "$set" 'UNION_LOGS=("$F")'
-        [[ "$output" == *"expected one line that sets F, found 2"* ]]
+        [[ "$output" == *"expected one line that names F (any line that could set it), found 2"* ]]
     done
-    for set in 'mapfile -t UNION_LOGS < x' 'read -ra UNION_LOGS <<<b' 'unset UNION_LOGS'; do
+    for set in 'mapfile -t UNION_LOGS < x' 'read -ra UNION_LOGS <<<b' ': "${UNION_LOGS[1]:=b}"' 'unset UNION_LOGS'; do
         check 'UNION_LOGS=(a)' "$set"
-        [[ "$output" == *"expected one line that sets UNION_LOGS, found 2 (lines: 2,3)"* ]]
+        [[ "$output" == *"expected one line that names UNION_LOGS (any line that could set it), found 2 (lines: 2,3)"* ]]
     done
 }
 
