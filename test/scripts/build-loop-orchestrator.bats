@@ -539,6 +539,28 @@ shim() {
     want "$(sect '### 6. Roadmap')" "one whose own text calls its friction closed (fixed another way, nothing open), the ${q}6.${q} line giving that reason and the commit or entry that closed it" || return 1
 }
 
+@test "SKILL.md reader-tests a high-stakes owner entry before it lands, by two stated tests, once per iteration, and never holds the entry (brief 2026-12-03-reader-test-high-stakes-entries)" {
+    K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    # The Rules point at the step; the step is stated once, in step 9.
+    r="$(awk '/^- \*\*Attention is the budget\.\*\*/ { on = 1; print; next } on && /^(- \*\*|## |\*\*)/ { exit } on' "$K" | tr '\n' ' ' | tr -s ' ')"
+    want "$r" "An entry whose stakes are high (one reopening an ${q}H${q} line, or following a misread) is reader-tested before it lands (step 9)." || return 1
+    [ "$(grep -c '^\*\*Reader test of high-stakes entries\*\*' "$K")" -eq 1 ] || return 1
+    s="$(sect '### 9. Record and land')"
+    for f in "but a merge entry and a ${q}you: terminal${q} paste, whether it is high stakes, by either test" \
+        "**It reopens a hard constraint:** its question or an option in its table would add, remove, reword or make an exception to an ${q}H${q} line of ${q}docs/constraints.md${q}" \
+        "every option of each entry that ${q}rg -n -w -e 'H[0-9]+' -e hard${q} matches" \
+        "**It follows a misread:** it re-asks, rewrites, withdraws or follows up an earlier entry whose owner answer showed a misread, known by one of:" \
+        "or a reader test graded the answer misread or unsettled" \
+        "Run the ${q}reader-testing${q} skill's light tier once for all of them" "the profile ${q}docs/audiences/owner.md${q}, the readers its decider and acting agent" \
+        "under the skill's claim-preservation gate" "an option's consequence, the interim or a pick only where a Part A item made it wrong" \
+        "The test never holds an entry" "the entry is filed as written" "so it follows H4 (a model's judgment detects, never enforces), not H2's refusal" \
+        "${q}reader test: not high stakes${q}" "${q}reader test: did not run (WHY)${q}" "the final message names each that did not run" \
+        "Step 10's entries (settings faults) are never high stakes"; do want "$s" "$f" || return 1; done
+    # It sits before the record is written, so the record's lines can say it ran.
+    awk '/^\*\*Reader test of high-stakes entries\*\*/ { t = NR } /^Write the record/ { w = NR } END { exit !(t && w && t < w) }' "$K" || return 1
+}
+
 @test "SKILL.md's orchestrator runs plain git, with no hg wrapper, identity ritual, --state re-runs, pre-write --check-write, tree-equality check or main-log refuse stop (brief 2026-11-01-relax-dev-cycle-skill-prose)" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"
     # The removed rituals stay removed.

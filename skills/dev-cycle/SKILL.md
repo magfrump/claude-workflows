@@ -114,7 +114,8 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
   its one-line question, with a line `**If you say no:** WHAT`: what happens if they decline
   or never answer. Links to the docs most worth opening go in each entry's `**Read:**` line
   and at the end of the final message, where they help, as many as help: no fixed count
-  (the owner finds links most valuable in `questions.md`, Q-327).
+  (the owner finds links most valuable in `questions.md`, Q-327). An entry whose stakes are
+  high (one reopening an `H` line, or following a misread) is reader-tested before it lands (step 9).
 - **One decision per entry** (the global instructions' "One judgment per entry", at every step
   that files an entry). One whose options split on two independent axes, or that lists several
   items each with its own answer, is split before it is filed. When a step, a research doc or a
@@ -1111,6 +1112,39 @@ optional look below, and lands with this iteration. Keep each part short, and sa
   then how many earlier looks the owner took of those offered in past editions, counted from
   that reply (or an earlier edition's `sample: fine`) in the questions files or the owner's
   words in session, or "not counted" where neither shows it.
+
+**Reader test of high-stakes entries** (Q-376 line B10; the count and design:
+`docs/working/research-2026-12-03-reader-test-high-stakes-entries.md`). Before the record's
+last write, decide for each entry this iteration wrote or rewrote in a questions file, but a
+merge entry and a `you: terminal` paste, whether it is high stakes, by either test:
+
+- **It reopens a hard constraint:** its question or an option in its table would add, remove,
+  reword or make an exception to an `H` line of `docs/constraints.md`. Read the question and
+  every option of each entry that `rg -n -w -e 'H[0-9]+' -e hard` matches; one it does not
+  match is not high stakes on this test.
+- **It follows a misread:** it re-asks, rewrites, withdraws or follows up an earlier entry
+  whose owner answer showed a misread, known by one of: the owner's words say they did not
+  know what it was or misread it (Q-376 line B12: "I don't know what that is"); the answer is
+  about a subject other than the one the entry asked, both named in one line of the record;
+  or a reader test graded the answer misread or unsettled (Q-278's C1).
+
+Run the `reader-testing` skill's light tier once for all of them: the entries are the
+post's numbered sections, the profile `docs/audiences/owner.md`, the readers its decider and
+acting agent, with a fresh grader and a verifier for every correctness candidate; the key
+comes from the records the entries cite, and the grader's and verifier's briefs open with the
+Rules' first line. There is no real reader before filing and no re-run (the owner reads the
+next round), which the findings header discloses. Revise each entry on the findings' Part A
+and its failed recall and tasks, under the skill's claim-preservation gate: a revision
+rewords, reorders, glosses and adds what a reader lacked, and changes the question, the set of
+options, an option's consequence, the interim or a pick only where a Part A item made it
+wrong. The run folder `docs/working/reader-testing/SLUG-YYYY-MM-DD/` (the first tested
+entry's slug) lands with the iteration. The test never holds an entry: when the skill, a
+subagent or the profile is missing, or a run fails part way, the entry is filed as written.
+This is an added advisory check, not a gate, so it follows H4 (a model's judgment detects,
+never enforces), not H2's refusal. Under `### Questions filed`, each such entry's line ends
+`reader test: not high stakes`, `reader test: ran (FOLDER; revised: WHAT / unchanged; claims
+changed: ITEM, or none)` or `reader test: did not run (WHY)`, and the final message names each
+that did not run. Step 10's entries (settings faults) are never high stakes.
 
 Write the record `docs/working/cycles/cycle-YYYY-MM-DD.md`, dated as the digest dates
 (`date +%F`, local time; the branch name's DATE-HHMM is UTC): one file per day, each

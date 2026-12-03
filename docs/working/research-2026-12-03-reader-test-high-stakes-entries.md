@@ -1,0 +1,100 @@
+# Research: reader-test high-stakes owner entries before they land
+
+Brief: `docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md` (at 1f326f56)
+Branch: `feat/reader-test-high-stakes-entries`
+Workflow: research-plan-implement (no plan-approval gate), then pr-prep Step 0 and its review-fix loop.
+
+## Motive
+
+The owner said "yes" to roadmap Next item (e) in Q-376 line B10 (the archived 2026-11-25 entry that asked about 28 roadmap Ideas at once), "at the cost of one more agent run and a delay for such an entry". Two signals: Q-278 (the returned question about the test-confinement script's weaker tool) was misread by the owner as a question about the reverted Bash sandbox, while both simulated readers of its reader test caught the script's name (`docs/working/reader-testing/q278-2026-11-18/findings.md`, finding C1); and Q-376 reached the owner as 28 lines in one entry, one of which (B12) they could not answer because it did not say what the thing was ("no, I don't know what that is").
+
+The benefit is real but narrow (constraint S5, establish the motive): it helps only the few entries where a misread costs most. The status quo (no test) was the alternative; the owner chose against it.
+
+## Findings
+
+- `skills/reader-testing/SKILL.md` has a light tier for "one entry or message to one reader": the one or two archetypes that act on it, a fresh grader, a verifier on correctness candidates, plus the real reader. Q-278's run cost 63k, 75k and 115k subagent tokens (about 250k). The skill names no callers (no callers list; its only mentions of runs are the two worked examples), so brief criterion 7's "add this one" does not apply.
+- `docs/audiences/owner.md` has four archetypes (decider, operator, returner, acting agent); Q-278's light run used the decider and the acting agent, the two that act on an entry.
+- `skills/dev-cycle/SKILL.md`: entries are written at steps 0 (state and image entries), 2 (a fired trigger that reopens a choice), 3 (a stuck agent item), 6 (owner calls), 7 (blocked, stopped, capped and merge entries, `main-checkout-files`), 8 (owner calls a brief needs), and 10 (settings faults). All but step 10's reach main at step 9's land, which is the one point every such entry passes before the owner can see it. Step 10's entries are settings faults (constraints doc unreadable, review policy unset), never a reopened constraint or a misread follow-up.
+- `--cycle-diff` accepts any `.md` under `docs/`, so a run folder under `docs/working/reader-testing/` lands with the iteration's record without a gate change.
+- The skill's step text is pinned in `test/scripts/build-loop-orchestrator.bats` through its `sect` helper and `want` checks.
+
+### Count over the last 30 days (constraint S7: measure before claiming rare)
+
+Source: every `### Q-NNN` entry in `docs/working/questions.md` and `docs/working/questions-archive.md` at 1f326f56 with `**Opened:**` from 2026-11-02 to 2026-12-02 (a Python split on the heading; every entry has an Opened date).
+
+| Entries opened | Count |
+|---|---|
+| All | 147 |
+| Merge entries (slug `merge-` or `merge-gate-`), out of scope | 89 |
+| `you: terminal` pastes, out of scope | 18 |
+| Eligible (`you: judgment`, `you: fyi`, `you: walkthrough`) | 40 |
+| High stakes under the definition below | 7 |
+
+The seven: Q-272 (option [1] makes an exception to H2), Q-278 (same, returned), Q-281, Q-282, Q-283 and Q-284 (the constraint-drift audit's four calls, filed in one iteration on 2026-11-13, each with an option that adds a hard line), and Q-300 (a `you: fyi` withdrawing Q-278 after the owner's misread). Candidates read and left out: Q-269 (asks whether to run an audit that might later propose changes), Q-274 (an option about briefs, not about an H line), Q-295 (cites H2 as a reason, no option changes it) and Q-323 (mentions H1's known exception; its options change merge approval, not H1).
+
+One test run per iteration covers 4 iterations in 30 days (2026-11-10, 11-11, 11-13, 11-18), none in the last 14 days; one run per entry would have been 7. The busiest iteration had 4 such entries. At about 250k subagent tokens per light run, that is about 1M tokens over 30 days, against the 147 entries filed.
+
+## Definition of "high stakes" (brief criterion 2)
+
+An eligible entry (not a merge entry, not a `you: terminal` paste) is high stakes when either holds:
+
+1. **It reopens a hard constraint:** its question or an option in its table would add, remove, reword or make an exception to an `H` line of `docs/constraints.md`. Mechanically: run `rg -n -w -e 'H[0-9]+' -e hard` over the drafted entry; for each entry it matches, read the question and every option and decide; an entry with no match is not high stakes on this test.
+2. **It follows a misread:** it re-asks, rewrites, withdraws or follows up an earlier entry whose owner answer showed a misread. The cycle knows from one of three signals, each quotable: the owner's own words say they did not know what it was or misread it (B12's "I don't know what that is"); the answer is about a different subject than the entry asked, the record naming both in one line; or a reader test graded the answer *misread* or *unsettled* (Q-278's C1).
+
+Each eligible entry's record line says which held, or `not high stakes`, so an entry that should have been tested and was not shows in the record.
+
+## Design choices
+
+Seeded with the brief's constraints and `docs/constraints.md` (H1-H4 hard; S2, S3, S4, S7, S10 the ones that bear).
+
+**D1. Where the step lives (3+ options; divergent design, Path A).**
+
+| Option | H1-H4 | Soft lines | Verdict |
+|---|---|---|---|
+| A. Inline at every filing step (0, 2, 3, 6, 7, 8) | pass | fails S3 (one rule stated six times), S8 (six edits) | pruned on ranking |
+| B. A Rules bullet that carries the whole procedure | pass | S4: prose away from the moment it runs; the Rules are read once at the top | weaker |
+| C. A paragraph at step 9, before the land, plus a one-sentence pointer in the Rules' "Attention is the budget" | pass | S3 one source, S4 at the moment the entries are about to reach main; one run per iteration (S2) | **pick** |
+| D. A new numbered step 8b | pass | renumbers nothing but adds a step every pass reads; same effect as C | dominated by C |
+
+C dominates: every entry that reaches the owner from steps 0-8 passes step 9's land, so one place covers them all, and it is the only place where the whole iteration's entries are known, which makes batching possible.
+
+**D2. How many runs (3 options; Path A).** One run per entry (7 in 30 days), one run per iteration over all its high-stakes entries (4), or a cap of N per iteration with the rest filed untested. A cap creates the "should have been tested and was not" failure by design; per-entry runs cost 75% more for the same entries. One run per iteration, the entries as the post's numbered sections, dominates.
+
+**D3. Depth (3 options; Path A).** The skill's light tier as written (decider and acting agent, fresh grader, verifier on candidates), one simulated reader only, or an orchestrator self-read against the profile. The self-read is what the skill calls degraded (the orchestrator wrote the entry and the key, so it is warm), and one reader loses the acting agent, which is the archetype that catches a reused option label the cycle will act on. Brief criterion 3 names the light tier; it is the pick. Two parts of the light tier cannot run before filing and are disclosed in the findings header, as the skill's "Disclose when you degrade" asks: no real reader (the owner reads it once it lands) and no re-run (the owner is the next round).
+
+**D4. What happens when the run fails (one option; brief-mandated).** The test never holds an entry: it files as written, the record says the test did not run and why, and the final message names it. Rule followed: H4 (an LLM judgment is a detector, never an enforcement primitive; a new judgment check ships advisory). H2's fail-closed rule binds gates and boundaries, and its fall-through clause binds cost-saving pre-steps; this is neither, it is an added advisory check, and refusing to file on a model's reading would hold the owner's question on a judgment, which H4 forbids, and leave the owner waiting on nothing they can act on (S10).
+
+**D5. What a revision may change (one option).** The skill's claim-preservation gate, made concrete for an entry: a revision may reword, reorder, gloss and add what a reader lacked; it changes the question, the set of options, an option's consequence, the interim or a pick only where a Part A (correctness) item made it wrong, and the record lists each such change.
+
+## Pre-mortem (brief criterion 4)
+
+1. **An entry that should have been tested was not.** The cycle drafts a constraint call at step 6 that says "make the fallback a stated exception" without the letter H, so the grep misses it. Mitigation: the grep also matches the word `hard`; each eligible entry's record line states its verdict, so a miss is visible in the record and to the spot-check. Residual: an entry that reopens a hard line in neither words is missed; the misread test does not depend on the grep.
+2. **A revision changes the question's meaning.** Readers ask for a simpler question; the revision drops an option's condition, and the owner answers a different question than the loop asked. Mitigation: D5's gate, the record listing each changed claim with its Part A item, and the run folder (`post.md` holds the frozen original) landing beside the entry so the two can be diffed.
+3. **The extra run's cost on a day with many entries.** A constraint audit like 2026-11-13's files four such entries in one iteration. Mitigation: one run per iteration (D2), so four entries cost one run; the measured rate is 4 runs in 30 days. If a run fails part way (a subagent limit), D4 files the entries untested and says so; nothing waits.
+
+Bypass families (the skill is gate code under GATE_CODE in `scripts/lib/dev-cycle-read.sh`): this step adds no check that a branch or loop could bypass to merge; it changes only what the orchestrator does to its own entries. A cycle that skips it is visible in the record's `### Questions filed` lines.
+
+## Gotchas
+
+- Entries filed at step 10 land with step 10's own land, after step 9; they are settings faults and are never high stakes, which the step text says.
+- A reader-test answer of the owner's is testimony, never the entry's answer (the reader-testing skill's step 5): this step never asks the owner a task, so the case does not arise.
+
+Failure-pattern grep: FP-157 (unrelated: a cost guard bypassed by a pinned value; the grep was `grep -inE 'reader.test|owner.entr|misread|questions\.md|skill.text|dev-cycle/SKILL|pinned|bundled' docs/failure-patterns.md`)
+
+## Files read
+
+- `docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md`
+- `docs/roadmap.md` (Next item (e), Ideas "Reader-test high-stakes owner entries before filing")
+- `skills/reader-testing/SKILL.md`
+- `docs/audiences/owner.md` (archetype list)
+- `docs/working/reader-testing/q278-2026-11-18/findings.md`
+- `skills/dev-cycle/SKILL.md` (Rules, steps 2, 3, 7, 8, 9, 10)
+- `docs/constraints.md` (as quoted in the dispatch)
+- `docs/working/questions.md`, `docs/working/questions-archive.md`, `docs/working/watching.md` (Q-301, Q-334)
+- `test/scripts/build-loop-orchestrator.bats`
+
+## For the dev cycle
+
+- The step lands in `skills/dev-cycle/SKILL.md` step 9 and the Rules' "Attention is the budget"; it reaches cycle sessions once the skills are next installed (step 0.1's image-lag entry lists `skills/dev-cycle/` as gate code).
+- The roadmap's Next item (e) and its Ideas entry can move to Done once this merges.
+- No owner question: the brief settled every choice, and D1-D3 each had a dominant option.
