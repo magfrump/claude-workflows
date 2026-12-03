@@ -241,12 +241,16 @@ mkrepo() {
     [ "$status" -eq 0 ]
 }
 
-@test "an entry check_answer cannot read makes the repo UNREADABLE, never empty" {
+@test "an entry check_answer cannot read lists with the reason under it and makes the repo UNREADABLE, never empty" {
     mkrepo alpha
     printf '\n```\nnever closed\n' >> "$BATS_TEST_TMPDIR/alpha/docs/working/questions.md"; commit "$BATS_TEST_TMPDIR/alpha"
     board
     [ "$status" -eq 1 ] || { echo "$output"; false; }
-    [[ "$output" == *"UNREADABLE Q-001 (check_answer: skip Q-001: the code fence opened at line"* ]]
+    [[ "$output" == *$'\n'"   Q-001  you: judgment     pick-a-name"$'\n'"   UNREADABLE Q-001 (check_answer: skip Q-001: the code fence opened at line"* ]] || { echo "$output"; false; }
+    [[ "$output" == *$'\n'"   Q-002  you: terminal     run-the-paste"$'\n'"   UNREADABLE Q-002 (check_answer: skip Q-002: the code fence opened at line"* ]] || { echo "$output"; false; }
+    # Q-003's ANSWERED is unread too: a skip is never taken for an answer, so it lists.
+    [[ "$output" == *$'\n'"   Q-003  you: judgment     already-done"$'\n'"   UNREADABLE Q-003 (check_answer: skip Q-003: "* ]] || { echo "$output"; false; }
+    [[ "$output" == *"1 project, 3 open for you, 1 unreadable or refused; exit 1"* ]] || { echo "$output"; false; }
 }
 
 @test "the run log failing makes the exit 1, and the footer says so" {
@@ -335,6 +339,62 @@ refused() {
     git -C "$a" checkout -q main && printf 'Q-002: let me think about it\n' >> "$a/docs/human-author/answers-x.txt"; commit "$a"; git -C "$a" checkout -q work
     ans alpha Q-002 '[1]'
     [ "$status" -eq 0 ] && [[ "$output" == *"The cycle's reader reads it as keep."* ]] || { echo "$output"; false; }
+}
+
+# Brief 2026-12-02-check-answer-callers (unit B of docs/working/research-2026-12-02-check-answer-follow-ups.md).
+@test "an entry whose answers files disagree lists with the reason under it; the project's other entries still list and the run's alarm stays" {
+    offmain alpha; a="$BATS_TEST_TMPDIR/alpha"; f="$BATS_TEST_TMPDIR/answers.txt"
+    git -C "$a" checkout -q main && mkdir -p "$a/docs/human-author"
+    printf 'Q-001: [1]\n' > "$a/docs/human-author/answers-a.txt"; printf 'Q-001: [2]\n' > "$a/docs/human-author/answers-b.txt"
+    commit "$a"; git -C "$a" checkout -q work
+    why="Q-001: docs/human-author/answers-a.txt:1 reads keep but docs/human-author/answers-b.txt:1 reads drop"
+    board "$BOARD" html "$BATS_TEST_TMPDIR/p.html"
+    [ "$status" -eq 1 ] || { echo "$output"; false; }
+    [[ "$output" == *$'\n'"   Q-001  you: judgment     pick-a-name"$'\n'"   UNREADABLE Q-001 (check_answer: skip $why)"$'\n'"   Q-002  you: terminal     run-the-paste"$'\n'* ]] || { echo "$output"; false; }
+    [[ "$output" == *"1 project, 2 open for you, 1 unreadable or refused; exit 1"* ]] || { echo "$output"; false; }
+    grep -q '^<p class="alarm">UNREADABLE Q-001 (check_answer: skip Q-001: ' "$BATS_TEST_TMPDIR/p.html"
+    grep -q '<code>Q-001</code>' "$BATS_TEST_TMPDIR/p.html" && grep -q '<code>Q-002</code>' "$BATS_TEST_TMPDIR/p.html"
+    # The row shown can only be refused (FP-199), with the same reason, by answer and by answer-file reading the saved listing.
+    printf '%s\n' "$output" | sed 's/pick-a-name$/pick-a-name: [1]/' > "$f"
+    ans alpha Q-001 '[1]'; refused alpha "$why"
+    af "$f"
+    [ "$status" -eq 1 ] && [[ "$output" == *"NOT WRITTEN to $a: $why"* && "$output" != *IGNORED* ]] && still alpha || { echo "$output"; false; }
+}
+
+@test "a skip reason holding a run of = does not end answer-file's reading of the project: the entries below it are still answered" {
+    offmain alpha; a="$BATS_TEST_TMPDIR/alpha"; f="$BATS_TEST_TMPDIR/answers.txt"
+    git -C "$a" checkout -q main && mkdir -p "$a/docs/human-author" && printf 'Q-009: x\n' > "$a/docs/human-author/answers-a===b.txt"
+    # Q-002 opened after the file's date, so it alone reads no unreadable file; Q-001 and Q-003 list with the reason.
+    sed -i '/### Q-002/,/Opened/ s/2026-11-01/2099-01-01/' "$a/docs/working/questions.md"; commit "$a"; git -C "$a" checkout -q work
+    board
+    [[ "$output" == *$'\n'"   UNREADABLE Q-003 (check_answer: skip Q-003: "*"answers-a= = =b.txt is not an allowed path form)"$'\n'"   Q-002  you: terminal     run-the-paste"$'\n'* ]] || { echo "$output"; false; }
+    [[ "$output" == *"UNREADABLE Q-001 (check_answer: skip Q-001: "*"answers-a= = =b.txt is not"* ]] || { echo "$output"; false; }
+    ! grep -q '^   UNREADABLE.*==' <<< "$output" || { echo "$output"; false; }
+    printf '%s\n' "$output" | sed 's/run-the-paste$/run-the-paste: [1]/' > "$f"
+    af "$f"
+    [[ "$output" == *"WRITTEN to $a: Q-002 · run-the-paste on main"* && "$output" != *IGNORED* ]] || { echo "$output"; false; }
+}
+
+@test "answer reads an answers-file result through answer_word: a skip whose text holds ' Q-NNN from ' keeps the skip's reason" {
+    offmain alpha; a="$BATS_TEST_TMPDIR/alpha"
+    git -C "$a" checkout -q main && mkdir -p "$a/docs/human-author"
+    printf 'Q-001: [2]\n' > "$a/docs/human-author/answers- Q-001 from z.txt"
+    commit "$a"; git -C "$a" checkout -q work
+    # A file name the reader refuses is a skip naming it; a glob on " Q-001 from " took that skip for an
+    # answers file's answer, and printed "already answered by the owner's answers file z.txt is not ...".
+    ans alpha Q-001 '[1]'; refused alpha "Q-001: an answers file on or after its Opened: date cannot be read: docs/human-author/answers- Q-001 from z.txt is not an allowed path form"
+}
+
+@test "answer refuses after making its commit, main unmoved, when a bare answers-file line's next line is another option" {
+    offmain alpha; a="$BATS_TEST_TMPDIR/alpha"
+    git -C "$a" checkout -q main && mkdir -p "$a/docs/human-author" && printf 'Q-001:\n[2]\n' > "$a/docs/human-author/answers-x.txt"
+    commit "$a"; git -C "$a" checkout -q work
+    # The pre-check reads the bare line as prose (unrecognized ... from), so only the check on the new commit can refuse.
+    ans alpha Q-001 '[1]'
+    refused alpha "the cycle's reader does not read the new commit as this answer (skip Q-001: its entry in docs/working/questions.md reads keep but docs/human-author/answers-x.txt:1, a bare Q-001: line, has drop on its next line)"
+    # The option on the next line is written.
+    ans alpha Q-001 '[2]'
+    [ "$status" -eq 0 ] && [[ "$output" == *"The cycle's reader reads it as drop."* ]] || { echo "$output"; false; }
 }
 
 @test "answer prints the line instead, and moves nothing, for each case it cannot write safely" {

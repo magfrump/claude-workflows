@@ -8,7 +8,7 @@
 #
 # Sourced, never run, by board.sh from its own directory, after
 # lib/dev-cycle-read.sh (resolve_main, main_by_name, main_entry, entry_why,
-# check_answer, realday, isweekly, FENCE_AWK and ANSWER_AWK). Reads board.sh's
+# answers_index, check_answer, realday, isweekly, FENCE_AWK and ANSWER_AWK). Reads board.sh's
 # QS, HF, TODAY, REG, TMP and REC.
 #
 # Records: $TMP/N.rec for registry line N, each record NUL-ended, its fields
@@ -24,7 +24,10 @@
 #   head PATH                  the project's registry line; always first, and
 #                              written by board.sh's loop before the read starts
 #   unreadable TEXT            an alarm: why the project, or one line of it
-#                              (feedback, weekly), could not be read or shown
+#                              (feedback, weekly), could not be read or shown;
+#                              an entry's check_answer skip is written right
+#                              after that entry's record, as
+#                              UNREADABLE ID (check_answer: ...)
 #   main DAY WATCHES           main's last-commit date and the open watch count
 #   feedback TEXT / weekly TEXT  that line, as the listing shows it (never an
 #                              alarm: a failed one is an unreadable record)
@@ -182,8 +185,8 @@ RECORDED=87
 # in its own subshell (it cds and sets MAIN_*); returns RECORDED after
 # recording why the project is unreadable.
 collect_repo() {
-  local n="$1" p="$2" d="$TMP/$1" id route slug r day x t watches=0 shown=0
-  local -a rows=()
+  local n="$1" p="$2" d="$TMP/$1" id route slug r day x t i warm="" watches=0 shown=0
+  local -a rows=() whys=()
   mkdir "$d"
   cd -- "$p"
   if ! resolve_main || ! main_by_name; then
@@ -196,16 +199,29 @@ collect_repo() {
       deferred|trigger) watches=$((watches + 1)); continue ;;
       you:*)
         # open lists an ANSWERED live entry until its repo archives it: drop
-        # those, but never drop one silently on a skip (an unread file).
+        # those, but never drop one silently on a skip (an unread file, two
+        # answers that disagree): it is shown, its reason as an alarm under
+        # it, and the rest of the project still lists. board.sh answer refuses
+        # it for the same skip (its own check_answer; its text has no "skip "
+        # and keeps any "==" the listing breaks up).
+        # The answers index, built once (at the first owner entry) so each
+        # $(check_answer) reuses it (about 4-5x per call, measured). || :
+        # because this runs under errexit: a failure leaves no index, and each
+        # check_answer tries again, printing its own skip if that fails too.
+        [[ -n "$warm" ]] || { warm=1; answers_index || :; }
         r="$(check_answer "$id")"
         case "$r" in
-          "open $id") ;;
+          "open $id") r="" ;;
           keep\ *|drop\ *|done\ *|unrecognized\ *) continue ;;
-          *) rec unreadable "UNREADABLE $id (check_answer: $r)"; return "$RECORDED" ;;
+          # No "==" left (a file name can hold a run of "="): answer-file reads
+          # a line holding one as a possible header and ignores the answers
+          # below it. One pass leaves "= ==" from "===", so repeat.
+          *) while [[ "$r" == *==* ]]; do r="${r//==/= =}"; done; r="UNREADABLE $id (check_answer: $r)" ;;
         esac ;;
+      *) r="" ;;
     esac
     # Any other route (agent, say) is shown as printed rather than hidden.
-    rows+=("$id"$'\t'"$route"$'\t'"$(opened_of "$id" "$d/questions.md")"$'\t'"$slug")
+    rows+=("$id"$'\t'"$route"$'\t'"$(opened_of "$id" "$d/questions.md")"$'\t'"$slug"); whys+=("$r")
     shown=$((shown + 1))
   done < <(open_rows)
   if ! day="$(git log -1 --format=%cd --date=short "$MAIN_SHA")" || [[ -z "$day" ]]; then
@@ -227,7 +243,7 @@ collect_repo() {
       [[ -z "$x" ]] || rec "$t" "${x#   }"
     done
   fi
-  for x in "${rows[@]}"; do rec entry "$x"; done
+  for i in "${!rows[@]}"; do rec entry "${rows[i]}"; [[ -z "${whys[i]}" ]] || rec unreadable "${whys[i]}"; done
   rec end "$shown"
 }
 

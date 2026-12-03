@@ -279,7 +279,7 @@ rubric_parse() {
 # or, with no rubric, one "none: WHY" line. A PATH outside pathform's
 # characters prints as "?". A failed read is an unread line, never silence.
 rubric_lines() {
-  local a="$1" br="$2" sha="$3" base="${6:-$MAIN_SHA}" i p b f k d code=0 last nfix out tier id cl st q x ok nred namb fcr notab
+  local a="$1" br="$2" sha="$3" base="${6:-$MAIN_SHA}" i p b f k d code=0 last nfix out tier id cl st q x ok nred namb fcr notab warm=""
   local -n rl_ps="$4" rl_ss="$5"
   local -A newest=() ndate=() qdone=()
   local files=() rows=() sold=() sslug=()
@@ -326,6 +326,10 @@ rubric_lines() {
             cl=open
             for x in $q; do
               if [[ -z "${qdone[$x]-}" ]]; then
+                # The answers index, built once in this shell so each $(check_answer) reuses it (about 4-5x
+                # per call, measured); || : under build-loop.sh's errexit: a failure leaves no index, and
+                # check_answer tries again; if that fails too, its skip leaves the row open.
+                [[ -n "$warm" ]] || { warm=1; answers_index || :; }
                 out="$(check_answer "$x")" || out=""; qdone[$x]=n; out="$(answer_word "$out" "$x")"
                 case "$out" in "keep $x"|"drop $x"|"done $x"|"unrecognized $x") qdone[$x]=y ;; esac
               fi
