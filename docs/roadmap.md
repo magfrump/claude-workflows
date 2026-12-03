@@ -42,7 +42,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved** (Unit A of the follow-ups research; review, gate code). Brief `docs/working/briefs/2026-12-03-check-answer-contract-table.md`.
+- **Next 2 (e): reader-test high-stakes owner entries before filing** (Q-376 line B10 "yes"; review, skill text). Brief `docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md`.
+- **check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved** (Unit A of the follow-ups research; review, gate code). Brief `docs/working/briefs/2026-12-03-check-answer-contract-table.md`; ready at 4a599d6e, merge entry Q-417.
 - **check_answer's callers: the board and rubric-check** (Unit B of the follow-ups research, merged at 154829a0; review, gate code). Brief `docs/working/briefs/2026-12-02-check-answer-callers.md`; blocked at 3155f483 past the review cap, merge entry Q-416.
 
 ## Next
@@ -93,6 +94,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-02 (iteration 2026-12-02-2031 UTC): (a) merged at a9d02873 and (c) at f6571bd0 (Done). (b)'s divergent-design pass is In flight (`docs/working/briefs/2026-12-02-approval-carries-to-unchanged-tip.md`); its build, and (d) and (e), change `scripts/build-loop.sh`, `scripts/dev-cycle.sh` or `skills/dev-cycle/SKILL.md`, which loop 2 (In flight) is changing, so they follow its merge.
    2026-12-02 (iteration 2026-12-02-2133 UTC): (b)'s design pass merged at 2c58781b (Done; `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`). It found the carry as designed would have saved none of the five re-asks on record, and proposes adding `docs/failure-patterns.md` to the gate's union merge first. Which to build waits on Q-411.
    2026-12-02 (iteration 2026-12-02-2217 UTC): Q-411 answered [1], with a note asking for a script to check the finding in other repos. Unit A (the failure-pattern union) and the script are In flight; the carry (unit B) waits on watch Q-413. Loop 2 merged at c62c12bc (Q-412), so (d) and (e) are no longer held by its files; they wait for a free slot.
+   2026-12-03 (iteration 2026-12-03-0259 UTC): (e) briefed (In flight). (d) waits: it reads a runtime log through the cycle's readers, which the `check_answer` cleanup branch (Q-417) changes.
 
 ## Ideas
 

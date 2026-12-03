@@ -27,11 +27,48 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-416](#q-416--merge-gate-2026-12-02-check-answer-callers-3155f483d3eb) | you: judgment | Merge the fix to `check_answer`'s callers (the board and rubric-check) as it stands, though its loop went p... | 2026-12-03 |
+| [Q-417](#q-417--merge-gate-2026-12-03-check-answer-contract-table-4a599d6e385d) | you: judgment | Merge the `check_answer` cleanup: its contract written as a table pinned to tests, one rule for which answe... | 2026-12-03 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the fourteen changes you approved: build loops review with the code-review... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-417 · merge-gate-2026-12-03-check-answer-contract-table-4a599d6e385d
+**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
+
+Merge the `check_answer` cleanup: its contract written as a table pinned to tests, one rule for which answers files count, and the file named when the gate refuses an approval?
+
+**If you say no:** `check_answer`, the gate's reader of your answers, keeps its prose contract and the mode rule written twice, and a refused `--approved` keeps not saying which answers file it read; nothing it decides changes either way.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; it runs from the next image release (Q-392's paste) | reading the summary below | one `git revert` undoes it |
+| **[2] drop** | The brief closes; the cleanup is not made | none | the contract stays prose, hard to check against the code |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | one line naming the change | another loop run and a new entry |
+
+- **Why it's yours:** gate code (`scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh`), which self-merge never lands.
+- **What it changes, by the loop's account:** the contract comment becomes a 21-row table, each row naming the tests that pin it, and a new test fails when a named test is missing or ambiguous. `isanswers PATH [MODE]` holds the rule that an answers file must be a plain, non-executable file (mode 100644), used by both readers. A refused `--merge --approved` whose answer came from an answers file now ends " (from FILE:LINE)". No decision changes: `--check-answer` over all 384 IDs on main gives byte-identical output before and after (213 keep, 37 drop, 21 done, 99 unrecognized, 3 open, 11 skip), re-run by two fact-checkers. Two refusal messages read differently, for cases main does not have; both still refuse.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-02-fix-check-answer-contract-table.md`: 0 red and 14 amber rows, none open; three `/code-review` passes with the security, performance and API critics (security and performance found nothing). The final pass's four wording fixes (comments, docs, one test title) were not re-reviewed, so the rubric reads as a conditional pass. Four touched suites pass (293 cases); shellcheck and the hermeticity lint pass; the health check passed at 006fc160, before comment, doc and test-only commits.
+- **What an attacker would want here:** an answers file the gate reads as your approval that a plain file rule would refuse (an executable or a symlink); the rule now lives in one function both readers call, and a test pins each case.
+- **Left out:** row 11 (the answers files cannot be listed) has no test; pinning it needs a git failure injected mid-listing.
+- **Read:** `git diff main...4a599d6e385d648f682aee412040eb6399b8c700 -- scripts/ test/` · the loop's research doc `docs/working/research-2026-12-03-check-answer-contract-table.md` on that branch.
+
+TIP: 4a599d6e385d648f682aee412040eb6399b8c700
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-03-check-answer-contract-table.md 4a599d6e385d648f682aee412040eb6399b8c700 7053acb9b11d8dca672ffaf674f9a1fed1450c2f
+path docs/working/briefs/2026-12-03-check-answer-contract-table.md A docs/reviews/code-review-rubric-2026-12-02-fix-check-answer-contract-table.md
+path docs/working/briefs/2026-12-03-check-answer-contract-table.md M docs/working/briefs/2026-12-03-check-answer-contract-table.md
+path docs/working/briefs/2026-12-03-check-answer-contract-table.md A docs/working/research-2026-12-03-check-answer-contract-table.md
+path docs/working/briefs/2026-12-03-check-answer-contract-table.md M scripts/build-loop.sh
+path docs/working/briefs/2026-12-03-check-answer-contract-table.md M scripts/lib/dev-cycle-read.sh
+path docs/working/briefs/2026-12-03-check-answer-contract-table.md M test/scripts/build-loop-merge.bats
+path docs/working/briefs/2026-12-03-check-answer-contract-table.md M test/scripts/dev-cycle.bats
+rubric docs/working/briefs/2026-12-03-check-answer-contract-table.md: clean docs/reviews/code-review-rubric-2026-12-02-fix-check-answer-contract-table.md: 0 red and 14 amber rows, none open
+```
 
 ### Q-416 · merge-gate-2026-12-02-check-answer-callers-3155f483d3eb
 **Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
