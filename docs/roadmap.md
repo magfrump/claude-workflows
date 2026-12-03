@@ -13,8 +13,6 @@ user's order).
 
 Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0002).
 
-- **Agent: check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved** (filed 2026-12-02, step 6). Unit A of `docs/working/research-2026-12-02-check-answer-follow-ups.md`; review, gate code. Unheld (Q-414's branch merged at 36da6539); waits for a slot behind the red-health fix.
-
 - **Agent: confine-tests follow-ups** (filed 2026-11-07, step 7). Motive: the research
   merged at be12889c (`docs/working/research-2026-11-07-confine-tests-situation.md`) found
   the script refuses here (no bwrap, `unshare -rn` EPERM), has never run with a primitive,
@@ -44,7 +42,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Main's health check is red: the re-ask scan no longer reads the gate's union list** (found 2026-12-03, step 1; self-merge). Brief `docs/working/briefs/2026-12-03-reask-scan-reads-union-list.md`.
+- **check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved** (Unit A of the follow-ups research; review, gate code). Brief `docs/working/briefs/2026-12-03-check-answer-contract-table.md`.
 - **check_answer's callers: the board and rubric-check** (Unit B of the follow-ups research, merged at 154829a0; review, gate code). Brief `docs/working/briefs/2026-12-02-check-answer-callers.md`; blocked at 3155f483 past the review cap, merge entry Q-416.
 
 ## Next
@@ -448,6 +446,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-03: main's red health after 36da6539 fixed: the re-ask scan reads the gate's union list in its `"$FP_LIB"` form (brief `docs/working/briefs/closed/2026-12-03-reask-scan-reads-union-list.md`; self-merge 6d40d829). Q-361 now reads `union-log`.
 
 - 2026-12-03: spot-check of answers written under a bare `Q-NNN:` line (Q-415's note; brief `docs/working/briefs/closed/2026-12-03-bare-answer-line-spot-check.md`; self-merge 264d086a). 23 of 56 sampled: 22 acted on, 1 recorded but not acted on (Q-149's end state), 0 lost or misread; the one long delay (about four days, October) predates the cycle reading answers files. Supports Q-415 [1].
 
