@@ -162,7 +162,7 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
 
 @test "plain reads of the list names elsewhere in the gate file are allowed" {
     harness 'F=docs/reviews/override-log.md' 'UNION_LOGS=("$F")' \
-        'f() { for u in "${UNION_LOGS[@]}"; do echo "$u" "${#UNION_LOGS[*]}" "${F}" $F; done; }' \
+        'f() { for u in "${UNION_LOGS[@]}"; do echo "$u" "${#UNION_LOGS[*]}" "${F}" $F "${#F}"; done; }' \
         '# a comment: UNION_LOGS=(other) F=other'
     scenario docs/reviews/override-log.md
     file_entries '[1]'
@@ -195,7 +195,7 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
     check 'F=a' 'f() { local F=b; }' 'UNION_LOGS=("$F")'
     [[ "$output" == *"expected one line that names F (any mention but a plain read; see --help), found 2"* ]]
     # Forms that set a name without NAME= text are seen too.
-    for set in 'read -r F <<<b' ': "${F:=b}"' ': "${F=b}"' ': "${F[0]=b}"' ': "${F[a[1]]=b}"' 'exec {F}>/dev/null' 'x=${F:-y}' 'printf -v F b' 'for F in b; do :; done' 'unset F'; do
+    for set in 'read -r F <<<b' ': "${F:=b}"' ': "${F=b}"' ': "${F[0]=b}"' ': "${F[a[1]]=b}"' 'exec {F}>/dev/null' 'x=${F:-y}' 'printf -v F b' 'printf -vF b' 'read -aF <<<b' 'for F in b; do :; done' 'unset F'; do
         check 'F=a' "$set" 'UNION_LOGS=("$F")'
         [[ "$output" == *"expected one line that names F (any mention but a plain read; see --help), found 2"* ]]
     done
