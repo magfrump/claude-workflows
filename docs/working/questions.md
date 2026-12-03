@@ -27,11 +27,47 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-417](#q-417--merge-gate-2026-12-03-check-answer-contract-table-4a599d6e385d) | you: judgment | Merge the `check_answer` cleanup: its contract written as a table pinned to tests, one rule for which answe... | 2026-12-03 |
+| [Q-418](#q-418--merge-gate-2026-12-03-reader-test-high-stakes-entries-3b4eede0e91c) | you: judgment | Merge the dev-cycle step that reader-tests a high-stakes owner entry before filing it (your Q-376 "yes"), t... | 2026-12-03 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 | [Q-392](#q-392--image-lag) | you: terminal | Install the release that carries the fifteen changes you approved: build loops review with the code-review ... | 2026-12-01 |
 <!-- index:end -->
 
 ## Open
+
+### Q-418 · merge-gate-2026-12-03-reader-test-high-stakes-entries-3b4eede0e91c
+**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
+
+Merge the dev-cycle step that reader-tests a high-stakes owner entry before filing it (your Q-376 "yes"), though it came out much heavier than the brief asked for?
+
+**If you say no:** high-stakes entries keep going to you untested, as now; nothing else changes.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges it; the cycle follows it once the release is installed (Q-392's paste) | reading the summary below | about 127 more lines of skill text the cycle must follow; one `git revert` undoes it |
+| **[2] drop** | The brief closes; entries go untested | none | a misread like Q-278's can recur |
+| **[3] changes needed: simplify** | Back to the loop (dispatch 2 of 4) with your note, e.g. "keep the test and its record line; drop the file-hash write check and run-folder machinery" | one line | another loop run and a new entry |
+
+- **Why it's yours:** the change is the dev-cycle skill (gate code), which self-merge never lands.
+- **What it changes, by the loop's account:** before filing an entry that reopens a hard constraint (an `H` line in `docs/constraints.md`) or follows a misread in the last 30 days, step 9 runs the reader-testing skill's light tier against `docs/audiences/owner.md`, revises the entry without changing its option rows, and writes one record line (ran, revised, open items, or why it did not run). The test never blocks filing.
+- **Why it is heavy, in the cycle's reading:** to make sure the simulated readers wrote nothing, the step hashes every file listed in both checkouts before and after, hashes and cleans its run folder, and checks staged files before the land, with a 2700-second bound. That machinery is most of the 127 added skill lines; the brief asked for a light-tier run and a record line. The loop suggests moving it into a tested script later.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-02-feat-reader-test-high-stakes-entries.md`; 12 passes (the last 8 full-branch with three fact-check runs and the security, performance and API critics), the last red fixed before pass 12, a conditional pass. The gate reads it as open: row A7's status ("Fixed at df7d5b0d …") is not in its status form, and one amber table has no Status column. One amber ships acknowledged (A35: a new staged file on an already-listed path goes unseen by the staged check). The suite pinning the step passes (63/63); the health check and hermeticity lint pass.
+- **What an attacker would want here:** a simulated reader that writes into the repository during the test; the write check exists to catch that, and the readers run as read-only Explore agents.
+- **Read:** `git diff main...3b4eede0e91cb5555e707b943f3fb58d206086a9 -- skills/ test/` · the loop's research doc `docs/working/research-2026-12-03-reader-test-high-stakes-entries.md` on that branch (pre-mortem, "For the dev cycle").
+
+TIP: 3b4eede0e91cb5555e707b943f3fb58d206086a9
+
+`--check`'s lines:
+
+```
+ok docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md 3b4eede0e91cb5555e707b943f3fb58d206086a9 978d873c7dd3b1900406e15aaa3c62b9586a36b2
+path docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md A docs/reviews/code-review-rubric-2026-12-02-feat-reader-test-high-stakes-entries.md
+path docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md M docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md
+path docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md A docs/working/research-2026-12-03-reader-test-high-stakes-entries.md
+path docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md M skills/dev-cycle/SKILL.md
+path docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md M test/scripts/build-loop-orchestrator.bats
+rubric docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md: open docs/reviews/code-review-rubric-2026-12-02-feat-reader-test-high-stakes-entries.md A7 amber: Fixed at df7d5b0d (30 minutes per subagent, then not run)
+rubric docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md: unread docs/reviews/code-review-rubric-2026-12-02-feat-reader-test-high-stakes-entries.md line 54: a amber table has no Status column
+```
 
 ### Q-417 · merge-gate-2026-12-03-check-answer-contract-table-4a599d6e385d
 **Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
