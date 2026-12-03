@@ -42,8 +42,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Next 2 (e): reader-test high-stakes owner entries before filing** (Q-376 line B10 "yes"; review, skill text). Brief `docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md`; ready at 3b4eede0, merge entry Q-418.
-- **check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved** (Unit A of the follow-ups research; review, gate code). Brief `docs/working/briefs/2026-12-03-check-answer-contract-table.md`; ready at 4a599d6e, merge entry Q-417.
+- **Next 2 (d): give decision 039's runtime-log trigger a readable route** (Q-376 line B7 "let it read"; review, gate code). Brief `docs/working/briefs/2026-12-02-runtime-log-trigger-route.md`.
 
 ## Next
 
@@ -94,6 +93,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-02 (iteration 2026-12-02-2133 UTC): (b)'s design pass merged at 2c58781b (Done; `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`). It found the carry as designed would have saved none of the five re-asks on record, and proposes adding `docs/failure-patterns.md` to the gate's union merge first. Which to build waits on Q-411.
    2026-12-02 (iteration 2026-12-02-2217 UTC): Q-411 answered [1], with a note asking for a script to check the finding in other repos. Unit A (the failure-pattern union) and the script are In flight; the carry (unit B) waits on watch Q-413. Loop 2 merged at c62c12bc (Q-412), so (d) and (e) are no longer held by its files; they wait for a free slot.
    2026-12-03 (iteration 2026-12-03-0259 UTC): (e) briefed (In flight). (d) waits: it reads a runtime log through the cycle's readers, which the `check_answer` cleanup branch (Q-417) changes.
+   2026-12-03 (iteration 2026-12-03-0632 UTC): (e) merged at 00d11a29 on Q-418 (Done). The `check_answer` cleanup merged at da18200f on Q-417, so (d) is no longer held by its files; (d) briefed (In flight).
 
 ## Ideas
 
@@ -447,6 +447,10 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-03: Next 2 (e), reader-test high-stakes owner entries before filing (brief `docs/working/briefs/closed/2026-12-03-reader-test-high-stakes-entries.md`; 00d11a29 on Q-418). Its loop's follow-up (a tested `scripts/` helper for the write check) is in its research doc's "For the dev cycle" and the idea log.
+
+- 2026-12-03: check_answer's contract as a table, one answers-file mode rule, a named file in a refused --approved (Unit A of the follow-ups research; brief `docs/working/briefs/closed/2026-12-03-check-answer-contract-table.md`; da18200f on Q-417). Left: row 11 (answers files cannot be listed) has no test.
 
 - 2026-12-03: check_answer's callers, the board and rubric-check (Unit B of the follow-ups research; brief `docs/working/briefs/closed/2026-12-02-check-answer-callers.md`; 13607ef2 on Q-416). Its loop's leftovers (C3-C5, C7, C11-C13) are in its research doc's "For the dev cycle".
 
