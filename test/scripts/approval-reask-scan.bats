@@ -150,9 +150,9 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
     g add -A && g commit -q -m init
     check() { harness "$@"; hscan; [ "$status" -eq 1 ]; [[ "$output" == *"$H/build-loop.sh"* ]]; }
     check 'UNION_LOGS=(a "$NOPE")'
-    [[ "$output" == *"expected one NOPE assignment, found 0"* ]]
+    [[ "$output" == *"expected one line that sets NOPE, found 0 (lines: none)"* ]]
     check 'F=a' 'F=b' 'UNION_LOGS=("$F")'
-    [[ "$output" == *"expected one F assignment, found 2"* ]]
+    [[ "$output" == *"expected one line that sets F, found 2 (lines: 2,3)"* ]]
     check 'F="$G"' 'UNION_LOGS=("$F")'
     [[ "$output" == *"build-loop.sh:2: F is not a plain F=path line"* ]]
     check 'UNION_LOGS=("$F")' 'F=a'
@@ -164,11 +164,20 @@ hscan() { run bash "$H/approval-reask-scan.sh" "$P"; }
     check 'UNION_LOGS=(a' '  b)'
     [[ "$output" == *"build-loop.sh:2: not a one-line UNION_LOGS=(...) list"* ]]
     check 'UNION_LOGS=(a)' 'UNION_LOGS+=(b)'
-    [[ "$output" == *"expected one UNION_LOGS assignment, found 2"* ]]
+    [[ "$output" == *"expected one line that sets UNION_LOGS, found 2 (lines: 2,3)"* ]]
     check '# UNION_LOGS=(a)'
-    [[ "$output" == *"expected one UNION_LOGS assignment, found 0"* ]]
+    [[ "$output" == *"expected one line that sets UNION_LOGS, found 0 (lines: none)"* ]]
     check 'F=a' 'f() { local F=b; }' 'UNION_LOGS=("$F")'
-    [[ "$output" == *"expected one F assignment, found 2"* ]]
+    [[ "$output" == *"expected one line that sets F, found 2"* ]]
+    # Forms that set a name without NAME= text are seen too.
+    for set in 'read -r F <<<b' ': "${F:=b}"' 'printf -v F b' 'for F in b; do :; done' 'unset F'; do
+        check 'F=a' "$set" 'UNION_LOGS=("$F")'
+        [[ "$output" == *"expected one line that sets F, found 2"* ]]
+    done
+    for set in 'mapfile -t UNION_LOGS < x' 'read -ra UNION_LOGS <<<b' 'unset UNION_LOGS'; do
+        check 'UNION_LOGS=(a)' "$set"
+        [[ "$output" == *"expected one line that sets UNION_LOGS, found 2 (lines: 2,3)"* ]]
+    done
 }
 
 @test "a conflict in an instruction file: floor-path" {

@@ -39,8 +39,9 @@
 #                 (build-loop.sh beside this file); the gate's further union
 #                 checks (inserted lines only, mode 100644) are not run.
 #   union-able    as union-log, with docs/failure-patterns.md among them while
-#                 the list lacks it (since the gate unions that file too, it
-#                 reads union-log; this class stays for an older gate's list).
+#                 the list lacks it. The gate's list holds that file now, so
+#                 only a test fixture reaches this class; it stays so the
+#                 counts line keeps its six columns.
 #   floor-path    a conflicted path the self-merge floor refuses (the lib's
 #                 floor, on today's default branch and the checkout's files
 #                 it lacks; a union log conflicted beside another path is
@@ -55,11 +56,16 @@
 # object store or object format, a questions file that cannot be read from the
 # default branch (named; a missing one too), or a UNION_LOGS list it cannot
 # read. The list is read as text from build-loop.sh beside this file, never
-# run: exactly one non-comment line assigns UNION_LOGS, and it is
-# UNION_LOGS=(ITEM ...) on that line, each ITEM a plain path ([A-Za-z0-9._/-])
-# or "$NAME" / "${NAME}", where NAME is assigned on exactly one non-comment
-# line of that file, above the list, as plain NAME=path. Any other shape exits
-# 1 naming the file, the line and what it could not read. No object,
+# run: exactly one line that is not a whole-line comment names UNION_LOGS
+# other than as a $ read, and it is UNION_LOGS=(ITEM ...) on that line, each
+# ITEM a plain path ([A-Za-z0-9._/-]) or "$NAME" / "${NAME}", where NAME is
+# likewise named on exactly one such line, above the list, a plain NAME=path.
+# A line names NAME when NAME stands there as a bare word (an assignment, a
+# declare, read, printf -v, mapfile, for, unset, or a string or trailing
+# comment holding it) or as ${NAME=...} / ${NAME:=...}. Any other shape exits
+# 1 naming the file and what it could not read (and the line, when there is
+# one). Not seen: a name set indirectly, through eval, source, another
+# variable's value or a nameref named elsewhere. No object,
 # ref, index or config is written to REPO (git may refresh the mtime of a REPO
 # object or pack that merge-tree re-creates): git runs hardened (git_harden: no
 # hooks, user or system config, or transport) with no pager, diffs with no
@@ -93,16 +99,18 @@ done
 # as text, never run: see the header for the shapes it reads.
 GATE="$SCRIPT_DIR/build-loop.sh"
 [[ -f "$GATE" && -r "$GATE" ]] || die "cannot read $GATE (the gate's UNION_LOGS list)"
-# assigns NAME: the gate file's lines, "N:text", that may assign NAME (also
-# NAME+=, NAME[i]=, declare/local NAME=), comment lines aside. NAME is an
+# names NAME: the gate file's lines, "N:text", that name NAME as the header
+# says (any line that could set it), whole-line comments aside. NAME is an
 # identifier (checked by the callers), so it is safe inside the ERE.
-assigns() {
-  # shellcheck disable=SC2016  # ${ is a literal in the bracket, not an expansion
-  env LC_ALL=C grep -nE -- '(^|[^A-Za-z0-9_${#!])'"$1"'(\[[^]]*\])?\+?=' "$GATE" \
+names() {
+  # shellcheck disable=SC2016  # $ and { are literals in the ERE, not expansions
+  env LC_ALL=C grep -nE -- '(^|[^A-Za-z0-9_${#!])'"$1"'([^A-Za-z0-9_]|$)|\$\{'"$1"':?=' "$GATE" \
     | env LC_ALL=C grep -vE '^[0-9]+:[[:space:]]*#' || true
 }
-mapfile -t asg < <(assigns UNION_LOGS)
-[[ ${#asg[@]} -eq 1 ]] || die "$GATE: expected one UNION_LOGS assignment, found ${#asg[@]} (cannot read the gate's union list)"
+# at: the line numbers of the lines in asg, for a refusal.
+at() { local a o=""; for a in "${asg[@]}"; do o+="${o:+,}${a%%:*}"; done; printf '%s' "${o:-none}"; }
+mapfile -t asg < <(names UNION_LOGS)
+[[ ${#asg[@]} -eq 1 ]] || die "$GATE: expected one line that sets UNION_LOGS, found ${#asg[@]} (lines: $(at)); cannot read the gate's union list"
 ln="${asg[0]%%:*}"; l="${asg[0]#*:}"
 [[ "$l" =~ ^UNION_LOGS=\((.*)\)$ ]] || die "$GATE:$ln: not a one-line UNION_LOGS=(...) list: $l"
 read -r -a items <<<"${BASH_REMATCH[1]}"
@@ -112,8 +120,8 @@ for it in "${items[@]}"; do
   [[ "$it" =~ ^\"\$([A-Za-z_][A-Za-z0-9_]*)\"$ || "$it" =~ ^\"\$\{([A-Za-z_][A-Za-z0-9_]*)\}\"$ ]] \
     || die "$GATE:$ln: UNION_LOGS item $it is neither a plain path nor \"\$NAME\""
   nm="${BASH_REMATCH[1]}"
-  mapfile -t asg < <(assigns "$nm")
-  [[ ${#asg[@]} -eq 1 ]] || die "$GATE:$ln: UNION_LOGS item $it: expected one $nm assignment, found ${#asg[@]}"
+  mapfile -t asg < <(names "$nm")
+  [[ ${#asg[@]} -eq 1 ]] || die "$GATE:$ln: UNION_LOGS item $it: expected one line that sets $nm, found ${#asg[@]} (lines: $(at))"
   [[ "${asg[0]#*:}" =~ ^$nm=([A-Za-z0-9._/-]+)$ ]] || die "$GATE:${asg[0]%%:*}: $nm is not a plain $nm=path line: ${asg[0]#*:}"
   [[ "${asg[0]%%:*}" -lt "$ln" ]] || die "$GATE:${asg[0]%%:*}: $nm is set after the UNION_LOGS line ($ln)"
   UNION_LOGS+=("${BASH_REMATCH[1]}")

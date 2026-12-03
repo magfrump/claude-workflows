@@ -7,7 +7,8 @@ Workflow: research-plan-implement (no plan gate), then pr-prep's Step 0 and revi
 
 Reproduction: `bats test/scripts/approval-reask-scan.bats` at 80ac03bb.
 
-All 18 cases fail (the brief counted 17; the file holds 18). The first is case 1,
+17 of the file's 18 cases fail, as the brief counted; case 18 (bad usage and
+`--help`) passes because it exits before the list is read. The first failure is case 1,
 "a resolved conflict in an ordinary file, research doc appended: would-carry", at
 `[ "$status" -eq 0 ]`. The script's stderr, run on this repo:
 
@@ -35,11 +36,14 @@ One viable option, so no divergent design (one-line notes):
 - Ask build-loop.sh for the list (a new mode): needs an edit to `scripts/build-loop.sh`, out of scope (gate code, self-merge floor).
 - Hard-code the list in the scan: breaks S3 (one source of truth).
 
-Rules the reader applies (all refusals exit 1 naming the file, the line and the gap, H2):
+Rules the reader applies (all refusals exit 1 naming the file and the gap, and the line when there is one, H2):
 
-- exactly one non-comment line assigns `UNION_LOGS` (`=`, `+=`, `[i]=`, `declare`/`local` all count), and it is `UNION_LOGS=(...)` on one line;
+- exactly one line (whole-line comments aside) names `UNION_LOGS` as a bare word or as `${UNION_LOGS:=...}`, so `=`, `+=`, `[i]=`, `declare`, `read`, `mapfile`, `printf -v`, `for`, `unset` all count, and it is `UNION_LOGS=(...)` on one line;
 - each item is a plain path (`[A-Za-z0-9._/-]+`) or `"$NAME"` / `"${NAME}"`;
-- NAME is assigned on exactly one non-comment line, above the list, as plain `NAME=path`.
+- NAME is named on exactly one such line, above the list, as plain `NAME=path`.
+- Not seen (residual): a name set indirectly, through `eval`, `source`, another variable's value or a nameref declared elsewhere. The gate file uses none of these for either name today, and its line is pinned verbatim by a test.
+
+Review pass 1 (fact-check) found the first version counted only lines with `NAME=` text, so `read NAME`, `${NAME:=x}`, `printf -v`, `for`, `mapfile` and `unset` passed silently; the detector now matches the bare word, and each form has a test case. The first commit's body says "its whole suite went red" (17 of 18, as above) and "refuses any other shape" (true only after this fix); commit bodies are not rewritten.
 
 The `union-able` class stays: it fires only when the list lacks
 `docs/failure-patterns.md` (now a harness fixture). Keeping it keeps the counts
@@ -52,7 +56,7 @@ line's six columns, which watch Q-413 and the owner read.
   `scripts/build-loop.sh`; the real file's `FP_LIB=` and `UNION_LOGS=` lines,
   copied into a harness, read both logs (and the `UNION_LOGS` line is asserted
   verbatim, so its next rewrite fails this suite); a list without the file reads
-  `union-able` (and `${NAME}` reads); ten unreadable shapes each exit 1 naming the
+  `union-able` (and `${NAME}` reads); eighteen unreadable shapes each exit 1 naming the
   file and the gap.
 - `--since 2026-11-20 .` on this repo prints the same five pairs as at 559e42c5,
   except Q-349/Q-361 now reads `union-log` (was `union-able`):
@@ -61,7 +65,8 @@ line's six columns, which watch Q-413 and the owner read.
   list now holds, so the gate would union it. Checked by running the 559e42c5
   script beside the 559e42c5 build-loop.sh, which still prints `union-able`.
 - shellcheck (script and suite) and `scripts/hermeticity-lint --root .` pass;
-  health check results are in the commit log.
+  `scripts/health-check.sh` on the branch at 8b726e1e: "All checks passed." (rc 0);
+  re-run after the review fixes, result in the review-fix commit's body.
 
 ## For the dev cycle
 
