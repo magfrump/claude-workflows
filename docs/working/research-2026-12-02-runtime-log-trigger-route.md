@@ -34,9 +34,9 @@ Seeded with `docs/constraints.md` and the brief's own constraints (fixed root-ow
 
 Path A: [1] dominates. Smaller choices, one line each:
 - Test override: `DEV_CYCLE_RUNTIME_ROOT` prefixes both fixed paths and `DEV_CYCLE_RUNTIME_UID` (honoured only with it) sets the owner; the owner stays root unless the test names one, and the section prints a bold "Test override" line whenever the root is set. Alternatives (a PATH-shimmed `stat`, owner taken from the parent directory) are less direct.
-- Symlinks: every component below the root is tested with `-L`, then the opened fd is re-checked (regular, owner), so a swap after the path checks is seen (FP-193 below).
+- Symlinks: every component below the root is tested with `-L`, then the opened fd is re-checked (regular, owner), so a swap to a non-regular or non-root file after the path checks is seen; a component swapped for a symlink to another root-owned file after the walk is not, and only root can make that swap (FP-193 below).
 - Zone and unpinned exact names: a FAIL for a name with no `host-record` line prints as `no-pin` rather than as the trigger; telling a zone from an exact name needs the proxy's allowlist, a third file out of scope.
-- Placement: a new lib (`scripts/lib/runtime-log.sh`, 98 lines) rather than growing `dev-cycle.sh` (784 lines).
+- Placement: a new lib (`scripts/lib/runtime-log.sh`, 106 lines after review round 1) rather than growing `dev-cycle.sh` (784 lines at the base, 798 after). Lines changed outside tests: 139 added, 3 removed, above the brief's "about 60-120": review round 1 added the case folding, the class-rank sort, the unrecognised-line count, the streamed read and the once-per-section lib load.
 
 ## Plan
 
@@ -48,7 +48,7 @@ Path A: [1] dominates. Smaller choices, one line each:
 
 - A path override reachable outside tests: any caller can export `DEV_CYCLE_RUNTIME_ROOT`. It only prefixes the two fixed paths (no free path), it keeps the root-owner check unless `DEV_CYCLE_RUNTIME_UID` is also set, and it is printed in bold in the digest, so an honest slip shows. A same-uid agent setting both on purpose is a hostile author, out of scope by S1.
 - A log line crafted to look like a pinned address: a line counts only in the proxy's full shape (timestamp, `FAIL`, `sni=` hostname, `orig_dst=<dotted quad>:<port>:`), and the address compares as an exact string against that same name's pins: `203.0.113.70` against a pin of `203.0.113.7`, another name's pin, or `203.0.113.7x` never counts pinned (tested). Any other line holding `FAIL sni=` is counted as unclassified, in bold. The name in the log has passed the proxy's hostname check, so it cannot carry spaces to shift fields.
-- A missing file read as "none fired": a missing, symlinked, non-regular or non-root file prints "Not readable ... cannot tell", and no `FAIL lines:` count at all (tested for both files). A readable empty log reads zero, and step 2 notes the log restarts at each firewall start.
+- A missing file read as "none fired": a missing, symlinked, non-regular or non-root file prints "**Runtime evidence was NOT read** ... cannot tell", and no `FAIL lines:` count at all (missing and symlink tested on both files; FIFO on the log; wrong owner on the pins file, read first). A readable empty log reads zero, and step 2 notes the log restarts at each firewall start.
 - Residual: a FIFO swapped in after the `-f` check would block the open; only root can write those directories in the image.
 
 ## Gotchas
@@ -61,10 +61,23 @@ Grep: `grep -inE 'silent zero|read as zero|missing file|runtime log|symlink|not 
 
 ## Verification
 
-- `bats test/scripts/dev-cycle.bats test/scripts/dev-cycle-runtime-log.bats test/scripts/dev-cycle-landings.bats`: 132 ok.
+- `bats test/scripts/dev-cycle.bats test/scripts/dev-cycle-runtime-log.bats test/scripts/dev-cycle-landings.bats`: 132 ok before review, 138 ok after review round 1.
 - shellcheck on the lib, `dev-cycle.sh` and the new bats file: clean. `scripts/hermeticity-lint --root .`: clean.
 - `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the suites ran under `bats` plus the hermeticity lint.
-- Live: the digest in this container prints, under decision 039, `FAIL lines: 0 of 58 lines.` with every class 0 (real files, root-owned).
+- Live: the digest in this container prints, under decision 039, `FAIL lines: 0 of 58 lines.` (58 at that moment; the log grows) with every class 0 (real files, root-owned).
+
+## Review round 1
+
+Pass 1 of `/code-review` (rubric `docs/reviews/code-review-rubric-2026-12-02-feat-runtime-log-trigger-route.md`) found no red and eight ambers; all are fixed in the round-1 commit:
+- The trigger test was `trig | grep -q` under `pipefail`: grep's early exit could kill `trig` with SIGPIPE past about 4 KB and drop the section with no line at all. Now the trigger text is captured once and matched in bash; a bats case uses a 96 KB section.
+- Pin names fold to lower case (the proxy logs lower-cased names; init-firewall.sh admits capitals).
+- The pair listing sorts by class rank, `unpinned` first, so the trigger's own pairs are never the ones cut at 30.
+- The log path is matched through the lib's `RT_LOG`; the lib loads once at section 2, and a missing lib prints one bold "NOT read" line there.
+- Writer-format drift: a bats case holds the writers' format strings (`cc-sni-proxy.py`'s FAIL f-string and timestamp, init-firewall.sh's `host-record` echo), and a line in none of the proxy's ALLOW, REJECT, FAIL or startup (listening) shapes is counted in bold (the real log holds asyncio warnings, so the count is honest noise, not zero). The proxy's CONTRACT docstring is not edited to name this reader: `cc-sni-proxy.py` is an enforcement file (a live-verified trailer and an image rebuild for a comment), and the bats case is the tie that fails.
+- A refusal now prints the digest's bold "**Runtime evidence was NOT read** —" shape; the skill's step 2 says unclassified lines mean "cannot tell", as the digest does.
+- The log and pins stream straight from the checked fds into one awk (no copy in bash memory, no environment-size limit).
+
+Failure-pattern skip: the review-round fix(...) commit repairs this branch's own unmerged code (a pipe exit status and a case fold caught in review), not a shipped failure; FP-034 and FP-193 already name the path-resolution shape.
 
 ## Files read
 

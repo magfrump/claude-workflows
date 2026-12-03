@@ -59,7 +59,7 @@ sec() { run --separate-stderr timeout 60 bash "$DC"; [ "$status" -eq 0 ]; sed -n
         "junk FAIL sni=dl.example.test orig_dst=203.0.113.7:443: x" \
         "2026-12-01T10:00:04 FAIL sni=dl.example.test orig_dst=unknown: x"
     out="$(sec)"
-    [[ "$out" == *"unpinned ("*"): 1; pinned ("*"): 0; no-pin ("*"): 1; address-unknown: 1."* ]] || { echo "$out"; return 1; }
+    [[ "$out" == *"unpinned ("*"): 1; pinned ("*"): 0; no-pin ("*"): 1; address-unknown ("*"): 1."* ]] || { echo "$out"; return 1; }
     [[ "$out" == *"**2 FAIL line(s) in no known shape were not classified**"* ]] || { echo "$out"; return 1; }
     [[ "$out" == *"- unpinned dl.example.test 203.0.113.70: 1"* && "$out" == *"- no-pin other.example.test 203.0.113.7: 1"* ]] || { echo "$out"; return 1; }
 }
@@ -69,19 +69,24 @@ sec() { run --separate-stderr timeout 60 bash "$DC"; [ "$status" -eq 0 ]; sed -n
     [[ "$out" == *"FAIL lines: 0 of 0 lines."* ]] || { echo "$out"; return 1; }
     rm "$RT/run/cc-sni-proxy/proxy.log"
     out="$(sec)"
-    [[ "$out" == *"Not readable: /run/cc-sni-proxy/proxy.log is missing."*"cannot tell"* ]] || { echo "$out"; return 1; }
+    [[ "$out" == *"**Runtime evidence was NOT read** — /run/cc-sni-proxy/proxy.log is missing (or a directory above it is unreadable)."*"cannot tell"* ]] || { echo "$out"; return 1; }
     [[ "$out" != *"FAIL lines:"* ]] || { echo "$out"; return 1; }
     : > "$RT/run/cc-sni-proxy/proxy.log"; rm "$RT/etc/dnsmasq.d/cc-allowlist.conf"
     out="$(sec)"
-    [[ "$out" == *"Not readable: /etc/dnsmasq.d/cc-allowlist.conf is missing."* && "$out" != *"FAIL lines:"* ]] || { echo "$out"; return 1; }
+    [[ "$out" == *"**Runtime evidence was NOT read** — /etc/dnsmasq.d/cc-allowlist.conf is missing (or a directory above it is unreadable)."* && "$out" != *"FAIL lines:"* ]] || { echo "$out"; return 1; }
 }
 
-@test "a symlinked log, a symlinked directory above it, a FIFO or a file not owned by the owner is refused" {
+@test "a symlinked log or pins file, a symlinked directory above it, a FIFO or a file not owned by the owner is refused" {
+    mv "$RT/etc/dnsmasq.d/cc-allowlist.conf" "$BATS_TEST_TMPDIR/pins"
+    ln -s "$BATS_TEST_TMPDIR/pins" "$RT/etc/dnsmasq.d/cc-allowlist.conf"
+    out="$(sec)"
+    [[ "$out" == *"cc-allowlist.conf is reached through a symlink (/etc/dnsmasq.d/cc-allowlist.conf)."* && "$out" != *"FAIL lines:"* ]] || { echo "$out"; return 1; }
+    rm "$RT/etc/dnsmasq.d/cc-allowlist.conf"; mv "$BATS_TEST_TMPDIR/pins" "$RT/etc/dnsmasq.d/cc-allowlist.conf"
     log "2026-12-01T10:00:01 FAIL sni=dl.example.test orig_dst=198.51.100.9:443: x"
     mv "$RT/run/cc-sni-proxy/proxy.log" "$BATS_TEST_TMPDIR/real.log"
     ln -s "$BATS_TEST_TMPDIR/real.log" "$RT/run/cc-sni-proxy/proxy.log"
     out="$(sec)"
-    [[ "$out" == *"Not readable: /run/cc-sni-proxy/proxy.log is reached through a symlink (/run/cc-sni-proxy/proxy.log)."* && "$out" != *"FAIL lines:"* ]] || { echo "$out"; return 1; }
+    [[ "$out" == *"**Runtime evidence was NOT read** — /run/cc-sni-proxy/proxy.log is reached through a symlink (/run/cc-sni-proxy/proxy.log)."* && "$out" != *"FAIL lines:"* ]] || { echo "$out"; return 1; }
     mv "$RT/run/cc-sni-proxy" "$BATS_TEST_TMPDIR/realdir"; rm "$BATS_TEST_TMPDIR/realdir/proxy.log"
     mv "$BATS_TEST_TMPDIR/real.log" "$BATS_TEST_TMPDIR/realdir/proxy.log"
     ln -s "$BATS_TEST_TMPDIR/realdir" "$RT/run/cc-sni-proxy"
@@ -89,12 +94,12 @@ sec() { run --separate-stderr timeout 60 bash "$DC"; [ "$status" -eq 0 ]; sed -n
     [[ "$out" == *"is reached through a symlink (/run/cc-sni-proxy)."* && "$out" != *"FAIL lines:"* ]] || { echo "$out"; return 1; }
     rm "$RT/run/cc-sni-proxy"; mkdir "$RT/run/cc-sni-proxy"; mkfifo "$RT/run/cc-sni-proxy/proxy.log"
     out="$(sec)"
-    [[ "$out" == *"Not readable: /run/cc-sni-proxy/proxy.log is not a regular file."* ]] || { echo "$out"; return 1; }
+    [[ "$out" == *"**Runtime evidence was NOT read** — /run/cc-sni-proxy/proxy.log is not a regular file."* && "$out" != *"FAIL lines:"* ]] || { echo "$out"; return 1; }
     rm "$RT/run/cc-sni-proxy/proxy.log"; mv "$BATS_TEST_TMPDIR/realdir/proxy.log" "$RT/run/cc-sni-proxy/"
     # The owner defaults to root even under the test root: the test user's file is refused.
     unset DEV_CYCLE_RUNTIME_UID
     out="$(sec)"
-    [[ "$out" == *"Not readable: /etc/dnsmasq.d/cc-allowlist.conf is owned by uid $(id -u), not 0."* && "$out" != *"FAIL lines:"* ]] || { echo "$out"; return 1; }
+    [[ "$out" == *"**Runtime evidence was NOT read** — /etc/dnsmasq.d/cc-allowlist.conf is owned by uid $(id -u), not 0."* && "$out" != *"FAIL lines:"* ]] || { echo "$out"; return 1; }
 }
 
 @test "a record whose trigger does not name the log gets no runtime evidence; the paths are fixed" {
@@ -103,4 +108,54 @@ sec() { run --separate-stderr timeout 60 bash "$DC"; [ "$status" -eq 0 ]; sed -n
     [[ "$out" != *"Runtime evidence"* ]] || { echo "$out"; return 1; }
     grep -qx 'RT_LOG=/run/cc-sni-proxy/proxy.log' "$REPO_ROOT/scripts/lib/runtime-log.sh"
     grep -qx 'RT_PINS=/etc/dnsmasq.d/cc-allowlist.conf' "$REPO_ROOT/scripts/lib/runtime-log.sh"
+}
+
+@test "a pin name in capitals still matches the proxy's lower-cased name" {
+    printf 'host-record=DL.Example.TEST,203.0.113.7\nhost-record=UP.EXAMPLE.TEST,192.0.2.1\n' > "$RT/etc/dnsmasq.d/cc-allowlist.conf"
+    log "2026-12-01T10:00:01 FAIL sni=dl.example.test orig_dst=198.51.100.9:443: x" \
+        "2026-12-01T10:00:02 FAIL sni=up.example.test orig_dst=192.0.2.1:443: x"
+    out="$(sec)"
+    [[ "$out" == *"unpinned ("*"): 1; pinned ("*"): 1; no-pin ("*"): 0;"* ]] || { echo "$out"; return 1; }
+}
+
+@test "past 30 pairs the unpinned ones are listed first, and the count names the rest" {
+    for i in $(seq 1 31); do log "2026-12-01T10:00:01 FAIL sni=n$i.example.test orig_dst=192.0.2.$i:443: x"; done
+    log "2026-12-01T10:00:02 FAIL sni=dl.example.test orig_dst=198.51.100.9:443: x"
+    out="$(sec)"
+    [[ "$out" == *"- unpinned dl.example.test 198.51.100.9: 1"* ]] || { echo "$out"; return 1; }
+    [[ "$out" == *"... 2 more name and address pairs not listed"* ]] || { echo "$out"; return 1; }
+}
+
+@test "lines in none of the proxy's shapes are counted aloud; ALLOW, REJECT and listening are not" {
+    log "2026-12-01T09:00:00 listening on 172.17.0.3:3443; 10 exact names, 3 zones" \
+        "2026-12-01T10:00:00 ALLOW sni=dl.example.test -> 203.0.113.7:443 orig_dst=203.0.113.7:443" \
+        "2026-12-01T10:00:00 REJECT sni=x.invalid orig_dst=192.0.2.9:443: not in allowlist" \
+        "2026-12-01T10:00:01 ERROR sni=dl.example.test orig_dst=198.51.100.9:443: x" \
+        "Traceback (most recent call last):"
+    out="$(sec)"
+    [[ "$out" == *"FAIL lines: 0 of 5 lines."* && "$out" == *"**2 line(s) in none of the proxy's ALLOW, REJECT, FAIL or listening shapes**"* ]] || { echo "$out"; return 1; }
+    [[ "$out" == *"  > Traceback (most recent call last):"* ]] || { echo "$out"; return 1; }
+}
+
+@test "a trigger section past the pipe buffer still gets its evidence" {
+    big="$(printf 'filler %.0s' $(seq 1 12000))"
+    printf '# 039\n\n## Revisit triggers\n\nRevisit if /run/cc-sni-proxy/proxy.log shows it.\n%s\n' "$big" > docs/decisions/039-pin.md
+    for i in 1 2 3; do out="$(sec)"; [[ "$out" == *"FAIL lines: 0 of 0 lines."* ]] || { echo "run $i"; return 1; }; done
+}
+
+@test "a missing lib/runtime-log.sh is reported once, never as no evidence" {
+    cp -R "$REPO_ROOT/scripts" "$BATS_TEST_TMPDIR/scripts"
+    rm "$BATS_TEST_TMPDIR/scripts/lib/runtime-log.sh"
+    run --separate-stderr timeout 60 bash "$BATS_TEST_TMPDIR/scripts/dev-cycle.sh"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"**Runtime evidence was NOT read** — lib/runtime-log.sh is missing beside this script"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"#### Runtime evidence"* ]]
+}
+
+@test "the lib's formats are the writers' own (cc-sni-proxy.py, init-firewall.sh)" {
+    grep -qF 'log(f"FAIL sni={sni} orig_dst={orig}: ' "$REPO_ROOT/devcontainer-config/cc-sni-proxy.py"
+    grep -qF 'log(f"listening on ' "$REPO_ROOT/devcontainer-config/cc-sni-proxy.py"
+    grep -qF 'time.strftime("%Y-%m-%dT%H:%M:%S"), msg' "$REPO_ROOT/devcontainer-config/cc-sni-proxy.py"
+    # shellcheck disable=SC2016  # the writer's literal text, not an expansion
+    grep -qF 'echo "host-record=$name,$ip"' "$REPO_ROOT/devcontainer-config/init-firewall.sh"
 }

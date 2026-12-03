@@ -620,10 +620,15 @@ record whose trigger names `/run/cc-sni-proxy/proxy.log` comes **Runtime evidenc
 log's `FAIL` lines by name and address against the `host-record` pins in
 `/etc/dnsmasq.d/cc-allowlist.conf` (`scripts/lib/runtime-log.sh`; those two fixed root-owned
 files are the only reads outside the repo, and the cycle opens neither itself). `unpinned` above
-zero fires the trigger; `pinned` is residual 1 (a dead pin), not the trigger; `no-pin` and
-unclassified lines are the cycle's to weigh. **Not readable** (a missing file, a symlink, a
-file that is not regular or not root's) means "cannot tell", never zero FAIL lines. The log
-restarts empty each time the firewall starts, so zero covers only the time since then.
+zero fires the trigger; `pinned` is residual 1 (a dead pin), not the trigger; `no-pin` (a
+zone name, or a name never pinned) and `address-unknown` are not the trigger's first
+sentence, so weigh them as evidence only. Unclassified `FAIL` lines (bold) mean "cannot
+tell" for what they may hide. Lines in none of the proxy's shapes (bold) are usually
+asyncio warnings: read the first five, quoted there, and decide "cannot tell" only if one could be a
+connection failure in a changed format. **Runtime
+evidence was NOT read** (a missing file, a symlink, a file that is not regular or not
+root's, or the lib missing) means "cannot tell", never zero FAIL lines. The log restarts
+empty each time the firewall starts, so zero covers only the time since then.
 
 ### 3. Watched questions
 

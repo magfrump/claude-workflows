@@ -91,11 +91,10 @@
 #   found by name (origin/HEAD, main or master): they read its commit.
 #
 # Every revisit trigger is printed every run (an output line over 4096 bytes is cut);
-# nothing carries forward. A record whose trigger names /run/cc-sni-proxy/proxy.log
-# (decision 039) is followed by "Runtime evidence": that log's FAIL lines by name
-# and address, each unpinned, pinned, no-pin or address-unknown against
-# /etc/dnsmasq.d/cc-allowlist.conf, or "Not readable" with the reason (lib/runtime-log.sh). Section 6b lists each first-parent commit in the
-# window that changes skills/, workflows/, scripts/ or hooks/ and is not a
+# nothing carries forward. A record whose trigger names lib/runtime-log.sh's fixed
+# log (decision 039's) is followed by "Runtime evidence": its FAIL lines by class
+# and by name and address, or a bold "NOT read" line; the lib's header says more.
+# Section 6b lists each first-parent commit in the window that changes skills/, workflows/, scripts/ or hooks/ and is not a
 # build-loop merge (no Build-loop-gate: line), with the code-review rubric it
 # carried and that rubric's open rows (lib/landings.sh; advisory, no verdict).
 # Acts on $PWD's git repo (like questions.sh), so the installed copy serves any
@@ -291,6 +290,15 @@ echo "$n_merges merge(s) on \`$MAIN\`'s first-parent line; $commits commit(s) re
 [[ -n "$merges" ]] && { echo; echo '```'; printf '%s\n' "$merges" | sed -n '1,30p'; [[ "$n_merges" -gt 30 ]] && echo "… $((n_merges - 30)) more"; echo '```'; }
 
 printf '\n%s\n\n' "## 2. Revisit triggers"
+# lib/runtime-log.sh, beside the reader lib: runtime evidence for a trigger
+# that names its fixed log (decision 039). Without it, say so once, here.
+rl="$SCRIPT_DIR/lib/runtime-log.sh"
+if [[ -f "$rl" && ! -L "$rl" ]] && bash -n -- "$rl" 2>/dev/null; then
+  # shellcheck source=lib/runtime-log.sh
+  source "$rl"
+else
+  echo "**Runtime evidence was NOT read** — lib/runtime-log.sh is missing beside this script, a symlink, or does not parse: decide any trigger naming a runtime log \"cannot tell\"."; echo
+fi
 echo "Every trigger, in full: each decision record's \`## Revisit triggers\` section and each decision-log row that mentions revisiting, numbered or date-first (a trigger written elsewhere in a record, or in a docs/working/ design doc such as dd-*.md, is not found; an output line over 4096 bytes is cut: read the record itself then). Decide each: fired / not fired / cannot tell, with the evidence. A fired trigger becomes roadmap agent work, or a questions.md entry when it reopens a choice. The last cycle record's verdicts are context, not answers."
 found=0
 trig() { awk '/^## Revisit triggers/ { on = 1; next } on && /^## / { exit } on && NF { print }'; }
@@ -329,17 +337,10 @@ for f in "${decisions_glob[@]}"; do
   fi
   # A newline in a file name would otherwise print a line of its own.
   echo "### ${f//$'\n'/ } (last committed on this branch: ${d:-never, uncommitted})"
-  trig < "$f" | sed 's/^/> /'
-  # A trigger naming the proxy log gets lib/runtime-log.sh's evidence (fixed paths, read-only).
-  if trig < "$f" | env LC_ALL=C grep -qF -- /run/cc-sni-proxy/proxy.log; then
-    rl="$SCRIPT_DIR/lib/runtime-log.sh"
-    if [[ ! -f "$rl" || -L "$rl" ]] || ! bash -n -- "$rl" 2>/dev/null; then
-      echo; echo "**Runtime evidence was NOT read** — lib/runtime-log.sh is missing beside this script or does not parse: decide \"cannot tell\"."
-    else
-      # shellcheck source=lib/runtime-log.sh
-      source "$rl"; rt_section
-    fi
-  fi
+  t="$(trig < "$f")"
+  [[ -z "$t" ]] || printf '%s\n' "$t" | sed 's/^/> /'
+  # A trigger naming the lib's fixed log gets its evidence (read-only).
+  [[ -z "${RT_LOG-}" || "$t" != *"$RT_LOG"* ]] || rt_section
 done
 if inrepo docs/decisions/log.md; then
   # Two log layouts are read. Numbered (this repo's): | N | date | ... |, named
