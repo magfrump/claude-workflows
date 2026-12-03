@@ -1,6 +1,6 @@
 # Research: how answers written under a bare Q-NNN: line have worked
 
-Brief: `docs/working/briefs/2026-12-03-bare-answer-line-spot-check.md` (research only; this doc and the brief's Status line are the whole diff).
+Brief: `docs/working/briefs/2026-12-03-bare-answer-line-spot-check.md` (research only; this doc and, in the last commit, the brief's Status line are the whole diff).
 Branch: research/bare-answer-line-spot-check, dispatched at 80ac03bb.
 Failure-pattern grep: FP-197, FP-199 (the answers-file parser and the board reading a listing line back as an answer); context only, since this branch changes no code. No entry matches "clarification lost" or "answer recorded late".
 
@@ -16,9 +16,9 @@ Recount: the 19 files hold 124 answer lines, 56 of them bare (`^(- )?Q-[0-9]+:[[
 
 ## How the sample was picked
 
-23 of the 56 bare lines. Rule: in every file whose bare lines carry owner prose, take each bare line whose body has more than an option (a note, a condition, a question back, a request to rewrite); add three terminal pastes where the owner's prose or a result list carries meaning (Q-082, Q-084, Q-176) and one plain paste (Q-169) so the latest October file is covered. Left out: 29 bare lines that are pure terminal output or a bare option (for example Q-011, Q-045, Q-049, Q-053, Q-066, Q-086, Q-126, Q-196, Q-255, Q-302), and Q-130 ("See Q-117"), which repeats a sampled case. The sample covers 14 of the 16 files that have a bare line; 9-18 and 10-22 hold only pastes. Spread: September 14 cases (pre-cycle), October 8, November 1.
+23 of the 56 bare lines, picked by reading every bare line and choosing, file by file, those whose body adds the most to an option (a note, a condition, a question back, a request to rewrite), plus three terminal pastes where the owner's prose or a result list carries meaning (Q-082, Q-084, Q-176) and one plain paste (Q-169) for the latest October file. It is a judgment pick weighted to notes, not every such line: 33 bare lines are left out: 17 are terminal output or a quoted message (Q-011 three times, Q-019 in 9-18, Q-045, Q-049 twice, Q-053, Q-066, Q-082 in 9-28-2, Q-086, Q-126, Q-156, Q-196, Q-255, Q-302) and 16 carry owner prose (Q-009, Q-014, Q-016, Q-019 in 9-17-26-2, Q-020, Q-023, Q-025, Q-028, Q-039, Q-040, Q-084 in 9-28-2, Q-130, Q-138, Q-162, Q-170, Q-179). The review's fact-check read six of those (Q-020, Q-025, Q-040, Q-138, Q-170, Q-179) and found each note recorded; the rest are untraced. The sample's cases sit in 12 of the 16 files that have a bare line: 9-18, 10-22 and 10-7 hold only pastes, and 9-28-2's two entries (Q-082, Q-084) are sampled through their other answers, in 9-28 and 9-30. Spread: September 14 cases (pre-cycle), October 8, November 1.
 
-Three research subagents traced the cases (7, 7 and 9); the tracing was spot-checked here against the archive lines, the 2026-10-17 cycle record, the roadmap at f4a31b9a and the recording commits' bodies. Line numbers are at 80ac03bb.
+Three research subagents traced the cases (7, 7 and 9; the session's own process, not recorded in the repo); the tracing was spot-checked here against the archive lines, the 2026-10-17 cycle record, the roadmap at f4a31b9a and the recording commits' bodies. Line numbers are at 80ac03bb.
 
 Design choices: none with three or more viable options. The sample rule follows the brief's weighting; a random sample was the alternative and would have spent half its draws on pastes that carry no clarification.
 
@@ -33,7 +33,7 @@ Verdict words are the brief's: acted on (the clarification), recorded but not ac
 | 3 | Q-021 (9-17-26-2:48) | "Archive is usually preferred over delete." | :710 "archive" | b1e38997 changed the route to a tracked `archive/docs/` | acted on |
 | 4 | Q-024 (9-20:5) | conditional: "Is it a logical claim ...? If so, fix. ... Or is it an empirical claim ...? If so, no action" | :787 "fix: it was a logical gap" | 8d61ee7 added market-sizing to draft-review's critic list (the condition checked first) | acted on |
 | 5 | Q-035 (9-20:33) | "inclined to [1], but if ... 'install' are common and annoying, we can consider other options" | :959 "[1] ... Reopen if read-only install matches get annoying" | 4c7a2bb built [1]; the reopen condition came back as Q-048 (:1208) | acted on |
-| 6 | Q-038 (9-20:40) | "[2], and look for other references to morning-summary.md that should be redirected" | :1015 "[2] ... Three more DD passages ... now point here" | ebfdda8d1 redirected them; no live reference left at that commit | acted on |
+| 6 | Q-038 (9-20:40) | "[2], and look for other references to morning-summary.md that should be redirected" | :1015 "[2] ... Three more DD passages ... now point here" | ebfdda8d1 redirected them; the references left at that commit are the self-improvement run's own output file, which the record says were left alone on purpose | acted on |
 | 7 | Q-041 (9-20:50) | "[1]" with a condition (a discoverable TODO or revisit trigger) and "check that the description of 'must address' specifies this" | :1068 "[1], conditioned" | d659fa9 and 6eb89cd put the condition in the rubric and pr-prep | acted on |
 | 8 | Q-050 (9-23:1) | "[2] is intended" plus "the symlink connection should be deprecated in favor of ... copying after a human bless via install.sh" | :1204 option and direction quoted | a35470b plan, Q-054, decision 037, 6793b79; `install.sh` copies at 80ac03bb | acted on |
 | 9 | Q-054 (9-23-2:31) | "[2] is preferable; I *will* forget to add flags to install.sh" | :1406 "[2], a plain run offers every target", reason quoted | 29cdd16, 6793b79: no flags | acted on |
@@ -44,8 +44,8 @@ Verdict words are the brief's: acted on (the clarification), recorded but not ac
 | 14 | Q-084 (9-30:1) | numbered results; note: "I updated git to 2.55.0; the WSL apt had an old version" | `docs/working/history-terminal-entries-2026-11-18.md:122` (84ec30f), every result and the note | Q-090's trigger fired; entry kept open for step 1b as its closure asked | acted on (the git note was informational) |
 | 15 | Q-117 (10-12:3) | not run: a branch-image install "will block verification constantly ... We need a different process for validating ... without blocking use of the harness" | :2736 "not run", quoted, with the follow-up named | roadmap item 27cedb99; divergent design 22a4bb1f cites the answer as a hard line; `cc-verify` built (6870e947) | acted on |
 | 16 | Q-119 (10-12:13) | "I think [1] is correct; ... refusing to open it seems like the correct default" | :2818 "[1] keep the split", quoted | [1] was the interim; nothing to do | acted on |
-| 17 | Q-139 (10-12:19) | rewrite request: "please update the question to clarify the threat models clearly" | entry rewritten in place, :3026 "Rewritten 2026-10-12 on your note" | owner answered the rewrite [1] on 2026-10-15 (b3aeef9a) | acted on |
-| 18 | Q-149 (10-16:38) | end state: "migrating away from symlinks fully and separating working repo files from referenced image files"; "[2] is a better interim" | :3663 "[2]", the end state paraphrased | [2] applied (ddecca52); the end state is prose in `docs/dev-cycle.md` and the H1 exception in `docs/constraints.md`, with no roadmap item or brief | **recorded but not acted on** (the end state) |
+| 17 | Q-139 (10-12:19) | rewrite request: "please update the question to clarify the threat models clearly" | entry rewritten in place, :3024 "Rewritten 2026-10-12 on your note" | owner answered the rewrite [1] on 2026-10-15 (b3aeef9a) | acted on |
+| 18 | Q-149 (10-16:38) | end state: "migrating away from symlinks fully and separating working repo files from referenced image files"; "[2] is a better interim" | :3663 "[2]", the end state paraphrased | [2] applied (ddecca52); the end state is prose in `docs/dev-cycle.md:57-59` only (H1's exception in `docs/constraints.md` records the interim), with no roadmap item or brief | **recorded but not acted on** (the end state) |
 | 19 | Q-165 (10-16:11) | "[1], recalling that the verify tool needs to take the config it verifies as an argument" | :4103, quoted | brief `briefs/closed/2026-10-20-cc-verify-host-tool.md` made the note an acceptance criterion; built | acted on |
 | 20 | Q-171 (10-16:21) | "inclined toward [2]; if there are red findings that predate the unit it's more important to fix those first" | :4172 "[2], hold", quoted | the hold kept; the general rule was drafted (`constraints-draft-2026-10-19.md:206`) but is not in the skill or constraints | acted on (the case); the general rule not adopted |
 | 21 | Q-176 (10-16:24) | result list: "1. denied / 2. ... / 9. allowed but error" | :4199, all nine transcribed | drove Q-177 [3] and merge 79c8a6a6 | acted on (a list read as a list, not as option 1) |
@@ -56,7 +56,7 @@ Totals: 22 acted on (one late), 1 recorded but not acted on, 0 lost, 0 misread. 
 
 ## Delay
 
-Measured from the commit that added the answers file to the commit that recorded the answer. Dev-cycle iterations started on 2026-10-02, so September cases count first-parent commits instead.
+Measured from the commit that added the answers file to the commit that recorded the answer. Dev-cycle iterations started on 2026-10-02, so September cases count first-parent commits instead, up to and including the recording commit.
 
 | Answers file (cases) | Added | Recorded | Delay | Iterations or commits between |
 |---|---|---|---|---|
@@ -68,14 +68,14 @@ Measured from the commit that added the answers file to the commit that recorded
 | 9-28 (13) | 6405e43, 14:04 | 183202e, 15:23 | 1.3 h | pre-cycle, 5 commits |
 | 9-30 (14) | 7b81e97, 14:01 | 84ec30f, 14:03 | 0 h | pre-cycle |
 | 10-12 (15-17) | 34cf382f, 15:48 | 7b2a0b6f, 16:58 | 1.2 h | 0 iterations |
-| 10-16 (18-21) | ca5ce2eb3, 10-16 15:38 | fdc07d4b3, 10-20 16:09 (Q-149: ddecca52, 10-18) | 96.5 h (Q-149: 44.5 h) | 6 iterations (Q-149: 3) |
+| 10-16 (18-21) | ca5ce2eb3, 10-16 15:38 | fdc07d4b3, 10-20 16:09 (Q-149: ddecca52, 10-18) | 96.5 h (Q-149: 44.6 h) | 7 iterations (Q-149: 4) |
 | 10-28 (22) | 3fcbc89e | same commit | 0 h | 0 |
 | 11-20 (23) | 7df4654d, 14:42 | dac11c74, 16:03 | 1.4 h | 3 iterations |
 
 Where a delay cost something:
 
-- **10-16 file, 96.5 hours, six iterations** (2026-10-17-1912, -1948, -1956, 2026-10-20-0346, -1923, -1938). The 2026-10-17 record read the file and wrote "answered only in the answers file" (cycle-2026-10-17.md:25, :43) without recording it. The roadmap at f4a31b9a (:24-27) held "Verify a branch without installing it" in Now, with "Next: the `cc-verify` unit, once Q-165 is answered", while iteration 1956 ran with "briefs: none; queue 0/3 ... Every Now item waits on an open entry" (:120). The brief went out 49 minutes after recording (d9cd869a). Q-177 also stayed deferred (:12). Cost: about four days of an idle slot on a Now item. **This delay was not caused by the bare lines.** The file's same-line answers (Q-150 `[1]`, Q-151 `[1]`, Q-166 `[2]`) waited just as long and were recorded in the same commit, fdc07d4b3, which says "follow-ups are left to the dev cycle, per the user ('record only')". The gap was that in October the cycle did not record answers files at all (the gate began reading them under Q-345, opened 2026-11-20).
-- **11-20 file, 1.4 hours, three iterations.** The iteration-2317 final message gave its readings of the three bare answers, and the owner had to say "record the answers file" (cycle-2026-11-20.md:761) before they were recorded. This is the delay the owner described: a reading offered back before it counted. No slot was idle and no merge waited.
+- **10-16 file, 96.5 hours, seven iterations** (2026-10-17-1846, which stopped at step 0.2, -1912, -1948, -1956, 2026-10-20-0346, -1923, -1938). The 2026-10-17 record read the file and wrote "answered only in the answers file" (cycle-2026-10-17.md:25, :43) without recording it. The roadmap at f4a31b9a (:24-27) held "Verify a branch without installing it" in Now, with "Next: the `cc-verify` unit, once Q-165 is answered", while iteration 1956 ran with "briefs: none; queue 0/3 ... Every Now item waits on an open entry" (:120). The brief went out 49 minutes after recording (d9cd869a). Q-177 also stayed deferred (:12). Cost: about four days of an idle slot on a Now item. **This delay was not caused by the bare lines.** The file's same-line answers (Q-150 `[1]`, Q-151 `[1]`, Q-166 `[2]`) waited just as long and were recorded in the same commit, fdc07d4b3, which says "follow-ups are left to the dev cycle, per the user ('record only')". The gap was that in October the cycle did not record answers files at all (the gate began reading them under Q-345, opened 2026-11-20).
+- **11-20 file, 1.4 hours, three iterations.** The iteration-2317 final message gave its readings of the three bare answers, and the owner had to say "record the answers file" (cycle-2026-11-20.md:761) before they were recorded. This is the delay the owner described: a reading offered back before it counted. Iterations 2317 and 2338 ran with free slots and three merge entries waiting (cycle-2026-11-20.md:671, :710), but on other items: no slot or merge waited on these three answers.
 - Elsewhere: no re-ask came from the cycle's handling. The one re-ask (Q-012) came from the entry's wrong framing. No merge was waiting on any sampled answer.
 
 ## What the sample shows
@@ -96,7 +96,7 @@ No unit is needed for the bare-line form itself: the sample supports Q-415 [1] (
 
 Draft roadmap items (not filed here; the cycle decides):
 
-- **Track Q-149's end state (Ideas or Next).** The owner named a goal, not only an interim: move off symlinks and keep working repo files apart from the files the image references. It is prose in `docs/dev-cycle.md` and the H1 exception in `docs/constraints.md` ("Known interim exception (Q-149 [2])"), and no roadmap item or brief carries it. A research pass would list which paths the exception still covers and what retiring it takes. Evidence: answers-10-16-26.txt:39-40, archive :3663.
+- **Track Q-149's end state (Ideas or Next).** The owner named a goal, not only an interim: move off symlinks and keep working repo files apart from the files the image references. It is prose in `docs/dev-cycle.md:57-59`; H1 in `docs/constraints.md` records only the interim ("Known interim exception (Q-149 [2])"); no roadmap item or brief carries it. A research pass would list which paths the exception still covers and what retiring it takes. Evidence: answers-10-16-26.txt:39-40, archive :3663.
 - **Q-171's general rule (Ideas, optional).** "If there are red findings that predate the unit it's more important to fix those first than it is to land new work" was drafted for the dev-cycle skill's pick order (`docs/working/constraints-draft-2026-10-19.md:206`) and never adopted. The cycle can file it as an idea or close it as covered by the case itself; it is the owner's general principle, so dropping it should say so.
 
 Not a work item: Q-327's archived entry keeps only `[2] T9 T11 T12`, its notes living in the cycle record and the codifying brief. Every note was acted on, so nothing was lost; the archive alone does not show them.
