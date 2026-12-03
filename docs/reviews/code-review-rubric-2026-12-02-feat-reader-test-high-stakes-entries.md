@@ -1,6 +1,6 @@
-Commit: 29a913ec
+Commit: 07d9ee58
 Loop-pass short-circuit: used at 21cae484
-Fact-check runs: 1, 1, 1, 1, 3, 3, 3
+Fact-check runs: 1, 1, 1, 1, 3, 3, 3, 3
 
 # Code Review Rubric: feat/reader-test-high-stakes-entries
 
@@ -12,9 +12,10 @@ Fact-check runs: 1, 1, 1, 1, 3, 3, 3
 **Pass 5 (final confirming, not clean):** full branch `1f326f56...c2b4dcf1`, no `--loop-pass`: code-fact-check k=3 on opus, merged most-severe-wins (39, 34 and 33 claims; the same two Incorrect claims in all three); security, performance and API-consistency critics in full. Not clean, so no `Loop closed at` line; fixed at dda52dd4 and the final pass runs again.
 **Pass 6 (final confirming, not clean):** full branch `1f326f56...dfb7f362`, no `--loop-pass`: code-fact-check k=3 on opus, merged most-severe-wins (24, 24 and 31 claims; the write-check coverage sentence Incorrect in all three, the option-row fix Verified); security, performance and API-consistency critics in full. Not clean; fixed at e2d89a80 and the final pass runs again.
 **Pass 7 (final confirming, not clean):** full branch `1f326f56...29a913ec`, no `--loop-pass`: code-fact-check k=3 on opus, merged most-severe-wins (29, 24 and 30 claims; the write check's "does not see" list Incorrect in all three, research-doc ordering Incorrect in one). First-red short-circuit: critics not dispatched. The health check at 29a913ec failed the record convention's fingerprint (`test/scripts/convention-migrations.bats` 1370, 1373, 1375). Fixed at 3769ac22 and dc7ed0bc; the final pass runs again.
+**Pass 8 (final confirming, no red; ambers open):** full branch `1f326f56...07d9ee58`, no `--loop-pass`: code-fact-check k=3 on opus (25, 23 and 28 claims; 0 Incorrect; 1 Stale; Mostly accurate on the coverage wording), then security, performance and API-consistency critics on opus. Health check and hermeticity lint pass at 07d9ee58. Ambers fixed at 3094472c; the final pass runs again to confirm.
 **Considered overrides:** no prior overrides matched this diff.
 **Agent reports:** returned as messages; this branch lands only its own review record, so the per-critic and fact-check files are not committed.
-**Reviewed:** 2026-12-02 | **Status: 🔴 DOES NOT PASS** — 2 red items open at 29a913ec (fixed at 3769ac22 and dc7ed0bc, for the next final pass to confirm)
+**Reviewed:** 2026-12-02 | **Status: 🔴 DOES NOT PASS** — 0 red items at 07d9ee58; 4 amber rows (A23-A26) fixed at 3094472c, for the next final pass to confirm
 
 ## 🔴 Must Fix
 
@@ -56,6 +57,10 @@ Fact-check runs: 1, 1, 1, 1, 3, 3, 3
 | A20 | Credential scan only on sessions/ at exit, after the grader quoted them; non-abandon exits did not stop subagents; run folder staged as a directory, symlink `.md` passes | pass-6 security 2, 3, 4 | Medium | step 9 | Fixed at e2d89a80 (scan before grading and of every run-folder file; stop and confirm on every exit; `git ls-files` regular files only) |
 | A21 | The 540 s wait had no mechanism the harness allows | pass-6 performance 2; fact-check (unverifiable) | Medium | step 9 | Fixed at e2d89a80 (background `timeout 540` whose exit notifies) |
 | A22 | One-group release not among the disclosed shortfalls | pass-6 API F1; fact-check (mostly accurate) | Inconsistent | step 9 | Fixed at e2d89a80 (fourth shortfall) |
+| A23 | Reader Bash writes inside the run folder went unrecorded yet landed; the does-not-see list omitted it | pass-8 security F1 | Medium | step 9 | Fixed at 3094472c (orchestrator notes each run-folder file's sha256 as it writes it; others deleted and recorded) |
+| A24 | Step 9 overrode reader-testing's "Part A blocks posting" undisclosed, with no record field for an open item | pass-8 API F1 | Inconsistent | step 9 | Fixed at 3094472c (fifth shortfall; gloss; `open:` field; final message) |
+| A25 | Orphaned bats comment "The record template shows the suffix." | pass-8 fact-check k=3 (Stale, 3/3) | Stale | bats | Fixed at 3094472c |
+| A26 | Coverage wording: untracked folders are hashed, index and new ignored paths are seen, mode-only changes unseen, run folder line; Explore's other missing tools | pass-8 fact-check (Mostly accurate) | Mostly accurate | step 9; research D3 | Fixed at 3094472c |
 
 ## 🟢 Consider
 
@@ -81,6 +86,7 @@ Fact-check runs: 1, 1, 1, 1, 3, 3, 3
 | C21 | Hash fix must not walk MAIN_WT's ignored trees | pass-6 performance 1 | Medium (advisory) | step 9 | Addressed at e2d89a80 (hashes only files WT lists) |
 | C22 | reader-testing's tier table not told of multi-entry light runs; finished reader sessions lost on abandon; dispatch waits behind the test; task ID = agent ID unverified | pass-6 API F7; performance 3, 5; fact-check (unverifiable) | Informational / Low | reader-testing; step 9 | Open: accepted (outside this brief's files or measured by the first runs) |
 | C23 | Research doc placed the write check after the last revision; `--check-answer` mapping said for stopped entries only; "the record among them"; "none in the last 14 days" boundary | pass-7 fact-check (fc2 claim 10, 23, 16; fc1 claim 6) | Medium / Minor | step 9; research doc | Fixed at 3769ac22 and dc7ed0bc |
+| C24 | MAIN_WT changes attributed to readers; `unchecked` vs `not checked: WHY`; TEST single-valued; run totals per line; D3's two shortfalls; status taking the index lock; unbounded MAIN_WT hash list | pass-8 security F2; API F2-F6; performance F1, F2 | Minor / Low / Informational | step 9; research doc | Fixed at 3094472c, except the hash-list bound (performance F2: accepted, 27 files today) |
 | C6 | Staged continuations grow input tokens faster than linearly | performance 4 | Low | step 9 | Open: folded into A6's "unmeasured" caveat; no change |
 | C7 | Each run adds a run folder (~112K) | performance 5 | Informational | step 9 | Open: accepted |
 | C8 | Keyword grep misses are silent (advisory) | security 4 | Informational | step 9 | Open: accepted; record line states each verdict |
