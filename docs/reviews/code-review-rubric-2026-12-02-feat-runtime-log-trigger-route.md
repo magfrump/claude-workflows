@@ -1,8 +1,8 @@
-Commit: aa43fe31
-Fact-check runs: 1
+Commit: a8978063
+Fact-check runs: 1, 1
 # Code Review Rubric
 
-**Scope:** feat/runtime-log-trigger-route, full branch `de858aa0...aa43fe31` (pass 1, --loop-pass) | **Reviewed:** 2026-12-02 | **Status: 🟡 PASSES WITH CONDITIONS** — 0 red, 8 amber open
+**Scope:** pass 1 full branch `de858aa0...aa43fe31`; pass 2 (--loop-pass) the round-1 fix `aa43fe31..a8978063` | **Reviewed:** 2026-12-02 | **Status: 🟡 PASSES WITH CONDITIONS** — 0 red; pass-2 ambers B1-B5 fixed in round 2, pending the final confirming pass
 
 ---
 
@@ -27,6 +27,11 @@ None.
 | A6 | Skill says unclassified lines "are the cycle's to weigh"; the digest says "cannot tell" (`skills/dev-cycle/SKILL.md:623`, `runtime-log.sh:90`) | API consistency | Inconsistent | API A1 | for-author | — | Fixed | review round 1: see research doc's Review round 1 |
 | A7 | Refusal prints plain `Not readable:`; the digest's convention (and this branch's own lib-missing line) is bold `**... NOT read** —` (`runtime-log.sh:52`) | API consistency | Inconsistent | API A2 | for-author | — | Fixed | review round 1: see research doc's Review round 1 |
 | A8 | Research doc says the lib is 98 lines (95); "tested for both files" holds for the missing case only; comments overclaim (written by root; bold "when either is set"; "a swap ... is seen") | Documentation | Incorrect / Mostly accurate | Fact-check claims (doc-only, 🟡 under tier policy T) + API A4 | for-author | — | Fixed | review round 1: see research doc's Review round 1 |
+| B1 | Lib missing + `RT_LOG` exported by the caller: dispatch calls undefined `rt_section`, digest dies 127 (`scripts/dev-cycle.sh:343`) | Correctness / H2 | Low (executed) | Security P2-1 + Architecture P2-F1 + fact-check E1 | for-author | — | Fixed | review round 2: unset before source, dispatch on rt_loaded; bats case exports RT_LOG |
+| B2 | Round 1 dropped "read failed": a read or awk failure prints a zero summary, then the digest dies (`scripts/lib/runtime-log.sh:60-102`) | Correctness / H2 | Low (executed) | Security P2-2 | for-author | — | Fixed | review round 2: output captured, printed only on success, else bold refusal; awk-shim bats case |
+| B3 | Pins-format drift silent: zero host-record lines makes every FAIL no-pin and unpinned 0 (`runtime-log.sh:62-71`) | Coupling / H2 | Medium | Architecture P2-F2 + Security P2-3 + fact-check E2 | for-author | — | Fixed | review round 2: pins count in summary, bold cannot-tell when FAILs and no pins; bats case |
+| B4 | Skill groups `address-unknown` with no-pin as evidence only, though it can hide a pinned name's failure (`SKILL.md:623-625`) | API consistency | Inconsistent | API P2-B1 | for-author | — | Fixed | review round 2: bold cannot-tell line in the digest and in step 2 |
+| B5 | Doc and wording: research doc counts (107 vs 106 lines; 84,000 vs 96 KB); stale test name; header line 124 columns; refusal grammar ("is cannot be opened"); ASCII "..." vs the digest's "…"; step 2's refusal list incomplete; other-shape line gives no verdict | Documentation / API | Incorrect / Minor | Fact-check 2a, 6b, 30 + API P2-B2..B5 + Security P2-4 | for-author | — | Fixed | review round 2 |
 
 ---
 
@@ -41,6 +46,9 @@ None.
 | C5 | A registry in the style of `lib/migrations.sh` if a second runtime trigger arrives | Architecture F5 | Informational | for-orchestrator-synthesis | — | Deferred |
 | C6 | Section 8 "no input was skipped" can print while both runtime files were refused | API A6 | Informational | for-author | — | Won't-Fix |
 | C7 | An unreadable parent directory reports "missing" rather than "cannot be opened" (still fails closed) | Security info | Informational | for-author | — | Fixed |
+| C8 | In-band `\037` separator between pins and log; `/dev/fd/N` operands would remove it | Architecture P2-F3 | Minor | for-author | — | Won't-Fix |
+| C9 | Sorting every distinct pair costs 6 s at a synthetic 1M distinct FAILs | Performance P2-F1 | Informational | for-author | — | Won't-Fix |
+| C10 | `dev-cycle.sh` 784 → 801 lines; the lib-load guard is a third hand-written copy | Architecture P2-F4 | Informational | for-author | — | Won't-Fix |
 
 ---
 
