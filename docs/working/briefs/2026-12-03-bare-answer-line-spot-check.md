@@ -33,3 +33,4 @@ Paths: docs/working/research-2026-12-03-bare-answer-line-spot-check.md docs/work
 
 - Changing how the gate reads answers (Q-415 [1] keeps it).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md`, `docs/decisions/` or the owner's answers files: the dev cycle and the owner own those.
+Dispatched: 1
