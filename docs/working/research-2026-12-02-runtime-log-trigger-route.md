@@ -2,7 +2,7 @@
 
 Goal: the dev cycle decides decision 039's revisit trigger from evidence, through a read-only route to `/run/cc-sni-proxy/proxy.log` (and the pins it is compared with) and nothing else outside the repo.
 Problem framing: the trigger is a mechanical comparison (FAIL name and address against that name's `host-record` pins), so the route should hand the cycle the comparison, not the files. Considered and discarded: framing it as a `--check-path` permission problem (letting the cycle open the two files), which leaves the comparison to prose (S4) and adds the first non-repo path to a reader whose whole contract is "tracked files".
-Project state: `--check-path` refuses untracked paths, so step 2 can only record "cannot tell" for decision 039 (cite: de858aa0 | feat/runtime-log-trigger-route | docs/working/briefs/2026-12-02-runtime-log-trigger-route.md).
+Project state: `--check-path` refuses any path that is not tracked (or a gitignored file under `docs/working/`), so step 2 can only record "cannot tell" for decision 039 (cite: de858aa0 | feat/runtime-log-trigger-route | docs/working/briefs/2026-12-02-runtime-log-trigger-route.md).
 Task status: implemented and tested on the branch; review-fix loop below.
 
 ## What exists
@@ -36,12 +36,12 @@ Path A: [1] dominates. Smaller choices, one line each:
 - Test override: `DEV_CYCLE_RUNTIME_ROOT` prefixes both fixed paths and `DEV_CYCLE_RUNTIME_UID` (honoured only with it) sets the owner; the owner stays root unless the test names one, and the section prints a bold "Test override" line whenever the root is set. Alternatives (a PATH-shimmed `stat`, owner taken from the parent directory) are less direct.
 - Symlinks: every component below the root is tested with `-L`, then the opened fd is re-checked (regular, owner), so a swap to a non-regular or non-root file after the path checks is seen; a component swapped for a symlink to another root-owned file after the walk is not, and only root can make that swap (FP-193 below).
 - Zone and unpinned exact names: a FAIL for a name with no `host-record` line prints as `no-pin` rather than as the trigger; telling a zone from an exact name needs the proxy's allowlist, a third file out of scope.
-- Placement: a new lib (`scripts/lib/runtime-log.sh`, 115 lines after review round 2, by `wc -l`) rather than growing `dev-cycle.sh` (784 lines at the base, 801 after). Lines changed outside tests: 149 added, 3 removed, above the brief's "about 60-120": review rounds 1 and 2 added the case folding, the class-rank sort, the unrecognised-line count, the streamed read and the once-per-section lib load.
+- Placement: a new lib (`scripts/lib/runtime-log.sh`, 127 lines after the final-pass fixes, by `wc -l`) rather than growing `dev-cycle.sh` (784 lines at the base, 802 after). Lines changed in `scripts/` and `skills/` (not tests, not this doc): 167 added, 3 removed, above the brief's "about 60-120": the review rounds added the case folding, the class-rank sort, the unrecognised-line count, the streamed read and the once-per-section lib load.
 
 ## Plan
 
 1. Tests first (`test/scripts/dev-cycle-runtime-log.bats`), every case under a temp root.
-2. `scripts/lib/runtime-log.sh` with `rt_read` and `rt_section`; `dev-cycle.sh` sources it after a record whose trigger names the log, and says "NOT read" if the lib is missing or does not parse.
+2. `scripts/lib/runtime-log.sh` with `rt_open`, `rt_section` and `rt_refused`; `dev-cycle.sh` sources it once at the top of section 2 (a bold "NOT read" line there if the lib is missing, a symlink or unparseable) and calls `rt_section` after a record whose trigger names `RT_LOG`. (Plan as built after the review rounds; the first commit had `rt_read` and a per-record load.)
 3. Header text of `dev-cycle.sh` names the new output; step 2 of `skills/dev-cycle/SKILL.md` says how to decide on it.
 
 ## Pre-mortem: bypass families
@@ -55,13 +55,13 @@ Path A: [1] dominates. Smaller choices, one line each:
 
 Failure-pattern grep: FP-034, FP-146, FP-167, FP-193
 - FP-034 (fixed tmp path symlink TOCTOU) and FP-193 (an existence test followed a symlinked parent): every path component is tested, and the opened fd is re-checked after the open.
-- FP-146, FP-167 (symlink hashed by target; tracked symlink to an absolute host path): no symlink is followed at all here.
+- FP-146, FP-167 (symlink hashed by target; tracked symlink to an absolute host path): no symlink in either path is followed: every component is refused if it is one; only `/dev/fd/N` (the open file itself) and the test-only root prefix are followed.
 
 Grep: `grep -inE 'silent zero|read as zero|missing file|runtime log|symlink|not root-owned|env override|override reachable' docs/failure-patterns.md`.
 
 ## Verification
 
-- `bats test/scripts/dev-cycle.bats test/scripts/dev-cycle-runtime-log.bats test/scripts/dev-cycle-landings.bats`: 132 ok before review, 138 after round 1, 140 after round 2.
+- `bats test/scripts/dev-cycle.bats test/scripts/dev-cycle-runtime-log.bats test/scripts/dev-cycle-landings.bats`: 132 ok before review, 138 after round 1, 140 after round 2 and after the final-pass fixes.
 - shellcheck on the lib, `dev-cycle.sh` and the new bats file: clean. `scripts/hermeticity-lint --root .`: clean.
 - `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the suites ran under `bats` plus the hermeticity lint.
 - Live: the digest in this container prints, under decision 039, `FAIL lines: 0 of 58 lines.` (58 at that moment; the log grows) with every class 0 (real files, root-owned).
@@ -77,7 +77,7 @@ Pass 1 of `/code-review` (rubric `docs/reviews/code-review-rubric-2026-12-02-fea
 - A refusal now prints the digest's bold "**Runtime evidence was NOT read** —" shape; the skill's step 2 says unclassified lines mean "cannot tell", as the digest does.
 - The log and pins stream straight from the checked fds into one awk (no copy in bash memory, no environment-size limit).
 
-Failure-pattern skip: the review-round fix(...) commit repairs this branch's own unmerged code (a pipe exit status and a case fold caught in review), not a shipped failure; FP-034 and FP-193 already name the path-resolution shape.
+Failure-pattern skip: the two review-round fix(...) commits (17b960b7, d3662b70) repair this branch's own unmerged code (a pipe exit status and a case fold caught in review), not a shipped failure; FP-034 and FP-193 already name the path-resolution shape.
 
 ## Review round 2
 
@@ -88,6 +88,15 @@ Pass 2 (`--loop-pass` over the round-1 fix) found no red; its ambers are fixed i
 - `address-unknown` could hide a pinned name's failure; it now gets a bold "cannot tell" line, and step 2 says so.
 - Wording: refusal reasons read as English after "is" ("not openable", "of unreadable ownership"); the cut list uses the digest's "…"; the stale test name is fixed; step 2 lists every refusal cause.
 - Not changed: the in-band `\037` separator (architecture pass 2, Minor): a pins line equal to it would turn the rest into loud "other" lines, and the root writer's name and address checks cannot emit one.
+
+## Final confirming pass
+
+The final pass (k=3 fact-check, four critics, Stage 2.5 on three routed claims; rubric `docs/reviews/code-review-rubric-2026-12-02-feat-runtime-log-trigger-route.md`) found no red and no Incorrect. Fixed after it, without a further review pass (the loop's third iteration; each fix is small and has a bats case or is wording):
+- "Never a partial zero" depended on the caller's `pipefail`: `rt_section` now sets it for itself (`local -`), and the failure bats case runs without it for a failing `awk` and a failing `cat`.
+- The pair list's `sort | cut | head` child could fail unseen: the first 30 pairs are now picked inside awk (rank, then name and address; 3 s at a synthetic 200,000 distinct pairs).
+- `no-pin`: step 2 now says the digest cannot split a zone name (not the trigger) from an exact name that went unpinned (the trigger's words, not its reason) and has the cycle look the name up in the tracked egress profiles and decide "cannot tell" for an exact one. Reading the proxy's allowlist would be a third outside file, out of the brief's scope.
+- Wording: the Plan line, the NOT-read cause lists, the header's lib-missing causes and wrap, the Test-override line, the fd re-check comment (a FIFO swapped in after `-f` would block, root only), the counts above.
+- Residual, recorded: the classifier keys on the FAIL line's `orig_dst` (the client's destination), the only address the line carries, as decision 039's wording does; a client dialling a stale address for a pinned name also reads `unpinned`, so the trigger errs toward firing.
 
 ## Files read
 

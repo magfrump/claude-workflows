@@ -155,7 +155,7 @@ sec() { run --separate-stderr timeout 60 bash "$DC"; [ "$status" -eq 0 ]; sed -n
     [[ "$output" != *"#### Runtime evidence"* ]]
 }
 
-@test "the lib's formats are the writers' own (cc-sni-proxy.py, init-firewall.sh)" {
+@test "the writers still emit the formats the lib parses (cc-sni-proxy.py, init-firewall.sh)" {
     grep -qF 'log(f"FAIL sni={sni} orig_dst={orig}: ' "$REPO_ROOT/devcontainer-config/cc-sni-proxy.py"
     grep -qF 'log(f"listening on ' "$REPO_ROOT/devcontainer-config/cc-sni-proxy.py"
     grep -qF 'time.strftime("%Y-%m-%dT%H:%M:%S"), msg' "$REPO_ROOT/devcontainer-config/cc-sni-proxy.py"
@@ -170,13 +170,16 @@ sec() { run --separate-stderr timeout 60 bash "$DC"; [ "$status" -eq 0 ]; sed -n
     [[ "$out" == *"Pins read: 0 host-record line(s)."*"**No host-record line was read from the pins file**"* ]] || { echo "$out"; return 1; }
 }
 
-@test "a read or awk failure partway prints the refusal, never a partial zero" {
-    mkdir -p "$BATS_TEST_TMPDIR/shim"
-    printf '#!/bin/sh\nexit 2\n' > "$BATS_TEST_TMPDIR/shim/awk"; chmod +x "$BATS_TEST_TMPDIR/shim/awk"
+@test "a read or awk failure partway prints the refusal, never a partial zero, whatever the caller's options" {
     log "2026-12-01T10:00:01 FAIL sni=dl.example.test orig_dst=198.51.100.9:443: x"
-    # shellcheck disable=SC2016  # $1 expands in the child shell
-    run --separate-stderr timeout 30 env PATH="$BATS_TEST_TMPDIR/shim:$PATH" bash -c 'set -euo pipefail; source "$1"; rt_section; echo AFTER' _ "$REPO_ROOT/scripts/lib/runtime-log.sh"
-    [ "$status" -eq 0 ]
-    [[ "$output" == *"**Runtime evidence was NOT read** — /run/cc-sni-proxy/proxy.log (or /etc/dnsmasq.d/cc-allowlist.conf) is unread: a read or awk failed partway."* ]] || { echo "$output"; return 1; }
-    [[ "$output" != *"FAIL lines:"* && "$output" == *AFTER ]]
+    for tool in awk cat; do
+        rm -rf "$BATS_TEST_TMPDIR/shim"; mkdir -p "$BATS_TEST_TMPDIR/shim"
+        printf '#!/bin/sh\nexit 2\n' > "$BATS_TEST_TMPDIR/shim/$tool"; chmod +x "$BATS_TEST_TMPDIR/shim/$tool"
+        # No pipefail in the caller: the lib sets its own (local -).
+        # shellcheck disable=SC2016  # $1 expands in the child shell
+        run --separate-stderr timeout 30 env PATH="$BATS_TEST_TMPDIR/shim:$PATH" bash -c 'set -eu; source "$1"; rt_section; echo AFTER; shopt -qo pipefail || echo NOPIPEFAIL' _ "$REPO_ROOT/scripts/lib/runtime-log.sh"
+        [ "$status" -eq 0 ] || { echo "$tool: ${stderr-}"; return 1; }
+        [[ "$output" == *"**Runtime evidence was NOT read** — /run/cc-sni-proxy/proxy.log (or /etc/dnsmasq.d/cc-allowlist.conf) is unread: a read or awk failed partway."* ]] || { echo "$tool: $output"; return 1; }
+        [[ "$output" != *"FAIL lines:"* && "$output" == *AFTER*NOPIPEFAIL* ]] || { echo "$tool: $output"; return 1; }
+    done
 }

@@ -94,8 +94,9 @@
 # nothing carries forward. A record whose trigger names lib/runtime-log.sh's
 # fixed log (decision 039's) is followed by "Runtime evidence": its FAIL lines
 # by class and by name and address, or a bold "NOT read" line (one at the top
-# of section 2 when the lib is missing); the lib's header says more.
-# Section 6b lists each first-parent commit in the window that changes skills/, workflows/, scripts/ or hooks/ and is not a
+# of section 2 when the lib is missing, a symlink or unparseable); the lib's
+# header says more. Section 6b lists each first-parent commit in the window
+# that changes skills/, workflows/, scripts/ or hooks/ and is not a
 # build-loop merge (no Build-loop-gate: line), with the code-review rubric it
 # carried and that rubric's open rows (lib/landings.sh; advisory, no verdict).
 # Acts on $PWD's git repo (like questions.sh), so the installed copy serves any

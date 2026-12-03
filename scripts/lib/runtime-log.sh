@@ -21,8 +21,10 @@ RT_LOG=/run/cc-sni-proxy/proxy.log
 RT_PINS=/etc/dnsmasq.d/cc-allowlist.conf
 
 # rt_open PATH OWNER: open the file on fd RT_FD, or set RT_WHY and return 1.
-# The fd is re-checked after the open, so a swap to a non-regular or
-# non-root file after the path checks is seen (the directories are root's).
+# The fd is re-checked after the open, so a swap to a non-root or (once
+# open) non-regular file after the path checks is seen; a FIFO swapped in
+# between the -f check and the open would block it. The directories are
+# root's, so only root can make either swap.
 rt_open() {
   local base="${DEV_CYCLE_RUNTIME_ROOT-}" p="" c rest="${1#/}" u
   RT_WHY=""
@@ -43,7 +45,10 @@ rt_open() {
 }
 
 rt_section() {
-  local own=0 pfd lfd
+  # pipefail for this function only (local -): a failed read must fail the
+  # capture below whatever options the caller set.
+  local - own=0 pfd lfd
+  set -o pipefail
   echo
   echo "#### Runtime evidence: \`$RT_LOG\` against \`$RT_PINS\`"
   if [[ -n "${DEV_CYCLE_RUNTIME_ROOT-}" ]]; then
@@ -99,9 +104,16 @@ rt_section() {
       if (bad) printf "**%d FAIL line(s) in no known shape were not classified**: decide \"cannot tell\" for what they may hide.\n", bad
       if (other) printf "**%d line(s) in none of the proxy'"'"'s ALLOW, REJECT, FAIL or listening shapes** (asyncio warnings, or a changed format): decide \"cannot tell\" only if one could be a connection failure. The first ones, cut at 200 bytes:\n", other
       for (i = 1; i <= other && i <= 5; i++) print "  > " O[i]
+      # The first 30 pairs by class rank, then name and address, picked here
+      # rather than by a sort child whose failure would go unseen.
       rank["unpinned"] = 1; rank["address-unknown"] = 2; rank["no-pin"] = 3; rank["pinned"] = 4
-      for (k in by) { nk++; split(k, K, " "); print rank[K[1]] "\t- " k ": " by[k] | "sort | cut -f 2- | head -n 30" }
-      close("sort | cut -f 2- | head -n 30")
+      for (k in by) { nk++; split(k, K, " "); rk[k] = rank[K[1]] }
+      for (r = 1; r <= 4 && shown < 30; r++) while (shown < 30) {
+        best = ""
+        for (k in by) if (rk[k] == r && !(k in done) && (best == "" || k < best)) best = k
+        if (best == "") break
+        done[best] = 1; shown++; print "- " best ": " by[best]
+      }
       if (nk > 30) printf "\342\200\246 %d more name and address pairs not listed (unpinned are listed first).\n", nk - 30
     }' )"; then
     RT_WHY="unread: a read or awk failed partway"; out=""
