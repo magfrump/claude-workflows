@@ -26,15 +26,16 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-417](#q-417--merge-gate-2026-12-03-check-answer-contract-table-4a599d6e385d) | you: judgment | Merge the `check_answer` cleanup: its contract written as a table pinned to tests, one rule for which answe... | 2026-12-03 |
-| [Q-418](#q-418--merge-gate-2026-12-03-reader-test-high-stakes-entries-3b4eede0e91c) | you: judgment | Merge the dev-cycle step that reader-tests a high-stakes owner entry before filing it (your Q-376 "yes"), t... | 2026-12-03 |
+| [Q-417](#q-417--merge-gate-2026-12-03-check-answer-contract-table-4a599d6e385d) | you: judgment | Q-417: [1] | 2026-12-03 |
+| [Q-418](#q-418--merge-gate-2026-12-03-reader-test-high-stakes-entries-3b4eede0e91c) | you: judgment | Q-418: [1] | 2026-12-03 |
 | [Q-350](#q-350--threat-model-walkthrough-2026-q4) | you: walkthrough | Walk through the risks you accepted in the build-loop design (about 20 minutes) and say for each: keep, tig... | 2026-11-20 |
 <!-- index:end -->
 
 ## Open
 
 ### Q-418 · merge-gate-2026-12-03-reader-test-high-stakes-entries-3b4eede0e91c
-**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** ANSWERED
+Q-418: [1]
 
 Merge the dev-cycle step that reader-tests a high-stakes owner entry before filing it (your Q-376 "yes"), though it came out much heavier than the brief asked for?
 
@@ -69,7 +70,8 @@ rubric docs/working/briefs/2026-12-03-reader-test-high-stakes-entries.md: unread
 ```
 
 ### Q-417 · merge-gate-2026-12-03-check-answer-contract-table-4a599d6e385d
-**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** ANSWERED
+Q-417: [1]
 
 Merge the `check_answer` cleanup: its contract written as a table pinned to tests, one rule for which answers files count, and the file named when the gate refuses an approval?
 
