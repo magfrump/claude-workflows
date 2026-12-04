@@ -44,7 +44,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 - **Next 2 (d): give decision 039's runtime-log trigger a readable route** (Q-376 line B7 "let it read"; review, gate code). Brief `docs/working/briefs/2026-12-02-runtime-log-trigger-route.md`. Ready at cd71c2c2, merge entry Q-420.
 
-- **Next 5 (was): deny or flag loop writes to `.git/hooks` and `.git/config`, design pass** (owner, 2026-12-03, Q-350 R2 [1] with follow-up [b]; self-merge, docs only). Brief `docs/working/briefs/2026-12-03-git-hooks-config-writes-design.md`: divergent design over a deny rule, a guard rule, a start-of-cycle flag, both, or the status quo. The build that follows touches `hooks/`, so it needs a `Live-verified:` trailer and a pre-mortem.
+- **Git exec-state flag in the digest** (owner, 2026-12-03, Q-350 R2 [1] with follow-up [b]; review, gate code). Brief `docs/working/briefs/2026-12-03-git-exec-state-digest.md`: the design pass's option C with sub-choice C1 (a new library; the loop's tentative pick, standing as default; C2, reusing `cc-exit-scan.sh`, is the merge entry's alternative).
+- **Stop the gate running repository filter drivers** (from the `.git/hooks` design pass, ab327abf; review, gate code; `docs/constraints.md` H1). Brief `docs/working/briefs/2026-12-03-gate-pin-filter-drivers.md`: five git calls in `scripts/build-loop.sh` run a planted filter; its divergent design weighs what pinning does to an lfs main checkout.
 
 ## Next
 
@@ -482,6 +483,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-03: Next 5 (was), deny or flag loop writes to `.git/hooks` and `.git/config`, design pass (brief `docs/working/briefs/closed/2026-12-03-git-hooks-config-writes-design.md`; ab327abf, self-merge; doc `docs/working/research-2026-12-03-git-hooks-config-writes-design.md`). Chose a flag in the digest (option C), not a deny; its build and a filter-driver gate fix are In flight.
 
 - 2026-12-03: Next 3 (was), retire `scripts/self-improvement.sh` research pass (brief `docs/working/briefs/closed/2026-12-03-retire-self-improvement-research.md`; 74b6698c, self-merge). Its owner question is Q-423; the removal unit is Next 5. It also finds the Idea "The commit helper can commit a tree the tests did not see" moot once the loop goes.
 
