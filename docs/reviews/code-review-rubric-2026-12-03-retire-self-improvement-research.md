@@ -1,11 +1,11 @@
-Commit: a0b8aabc
-Fact-check runs: 1, 3
+Commit: 4e407460
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** branch docs/retire-self-improvement-research, full branch (pass 1: main...54d23ce7; pass 2: main...a0b8aabc) | **Reviewed:** 2026-12-03 | **Status: 🟡 PASSES WITH NOTES** — 0 red items; 9 amber items, all fixed (021c7ca8, f2dc188b)
+**Scope:** branch docs/retire-self-improvement-research, full branch (pass 1: main...54d23ce7; pass 2: main...a0b8aabc; pass 3: main...4e407460) | **Reviewed:** 2026-12-03 | **Status: 🟡 PASSES WITH NOTES** — 0 red items; 13 amber items, all fixed (021c7ca8, f2dc188b, c0111308)
 
-The file is named with the brief's stem (code-review-rubric-STEM.md), not the branch slug: on a self-merge brief the gate lands only a review named NAME-STEM.md. Pass 1 is a `--loop-pass` (k=1 fact-check, plus the security critic). Pass 2 was run as the confirming pass (k=3 fact-check, full branch); its fact-check found new amber errors, so it became a fix pass and its critic panel was not dispatched; the next pass confirms. Delivery mode: self-read (the diff is one added research doc, read whole by each agent). The other review reports stay in the loop's scratch directory.
+The file is named with the brief's stem (code-review-rubric-STEM.md), not the branch slug: on a self-merge brief the gate lands only a review named NAME-STEM.md. Pass 1 is a `--loop-pass` (k=1 fact-check, plus the security critic). Pass 2 was run as the confirming pass (k=3 fact-check, full branch); its fact-check found new amber errors, so it became a fix pass and its critic panel was not dispatched; pass 3, the final confirming pass (k=3 fact-check, security critic, full branch), found four more amber items, fixed in c0111308. Iteration 3 of 3: the loop exits on clean convergence (every amber fixed, no red), and the last fixes were not re-reviewed because the cap allows no fourth pass. Delivery mode: self-read (the diff is one added research doc, read whole by each agent). The other review reports stay in the loop's scratch directory.
 
 ---
 
@@ -31,6 +31,10 @@ None. Every fact-check Incorrect is about the doc's prose, which maps to amber u
 | A7 | `test/skills/generate-reports.bash` is a second surviving headless `claude -p` caller; "the one other headless caller" and the proposed rule's "(today only `scripts/lite-review.py`)" were false, and the rule lacked the read-only case | Docs | Incorrect | Fact-check pass 2 (r1, r2, r3) | for-author | — | ✅ Fixed | f2dc188b names both callers and adds the read-only rung |
 | A8 | A comment-only edit to `devcontainer-config/Dockerfile` needs no `Live-verified:` trailer (`hooks/live-verify-gate.sh:130-197`) | Docs | Incorrect | Fact-check pass 2 (r1, r2) | for-author | — | ✅ Fixed | f2dc188b restates the leave-alone reason |
 | A9 | The two docs with loop paths in "Relevant paths" are already stale, so the freshness reason did not hold | Docs | Incorrect | Fact-check pass 2 (r1) | for-author | — | ✅ Fixed | f2dc188b |
+| A10 | The proposed rule's envelope clause names `test/skills/generate-reports.bash`, which asks for no JSON in default mode and judges by exit code (`:291`); only `scripts/lite-review.py:216` checks `is_error` and `subtype` | Docs | Incorrect | Fact-check pass 3 (r1, r2, r3) | for-author | — | ✅ Fixed | c0111308 limits the clause to calls that ask for JSON output |
+| A11 | `guides/subtraction-checklist.md` does not run `flag-removal-candidates.sh`; the script cites the checklist | Docs | Incorrect | Fact-check pass 3 (r2) | for-author | — | ✅ Fixed | c0111308 |
+| A12 | No surviving script gives the lint an indirect positive anchor (the 4d39475 shape); repointing could only yield a direct one | Security | Medium | security-reviewer pass 3, finding 1 | for-author | — | ✅ Fixed | c0111308 requires the removal unit to supply an indirect anchor |
+| A13 | The rule's access ladder omitted `--allowedTools` grants; generate-reports grants web tools (network egress) that way | Security | Low | security-reviewer pass 3, finding 2 | for-author | — | ✅ Fixed | c0111308 adds the grants clause |
 
 ---
 
@@ -50,6 +54,10 @@ None. Every fact-check Incorrect is about the doc's prose, which maps to amber u
 | C10 | Check 10 spans lines 721-799; 800 is check 11's banner | Fact-check pass 2 (r2, r3) | Low | for-author | — | Fixed |
 | C11 | History references in no list (`guides/test-hermeticity.md:30`, thoughts doc body lines, spike line 11, `skills/code-review/SKILL.md:510`, `link-claude-home.sh:26`, canon ledger, `docs/dev-cycle.md:82`) | Fact-check pass 2 (r1, r2, r3) | Low | for-author | — | Fixed |
 | C12 | lite-review judges by `is_error` and `subtype`, not `num_turns`; anchors start at 868 | Fact-check pass 2 (r1, r2) | Low | for-author | — | Fixed |
+| C13 | generate-reports checks `is_error` only in transcript mode; an eval-harness gap, not a control the removal touches | security-reviewer pass 3, finding 3 (Informational) | Low | for-author | — | Fixed (noted in section 4) |
+| C14 | More history references: thoughts doc 172/184, spike 27/55, decision records 017/022/028/033, `test/hermeticity-lint.bats:466`, `docs/working/idea-log.md:318`; sweep should use `git grep` | Fact-check pass 3 (r1, r2, r3) | Low | for-author | — | Fixed |
+| C15 | Section 6 said all three pass-2 runs agreed on the step 7 error; only r1 and r3 found it | Fact-check pass 3 (r1, r2, r3) | Low | for-author | — | Fixed |
+| C16 | Row T: the flag lore also sits in log row 24 and the thoughts doc; generate-reports offers "no write tool", not strictly read-only; rows J and K carry small losses | Fact-check pass 3 (r1, r2) | Low | for-author | — | Fixed |
 
 ---
 
