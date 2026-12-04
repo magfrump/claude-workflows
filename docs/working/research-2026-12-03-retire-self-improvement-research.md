@@ -260,10 +260,17 @@ removal makes the Idea moot**; the removal unit's merge can close it on the road
 ## 6. Code fact-check
 
 Reviewed under the build loop's review-fix loop (`/code-review`, which runs the
-`code-fact-check` skill first). The results are recorded in the rubric and summarised here
-before hand-off.
+`code-fact-check` skill first, plus the security critic). The rubric is
+`docs/reviews/code-review-rubric-2026-12-03-retire-self-improvement-research.md`.
 
-FACT-CHECK-RESULTS
+The first pass (one fact-check run, 21 claims) found 13 claims right, 5 slightly off and 3
+wrong. The three wrong ones: the newest round report was dated by its archive prefix rather
+than its own timestamp; the loop was called the only self-mergeable script that starts
+headless `claude -p`, missing `scripts/lite-review.py`; and the removal list missed six live
+references. The security critic added two: the hermeticity-lint anchors could have been
+dropped rather than repointed, and the proposed rule treated `--add-dir` as read-only. All
+were corrected in this doc; the inventory (section 1), the gap analysis (section 2), the
+size arithmetic and section 5 held.
 
 ## For the dev cycle
 
