@@ -42,10 +42,10 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
-- **Next 2 (d): give decision 039's runtime-log trigger a readable route** (Q-376 line B7 "let it read"; review, gate code). Brief `docs/working/briefs/2026-12-02-runtime-log-trigger-route.md`. Ready at cd71c2c2, merge entry Q-420.
 
 - **Git exec-state flag in the digest** (owner, 2026-12-03, Q-350 R2 [1] with follow-up [b]; review, gate code). Brief `docs/working/briefs/2026-12-03-git-exec-state-digest.md`: the design pass's option C with sub-choice C1 (a new library; the loop's tentative pick, standing as default; C2, reusing `cc-exit-scan.sh`, is the merge entry's alternative). Blocked at 363cb9e9 (iteration 2026-12-04-0203): the review loop hit its three-pass cap with three reds open; a fourth pass is Q-424.
 - **Stop the gate running repository filter drivers** (from the `.git/hooks` design pass, ab327abf; review, gate code; `docs/constraints.md` H1). Brief `docs/working/briefs/2026-12-03-gate-pin-filter-drivers.md`: five git calls in `scripts/build-loop.sh` run a planted filter; its divergent design weighs what pinning does to an lfs main checkout. Ready at d2050b20 (iteration 2026-12-04-0216): pins the four read-only calls, leaves the three writes; merge entry Q-425.
+- **A first-open check for someone else's repo** (from Q-421 [4], 2026-12-03; self-merge, docs only). Motive: the owner's first multi-author setup is contributing to an existing repo with established maintainers. There, that repo's `CLAUDE.md`, skills and `.claude/` settings load into the owner's sessions from the first one, and a hook in its project settings is a command run on the owner's machine (`docs/working/research-2026-12-03-multi-author-setups-research.md`, setup D). The research's option [4] named "a settings and code check before each new foreign checkout". First step: a research pass listing what in a fresh checkout loads or runs in a session or a test run, and proposing the check as a brief-sized unit (a tested script preferred, `docs/constraints.md` S4). Briefed: `docs/working/briefs/2026-12-03-foreign-repo-first-open-check.md`.
 
 ## Next
 
@@ -97,6 +97,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    2026-12-02 (iteration 2026-12-02-2217 UTC): Q-411 answered [1], with a note asking for a script to check the finding in other repos. Unit A (the failure-pattern union) and the script are In flight; the carry (unit B) waits on watch Q-413. Loop 2 merged at c62c12bc (Q-412), so (d) and (e) are no longer held by its files; they wait for a free slot.
    2026-12-03 (iteration 2026-12-03-0259 UTC): (e) briefed (In flight). (d) waits: it reads a runtime log through the cycle's readers, which the `check_answer` cleanup branch (Q-417) changes.
    2026-12-03 (iteration 2026-12-03-0632 UTC): (e) merged at 00d11a29 on Q-418 (Done). The `check_answer` cleanup merged at da18200f on Q-417, so (d) is no longer held by its files; (d) briefed (In flight).
+   2026-12-03 (iteration 2026-12-04-0731 UTC): (d) merged at bf101977 on Q-420 [1] (Done). What remains of this item is (b)'s carry, which waits on watch Q-413.
 3. **Bring the threat-model checks and docs in line with Q-350's answers** (owner, 2026-12-03,
    Q-350 R2 [a], R3 [1]). Before the next walkthrough (watch Q-351, on or after 2027-02-20),
    update `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md`, or the brief
@@ -127,7 +128,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## Ideas
 
-- **Multi-author follow-ups** (from the multi-author research, 01bcd870). Signal: `docs/working/research-2026-12-03-multi-author-setups-research.md` "For the dev cycle". Five units: (1) a pull-request review handoff, (2) `--main-log` naming another author's commits, (3) who may answer, (4) constraints-builder hardening for tracked `.gitattributes` and `.git-blame-ignore-revs`, (5) review skills diffing with the gate's `--text --no-textconv --no-ext-diff`. Units 1 to 4 wait on Q-421; unit 5 applies to every setup with another author, and none needs building before the first one arrives. Each touches gate code or instruction files, so each ends in a merge entry.
+- **Multi-author follow-ups** (from the multi-author research, 01bcd870): units 1 to 4 parked (Q-421 [4]: the first setup the owner wants to accommodate is contributing to an existing repo with established maintainers, where the dev cycle's landing has nothing to land into); they come back when the owner's own repo gains another author. Signal: `docs/working/research-2026-12-03-multi-author-setups-research.md` "For the dev cycle". Units: (1) a pull-request review handoff, (2) `--main-log` naming another author's commits, (3) who may answer, (4) constraints-builder hardening for tracked `.gitattributes` and `.git-blame-ignore-revs`. Unit 5, review skills diffing with the gate's `--text --no-textconv --no-ext-diff`, still applies when reviewing another repo's code, and rides with the first-open check's research (Now).
 
 - **Check the roadmap's Next cap where it can break.** Signal: the owner's Q-350 answers (3ae0a052) took Next from three items to seven at once, past its cap of five, and only the cycle's step 6 noticed. Would change: `questions.sh check` or the digest's section 5 says when Next holds more than five items (a few lines and a test).
 - **Free a dev-cycle iteration's own worktrees once its branch has merged.** Signal: `git worktree list` at iteration 2026-12-03-2354 still shows the 2026-11-27-0025 iteration's worktree and health checkout, a week later; `--free-worktrees` covers only loops' worktrees, and step 0.3 names such leftovers without removing them. Would change: `--free-worktrees` (gate code, so a merge entry) also removes a `wt-dev-cycle-*` worktree whose branch, or detached commit, main holds and whose tree is clean.
@@ -483,6 +484,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-03: Next 2 (d), decision 039's runtime-log trigger gets a readable route (brief `docs/working/briefs/closed/2026-12-02-runtime-log-trigger-route.md`; bf101977 on Q-420 [1]). Live from the next image release (Q-426).
 
 - 2026-12-03: Next 5 (was), deny or flag loop writes to `.git/hooks` and `.git/config`, design pass (brief `docs/working/briefs/closed/2026-12-03-git-hooks-config-writes-design.md`; ab327abf, self-merge; doc `docs/working/research-2026-12-03-git-hooks-config-writes-design.md`). Chose a flag in the digest (option C), not a deny; its build and a filter-driver gate fix are In flight.
 
