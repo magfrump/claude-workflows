@@ -73,7 +73,8 @@ runs the steps below in the main block (from line 450, guarded so tests can sour
 
 "Dev cycle" below is `skills/dev-cycle/SKILL.md`; a "build loop" is the subagent its step 10
 dispatches on one brief, which runs research-plan-implement and `workflows/pr-prep.md`, and
-whose branch `scripts/build-loop.sh --check` gates before step 9 merges it.
+whose branch `scripts/build-loop.sh --check` gates before step 7 (collect) merges it with
+`build-loop.sh --merge`; step 9 lands only the cycle's own record.
 
 | # | Loop capability | Covered today by | Gap, and what losing it costs the owner |
 |---|---|---|---|
@@ -88,7 +89,7 @@ whose branch `scripts/build-loop.sh --check` gates before step 9 merges it.
 | I | Gates 1a-1f | `build-loop.sh --check` (commits, `Paths:` and the self-merge floor for scope and critical files, the failure-pattern rule), pr-prep step 1a's 400-line size cap, the tests the brief names, and `scripts/health-check.sh` (its check 6 runs shellcheck on every `.sh` file) | None |
 | J | Self-eval gate | pr-prep step 3a runs `/self-eval` on new or changed skills and workflows | Pr-prep has no baseline-versus-branch comparison. Small: the rubric scores are recorded per run in `docs/reviews/self-eval-*.md` |
 | K | Code-review gate | pr-prep's review-fix loop runs `/code-review` every pass, and the gate quotes the rubric (`skills/code-review/references/rubric.md`) in the merge record | The local rubric archive (`docs/working/reviews/round-*/`) stops growing; build loops commit their rubrics under `docs/reviews/`, which is a larger corpus. One difference: the loop's gate ran the review itself, with a nonce, and failed closed; in a build loop the loop's own session writes the rubric and the gate reads it in advisory mode. Under `docs/constraints.md` S1 (gates defend against honest slips, not a hostile loop) an honest skip still shows as a missing rubric, so no cost found |
-| L | Merge | Step 9 (record and land, `build-loop.sh --merge`); a conflicting branch merges `main` itself or stops | None |
+| L | Merge | Step 7 (collect, `build-loop.sh --merge`); a conflicting branch merges `main` itself or stops | None |
 | M | Problem history | Roadmap Done | None |
 | N | Failure-pattern harvest | pr-prep Step 0's advisory and the gate's rule that `fix(...)` commits carry a new FP-NNN entry or a `Failure-pattern skip:` line | None |
 | O | Hypothesis log | Partly: decision records' revisit triggers (step 2), step 4's claim spot-check on sampled merges, and `docs/constraints.md` S6 (a benefit needs an observable that could come out negative) | **Partial gap.** No step records a per-change falsifiable hypothesis and later asks whether it held. Decision 012's own note (2026-09-21, Q-038) already says nothing consumes the loop's round claims |
@@ -96,7 +97,7 @@ whose branch `scripts/build-loop.sh --check` gates before step 9 merges it.
 | Q | Morning summary | The cycle's final message, `docs/working/questions.md` entries and the weekly digest | The deferred hypothesis-evaluation questions (item O's consumer) and the "recurring maintenance debt" view have no counterpart. The rest has one. Same cost as O |
 | R | Cross-run archive | Nothing needs it: step 1 lists merged working docs and says not to run `archive-working-docs.sh`, and done briefs move to `docs/working/briefs/closed/` | None |
 | S | Removal candidates | Partly: the "remove this step" rule in step 4 (one step), the `tech-debt-triage` skill on request, and a deep audit (step 4b) | **Gap.** No step runs an evidence-driven subtraction pass. Its main input, the hypothesis log, is fed only by the loop, so the gap exists already while the loop is dormant |
-| T | Headless flag lore | `scripts/lite-review.py` (the one other headless caller) carries its own no-`--bare` and JSON-envelope notes | The `acceptEdits` and `--add-dir` lore lives only in the function's comment; section 4 moves it into the `CLAUDE.md` rule |
+| T | Headless flag lore | The two other headless callers carry their own flags: `scripts/lite-review.py` (no tools, an empty cwd, its own no-`--bare` and JSON-envelope notes) and the skill-eval runner `test/skills/generate-reports.bash` (read-only tools, in a temp directory) | The `acceptEdits` and `--add-dir` lore lives only in the function's comment; section 4 moves it into the `CLAUDE.md` rule |
 
 Two use cases have no full home: **O and Q's deferred outcome questions** (asking, some time
 after a change merged, whether its stated hypothesis held) and **S** (a periodic,
@@ -129,9 +130,9 @@ The roadmap's starting set, checked with `rg` across tracked files (excluding `a
 | Path | Change | Approx. lines |
 |---|---|---|
 | `CLAUDE.md` line 10 | The rule rewording in section 4 | 2 |
-| `scripts/health-check.sh` | **Added:** remove check 10, "Feature integration (si-functions.sh)" (lines 721-800, its header line 60 and its call at 1189); left alone it would warn "not found, skipping" on every run | 85 |
+| `scripts/health-check.sh` | **Added:** remove check 10, "Feature integration (si-functions.sh)" (lines 721-799, not 800, which is check 11's banner; its header line 60 and its call at 1189); left alone it would warn "not found, skipping" on every run | 85 |
 | `test/scripts/health-check.bats` | **Added:** drop the "gate 10" case (lines 500-511) | 13 |
-| `test/hermeticity-lint.bats` | **Added:** three of the four real-tree anchors (lines 870-914) pin `self-improvement.sh` and `si-morning-summary.sh` as the tree's known `claude` call sites, and the fourth's comment rests on them; repoint them to a network-capable call site that remains (decide which by running `scripts/hermeticity-lint --root . --closure` on the branch). At least one positive real-tree `spawns:` anchor and one stub-recognized anchor must survive: dropping them would leave the lint green whether or not it sees anything, the blind spot behind commit 4d39475 | ~45 |
+| `test/hermeticity-lint.bats` | **Added:** three of the four real-tree anchors (lines 868-914, comment block included) pin `self-improvement.sh` and `si-morning-summary.sh` as the tree's known `claude` call sites, and the fourth's comment rests on them; repoint them to a network-capable call site that remains (decide which by running `scripts/hermeticity-lint --root . --closure` on the branch). At least one positive real-tree `spawns:` anchor and one stub-recognized anchor must survive: dropping them would leave the lint green whether or not it sees anything, the blind spot behind commit 4d39475 | ~45 |
 | `test/cc-isolated-functions.bats` | **Added:** drop the five "Gate 1h" cases (lines 1014-1056), which grep `self-improvement.sh` | ~43 |
 | `test/skills/code-review-factcheck-replication.bats` | **Added:** the case at line 109 skips when the script is absent (line 120), which `CLAUDE.md` forbids; drop the gate half of the case, keep the merge-spec half | ~20 |
 | `test/guides-paste-check.py` and `test/guides-paste-check.bats` | **Added:** they list blocks from the two deleted guides (lines 84, 87; bats 24, 194) | ~10 |
@@ -141,7 +142,7 @@ The roadmap's starting set, checked with `rg` across tracked files (excluding `a
 | `workflows/divergent-design.md` lines 319, 336, 341, 344, 346, 419, 420, 445, 611 | Reword the "SI loop" examples of a non-interactive or multi-round run (Path C and the round claim) and the note about the loop's gitignored round output | ~18 |
 | **Added:** `patterns/requesting-user-input.md` line 93 | The same "Path C (SI loop / overnight)" wording as `workflows/divergent-design.md` | ~2 |
 | **Added:** `scripts/health-check.sh` lines 482-483 | A comment explaining a skip by the loop's nested worktrees; keep the skip, reword the reason | ~2 |
-| **Added:** `docs/thoughts/code-review-evaluation-state.md` line 8, `docs/spikes/invocation-logger-hook-point.md` line 19 | Their "Relevant paths" lines name loop files; drop those paths, or the health check's freshness check (check 11) marks both docs stale after the deletion | (under `docs/`) |
+| **Added:** `docs/thoughts/code-review-evaluation-state.md` lines 8, 31, 182, 384, `docs/spikes/invocation-logger-hook-point.md` lines 11, 19 | Their "Relevant paths" lines (8, 19) and body text name loop files. Both docs are already marked stale by the health check's freshness check (check 11); a deleted path in a "Relevant paths" line can never be re-verified, so drop it, and note the loop's removal in the body | (under `docs/`) |
 | **Added:** `guides/devcontainer-setup.md` line 435 | The "SI loop / cron" overnight-run caveat; drop the loop, keep the cron caveat if decision 015's trigger still needs it | ~2 |
 | `guides/README.md` lines 23, 25 | Drop the two deleted guides | 2 |
 | `guides/cross-project-setup.md` lines 42-46 | Drop the loop and the deleted guides from the "do not copy" list | ~4 |
@@ -153,8 +154,13 @@ The roadmap's starting set, checked with `rg` across tracked files (excluding `a
 **Leave alone.** `.gitignore` lines 15-33 (the loop's local files still sit in the main
 checkout; dropping the ignore rules would make them one `git add -A` from a commit);
 `hooks/guard-trusted-writes.py` lines 262-263 (accurate history);
-`devcontainer-config/Dockerfile` line 3 (a history comment naming the "SI loop"; the file is
-an enforcement file, so an edit would need a `Live-verified:` trailer for no gain);
+`devcontainer-config/Dockerfile` line 3 (an accurate history comment naming the "SI loop"
+in decision 015's package list; a comment-only edit would pass the live-verify hook without
+a trailer, but buys nothing); `guides/test-hermeticity.md` line 30 (the 4d39475 incident's
+history, like `bash.json` line 24); `devcontainer-config/link-claude-home.sh` line 26 and
+`skills/code-review/SKILL.md` line 510 (they name "Gate 1h" as a class of problem or a
+contract; line 510 goes with line 620 if the removal rewords that contract);
+`docs/working/canon-issue-ledger.md` and its `.csv` twin (a review-canon record);
 `docs/working/research-build-loop-handoff.md` line 44 (another loop's dated working doc); `docs/constraints.md` H4's
 success line (its `rg` for `claude_headless_flags` keeps printing nothing, and the file is the
 owner's); `test/scripts/board.bats` line 231 (a pattern that stays true); decision records
@@ -162,7 +168,8 @@ owner's); `test/scripts/board.bats` line 231 (a pattern that stays true); decisi
 cycle's files (the dev cycle's own).
 
 **For the dev cycle, not the unit.** `docs/dev-cycle.md` lists the loop's
-`docs/working/feature-ideas*.md` files as a brainstorm idea source. The files stay on disk,
+`docs/working/feature-ideas*.md` files as a brainstorm idea source (line 89), and its line 82
+explains why that source is allowed. The files stay on disk,
 so the row keeps working as a historical backlog; whether to drop it is the owner's settings
 file. And `scripts/skill-usage-report.sh` loses its only scripted caller with
 `flag-removal-candidates.sh` (it keeps its own tests and can still be run by hand); that is a
@@ -230,9 +237,11 @@ run by its JSON envelope (`is_error`, `num_turns`), not its exit code (log rows 
 `self-improvement.sh`, its tests, one grep pattern in `test/scripts/board.bats` (which asserts
 the board does *not* call it), the success line of `docs/constraints.md` H4 (same), and one
 more caller: `docs/working/q125-verify-check.sh`, which sources the script to get the flags,
-and which the unit deletes. The one headless caller that remains,
-`scripts/lite-review.py`, builds its own argv (no tools, an empty cwd) and does not need the
-function.
+and which the unit deletes (the `rg` also lists `CLAUDE.md`, the decision log, the roadmap
+and history files, which only name it). Two headless callers remain, and neither uses the
+function: `scripts/lite-review.py` builds its own argv (`--tools ""`, an empty cwd) and the
+skill-eval runner `test/skills/generate-reports.bash` grants read-only tools and runs in a
+temp directory (`test/skills/generate-reports.bash:225-289`).
 
 Three options: move the function to a new home (say `scripts/lib/claude-headless.sh`), reword
 the rule, or delete the rule. A moved function would have no caller, which S6 rules out. A
@@ -240,7 +249,7 @@ deleted rule would lose the `--bare` lesson the owner's memory and log row 37 re
 silent-failure lore of row 24. Rewording keeps both at one line and is the only option that
 survives; **Path A**. Proposed wording, replacing line 10:
 
-> - A headless `claude -p` call (today only `scripts/lite-review.py`) never passes `--bare`, which drops subscription auth, and gets the least access it needs: `--tools ""` and an empty cwd when it neither writes nor reads the repo; `--permission-mode acceptEdits` when it writes; an `--add-dir` per outside root it reads, treated as writable under acceptEdits. A missing flag fails silently. Judge a run by its JSON envelope (`is_error`, `num_turns`), not its exit code (log rows 24, 37).
+> - A headless `claude -p` call (`scripts/lite-review.py`, `test/skills/generate-reports.bash`) never passes `--bare`, which drops subscription auth, and gets the least access it needs: `--tools ""` and an empty cwd when it needs no tools; a read-only `--tools` list in a temp directory when it only reads; `--permission-mode acceptEdits` only when it writes, and then an `--add-dir` per outside root, treated as writable. A missing flag fails silently. Judge a run by its JSON envelope (`is_error`, `subtype`), not its exit code (log rows 24, 37).
 
 That is one line in, one line out of always-loaded context (S2 allows up to about 30). The
 "treated as writable" clause follows the security review of this doc, which judged (at medium
@@ -272,11 +281,20 @@ dropped rather than repointed, and the proposed rule treated `--add-dir` as read
 were corrected in this doc; the inventory (section 1), the gap analysis (section 2), the
 size arithmetic and section 5 held.
 
+The second pass (three independent fact-check runs) agreed on two more errors: build-loop
+branches merge in dev-cycle step 7, not step 9; and `test/skills/generate-reports.bash` is a
+second headless `claude -p` caller the removal keeps, so the proposed rule's "today only
+`scripts/lite-review.py`" was false and its access ladder lacked the read-only case. It also
+corrected the Dockerfile reason (a comment-only edit needs no trailer), check 10's line range,
+the freshness reason for the two docs (both are already stale), a seventeen-not-eighteen
+count, and added a few history references to the "leave alone" list. All were corrected.
+
 ## For the dev cycle
 
 **Recommendation.** Retire the loop as one removal unit with a merge entry and a size-cap
-waiver. Of the twenty things it does, eighteen have a home in the dev cycle, the build loop
-gate or pr-prep. Two have none: asking later whether a merged change's hypothesis held (the
+waiver. Of the twenty things it does (rows A to T), seventeen have a full home in the dev
+cycle, the build loop gate or pr-prep. Three rows (O, Q and S) describe two use cases that
+have none: asking later whether a merged change's hypothesis held (the
 hypothesis log and the morning summary's deferred questions), and a periodic,
 evidence-driven list of removal candidates. Neither has run since the loop went dormant
 (newest archived round report, timestamped 2026-06-23), so retiring costs nothing the owner gets today; it
