@@ -1,8 +1,8 @@
-Commit: 6b7e35aa
-Fact-check runs: 1
+Commit: 6b2ea031
+Fact-check runs: 1, 3
 # Code Review Rubric
 
-**Scope:** docs/multi-author-setups-research, 6a62a204..6b7e35aa (pass 1, `--loop-pass`, full branch) | **Reviewed:** 2026-12-03 | **Status: 🔴 DOES NOT PASS** — 1 red item(s) unresolved at the reviewed commit (fixed in the following commit; the final confirming pass re-checks)
+**Scope:** docs/multi-author-setups-research, 6a62a204..6b2ea031 (pass 2, confirming, full branch; pass 1 was 6a62a204..6b7e35aa with `--loop-pass`) | **Reviewed:** 2026-12-03 | **Status: 🟡 PASSES WITH OPEN AMBER ITEMS AT THE REVIEWED COMMIT** — no red open; pass 2's amber items fixed in the following commit, re-checked by pass 3
 
 ---
 
@@ -10,7 +10,7 @@ Fact-check runs: 1
 
 | # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|---|---|
-| R1 | R15 (and R13/R14) called local-only and "out of scope in every setup"; tracked `.claude` project settings, the health check and steered sessions bridge other authors' content to the owner's sessions | Security | High | security-reviewer F1 | `docs/working/research-2026-12-03-multi-author-setups-research.md:40` | for-author | — | Fixed (pending re-review) |
+| R1 | R15 (and R13/R14) called local-only and "out of scope in every setup"; tracked `.claude` project settings, the health check and steered sessions bridge other authors' content to the owner's sessions | Security | High | security-reviewer F1 | `docs/working/research-2026-12-03-multi-author-setups-research.md:40` | for-author | — | Partly fixed in 6b2ea031; the A1 sentence left over is A12, fixed after pass 2 |
 
 ---
 
@@ -18,17 +18,22 @@ Fact-check runs: 1
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A1 | Setup E "fits as is" rests on a review E does not do; the health check runs merged code (H1's interim exception), unmapped | Security | Medium | security-reviewer F2 | for-author | — | Fixed (pending re-review) | — |
-| A2 | Answer lines approve merges past the floor; unmapped for B, C and E; "floor keys on paths, not who wrote main" understates main's role | Security | Medium | security-reviewer F3 | for-author | — | Fixed (pending re-review) | — |
-| A3 | Residual R2 (doc-steered loop) not mapped | Security | Medium | security-reviewer F4 | for-author | — | Fixed (pending re-review) | — |
-| A4 | "Next 7" is now the roadmap's Next item 4 | Docs | Stale | Fact-check claim 26 | for-author | — | Fixed (pending re-review) | — |
-| A5 | "The gate reads ... from main" cited to a paragraph that covers only the settings lines | Docs | Mostly accurate | Fact-check claim 6 | for-author | — | Fixed (pending re-review) | — |
-| A6 | `origin/HEAD` is seeded from the remote's default branch, not purely local | Docs | Mostly accurate | Fact-check claim 7 | for-author | — | Fixed (pending re-review) | — |
-| A7 | Hardening item 3's `refs/replace/` half is local; only its ignore-file half travels | Docs | Mostly accurate | Fact-check claim 10 | for-author | — | Fixed (pending re-review) | — |
-| A8 | A teammate's answer-only commit is `answers`, not `other` | Docs | Mostly accurate | Fact-check claim 14 | for-author | — | Fixed (pending re-review) | — |
-| A9 | R1 quote drops "and that is not an answers or records commit" | Docs | Mostly accurate | Fact-check claim 15 | for-author | — | Fixed (pending re-review) | — |
-| A10 | R10 gloss paraphrases check C10's gap, not R10's row | Docs | Mostly accurate | Fact-check claim 17 | for-author | — | Fixed (pending re-review) | — |
-| A11 | Row 69's refusal list was narrowed by row 81 | Docs | Mostly accurate | Fact-check claim 19 | for-author | — | Fixed (pending re-review) | — |
+| A1 | Setup E "fits as is" rests on a review E does not do; the health check runs merged code (H1's interim exception), unmapped | Security | Medium | security-reviewer F2 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A2 | Answer lines approve merges past the floor; unmapped for B, C and E; "floor keys on paths, not who wrote main" understates main's role | Security | Medium | security-reviewer F3 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A3 | Residual R2 (doc-steered loop) not mapped | Security | Medium | security-reviewer F4 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A4 | "Next 7" is now the roadmap's Next item 4 | Docs | Stale | Fact-check claim 26 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A5 | "The gate reads ... from main" cited to a paragraph that covers only the settings lines | Docs | Mostly accurate | Fact-check claim 6 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A6 | `origin/HEAD` is seeded from the remote's default branch, not purely local | Docs | Mostly accurate | Fact-check claim 7 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A7 | Hardening item 3's `refs/replace/` half is local; only its ignore-file half travels | Docs | Mostly accurate | Fact-check claim 10 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A8 | A teammate's answer-only commit is `answers`, not `other` | Docs | Mostly accurate | Fact-check claim 14 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A9 | R1 quote drops "and that is not an answers or records commit" | Docs | Mostly accurate | Fact-check claim 15 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A10 | R10 gloss paraphrases check C10's gap, not R10's row | Docs | Mostly accurate | Fact-check claim 17 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A11 | Row 69's refusal list was narrowed by row 81 | Docs | Mostly accurate | Fact-check claim 19 | for-author | — | Fixed (confirmed by pass 2) | — |
+| A12 | Setup A1 still says R13 to R15 stay out of scope, contradicting §3 | Security / Docs | Medium; Stale | pass 2: security F1, fact-check r2 claim 14 | for-author | — | Fixed (pending pass 3) | — |
+| A13 | §5 still calls a shared dev box the one route to R13 to R15 | Docs | Stale | pass 2: fact-check r2 claim 29 | for-author | — | Fixed (pending pass 3) | — |
+| A14 | Tracked `.gitattributes` can hide diffs from the review skills (plain `git diff`) and the forge view; unmapped | Security | Medium | pass 2: security F2 | for-author | — | Fixed (pending pass 3) | — |
+| A15 | Setup D and question 1 option [4] say nothing to build while a foreign repo's settings run with the owner's credentials | Security | Medium | pass 2: security F3 | for-author | — | Fixed (pending pass 3) | — |
+| A16 | Six wordings: Q-350 hyphen; H1 exception has no author condition; forge default change reaches later clones only; FENCE_AWK list at 264-275; gate merge by parents, tree and message; import walk adds checkout files | Docs | Mostly accurate | pass 2: fact-check r1, r2, r3 | for-author | — | Fixed (pending pass 3) | — |
 
 ---
 
@@ -39,6 +44,9 @@ Fact-check runs: 1
 | C1 | In A2 a teammate's gate and chore merges read as `gate`/`chore`, not `other` | security-reviewer F5 | Low | for-author | — | Fixed |
 | C2 | Unit 3's author check misattributes honest merge-resolution, squash and rebase lines | security-reviewer F6 | Low | for-author | — | Fixed |
 | C3 | Unit 3 omits `scripts/dev-cycle.sh`; unit 4's hardening doc is on the floor as a working doc, not an instruction file | Fact-check claim 25 scope | Low | for-author | — | Fixed |
+| C4 | The owner's review of outside text must read the source diff; bidi, zero-width and collapsed files unlisted | pass 2: security F4 | Low | for-author | — | Fixed |
+| C5 | Pass 1's totals (26 claims, 18 verified) cannot be checked: its report was not kept | pass 2: fact-check r1, r2, r3 (Unverifiable) | Low | for-author | — | Won't-Fix (the doc now says the counts come from the in-session report) |
+| C6 | Claude Code loading a cloned repo's project settings is product behaviour, not checkable here | pass 2: fact-check r1 (Unverifiable) | Low | for-author | — | Fixed (worded "once Claude Code trusts the folder") |
 
 ---
 
