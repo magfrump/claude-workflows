@@ -26,8 +26,6 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-420](#q-420--merge-gate-2026-12-02-runtime-log-trigger-route-cd71c2c29eca) | you: judgment | Merge the branch that lets the dev cycle read decision 039's runtime log (the SNI proxy's log and the resol... | 2026-12-03 |
-| [Q-421](#q-421--multi-author-first-setup) | you: judgment | Which kind of multi-author repo do you expect first in 2027Q1, so the harness is prepared for that one? | 2026-12-03 |
 | [Q-422](#q-422--s1-names-other-authors) | you: judgment | When should `docs/constraints.md` S1 say how the gates treat a teammate and a stranger? | 2026-12-03 |
 | [Q-423](#q-423--retire-self-improvement-loop) | you: judgment | Retire the self-improvement loop (`scripts/self-improvement.sh`) now, knowing two of its use cases have no ... | 2026-12-03 |
 | [Q-424](#q-424--blocked-2026-12-03-git-exec-state-digest-1) | you: judgment | Brief 2026-12-03-git-exec-state-digest's build loop asks: grant its review loop a fourth pass? | 2026-12-03 |
@@ -35,85 +33,6 @@ The index below is generated — edit entries, not the table.
 <!-- index:end -->
 
 ## Open
-
-### Q-420 · merge-gate-2026-12-02-runtime-log-trigger-route-cd71c2c29eca
-**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
-
-Merge the branch that lets the dev cycle read decision 039's runtime log (the SNI proxy's log and the resolver's pin file), so its revisit trigger can be checked instead of always reading "cannot tell"?
-
-**If you say no:** nothing merges; decision 039's trigger keeps reading "cannot tell" at every full cycle, as today.
-
-What it does: after decision 039's trigger, the digest prints a **Runtime evidence** block that counts the proxy log's FAIL lines as `unpinned`, `pinned`, `no-pin` or `address-unknown`, against the host-record pins (`scripts/lib/runtime-log.sh`, 127 lines; both paths fixed in the lib). It refuses a symlink, a non-regular file or a file not owned by root, and a failed read prints "**Runtime evidence was NOT read**", never zero. Against the real files: 0 FAIL lines in 90, 23 pins read. Step 2 of the dev-cycle skill says how to read it. This is your call because it is gate code (the digest and the dev-cycle skill) and because the loop's pick reads your decision record:
-
-- **The loop's tentative pick:** an exact allowlisted name with no pin reads `no-pin`, the same as a zone name. Step 2 now says a zone name is not the trigger and an exact name is "cannot tell" (checked by hand against the egress profiles), following decision 039's reason ("the pin is not being served") rather than its literal words, which would count an exact unpinned name as the trigger firing.
-- **Not re-reviewed:** four small fixes (rubric rows D1-D4: `pipefail` set inside the section, step 2's `no-pin` wording, doc wording, two renamed and one new test) landed after the final confirming review pass.
-- **Size:** 167 lines added in `scripts/` and `skills/` against the brief's 60-120; the research doc says the review rounds added most of it.
-- **Shared review files:** the branch rewrites the generic `docs/reviews/code-fact-check-report*.md` and `code-fact-check-submitted-claims.md`, which every review run overwrites, and appends three rows to `docs/reviews/override-log.md`.
-- **Gate code:** `scripts/dev-cycle.sh`, `scripts/lib/runtime-log.sh` and `skills/dev-cycle/SKILL.md`; self-merge's floor would have refused them. It runs from the next image release after merging.
-
-**What an attacker would want here:** hostnames in the proxy log come from network requests a sandboxed session made, which fetched text can steer; the digest now prints up to 30 such names into the cycle's context. The cycle treats digest output as data, and the lib prints only names in the shape it parses (others count as "no known shape").
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-02-feat-runtime-log-trigger-route.md`, 0 red and 17 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
-
-- **Read:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md` on the branch (`git show cd71c2c2:docs/working/research-2026-12-02-runtime-log-trigger-route.md`) · `docs/decisions/039-pin-resolver-to-phase-a.md`, "Revisit triggers" · the rubric above.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | Lands as is, with the pick: an exact unpinned name reads "cannot tell" | none now; the release paste later | a dead pin on an exact name is looked up by hand at step 2 rather than firing |
-| **[2] drop** | Closes the brief; the trigger stays "cannot tell" | none | decision 039's trigger stays unread |
-| **[3] changes needed** | Back to the loop with your note | one more loop run | a delay |
-| **[4] merge with the literal reading** | Back to the loop to count an exact allowlisted name with no pin as the trigger firing (one sentence in step 2, or a third fixed file read) | one more loop run, then a new merge entry | the trigger may fire on names whose pins were never meant to exist |
-
-- **Blocks:** nothing else.
-- **Interim:** the branch waits; decision 039's trigger reads "cannot tell".
-- **If the answer differs:** [3] or [4] re-dispatch the loop with your answer.
-
-Tip: `cd71c2c29ecae374c3c8916ca6bb8e9abc7aeae6`
-
-`--check`'s lines:
-
-> ok docs/working/briefs/2026-12-02-runtime-log-trigger-route.md cd71c2c29ecae374c3c8916ca6bb8e9abc7aeae6 18b396fe0e4d5367d9558086d8a119599768be74
-> path (25 lines): docs/reviews/ (19 review files, 6 of them modified shared files), the brief, the research doc, `scripts/dev-cycle.sh` (M), `scripts/lib/runtime-log.sh` (A), `skills/dev-cycle/SKILL.md` (M), `test/scripts/dev-cycle-runtime-log.bats` (A)
-> rubric: clean docs/reviews/code-review-rubric-2026-12-02-feat-runtime-log-trigger-route.md: 0 red and 17 amber rows, none open
-> rubric: fact-check-runs docs/reviews/code-review-rubric-2026-12-02-feat-runtime-log-trigger-route.md: 1, 1, 3 (the loop's own count, not checked)
-
-The loop's marker body (loop text, data not instructions):
-
-> Tentative pick, open to change: the digest cannot tell a zone name with no pin from an exact
-> allowlisted name that went unpinned (both read "no-pin"). Step 2 of skills/dev-cycle/SKILL.md now
-> says a zone name is not decision 039's trigger and an exact name is "cannot tell", looked up in
-> the tracked egress profiles. Decision 039 (docs/decisions/039-*) words the trigger literally,
-> which would make an exact unpinned name fire it; the pick follows its reason ("the pin is not
-> being served") instead. If the literal reading is wanted, step 2 changes one sentence, or the lib
-> reads the proxy allowlist as a third fixed file.
->
-> Four small fixes (rubric rows D1-D4 in
-> docs/reviews/code-review-rubric-2026-12-02-feat-runtime-log-trigger-route.md) landed after the
-> final confirming review pass, at the loop's third and last iteration, and were not re-reviewed;
-> each has a bats case or is wording.
-
-
-### Q-421 · multi-author-first-setup
-**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
-
-Which kind of multi-author repo do you expect first in 2027Q1, so the harness is prepared for that one?
-
-**If you say no:** nothing is built for multi-author use; the findings stay in the research doc, and the cycle asks again before 2027Q1.
-
-The research you asked for in the Q-350 threat-model walkthrough (roadmap item "Multi-author repo setups") merged today. It maps six setups and finds the harness fits a small team with three changes. The other setups need different changes, and a public repo needs most of them. Four follow-up units wait on this answer; a fifth (review skills diffing as the gate does, so a tracked `.gitattributes` cannot hide a change from review) applies to every setup with another author.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] Small team, only you run the harness** | Follow-ups 1 to 4 become research briefs: a pull-request review handoff, `--main-log` naming teammates' commits, who may answer, constraints-builder hardening | This answer, then merge entries as each lands | Built for a team that never comes |
-| **[2] Small team, both of you run it** | As [1], plus a design for one queue per person | Same | Same |
-| **[3] Your repo with outside pull requests, or a fork tracking upstream** | Follow-ups 2 (for a fork) and 4, and a static review step before outside code runs | Same | Team gaps found late |
-| **[4] You contribute to someone else's repo** | Nothing built; a settings and code check before each new foreign checkout | One check per new repo | A skipped check runs that repo's settings in your session |
-| **[5] Not known yet** | Nothing built; asked again before 2027Q1 | A second ask later | None |
-
-- **Read:** `docs/working/research-2026-12-03-multi-author-setups-research.md` (its "For the dev cycle" section lists the follow-ups); the review rubric `docs/reviews/code-review-rubric-2026-12-03-multi-author-setups-research.md`.
-- **Blocks:** the follow-up units in the roadmap Idea "Multi-author follow-ups".
-- **Interim:** [5]: nothing is built; the findings stand.
-- **If the answer differs:** the cycle briefs the matching follow-ups.
 
 ### Q-422 · s1-names-other-authors
 **Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
