@@ -1,11 +1,11 @@
-Commit: 54d23ce7
-Fact-check runs: 1
+Commit: a0b8aabc
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** branch docs/retire-self-improvement-research, full branch (main...54d23ce7; no earlier rubric) | **Reviewed:** 2026-12-03 | **Status: 🟡 PASSES WITH NOTES** — 0 red items; 5 amber items, all fixed in 021c7ca8
+**Scope:** branch docs/retire-self-improvement-research, full branch (pass 1: main...54d23ce7; pass 2: main...a0b8aabc) | **Reviewed:** 2026-12-03 | **Status: 🟡 PASSES WITH NOTES** — 0 red items; 9 amber items, all fixed (021c7ca8, f2dc188b)
 
-The file is named with the brief's stem (code-review-rubric-STEM.md), not the branch slug: on a self-merge brief the gate lands only a review named NAME-STEM.md. Pass 1 is a `--loop-pass` (k=1 fact-check). Delivery mode: self-read (the diff is one added research doc, read whole by each agent). The other review reports stay in the loop's scratch directory.
+The file is named with the brief's stem (code-review-rubric-STEM.md), not the branch slug: on a self-merge brief the gate lands only a review named NAME-STEM.md. Pass 1 is a `--loop-pass` (k=1 fact-check, plus the security critic). Pass 2 was run as the confirming pass (k=3 fact-check, full branch); its fact-check found new amber errors, so it became a fix pass and its critic panel was not dispatched; the next pass confirms. Delivery mode: self-read (the diff is one added research doc, read whole by each agent). The other review reports stay in the loop's scratch directory.
 
 ---
 
@@ -27,6 +27,10 @@ None. Every fact-check Incorrect is about the doc's prose, which maps to amber u
 | A3 | The removal list misses six live references (`patterns/requesting-user-input.md:93`, `scripts/health-check.sh:482-483`, `devcontainer-config/Dockerfile:3`, two "Relevant paths" lines, `docs/working/research-build-loop-handoff.md:44`) | Docs | Incorrect | Fact-check claim 15 | for-author | — | ✅ Fixed | 021c7ca8 lists each (edit or leave alone, with reasons) and tells the removal brief to re-run the sweep |
 | A4 | "Repoint or replace" the hermeticity-lint real-tree anchors (`test/hermeticity-lint.bats:868-914`) lets a removal drop them, blinding the lint | Security | Medium | security-reviewer finding 1 | for-author | — | ✅ Fixed | 021c7ca8 requires a positive `spawns:` anchor and a stub-recognized anchor to survive |
 | A5 | The proposed rule treats `--add-dir` as a read grant; under acceptEdits an added root is likely writable, and the rule omits the `--tools ""` least-privilege pattern | Security | Medium | security-reviewer finding 2 | for-author | — | ✅ Fixed | 021c7ca8 rewords the rule conservatively and marks the write reading unverified |
+| A6 | Build-loop branches merge in dev-cycle step 7 (collect, `--merge`), not step 9 | Docs | Incorrect | Fact-check pass 2 (r1, r3) | for-author | — | ✅ Fixed | f2dc188b |
+| A7 | `test/skills/generate-reports.bash` is a second surviving headless `claude -p` caller; "the one other headless caller" and the proposed rule's "(today only `scripts/lite-review.py`)" were false, and the rule lacked the read-only case | Docs | Incorrect | Fact-check pass 2 (r1, r2, r3) | for-author | — | ✅ Fixed | f2dc188b names both callers and adds the read-only rung |
+| A8 | A comment-only edit to `devcontainer-config/Dockerfile` needs no `Live-verified:` trailer (`hooks/live-verify-gate.sh:130-197`) | Docs | Incorrect | Fact-check pass 2 (r1, r2) | for-author | — | ✅ Fixed | f2dc188b restates the leave-alone reason |
+| A9 | The two docs with loop paths in "Relevant paths" are already stale, so the freshness reason did not hold | Docs | Incorrect | Fact-check pass 2 (r1) | for-author | — | ✅ Fixed | f2dc188b |
 
 ---
 
@@ -42,6 +46,10 @@ None. Every fact-check Incorrect is about the doc's prose, which maps to amber u
 | C6 | Row K's "No cost found" skipped that the build loop writes its own rubric and the gate reads it in advisory mode | security-reviewer finding 3 (Informational) | Low | for-author | — | Fixed |
 | C7 | The planned log row should supersede only row 24's single-helper clause, which the reworded rule still cites | security-reviewer finding 4 (Informational) | Low | for-author | — | Fixed |
 | C8 | Step 6 ends at line 2026, the round finalised at 2038 | Fact-check (nit in claim set 1) | Low | for-author | — | Fixed |
+| C9 | Seventeen rows, not eighteen, are fully covered (O, Q, S carry gaps) | Fact-check pass 2 (r2, r3) | Low | for-author | — | Fixed |
+| C10 | Check 10 spans lines 721-799; 800 is check 11's banner | Fact-check pass 2 (r2, r3) | Low | for-author | — | Fixed |
+| C11 | History references in no list (`guides/test-hermeticity.md:30`, thoughts doc body lines, spike line 11, `skills/code-review/SKILL.md:510`, `link-claude-home.sh:26`, canon ledger, `docs/dev-cycle.md:82`) | Fact-check pass 2 (r1, r2, r3) | Low | for-author | — | Fixed |
+| C12 | lite-review judges by `is_error` and `subtype`, not `num_turns`; anchors start at 868 | Fact-check pass 2 (r1, r2) | Low | for-author | — | Fixed |
 
 ---
 
