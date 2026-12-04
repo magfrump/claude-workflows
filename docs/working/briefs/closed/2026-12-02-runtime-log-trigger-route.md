@@ -33,3 +33,5 @@ Branch: feat/runtime-log-trigger-route
 
 Policy: review
 Dispatched: 1
+
+Applied: Q-420=merged
