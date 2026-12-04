@@ -43,6 +43,18 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     dsp --start "$B"; refused "its branch feat/x exists; --prompt re-dispatches it"
 }
 
+@test "--start's base check runs no clean filter, and the loop's new worktree gets its lfs-shaped files through the smudge filter, as the owner's git would (brief 2026-12-03-gate-pin-filter-drivers)" {
+    printf '*.bin filter=lfs\n*.k filter=plant\n' > .gitattributes
+    git config filter.lfs.clean "sed s/^content/pointer/"; git config filter.lfs.smudge "touch '$BATS_TEST_TMPDIR/smudge-ran'; sed s/^pointer/content/"
+    git config filter.lfs.required true; git config filter.plant.clean "touch '$BATS_TEST_TMPDIR/clean-ran'; cat"
+    # A tracked file in the base, which its git status reads (stale, so git would hash it again).
+    mkdir -p .worktrees && echo content > a.bin && echo k > .worktrees/f.k && git add -f .worktrees/f.k && commit_all lfs
+    ready; touch -d '2000-01-01' .worktrees/f.k; rm -f "$BATS_TEST_TMPDIR"/*-ran
+    dsp --start "$B"
+    [ "$status" -eq 0 ] && [ "${lines[0]}" = "ok $B feat/x $W" ] && [ -z "$stderr" ] || { show; return 1; }
+    [ ! -e "$BATS_TEST_TMPDIR/clean-ran" ] && [ -e "$BATS_TEST_TMPDIR/smudge-ran" ] && [ "$(cat "$W/a.bin")" = content ] && [ "$(git cat-file blob main:a.bin)" = pointer ] || { ls "$BATS_TEST_TMPDIR"; show; return 1; }
+}
+
 @test "the prompt lets a loop merge the default branch into its own branch, never into the default branch, with a stop on an unresolvable conflict (brief 2026-11-16-loop-may-merge-default-in)" {
     ready
     # --start, then --prompt on the same branch (a marker ends the first dispatch): both print the rule.

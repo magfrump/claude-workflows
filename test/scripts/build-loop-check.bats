@@ -966,6 +966,15 @@ ENVS="is set, so git can read another repository, work tree, index or object sto
     has "deny $B A docs/roadmap.md: $NOWN"; has "path $B A work-feat-x.txt"
 }
 
+# lfs_filter: filter.lfs as git lfs install --local writes it (required true), sed
+# standing in for git-lfs (main stores "pointer", the checkout "content"); each
+# command marks a *-ran file. FNOTE: the way forward a status refusal then adds.
+lfs_filter() {
+    git config filter.lfs.clean "touch '$BATS_TEST_TMPDIR/clean-ran'; sed s/^content/pointer/"
+    git config filter.lfs.smudge "touch '$BATS_TEST_TMPDIR/smudge-ran'; sed s/^pointer/content/"
+    git config filter.lfs.required true
+}
+FNOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed can read as modified until git status there refreshes the index"
 # honest: --state prints ok, and --check passes self-merge brief x (sm) from
 # this checkout, its checkout rule included. Each setup below is an ordinary
 # one the gate refused before brief 2026-11-01-relax-gate-git-state.
@@ -975,15 +984,53 @@ honest() {
     cook
 }
 
-@test "an honest setup passes every gated mode: git-lfs's local filter config (brief 2026-11-01-relax-gate-git-state)" {
-    # A tracked file the filter applies to, touched so git status runs the clean filter (cat stands in for git-lfs).
-    sm; echo '*.bin filter=lfs' > .gitattributes; echo data > a.bin; commit_all lfs
-    git config filter.lfs.clean "touch '$BATS_TEST_TMPDIR/clean-ran'; cat"; git config filter.lfs.smudge cat; git config filter.lfs.required true
-    touch -d '2000-01-01' a.bin
+@test "an honest setup passes every gated mode: git-lfs's local filter config, filter.lfs.required true among it, whose filter the gate does not run (briefs 2026-11-01-relax-gate-git-state, 2026-12-03-gate-pin-filter-drivers)" {
+    # lfs-shaped: main stores a pointer, the checkout holds the content (sed stands in for git-lfs).
+    sm; echo '*.bin filter=lfs' > .gitattributes; echo content > a.bin
+    lfs_filter; commit_all lfs; rm a.bin; git checkout -q -- a.bin
+    # Not racily clean (an entry as new as the index git hashes again, raw under the pin): an older file, refreshed by the owner's git.
+    touch -d '2000-01-01' a.bin; git update-index -q --refresh
+    [ "$(cat a.bin)" = content ] && [ "$(git cat-file blob main:a.bin)" = pointer ] || { echo "the lfs shape was not set up"; return 1; }
+    rm -f "$BATS_TEST_TMPDIR"/*-ran
     honest
-    [ -e "$BATS_TEST_TMPDIR/clean-ran" ] || { echo "the clean filter never ran, so the setup was not in effect"; return 1; }
+    ! ls "$BATS_TEST_TMPDIR"/*-ran 2>/dev/null || { echo "the gate ran a filter"; return 1; }
+    # Its timestamps changed: read raw, the content is not main's pointer, a refusal that names the way forward.
+    touch -d '2001-01-01' a.bin; coref "$STAT$FNOTE"
+    git update-index -q --refresh; rm -f "$BATS_TEST_TMPDIR"/*-ran; honest
+    ! ls "$BATS_TEST_TMPDIR"/*-ran 2>/dev/null || { echo "the gate ran a filter"; return 1; }
 }
 
+@test "--check runs no filter driver planted in the repository's config, a submodule's or an include, by info/attributes or a .gitattributes, whatever its name (brief 2026-12-03-gate-pin-filter-drivers)" {
+    sm
+    git init -q -b main "$BATS_TEST_TMPDIR/s" && (cd "$BATS_TEST_TMPDIR/s" && echo y > f.y && echo '*.y filter=sub' > .gitattributes && commit_all s)
+    git -c protocol.file.allow=always submodule add -q "$BATS_TEST_TMPDIR/s" sub > /dev/null 2>&1 && commit_all sub
+    echo x > a.txt; commit_all a
+    # Each writes a mark, then passes its input through (a process command, which git
+    # would run in place of clean, breaks git's protocol once it has marked): three
+    # names, one with "=" and "." in it.
+    for k in clean smudge; do git config "filter.plant.$k" "touch '$BATS_TEST_TMPDIR/plant-$k-ran'; cat"; done
+    printf '[filter "a=b.c"]\n\tprocess = touch %s/inc-process-ran; cat\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/inc"
+    git -C sub config filter.sub.clean "touch '$BATS_TEST_TMPDIR/sub-clean-ran'; cat"
+    git config filter.plant.required true; git config include.path "$BATS_TEST_TMPDIR/inc"
+    echo '*.txt filter=plant' > .git/info/attributes; echo '*.md filter=a=b.c' >> .git/info/attributes
+    touch -d '2000-01-01' a.txt "$B" sub/f.y
+    git status --porcelain > /dev/null 2>&1 || true; git -C sub status --porcelain > /dev/null
+    ls "$BATS_TEST_TMPDIR"/plant-clean-ran "$BATS_TEST_TMPDIR"/inc-process-ran "$BATS_TEST_TMPDIR"/sub-clean-ran > /dev/null \
+        || { echo "the owner's git status ran no filter, so the setup was not in effect"; return 1; }
+    rm -f "$BATS_TEST_TMPDIR"/*-ran; touch -d '2000-01-01' a.txt "$B" sub/f.y
+    cook
+    ! ls "$BATS_TEST_TMPDIR"/*-ran 2>/dev/null || { echo "the gate ran a filter"; return 1; }
+}
+
+@test "--check refuses, naming the gap, when it cannot read the filter drivers it pins or list the submodules (brief 2026-12-03-gate-pin-filter-drivers, H2)" {
+    sm; cook
+    # A git that fails only the one read, so the refusal is fgit's own.
+    S="$BATS_TEST_TMPDIR/shim"; mkdir -p "$S"; real="$(command -v git)"
+    printf '#!/bin/bash\n[[ " $* " != *" --get-regexp ^filter\\. "* ]] || exit 3\nexec "%s" "$@"\n' "$real" > "$S/git"; chmod +x "$S/git"
+    PATH="$S:$PATH" coref "the filter drivers configured in . could not be read (git config exit 3)"
+    printf '#!/bin/bash\n[[ " $* " != *" ls-files -z --stage "* ]] || exit 128\nexec "%s" "$@"\n' "$real" > "$S/git"
+    PATH="$S:$PATH" coref "the submodules in . could not be listed"
+}
 @test "an honest setup passes every gated mode: merge.conflictStyle and a diff setting (brief 2026-11-01-relax-gate-git-state)" {
     sm; git config merge.conflictStyle diff3; git config diff.algorithm histogram; honest
 }

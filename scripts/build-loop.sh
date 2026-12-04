@@ -969,9 +969,14 @@ git_harden
 # signing) is the owner's own setup and passes: the gate's merge runs in
 # gate_repo, which reads no repository config or attributes (the caller's own
 # git -c pairs still apply there, as callervar keeps them), git_harden's pairs override the hook,
-# fsmonitor and signing keys, and a filter runs only where the owner's own git
-# would (git status, the fast-forward in W). The default-branch rules are
-# default_gate's.
+# fsmonitor and signing keys, and fgit pins every filter driver off in the
+# calls that only read a work tree (brief 2026-12-03-gate-pin-filter-drivers).
+# A filter runs in three calls alone, the ones that write a checkout for the
+# owner or a loop: land's checkout-index and merge --ff-only in W, and
+# --start's worktree add. Each writes the content the owner's own git would
+# (an empty smudge would leave git-lfs pointer files where the owner expects
+# content), and the ff rewrites every path the restore wrote, so a pin there
+# would remove no run. The default-branch rules are default_gate's.
 STATE_KEYS_RE='^(extensions\.partialclone$|remote\..*\.promisor$)'
 state_gate() {
   local f p out rc line bad=0
@@ -1008,6 +1013,47 @@ caller_gate() {
     echo "refuse state $v: set in the caller's environment, so git can read another repository, work tree, index or object store"; bad=1
   done
   return "$bad"
+}
+# fgit DIR GITARG...: git GITARG... with every filter driver pinned off, for
+# a call that reads the work tree at DIR (H1: a filter a loop wrote into
+# .git/config, or that git lfs install or nbstripout --install wrote there,
+# would otherwise run inside the gate and decide what git status reports).
+# Pinned: clean, smudge and process empty, which git treats as no filter, and
+# required false, so a git-lfs repository (filter.lfs.required=true) is read,
+# not refused. The names come from git config at DIR, includes counted, and
+# from each populated submodule below it at any depth, whose own status git
+# runs with these pairs. They ride git_harden's GIT_CONFIG_KEY_n pairs, after
+# its own: a -c pair would split a driver name holding "=". A read that fails
+# sets FGIT_WHY and returns 125 without running git (H2). FGIT_NOTE, set when
+# any driver was pinned, is the way forward for a status refusal: git reads a
+# filtered file whose timestamps changed raw, so it can show as modified until
+# the owner's own git status refreshes the index. Needs GATE_TMP.
+FGIT_WHY=""; FGIT_NOTE=""
+fgit() {
+  local d="$1" c="${GIT_CONFIG_COUNT:-0}" k p rc v
+  local -A seen=()
+  local -a todo=("$1") pin=()
+  shift; FGIT_WHY=""; FGIT_NOTE=""
+  while [[ ${#todo[@]} -gt 0 ]]; do
+    d="${todo[0]}"; todo=("${todo[@]:1}")
+    rc=0; git -C "$d" config -z --name-only --get-regexp '^filter\.' > "$GATE_TMP/fk" 2>/dev/null || rc=$?
+    [[ "$rc" -le 1 ]] || { FGIT_WHY="the filter drivers configured in $d could not be read (git config exit $rc)"; return 125; }
+    while IFS= read -r -d '' k; do
+      k="${k#filter.}"; [[ "$k" == *.* ]] && seen["x${k%.*}"]=1
+    done < "$GATE_TMP/fk"
+    git -C "$d" ls-files -z --stage > "$GATE_TMP/fs" 2>/dev/null || { FGIT_WHY="the submodules in $d could not be listed"; return 125; }
+    while IFS= read -r -d '' k; do
+      p="${k#*$'\t'}"
+      [[ "$k" != 160000\ * || ! ( -e "$d/$p/.git" || -L "$d/$p/.git" ) ]] || todo+=("$d/$p")
+    done < "$GATE_TMP/fs"
+  done
+  for k in "${!seen[@]}"; do
+    for v in clean= smudge= process= required=false; do
+      pin+=("GIT_CONFIG_KEY_$c=filter.${k#x}.${v%%=*}" "GIT_CONFIG_VALUE_$c=${v#*=}"); c=$((c + 1))
+    done
+  done
+  [[ ${#pin[@]} -eq 0 ]] || FGIT_NOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed can read as modified until git status there refreshes the index"
+  env "${pin[@]}" "GIT_CONFIG_COUNT=$c" git "$@"
 }
 # The state gate's second half, once resolve_main has run (--state calls
 # both): the default branch counts only when no other name could claim it
@@ -1639,9 +1685,9 @@ checkout_gate() {
   x="$(git rev-parse --verify -q 'HEAD^{commit}')" || x="unreadable"
   [[ "$x" == "$MAIN_SHA" ]] || { CHECKOUT_WHY="the checkout's HEAD is $x, not the default branch's commit $MAIN_SHA"; return 1; }
   # To a file: bash would warn on stderr about the NULs a $(...) drops.
-  git status --porcelain=v1 -z --untracked-files=no --ignore-submodules=none > "$GATE_TMP/status" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" ]] \
-    || { CHECKOUT_WHY="git status failed or warned in the checkout"; return 1; }
-  [[ ! -s "$GATE_TMP/status" ]] || { CHECKOUT_WHY="the checkout's index or tracked files differ from that commit (git status)"; return 1; }
+  fgit . status --porcelain=v1 -z --untracked-files=no --ignore-submodules=none > "$GATE_TMP/status" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" ]] \
+    || { CHECKOUT_WHY="${FGIT_WHY:-git status failed or warned in the checkout}"; return 1; }
+  [[ ! -s "$GATE_TMP/status" ]] || { CHECKOUT_WHY="the checkout's index or tracked files differ from that commit (git status)$FGIT_NOTE"; return 1; }
 }
 # The gate's startup once the top level has run state_gate, resolve_main and
 # main_by_name, in this order, each refusal a "refuse state" line and exit 2
@@ -1952,7 +1998,7 @@ edits() {
     q=docs/working/questions.md
     [[ " ${RESTORE[*]} " == *" $q "* || "$(gate_git hash-object --no-filters -- "$1/$q")" == "$(gate_git rev-parse -q --verify "$MAIN_SHA:$q")" ]] || lose=" $q"
   fi
-  [[ -z "$bad" ]] || { MERGE_WHY="$in has tracked edits the land can neither carry nor restore:$bad"; return 1; }
+  [[ -z "$bad" ]] || { MERGE_WHY="$in has tracked edits the land can neither carry nor restore:$bad$FGIT_NOTE"; return 1; }
   [[ -z "$lose" ]] || { MERGE_WHY="$in has an edited questions file the land would carry while restoring docs/working/questions-archive.md, losing the entries moved out of it:$lose"; return 1; }
 }
 restored() { local p; for p in "${RESTORED[@]}"; do echo "restored $(showpath "$p")"; done; }
@@ -2035,8 +2081,8 @@ land() {
       x="$(git -C "$w" rev-parse --path-format=absolute --git-path "$q")" && [[ ! -e "$x" && ! -L "$x" ]] \
         || { MERGE_WHY="$in is in the middle of a merge, cherry-pick, revert, rebase or bisect ($q)"; return 1; }
     done
-    git -C "$w" status --porcelain=v1 -z --untracked-files=no > "$GATE_TMP/wstatus" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" ]] \
-      || { MERGE_WHY="git status failed or warned in $in"; return 1; }
+    fgit "$w" -C "$w" status --porcelain=v1 -z --untracked-files=no > "$GATE_TMP/wstatus" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" ]] \
+      || { MERGE_WHY="${FGIT_WHY:-git status failed or warned in $in}"; return 1; }
     edits "$w" || return 1
     for p in "${!CHANGED[@]}"; do
       [[ "${CHANGED[$p]}" == A ]] || continue
@@ -2219,7 +2265,7 @@ wt_base() {
     # .gitignore git could stage), and a new wt- name there is ignored too.
     # check-ignore takes no pathspec magic, so git_harden's literal pathspecs
     # are off for its one fixed name.
-    out="$(git -C "$MAINWT" status --porcelain --untracked-files=normal -- "$WT_BASE_NAME" 2>/dev/null)" || rc=128
+    out="$(fgit "$MAINWT" -C "$MAINWT" status --porcelain --untracked-files=normal -- "$WT_BASE_NAME" 2>/dev/null)" || rc=128
     [[ "$rc" -ne 0 ]] || GIT_LITERAL_PATHSPECS=0 git -C "$MAINWT" check-ignore -q -- "$WT_BASE_NAME/wt-x" 2>/dev/null || rc=$?
     if [[ "$rc" -gt 1 ]]; then WT_BASE_WHY="git could not say whether it ignores $b (git status or check-ignore failed)"
     elif [[ "$rc" -eq 1 || -n "$out" ]]; then WT_BASE_WHY="git does not ignore everything in $b in the main worktree (its .gitignore, or a negation in another one); make it ignore the directory's contents, as a .gitignore of * does"
@@ -2258,8 +2304,9 @@ free_one() {
   for q in "${WT_PATHS[@]}"; do [[ "$q" != "$p/"* ]] || { echo "kept $b $p: the worktree $q is inside it"; return 0; }; done
   git worktree unlock "$p" 2>"$GATE_TMP/err" || { echo "kept $b $p: it could not be unlocked ($(head -n 1 "$GATE_TMP/err"))"; return 0; }
   # The -c: the status behind remove's clean check reads this key, and "no" hides untracked files.
-  if git -c status.showUntrackedFiles=normal worktree remove -- "$p" 2>"$GATE_TMP/err"; then echo "freed $b $p"; return 0; fi
-  why="$(head -n 1 "$GATE_TMP/err")"
+  # fgit: remove's clean check is a git status in the worktree, run with these pairs.
+  if fgit "$p" -c status.showUntrackedFiles=normal worktree remove -- "$p" 2>"$GATE_TMP/err"; then echo "freed $b $p"; return 0; fi
+  why="${FGIT_WHY:-$(head -n 1 "$GATE_TMP/err")$FGIT_NOTE}"
   git worktree lock --reason "${lk#locked }" "$p" 2>/dev/null || why+="; its lock could not be put back"
   echo "kept $b $p: git refused ($why)"
 }
