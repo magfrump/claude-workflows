@@ -12,7 +12,7 @@ Delivery mode: self-read (one prose file). Fact-check k=1 (loop pass, decision 0
 
 | # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|---|---|
-| R1 | The launch-time check covers only the tree checked out at launch; headless runs in worktrees, other branches and after in-session fetches load settings it never saw, so "fails closed" does not hold for the route §4 names as the gap | Security | High | security-reviewer F1 | research doc :88, :61, :117 | for-author | — | Open |
+| R1 | The launch-time check covers only the tree checked out at launch; headless runs in worktrees, other branches and after in-session fetches load settings it never saw, so "fails closed" does not hold for the route §4 names as the gap | Security | High | security-reviewer F1 | research doc :88, :61, :117 | for-author | — | Fixed after pass 1 |
 
 ---
 
@@ -20,16 +20,16 @@ Delivery mode: self-read (one prose file). Fact-check k=1 (loop pass, decision 0
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A1 | Parent-folder trust excludes nested git repositories; a foreign checkout gets its own dialog | Docs | Incorrect | fact-check C25 | for-author | — | Open | — |
-| A2 | The trust dialog lists the allow rules and directories it grants; "lists nothing" is wrong | Docs | Incorrect | fact-check C26a | for-author | — | Open | — |
-| A3 | This repo tracks listed files, so under the stated refusal rule its first launch refuses; "pays nothing" is wrong | Docs | Incorrect | fact-check C34 | for-author | — | Open | — |
-| A4 | The command-bearing digest leaves out the scripts hooks and MCP commands run; lifecycle and test files are print-only; five listed files in no class | Security | Medium | security-reviewer F2; fact-check C37 | for-author | — | Open | — |
-| A5 | `--setting-sources user` missing from the options; option D mis-costed (it would also stop the harness's own user-level hooks) | Security | Medium | security-reviewer F3; fact-check escalation | for-author | — | Open | — |
-| A6 | The inventory extracts a closed key list; other helpers, non-command hooks, plugins, `.claude/workflows/*.js`, nested `.claude/`, subagent frontmatter run unshown | Security | Medium | security-reviewer F4; fact-check C6 | for-author | — | Open | — |
-| A7 | The acknowledgement does not bind to the digest the owner read | Security | Medium | security-reviewer F5 | for-author | — | Open | — |
-| A8 | `scan_vis` passes newlines, so a command string can forge inventory lines | Security | Medium | security-reviewer F6 | for-author | — | Open | — |
-| A9 | "Closes the gap" overclaims; residuals (test and build code, other trees, instruction text, plugins) unlisted | Security | Medium | security-reviewer F7 | for-author | — | Open | — |
-| A10 | Eleven wordings: subagent hooks not used before trust (C6); linker sentence (C7); marketplaces' own row (C9); fingerprint runs after `devcontainer up` (C17); egress includes registered profiles, quote is from `devcontainer.json` (C23); auditor skips non-text files under `.claude/` (C28); S10's recurring trust decision (C30); `jq` optional for `install.sh` (C32); both-trailers rule is the gate's (C35); architecture-review also diffs plainly (C36); class definitions (C37) | Docs | Mostly accurate | fact-check | for-author | — | Open | — |
+| A1 | Parent-folder trust excludes nested git repositories; a foreign checkout gets its own dialog | Docs | Incorrect | fact-check C25 | for-author | — | Fixed after pass 1 | — |
+| A2 | The trust dialog lists the allow rules and directories it grants; "lists nothing" is wrong | Docs | Incorrect | fact-check C26a | for-author | — | Fixed after pass 1 | — |
+| A3 | This repo tracks listed files, so under the stated refusal rule its first launch refuses; "pays nothing" is wrong | Docs | Incorrect | fact-check C34 | for-author | — | Fixed after pass 1 | — |
+| A4 | The command-bearing digest leaves out the scripts hooks and MCP commands run; lifecycle and test files are print-only; five listed files in no class | Security | Medium | security-reviewer F2; fact-check C37 | for-author | — | Fixed after pass 1 | — |
+| A5 | `--setting-sources user` missing from the options; option D mis-costed (it would also stop the harness's own user-level hooks) | Security | Medium | security-reviewer F3; fact-check escalation | for-author | — | Fixed after pass 1 | — |
+| A6 | The inventory extracts a closed key list; other helpers, non-command hooks, plugins, `.claude/workflows/*.js`, nested `.claude/`, subagent frontmatter run unshown | Security | Medium | security-reviewer F4; fact-check C6 | for-author | — | Fixed after pass 1 | — |
+| A7 | The acknowledgement does not bind to the digest the owner read | Security | Medium | security-reviewer F5 | for-author | — | Fixed after pass 1 | — |
+| A8 | `scan_vis` passes newlines, so a command string can forge inventory lines | Security | Medium | security-reviewer F6 | for-author | — | Fixed after pass 1 | — |
+| A9 | "Closes the gap" overclaims; residuals (test and build code, other trees, instruction text, plugins) unlisted | Security | Medium | security-reviewer F7 | for-author | — | Fixed after pass 1 | — |
+| A10 | Eleven wordings: subagent hooks not used before trust (C6); linker sentence (C7); marketplaces' own row (C9); fingerprint runs after `devcontainer up` (C17); egress includes registered profiles, quote is from `devcontainer.json` (C23); auditor skips non-text files under `.claude/` (C28); S10's recurring trust decision (C30); `jq` optional for `install.sh` (C32); both-trailers rule is the gate's (C35); architecture-review also diffs plainly (C36); class definitions (C37) | Docs | Mostly accurate | fact-check | for-author | — | Fixed after pass 1 | — |
 
 ---
 
@@ -37,9 +37,9 @@ Delivery mode: self-read (one prose file). Fact-check k=1 (loop pass, decision 0
 
 | # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|
-| C1 | Host walk unbounded; `@` imports must be resolved lexically, never read on the host | security-reviewer F8 | Informational | for-author | — | Open |
-| C2 | Whether a trusted folder is re-asked after a pull changes its settings needs a live run | fact-check C26b (Unverifiable) | Low | for-author | — | Open |
-| C3 | Q-421 option [4]'s text begins "Nothing built", while the doc builds a host tool | fact-check escalation | Low | for-author | — | Open |
+| C1 | Host walk unbounded; `@` imports must be resolved lexically, never read on the host | security-reviewer F8 | Informational | for-author | — | Fixed after pass 1 |
+| C2 | Whether a trusted folder is re-asked after a pull changes its settings needs a live run | fact-check C26b (Unverifiable) | Low | for-author | — | Won't-Fix (§4 now says it is unverified; the B+E design does not depend on it) |
+| C3 | Q-421 option [4]'s text begins "Nothing built", while the doc builds a host tool | fact-check escalation | Low | for-author | — | Fixed after pass 1 |
 
 ---
 
