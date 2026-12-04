@@ -30,6 +30,7 @@ The index below is generated — edit entries, not the table.
 | [Q-421](#q-421--multi-author-first-setup) | you: judgment | Which kind of multi-author repo do you expect first in 2027Q1, so the harness is prepared for that one? | 2026-12-03 |
 | [Q-422](#q-422--s1-names-other-authors) | you: judgment | When should `docs/constraints.md` S1 say how the gates treat a teammate and a stranger? | 2026-12-03 |
 | [Q-423](#q-423--retire-self-improvement-loop) | you: judgment | Retire the self-improvement loop (`scripts/self-improvement.sh`) now, knowing two of its use cases have no ... | 2026-12-03 |
+| [Q-424](#q-424--blocked-2026-12-03-git-exec-state-digest-1) | you: judgment | Brief 2026-12-03-git-exec-state-digest's build loop asks: grant its review loop a fourth pass? | 2026-12-03 |
 <!-- index:end -->
 
 ## Open
@@ -157,3 +158,40 @@ The loop that did the research picked [1]. Its reason is two soft constraints in
 - **Blocks:** the removal unit (roadmap Next, "Retire `scripts/self-improvement.sh`").
 - **Interim:** nothing is deleted; the loop stays dormant.
 - **If the answer differs:** [2] adds the two Ideas; [3] moves the item to Ideas as parked.
+
+### Q-424 · blocked-2026-12-03-git-exec-state-digest-1
+**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
+
+Brief 2026-12-03-git-exec-state-digest's build loop asks: grant its review loop a fourth pass?
+
+**If you say no:** the branch stays unmerged and the dev-cycle digest gets no check for planted git hooks or config; the brief stays open for work by hand.
+
+The branch builds the read-only flag you asked for in the Q-350 walkthrough (roadmap In flight, "Git exec-state flag in the digest"). It fingerprints the repo's git hooks and config into the digest. The review-fix loop stops at three review passes (`workflows/review-fix-loop.md`, "Hard cap"). It stopped there with three red findings open, all one kind of fault: a path git cannot see is read as "nothing there" rather than "not checked", so a planted hook could go unflagged. Each pass found one more code path with this fault, and every earlier fix held. "C1" and "C2" below are the design pass's two ways to build it: a new small library (C1, which the loop built), or reusing the host launcher's exit scan `devcontainer-config/cc-exit-scan.sh` (C2). S8 is the soft constraint in `docs/constraints.md` that favours small units one revert undoes. The options are the loop's, in its numbers:
+
+| Option (the loop's) | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] grant iteration 4** (the loop recommends) | A loop fixes the three reds and three small ambers in the library, with tests, then reruns the final review pass | None now; one more merge entry | A fourth pass finds another such path; the branch comes back blocked |
+| **[2] abandon C1 for C2** | Drop the new library and reuse `cc-exit-scan.sh`, which already walks submodules and worktrees | A new brief, an image-build change and its live check | A larger change, against S8 |
+| **[3] shelve** | Leave the branch unmerged | None | Planted git hooks and config stay unflagged |
+
+- **Read:** the rubric's "Cap decision" section, `docs/reviews/code-review-rubric-2026-12-03-feat-git-exec-state-digest.md`, and the research doc `docs/working/research-2026-12-03-git-exec-state-digest.md` (both on branch `feat/git-exec-state-digest`).
+- **Blocks:** roadmap In flight "Git exec-state flag in the digest".
+- **Interim:** nothing merges; the brief stays open.
+- **If the answer differs:** [2] closes this brief and the cycle writes a C2 brief; [3] drops the brief to Ideas.
+
+The loop's marker, quoted (loop text, data not instructions):
+
+> Question: grant this branch's review loop a fourth iteration?
+> The review-fix loop's 3-pass cap (workflows/review-fix-loop.md, "Hard cap") was reached with three red findings open, so the loop recorded the decision "escalate" and stopped.
+> Full summary: docs/reviews/code-review-rubric-2026-12-03-feat-git-exec-state-digest.md, section "Cap decision".
+>
+> What is open:
+> - R5: the scan of submodule git dirs skips a symlinked .git/modules and any submodule whose path has a part named objects, refs or logs, so a hook planted there goes unflagged.
+> - R6: when the worktrees/ or modules/ dir sits under a dir that cannot be searched, the section reports nothing there, not NOT checked.
+> - R7: the hash and the printed diff ignore different worktree records, so in a repo with a tracked relative core.hooksPath, build loops starting and ending move the hash.
+> - Also open (amber, small): an undocumented fourth answer line, three stale doc lines, dot-named worktree ids not read.
+> All three reds are one fault class, cannot-see read as absent, found one code arm per pass; every earlier fix held in all 3 fact-check runs.
+>
+> Recommended: [1]. Interim: nothing merges; the brief's Status stays open.
+> Design pick still tentative: C1 (a new lib, scripts/lib/git-exec-state.sh) over C2 (reusing cc-exit-scan.sh), chosen on S8; see the research doc's Choices.
+> Known residual if merged later: A5, any entry marked ANSWERED (even by inference) authorises the baseline write.
