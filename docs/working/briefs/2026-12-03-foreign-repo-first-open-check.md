@@ -28,7 +28,7 @@ The status quo is a valid finding (`docs/constraints.md` S5): if Claude Code or 
 Branch: docs/foreign-repo-first-open-check
 
 Policy: self-merge
-Dispatched: 1
+Dispatched: 2
 Paths: none
 
 ## Out of scope
