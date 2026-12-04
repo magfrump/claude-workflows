@@ -44,7 +44,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 - **Next 2 (d): give decision 039's runtime-log trigger a readable route** (Q-376 line B7 "let it read"; review, gate code). Brief `docs/working/briefs/2026-12-02-runtime-log-trigger-route.md`. Ready at cd71c2c2, merge entry Q-420.
 
-- **Next 3 (was): retire `scripts/self-improvement.sh`, research pass** (owner request, 2026-12-03, Q-350 R4 [1]; self-merge, docs only). Brief `docs/working/briefs/2026-12-03-retire-self-improvement-research.md`: lists what the loop does, which dev-cycle step covers each, and the removal unit (including a new home for the `CLAUDE.md` rule naming `claude_headless_flags()`). An uncovered use case goes to the owner before anything is deleted; the removal unit is its own later brief (merge entry: it touches `CLAUDE.md` and `workflows/`).
 - **Next 5 (was): deny or flag loop writes to `.git/hooks` and `.git/config`, design pass** (owner, 2026-12-03, Q-350 R2 [1] with follow-up [b]; self-merge, docs only). Brief `docs/working/briefs/2026-12-03-git-hooks-config-writes-design.md`: divergent design over a deny rule, a guard rule, a start-of-cycle flag, both, or the status quo. The build that follows touches `hooks/`, so it needs a `Live-verified:` trailer and a pre-mortem.
 
 ## Next
@@ -123,6 +122,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    write down the two unwritten rules. Output: a proposed diff that goes to the owner, who
    alone ratifies `docs/constraints.md`. The deep-audit Idea keeps any finding the pass does
    not settle.
+5. **Retire `scripts/self-improvement.sh`: the removal unit** (owner request, 2026-12-03, Q-350 R4 [1]). Motive: the research (74b6698c, `docs/working/research-2026-12-03-retire-self-improvement-research.md`) found 17 of the loop's 20 jobs covered elsewhere; two (the outcome check and the subtraction pass) have no home and have been idle since June 2026. Whether to retire anyway, and the size waiver the ~10,600-line deletion needs, is Q-423. First step, once Q-423 says retire: brief the doc's section 3 unit (review: it rewords the instruction-file rule naming `claude_headless_flags()` and edits `workflows/`), with section 4's wording.
 
 ## Ideas
 
@@ -482,6 +482,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-03: Next 3 (was), retire `scripts/self-improvement.sh` research pass (brief `docs/working/briefs/closed/2026-12-03-retire-self-improvement-research.md`; 74b6698c, self-merge). Its owner question is Q-423; the removal unit is Next 5. It also finds the Idea "The commit helper can commit a tree the tests did not see" moot once the loop goes.
 
 - 2026-12-03: Next 4 (was), multi-author repo setups research (brief `docs/working/briefs/closed/2026-12-03-multi-author-setups-research.md`; 01bcd870, self-merge; doc `docs/working/research-2026-12-03-multi-author-setups-research.md`). Its two owner questions are Q-421 (which setup first) and Q-422 (when S1 names other authors); its follow-ups are the Idea "Multi-author follow-ups".
 

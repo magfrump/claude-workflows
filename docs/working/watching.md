@@ -215,6 +215,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-02 (iteration 2026-12-03-0718 UTC):** `scanned 8727da336428d9896cf23ac310ff28aa2f8815e4..87a3ef892c52703ffc68050b8bede1c9de7c64ad commits=147 missing=0 next-cursor=87a3ef892c52703ffc68050b8bede1c9de7c64ad`. Not met.
 - **2026-12-03 (iteration 2026-12-03-0804 UTC):** `scanned 87a3ef892c52703ffc68050b8bede1c9de7c64ad..8b6283a155a8315e28828056500527423063e18c commits=2 missing=0 next-cursor=8b6283a155a8315e28828056500527423063e18c`. Not met.
 - **2026-12-03 (iteration 2026-12-03-2354 UTC):** `scanned 8b6283a155a8315e28828056500527423063e18c..3ae0a0524e5baed743a457d8f2c310daa40b47d2 commits=5 missing=0 next-cursor=3ae0a0524e5baed743a457d8f2c310daa40b47d2`. Not met.
+- **2026-12-03 (iteration 2026-12-04-0047 UTC):** `scanned 3ae0a0524e5baed743a457d8f2c310daa40b47d2..74b6698ce979ca92a10f2f2d2be5136b167098d6 commits=27 missing=0 next-cursor=74b6698ce979ca92a10f2f2d2be5136b167098d6`. Not met.
 
 ### Q-393 · gradle-fronting-host-probe
 **Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -243,6 +244,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-02 (iteration 2026-12-03-0718 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-03 (iteration 2026-12-03-0804 UTC):** `--since 2026-12-02`: same counts, would-carry=0. Not met.
 - **2026-12-03 (iteration 2026-12-03-2354 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-03 (iteration 2026-12-04-0047 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **Interim:** the carry is not built; an approved branch that comes back for a conflict gets a new merge entry, as today.
 
 ## Closed
