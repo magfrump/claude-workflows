@@ -32,3 +32,5 @@ Policy: review
 - Denying any write, or touching `--state`, `hooks/guard-trusted-writes.py` or `permissions.deny`.
 - The gate's filter-driver calls (their own brief, `docs/working/briefs/2026-12-03-gate-pin-filter-drivers.md`).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1

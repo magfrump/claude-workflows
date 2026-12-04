@@ -29,3 +29,5 @@ Policy: review
 - The digest's git exec-state flag (its own brief, `docs/working/briefs/2026-12-03-git-exec-state-digest.md`).
 - Any other config family (merge and diff drivers, hooks, fsmonitor): note any found unpinned in the research doc for the cycle.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
