@@ -89,7 +89,7 @@ Build-loop-gate: 2026-10-01-x" ]
 @test "--merge into W refuses with GIT_DIR set in the caller's environment, before reading W's filter drivers from it (a submodule's status would drop it and run its own filter unpinned; brief 2026-12-03-gate-pin-filter-drivers, final security F1)" {
     rv; git checkout -q main && orch; M="$(git rev-parse main)"
     GIT_DIR="$R/.git" mrg "$B" --expect "$T" --approved Q-001
-    [ "$status" -eq 2 ] && [[ "${lines[0]}" == "refuse $B: "*"GIT_DIR is set in the caller's environment, so the filter drivers in $R could not be read"* ]] \
+    [ "$status" -eq 2 ] && [[ "${lines[0]}" == "refuse $B: "*"GIT_DIR is set in the caller's environment, so git can read another repository, work tree, index or object store" ]] \
         && [ "$(git rev-parse main)" = "$M" ] || { show; return 1; }
 }
 

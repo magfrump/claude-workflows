@@ -2,7 +2,7 @@
 
 Brief: `docs/working/briefs/2026-12-03-gate-pin-filter-drivers.md` (read at d76eb925). Branch `fix/gate-pin-filter-drivers`, dispatched at d76eb925. Policy: review.
 
-Reproduction: `bats -f 'gate-pin-filter-drivers' test/scripts/build-loop-{check,merge,free,dispatch}.bats` run against main's `scripts/build-loop.sh` (a `git archive d76eb925 scripts test` copy with this branch's test files dropped in) fails 6 of 7 cases (all but the lfs fast-forward case, which passes on both); on this branch all pass. The GIT_CONFIG case added after review pass 1 also fails without its fix.
+Reproduction: `bats -f 'gate-pin-filter-drivers' test/scripts/build-loop-{check,merge,free,dispatch}.bats` run against main's `scripts/build-loop.sh` (a `git archive d76eb925 scripts test` copy with this branch's test files dropped in) fails 9 of the 10 cases it now selects, all but the lfs fast-forward case, which passes on both; on this branch all pass. The first seven are the original reproduction (6 of 7 fail at main); the GIT_CONFIG case (review pass 1) and the two GIT_DIR cases (review passes 2 and 3) were added with their fixes.
 
 ## What the code does at main
 
@@ -15,7 +15,7 @@ Reproduction: `bats -f 'gate-pin-filter-drivers' test/scripts/build-loop-{check,
 | `land` restore (2063) | `--merge` into W (and `--land-cycle`) | `checkout-index -f` | write | scratch probe: a smudge filter's marker appears |
 | `land` fast-forward (2073) | `--merge` into W (and `--land-cycle`) | `merge --ff-only` | write (and reads: its up-to-date check runs clean) | merge lfs case (smudge marker, content written); the existing "ordinary git setup" case's clean marker |
 | `free_one` (2261) | `--free-worktrees` | `worktree remove` (its clean check is a child `git status`) | read | free case: main leaves the clean marker |
-| `wt_base` (2222), not in the design's list | `--start`, `--prompt` | `git -C MAINWT status -- .worktrees` | read | dispatch case: main leaves the clean marker (a tracked file in the base) |
+| `wt_base` (2222), not in the design's list | `--start`, `--prompt`, `--worktree-base` | `git -C MAINWT status -- .worktrees` | read | dispatch case: main leaves the clean marker (a tracked file in the base) |
 | `dispatch` (2187), not in the design's list | `--start`, `--prompt` | `git worktree add` | write | dispatch case: smudge marker, content in the loop's worktree |
 
 The ff case also shows the harm is not only execution: at main a planted clean filter that prints main's bytes hid an owner's edit from the W status, and the fast-forward then overwrote it.
@@ -39,8 +39,8 @@ Smaller choices, one line each:
 - Name source: `git config --name-only -z --get-regexp '^filter\.'`, run with `GIT_CONFIG` unset (git config alone reads that legacy variable's one file in place of the repository's; review pass 1 security F1), at the call's own directory (includes and `config.worktree` counted, as the call itself reads them), plus each populated submodule below it, since status recurses into submodules and git passes the pairs to that child (probed, tested).
 - Values: `clean`, `smudge`, `process` empty (git treats an empty command as no filter) and `required=false`, without which `filter.lfs.required=true` makes status exit 128 (the design's probe; the lfs cases here pass).
 - A failed name read refuses (`FGIT_WHY`), never runs the call unpinned (H2); tested with a git shim.
-- In `wt_base` the call is inside `$(...)`, so a failed read surfaces as that function's existing "git status or check-ignore failed" refusal.
-- fgit refuses when `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` or `GIT_COMMON_DIR` is set (`stray_vars`, as the state gate): its name reads would follow the variable while a submodule's status drops it and runs its own filter unpinned (final review security F1). `--merge`, `--land-cycle`, `--start` and `--prompt` did not refuse these before.
+- In `wt_base` fgit writes to a file, not `$(...)`, so its reason (`FGIT_WHY`) and the false-refusal note survive into the refusal (review pass 3).
+- fgit refuses when `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_OBJECT_DIRECTORY` or `GIT_COMMON_DIR` is set (`stray_vars`, as the state gate): its name reads would follow the variable while a submodule's status drops it and runs its own filter unpinned (final review security F1). Before, only the self-merge `--check`/`--merge` path (checkout_gate) and the modes behind caller_gate refused them. Now `--merge --approved` and `--land-cycle` refuse them when the default branch is checked out in a worktree (W), and `--start` and `--prompt` on the default worktree base; with `--dir`, a reused worktree or no such checkout no fgit call runs, and no call there reads a work tree with filters (review pass 3 security). The orchestrator's `--state` refuses them each iteration.
 
 ## Residuals (stated, not closed)
 
@@ -50,7 +50,7 @@ Smaller choices, one line each:
 - A smudge or process filter that fails (git-lfs missing from the gate's PATH with `required=true`) or hangs can stop the fast-forward part way through W, as at main.
 
 - A filter still runs in the three write calls: land's `checkout-index` and `merge --ff-only` in the owner's main checkout, and the `worktree add` of `--start` and `--prompt`. For a filter in the repository's own config, chosen by its own attributes, that is what the owner's own `git merge` or `git worktree add` would run; the gate's verdicts no longer depend on it, because the W status that guards the fast-forward is pinned.
-- False refusal: under the pin git reads a filtered file whose stat changed (or is racily clean, as files just written in the same second as the index are) raw, so in an lfs or nbstripout repository it can read as modified where the owner's git sees it clean. The gate then refuses (fail closed), and the checkout, merge and free refusals now end with the way forward: the owner's own `git status` there refreshes the index. In `wt_base` (`--start`, `--prompt`) the call runs inside `$(...)`, so the note is lost and such a false refusal points at `.gitignore` instead (review rubric C12, kept). Revisit if this fires in real use more than rarely.
+- False refusal: under the pin git reads a filtered file whose stat changed (or is racily clean, as files just written in the same second as the index are) raw, so in an lfs or nbstripout repository it can read as modified where the owner's git sees it clean. The gate then refuses (fail closed), and the checkout, merge and free refusals now end with the way forward: the owner's own `git status` there refreshes the index. In `wt_base` (`--start`, `--prompt`, `--worktree-base`) the refusal still names `.gitignore`, and the note follows it. Revisit if this fires in real use more than rarely.
 - Other config families (brief's out-of-scope note): none found that the gate's work-tree calls would run once hooks, fsmonitor and filters are pinned. `diff.*.textconv`/`diff.external` are kept off by `--no-textconv --no-ext-diff` in gate_repo's diffs; merge drivers do not run in a fast-forward; no transport (so no `core.sshCommand`, credential helper or askpass); `log.showSignature` and `commit.gpgSign` pinned. The `install.sh`/`git_state_gate` side is untouched.
 
 ## Failure patterns

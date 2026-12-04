@@ -611,11 +611,13 @@
 #             a rename by its destination), or a questions.md not holding
 #             HEAD's bytes (moved or renamed away included) the land would
 #             carry while restoring questions-archive.md by the archive
-#             rule, or git status fails or warns there (it runs with no
-#             filter driver: a filtered file it must hash again reads as
-#             modified unless its raw bytes match, and the line then says so)
-#             or the filter drivers it pins off or the submodules it reads
-#             them from are unreadable, has a file to
+#             rule (git status reads W with no filter driver: a filtered
+#             file it must hash again reads as such an edit unless its raw
+#             bytes match, and the line then says so), or git status fails
+#             or warns there, or the filter drivers it pins off or the
+#             submodules it reads them from are unreadable, or GIT_DIR,
+#             GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY or
+#             GIT_COMMON_DIR is set, has a file to
 #             restore that changed after the check or could not be restored,
 #             holds an untracked or ignored file at a
 #             path the merge adds (or a file or link where it adds a
@@ -713,8 +715,7 @@
 #                 tip no marker (a live loop may hold it), another worktree
 #                 inside DIR, DIR missing or a symbolic link, the filter
 #                 drivers it pins off or the submodules it reads them from
-#                 unreadable (or a variable that points git elsewhere set),
-#                 or git refused (a
+#                 unreadable, or git refused (a
 #                 change or an untracked file, say). A lock it took
 #                 off is put back, and the line says when that failed: a remove
 #                 that fails part way (a read-only directory) can leave DIR part
@@ -1019,8 +1020,8 @@ state_gate() {
 callervar() { [[ "$1" == GIT_CONFIG_PARAMETERS || "$1" == GIT_CONFIG_COUNT || "$1" == GIT_NO_REPLACE_OBJECTS ]]; }
 # stray_vars: the variables set here that point git at another repository,
 # work tree, index or object store, one per line (an honest slip: the gate
-# run from a git hook, or a shell that set one). checkout_gate and caller_gate
-# refuse them.
+# run from a git hook, or a shell that set one). checkout_gate, caller_gate
+# and fgit refuse them.
 stray_vars() { local v; for v in GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_COMMON_DIR; do [[ -z "${!v+set}" ]] || echo "$v"; done; }
 # --state's check of the caller's environment (rows 276, 281, 666): the
 # orchestrator runs --state at the start of each iteration, so such a
@@ -1059,7 +1060,7 @@ fgit() {
   local -A seen=()
   local -a todo=("$1") pin=()
   shift; FGIT_WHY=""; FGIT_NOTE=""
-  k="$(stray_vars)"; [[ -z "$k" ]] || { FGIT_WHY="${k%%$'\n'*} is set in the caller's environment, so the filter drivers in $d could not be read"; return 125; }
+  k="$(stray_vars)"; [[ -z "$k" ]] || { FGIT_WHY="${k%%$'\n'*} is set in the caller's environment, so git can read another repository, work tree, index or object store"; return 125; }
   while [[ ${#todo[@]} -gt 0 ]]; do
     d="${todo[0]}"; todo=("${todo[@]:1}")
     rc=0; env -u GIT_CONFIG git -C "$d" config -z --name-only --get-regexp '^filter\.' > "$GATE_TMP/fk" 2>/dev/null || rc=$?
@@ -2295,10 +2296,13 @@ wt_base() {
     # .gitignore git could stage), and a new wt- name there is ignored too.
     # check-ignore takes no pathspec magic, so git_harden's literal pathspecs
     # are off for its one fixed name.
-    out="$(fgit "$MAINWT" -C "$MAINWT" status --porcelain --untracked-files=normal -- "$WT_BASE_NAME" 2>/dev/null)" || rc=128
+    # fgit writes to a file, not $(...), so its FGIT_WHY and FGIT_NOTE survive.
+    fgit "$MAINWT" -C "$MAINWT" status --porcelain --untracked-files=normal -- "$WT_BASE_NAME" > "$GATE_TMP/wb" 2>/dev/null || rc=128
+    out="$(cat "$GATE_TMP/wb")"
     [[ "$rc" -ne 0 ]] || GIT_LITERAL_PATHSPECS=0 git -C "$MAINWT" check-ignore -q -- "$WT_BASE_NAME/wt-x" 2>/dev/null || rc=$?
-    if [[ "$rc" -gt 1 ]]; then WT_BASE_WHY="git could not say whether it ignores $b (git status or check-ignore failed)"
-    elif [[ "$rc" -eq 1 || -n "$out" ]]; then WT_BASE_WHY="git does not ignore everything in $b in the main worktree (its .gitignore, or a negation in another one); make it ignore the directory's contents, as a .gitignore of * does"
+    if [[ "$rc" -gt 1 && -n "$FGIT_WHY" ]]; then WT_BASE_WHY="$FGIT_WHY"
+    elif [[ "$rc" -gt 1 ]]; then WT_BASE_WHY="git could not say whether it ignores $b (git status or check-ignore failed)"
+    elif [[ "$rc" -eq 1 || -n "$out" ]]; then WT_BASE_WHY="git does not ignore everything in $b in the main worktree (its .gitignore, or a negation in another one); make it ignore the directory's contents, as a .gitignore of * does${out:+$FGIT_NOTE}"
     else WT_BASE="$b"; return 0; fi
   fi
   return 1

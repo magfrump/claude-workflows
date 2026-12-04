@@ -55,6 +55,12 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     [ ! -e "$BATS_TEST_TMPDIR/clean-ran" ] && [ -e "$BATS_TEST_TMPDIR/smudge-ran" ] && [ "$(cat "$W/a.bin")" = content ] && [ "$(git cat-file blob main:a.bin)" = pointer ] || { ls "$BATS_TEST_TMPDIR"; show; return 1; }
 }
 
+@test "--start refuses with GIT_DIR set in the caller's environment, naming it, before its base check reads filter drivers from another repository (brief 2026-12-03-gate-pin-filter-drivers, final security F1)" {
+    ready
+    GIT_DIR="$R/.git" dsp --start "$B"
+    [ "$status" -eq 2 ] && [ "$output" = "refuse $B: GIT_DIR is set in the caller's environment, so git can read another repository, work tree, index or object store; give --dir" ] || { show; return 1; }
+}
+
 @test "the prompt lets a loop merge the default branch into its own branch, never into the default branch, with a stop on an unresolvable conflict (brief 2026-11-16-loop-may-merge-default-in)" {
     ready
     # --start, then --prompt on the same branch (a marker ends the first dispatch): both print the rule.
