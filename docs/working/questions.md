@@ -27,6 +27,8 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-420](#q-420--merge-gate-2026-12-02-runtime-log-trigger-route-cd71c2c29eca) | you: judgment | Merge the branch that lets the dev cycle read decision 039's runtime log (the SNI proxy's log and the resol... | 2026-12-03 |
+| [Q-421](#q-421--multi-author-first-setup) | you: judgment | Which kind of multi-author repo do you expect first in 2027Q1, so the harness is prepared for that one? | 2026-12-03 |
+| [Q-422](#q-422--s1-names-other-authors) | you: judgment | When should `docs/constraints.md` S1 say how the gates treat a teammate and a stranger? | 2026-12-03 |
 <!-- index:end -->
 
 ## Open
@@ -87,3 +89,44 @@ The loop's marker body (loop text, data not instructions):
 > final confirming review pass, at the loop's third and last iteration, and were not re-reviewed;
 > each has a bats case or is wording.
 
+
+### Q-421 · multi-author-first-setup
+**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
+
+Which kind of multi-author repo do you expect first in 2027Q1, so the harness is prepared for that one?
+
+**If you say no:** nothing is built for multi-author use; the findings stay in the research doc, and the cycle asks again before 2027Q1.
+
+The research you asked for in the Q-350 threat-model walkthrough (roadmap item "Multi-author repo setups") merged today. It maps six setups and finds the harness fits a small team with three changes. The other setups need different changes, and a public repo needs most of them. Four follow-up units wait on this answer; a fifth (review skills diffing as the gate does, so a tracked `.gitattributes` cannot hide a change from review) applies to every setup with another author.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Small team, only you run the harness** | Follow-ups 1 to 4 become research briefs: a pull-request review handoff, `--main-log` naming teammates' commits, who may answer, constraints-builder hardening | This answer, then merge entries as each lands | Built for a team that never comes |
+| **[2] Small team, both of you run it** | As [1], plus a design for one queue per person | Same | Same |
+| **[3] Your repo with outside pull requests, or a fork tracking upstream** | Follow-ups 2 (for a fork) and 4, and a static review step before outside code runs | Same | Team gaps found late |
+| **[4] You contribute to someone else's repo** | Nothing built; a settings and code check before each new foreign checkout | One check per new repo | A skipped check runs that repo's settings in your session |
+| **[5] Not known yet** | Nothing built; asked again before 2027Q1 | A second ask later | None |
+
+- **Read:** `docs/working/research-2026-12-03-multi-author-setups-research.md` (its "For the dev cycle" section lists the follow-ups); the review rubric `docs/reviews/code-review-rubric-2026-12-03-multi-author-setups-research.md`.
+- **Blocks:** the follow-up units in the roadmap Idea "Multi-author follow-ups".
+- **Interim:** [5]: nothing is built; the findings stand.
+- **If the answer differs:** the cycle briefs the matching follow-ups.
+
+### Q-422 · s1-names-other-authors
+**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
+
+When should `docs/constraints.md` S1 say how the gates treat a teammate and a stranger?
+
+**If you say no:** S1 stays as it is, speaking only of "a same-uid loop".
+
+S1 is the soft constraint that gates guard against honest slips by your own loops, not a deliberately hostile party. In the Q-350 walkthrough you said a coworker is an honest author and a stranger sending pull requests is not. The multi-author research found S1 bundles two premises (same uid, honest author) that other authors break separately. Only you ratify `docs/constraints.md`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Now, in the amend pass** | The constraints-builder amend pass (roadmap Next 4) proposes S1 wording for teammates and strangers | One ratification in that pass | Wording settled before any real case |
+| **[2] At the first multi-author repo** | S1 stays; that repo's own constraints doc says it | Nothing now | Loops there decide with this unsaid |
+| **[3] Never in this repo** | Each repo's own `docs/constraints.md` carries it | Nothing | Gate comments that cite S1 stay one-author |
+
+- **Read:** `docs/working/research-2026-12-03-multi-author-setups-research.md` ("Where S1 stops holding" and "For the dev cycle").
+- **Interim:** [2]: S1 unchanged.
+- **If the answer differs:** [1] adds S1 to the amend pass's input.

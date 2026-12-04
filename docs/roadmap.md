@@ -45,7 +45,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 - **Next 2 (d): give decision 039's runtime-log trigger a readable route** (Q-376 line B7 "let it read"; review, gate code). Brief `docs/working/briefs/2026-12-02-runtime-log-trigger-route.md`. Ready at cd71c2c2, merge entry Q-420.
 
 - **Next 3 (was): retire `scripts/self-improvement.sh`, research pass** (owner request, 2026-12-03, Q-350 R4 [1]; self-merge, docs only). Brief `docs/working/briefs/2026-12-03-retire-self-improvement-research.md`: lists what the loop does, which dev-cycle step covers each, and the removal unit (including a new home for the `CLAUDE.md` rule naming `claude_headless_flags()`). An uncovered use case goes to the owner before anything is deleted; the removal unit is its own later brief (merge entry: it touches `CLAUDE.md` and `workflows/`).
-- **Next 4 (was): multi-author repo setups, research pass** (owner request, 2026-12-03, Q-350 R13 to R16 [2]; self-merge, docs only; due before 2027Q1). Brief `docs/working/briefs/2026-12-03-multi-author-setups-research.md`. Output goes to the owner as findings, not built changes.
 - **Next 5 (was): deny or flag loop writes to `.git/hooks` and `.git/config`, design pass** (owner, 2026-12-03, Q-350 R2 [1] with follow-up [b]; self-merge, docs only). Brief `docs/working/briefs/2026-12-03-git-hooks-config-writes-design.md`: divergent design over a deny rule, a guard rule, a start-of-cycle flag, both, or the status quo. The build that follows touches `hooks/`, so it needs a `Live-verified:` trailer and a pre-mortem.
 
 ## Next
@@ -126,6 +125,8 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    not settle.
 
 ## Ideas
+
+- **Multi-author follow-ups** (from the multi-author research, 01bcd870). Signal: `docs/working/research-2026-12-03-multi-author-setups-research.md` "For the dev cycle". Five units: (1) a pull-request review handoff, (2) `--main-log` naming another author's commits, (3) who may answer, (4) constraints-builder hardening for tracked `.gitattributes` and `.git-blame-ignore-revs`, (5) review skills diffing with the gate's `--text --no-textconv --no-ext-diff`. Units 1 to 4 wait on Q-421; unit 5 applies to every setup with another author, and none needs building before the first one arrives. Each touches gate code or instruction files, so each ends in a merge entry.
 
 - **Check the roadmap's Next cap where it can break.** Signal: the owner's Q-350 answers (3ae0a052) took Next from three items to seven at once, past its cap of five, and only the cycle's step 6 noticed. Would change: `questions.sh check` or the digest's section 5 says when Next holds more than five items (a few lines and a test).
 - **Free a dev-cycle iteration's own worktrees once its branch has merged.** Signal: `git worktree list` at iteration 2026-12-03-2354 still shows the 2026-11-27-0025 iteration's worktree and health checkout, a week later; `--free-worktrees` covers only loops' worktrees, and step 0.3 names such leftovers without removing them. Would change: `--free-worktrees` (gate code, so a merge entry) also removes a `wt-dev-cycle-*` worktree whose branch, or detached commit, main holds and whose tree is clean.
@@ -481,6 +482,8 @@ Unranked. Each names the signal that motivates it.
 - **Two rubric-reader edge cases the every-pass loop noted on code it did not change** (from its marker). Signal: control bytes in an open row's Status cell reach the gate's open line, and a tab in a row's ID cell would shift fields (`scripts/lib/rubric-check.sh`).
 
 ## Done
+
+- 2026-12-03: Next 4 (was), multi-author repo setups research (brief `docs/working/briefs/closed/2026-12-03-multi-author-setups-research.md`; 01bcd870, self-merge; doc `docs/working/research-2026-12-03-multi-author-setups-research.md`). Its two owner questions are Q-421 (which setup first) and Q-422 (when S1 names other authors); its follow-ups are the Idea "Multi-author follow-ups".
 
 - 2026-12-03: Next 2 (e), reader-test high-stakes owner entries before filing (brief `docs/working/briefs/closed/2026-12-03-reader-test-high-stakes-entries.md`; 00d11a29 on Q-418). Its loop's follow-up (a tested `scripts/` helper for the write check) is in its research doc's "For the dev cycle" and the idea log.
 
