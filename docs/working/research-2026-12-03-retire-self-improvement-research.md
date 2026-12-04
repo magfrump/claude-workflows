@@ -344,7 +344,7 @@ about 10,600 lines and cannot be split under it.
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
 | **[1] Retire, accept the two gaps** (pick) | Brief the removal unit as above | Grant the size waiver; review one merge entry (~280 edited lines) | You want an outcome check later: a new dev-cycle brief, no old code to revive |
-| **[2] Retire, then port the two gaps** | Same unit, and two roadmap Ideas: an outcome check in the claim spot-check (step 4), a subtraction pass at the deep audit | As [1], plus reviewing two later briefs | Two new mechanisms for uses idle since August |
+| **[2] Retire, then port the two gaps** | Same unit, and two roadmap Ideas: an outcome check in the claim spot-check (step 4), a subtraction pass at the deep audit | As [1], plus reviewing two later briefs | Two new mechanisms for uses idle since June 2026 |
 | **[3] Keep it dormant** | No removal; the `CLAUDE.md` rule and the loop stay | None now | Its tests and hardening keep costing loop time; row 57 stands |
 
 Tiebreaker for the pick: S5 (motive first) and S6 (a step that cannot run is removed, not kept
