@@ -30,6 +30,7 @@ The index below is generated — edit entries, not the table.
 | [Q-423](#q-423--retire-self-improvement-loop) | you: judgment | Retire the self-improvement loop (`scripts/self-improvement.sh`) now, knowing two of its use cases have no ... | 2026-12-03 |
 | [Q-424](#q-424--blocked-2026-12-03-git-exec-state-digest-1) | you: judgment | Brief 2026-12-03-git-exec-state-digest's build loop asks: grant its review loop a fourth pass? | 2026-12-03 |
 | [Q-425](#q-425--merge-gate-2026-12-03-gate-pin-filter-drivers-d2050b20bccb) | you: judgment | Merge the branch that stops the merge gate running a repository's git filter drivers in its read-only git c... | 2026-12-03 |
+| [Q-427](#q-427--stopped-2026-12-04-first-open-check-build-1) | you: judgment | Brief 2026-12-04-first-open-check-build's build loop stopped; re-dispatch or drop? | 2026-12-04 |
 | [Q-426](#q-426--image-lag) | you: terminal | Install the release that carries the change you approved today (Q-420): the dev cycle can read decision 039... | 2026-12-03 |
 <!-- index:end -->
 
@@ -219,3 +220,36 @@ sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git r
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
+
+### Q-427 · stopped-2026-12-04-first-open-check-build-1
+**Needs:** you: judgment · **Opened:** 2026-12-04 · **Status:** OPEN
+
+Brief 2026-12-04-first-open-check-build's build loop stopped; re-dispatch or drop?
+
+**If you say no:** the branch `feat/first-open-check` stays unmerged at 4e2e42b7, and foreign repositories' Claude Code project settings keep loading in your sessions from the first one, as they do today.
+
+> Reason: pass-1 security critic did not report within the 30-minute cap
+
+This is the build of the check you chose in Q-421 [4] (contributing to someone else's repo). Until you acknowledge a checkout, `cc-isolated` starts `claude` with `--setting-sources user`, and headless runs get the same flag. A new host tool prints what the repo's project settings would run, and records your acknowledgement outside the checkout. The design is in `docs/working/research-2026-12-03-foreign-repo-first-open-check.md`.
+
+The stop is mechanical. One review subagent never reported back, and the loop's prompt caps any wait at 30 minutes. That subagent is now stopped. What is on the branch, as the loop reports it:
+- The host tool is 373 lines, and `cc-isolated.sh` grows by 14 lines of the 25 the brief allows.
+- The four direct `claude -p` calls are in their own commit, so it can be dropped if Q-423 retires the self-improvement loop.
+- The first review pass found real problems, all fixed in b081415d, with tests that fail on the old code. Among them: the digest could cover a file other than the one that runs, and a jq failure or walk timeout could leave settings on.
+- Its probe ran inside this container, so it needed no paste from you. The flag dropped the project's hooks, env, MCP servers, skills and `CLAUDE.md`, and subagents in other worktrees inherited it.
+- **One deviation from the design, the loop's own pick:** a checkout with no `.claude/` directory and no `.mcp.json` starts with project settings on, without asking. Otherwise the flag would drop `CLAUDE.md` in every repository you have not acknowledged. The loop picked this by divergent design, with one option clearly ahead, so it asked no question.
+
+The loop has used 2 of its 4 dispatches. A re-dispatch runs review passes 2 and 3 with the full critic panel, then the full test suites. It then ends `ready`, which comes back to you as a merge entry, since the branch changes enforcement files.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] re-dispatch** | The loop resumes at review pass 2 (dispatch 3 of 4) | None now; a merge entry later | One more loop run, about an hour |
+| **[2] drop** | The brief closes; the branch is kept but not merged | None | Foreign repos' hooks keep running unchecked; a later build starts over |
+
+- **Read:** the loop's research doc `docs/working/research-2026-12-04-first-open-check-build.md` (§6 is the pass-1 log) and the fact-check `docs/reviews/code-fact-check-report-2026-12-04-first-open-check-build.md`, both on branch `feat/first-open-check`; the brief `docs/working/briefs/2026-12-04-first-open-check-build.md`.
+- **Blocks:** roadmap In flight "Build the first-open check".
+- **Interim:** nothing is dispatched; the branch waits.
+
+`--marker`'s lines:
+
+> ok docs/working/briefs/2026-12-04-first-open-check-build.md 4e2e42b7ee6cf7fca795c28f6433f4650ef660e8
