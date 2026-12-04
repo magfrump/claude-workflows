@@ -2,7 +2,7 @@
 
 Date: 2026-12-03 · Brief: `docs/working/briefs/2026-12-03-git-hooks-config-writes-design.md` · Branch: `docs/git-hooks-config-writes-design` · Base: 6a62a204e4428ae9a43e3dc102bcf12b72cafa55
 
-Failure-pattern grep: `rg -n '^- \*\*FP-' docs/failure-patterns.md | rg -i 'hook|git config|deny|plant|guard|bypass|text match|spelling'` matched 40-odd guard entries. Four bear on this design. FP-073 is a guard deferring to deny rules that were never wired, so a deny-rule option must be checked live, not assumed. FP-033 is a substring guard that misses its subject under another spelling, and FP-151 a path-keyed guard disarmed when its file moved: these are the weaknesses of every text- or path-matching option below. FP-113 is a new pre-run gate that refused every existing clone, the risk of refusing an owner's legitimate hooks.
+Failure-pattern grep: `rg -n '^- \*\*FP-' docs/failure-patterns.md | rg -i 'hook|git config|deny|plant|guard|bypass|text match|spelling'` matched 61 lines, 59 of them guard entries. Four bear on this design. FP-073 is a guard deferring to deny rules that were never wired, so a deny-rule option must be checked live, not assumed. FP-033 is a denylist guard that misses its subject through another API or spelling, and FP-151 a path-keyed guard disarmed when its file moved: these are the weaknesses of every text- or path-matching option below. FP-113 is a new pre-run gate that refused every existing clone, the risk of refusing an owner's legitimate hooks.
 
 Failure-pattern skip: this branch has no fix(...) commits; it adds one research doc.
 
@@ -10,7 +10,7 @@ Doc name: the brief asks for `docs/working/research-2026-12-03-git-hooks-config-
 
 ## Motive
 
-The owner answered the 2026 Q4 threat-model walkthrough (questions entry Q-350, archived in `docs/working/questions-archive.md`). They kept residual R2 as accepted and asked, as follow-up [b], to deny or flag loop writes to `.git/hooks` and `.git/config`. R2 is "a loop steered by text in a brief or doc acts outside git". In the cc-isolated container its real bound is the container itself, `permissions.deny` and the PreToolUse hooks, because there is no Claude Code Bash sandbox there (decision-log rows 53 and 88 in `docs/decisions/log.md`). A hook file or config entry a loop writes is not a one-off action. It persists and runs in later git calls by other loops, by the orchestrator, by the owner's own sessions, and by the owner's host shell.
+The owner answered the 2026 Q4 threat-model walkthrough (questions entry Q-350, archived in `docs/working/questions-archive.md`). They kept residual R2 as accepted and asked, as follow-up [b], to deny or flag loop writes to `.git/hooks` and `.git/config`. R2 is "a loop steered by text in a brief or doc acts outside git". In the cc-isolated container its real bound is the container itself, `permissions.deny` and the PreToolUse hooks, because there is no Claude Code Bash sandbox there (decision-log row 88 in `docs/decisions/log.md`; row 53 accepts the approve hook's gaps). A hook file or config entry a loop writes is not a one-off action. It persists and runs in later git calls by other loops, by the orchestrator, by the owner's own sessions, and by the owner's host shell.
 
 Constraint S1 in `docs/constraints.md` scopes defences to honest slips by a same-uid loop, not a hostile one. The honest-slip shapes that matter here:
 - a loop "helpfully" runs `pre-commit install`, `npx husky install`, `git lfs install --local`, `nbstripout --install` or `git config core.hooksPath .githooks` in one of the owner's repos;
@@ -36,7 +36,7 @@ All were read from this branch at 6a62a204, the dispatch commit. The table gives
 | `hooks/wiring.json` | 062acde2 | The hook wiring, plus the eight `permissions.deny` rules that `devcontainer-config/link-claude-home.sh` merges into `~/.claude/settings.json` at container start. None names `.git`. Its comment records a host test (Q-049): `Edit(/abs)` matched nothing, and only `Edit(//abs)` and `Edit(~/rel)` blocked. |
 | Installed `~/.claude/settings.json` (this container) | n/a (live file) | The same eight deny rules, with `{{CLAUDE_DIR}}` substituted as `//home/node/.claude`. None names `.git`. |
 | `scripts/build-loop.sh` header, `--main-log` and `--state` | 63a58e7a | `--main-log` classifies the commits that moved the default branch (gate, chore, answers, other). It reads commits, not working state, so it cannot see a hook or config entry, which is never committed. `--state` (and the first step of `--check`) runs `state_gate`. Since brief 2026-11-01-relax-gate-git-state, `state_gate` refuses only a partial or shallow clone: "other config (filters, merge and diff drivers, includes, hooks, fsmonitor, signing) is the owner's own setup and passes". |
-| `scripts/lib/dev-cycle-read.sh` | c25ece1a | `HARDEN` pins `core.hooksPath=/dev/null`, `core.fsmonitor=false` and `core.attributesFile=/dev/null`, and drops global and system config. `build-loop.sh` and `dev-cycle.sh` apply it before any git call, so the gate runs no planted hook or fsmonitor command. It pins no filter driver, though: five of the gate's git calls run a repository's filters (listed in the residual section below). The code says so for two of them at `:971-973`, and review probes confirmed it. `GATE_CODE` lists the paths whose change is gate code. |
+| `scripts/lib/dev-cycle-read.sh` | c25ece1a | `HARDEN` pins `core.hooksPath=/dev/null`, `core.fsmonitor=false` and `core.attributesFile=/dev/null`, and `git_harden` exports them and drops global and system config (`:370`). `build-loop.sh` and `dev-cycle.sh` apply it before any git call, so the gate runs no planted hook or fsmonitor command. It pins no filter driver, though: five of the gate's git calls run a repository's filters (listed in the residual section below). The comment at `build-loop.sh:971-973` names the status calls and the fast-forward (three of the five), and review probes confirmed all five. `GATE_CODE` lists the paths whose change is gate code. |
 | `docs/decisions/037-bare-host-copy-install.md`, residual "The checkout's git state", mitigated 2026-09-25 (reviews R1 and P2-R1) | 2298d18e | Prior art for the host path. Every git call on the checkout but one goes through `repo_git` (`--no-optional-locks`, `-c core.hooksPath=/dev/null`, `-c core.fsmonitor=false`), and the status calls skip submodules. The exception is `git_state_gate`'s config read (`install.sh:231`), a `git config --file` that runs nothing. `git_state_gate` refuses four key families, a local `filter.*`, `core.fsmonitor`, `include*` or `hook.*` key, or a non-empty `info/attributes`; other keys that make git run a command are not refused. Hooks are neutralised, not refused, "because a clone commonly has legitimate hooks". |
 | `devcontainer-config/install.sh` | 7caea26d | The code behind decision 037's mitigation: `repo_git`, and `GIT_EXEC_KEYS_RE='^(filter\.\|core\.fsmonitor\|include\|hook\.)'`. That list is scoped to what `install.sh`'s own hardened calls could run. It is not a general list of keys that make git run a command. |
 | `devcontainer-config/cc-exit-scan.sh` | 5ec7b1ad | Prior art the brief did not name. When cc-isolated launches, `git_exec_snapshot` records content hashes, modes and symlink targets of what host git reads to decide what to run. That covers `config` and `config.worktree`, hook entries, `info/attributes`, every `core.hooksPath` and include target, `.git` and `commondir` pointers, `modules/**` and `worktrees/*` git dirs, and embedded repos. It hashes content on purpose: "not a list of dangerous keys: git grows exec-capable settings faster than any list". At exit it compares again. On a difference the launcher exits 3, and if the scan cannot complete it exits 4. A difference that is only a standard linked worktree added or removed is a note, and the launcher exits with claude's own status. It also covers rebase and sequencer todo files, legacy `remotes/` and `branches/` files, and local-path remotes walked as git dirs. Its records stay in memory; nothing is committed. It is a host tool: `install.sh`'s `PAYLOAD` stages it for the host launcher, but nothing puts it in the image (`/opt/claude-workflows` holds only the `CLAUDE_HOME_SRC` entries, no `devcontainer-config/`). |
@@ -180,7 +180,7 @@ Inside C, the snapshot code has two viable sources, and neither dominates:
   - From day one it covers less than cc-exit-scan: it leaves out embedded repos in the working tree and local-path remotes walked as git dirs (a push to one runs its hooks), stated as residuals.
 - **C2, reuse `cc-exit-scan.sh`'s `git_exec_snapshot` and `git_exit_scan`**, whose standard-worktree note already absorbs loop worktrees.
   - It is reviewed, fail-closed and tested, and it is the one code path S3 asks for. Its coverage is the wider one.
-  - It is not in the image. Either `install.sh`'s `CLAUDE_HOME_SRC` or a Dockerfile `COPY` would have to add `cc-exit-scan.sh` and `cc-gitdir.sh`. Both files are enforcement files, so the change needs a `Live-verified:` trailer and a pre-mortem.
+  - It is not in the image. Either `install.sh`'s `CLAUDE_HOME_SRC` or a Dockerfile `COPY` would have to add `cc-exit-scan.sh` and `cc-gitdir.sh`. `install.sh` and the Dockerfile are enforcement files, so the change needs a `Live-verified:` trailer and a pre-mortem.
   - Its records carry config values, which is safe in memory but not in a committed entry or baseline. The digest would have to hash or redact them, and that means a change to the host tool (`Host-tool-tested:` trailer) or a wrapper around it.
   - A host tool would become reachable from gate code. Any later change to it would need both its `Host-tool-tested:` trailer and a `GATE_CODE` entry for its path (H1's success line).
   - It also scans the whole working tree with `find` for embedded repos on every iteration.
@@ -206,23 +206,23 @@ The filter is assigned by `info/attributes` (as `nbstripout --install` writes it
 
 The security review of this doc (pass 1 F1, pass 2 finding 1) reads this as gate logic sourced from agent-writable config, which H1 forbids whatever the attacker. C surfaces a new filter at the next iteration but does not stop the gate from running it in between. A, B and D would not catch an installer either, so the residual does not change the choice above.
 
-The fix belongs in the gate, not in this flag: a separate unit, which this doc recommends the cycle put on the roadmap as an H1 item (gate code, merge entry). A probe showed that pinning a configured filter's `clean` and `process` to empty stops it. The unit pins `clean`, `smudge` and `process` for every filter name the repository defines, includes and submodules counted, in all five calls. A `core.attributesFile` that unsets `filter` does not work: that file has the lowest precedence, below `info/attributes`, and a probe still ran the filter.
+The fix belongs in the gate, not in this flag: a separate unit, which this doc recommends the cycle put on the roadmap as an H1 item (gate code, merge entry). A probe showed that pinning a configured filter's `clean` and `process` to empty stops it. The unit pins `clean`, `smudge` and `process` to empty and `required` to false for every filter name the repository defines, includes and submodules counted, in all five calls. The `required=false` pin matters: `git lfs install --local` sets `filter.lfs.required=true`, and with only the three keys pinned a probe saw `git status` and `checkout-index -f` exit 128, which would refuse every lfs repository (the FP-113 shape). With the pin, the status calls read raw file content, so an lfs pointer file shows as modified only if its raw bytes differ. A `core.attributesFile` that unsets `filter` does not work: that file has the lowest precedence, below `info/attributes`, and a probe still ran the filter.
 
 ## For the dev cycle
 
 **Recommendation.** Build a read-only "git exec state" section in the dev-cycle digest. Do not deny anything, and do not touch `--state`, `guard-trusted-writes.py` or `permissions.deny`.
-- The section snapshots the state listed under C by content, as records of a path or key plus a hash, never a value.
+- The section snapshots the state listed under C by content, as records of a path or key plus a hash, never a value. A key whose subsection holds a URL (`url.<base>.*`, `http.<url>.*`, `credential.<url>.*`) can carry a token in its name, so a subsection containing `@` or `://` is printed as its hash too.
 - It compares the snapshot with a baseline the script itself writes. The baseline file is untracked: it lives in the repository's common git dir, a path git never reads. The cycle record keeps only the snapshot's overall hash, so a baseline that goes missing after the first run is reported as a change, not taken for a first run.
 - On a difference it prints "changed", the snapshot hash and each changed record (key or path names only). On any read failure it prints "unchecked: WHY".
-- A change to an allowlisted data-only key gets a digest line. Any other change gets one `you: fyi` entry carrying the snapshot hash, and the flag repeats every iteration until that entry is answered.
-- After the answer, the cycle runs the baseline mode with that hash. The mode refuses ("changed again") unless the current snapshot still has it, so a later plant is never absorbed.
+- A change to an allowlisted data-only key gets a digest line. The snapshot hash covers only records outside the allowlist, so an IDE checkout never changes it. Any other change gets one `you: fyi` entry carrying the snapshot hash, and the flag repeats every iteration until that entry is answered.
+- After the answer, the cycle runs the baseline mode with the entry's ID. The mode reads the questions file and its archive itself, requires the entry's `Status: ANSWERED`, and takes the hash from the entry, not from the cycle. It refuses ("changed again") unless the current snapshot still has that hash, so a later plant is never absorbed.
 - On the first run in a repository there is no baseline and no recorded hash. The baseline mode records the current state, and the cycle files one fyi entry listing every record outside git's defaults and the allowlist, so the owner sees what became the baseline.
 
 **The unit (C1, the tentative pick).**
 - Paths:
   - a new `scripts/lib/git-exec-state.sh` (about 150 lines);
-  - its call and section in `scripts/dev-cycle.sh`, plus a baseline mode that takes the acknowledged hash. That file is 784 lines, so the logic stays in the library file.
-  - three lines in `skills/dev-cycle/SKILL.md`: file the fyi entry on "changed", run the baseline mode with the entry's hash once it is answered, and copy the hash line the script prints into the record;
+  - its call and section in `scripts/dev-cycle.sh`, plus a baseline mode that takes the answered entry's ID. That file is 784 lines, so the logic stays in the library file.
+  - three lines in `skills/dev-cycle/SKILL.md`: file the fyi entry on "changed", run the baseline mode with the entry's ID once it is answered, and copy the hash line the script prints into the record;
   - `test/scripts/git-exec-state.bats`.
 - Enforcement files: none under C1. `hooks/live-verify-gate.sh` gates only `devcontainer-config/` files, and C1 touches neither them nor `hooks/`, so it needs no `Live-verified:` trailer or bypass pre-mortem. C2 would change the image build (`install.sh` or the Dockerfile) and need both.
 - Gate code and instruction files: `scripts/dev-cycle.sh` and `scripts/lib/` match `GATE_CODE`, and `skills/dev-cycle/SKILL.md` is gate code and an instruction file. The unit therefore lands through a merge entry (owner review) and takes effect at the next image release.
@@ -238,15 +238,15 @@ The fix belongs in the gate, not in this flag: a separate unit, which this doc r
     - a changed `commondir`;
     - a key written to `~/.gitconfig`, tested under the digest's real hardened environment (`GIT_CONFIG_GLOBAL=/dev/null`).
   - `*.sample` hooks are ignored. A loop worktree added or removed in git's own layout is not a change. A change to an allowlisted IDE branch key is a digest line, not a flag.
-  - A secret value (`remote.origin.url` with a token in it) never appears in the output or the baseline, only its hash.
-  - The baseline mode refuses when the current hash differs from the one it is given. A baseline missing while the record holds a hash prints a change.
+  - A secret value (`remote.origin.url` with a token in it) never appears in the output or the baseline, only its hash. Nor does a token in a key name (`url."https://x-access-token:T@host/".insteadOf`).
+  - The baseline mode refuses when the entry is not `ANSWERED`, when it carries no hash, and when the current hash differs from the entry's. A baseline missing while the record holds a hash prints a change. An allowlisted key changed between filing and answer leaves the hash unchanged.
   - An unreadable hooks dir and an unparseable config each print "unchecked: WHY" (H2).
   - The reads run nothing: a planted hook, fsmonitor or filter that writes a marker file must leave no marker.
   - The baseline mode writes only its own file.
 - Live check for the owner: none beyond the routine release paste. The first digest after the release is the evidence.
 - Related:
   - Once this lands, roadmap item 3's extended C2 check (quarterly, manual) can cite the digest's last result instead of re-running the command.
-  - The filter-driver residual above should go on the roadmap as its own H1 unit: pin every filter's `clean`, `smudge` and `process` in the gate's five calls (gate code, merge entry).
+  - The filter-driver residual above should go on the roadmap as its own H1 unit: pin every filter's `clean`, `smudge` and `process` empty and `required` false in the gate's five calls, and correct the "only" in the comment at `build-loop.sh:971-973` (gate code, merge entry).
 
 **Owner question (for the cycle to file).** One decision: where the snapshot code for the new flag comes from. The two options differ in what the owner reviews and runs: C2 changes the image build (`install.sh` or the Dockerfile, both enforcement files) and needs its live check.
 
@@ -265,7 +265,7 @@ The brief asks for one `code-fact-check` run over this doc's claims about the ho
 
 **Pass 1 (loop pass, 2026-12-03, commit 47130810): one fact-check run (k=1) and the security critic.** Performance and API-consistency were skipped, since the doc is prose with no code or public surface.
 - The fact-check's header counted 20 claims (14 Verified); with its claim 10 split in two, that is 21 verdicts, 15 of them Verified, plus 3 Mostly accurate, 2 Incorrect and 1 Unverifiable.
-  - Incorrect: "the gate's own git calls run no plant" is false for clean filters, and the cited "test that holds HARDEN equal across its copies" does not exist (HARDEN has one copy).
+  - Incorrect: "the gate's own git calls run no plant" is false for clean filters, and the cited "test that holds HARDEN equal across its copies" is really a pin test of HARDEN's one copy.
   - Mostly accurate: the guard's `.claude` blanket rule; `install.sh`'s one inert `git config --file` call outside `repo_git`; cc-exit-scan's exit codes and its worktree note.
   - Unverifiable: whether `Bash(git config:*)` stops `git -C x config`.
   - All are corrected above. The HARDEN precedent is gone, because content hashing replaced the key list it was cited for.
@@ -279,9 +279,9 @@ The brief asks for one `code-fact-check` run over this doc's claims about the ho
 - Reusing cc-exit-scan's snapshot (F2's suggestion) turned out to need an image-build change. That became the owner question above.
 
 **Pass 2 (intended as the confirming pass, 2026-12-03, commit 3d2fbca4): three fact-check runs (k=3) and the security critic.** It was not clean, so a further confirming pass follows.
-- Fact-check, merged most-severe-wins: 2 Incorrect and about 10 Mostly accurate, all wording.
+- Fact-check, merged most-severe-wins: 2 Incorrect and 12 distinct Mostly accurate, all wording.
   - Incorrect: a `core.attributesFile` that unsets `filter` does not stop a repository filter (probe). `Bash(git config:*)` would not touch the `git config` reads inside scripts.
-  - Mostly accurate: FP-151's nature; nested `.git` below a verified `.claude/` worktree root; `install.sh:231`; the launcher's exit status after the worktree note; the G4 quote; `install.sh`'s four key families; what `git lfs install --local` writes; two missing SHAs; the source of "listing the bypass families"; pass 1's claim count.
+  - Mostly accurate: FP-151's nature; nested `.git` below a verified `.claude/` worktree root; `install.sh:231`; the launcher's exit status after the worktree note; the G4 quote; `install.sh`'s four key families; what `git lfs install --local` writes; two missing SHAs; the source of "listing the bypass families"; pass 1's claim count; cc-exit-scan being in `install.sh`'s `PAYLOAD` but not the image; rubric A1's wording.
   - All are corrected above.
 - Security critic: four Medium and two Low findings, all fixed above.
   - 1: the filter residual named two of five gate call sites and offered a fix that does not work.
@@ -290,3 +290,18 @@ The brief asks for one `code-fact-check` run over this doc's claims about the ho
   - 4: values in committed entries could carry tokens. Records now hold hashes only, and the baseline is untracked.
   - 5: churn from IDE branch keys. They are on a data-only allowlist that gets a digest line.
   - 6: C1's coverage gap against cc-exit-scan. Now stated in C, C1 and the owner question.
+
+**Pass 3 (the final confirming pass, iteration 3 of the loop's 3, 2026-12-03, commit 23358c80): three fact-check runs (k=3) and the security critic.** It was not clean, so its findings were fixed in the next commit and the loop ended there by its first exit condition (every finding resolved), at its cap of three iterations.
+- Fact-check, merged: 1 Incorrect, 1 Stale and 7 distinct Mostly accurate, all wording; no claim the decision rests on.
+  - Incorrect: the failure-pattern grep prints 61 lines, not "40-odd".
+  - Stale: the rubric's skipped-critics row still gave pass 1's diff size.
+  - Mostly accurate: which files in C2 are enforcement files; decision-log row 53 vs 88; `git_harden`, not `HARDEN`, drops global config; the `:971-973` comment covers three calls; pass 1's test is a pin test; FP-033's nature; pass 2's list was short by two.
+  - Unverifiable: what third-party installers write (none is installed here).
+  - All are corrected above, each to the wording the fact-check gave.
+- Security critic: two Medium, two Low, one out of scope under S1.
+  - 1 (Medium): a token can sit in a key name (`url.<token URL>.insteadOf`). URL subsections are now hashed, with a test.
+  - 2 (Medium): the baseline mode trusted the hash the cycle passed. It now takes the entry ID, checks `ANSWERED` and reads the hash from the entry.
+  - 3 (Low): the filter pin breaks lfs's `required=true`. `required=false` is now pinned too.
+  - 4 (Low): allowlisted keys changed the acknowledged hash. The hash now covers only records outside the allowlist.
+  - 5: a loop that edits the baseline or forges a hash is hostile, out of scope under S1.
+  - Untested candidates it named for the unit's tests: `includeIf` targets, include targets of the global files, the global attributes file, and submodule filter names under the pin.
