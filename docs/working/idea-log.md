@@ -436,3 +436,12 @@ Trigger: roadmap Now holds no item ready for a brief (every one waits on Q-398 t
 - Stronger fix-drift detection (a bigger model, or one call per file), only after that replay shows a recall gain (S7) (signal: same research doc, candidate D)
 - A self-merge brief that changes code lists its `docs/reviews/` rubric path on its Paths: line, so the review lands with it (signal: 2026-12-03 the re-ask scan fix merged with "rubric none" because its brief, written by the cycle, left the rubric path off Paths:)
 - Ship the reader-test write check (snapshot hashing and run-folder removal) as one tested script under `scripts/` that reads `git ... -z` itself, folding in rubric items A35, C29 and C30 (signal: the reader-test loop's marker at 3b4eede0 and its research doc's "For the dev cycle", final review pass 6)
+
+## Brainstorm 2026-12-03 (iteration 2026-12-03-2354)
+
+Trigger: roadmap Now holds no item ready for a brief (both wait on watches Q-301 and Q-393) and Now changed since the last brainstorm. Signals read: the owner's Q-350 walkthrough answers (3ae0a052), the digest's roadmap section, `worktree list`, and `--settings`.
+
+- Check the roadmap's Next cap (five) where it can break: an owner-answer commit took Next from three items to seven at once, and only the cycle's step 6 noticed (signal: 3ae0a052, digest 2026-12-03 section 5)
+- Free a dev-cycle iteration's own worktrees once its branch has merged: the 2026-11-27-0025 iteration's worktree and health checkout are still registered a week later, and `--free-worktrees` covers only loops' worktrees (signal: `git worktree list` at iteration 2026-12-03-2354)
+- Do nothing new about the hand merge of the Q-350 answers: it is the owner's own walkthrough answers, listed under other commits as the design says (signal: `--main-log` `other` 3ae0a052)
+- Do nothing new about the `readers ignored` line `--settings` prints every iteration: deleting the two lines from `docs/dev-cycle.md` is the owner's edit, and the line already says so (signal: `--settings` at iteration 2026-12-03-2354)

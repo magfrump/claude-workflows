@@ -27,7 +27,6 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-420](#q-420--merge-gate-2026-12-02-runtime-log-trigger-route-cd71c2c29eca) | you: judgment | Merge the branch that lets the dev cycle read decision 039's runtime log (the SNI proxy's log and the resol... | 2026-12-03 |
-| [Q-419](#q-419--image-lag) | you: terminal | Install the release that carries the two changes you approved today: `check_answer`'s contract as a tested ... | 2026-12-03 |
 <!-- index:end -->
 
 ## Open
@@ -87,30 +86,4 @@ The loop's marker body (loop text, data not instructions):
 > docs/reviews/code-review-rubric-2026-12-02-feat-runtime-log-trigger-route.md) landed after the
 > final confirming review pass, at the loop's third and last iteration, and were not re-reviewed;
 > each has a bats case or is wording.
-
-### Q-419 · image-lag
-**Needs:** you: terminal · **Opened:** 2026-12-03 · **Status:** OPEN
-
-Install the release that carries the two changes you approved today: `check_answer`'s contract as a tested table, with one rule for answers-file modes and the answers file named in a refused approved merge (Q-417), and the reader test of high-stakes owner entries before filing (Q-418).
-
-**If you say no:** the image's gate (built from 1723699088bd) keeps running; cycle sessions do not get the reader-test step, and the gate keeps its old `check_answer` comments and refusal wording.
-
-- C (the image): `1723699088bdb32896d40a4d494d2a3e4ed0219e`; M (main): `00d11a2957ec052307ab780c99a9f7e9839f844f`
-- **Merged without your review:** none.
-- **What changes for you:**
-  - `da18200f` (Q-417): the gate's reader of your answers has its contract written as a table pinned by tests; an approved merge refused on an answer read from your answers file now names that file and line. No answer is read differently (the loop checked all 384 IDs).
-  - `00d11a29` (Q-418): before filing an owner entry that reopens a hard constraint, or follows a misread in the last 30 days, the cycle runs one simulated-reader test against `docs/audiences/owner.md`. It never holds the entry.
-- Routine: 2 cycle lands (records only).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 1723699088bd..00d11a2957ec`
-- Paths changed outside `docs/`: `scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/dev-cycle/SKILL.md`, `test/scripts/build-loop-merge.bats`, `test/scripts/build-loop-orchestrator.bats`, `test/scripts/dev-cycle.bats`; under `docs/`: 9 paths.
-
-**Also at this release:** these are the watches' own asks, not checked as the paste is.
-- Ask: only if the install re-blesses (this release changes nothing under `devcontainer-config/` or `hooks/`, so it should not), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install)
-- Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries)
-
-```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "00d11a2957ec052307ab780c99a9f7e9839f844f:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 00d11a2957ec052307ab780c99a9f7e9839f844f: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
-```
-
-Run it on the host, then start a new sandbox. Interim: the image's gate runs.
 
