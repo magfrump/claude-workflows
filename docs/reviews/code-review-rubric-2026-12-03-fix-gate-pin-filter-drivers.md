@@ -1,8 +1,6 @@
-Commit: d59141d3
-Fact-check runs: 1, 3
-# Code Review Rubric
-
-**Scope:** fix/gate-pin-filter-drivers, pass 1 d76eb925..80cadb08 (loop pass, full branch); pass 2 d76eb925..d59141d3 (confirming pass, full branch, k=3, not clean) | **Reviewed:** 2026-12-03 | **Status: 🟡 CONDITIONAL PASS** — 4 amber item(s) awaiting resolution or justification (A4 reopened, A5 and A6 fixed in the pass-2 fix commit; A7 ships open with an author note; pass 3 confirms)
+Commit: bb7bf9da
+Fact-check runs: 1, 3, 3
+# Code Review Rubri**Scope:** fix/gate-pin-filter-drivers, full branch each pass: pass 1 d76eb925..80cadb08 (loop pass, k=1); pass 2 ..d59141d3 (confirming, k=3, not clean); pass 3 ..bb7bf9da (final confirming pass, k=3, the loop cap) | **Reviewed:** 2026-12-03 | **Status: 🟡 CONDITIONAL PASS** — 1 amber item(s) awaiting resolution or justification (A7, shipping with its author note; pass 3's ambers A8-A10 were fixed in dad5f52e after the last review pass, so those fixes are unreviewed)ms)
 
 ---
 
@@ -23,6 +21,9 @@ No red findings this pass.
 | A5 | fgit read filter names from the repository an absolute `GIT_DIR` (or `GIT_INDEX_FILE`/`GIT_WORK_TREE`) names, while a submodule's status drops it and runs its own filter unpinned; `--merge`, `--land-cycle`, `--start`, `--prompt` did not refuse these (`scripts/build-loop.sh` fgit) | Security | Medium | security-reviewer (final pass) F1 | for-author | — | Fixed | fgit refuses with FGIT_WHY when `stray_vars` prints any variable; bats case "--merge into W refuses with GIT_DIR set" fails without the line (merged), passes with it. |
 | A6 | Commit 270999db's Notes say wt_base's whole-index scan is a residual "named in the research doc"; it was not | Docs | Incorrect (fact-check, k=3 unanimous) | Fact-check claim 1 (pass 2) | for-author | — | Fixed | The commit cannot be edited; the research doc now names the residual, so the note is true. |
 | A7 | Commit 80cadb08's "(git-lfs) content their own git would" holds only for repository-local filter config | Docs | Incorrect (fact-check r3; r1, r2 Mostly accurate) | Fact-check claim 2 (pass 2) | for-author | — | 🟡 Open | Ships open: the commit is unmerged, so not Accepted-immutable, but the dispatch forbids rewriting the branch. 270999db's body, landing with it, corrects the claim, and the comment and research doc are scoped. Revisit trigger: if the branch is ever rebased or squashed before landing, rewrite 80cadb08's body then. |
+| A8 | The --free-worktrees kept usage line named the stray-variable refusal, which that mode can never print (caller_gate refuses at startup); the --merge W list, which can print it, did not (`scripts/build-loop.sh:714-717,604-618`) | API / Docs | Incorrect (fact-check k=3 unanimous); Minor (api-consistency pass 3 F1) | Fact-check claim 1 (pass 3), api-consistency pass 3 F1 | for-author | — | Fixed | dad5f52e moves it to the --merge W list. Unreviewed fix (after pass 3, the cap). |
+| A9 | fgit's stray-variable refusal said "the filter drivers in D could not be read" (inaccurate: the read would follow the variable) and differed from its siblings' wording (`scripts/build-loop.sh:1062`) | API | Minor | api-consistency pass 3 F2 | for-author | — | Fixed | dad5f52e reuses "so git can read another repository, work tree, index or object store"; bats glob updated. Unreviewed fix. |
+| A10 | wt_base ran fgit inside $(...), so every fgit refusal (the new one included) printed as the generic "git status or check-ignore failed", and the false-refusal note was lost (`scripts/build-loop.sh:2298`) | API | Minor | api-consistency pass 3 F3, security pass 3 Info 2 | for-author | — | Fixed | dad5f52e writes fgit's output to a file; FGIT_WHY or the note reach the refusal; new --start GIT_DIR bats case. Closes C12. Unreviewed fix. |
 
 ---
 
@@ -41,12 +42,21 @@ No red findings this pass.
 | C9 | FGIT_NOTE missed the racily-clean case, and is appended to any status refusal once a driver is pinned | api-consistency 3, fact-check claim 16 | Minor | for-author | — | Fixed (wording names "just written" and an index-writing status); the broad append stays, its wording says "can" |
 | C10 | FGIT_NOTE's "; " fragment shape is undocumented | api-consistency 5 | Informational | for-author | — | Fixed (fgit's comment states it) |
 | C11 | fgit's DIR is repeated in each call's -C; 125 differs from gate_git's 3 | api-consistency 6 | Informational | for-author | — | Won't-Fix (DIR can differ from -C, as free_one's remove shows) |
-| C12 | In wt_base FGIT_WHY/FGIT_NOTE are lost in `$(...)` | api-consistency 7 | Informational | for-author | — | Won't-Fix (fails closed with the function's generic refusal; documented in research) |
+| C12 | In wt_base FGIT_WHY/FGIT_NOTE are lost in `$(...)` | api-consistency 7 | Informational | for-author | — | Fixed in dad5f52e (A10) |
 | C14 | "writes what the owner's own git would" also needs the selecting attribute to come from the repository (core.attributesFile is pinned to /dev/null); research doc :30 and :50 lacked the qualifier | Fact-check claim 3 (pass 2) | Mostly accurate | for-author | — | Fixed |
 | C15 | Site table and state_gate comment named only --start / --merge; --prompt reaches wt_base and worktree add, --land-cycle reaches land | Fact-check claim 4 (pass 2) | Mostly accurate | for-author | — | Fixed |
 | C16 | free_one printed a gate-side fgit failure inside "git refused (...)", nested parentheses | api-consistency (final) 3 | Minor | for-author | — | Fixed (FGIT_WHY prints on its own) |
 | C17 | Research doc's "the refusal now ends with the way forward" false for wt_base | Fact-check claim 6, api-consistency (final) 4, security (final) Info | Mostly accurate | for-author | — | Fixed (doc names the exception; code stays per C12) |
 | C18 | Performance final pass: F3 (wt_base whole-index scan, ~30 ms now) and F4 (processes per submodule) carried as Informational | performance-reviewer (final) | Informational | for-orchestrator-synthesis | — | Deferred (see C3, C4) |
+| C19 | Research doc reproduction count stale (8 of 9 at pass 3; 9 of 10 after dad5f52e) | Fact-check claim 2 (pass 3) | Stale | for-author | — | Fixed |
+| C20 | --merge header hung the raw-read note on "git status fails or warns"; the note is on the tracked-edits refusal | Fact-check claim 3 (pass 3) | Mostly accurate | for-author | — | Fixed |
+| C21 | stray_vars comment did not name fgit | Fact-check claim 4 (pass 3) | Mostly accurate | for-author | — | Fixed |
+| C22 | Research :43 and bb7bf9da's body overstated where the refusal applies (self-merge --merge already refused; --start --dir, a reused worktree or no W checkout run no fgit) | Fact-check claim 5, security pass 3 Info 1 | Mostly accurate | for-author | — | Fixed (research doc); bb7bf9da's body stays (branch history only grows), corrected in dad5f52e's |
+| C23 | --worktree-base also reaches wt_base | Fact-check claim 6 (pass 3) | Mostly accurate | for-author | — | Fixed |
+| C24 | A nested submodule populated only under a submodule's relocated core.worktree is not pinned | Submitted claim 13b (pass 3) | Mostly accurate | for-orchestrator-synthesis | — | Deferred: research residual; revisit if a repository the gate serves uses core.worktree in a submodule |
+| C25 | Performance endorsement "a git-lfs clean process per stat-dirty file": git-lfs uses filter.process, one process per call with per-file requests | Submitted claim 14b (performance endorsement, refuted) | Incorrect | for-orchestrator-synthesis | — | Won't-Fix (critic report prose, not branch text) |
+| C26 | Refusal texts name the directory by raw path, not role; fgit name order vs gate_git | api-consistency pass 3 Info 4, 5 | Informational | for-author | — | Won't-Fix (as C8, C11) |
+| C27 | `--start --dir` with a hook-set GIT_DIR has no mode-level refusal (pre-existing, not about filters) | security pass 3 Info 1 | Informational | for-orchestrator-synthesis | — | Deferred: out of this brief; --state refuses it each iteration |
 | C13 | "the ff rewrites every path the restore wrote" misses a questions file the merge deletes; "git lfs install" should be `--local`; lfs_filter omits `process` | Fact-check claims 10, 11, 18 | Mostly accurate | for-author | — | Fixed |
 
 ---
@@ -66,10 +76,15 @@ No red findings this pass.
 |---|---|---|---|---|
 | Empty clean/smudge/process plus required=false stops a configured lfs-shaped filter and does not refuse | ✅ Confirmed | `scripts/build-loop.sh:1050-1056`; executed probe P1a/P1b (status rc 0, no marker; without required=false rc 128) | Fact-check claim 12 (executed) | for-orchestrator-synthesis |
 | Every fgit call site fails closed on a failed read | ✅ Confirmed (checkout_gate executed; land, wt_base, free_one read) | `rg -n 'fgit ' scripts/build-loop.sh` → 4 call sites, each `|| {...WHY...}` or `|| rc=128` | Fact-check claim 15, security endorsement | for-orchestrator-synthesis |
+| Every git call that reads a work tree's tracked content with filter conversion goes through fgit; the rest are the three by-design writes or filter-free forms | ✅ Confirmed (at bb7bf9da) | `scripts/build-loop.sh:1718,2114,2298,2338` via fgit; probe: fgit's worktree remove ran 0 filter calls, plain 3; sourced libs dev-cycle-read.sh, rubric-check.sh, migrations.sh swept | Submitted claim 12 (security endorsement, executed) | for-orchestrator-synthesis |
 
 ## Pass 2 notes
 
 Pass 2 (k=3, verdict agreement 6/10 clusters): no behavioral Incorrect; every replicate executed the bats reproduction and git probes. Performance found the grep -z fix correct (0.029 s per 100k entries). Security confirmed pass-1 F1 fixed and cleared GIT_CONFIG_SYSTEM/GLOBAL, HOME/XDG_CONFIG_HOME, GIT_CONFIG_PARAMETERS and a relative GIT_DIR by execution. Single-sample review; absence of findings is not an attestation.
+
+## Pass 3 notes
+
+Pass 3 (k=3, agreement 6/11 clusters; Stage 2.5 on 3 routed endorsements): no red; security found nothing at Medium or above and confirmed no path reads filter names from one repository while git runs filters from another; performance 2 Informational (C3, C4 carried). The pass-3 ambers were wording plus one call-site change, fixed in dad5f52e after the cap's last pass and covered by the full suites (280 ok). Single-sample review; absence of findings is not an attestation.
 
 ## ⏭️ Skipped Core Critics
 
