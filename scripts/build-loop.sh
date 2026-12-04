@@ -403,9 +403,14 @@
 #                 GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY or
 #                 GIT_COMMON_DIR set; a change git status shows (an
 #                 unmerged path among them; untracked files aside), or git
-#                 status failing or warning. Untracked and ignored files, a
-#                 sparse or case-insensitive checkout, line-ending and other
-#                 checkout conversions, and nested repositories are allowed. The merge's own refusals above (a
+#                 status failing or warning, or the filter drivers it pins
+#                 off unreadable (brief 2026-12-03-gate-pin-filter-drivers).
+#                 Untracked and ignored files, a sparse or case-insensitive
+#                 checkout, line-ending and other checkout conversions, and
+#                 nested repositories are allowed; git status runs with no
+#                 filter driver, so a filtered file it must hash again (its
+#                 timestamps changed) reads as modified unless its raw bytes
+#                 match, and the line then says so. The merge's own refusals above (a
 #                 conflict, a missing blob...) come first; this one replaces
 #                 only the verdict line, so a loop running --check from its
 #                 own branch still gets the path lines. A review brief does
@@ -700,7 +705,8 @@
 #                 or not on the default branch, naming another branch, BRANCH's
 #                 history unreadable, the lock at or not behind the tip or the
 #                 tip no marker (a live loop may hold it), another worktree
-#                 inside DIR, DIR missing or a symbolic link, or git refused (a
+#                 inside DIR, DIR missing or a symbolic link, the filter
+#                 drivers it pins off unreadable, or git refused (a
 #                 change or an untracked file, say). A lock it took
 #                 off is put back, and the line says when that failed: a remove
 #                 that fails part way (a read-only directory) can leave DIR part
@@ -973,10 +979,13 @@ git_harden
 # calls that only read a work tree (brief 2026-12-03-gate-pin-filter-drivers).
 # A filter runs in three calls alone, the ones that write a checkout for the
 # owner or a loop: land's checkout-index and merge --ff-only in W, and
-# --start's worktree add. Each writes the content the owner's own git would
-# (an empty smudge would leave git-lfs pointer files where the owner expects
-# content), and the ff rewrites every path the restore wrote, so a pin there
-# would remove no run. The default-branch rules are default_gate's.
+# --start's worktree add. For a filter in the repository's own config (git
+# lfs install --local, nbstripout --install) each writes the content the
+# owner's own git would, where an empty smudge would leave git-lfs pointer
+# files. A filter in global or system config no gate call reads (git_harden),
+# so content set up that way already arrives as pointers. The ff writes again
+# (or deletes) every path the restore wrote, so a pin on the restore would not
+# keep the filter off those paths. The default-branch rules are default_gate's.
 STATE_KEYS_RE='^(extensions\.partialclone$|remote\..*\.promisor$)'
 state_gate() {
   local f p out rc line bad=0
@@ -1016,18 +1025,23 @@ caller_gate() {
 }
 # fgit DIR GITARG...: git GITARG... with every filter driver pinned off, for
 # a call that reads the work tree at DIR (H1: a filter a loop wrote into
-# .git/config, or that git lfs install or nbstripout --install wrote there,
+# .git/config, or that git lfs install --local or nbstripout --install wrote there,
 # would otherwise run inside the gate and decide what git status reports).
 # Pinned: clean, smudge and process empty, which git treats as no filter, and
 # required false, so a git-lfs repository (filter.lfs.required=true) is read,
-# not refused. The names come from git config at DIR, includes counted, and
-# from each populated submodule below it at any depth, whose own status git
-# runs with these pairs. They ride git_harden's GIT_CONFIG_KEY_n pairs, after
+# not refused. The names come from git config at DIR, includes counted (with
+# GIT_CONFIG unset: git config alone reads that one file in place of the
+# repository's, which would hide every name), and from each populated
+# submodule below it at any depth, whose own status git runs with these
+# pairs. A name written between this read and the call is not pinned, a
+# window S1 accepts (an honest filter gives the owner's own answer). They ride git_harden's GIT_CONFIG_KEY_n pairs, after
 # its own: a -c pair would split a driver name holding "=". A read that fails
 # sets FGIT_WHY and returns 125 without running git (H2). FGIT_NOTE, set when
 # any driver was pinned, is the way forward for a status refusal: git reads a
-# filtered file whose timestamps changed raw, so it can show as modified until
-# the owner's own git status refreshes the index. Needs GATE_TMP.
+# filtered file whose timestamps changed, or that is racily clean, raw, so it
+# can show as modified until the owner's own git status (one that may write
+# the index) refreshes it. It is a fragment starting "; ", for the end of a
+# refusal. Needs GATE_TMP.
 FGIT_WHY=""; FGIT_NOTE=""
 fgit() {
   local d="$1" c="${GIT_CONFIG_COUNT:-0}" k p rc v
@@ -1036,23 +1050,26 @@ fgit() {
   shift; FGIT_WHY=""; FGIT_NOTE=""
   while [[ ${#todo[@]} -gt 0 ]]; do
     d="${todo[0]}"; todo=("${todo[@]:1}")
-    rc=0; git -C "$d" config -z --name-only --get-regexp '^filter\.' > "$GATE_TMP/fk" 2>/dev/null || rc=$?
+    rc=0; env -u GIT_CONFIG git -C "$d" config -z --name-only --get-regexp '^filter\.' > "$GATE_TMP/fk" 2>/dev/null || rc=$?
     [[ "$rc" -le 1 ]] || { FGIT_WHY="the filter drivers configured in $d could not be read (git config exit $rc)"; return 125; }
     while IFS= read -r -d '' k; do
       k="${k#filter.}"; [[ "$k" == *.* ]] && seen["x${k%.*}"]=1
     done < "$GATE_TMP/fk"
+    # Gitlinks only (mode 160000), filtered by grep: bash's read is slow on a large index.
     git -C "$d" ls-files -z --stage > "$GATE_TMP/fs" 2>/dev/null || { FGIT_WHY="the submodules in $d could not be listed"; return 125; }
+    rc=0; LC_ALL=C grep -z '^160000 ' "$GATE_TMP/fs" > "$GATE_TMP/fg" || rc=$?
+    [[ "$rc" -le 1 ]] || { FGIT_WHY="the submodules in $d could not be listed"; return 125; }
     while IFS= read -r -d '' k; do
       p="${k#*$'\t'}"
       [[ "$k" != 160000\ * || ! ( -e "$d/$p/.git" || -L "$d/$p/.git" ) ]] || todo+=("$d/$p")
-    done < "$GATE_TMP/fs"
+    done < "$GATE_TMP/fg"
   done
   for k in "${!seen[@]}"; do
     for v in clean= smudge= process= required=false; do
       pin+=("GIT_CONFIG_KEY_$c=filter.${k#x}.${v%%=*}" "GIT_CONFIG_VALUE_$c=${v#*=}"); c=$((c + 1))
     done
   done
-  [[ ${#pin[@]} -eq 0 ]] || FGIT_NOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed can read as modified until git status there refreshes the index"
+  [[ ${#pin[@]} -eq 0 ]] || FGIT_NOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed, or that was just written, can read as modified until git status there refreshes the index"
   env "${pin[@]}" "GIT_CONFIG_COUNT=$c" git "$@"
 }
 # The state gate's second half, once resolve_main has run (--state calls
@@ -1671,8 +1688,9 @@ srules() {
 # its changed paths are read, before the N rules and the floor walk run per
 # path, so it is final before that walk. A variable that points git at
 # another repository or index, HEAD at another commit, or a change git status
-# shows (an unmerged path among them). Untracked and ignored files, a sparse
-# or case-insensitive checkout, checkout conversions (autocrlf, filters) and
+# shows (an unmerged path among them), read by fgit with no filter driver.
+# Untracked and ignored files, a sparse or case-insensitive checkout, checkout
+# conversions (autocrlf; filters, read raw) and
 # nested repositories are allowed: the walk reads main's blob for every path
 # main stores, and the checkout only where main lacks one (brief
 # 2026-11-01-relax-gate-git-state). Needs GATE_TMP.

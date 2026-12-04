@@ -2,7 +2,7 @@
 
 Brief: `docs/working/briefs/2026-12-03-gate-pin-filter-drivers.md` (read at d76eb925). Branch `fix/gate-pin-filter-drivers`, dispatched at d76eb925. Policy: review.
 
-Reproduction: `bats -f 'gate-pin-filter-drivers' test/scripts/build-loop-{check,merge,free,dispatch}.bats` run against main's `scripts/build-loop.sh` (a `git archive d76eb925 scripts test` copy with this branch's test files dropped in) fails 5 of 7 cases; on this branch all 7 pass.
+Reproduction: `bats -f 'gate-pin-filter-drivers' test/scripts/build-loop-{check,merge,free,dispatch}.bats` run against main's `scripts/build-loop.sh` (a `git archive d76eb925 scripts test` copy with this branch's test files dropped in) fails 6 of 7 cases (all but the lfs fast-forward case, which passes on both); on this branch all pass. The GIT_CONFIG case added after review pass 1 also fails without its fix.
 
 ## What the code does at main
 
@@ -26,8 +26,8 @@ Motive (S5): real. H1 says gate logic never comes from config an agent session w
 
 Options:
 
-- **A. Pin all seven.** No filter runs anywhere in the gate. But an empty smudge in the fast-forward, the restore and `worktree add` writes git-lfs pointer files where the owner (or the loop) expects content: every merge into the owner's main checkout of an lfs repository would leave pointers until the owner runs `git lfs checkout`. That changes what the owner's checkout receives, silently (S10, S5's real-use value).
-- **B. Pin the four read-only calls (both statuses, the base status, `worktree remove`); leave the three writes (restore, fast-forward, `worktree add`) unpinned.** Every gate verdict read from a work tree comes from git's raw view, not from a filter. The writes produce what the owner's own git would. The fast-forward rewrites every path the restore wrote (restored paths are paths the merge changes), so pinning the restore alone would remove no run of the filter (S1: no restriction whose bypass is already allowed).
+- **A. Pin all seven.** No filter runs anywhere in the gate. But an empty smudge in the fast-forward, the restore and `worktree add` writes git-lfs pointer files where the owner (or the loop) expects content: every merge into the owner's main checkout of an lfs repository set up with `git lfs install --local` would leave pointers until the owner runs `git lfs checkout`. (With lfs in global config, as plain `git lfs install` writes it, that already happens at main, since git_harden reads no global config: see residuals.) That changes what the owner's checkout receives, silently (S10, S5's real-use value).
+- **B. Pin the four read-only calls (both statuses, the base status, `worktree remove`); leave the three writes (restore, fast-forward, `worktree add`) unpinned.** Every gate verdict read from a work tree comes from git's raw view, not from a filter. The writes produce what the owner's own git would. The fast-forward writes again (or deletes) every path the restore wrote (restored paths are paths the merge changes), so pinning the restore would not keep the filter off those paths (S1: no restriction whose bypass is already allowed).
 - **B'. B plus the restore** (the brief's "all but the fast-forward"). Dominated by B: the filter still runs in the very next call, and the restore's output (in the failure window between them) would differ from what the owner's git writes.
 - **C. Status quo, comment corrected.** Fails H1: the status verdicts stay filter-sourced, and the edit-overwrite case above stays live.
 - **D. Refuse a repository with any `filter.*` key** (as `install.sh`'s `git_state_gate` does). Refuses every lfs or nbstripout repository: FP-113's shape (an overbroad guard failing every existing clone), and S1 friction for no gain over B.
@@ -36,12 +36,16 @@ Path A: B dominates. It survives H1 for every verdict, H2 (a failed read refuses
 
 Smaller choices, one line each:
 - Pair transport: `GIT_CONFIG_KEY_n` env pairs after `HARDEN`'s, not `git -c`: `-c` splits at the first `=`, so a driver named `a=b` would pin the wrong key (tested).
-- Name source: `git config --name-only -z --get-regexp '^filter\.'` at the call's own directory (includes and `config.worktree` counted, as the call itself reads them), plus each populated submodule below it, since status recurses into submodules and git passes the pairs to that child (probed, tested).
+- Name source: `git config --name-only -z --get-regexp '^filter\.'`, run with `GIT_CONFIG` unset (git config alone reads that legacy variable's one file in place of the repository's; review pass 1 security F1), at the call's own directory (includes and `config.worktree` counted, as the call itself reads them), plus each populated submodule below it, since status recurses into submodules and git passes the pairs to that child (probed, tested).
 - Values: `clean`, `smudge`, `process` empty (git treats an empty command as no filter) and `required=false`, without which `filter.lfs.required=true` makes status exit 128 (the design's probe; the lfs cases here pass).
 - A failed name read refuses (`FGIT_WHY`), never runs the call unpinned (H2); tested with a git shim.
 - In `wt_base` the call is inside `$(...)`, so a failed read surfaces as that function's existing "git status or check-ignore failed" refusal.
 
 ## Residuals (stated, not closed)
+
+- Global lfs config (for the cycle, pre-existing at main): git_harden sets `GIT_CONFIG_GLOBAL=/dev/null`, so a filter defined only in the owner's global config (plain `git lfs install`) is read by no gate call. The fast-forward into the owner's main checkout then writes lfs pointer files where the owner's own git writes content (review pass 1 fact-check claim 9b, probed). This branch neither causes nor fixes it; it may deserve its own brief.
+- Enumeration window: a filter name written to the shared config, or a submodule populated, between fgit's read and its call is not pinned. Under S1 an honest concurrent filter gives the owner's own answer; a lying one is a hostile author. git has no wildcard key to close it.
+- A smudge or process filter that fails (git-lfs missing from the gate's PATH with `required=true`) or hangs can stop the fast-forward part way through W, as at main.
 
 - A filter still runs in the three write calls: land's `checkout-index` and `merge --ff-only` in the owner's main checkout, and `--start`'s `worktree add`. That is what the owner's own `git merge` or `git worktree add` would run; the gate's verdicts no longer depend on it, because the W status that guards the fast-forward is pinned.
 - False refusal: under the pin git reads a filtered file whose stat changed (or is racily clean, as files just written in the same second as the index are) raw, so in an lfs or nbstripout repository it can read as modified where the owner's git sees it clean. The gate then refuses (fail closed), and the refusal now ends with the way forward: the owner's own `git status` there refreshes the index. Revisit if this fires in real use more than rarely.

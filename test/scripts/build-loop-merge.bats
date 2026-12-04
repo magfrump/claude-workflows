@@ -30,7 +30,7 @@ shim() {
       echo 'exec "$REAL" "$@"'; } > "$SHIM/git"
     chmod +x "$SHIM/git"
 }
-FNOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed can read as modified until git status there refreshes the index"
+FNOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed, or that was just written, can read as modified until git status there refreshes the index"
 # refused WHY: --merge refused brief x with WHY, listed feat/x's path, and left main at M.
 refused() {
     [ "$status" -eq 2 ] && [ "${lines[0]}" = "refuse $B: $1" ] && [ "${lines[1]}" = "path $B A work-feat-x.txt" ] \

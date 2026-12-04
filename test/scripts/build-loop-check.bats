@@ -966,7 +966,8 @@ ENVS="is set, so git can read another repository, work tree, index or object sto
     has "deny $B A docs/roadmap.md: $NOWN"; has "path $B A work-feat-x.txt"
 }
 
-# lfs_filter: filter.lfs as git lfs install --local writes it (required true), sed
+# lfs_filter: filter.lfs as git lfs install --local writes it (required true; its
+# process key left out, which fgit pins all the same), sed
 # standing in for git-lfs (main stores "pointer", the checkout "content"); each
 # command marks a *-ran file. FNOTE: the way forward a status refusal then adds.
 lfs_filter() {
@@ -974,7 +975,7 @@ lfs_filter() {
     git config filter.lfs.smudge "touch '$BATS_TEST_TMPDIR/smudge-ran'; sed s/^pointer/content/"
     git config filter.lfs.required true
 }
-FNOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed can read as modified until git status there refreshes the index"
+FNOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed, or that was just written, can read as modified until git status there refreshes the index"
 # honest: --state prints ok, and --check passes self-merge brief x (sm) from
 # this checkout, its checkout rule included. Each setup below is an ordinary
 # one the gate refused before brief 2026-11-01-relax-gate-git-state.
@@ -1020,6 +1021,16 @@ honest() {
     rm -f "$BATS_TEST_TMPDIR"/*-ran; touch -d '2000-01-01' a.txt "$B" sub/f.y
     cook
     ! ls "$BATS_TEST_TMPDIR"/*-ran 2>/dev/null || { echo "the gate ran a filter"; return 1; }
+}
+
+@test "--check pins a planted filter driver with GIT_CONFIG set in the caller's environment, which git config alone reads in place of the repository's config (brief 2026-12-03-gate-pin-filter-drivers, security pass 1 F1)" {
+    sm; echo x > a.txt; commit_all a
+    git config filter.plant.clean "touch '$BATS_TEST_TMPDIR/plant-clean-ran'; cat"; echo '*.txt filter=plant' > .git/info/attributes
+    : > "$BATS_TEST_TMPDIR/empty.cfg"; touch -d '2000-01-01' a.txt
+    GIT_CONFIG="$BATS_TEST_TMPDIR/empty.cfg" cook
+    [ ! -e "$BATS_TEST_TMPDIR/plant-clean-ran" ] || { echo "the gate ran a filter"; return 1; }
+    GIT_CONFIG="$BATS_TEST_TMPDIR/missing.cfg" cook
+    [ ! -e "$BATS_TEST_TMPDIR/plant-clean-ran" ] || { echo "the gate ran a filter"; return 1; }
 }
 
 @test "--check refuses, naming the gap, when it cannot read the filter drivers it pins or list the submodules (brief 2026-12-03-gate-pin-filter-drivers, H2)" {
