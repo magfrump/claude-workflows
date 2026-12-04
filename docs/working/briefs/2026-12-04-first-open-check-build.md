@@ -26,7 +26,7 @@ The owner answered Q-421 (archived in `docs/working/questions-archive.md`) with 
 Branch: feat/first-open-check
 
 Policy: review
-Dispatched: 1
+Dispatched: 2
 Paths: devcontainer-config/cc-first-open.sh devcontainer-config/cc-isolated.sh devcontainer-config/install.sh scripts/self-improvement.sh scripts/lib/si-morning-summary.sh scripts/lib/dev-cycle-read.sh hooks/live-verify-gate.sh guides/cc-isolated-usage.md test/
 
 ## Out of scope
