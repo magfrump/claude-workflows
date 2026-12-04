@@ -44,7 +44,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 - **Next 2 (d): give decision 039's runtime-log trigger a readable route** (Q-376 line B7 "let it read"; review, gate code). Brief `docs/working/briefs/2026-12-02-runtime-log-trigger-route.md`. Ready at cd71c2c2, merge entry Q-420.
 
-- **Git exec-state flag in the digest** (owner, 2026-12-03, Q-350 R2 [1] with follow-up [b]; review, gate code). Brief `docs/working/briefs/2026-12-03-git-exec-state-digest.md`: the design pass's option C with sub-choice C1 (a new library; the loop's tentative pick, standing as default; C2, reusing `cc-exit-scan.sh`, is the merge entry's alternative).
+- **Git exec-state flag in the digest** (owner, 2026-12-03, Q-350 R2 [1] with follow-up [b]; review, gate code). Brief `docs/working/briefs/2026-12-03-git-exec-state-digest.md`: the design pass's option C with sub-choice C1 (a new library; the loop's tentative pick, standing as default; C2, reusing `cc-exit-scan.sh`, is the merge entry's alternative). Blocked at 363cb9e9 (iteration 2026-12-04-0203): the review loop hit its three-pass cap with three reds open; a fourth pass is Q-424.
 - **Stop the gate running repository filter drivers** (from the `.git/hooks` design pass, ab327abf; review, gate code; `docs/constraints.md` H1). Brief `docs/working/briefs/2026-12-03-gate-pin-filter-drivers.md`: five git calls in `scripts/build-loop.sh` run a planted filter; its divergent design weighs what pinning does to an lfs main checkout.
 
 ## Next
