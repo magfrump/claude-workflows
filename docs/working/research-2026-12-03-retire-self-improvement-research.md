@@ -12,6 +12,7 @@ full file stem, so this doc is
 is what the brief asked for.
 
 Failure-pattern grep: FP-008
+Failure-pattern skip: the branch's fix commits correct this doc's own prose after review, with no code bug behind them, so none earns a library entry.
 
 The grep of `docs/failure-patterns.md` (the repo's library of root-caused bugs) for removal,
 deletion, orphan and self-improvement terms returned FP-008 ("dangling reference test failure
@@ -22,15 +23,17 @@ but describe worktree lifecycle bugs inside the loop itself, which the removal d
 
 ## Motive and what "retire" means
 
-The owner asked, on 2026-12-03 while answering the threat-model walkthrough (question Q-350,
-risk R4, answer [1]; archived in `docs/working/questions-archive.md`), to retire
+The owner asked, on 2026-12-03 in the session that answered the threat-model walkthrough
+(question Q-350, archived in `docs/working/questions-archive.md`; the retire request is a
+separate "Plus:" item of that answer, which the roadmap files under risk R4), to retire
 `scripts/self-improvement.sh`, expecting the dev cycle's brainstorm to cover its use cases.
-That reverses decision-log row 57 (2026-09-27: "will be resumed, not retired"). The loop is
-also the only self-mergeable script that starts headless `claude -p` sessions, and it is
-dormant: the newest round report in the main checkout's gitignored archive
-(`docs/working/archive/`) is `2026-08-06-round-1-report.json`, and the roadmap and the
-questions archive record it as dormant since (it waited on the trust case for its implementer
-children, question Q-146).
+That reverses decision-log row 57 (2026-09-27: "will be resumed, not retired", pending a trust
+case, question Q-075). The loop is also the only self-mergeable script that starts headless
+`claude -p` sessions with tools and write access (`scripts/lite-review.py` also runs
+`claude -p`, but with no tools and an empty working directory), and it is dormant: the newest
+round reports in the main checkout's gitignored archive (`docs/working/archive/`, files
+prefixed with their archiving date, 2026-08-06) carry timestamps of 2026-06-23, and the
+roadmap and the questions archive record the loop as dormant since.
 
 The status quo (keep the loop, dormant) is a valid outcome under `docs/constraints.md` S5
 (establish the motive first; deciding against a change is allowed). Section 2 says what would
@@ -60,7 +63,7 @@ runs the steps below in the main block (from line 450, guarded so tests can sour
 | M | Problem history: records which diagnosed problems the merged tasks solved, for item F | Step 4b, lines 1890-1943, `claude -p` at 1923 |
 | N | Failure-pattern harvest: for merged `fix:` tasks, a headless session appends FP-NNN entries from their retro docs to `docs/failure-patterns.md` and commits | Step 5b, lines 1944-1993, `claude -p` at 1978 |
 | O | Hypothesis log: appends each merged task's falsifiable hypothesis to `docs/working/hypothesis-log.md`, keyed by run id (decisions 010 and 012) | `append_approved_hypotheses` (`si-functions.sh:500`), called at line 1999; `si_default_run_id` (470) |
-| P | Completed-tasks log and round reports: `completed-tasks.md`, `round-N-report.json`, `round-history.json`, a one-line round summary and gate statistics | Step 6, lines 2002-2025; `init_round_log` to `finalize_round_log` (229-279), `print_round_summary` (300), `print_gate_stats` (`si-functions.sh:402`) |
+| P | Completed-tasks log and round reports: `completed-tasks.md`, `round-N-report.json`, `round-history.json`, a one-line round summary and gate statistics | Step 6, lines 2002-2026, round finalised at 2038; `init_round_log` to `finalize_round_log` (229-279), `print_round_summary` (300), `print_gate_stats` (`si-functions.sh:402`) |
 | Q | Morning summary: `docs/working/morning-summary.md`, refreshed after every round, with an action block, failure modes, project state (category mix, open hypotheses, recurring maintenance debt, recent rejections, "broken pipelines"), what is new, gate statistics, a contrastive approved-versus-rejected pair (one more `claude -p`), and deferred hypothesis-evaluation questions whose preconditions a script checks | `generate_morning_summary` (`si-morning-summary.sh:90`), called from `finalize_round_log` (line 276); `_compute_contrastive_pair` (793, `claude -p` at 870), `_summary_deferred_evaluation` (961), `_evaluate_script_preconditions` (1418) |
 | R | Cross-run memory: archives a finished run's working files under a run-id prefix | `scripts/archive-working-docs.sh` (run by hand; reads `docs/working/si-run-id.txt`) |
 | S | Removal candidates: flags skills, workflows and guides whose hypotheses were refuted or expired, optionally with never-invoked items from the usage log, for the manual subtraction checklist | `scripts/flag-removal-candidates.sh` (sources `si-morning-summary.sh` for `_locate_log_col`), `guides/subtraction-checklist.md`; run by hand |
@@ -84,7 +87,7 @@ whose branch `scripts/build-loop.sh --check` gates before step 9 merges it.
 | H | Implementation | Step 10 dispatches build loops into their own worktrees | None. A build loop commits for itself, so the commit helper (`si-commit.sh`) has no counterpart need |
 | I | Gates 1a-1f | `build-loop.sh --check` (commits, `Paths:` and the self-merge floor for scope and critical files, the failure-pattern rule), pr-prep step 1a's 400-line size cap, the tests the brief names, and `scripts/health-check.sh` (its check 6 runs shellcheck on every `.sh` file) | None |
 | J | Self-eval gate | pr-prep step 3a runs `/self-eval` on new or changed skills and workflows | Pr-prep has no baseline-versus-branch comparison. Small: the rubric scores are recorded per run in `docs/reviews/self-eval-*.md` |
-| K | Code-review gate | pr-prep's review-fix loop runs `/code-review` every pass, and the gate quotes the rubric (`skills/code-review/references/rubric.md`) in the merge record | The local rubric archive (`docs/working/reviews/round-*/`) stops growing; build loops commit their rubrics under `docs/reviews/`, which is a larger corpus. No cost found |
+| K | Code-review gate | pr-prep's review-fix loop runs `/code-review` every pass, and the gate quotes the rubric (`skills/code-review/references/rubric.md`) in the merge record | The local rubric archive (`docs/working/reviews/round-*/`) stops growing; build loops commit their rubrics under `docs/reviews/`, which is a larger corpus. One difference: the loop's gate ran the review itself, with a nonce, and failed closed; in a build loop the loop's own session writes the rubric and the gate reads it in advisory mode. Under `docs/constraints.md` S1 (gates defend against honest slips, not a hostile loop) an honest skip still shows as a missing rubric, so no cost found |
 | L | Merge | Step 9 (record and land, `build-loop.sh --merge`); a conflicting branch merges `main` itself or stops | None |
 | M | Problem history | Roadmap Done | None |
 | N | Failure-pattern harvest | pr-prep Step 0's advisory and the gate's rule that `fix(...)` commits carry a new FP-NNN entry or a `Failure-pattern skip:` line | None |
@@ -98,7 +101,7 @@ whose branch `scripts/build-loop.sh --check` gates before step 9 merges it.
 Two use cases have no full home: **O and Q's deferred outcome questions** (asking, some time
 after a change merged, whether its stated hypothesis held) and **S** (a periodic,
 evidence-driven list of things to remove). Neither has run since the loop went dormant
-(newest archived round, 2026-08-06), so retiring the loop does not take away something the
+(newest archived round report, timestamped 2026-06-23), so retiring the loop does not take away something the
 owner gets today; it removes the code that could restart them.
 
 ## 3. The removal unit
@@ -128,7 +131,7 @@ The roadmap's starting set, checked with `rg` across tracked files (excluding `a
 | `CLAUDE.md` line 10 | The rule rewording in section 4 | 2 |
 | `scripts/health-check.sh` | **Added:** remove check 10, "Feature integration (si-functions.sh)" (lines 721-800, its header line 60 and its call at 1189); left alone it would warn "not found, skipping" on every run | 85 |
 | `test/scripts/health-check.bats` | **Added:** drop the "gate 10" case (lines 500-511) | 13 |
-| `test/hermeticity-lint.bats` | **Added:** the four real-tree anchors (lines 870-914) pin `self-improvement.sh` and `si-morning-summary.sh` as the tree's known `claude` call sites; repoint them to a call site that remains, or replace them (decide by running `scripts/hermeticity-lint --root . --closure` on the branch) | ~45 |
+| `test/hermeticity-lint.bats` | **Added:** three of the four real-tree anchors (lines 870-914) pin `self-improvement.sh` and `si-morning-summary.sh` as the tree's known `claude` call sites, and the fourth's comment rests on them; repoint them to a network-capable call site that remains (decide which by running `scripts/hermeticity-lint --root . --closure` on the branch). At least one positive real-tree `spawns:` anchor and one stub-recognized anchor must survive: dropping them would leave the lint green whether or not it sees anything, the blind spot behind commit 4d39475 | ~45 |
 | `test/cc-isolated-functions.bats` | **Added:** drop the five "Gate 1h" cases (lines 1014-1056), which grep `self-improvement.sh` | ~43 |
 | `test/skills/code-review-factcheck-replication.bats` | **Added:** the case at line 109 skips when the script is absent (line 120), which `CLAUDE.md` forbids; drop the gate half of the case, keep the merge-spec half | ~20 |
 | `test/guides-paste-check.py` and `test/guides-paste-check.bats` | **Added:** they list blocks from the two deleted guides (lines 84, 87; bats 24, 194) | ~10 |
@@ -136,17 +139,23 @@ The roadmap's starting set, checked with `rg` across tracked files (excluding `a
 | `skills/code-review/SKILL.md` line 620 | Drop the sentence that `self-improvement.sh` reads the fact-check report's field names | ~3 |
 | `skills/dev-cycle/SKILL.md` lines 547-549 | **Added:** drop the "do not run `archive-working-docs.sh`" clause | ~3 |
 | `workflows/divergent-design.md` lines 319, 336, 341, 344, 346, 419, 420, 445, 611 | Reword the "SI loop" examples of a non-interactive or multi-round run (Path C and the round claim) and the note about the loop's gitignored round output | ~18 |
+| **Added:** `patterns/requesting-user-input.md` line 93 | The same "Path C (SI loop / overnight)" wording as `workflows/divergent-design.md` | ~2 |
+| **Added:** `scripts/health-check.sh` lines 482-483 | A comment explaining a skip by the loop's nested worktrees; keep the skip, reword the reason | ~2 |
+| **Added:** `docs/thoughts/code-review-evaluation-state.md` line 8, `docs/spikes/invocation-logger-hook-point.md` line 19 | Their "Relevant paths" lines name loop files; drop those paths, or the health check's freshness check (check 11) marks both docs stale after the deletion | (under `docs/`) |
 | **Added:** `guides/devcontainer-setup.md` line 435 | The "SI loop / cron" overnight-run caveat; drop the loop, keep the cron caveat if decision 015's trigger still needs it | ~2 |
 | `guides/README.md` lines 23, 25 | Drop the two deleted guides | 2 |
 | `guides/cross-project-setup.md` lines 42-46 | Drop the loop and the deleted guides from the "do not copy" list | ~4 |
 | `scripts/hermeticity/adapters/bash.json` line 24 | The closure comment's incident (commit 4d39475) can stay as history; reword "held" to past tense only if the reviewer asks | 0-2 |
 | `scripts/skill-usage-report.sh` line 104, `test/scripts/skill-paths.bats` line 5, `hooks/log-usage.sh` line 17 | **Added:** comments naming the deleted files | ~6 |
 | `.shellcheckrc` lines 6-11 | **Added:** the SC1091 suppression's stated reason is the loop's worktrees; reword or keep the suppression with a true reason | ~5 |
-| `docs/decisions/log.md` | A new row superseding decisions 005 and 020 and log rows 24 and 57, noting that decisions 008, 010 and 012 lose the loop they describe | (under `docs/`) |
+| `docs/decisions/log.md` | A new row superseding decisions 005 and 020, log row 57, and log row 24's clause that one helper in `self-improvement.sh` builds the flags (its lesson about silent headless failures stays in force through the reworded rule), noting that decisions 008, 010 and 012 lose the loop they describe | (under `docs/`) |
 
 **Leave alone.** `.gitignore` lines 15-33 (the loop's local files still sit in the main
 checkout; dropping the ignore rules would make them one `git add -A` from a commit);
-`hooks/guard-trusted-writes.py` lines 262-263 (accurate history); `docs/constraints.md` H4's
+`hooks/guard-trusted-writes.py` lines 262-263 (accurate history);
+`devcontainer-config/Dockerfile` line 3 (a history comment naming the "SI loop"; the file is
+an enforcement file, so an edit would need a `Live-verified:` trailer for no gain);
+`docs/working/research-build-loop-handoff.md` line 44 (another loop's dated working doc); `docs/constraints.md` H4's
 success line (its `rg` for `claude_headless_flags` keeps printing nothing, and the file is the
 owner's); `test/scripts/board.bats` line 231 (a pattern that stays true); decision records
 005-020 themselves (superseded by the log row, not rewritten); `docs/roadmap.md` and the
@@ -167,9 +176,11 @@ touches:
 
 - **gate code:** `scripts/lib/si-*.sh` (the gate-code pattern covers everything under
   `scripts/lib/`) and `skills/dev-cycle/SKILL.md`;
-- **`workflows/`:** `workflows/divergent-design.md`;
+- **`workflows/`:** `workflows/divergent-design.md` (refused by the `Self-merge never:` line
+  in `docs/dev-cycle.md`, not by `floor`);
 - **instruction files:** `CLAUDE.md`, `skills/code-review/SKILL.md` and
-  `skills/dev-cycle/SKILL.md` (the floor counts every `SKILL.md` as one);
+  `skills/dev-cycle/SKILL.md` (the floor counts every `SKILL.md` as one, and reports
+  `skills/dev-cycle/SKILL.md` under this word before its gate-code one);
 - **dot paths:** `.shellcheckrc`;
 - **`docs/decisions/`:** `docs/decisions/log.md`;
 - **another loop's working doc:** `docs/working/q125-verify-check.sh`.
@@ -181,17 +192,20 @@ So the unit is a review-policy brief with a merge entry, as the roadmap item exp
 Pr-prep step 1a caps a review unit at about 400 changed code lines, counted outside `docs/`,
 with deleted lines counting in full (the owner's 2026-09-28 decision, decision-log row 62).
 The deletions above come to about 10,600 counted lines (2052 + 2725 + 4408 + 383 + 414 + 280
-+ 146 + 219) and the edits to about 270. A split cannot get under the cap: the script alone
++ 146 + 219) and the edits to about 280. A split cannot get under the cap: the script alone
 is 2052 lines and cannot be deleted in parts while the tests that source it stay green. **The
 unit needs the owner's size-cap waiver** (step 1a: only the user can waive), as Q-095,
 Q-113 and Q-114 granted before. The review can still be bounded: the "Reviewer's path"
-section names the ~270 edited lines as the part to read, and the deletions are checked
+section names the ~280 edited lines as the part to read, and the deletions are checked
 mechanically (`git diff --stat --diff-filter=D main...HEAD` lists only the paths above, and
-an `rg` for the deleted names finds only history).
+an `rg` for the deleted names and for "SI loop" finds only history and the references the
+"Leave alone" list keeps on purpose). That sweep must be re-run by the removal brief, not
+taken from this list: a first fact-check of this doc found six references its own sweep
+had missed (now listed above).
 
 ### Design choices (divergent design, seeded with `docs/constraints.md` and the brief)
 
-- **Unit shape** (three options: one waived unit; two units, the ~270 edited lines first under
+- **Unit shape** (three options: one waived unit; two units, the ~280 edited lines first under
   the cap and the whole-file deletions second under a waiver; many stacked units). Many units
   fail outright (one file is over the cap). Two units cost a second review run and a second
   merge entry (S2: cost scales by passes; S10: spend the owner's attention last) and buy
@@ -202,8 +216,9 @@ an `rg` for the deleted names finds only history).
   without the loop it has no input, and a new feed is a new feature for its own brief; delete.
 - **`archive-working-docs.sh`**: delete or keep. Two options: it has no use without the loop
   (S6); delete.
-- **The hermeticity anchors**: repoint or replace; left to the removal brief, because choosing
-  needs a lint run this research brief does not allow.
+- **The hermeticity anchors**: which surviving call site to repoint them to is left to the
+  removal brief, because choosing needs a lint run this research brief does not allow;
+  dropping them is not an option (see the edit table).
 
 ## 4. The `CLAUDE.md` rule
 
@@ -225,9 +240,14 @@ deleted rule would lose the `--bare` lesson the owner's memory and log row 37 re
 silent-failure lore of row 24. Rewording keeps both at one line and is the only option that
 survives; **Path A**. Proposed wording, replacing line 10:
 
-> - A headless `claude -p` call (today only `scripts/lite-review.py`) never passes `--bare`, which drops subscription auth. One that writes files needs `--permission-mode acceptEdits`, and one that reads outside its cwd needs an `--add-dir` per root; without them it fails silently. Judge a run by its JSON envelope (`is_error`, `num_turns`), not its exit code (log rows 24, 37).
+> - A headless `claude -p` call (today only `scripts/lite-review.py`) never passes `--bare`, which drops subscription auth, and gets the least access it needs: `--tools ""` and an empty cwd when it neither writes nor reads the repo; `--permission-mode acceptEdits` when it writes; an `--add-dir` per outside root it reads, treated as writable under acceptEdits. A missing flag fails silently. Judge a run by its JSON envelope (`is_error`, `num_turns`), not its exit code (log rows 24, 37).
 
-That is one line in, one line out of always-loaded context (S2 allows up to about 30).
+That is one line in, one line out of always-loaded context (S2 allows up to about 30). The
+"treated as writable" clause follows the security review of this doc, which judged (at medium
+confidence, without running the CLI) that an added directory gets the same edit approval as
+the cwd under acceptEdits; the loop's one added directory, the root-owned
+`/opt/claude-workflows`, hid this. The clause is the conservative reading either way, and the
+removal brief can confirm it with a host check.
 
 ## 5. The roadmap Idea about the commit helper
 
@@ -252,19 +272,19 @@ waiver. Of the twenty things it does, eighteen have a home in the dev cycle, the
 gate or pr-prep. Two have none: asking later whether a merged change's hypothesis held (the
 hypothesis log and the morning summary's deferred questions), and a periodic,
 evidence-driven list of removal candidates. Neither has run since the loop went dormant
-(newest archived round, 2026-08-06), so retiring costs nothing the owner gets today; it
+(newest archived round report, timestamped 2026-06-23), so retiring costs nothing the owner gets today; it
 removes the code that could restart them, which a later brief could rebuild inside the dev
 cycle if the owner wants either. Because both are uncovered, the question below goes to the
 owner before the removal brief is written.
 
 **The removal unit.** Section 3: delete the script, its four libraries, 20 loop-only test
 files, `flag-removal-candidates.sh`, `archive-working-docs.sh`, the two loop guides and the
-Q-125 check pair; edit about 20 files to drop references (among them several missing from
+Q-125 check pair; edit about 25 files to drop references (among them several missing from
 the roadmap's list: `scripts/health-check.sh`'s check 10, the hermeticity anchors, the Gate 1h
 cases in `test/cc-isolated-functions.bats`, the guides paste check and
 `skills/dev-cycle/SKILL.md`); reword `CLAUDE.md` line 10 as in section 4; add a decision-log
-row superseding decisions 005 and 020 and log rows 24 and 57. About 10,600 counted deleted
-lines and 270 edited: it needs a merge entry (gate code, a workflow,
+row superseding decisions 005 and 020, log row 57 and log row 24's single-helper clause. About 10,600 counted deleted
+lines and 280 edited: it needs a merge entry (gate code, a workflow,
 instruction files, a dot path, the decision log) and the owner's size-cap waiver.
 
 **Owner question (one decision).** Retire the self-improvement loop now, knowing two of its
@@ -274,13 +294,13 @@ Why it is the owner's: the owner asked to retire it on the premise that the dev 
 its use cases, and this research found two it does not. Use case 1 is the outcome check: a
 merged change states a falsifiable hypothesis, and weeks later the owner is asked whether it
 held. Use case 2 is the subtraction pass: a list of skills or guides whose hypotheses failed
-or which nobody uses, as removal candidates. Both have been idle since August 2026. Option 1
+or which nobody uses, as removal candidates. Neither has run since June 2026. Option 1
 also needs a waiver of the ~400-line review cap (pr-prep step 1a), because the deletion is
 about 10,600 lines and cannot be split under it.
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
-| **[1] Retire, accept the two gaps** (pick) | Brief the removal unit as above | Grant the size waiver; review one merge entry (~270 edited lines) | You want an outcome check later: a new dev-cycle brief, no old code to revive |
+| **[1] Retire, accept the two gaps** (pick) | Brief the removal unit as above | Grant the size waiver; review one merge entry (~280 edited lines) | You want an outcome check later: a new dev-cycle brief, no old code to revive |
 | **[2] Retire, then port the two gaps** | Same unit, and two roadmap Ideas: an outcome check in the claim spot-check (step 4), a subtraction pass at the deep audit | As [1], plus reviewing two later briefs | Two new mechanisms for uses idle since August |
 | **[3] Keep it dormant** | No removal; the `CLAUDE.md` rule and the loop stay | None now | Its tests and hardening keep costing loop time; row 57 stands |
 
