@@ -1,9 +1,9 @@
-Commit: 47130810
-Fact-check runs: 1
+Commit: 3d2fbca4
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** docs/git-hooks-config-writes-design, 6a62a204..47130810 (full branch; one research doc) | **Reviewed:** 2026-12-03 | **Status: 🟡 PASSES WITH NOTES** — 0 red, 8 amber items, all fixed in the following commit; final confirming pass pending
+**Scope:** docs/git-hooks-config-writes-design, 6a62a204..3d2fbca4 (full branch; research doc and this rubric) | **Reviewed:** 2026-12-03 (pass 1 at 47130810, pass 2 at 3d2fbca4) | **Status: 🟡 PASSES WITH NOTES** — 0 red; pass 1's 8 and pass 2's 7 amber items fixed in the following commits; a further confirming pass follows
 
 ---
 
@@ -20,7 +20,7 @@ No red items. Both fact-check Incorrects are claims in a design doc, so tier pol
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A1 | Doc said the gate's own git calls run no plant. Its `git status` (`scripts/build-loop.sh:1642`, `:2038`) runs a planted clean filter under HARDEN (executed probe); the doc also leaned on this to dismiss D | Security / Fact-check | Medium (fact-check Incorrect, doc) | Fact-check claim 10b + security F1 | for-author | — | Fixed | Doc now states it in the sources table, "What runs a plant", C's misses and D's verdict. A new section records it as a residual, with a narrow gate fix offered to the cycle as a separate unit. |
+| A1 | Doc said the gate's own git calls run no plant. Its `git status` (`scripts/build-loop.sh:1642`, `:2038`) runs a planted clean filter under HARDEN (executed probe); the doc's C misses and sources row rested on it | Security / Fact-check | Medium (fact-check Incorrect, doc) | Fact-check claim 10b + security F1 | for-author | — | Fixed | Doc now states it in the sources table, "What runs a plant", C's misses and D's verdict. A new section records it as a residual, with a narrow gate fix offered to the cycle as a separate unit. |
 | A2 | Doc cited "the test that holds HARDEN equal across its copies"; HARDEN has one copy (`scripts/lib/dev-cycle-read.sh:360`) | Fact-check | Incorrect (doc) | Fact-check claim 18 | for-author | — | Fixed | The citation went with the key list it supported (see A4). |
 | A3 | The guard's `.claude` blanket rule; the one `install.sh` config read outside `repo_git`; cc-exit-scan's exit 3/4 and worktree note | Fact-check | Mostly accurate | Fact-check claims 3, 12, 13 | for-author | — | Fixed | Sources table rows reworded. |
 | A4 | The key list reused from `install.sh` matched 4 of 13 keys that make git run a command (probe); cc-exit-scan rejects key lists for this reason | Security | Medium | Security F2 | for-author | — | Fixed | C now snapshots content (config key=value, hook hashes, include targets). Reusing cc-exit-scan became owner sub-question C1/C2. |
@@ -28,6 +28,13 @@ No red items. Both fact-check Incorrects are claims in a design doc, so tier pol
 | A6 | The coverage table claimed `git -C`, submodules and global config, but C read one common dir | Security | Medium | Security F4 | for-author | — | Fixed | The table says next iteration, cycle repo only. `modules/**`, `commondir` and global config are in the snapshot; `git -C` elsewhere and embedded repos are listed as misses. |
 | A7 | The baseline was a fingerprint line the cycle copied by hand; one miss resets it silently, and there was no "no baseline" output | Security | Medium | Security F5 | for-author | — | Fixed | The script owns the baseline file and prints "unchecked: no baseline". The flag repeats until an fyi entry is answered. |
 | A8 | Whether `Bash(git config:*)` stops `git -C x config` is unverified | Fact-check | Unverifiable | Fact-check claim 17 | for-author | — | Fixed | Candidate A now marks it unverified, citing Q-176 as the evidence. A is rejected on S1 either way. |
+| A9 | A `core.attributesFile` that unsets `filter` was offered as a gate fix; it does not stop a repository filter (probe, git 2.39.5) | Fact-check | Incorrect (doc) | Pass 2 fact-check r3 claim 34a | for-author | — | Fixed | Option removed; the residual section says why. |
+| A10 | "`Bash(git config:*)` blocks the `git config --get` calls skills and scripts make": the reads are inside scripts, which a Bash rule never sees | Fact-check | Incorrect (doc) | Pass 2 fact-check r3 claim 25 | for-author | — | Fixed | Candidate A reworded. |
+| A11 | Wording: FP-151, nested `.git` below a verified worktree root, `install.sh:231`, the launcher's exit after the worktree note, the G4 quote, four key families, lfs, two SHAs, the source of the pre-mortem wording, pass 1's count | Fact-check | Mostly accurate | Pass 2 fact-check r1-r3 | for-author | — | Fixed | Each corrected in place. |
+| A12 | The filter residual named two of the five gate call sites (`build-loop.sh:1642`, `:2038`, `:2063`, `:2073`, `:2261`) and left the H1 fix optional | Security | Medium | Pass 2 security 1 | for-author | — | Fixed | All five sites and the clean, smudge and process keys listed. Recommended to the cycle as an H1 roadmap unit. |
+| A13 | The baseline mode adopted the current state when the owner answered, absorbing a plant made in between; a lost baseline re-baselined | Security | Medium | Pass 2 security 2 | for-author | — | Fixed | The baseline mode takes the acknowledged hash and refuses on a mismatch. The record keeps the hash, so a lost baseline reads as a change. |
+| A14 | The global config, read through git, is empty under the digest's `GIT_CONFIG_GLOBAL=/dev/null` | Security | Medium | Pass 2 security 3 | for-author | — | Fixed | Read by path (the home and XDG global files), with a test under the hardened environment. |
+| A15 | Config values (tokens in remote URLs, `http.extraHeader`) would land in committed entries | Security | Medium | Pass 2 security 4 | for-author | — | Fixed | Records hold hashes only, and the baseline is untracked in the common git dir. |
 
 ---
 
@@ -36,6 +43,8 @@ No red items. Both fact-check Incorrects are claims in a design doc, so tier pol
 | # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|
 | C1 | A `commondir` or `.git` pointer rewrite is out of scope under S1. It is noted only because the doc listed the pointer but not `commondir` | Security F6 | Informational | for-author | — | Fixed (both noted; `commondir` is in the snapshot) |
+| C2 | IDE branch keys churn, so "no cost while nothing changes" was misleading, and the first-run fyi always fired | Pass 2 security 5 | Low | for-author | — | Fixed (a data-only allowlist goes to a digest line; the first run lists only non-default records) |
+| C3 | C1 covers less than cc-exit-scan from day one, but the owner question called it future drift | Pass 2 security 6 | Low | for-orchestrator-synthesis | — | Fixed (stated in C, C1 and option [1]) |
 
 ---
 
