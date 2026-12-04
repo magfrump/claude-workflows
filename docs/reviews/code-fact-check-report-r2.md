@@ -1,513 +1,694 @@
-Commit: 46342d66
+Commit: d59141d3
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.claude/wt-q180 (branch `chore/q180-repin-pastes`, HEAD 46342d66, vs main b71a4e9e)
-**Scope:** full branch diff `git diff main...HEAD` (docs/roadmap.md, docs/working/checkpoint-build-loop-handoff.md, docs/working/questions.md) plus the two commit messages in `git log main..HEAD`; claims checked against the branches and commits they name. Replicate 2.
-**Checked:** 2026-10-15
-**Total claims checked:** 27
-**Summary:** 24 verified, 2 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-03-gate-pin-filter-drivers (branch fix/gate-pin-filter-drivers, HEAD d59141d3)
+**Scope:** `git diff d76eb925..HEAD` for scripts/build-loop.sh, test/scripts/build-loop-{check,merge,free,dispatch}.bats, docs/working/research-2026-12-03-gate-pin-filter-drivers.md, plus the commit messages of 80cadb08 and 270999db; enclosing functions read whole (fgit 1046-1074, checkout_gate, edits, land 2051-2141, wt_base 2268-2293, free_one 2298-2330, merge_ident, gate_repo/gate_git, git_harden in scripts/lib/dev-cycle-read.sh:360-371)
+**Replication:** k=3, replicate 2 (final confirming pass)
+**Checked:** 2026-12-03 (execution timestamps below are UTC, 2026-12-04)
+**Total claims checked:** 40
+**Summary:** 35 verified, 4 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
 
-Hallucination log: `docs/reviews/hallucination-patterns.md` read; no logged pattern resembles any claim here (the closest, a miscounted test tally, does not match: every count below recounted equal).
+Execution logs (all under `/tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review2/fc2/`, git 2.39.5, no network):
 
-Execution environment for all `executed` claims: bash 5 / zsh in the review container, git as installed, scratch directory `/tmp/claude-1000/-workspace/736a173d-70f8-4751-993a-da117d91dc21/scratchpad/cfc-r2/` (abbreviated `$S` below; all logs live there because this run may write only this report). Every probe ran under `timeout`; the detached worktree and scratch clones were removed before reporting, and no process was left running.
+- `bats-branch.log` / `bats-branch.ts`: `timeout 900 bats -f 'gate-pin-filter-drivers' test/scripts/build-loop-{check,merge,free,dispatch}.bats`, cwd the worktree, 2026-12-04T01:37:41Z, exit 0 (8/8 ok).
+- `bats-d76eb925.log` / `.ts`: the same command in `fc2/copy-d76eb925` (`git archive d76eb925 scripts test` with HEAD's four test files copied in, `git init` + commit), 2026-12-04T01:37:59Z, exit 1: cases 1-5, 7, 8 not ok; case 6 (lfs fast-forward) ok.
+- `bats-80cadb08.log` / `.ts`: the same in `fc2/copy-80cadb08`, 2026-12-04T01:38:03Z, exit 1: cases 1, 3, 5 not ok (case 3 = the GIT_CONFIG case, "the gate ran a filter"; 1 and 5 fail only on the FNOTE text 270999db reworded).
+- `bats-ordinary.log`: `timeout 300 bats -f "owner's ordinary git setup" test/scripts/build-loop-merge.bats`, cwd the worktree, 2026-12-04T01:40:50Z, exit 0.
+- `probe1.out` (`probe1.sh`, cwd `fc2/p1.*`, 2026-12-04T01:39:13Z, exit 0): GIT_CONFIG vs git config and status, empty clean/process pins, required=true without/with required=false, `-c` split at "=", grep -z exit codes.
+- `probe2.out` (`probe2.sh`, cwd `fc2/p2.*`, 2026-12-04T01:39:29Z, exit 0): env pair with "=" in the driver name, env pairs reaching a submodule's child status, raw reads after a timestamp change, owner's status refresh vs GIT_OPTIONAL_LOCKS=0, racily-clean read.
+- `probe3.out` (`probe3.sh`, cwd `fc2/p3.*`, 2026-12-04T01:40:20Z, exit 0): config.worktree names enumerated; same-size vs size-change edit under a lying clean filter.
+- `probe4.out` (`probe4.sh`, cwd `fc2/p4.*`, 2026-12-04T01:40:34Z, exit 0): a failing required smudge during `merge --ff-only`.
+- `fpgrep-d76eb925.txt`, `fpgrep-HEAD.txt`: the research doc's failure-pattern grep run on `git show REF:docs/failure-patterns.md`, cwd the worktree, ~2026-12-04T01:40Z, exit 0.
+
+Hallucination-pattern log (`docs/reviews/hallucination-patterns.md`) read first. Claim 1's test count resembles the logged count patterns ("All 85 tests ... hold 97", "mode1-equiv 33 ... holds 25"; first seen in earlier 2026 reports), but this time the count is right. Claim 37b (a residual said to be "named in the research doc" that is not there) resembles no logged fabrication pattern: the finding exists, in the rubric instead.
+
+Prior findings A1-A4 (pass 1): A1 fixed and tested (Claims 7, 31, 37a). A3 fixed (Claim 1). A4 fixed (Claims 17a, 18, 25). A2 is fixed in the build-loop.sh comment (Claim 20) but two research-doc sentences still carry the unscoped wording (Claim 5).
 
 ---
 
-## Claim 1: "Cycle 2 (2026-10-14): 42 multi-file landings after cac2ba0c (cycle 1's own three landings excluded); 25/42 carry the line, 38/42 committed a rubric, 4/42 have neither (df18413a, 0fbf9742, b8807e76, 52053432)"
+## Claim 1: "fails 6 of 7 cases (all but the lfs fast-forward case, which passes on both); on this branch all pass. The GIT_CONFIG case added after review pass 1 also fails without its fix."
 
-**Location:** `docs/roadmap.md:77-80`
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:5`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the doc's reproduction re-run at d76eb925 (seven 80cadb08-era cases plus the later GIT_CONFIG case), at 80cadb08 for the GIT_CONFIG case, and at HEAD; does not establish the reason for each main failure beyond the log lines quoted (checked for the check, merge, free and dispatch cases only).
+
+At d76eb925 the original seven cases give six `not ok` and one `ok`, the lfs fast-forward case: `ok 6 --merge into W in a git-lfs-shaped repository ...` (bats-d76eb925.log). The eighth case (GIT_CONFIG) also fails there. At 80cadb08 that case fails with `# the gate ran a filter` (bats-80cadb08.log), and at HEAD all 8 pass (bats-branch.log, exit 0). The main failures are the filter's doing: check case 2 refuses with `git status failed or warned in the checkout`; merge case 5 prints `merged ... path ... M shared.txt`; free and dispatch leave `clean-ran` (quoted from bats-d76eb925.log).
+
+**Evidence:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:5`, bats-branch.log, bats-d76eb925.log, bats-80cadb08.log
+
+---
+
+## Claim 2: "`git_harden` ... exports `HARDEN`'s config pairs as `GIT_CONFIG_KEY_n`/`GIT_CONFIG_VALUE_n` for every git call in the process. It pins hooks, fsmonitor and `core.attributesFile`, but no filter driver."
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:9`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the four figures and four hashes as first-parent merges of b279a2ba after cac2ba0c touching more than one file, "line" = `← carried from RPI` in the body, "rubric" = an A/M `docs/reviews/code-review-rubric*` path; does not establish the "About 36" estimate or the cycle-3 figures.
-
-cac2ba0c is the *latest* of cycle 1's three landings on the first-parent line (`git log --first-parent b279a2ba`: `cac2ba0c 2026-10-02 18:20`, `188e0a7d 16:51`, `90364c73 14:43`), so "after cac2ba0c" alone excludes all three, matching the parenthetical. Command `bash $S/uptake.sh b279a2ba cac2ba0c` (cwd the worktree, exit 0, 2026-10-15T14:05) printed:
-
-```
-tip=b279a2ba since=cac2ba0c skip=[] n=42 line=25 rubric=38 neither: df18413a 0fbf9742 b8807e76 52053432
-```
-
-**Evidence:** `docs/roadmap.md:77-80`; `$S/uptake.sh` (output quoted above, captured in this session's transcript; rerunnable)
-
----
-
-## Claim 2: "U4c merged at 308196e7 (Q-144 [1]); U5 built and reviewed on `feat/build-loop-u5` (tip 7c91b974 …), not merged … it lands inside `merge/build-loop-u5-resolved-r2` 7326d715 or `merge/u5-and-q145-r2` 6c841192"
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:2-3`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the merge commit, its subject's Q-144 tag, U5's tip and non-merge state, and ancestry of 7c91b974 in both named branches; does not establish the review history inside U5's rubric beyond its loop-outcome line.
+**Scope:** Covers HARDEN's key list and git_harden's export; does not establish that every caller runs after git_harden (checked only for build-loop.sh's top level, `scripts/build-loop.sh:964`).
 
-`git log -1 308196e7`: `Merge branch 'feat/build-loop-u4c': … step 0.1's image checks (Q-144 [1])`, an ancestor of main. `git rev-parse feat/build-loop-u5` = `7c91b97455db…`; `git merge-base --is-ancestor 7c91b974 main` fails (not merged). 7326d715's second parent is e088c7e3, whose second parent is 7c91b974; 6c841192's second parent is 7326d715. The rubric's "Loop outcome" line says the final pass "met exit condition 2" and a narrow k=1 check followed (`docs/reviews/code-review-rubric-2026-10-14-feat-build-loop-u5.md:140-144` at 7c91b974), consistent with "loop ended escalate, narrow check held".
+`scripts/lib/dev-cycle-read.sh:360`: `HARDEN=(core.useReplaceRefs=false core.hooksPath=/dev/null core.fsmonitor=false core.attributesFile=/dev/null log.date=default log.showSignature=false commit.gpgSign=false i18n.logOutputEncoding=UTF-8)`. No `filter.` key. `:367-370` exports each as `GIT_CONFIG_KEY_$c`/`GIT_CONFIG_VALUE_$c` and then `GIT_CONFIG_COUNT`.
 
-**Evidence:** `docs/working/checkpoint-build-loop-handoff.md:2-3`; `git log --first-parent 09a2876f..6c841192`; rubric at 7c91b974 `:140-144`
-
----
-
-## Claim 3: "Order for the user's pastes, all in the container's `/workspace`: land `chore/q180-repin-pastes` …, then Q-162 (`merge/ready-2026-10-15-r2`, 09a2876f), then Q-164 [1] and, if wanted, Q-163, in either order, then Q-156's release"
-
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:10`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the branch's own Q-162/163/164 paste blocks run verbatim (only `cd /workspace` re-targeted and the deletion loop replaced by an echo) in scratch clones under bash and zsh, chore branch landed first; does not establish Q-156's release paste or behaviour on a /workspace with planted config (see Claim 9b).
-
-Command: `bash $S/paste-run.sh {bash,zsh} $S/pr-{bash,zsh}` (cwd scratchpad, 2026-10-15T14:06:16, runner exit 0 both). Excerpt of `$S/paste-run.log`:
-
-```
---- Q-163 before Q-162:  Q-162's merge is not on main: run it first   exit=1
---- Q-164 before Q-162:  Q-162's merge is not on main: run it first   exit=1
---- Q-162:  Merge made by the 'ort' strategy.  DELETION-STEP-REACHED   exit=0
---- Q-164:  Auto-merging docs/roadmap.md / Auto-merging docs/working/questions.md … exit=0 merged 2nd parent=7326d715
---- Q-163:  exit=0 merged 2nd parent=6c841192
-final tree e12d4a6a…  expected (6c841192 merged with chore): e12d4a6a…
-```
-
-The reverse order (Q-163 then Q-164) was run with merge-tree/commit-tree in `$S/orders.sh` (log `$S/orders.log`, exit 0, 14:01:16), including the chore-first variant: every step merged cleanly and both orders give tree 55bca2bf, equal to 6c841192's.
-
-**Evidence:** `docs/working/questions.md:88-92,117-123,149-155`; `$S/paste-run.sh`, `$S/paste-run.log`, `$S/orders.sh`, `$S/orders.log`
+**Evidence:** `scripts/lib/dev-cycle-read.sh:360-371`, `scripts/build-loop.sh:964`
 
 ---
 
-## Claim 4: "The first Q-162 paste on 2026-10-15 aborted on the override-log conflict, as its note said (a760a5e5 predated Q-178's landing); main was left clean."
+## Claim 3: Site table: seven sites with their lines at main (1642, 2038, 2063, 2073, 2261, 2222, 2187), modes, read/write kinds and "Confirmed at main by" column
 
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:10` (also commit 46342d66's body)
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:13-19`
 **Type:** Reference / Behavioral
 **Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers every line number at d76eb925, and the confirmations for the checkout, W status, fast-forward, free and dispatch rows; does not establish the restore row's "scratch probe" (not re-run here: no bats case exercises a restore with a filter).
+
+Each number holds the named call in `git show d76eb925:scripts/build-loop.sh`: `1642: git status --porcelain=v1 -z ...`, `2038: git -C "$w" status ...`, `2063: git -C "$w" checkout-index -f -q -- "$p"`, `2073: ... merge --ff-only -q "$NEW"`, `2187: ... git worktree add -q --lock ...`, `2222: out="$(git -C "$MAINWT" status ...`, `2261: if git -c status.showUntrackedFiles=normal worktree remove ...` (fc2/main-build-loop.sh, quoted). The confirmations match the main run (Claim 1). The fast-forward's "reads: its up-to-date check runs clean" row cites the existing "ordinary git setup" case. That case still asserts `[ -e "$BATS_TEST_TMPDIR/clean-ran" ]` (`test/scripts/build-loop-merge.bats:71`) and passes at HEAD (bats-ordinary.log), where the W status is pinned, so the clean run is the fast-forward's.
+
+**Evidence:** fc2/main-build-loop.sh:1642,2038,2063,2073,2187,2222,2261; `test/scripts/build-loop-merge.bats:55-72`; bats-d76eb925.log; bats-ordinary.log
+
+---
+
+## Claim 4: "at main a planted clean filter that prints main's bytes hid an owner's edit from the W status, and the fast-forward then overwrote it"
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:21`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the merge case's same-size edit at d76eb925; does not establish the outcome for an edit of a different size (that one shows in status without the filter, probe3).
+
+At d76eb925 the merge case printed `merged docs/working/briefs/2026-10-01-x.md ...` with `path ... M shared.txt`, where it should have refused and kept W's `edit` (bats-d76eb925.log, quoted). At HEAD the same case refuses and W keeps `edit` (bats-branch.log, case 5 ok).
+
+**Evidence:** `test/scripts/build-loop-merge.bats:74-87`, bats-d76eb925.log, bats-branch.log
+
+---
+
+## Claim 5: "The writes produce what the owner's own git would." (option B) and "That is what the owner's own `git merge` or `git worktree add` would run" (residuals)
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:30`, `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:50`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers the three unpinned writes for filters defined in repository config; does not establish the claim for filters defined only in global or system config, where it fails.
+
+Both sentences are unscoped, the wording pass-1 finding A2 scoped in the code comment (`scripts/build-loop.sh:982`: "For a filter in the repository's own config ..."). The gate exports `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1` (`scripts/lib/dev-cycle-read.sh:370`). So with `filter.lfs.*` only in global config (plain `git lfs install`), the gate's fast-forward runs no smudge and writes pointer files where the owner's git writes content. The same doc states this exception elsewhere: option A's parenthetical at `:29` and the residual at `:46` ("a filter defined only in the owner's global config ... is read by no gate call"). Precise version: "For a filter in the repository's own config, the writes produce (and run) what the owner's own git would."
+
+**Evidence:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:29-30,46,50`, `scripts/lib/dev-cycle-read.sh:370`, `scripts/build-loop.sh:982-986`
+
+---
+
+## Claim 6: "`-c` splits at the first `=`, so a driver named `a=b` would pin the wrong key (tested)" / "They ride git_harden's GIT_CONFIG_KEY_n pairs, after its own: a -c pair would split a driver name holding \"=\""
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:38`, `scripts/build-loop.sh:1037-1038`
+**Type:** Behavioral / Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers git 2.39.5's `-c` parsing, the env-pair route for a name holding "=", and fgit continuing git_harden's numbering; does not establish fgit's behaviour when GIT_CONFIG_COUNT is unset (it starts at 0, which only matters outside build-loop.sh, since git_harden always exports it).
+
+probe1.out: `git -c 'filter.a=b.clean=' config --show-origin ...` lists `command line:	filter.a b.clean=`, and the planted `a=b` clean filter still ran (`-c pin missed: filter ran`). probe2.out: `env GIT_CONFIG_KEY_0=filter.a=b.clean GIT_CONFIG_VALUE_0= ... git status` printed `env pin worked`, and the unpinned control ran the filter. Continuation: `scripts/build-loop.sh:1047`: `local d="$1" c="${GIT_CONFIG_COUNT:-0}" ...`, and `:1073`: `env "${pin[@]}" "GIT_CONFIG_COUNT=$c" git "$@"`, where git_harden has exported `GIT_CONFIG_COUNT="$c"` after its own pairs (`scripts/lib/dev-cycle-read.sh:370`). The bats "a=b.c" include case passes (bats-branch.log, case 2).
+
+**Evidence:** `scripts/build-loop.sh:1046-1074`, `scripts/lib/dev-cycle-read.sh:364-370`, probe1.out, probe2.out, bats-branch.log
+
+---
+
+## Claim 7: Name source: "run with `GIT_CONFIG` unset (git config alone reads that legacy variable's one file in place of the repository's ...), at the call's own directory (includes and `config.worktree` counted ...), plus each populated submodule below it, since status recurses into submodules and git passes the pairs to that child (probed, tested)"; fgit's comment "includes counted (with GIT_CONFIG unset: git config alone reads that one file in place of the repository's, which would hide every name), and from each populated submodule below it at any depth, whose own status git runs with these pairs"
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:39`, `scripts/build-loop.sh:1032-1036`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers GIT_CONFIG's effect on git config vs git status, includes, config.worktree, one-level submodule pass-through by probe, and the queue that walks deeper submodules (static); does not establish a probe of a nested (depth 2+) submodule.
+
+probe1.out: with `GIT_CONFIG=<empty file>`, `git config --get-regexp '^filter\.'` prints nothing and exits `rc=1` (and `rc=1` for a missing file, so the pre-fix code saw "no names" with no error), while `git status` under the same variable `status ran filter (GIT_CONFIG ignored by status)`. Under `env -u GIT_CONFIG` the name is listed. The code: `scripts/build-loop.sh:1053`: `rc=0; env -u GIT_CONFIG git -C "$d" config -z --name-only --get-regexp '^filter\.' > "$GATE_TMP/fk" ...`. probe3.out lists a `git config --worktree` filter name. probe2.out: `env pair reached submodule child`. Depth: `:1062-1065` queues `todo+=("$d/$p")` for each populated gitlink, and the `while` at `:1051` reads each queued directory's config and gitlinks in turn. bats cases 2 (include, submodule) and 3 (GIT_CONFIG empty and missing) pass at HEAD.
+
+**Evidence:** `scripts/build-loop.sh:1046-1065`, probe1.out, probe2.out, probe3.out, bats-branch.log
+
+---
+
+## Claim 8: "`clean`, `smudge`, `process` empty (git treats an empty command as no filter) and `required=false`, without which `filter.lfs.required=true` makes status exit 128"; fgit's "Pinned: clean, smudge and process empty, which git treats as no filter, and required false, so a git-lfs repository (filter.lfs.required=true) is read, not refused"
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:40`, `scripts/build-loop.sh:1030-1032`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers git 2.39.5 with clean and process set (process takes precedence) and required=true; does not establish other git versions.
+
+probe1.out: an empty clean pair → `no filter ran`. Empty process plus clean pairs, with a real `process` configured → `rc=0`, `no filter ran`. Three empty commands and `required=true` → `fatal: a.txt: clean filter 'plant' failed`, `rc=128`. Adding `required=false` → `rc=0`. Code: `scripts/build-loop.sh:1068`: `for v in clean= smudge= process= required=false; do`.
+
+**Evidence:** `scripts/build-loop.sh:1067-1071`, probe1.out
+
+---
+
+## Claim 9: "A failed name read refuses (`FGIT_WHY`), never runs the call unpinned (H2); tested with a git shim." / "A read that fails sets FGIT_WHY and returns 125 without running git (H2)."
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:41`, `scripts/build-loop.sh:1038-1039`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers git config exit ≥2, ls-files failure and grep exit ≥2 (all return 125 before `:1073`), and the checkout_gate refusal text by execution; does not establish that a git config exit 1 (no match) is ever an error (git uses 1 for no match, probe1.out P7).
+
+`scripts/build-loop.sh:1054`: `[[ "$rc" -le 1 ]] || { FGIT_WHY="the filter drivers configured in $d could not be read (git config exit $rc)"; return 125; }`. `:1059`: `git -C "$d" ls-files -z --stage ... || { FGIT_WHY="the submodules in $d could not be listed"; return 125; }`. `:1060-1061`: `rc=0; LC_ALL=C grep -z '^160000 ' ... || rc=$?` then `[[ "$rc" -le 1 ]] || { ...; return 125; }`. grep exits 0 on a match, 1 on none and 2 on an error (probe1.out P6). The final `git "$@"` at `:1073` is reached only after the loop. bats case 4 (shim exiting 3 on the read, 128 on ls-files) passes at HEAD and fails at d76eb925.
+
+**Evidence:** `scripts/build-loop.sh:1046-1074`, `test/scripts/build-loop-check.bats:1036-1043`, probe1.out, bats-branch.log, bats-d76eb925.log
+
+---
+
+## Claim 10: "In `wt_base` the call is inside `$(...)`, so a failed read surfaces as that function's existing \"git status or check-ignore failed\" refusal."
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:42`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers fgit's 125 in wt_base; does not establish that wt_base names the way forward for a raw-read false positive (it does not: see Claim 14).
+
+`scripts/build-loop.sh:2286`: `out="$(fgit "$MAINWT" -C "$MAINWT" status ... 2>/dev/null)" || rc=128`. `:2288`: `if [[ "$rc" -gt 1 ]]; then WT_BASE_WHY="git could not say whether it ignores $b (git status or check-ignore failed)"`. FGIT_WHY is set in the `$(...)` subshell, so it is lost.
+
+**Evidence:** `scripts/build-loop.sh:2268-2293`
+
+---
+
+## Claim 11: "Global lfs config ...: git_harden sets `GIT_CONFIG_GLOBAL=/dev/null`, so a filter defined only in the owner's global config (plain `git lfs install`) is read by no gate call. The fast-forward ... then writes lfs pointer files where the owner's own git writes content."
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:46`
+**Type:** Configuration / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers git_harden's global/system suppression for every work-tree call; does not establish where plain `git lfs install` writes (git-lfs is not installed here; documented behaviour), and merge_ident's `git var` is the one call that does read the caller's global file, though it runs no filter.
+
+`scripts/lib/dev-cycle-read.sh:370` exports `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1`. The only exception is `scripts/build-loop.sh:1940`: `x="$(env "${CALLER_GLOBAL[@]}" git -c user.useConfigOnly=true var "GIT_${w}_IDENT" ...)"`, an identity read.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:370`, `scripts/build-loop.sh:957-959,1936-1943`
+
+---
+
+## Claim 12: "Enumeration window: a filter name written to the shared config, or a submodule populated, between fgit's read and its call is not pinned ... git has no wildcard key to close it." / "A name written between this read and the call is not pinned, a window S1 accepts"
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:47`, `scripts/build-loop.sh:1036-1037`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the read-then-run ordering inside fgit; does not establish how long the window is in practice.
+
+The names are read at `scripts/build-loop.sh:1053` and the pins are built from that snapshot (`:1066-1071`) before `env "${pin[@]}" "GIT_CONFIG_COUNT=$c" git "$@"` (`:1073`). Nothing locks the config in between. Paraphrased — no quote available because "git has no wildcard key" is a claim about the absence of a feature in git's config grammar: `filter.<driver>.*` keys need a literal driver name.
+
+**Evidence:** `scripts/build-loop.sh:1046-1074`
+
+---
+
+## Claim 13: "A smudge or process filter that fails (git-lfs missing from the gate's PATH with `required=true`) or hangs can stop the fast-forward part way through W, as at main."
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:48`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a failing required smudge in a plain `merge --ff-only`; does not establish the hang case (not run) or the gate's MERGE_WHY text after it.
+
+probe4.out: with `filter.lfs.smudge false` and `required true`, `merge --ff-only` printed `fatal: b.bin: smudge filter lfs failed`, `ff rc=128`. HEAD stayed at `base`, but `a.txt=new` was already written, and status shows ` M a.txt`: a partial write. The gate's call is unpinned (`scripts/build-loop.sh:2137`), so this applies to it as it did at main.
+
+**Evidence:** `scripts/build-loop.sh:2134-2139`, probe4.out
+
+---
+
+## Claim 14: "False refusal: under the pin git reads a filtered file whose stat changed (or is racily clean ...) raw, so ... it can read as modified ... The gate then refuses (fail closed), and the refusal now ends with the way forward: the owner's own `git status` there refreshes the index."
+
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:51`
+**Type:** Behavioral / Error-handling
+**Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers that merging a760a5e5 into main conflicts only in the override log and that the main checkout shows no merge in progress and no merge on main's reflog; does not establish from a log that the user's paste actually ran (the event itself left only indirect traces).
+**Legibility-target:** for-author
+**Scope:** Covers the raw read, the racily-clean read, the owner's refresh, and the way forward on checkout_gate's, land's (via edits) and free_one's refusals; does not hold for wt_base's refusal (static reading only, no wt_base false-positive case run).
 
-`git merge-tree --write-tree --name-only main a760a5e5` exits 1 with `CONFLICT (content): Merge conflict in docs/reviews/override-log.md` and no other path. `/workspace/.git/MERGE_HEAD` does not exist, `/workspace/.git/ORIG_HEAD` holds `b71a4e9e…` (what an aborted merge at main leaves), and `git reflog refs/heads/main` tops out at `b71a4e9e … merge chore/dev-cycle-2026-10-15-0357`. Medium, because ORIG_HEAD is also written by other commands (paraphrased — no quote available because the claim is about a past interactive event that left no log of its own).
+The mechanism holds. probe2.out: after a timestamp change the pinned status shows `[ M a.bin]`. After the owner's plain `git status` it shows `[]`. After a `GIT_OPTIONAL_LOCKS=0` status (the gate's own setting) it still shows `[ M a.bin]`. Right after checkout + refresh (racily clean) it shows `[ M a.bin]`. The way forward is appended at `scripts/build-loop.sh:1708` (`... (git status)$FGIT_NOTE`), `:2019` (`...:$bad$FGIT_NOTE`) and `:2327` (`why="${FGIT_WHY:-$(head -n 1 "$GATE_TMP/err")$FGIT_NOTE}"`). wt_base's refusals do not carry it. `:2286` runs fgit inside `$(...)`, which drops FGIT_NOTE. A tracked filtered file under `.worktrees` that is stat-dirty then reads as modified, so `-n "$out"` gives `:2289`'s `git does not ignore everything in $b ...; make it ignore the directory's contents ...`: a refusal with no way forward that names the wrong cause. Precise version: "...and the checkout, merge and free refusals now end with the way forward". That case is rare: it needs a tracked file in the worktree base.
 
-**Evidence:** `docs/working/checkpoint-build-loop-handoff.md:10`; `/workspace/.git/ORIG_HEAD`; `git reflog refs/heads/main`
+**Evidence:** `scripts/build-loop.sh:1708,2019,2286-2289,2327`, probe2.out, bats-branch.log (cases 1, 5)
 
 ---
 
-## Claim 5: "U5 was built and reviewed on 2026-10-14 (rubric `docs/reviews/code-review-rubric-2026-10-14-feat-build-loop-u5.md` on the branch)"
+## Claim 15: "Other config families ...: none found that the gate's work-tree calls would run once hooks, fsmonitor and filters are pinned. `diff.*.textconv`/`diff.external` are kept off by `--no-textconv --no-ext-diff` in gate_repo's diffs; merge drivers do not run in a fast-forward; no transport ...; `log.showSignature` and `commit.gpgSign` pinned."
 
-**Location:** `docs/working/checkpoint-build-loop-handoff.md:48`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:52`
+**Type:** Architectural / Configuration
 **Verdict:** Verified
-**Confidence:** High
+**Confidence:** Medium
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the file's presence at 7c91b974 and absence on main; does not establish the "Q-149..Q-155 and Q-103 become the live asks" projection, which is a plan, not a fact.
+**Scope:** Covers the content-diff flags, HARDEN's log/commit keys, and the absence of fetch/push/clone/pull/ls-remote calls in build-loop.sh and its sourced libs; does not establish an exhaustive survey of every git config key that can name a command (none is known to the checker beyond those named).
 
-`git ls-tree 7c91b974 docs/reviews/code-review-rubric-2026-10-14-feat-build-loop-u5.md` lists blob `88ade200…`; the same `ls-tree` on main prints nothing.
+`scripts/build-loop.sh:1484`: `gate_git diff --numstat ... --no-ext-diff --no-textconv --text`. `:1493`: `gate_git diff -U0 ... --no-ext-diff --no-textconv --text`. The other gate diff, `:2950` `gate_git diff --name-only -z --no-renames`, reads no content. HARDEN holds `log.showSignature=false commit.gpgSign=false` (`scripts/lib/dev-cycle-read.sh:360`), and git_harden sets `GIT_ALLOW_PROTOCOL=none` (`:370`). A grep for `git ... (fetch|push|clone|pull|ls-remote)` over build-loop.sh, dev-cycle-read.sh and rubric-check.sh found nothing (paraphrased — no quote available because the claim covers absence of code).
 
-**Evidence:** `docs/working/checkpoint-build-loop-handoff.md:48`
-
----
-
-## Claim 6: "Paste the block into the container's shell … never in your host checkout: it runs git in `/workspace`, where an agent session can plant hooks and config." (and Q-163/Q-164: "run it in the container's shell, as for Q-162")
-
-**Location:** `docs/working/questions.md:84`, `:115`, `:147`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers that each of the three pastes begins `cd /workspace` and now carries the container-shell instruction (closing prior finding F2); does not establish that hooks and config are the only agent-plantable inputs (see Claim 9b).
-
-Each block's first line is `cd /workspace && test "$(git branch --show-current)" = main && \` (`docs/working/questions.md:89`, `:118`, `:150`), and the prose lines quoted above appear at `:84`, `:115`, `:147`.
-
-**Evidence:** `docs/working/questions.md:84,89,115,118,147,150`
+**Evidence:** `scripts/build-loop.sh:1484,1493,2950`, `scripts/lib/dev-cycle-read.sh:360,370`
 
 ---
 
-## Claim 7: "`merge/ready-2026-10-15-r2` … 09a2876f … That branch is main (as of b71a4e9e) plus seven reviewed units, the branch-verify research and spike docs …, and the decision-015 divergent design …, each merged with `--no-ff`"
+## Claim 16: "Failure-pattern grep: FP-030, FP-051, FP-052, FP-055, FP-084, FP-113, FP-127, FP-162, FP-174, FP-178, FP-185, FP-188, FP-207" (from the quoted grep), with FP-188 "hardened git still honouring a repo-local key" and FP-113 "a guard refusing every existing clone"
 
-**Location:** `docs/working/questions.md:84`, `:86`
+**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:56-58`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the nine first-parent merges of 09a2876f over b71a4e9e and their second parents, and that each of a760a5e5's ten cycle-record merges is already on main; does not establish that each unit tip is the reviewed one (taken from the brief's list).
+**Scope:** Covers the grep's FP set at d76eb925 and HEAD and the two entries' symptom/cause lines; does not establish that the other eleven entries are irrelevant.
 
-`git log --first-parent --format='%h %p %s' main..09a2876f` gives nine merges whose second parents are, in order, 4ee81106, f5b7e49d, c8e87a69, 4a44d2f3, 8717fd72, d25254da, f050b487, 47da5a4b, f6f37fad, with first parent of the oldest `b71a4e9e`; `merge-base 09a2876f main` = b71a4e9e. Of a760a5e5's chore merges, second parents de9590ad, 8781b882, b9b4d59a, 5f0f00d9, 7550465b, d4445c9a, e1ad59fd, 3356974b, 782036de and 92f3b080 are all ancestors of main.
+Both runs gave exactly the thirteen IDs listed (fpgrep-d76eb925.txt, fpgrep-HEAD.txt). `docs/failure-patterns.md:330`: `**FP-188** ... symptom:hardened-git-log-in-a-checkout-still-honours-repo-local-i18n-logOutputEncoding...`. `:255`: `**FP-113** ... symptom:every-existing-clone-fails-the-new-pre-run-gate cause:overbroad-guard`.
 
-**Evidence:** `docs/working/questions.md:84,86`; `git log --first-parent main..09a2876f`, `git log --first-parent 92f3b080..a760a5e5`
+**Evidence:** `docs/failure-patterns.md:255,330`, fpgrep-d76eb925.txt, fpgrep-HEAD.txt
 
 ---
 
-## Claim 8: "five of those nine merges (Q-110, doc drift, Q-160 and the two docs branches) conflict with an earlier one, each only in the append-only `docs/reviews/override-log.md`"
+## Claim 17a: --check usage: refuses on "git status failing or warning, or the filter drivers it pins off unreadable"
 
-**Location:** `docs/working/questions.md:84`
+**Location:** `scripts/build-loop.sh:406-407`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers both fgit refusals (config read, submodule listing) reaching the self-merge --check line; does not establish that "drivers ... unreadable" makes it obvious that a failed submodule listing is included (the printed text, "the submodules in . could not be listed", says so).
+
+`scripts/build-loop.sh:1707`: `|| { CHECKOUT_WHY="${FGIT_WHY:-git status failed or warned in the checkout}"; return 1; }`. bats case 4 asserts both texts through `coref` and passes.
+
+**Evidence:** `scripts/build-loop.sh:403-413,1698-1709`, `test/scripts/build-loop-check.bats:1036-1043`, bats-branch.log
+
+---
+
+## Claim 17b: "git status runs with no filter driver, so a filtered file it must hash again (its timestamps changed) reads as modified unless its raw bytes match, and the line then says so."
+
+**Location:** `scripts/build-loop.sh:410-413`
 **Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers a replay of each of the nine merges with `git merge-tree --write-tree` on its actual first parent, and that each recorded merge tree differs from git's automatic result only in the override log; does not establish the row ordering chosen inside the resolutions.
-
-Replay (cwd the worktree, 14:00, exit 0): `4ee81106 rc=0`, `f5b7e49d rc=1 docs/reviews/override-log.md`, `c8e87a69 rc=1 …override-log.md`, `4a44d2f3 rc=1 …override-log.md`, `8717fd72 rc=0`, `d25254da rc=1 …override-log.md`, `f050b487 rc=1 …override-log.md`, `47da5a4b rc=0`, `f6f37fad rc=0`. Diffing each recorded merge against its merge-tree result lists only `docs/reviews/override-log.md` for exactly those five commits, nothing for the other four.
-
-**Evidence:** `docs/working/questions.md:84`; replay loop output in this session's transcript (rerunnable from the commit list in Claim 7)
-
----
-
-## Claim 9a: "once the paste has checked that no replace refs, `info/grafts` or `shallow` file exists, and the merge itself ignores replace refs" (the guard's mechanics)
-
-**Location:** `docs/working/questions.md:84`, guard at `:90`, `:119`, `:151`
-**Type:** Behavioral / Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the guard line verbatim under bash and zsh: replace refs, empty and dangling-symlink `info/grafts` and `shallow`, a linked worktree, `GIT_GRAFT_FILE`, and the failure arm's `git merge --abort`; does not establish behaviour under `GIT_REPLACE_REF_BASE` beyond what is noted, or the merge-driver residual (Claim 9b).
-
-The guard:
-
-```sh
-# docs/working/questions.md:90
-{ test -z "$(git for-each-ref refs/replace/)" && g="$(git rev-parse --git-path info/grafts)" && s="$(git rev-parse --git-path shallow)" && test ! -e "$g" && test ! -L "$g" && test ! -e "$s" && test ! -L "$s" || { echo "replace refs, info/grafts or shallow present: stop"; false; }; } && \
-```
-
-`bash|zsh $S/guard-probe.sh` (14:02:09, exit 0 both; `$S/guard-probe.log`): clean repo PASS; empty grafts, empty shallow, dangling-symlink grafts or shallow, and a replace ref each print the stop line, from the main worktree and from a linked worktree. In a linked worktree `--git-path info/grafts` and `--git-path shallow` resolve to the common dir (`…/r/.git/info/grafts`, `…/r/.git/shallow`), which is where git reads them (a per-worktree `shallow` is not read: `is-shallow: false`). `GIT_GRAFT_FILE=$P/gf` is honoured by `--git-path` (prints `$P/gf`), so that route is refused too. `GIT_REPLACE_REF_BASE=refs/alt/` passes the guard (`refs/replace/` is empty) and redirects lookups in the unguarded `merge-base --is-ancestor` selection, but `GIT_NO_REPLACE_OBJECTS=1` restores the real object for the merge (`log` of A shows `b` under the base, `a` with NO_REPLACE). Failure arm (`$S/abort-probe.log`, 14:06:58): on a real conflict it aborts, leaves no MERGE_HEAD and returns 1; on a non-conflict failure (dirty tracked file) `git merge --abort` prints `fatal: There is no merge to abort`, the line still prints "conflict: merge aborted, nothing deleted" and returns 1, so nothing merges or is deleted; only the word "conflict" is wrong in that case.
-
-**Evidence:** `docs/working/questions.md:90-91,119-122,151-154`; `$S/guard-probe.sh`, `$S/guard-probe.log`, `$S/abort-probe.sh`, `$S/abort-probe.log`
-
----
-
-## Claim 9b: "a branch name can move; the hash names fixed content once the paste has checked … and the merge itself ignores replace refs" (the guarantee the sentence gives for what the paste lands)
-
-**Location:** `docs/working/questions.md:84`
-**Type:** Invariant
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-author
-**Scope:** Covers whether the paste's merge form lands only the pinned content when /workspace's own config is agent-written; does not establish exploitability end to end in the real container or any fix.
+**Scope:** Covers the raw read and the FNOTE suffix on checkout_gate's refusal; does not cover the racily-clean trigger, which the parenthetical leaves out.
 
-The literal statement holds: with no replace refs, grafts or shallow, the hash names one commit graph and tree, and alternates do not change that mapping (paraphrased — no quote available because this is git's content-addressing model, not repo code). But the sentence is the reason the paste is safe to run, and the paste runs in `/workspace`, whose config the same entry says an agent can plant. `git -c core.hooksPath=/dev/null` turns off hooks only. `bash $S/driver-probe.sh $S/dp` (14:02:21, exit 0; `$S/driver-probe.log`) ran the paste's exact merge form in a repo with `merge.evil.driver` in `.git/config` and `f merge=evil` in `.git/info/attributes`:
+The parenthetical gives timestamp changes as the reason git must hash a file again. git also hashes a racily clean entry, one written in the same second as the index. probe2.out shows `pinned right after checkout+refresh: [ M a.bin]` with no timestamp change. fgit's own comment (`:1041`, "or that is racily clean") and FGIT_NOTE (`:1072`, "or that was just written") already name it. "and the line then says so" holds: `:1708` appends `$FGIT_NOTE`, set whenever any driver is pinned (`:1072`). Precise version: "(its timestamps changed, or it is racily clean)".
 
-```
-Merge made by the 'ort' strategy.   merge exit=0
-merged f:  planted-content
-merge tree == ort tree without driver? no
-driver.log: driver-ran      fsm.log lines: 4   (core.fsmonitor also ran)
-```
-
-In the documented order (chore branch first), Q-164's merge three-way merges `docs/roadmap.md` and `docs/working/questions.md` (`Auto-merging docs/roadmap.md`, `Auto-merging docs/working/questions.md` in `$S/paste-run.log`), so a planted driver would decide what lands in those two files. Gate code changes on one side only and is not passed through a driver. A precise version: "the hash names fixed content …; what lands can still differ through repo-config merge drivers or filters, so the guard does not cover a planted `.git/config`" (or add `-c` overrides / a config check for `merge.*.driver`).
-
-**Evidence:** `docs/working/questions.md:84,91,122,154`; `$S/driver-probe.sh`, `$S/driver-probe.log`, `$S/paste-run.log`
+**Evidence:** `scripts/build-loop.sh:410-413,1041,1072,1708`, probe2.out
 
 ---
 
-## Claim 10: "then deletes the twelve build-loop branches already merged into main, along with their worktrees"
+## Claim 18: --free-worktrees "kept" line: "... DIR missing or a symbolic link, the filter drivers it pins off unreadable, or git refused (a change or an untracked file, say). A lock it took off is put back ..."
 
-**Location:** `docs/working/questions.md:84`, loop at `:92`
-**Type:** Behavioral
+**Location:** `scripts/build-loop.sh:708-711`
+**Type:** Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers that each of the twelve `feat/build-loop-<u>` branches named in the loop is an ancestor of main and has a clean worktree at `.claude/wt-build-loop-<u>`; does not establish the loop's behaviour if a removal fails midway (it stops that iteration's `&&` only).
+**Scope:** Covers free_one's fgit failure path and re-lock; does not establish the exact printed wording (an fgit failure prints inside "git refused (...)", which the header does not quote), and no bats case runs this path.
 
-For u3a1, u3a2, u3a3, u3b1, u3b2, u3b3, u3c, u3d, u4a, u4b1, u4b2, u4c: `merge-base --is-ancestor <branch> main` succeeds, the worktree exists, is on that branch, and `status --porcelain` is empty (output: `u3a1 merged wt on=feat/build-loop-u3a1 dirty=0` … `u4c merged wt on=feat/build-loop-u4c dirty=0`).
+`scripts/build-loop.sh:2326-2329`: `if fgit "$p" -c status.showUntrackedFiles=normal worktree remove -- "$p" ...; then ... fi`, then `why="${FGIT_WHY:-$(head -n 1 "$GATE_TMP/err")$FGIT_NOTE}"`, `git worktree lock --reason "${lk#locked }" "$p" ... || why+="; its lock could not be put back"`, `echo "kept $b $p: git refused ($why)"`.
 
-**Evidence:** `docs/working/questions.md:92`
+**Evidence:** `scripts/build-loop.sh:2298-2330`
 
 ---
 
-## Claim 11: "Run it before Q-163 and Q-164: their pastes stop unless this merge is on main."
+## Claim 19: "fgit pins every filter driver off in the calls that only read a work tree ... A filter runs in three calls alone, the ones that write a checkout for the owner or a loop: land's checkout-index and merge --ff-only in W, and --start's worktree add."
 
-**Location:** `docs/working/questions.md:84`
-**Type:** Behavioral
+**Location:** `scripts/build-loop.sh:978-982`
+**Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers both pastes run before Q-162 under bash and zsh; does not establish behaviour if 09a2876f reached main by some other route (the check accepts any ancestry, which is the intent).
+**Scope:** Covers every git call in build-loop.sh and its sourced libs (dev-cycle-read.sh, rubric-check.sh, migrations.sh's `git mv` text is a remedy string, not a call) that could read or write a work tree; does not establish filter behaviour in gate_repo under a caller's own GIT_CONFIG_PARAMETERS filter pairs (the comment already excludes "the caller's own git -c pairs").
 
-```sh
-# docs/working/questions.md:120
-{ git merge-base --is-ancestor 09a2876ff5ea6f7e5b86eea723c2aa0094759145 HEAD || { echo "Q-162's merge is not on main: run it first"; false; }; } && \
-```
+A grep for work-tree subcommands (status, diff, add, checkout, worktree add/remove, update-index, ls-files, hash-object ...) finds only these unpinned work-tree calls: `scripts/build-loop.sh:2127` `git -C "$w" checkout-index -f -q -- "$p"`, `:2137` `... merge --ff-only -q "$NEW"` and `:2251` `git worktree add -q --lock ...`. The four reads go through fgit (`:1706`, `:2102`, `:2286`, `:2326`). Every other work-tree read either disables filters or runs no filter: `hash-object --no-filters` (`:1574,2017,2032,2043,2124`), `diff-index --cached` (`:2757,3030`), `ls-files --stage`/`--others`, `check-ignore`. The grep and filter list is paraphrased — no quote available because the claim covers absence across many lines. The pinned sites ran no filter by execution: bats cases 1, 2, 5, 7, 8 assert no `*-ran` marker and pass.
 
-Run before Q-162, each paste printed that line and exited 1 with HEAD unchanged (`$S/paste-run.log`, both shells).
-
-**Evidence:** `docs/working/questions.md:120,152`; `$S/paste-run.log`
+**Evidence:** `scripts/build-loop.sh:1706,2102,2127,2137,2251,2286,2326`, `scripts/lib/dev-cycle-read.sh:867,923`, bats-branch.log
 
 ---
 
-## Claim 12: "Its diff from a760a5e5 is exactly main's own change since then"
+## Claim 20: "For a filter in the repository's own config (git lfs install --local, nbstripout --install) each writes the content the owner's own git would, where an empty smudge would leave git-lfs pointer files."
 
-**Location:** `docs/working/questions.md:86`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers content: outside the override log `git diff a760a5e5 09a2876f` is byte-identical to `git diff 92f3b080 main` (92f3b080 being a760a5e5's last main-side input), and in the override log the same 15 lines are added; does not establish row *position*: main's 15 rows sit at a different place relative to a760a5e5's rows, so the two patches are not byte-identical as whole files.
-
-`cmp` of the two path-limited patches excluding `docs/reviews/override-log.md`: `REST-IDENTICAL`; `cmp` of their `+`/`-` lines inside the override log: `SAME-ADDED-LINES` (15). The whole patches first differ at the override-log hunk header (`@@ -825,6 +825,21 @@` vs `@@ -825,3 +825,18 @@`).
-
-**Evidence:** `docs/working/questions.md:86`; `$S/d1.patch`, `$S/d2.patch`, `$S/o1`, `$S/o2`, `$S/x1`, `$S/x2`
-
----
-
-## Claim 13: "its override-log rows are exactly the union of a760a5e5's and main's"
-
-**Location:** `docs/working/questions.md:86`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the set of distinct lines (853 in each); does not establish ordering, and the only repeated line is the blank line (13 copies), so no row is duplicated.
-
-`sort -u` of a760a5e5's and main's files equals `sort -u` of 09a2876f's (`UNION-SET-EQUAL`, 853 lines); `uniq -c | awk '$1>1'` on 09a2876f's sorted file shows only `13 ` (blank).
-
-**Evidence:** `docs/working/questions.md:86`; `$S/a.txt`, `$S/m.txt`, `$S/r.txt`, `$S/u.txt`, `$S/ru.txt`
-
----
-
-## Claim 14: "The first tip, a760a5e5, added after that gate the rebuild-hint and one-workspace unit merges …, two docs-branch merges and nine cycle-record merges."
-
-**Location:** `docs/working/questions.md:103`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the first-parent merges of a760a5e5 after 3fe6d6e3; does not establish the 3fe6d6e3 gate result itself (unchanged text).
-
-After 3fe6d6e3 the first-parent line has rebuild-hint (c29d1acf), one-workspace (fc4c6840), two docs merges (a53e1bc2, 11184f2b) and nine `chore/dev-cycle-2026-10-15-0357` merges (7e9c039c, 9660d4f6, 184396ea, 00a27a2f, 5e6e9266, 1d67d12c, 7a9cf412, 302c3810, a760a5e5).
-
-**Evidence:** `docs/working/questions.md:103`; `git log --first-parent 92f3b080..a760a5e5`
-
----
-
-## Claim 15: "Gate for the rebuilt tip (09a2876f …): the fast suites had one red, build-loop-merge's T23 test, whose log shows the Q-145 `/tmp` race …; it passes 3/3 alone. The slow suites, run separately: 300/300. Shellcheck and the other checks passed."
-
-**Location:** `docs/working/questions.md:104`
+**Location:** `scripts/build-loop.sh:982-985`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the two logs' content and an independent 3/3 re-run of that test at 09a2876f; does not establish from the logs themselves which commit they ran at (they carry no commit stamp).
+**Scope:** Covers the fast-forward and worktree add with a repo-config lfs-shaped filter by execution, and the restore statically (the same unpinned smudge); does not establish the case where the attribute that selects the filter lives in the owner's global `core.attributesFile` or system attributes, which git_harden pins off (`core.attributesFile=/dev/null`, `GIT_ATTR_NOSYSTEM=1`), so there the gate's write is raw where the owner's git would smudge.
 
-`health-ready-r2.log` has one `not ok` (`not ok 1103 --merge refuses a file or link where the merge adds a directory … (T23, U3a2; i1 security)`, with `# find: '/tmp/bats-run-0FMk9A/bats.1565803.out': No such file or directory` at `:1310`) and one `✗` (`:1772`, fast suites; slow skipped). `slow-ready-r2.log`: `1..300`, 300 `ok`, 0 `not ok`. Re-run: `timeout 600 bats -f 'merge refuses a file or link where the merge adds a directory' test/scripts/build-loop-merge.bats` in a detached worktree at 09a2876f, three times, exit 0 each (14:00:22, :24, :26), `ok 1 …`.
+bats case 6 (merge lfs) asserts `[ "$(cat "$R/b.bin")" = content ] && [ -e "$BATS_TEST_TMPDIR/smudge-ran" ]` and case 8 (dispatch) asserts `[ "$(cat "$W/a.bin")" = content ]`. Both pass. This is A2's fix: the old unscoped sentence is now scoped to repository config.
 
-**Evidence:** `docs/working/questions.md:104`; `/tmp/claude-1000/-workspace/736a173d-70f8-4751-993a-da117d91dc21/scratchpad/health-ready-r2.log:1301-1310,1772`; `/tmp/claude-1000/-workspace/736a173d-70f8-4751-993a-da117d91dc21/scratchpad/slow-ready-r2.log`; `$S/t23-run1.log`, `$S/t23-run2.log`, `$S/t23-run3.log`
+**Evidence:** `scripts/build-loop.sh:2127,2137,2251`, `test/scripts/build-loop-merge.bats:89-100`, `test/scripts/build-loop-dispatch.bats:46-55`, `scripts/lib/dev-cycle-read.sh:360,370`, bats-branch.log
 
 ---
 
-## Claim 16: "Q-180 rebuilt the branch and hardened this paste (its review: `docs/reviews/code-review-rubric-2026-10-15-chore-q180-repin-pastes.md`)"
+## Claim 21: "A filter in global or system config no gate call reads (git_harden), so content set up that way already arrives as pointers."
 
-**Location:** `docs/working/questions.md:105`
-**Type:** Reference
-**Verdict:** Unverifiable
+**Location:** `scripts/build-loop.sh:985-986`
+**Type:** Configuration
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the file's presence at 46342d66; does not establish whether this review will write that path.
+**Scope:** Same as Claim 11 (merge_ident reads the caller's global file for identity only); does not establish the gate's output for a global filter whose attribute is repo-local (pointers, as stated).
 
-The path does not exist at 46342d66 or in the worktree (`git ls-tree -r --name-only HEAD docs/reviews | grep -i q180` prints nothing). It is a forward reference to the rubric this review produces. It needs that file committed before landing.
+See Claim 11: `scripts/lib/dev-cycle-read.sh:370` `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1`.
 
-**Evidence:** `docs/working/questions.md:105`
+**Evidence:** `scripts/lib/dev-cycle-read.sh:370`, `scripts/build-loop.sh:1936-1943`
 
 ---
 
-## Claim 17: Q-163: "It merges `merge/q145-r2` at 35e13638 (Q-162's branch plus this unit …), or `merge/u5-and-q145-r2` at 6c841192 (that plus U5) if U5 is already on main … both orders of Q-163 and Q-164 were run against main and land the same tree. The unit's own tip, c035f2e7, is unchanged inside them."
+## Claim 22: "The ff writes again (or deletes) every path the restore wrote, so a pin on the restore would not keep the filter off those paths." (also research doc option B: "restored paths are paths the merge changes")
 
-**Location:** `docs/working/questions.md:115`, paste `:117-123`
+**Location:** `scripts/build-loop.sh:986-988`, `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:30`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers RESTORE's membership rule and the ff that follows the restore; does not establish what happens when the ff fails after the restore (the restored, filter-written bytes then stay; research doc B' names that window).
+
+`scripts/build-loop.sh:2012-2013` (in edits): `elif [[ -n "${CHANGED[${x:3}]-}" ]]; then` / `if [[ "${x:0:1}" == " " ]] && recoverable "$1" "${x:3}"; then RESTORE+=("${x:3}"); ...`. Only paths in CHANGED (the merge's changed paths) are restored. land then restores at `:2126-2129` and fast-forwards at `:2137`. The ff writes each changed path again, or deletes it for a D entry.
+
+**Evidence:** `scripts/build-loop.sh:2006-2021,2051-2141`
+
+---
+
+## Claim 23: fgit doc: "a filter a loop wrote into .git/config, or that git lfs install --local or nbstripout --install wrote there, would otherwise run inside the gate and decide what git status reports"
+
+**Location:** `scripts/build-loop.sh:1026-1029`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a filter in .git/config deciding the status verdict at main (merge, check cases); does not establish nbstripout's or git-lfs's own write target by running them (neither is installed; documented behaviour).
+
+At d76eb925 the merge case's lying clean filter made W's status report no edit, and the gate merged over it (Claim 4). The check case's planted process filter made status fail (bats-d76eb925.log: `git status failed or warned in the checkout`).
+
+**Evidence:** bats-d76eb925.log, `test/scripts/build-loop-merge.bats:74-87`, `test/scripts/build-loop-check.bats:1004-1024`
+
+---
+
+## Claim 24: FGIT_NOTE: "set when any driver was pinned, is the way forward for a status refusal: git reads a filtered file whose timestamps changed, or that is racily clean, raw, so it can show as modified until the owner's own git status (one that may write the index) refreshes it. It is a fragment starting \"; \"" (and the string at :1072)
+
+**Location:** `scripts/build-loop.sh:1039-1044`, `scripts/build-loop.sh:1072`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the set condition, the "; " prefix, both triggers and the refresh condition; does not establish that every status refusal appends it (wt_base's does not: Claim 14).
+
+`:1072`: `[[ ${#pin[@]} -eq 0 ]] || FGIT_NOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed, or that was just written, can read as modified until git status there refreshes the index"`. probe2.out shows the owner's status clearing the raw M, and one with `GIT_OPTIONAL_LOCKS=0` (which may not write the index) not clearing it. This bears out "(one that may write the index)". The racily-clean read is also in probe2.out. Pass-1 Claim 16's missing qualifiers are now present.
+
+**Evidence:** `scripts/build-loop.sh:1039-1044,1072`, probe2.out
+
+---
+
+## Claim 25: checkout_gate comment: "a change git status shows (an unmerged path among them), read by fgit with no filter driver. ... checkout conversions (autocrlf; filters, read raw) and nested repositories are allowed"
+
+**Location:** `scripts/build-loop.sh:1690-1693`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the fgit status call and the lfs-shaped "allowed" case; does not establish autocrlf under the pin (not pinned by fgit; covered by pre-existing cases not re-run here).
+
+`scripts/build-loop.sh:1706`: `fgit . status --porcelain=v1 -z --untracked-files=no --ignore-submodules=none > "$GATE_TMP/status" ...`. bats case 1 passes `honest` with a refreshed lfs-shaped file and no `*-ran` marker. This is A4's fix to this comment.
+
+**Evidence:** `scripts/build-loop.sh:1688-1709`, `test/scripts/build-loop-check.bats:988-1002`, bats-branch.log
+
+---
+
+## Claim 26: "# fgit: remove's clean check is a git status in the worktree, run with these pairs."
+
+**Location:** `scripts/build-loop.sh:2325`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the pairs reaching remove's child status (no clean marker at HEAD, marker at main); does not establish behaviour for submodules inside a freed worktree (not exercised).
+
+`:2326`: `if fgit "$p" -c status.showUntrackedFiles=normal worktree remove -- "$p" ...`. bats case 7 passes at HEAD and at d76eb925 lists `clean-ran` with `# the gate ran a filter`.
+
+**Evidence:** `scripts/build-loop.sh:2325-2327`, `test/scripts/build-loop-free.bats:55-63`, bats-branch.log, bats-d76eb925.log
+
+---
+
+## Claim 27: "lfs_filter: filter.lfs as git lfs install --local writes it (required true; its process key left out, which fgit pins all the same), sed standing in for git-lfs (main stores \"pointer\", the checkout \"content\"); each command marks a *-ran file."
+
+**Location:** `test/scripts/build-loop-check.bats:969-977`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the helper's keys and fgit's per-name pinning of process; does not establish git-lfs's exact written values (not installed).
+
+`:973-975` write `filter.lfs.clean` (touch clean-ran; `sed s/^content/pointer/`), `filter.lfs.smudge` (touch smudge-ran; `sed s/^pointer/content/`) and `filter.lfs.required true`, with no process key. fgit pins all four keys per name: `scripts/build-loop.sh:1068` `for v in clean= smudge= process= required=false; do`. Pass-1 Claim 18's qualifier is now in the comment.
+
+**Evidence:** `test/scripts/build-loop-check.bats:969-977`, `scripts/build-loop.sh:1066-1071`
+
+---
+
+## Claim 28: Test "an honest setup passes every gated mode: git-lfs's local filter config, filter.lfs.required true among it, whose filter the gate does not run ..." and its comments ("Not racily clean (an entry as new as the index git hashes again, raw under the pin): an older file, refreshed by the owner's git."; "Its timestamps changed: read raw, the content is not main's pointer, a refusal that names the way forward.")
+
+**Location:** `test/scripts/build-loop-check.bats:988-1002`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the name and comments against the case's own assertions and probe2's racily-clean read; does not establish every gated mode beyond what `honest` runs.
+
+The case passes at HEAD and fails at d76eb925, where the stale file passed (`# status 0 ... ok ...` where the FNOTE refusal was wanted). probe2.out confirms the racily-clean raw read.
+
+**Evidence:** `test/scripts/build-loop-check.bats:988-1002`, bats-branch.log, bats-d76eb925.log, probe2.out
+
+---
+
+## Claim 29: Test "--check runs no filter driver planted in the repository's config, a submodule's or an include, by info/attributes or a .gitattributes, whatever its name" and comment "a process command, which git would run in place of clean, breaks git's protocol once it has marked"
+
+**Location:** `test/scripts/build-loop-check.bats:1004-1024`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the three planted names (plant, a=b.c via include, sub via a submodule's .gitattributes) with the setup precheck; does not establish a nested-submodule plant.
+
+The precheck requires `plant-clean-ran`, `inc-process-ran` and `sub-clean-ran` from the owner's status, so each plant is live. At d76eb925 the gate's status fails (`git status failed or warned in the checkout`), as the process comment predicts. At HEAD no marker appears (case 2 ok).
+
+**Evidence:** `test/scripts/build-loop-check.bats:1004-1024`, bats-branch.log, bats-d76eb925.log
+
+---
+
+## Claim 30: Test "--check pins a planted filter driver with GIT_CONFIG set in the caller's environment, which git config alone reads in place of the repository's config"
+
+**Location:** `test/scripts/build-loop-check.bats:1026-1034`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers an empty and a missing GIT_CONFIG file; does not establish a GIT_CONFIG naming a file that itself defines filters.
+
+The case fails at 80cadb08 (`# the gate ran a filter`) and passes at HEAD. probe1.out confirms git config alone honours the variable.
+
+**Evidence:** `test/scripts/build-loop-check.bats:1026-1034`, bats-80cadb08.log, bats-branch.log, probe1.out
+
+---
+
+## Claim 31: Test "--check refuses, naming the gap, when it cannot read the filter drivers it pins or list the submodules" and comment "A git that fails only the one read, so the refusal is fgit's own."
+
+**Location:** `test/scripts/build-loop-check.bats:1036-1043`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the two shimmed failures; does not establish the grep exit-2 branch by execution (static, Claim 9).
+
+The shim exits 3 only when argv holds `--get-regexp ^filter\.`, then 128 only on `ls-files -z --stage`. Both refusal texts are asserted with `coref`. The case passes at HEAD.
+
+**Evidence:** `test/scripts/build-loop-check.bats:1036-1043`, bats-branch.log
+
+---
+
+## Claim 32: Test "--start's base check runs no clean filter, and the loop's new worktree gets its lfs-shaped files through the smudge filter, as the owner's git would" and comment "A tracked file in the base, which its git status reads (stale, so git would hash it again)."
+
+**Location:** `test/scripts/build-loop-dispatch.bats:46-55`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers repo-config filters only (as Claim 20); does not establish the global-config case.
+
+Asserts `[ ! -e .../clean-ran ] && [ -e .../smudge-ran ] && [ "$(cat "$W/a.bin")" = content ]`. Passes at HEAD; at d76eb925 `clean-ran` is listed.
+
+**Evidence:** `test/scripts/build-loop-dispatch.bats:46-55`, bats-branch.log, bats-d76eb925.log
+
+---
+
+## Claim 33: Test "merged and clean: worktree remove's clean check runs no filter driver, a git-lfs one with required true included, so its view is git's raw one"
+
+**Location:** `test/scripts/build-loop-free.bats:55-63`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the clean-and-freed path; does not establish a raw-read refusal on this path (not exercised).
+
+The precheck shows the owner's status runs the clean filter. The case asserts `said "freed feat/x $W"` and no `*-ran` marker. It passes at HEAD and fails at d76eb925.
+
+**Evidence:** `test/scripts/build-loop-free.bats:55-63`, bats-branch.log, bats-d76eb925.log
+
+---
+
+## Claim 34: Test "--merge reads W's tracked files without its filter drivers, so a planted clean filter cannot hide an edit the fast-forward would overwrite; the way forward is named" and comment "the owner's own git status sees no edit of the same size (a size change alone shows as one)"
+
+**Location:** `test/scripts/build-loop-merge.bats:74-87`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the same-size lie and the size-change remark; does not establish other lying-filter shapes.
+
+probe3.out: under a clean filter that prints `base`, `same size: []`, `size change: [ M shared.txt]`. The case asserts the refusal line ending in `$FNOTE` and W keeping `edit`. It passes at HEAD.
+
+**Evidence:** `test/scripts/build-loop-merge.bats:74-87`, probe3.out, bats-branch.log
+
+---
+
+## Claim 35: Test "--merge into W in a git-lfs-shaped repository (filter.lfs.required true): no refusal, and the fast-forward writes W's new files through the smudge filter, as the owner's git would"
+
+**Location:** `test/scripts/build-loop-merge.bats:89-100`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers repo-config lfs; does not establish global-config lfs (pointers there, Claim 11).
+
+Asserts `merged ...`, an empty stderr, `content` in `$R/b.bin`, and `smudge-ran`. It passes at HEAD and at d76eb925, which matches the research doc's "passes on both".
+
+**Evidence:** `test/scripts/build-loop-merge.bats:89-100`, bats-branch.log, bats-d76eb925.log
+
+---
+
+## Claim 36a: Commit 80cadb08: "The gate's git status calls (checkout_gate, land's W check, wt_base) and worktree remove's clean check ran any filter driver repository config named ...; at main a lying clean filter hid an owner's edit that the fast-forward then overwrote. fgit runs those calls with clean/smudge/process empty and required=false for every driver git config names (includes and submodules counted), as GIT_CONFIG_KEY_n pairs after HARDEN's."
+
+**Location:** commit 80cadb08 (message body)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the four read sites at main and fgit's mechanism; does not cover the GIT_CONFIG blind spot that existed at 80cadb08 (fixed and described in 270999db).
+
+See Claims 1, 4, 6-8 and 19. `git log -1 80cadb08` body quoted above.
+
+**Evidence:** commit 80cadb08, bats-d76eb925.log, `scripts/build-loop.sh:1046-1074`
+
+---
+
+## Claim 36b: Commit 80cadb08: "The three writes (restore, fast-forward, worktree add) stay unpinned so the owner's and loops' checkouts get the content their own git would (git-lfs)."
+
+**Location:** commit 80cadb08 (message body)
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers repo-config filters (true) and global-config filters (false); does not establish the attribute-source caveat of Claim 20.
+
+The claim holds only for a filter in the repository's own config (Claims 11, 20). 270999db's body records that correction: "the unpinned writes give the content the owner's own git would only for a filter in the repository's own config ..." The history cannot be amended, and the correction already sits next to it. Pass 1 rated this sentence Incorrect, before the correction existed. It is rated Mostly accurate here because the conclusion is right for the case it targets and the missing qualifier is now in the next commit. Nothing more to do.
+
+**Evidence:** commits 80cadb08 and 270999db, `scripts/lib/dev-cycle-read.sh:370`
+
+---
+
+## Claim 37a: Commit 270999db: "security F1: git config alone honours GIT_CONFIG, which hid every driver name, so the call ran filters unpinned with no refusal; the read now runs under env -u GIT_CONFIG, with a bats case; performance F1: gitlinks are found with grep -z before bash reads them; comments, the usage header and the research doc corrected (fact-check claims 1, 9b, 10, 11, 16, 18; api-consistency 1, 3, 5)"; the correction paragraph; and "the enumeration window (security F2) [is a] deferred residual, named in the research doc"
+
+**Location:** commit 270999db (message body)
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers branch composition, the `if … is-ancestor 7c91b974` selection in both cases, conflicts (override log only, resolved) and both orders; does not establish the Q-145 fix's correctness.
+**Scope:** Covers the F1 mechanism (no refusal: git config exits 1 on an empty or missing GIT_CONFIG file), the grep change, that each cited review ID exists in the pass-1 reports, and the F2 residual; does not establish that each cited pass-1 finding is fully addressed (A2 residue: Claim 5).
 
-35e13638 = merge(09a2876f, c035f2e7); 6c841192 = merge(35e13638, 7326d715). Each conflicts only in the override log, and each recorded tree differs from git's automatic one only there. The selection `if git merge-base --is-ancestor 7c91b974… HEAD; then B=6c841192…; else B=35e13638…; fi` (`:121`) picked 35e13638 when U5 was absent and 6c841192 after Q-164 had landed 7326d715 (`$S/paste-run.log`, `$S/orders.log`); both orders end at tree 55bca2bf (= 6c841192's) on main, e12d4a6a with the chore branch first. c035f2e7 is 35e13638's second parent, so its content is unchanged inside.
+probe1.out: `rc=1` under an empty and a missing GIT_CONFIG, which fgit treats as "no names" (`:1054` refuses only `rc > 1`), while status still ran the filter. `scripts/build-loop.sh:1053` now has `env -u GIT_CONFIG`, and `:1060` has the `grep -z '^160000 '`. The IDs exist: fact-check report `## Claim 1`, `9b`, `10`, `11`, `16`, `18` and api-consistency `#### 1.`, `#### 3.`, `#### 5.` (`docs/reviews/code-fact-check-report-gate-pin-filter-pass1.md:25,207,232,253,356,393`; `docs/reviews/api-consistency-review-2026-12-03-gate-pin-filter-pass1.md:34,90,132`). F2 is the residual at `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:47`.
 
-**Evidence:** `docs/working/questions.md:115,121`; `$S/orders.log`, `$S/paste-run.log`
-
----
-
-## Claim 18: Q-164: "`merge/build-loop-u5-resolved-r2` at 7326d715 (Q-162's branch plus U5, by the earlier reviewed resolution e088c7e3, with the questions, roadmap and override-log conflicts resolved again: main's Next 3–6 kept and U5's C5 item added as 7, both Ideas lists kept, U5's decision-015 idea dropped since main's Next 5 holds it, indexes regenerated; U5's entries Q-103 and Q-149..Q-156 are byte-identical to e088c7e3's), or `merge/u5-and-q145-r2` at 6c841192 if Q-145 is already on main"
-
-**Location:** `docs/working/questions.md:147`, paste `:149-155`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers parentage, the conflicted paths, the roadmap resolution, entry byte-equality and index validity, and the c035f2e7 selection; does not establish that "questions" in the prose includes `questions-archive.md`, which also conflicted and was resolved (Q-154 lives there).
-
-7326d715's parents are 09a2876f and e088c7e3. `merge-tree 09a2876f e088c7e3` conflicts in override-log, roadmap, questions-archive and questions, and the recorded tree differs from the automatic one in exactly those four. Roadmap at 7326d715: Next items 1–6 are main's (`5. **Decision 015's re-run: apply the outcome (Q-170).**`), plus `7. **Revisit the light pass between full cycles (C5, Q-154).**`; `grep -c 'Re-run decision 015'` = 0; diff main→7326d715 in Ideas is additions only. sha256 of each entry (heading to next `### Q-`): Q-103, Q-149–Q-153, Q-155, Q-156 in questions.md and Q-154 in questions-archive.md are identical across e088c7e3, 7326d715 and 6c841192 (e.g. `Q-103 e0e912961785`, `Q-154 cf6070d6e9da`). `questions.sh check` at 7326d715, 6c841192, 35e13638 and 46342d66: `structure valid, indexes current`, exit 0 (`$S/qcheck.log`). The selection `if … --is-ancestor c035f2e7… HEAD; then B=6c841192…; else B=7326d715…` picked 7326d715 first and 6c841192 after Q-163 (`$S/orders.log`).
-
-**Evidence:** `docs/working/questions.md:147,153`; `$S/qcheck.log`, `$S/orders.log`
+**Evidence:** commit 270999db, probe1.out, bats-80cadb08.log, `scripts/build-loop.sh:1053-1061`, the two pass-1 report paths above
 
 ---
 
-## Claim 19a: "each of the first three must print an ERROR and `exit=2` with nothing done" for line 3 `cc-isolated --profile '#' --list` (on the fixed launcher)
+## Claim 37b: Commit 270999db Notes: "wt_base's whole-index scan (perf F3) ... [is a] deferred residual, named in the research doc."
 
-**Location:** `docs/working/questions.md:220`, `:225`
-**Type:** Behavioral
-**Verdict:** Verified
+**Location:** commit 270999db (message body, Notes line)
+**Type:** Reference
+**Verdict:** Incorrect
 **Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers f6f37fad's launcher run with a scratch HOME and config dir; does not establish the installed host copy.
-
-```bash
-# devcontainer-config/cc-isolated.sh:795-797 (f6f37fad), excerpt of main()'s option loop (continues to :811 — read)
-        case "$2" in
-          \#*) pasted_note_error "$2" "an egress profile" ;;
-          -*)  arg_usage_error "$(printf -- '--profile needs a value, not the flag %q.' "$2")" ;;
-```
-
-`HOME=$S/home-f6f37fad bash …/cc-isolated.sh --profile '#' --list` (14:03:40) printed `ERROR: \# is not an egress profile; it looks like a pasted comment.`, the usage text, `exit=2`, and created nothing under HOME (`$S/cc-profile-probe.log`).
-
-**Evidence:** `devcontainer-config/cc-isolated.sh:758-811` (f6f37fad); `$S/cc-profile-probe.log`
-
----
-
-## Claim 19b: "(on a launcher older than the fix, the third prints the project list instead: the install has not taken effect, so stop there)"
-
-**Location:** `docs/working/questions.md:220`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
+**Verification mode:** static
 **Legibility-target:** for-author
-**Scope:** Covers main's launcher on lines 1–3 with a scratch HOME (no devcontainer CLI); does not establish line 1's behaviour on a host where the CLI is installed and `~/code/b` exists.
+**Scope:** Covers the research doc at 270999db and at HEAD; does not judge whether deferring F3 is right (the rubric records that decision).
 
-Line 3 on main's launcher lists, as stated: `--profile` stores `profiles="$2"` with no check (`devcontainer-config/cc-isolated.sh:745` at main), `--list` sets `action="list"`, and `list) list_projects; exit 0` (`:790`). Run: `No projects registered …`, `exit=0` (`$S/cc-profile-probe.log`). But the third line is not the first sign. Line 2 (`cc-isolated --list  # registered projects; …`) also lists and exits 0 on the old launcher, because `#` falls to `*) ws_arg="$1"` (`:749`) and `--list` ignores it (`$S/cc-lines-probe.log`: main prints `No blessed config …`). Line 1 (`~/code/a ~/code/b`) takes the last word as the workspace and goes on toward a launch; it stopped here only at `ERROR: devcontainer CLI not found`. Precise version: "on a launcher older than the fix, the first line tries a launch and the second and third print the project list: stop at the first line that does not print an ERROR."
+The research doc names no wt_base scan. Its only wt_base mentions are the site-table row (`docs/working/research-2026-12-03-gate-pin-filter-drivers.md:18`) and the `$(...)` refusal note (`:42`). Its residuals (`:46-52`) cover global lfs, the enumeration window, a failing smudge, the write calls, false refusals and other config families, and the doc is unchanged between 270999db and HEAD (`git diff --stat 270999db HEAD` on it is empty). The deferral is recorded in the rubric instead: `docs/reviews/code-review-rubric-2026-12-03-fix-gate-pin-filter-drivers.md:32`: `| C3 | wt_base's status is limited to .worktrees, but fgit scans the whole index and every submodule | performance F3 | Low | ... | Deferred: cost now ~ls-files time ...`. Fix: add a one-line F3 residual to the research doc, which makes the commit note true, or treat the rubric row as the record.
 
-**Evidence:** `devcontainer-config/cc-isolated.sh:732-751,790` (main); `$S/cc-profile-probe.log`, `$S/cc-lines-probe.log`
-
----
-
-## Claim 20: Q-169 paste pinned to `d25254dae30fe05fd385b3ff430104fb63c39158`; "The hash must be `032cc9a8…afb7`"; "498 lines with its fences"
-
-**Location:** `docs/working/questions.md:263-267`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the paste's own extraction command run at d25254da (and at a760a5e5 and 09a2876f for comparison); does not establish the script's inner `script sha256 a65f4c30…` line (unchanged text).
-
-The paste's `git -c core.useReplaceRefs=false show <c>:docs/working/spike-cc-verify-q117.md | awk '/^```bash$/{f=1;next} f&&/^```$/{exit} f'` gives sha256 `032cc9a81e4e1c9266ec3ad3b5fe7053d9876eb21f5ffa7f0a35f2ccfed4afb7` and 496 lines (498 with fences) at d25254da, a760a5e5 and 09a2876f alike. The doc has one ```` ```bash ```` fence. d25254da is the docs branch's tip and an ancestor of 09a2876f.
-
-**Evidence:** `docs/working/questions.md:263-267`; `$S/q117-d25254dae30fe05fd385b3ff430104fb63c39158.txt`
-
----
-
-## Claim 21: "'Not verified' (12 items only this run can show)"
-
-**Location:** `docs/working/questions.md:270`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the numbered top-level items under the doc's "Not verified" heading at d25254da; does not count item 8's two sub-bullets separately.
-
-`docs/working/spike-cc-verify-q117.md:664` (d25254da) is `## Not verified (needs the host run)`, followed by items `1. **Image naming**` … `12. **The build's network, time and cache.**`.
-
-**Evidence:** `docs/working/spike-cc-verify-q117.md:664-690` (d25254da)
-
----
-
-## Claim 22: "since 2026-09-09 88 of 116 `devcontainer-config/` commits carry `Live-verified: no`"
-
-**Location:** `docs/working/questions.md:280`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers non-merge commits touching `devcontainer-config/` since 2026-09-09 reachable from the DD's commit f050b487, with body lines starting `Live-verified: no`; does not establish the count at later refs (88 of 110 on main, 95 of 123 at 09a2876f), and the doc this entry points to still says 87 (`dd-015-step4-isolation-mechanism.md:34`).
-
-`bash -c 'for h in $(git log --no-merges --since=2026-09-09 --format=%H f050b487 -- devcontainer-config/); …grep -q "^Live-verified: no"…'` printed `f050b487 no-merges total=116 lvno=88` (14:04). Without `--no-merges` the total is 118, so the 116 is the non-merge count, as in the DD (`of the 116 non-merge commits touching devcontainer-config/, **87 carry`).
-
-**Evidence:** `docs/working/questions.md:280`; `docs/working/dd-015-step4-isolation-mechanism.md:34` (09a2876f)
-
----
-
-## Claim 23: "`mkdir ~/q092 && mkdir ~/q092/.claude && …`" and "It also stops if `~/q092` already exists, so nothing planted there is reused"
-
-**Location:** `docs/working/questions.md:390`, `:406`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the two `mkdir` steps (a stand-in subdirectory name was used because the harness blocks Bash writes naming `.claude` settings files) for absent, directory, symlink-to-directory, dangling symlink and regular-file `~/q092` under bash and zsh; does not establish anything about a same-uid writer racing after the `mkdir` succeeds.
-
-`bash|zsh $S/mkdir-probe.sh` (14:04:11, exit 0; `$S/mkdir-probe.log`): absent → proceeds; existing dir, symlink to dir, dangling symlink (target not created), regular file → stops; main's old `mkdir -p` on an existing dir → proceeds. That confirms prior finding F4 is closed.
-
-**Evidence:** `docs/working/questions.md:390,406`; `$S/mkdir-probe.sh`, `$S/mkdir-probe.log`
-
----
-
-## Claim 24: Commit 53bd1a56's message (re-pins, guard, ancestor check, Q-167(b)/Q-176/Q-169 changes, wording, gate)
-
-**Location:** commit `53bd1a56` body
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers each bullet against the diff and the claims above (branch hashes, "the old ones are kept", F1–F4 changes, 12 items, 88 of 116, gate); does not re-verify "Confidence: high", which is a judgment.
-
-The four `-r2` hashes match `git branch --list 'merge/*'`, and the old `merge/ready-2026-10-15` a760a5e5, `merge/build-loop-u5-resolved` 0f94bb77 and `merge/u5-and-q145` a04d9776 still exist. "Each says it runs in the container (F2)" holds for Q-162/163/164 (Claim 6). "Both orders were run against main and land the same tree" is Claim 17. The other bullets are Claims 15 and 19–23. "Q-163/164 gained the Q-162-first ancestor check" matches `:120` and `:152`.
-
-**Evidence:** `git log -1 53bd1a56`; `docs/working/questions.md:84-155`
-
----
-
-## Claim 25: Commit 46342d66's message: "It now records the paste order (Q-180's branch, Q-162, Q-164/Q-163, Q-156) and that the first Q-162 paste aborted cleanly on the stale pin."
-
-**Location:** commit `46342d66` body
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the checkpoint diff carrying both statements; the "aborted cleanly" event rests on Claim 4's indirect evidence.
-
-The checkpoint's Blocked-on line carries the order and the abort sentence (`docs/working/checkpoint-build-loop-handoff.md:10`); see Claims 3 and 4.
-
-**Evidence:** `git log -1 46342d66`; `docs/working/checkpoint-build-loop-handoff.md:10`
+**Evidence:** commit 270999db, `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:18,42,46-52`, `docs/reviews/code-review-rubric-2026-12-03-fix-gate-pin-filter-drivers.md:32`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- none
+- **Claim 37b** (commit 270999db Notes): says wt_base's whole-index scan (perf F3) is a deferred residual "named in the research doc". It is named only in the rubric (row C3). Add the residual line to the research doc.
 
 ### Stale
 - none
 
 ### Mostly Accurate
-- **Claim 9b** (`docs/working/questions.md:84`): the hash pin plus the guard does not fix what lands. Repo-config merge drivers (and `core.fsmonitor`) still run under the paste's merge form, and in the documented order Q-164 three-way merges questions.md and roadmap.md. Narrow the sentence, or add a check or `-c` override for `merge.*.driver`/filters.
-- **Claim 19b** (`docs/working/questions.md:220`): on a pre-fix launcher, line 2 already prints the project list and line 1 heads for a launch, so "the third prints the project list" is not the first signal. Say to stop at the first line that does not print an ERROR.
+- **Claim 5** (`docs/working/research-2026-12-03-gate-pin-filter-drivers.md:30,50`): "The writes produce what the owner's own git would" / "That is what the owner's own git merge ... would run" still lack A2's qualifier "for a filter in the repository's own config". The doc states the global-config exception at :29 and :46.
+- **Claim 14** (`docs/working/research-2026-12-03-gate-pin-filter-drivers.md:51`): "the refusal now ends with the way forward" holds for checkout, merge and free. wt_base's refusal (`scripts/build-loop.sh:2286-2289`) drops FGIT_NOTE and names the wrong cause for a raw-read false positive.
+- **Claim 17b** (`scripts/build-loop.sh:410-413`): the usage header's "(its timestamps changed)" leaves out the racily-clean trigger that fgit's comment and FGIT_NOTE name.
+- **Claim 36b** (commit 80cadb08): "content their own git would (git-lfs)" holds only for repo-config filters. Already corrected in 270999db's body; nothing to do.
 
 ### Unverifiable
-- **Claim 16** (`docs/working/questions.md:105`): the cited rubric `docs/reviews/code-review-rubric-2026-10-15-chore-q180-repin-pastes.md` does not exist at 46342d66. Commit it before landing.
+- none
 
-Minor notes (no verdict change): the failure arm prints "conflict" for a non-conflict merge failure too (Claim 9a). Q-170's "88" now disagrees with the DD doc's "87", which the entry tells the reader to open (Claim 22). Q-164's "questions … conflicts" also covers questions-archive.md (Claim 18).
+Hallucination-pattern log: no fabricated symbol, API or flag found. Claim 37b misplaces a record that does exist (in the rubric), so it is not a fabrication. Nothing to append, and this pass's rules allow no edit besides this report.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a markdown report at the output path you were given, structured per your skill.
-- Answered: yes. All 12 brief claim groups checked, most by execution; F1–F4 confirmed closed.
-- Out of scope: the real container and host (probes ran on scratch repos and launchers with a scratch HOME); Q-156's release paste.
-- Escalate: Claim 9b's residual (planted merge drivers/fsmonitor in /workspace's config still act under the hardened pastes) for the security critic to weigh; Claim 16's missing rubric before landing.
-- Decisions I made: verdicted the hash sentence in two parts (literal mechanics Verified, implied landing guarantee Mostly accurate); treated "exactly main's change" as content equality and noted the row-position difference in Scope.
+- Success criterion (restated verbatim): a code-fact-check report saved at the output path below, in the code-fact-check skill's format, first line `Commit: d59141d3`, every claim tagged with a Legibility-target, ending with a Goal-Alignment Note.
+- Answered: yes. All eight fc-brief areas were checked, most by execution: the new bats cases at HEAD, d76eb925 and 80cadb08, the ordinary-setup case, and four raw git probes. Every fix for pass-1 findings A1-A4 was checked as correct. A2 is complete in the code comment but not in two research-doc sentences (Claim 5).
+- Out of scope: code quality and design merit; git-lfs and nbstripout write targets (not installed, documented behaviour); the hang residual and the restore row's smudge probe (not re-run); nested-submodule depth beyond one level (checked statically).
+- Escalate: none blocking. Claim 37b is a commit-note reference error with a doc-only fix. Claims 5, 14 and 17b are doc wording. Claim 14's wt_base behaviour is pass-1 api finding 7, whose status the orchestrator should check in the rubric.
+- Decisions I made: I folded the research doc's restatements of fgit-comment claims into one claim with both locations. I rated 80cadb08's lfs sentence Mostly accurate rather than pass 1's Incorrect, because 270999db's body now carries the correction.

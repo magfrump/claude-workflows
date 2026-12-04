@@ -86,6 +86,13 @@ Build-loop-gate: 2026-10-01-x" ]
         && [ "$(git rev-parse main)" = "$M" ] && [ "$(cat "$R/shared.txt")" = edit ] && [ ! -e "$BATS_TEST_TMPDIR/clean-ran" ] || { show; return 1; }
 }
 
+@test "--merge into W refuses with GIT_DIR set in the caller's environment, before reading W's filter drivers from it (a submodule's status would drop it and run its own filter unpinned; brief 2026-12-03-gate-pin-filter-drivers, final security F1)" {
+    rv; git checkout -q main && orch; M="$(git rev-parse main)"
+    GIT_DIR="$R/.git" mrg "$B" --expect "$T" --approved Q-001
+    [ "$status" -eq 2 ] && [[ "${lines[0]}" == "refuse $B: "*"GIT_DIR is set in the caller's environment, so the filter drivers in $R could not be read"* ]] \
+        && [ "$(git rev-parse main)" = "$M" ] || { show; return 1; }
+}
+
 @test "--merge into W in a git-lfs-shaped repository (filter.lfs.required true): no refusal, and the fast-forward writes W's new files through the smudge filter, as the owner's git would (brief 2026-12-03-gate-pin-filter-drivers)" {
     echo '*.bin filter=lfs' > .gitattributes
     git config filter.lfs.clean "sed s/^content/pointer/"; git config filter.lfs.smudge "touch '$BATS_TEST_TMPDIR/smudge-ran'; sed s/^pointer/content/"

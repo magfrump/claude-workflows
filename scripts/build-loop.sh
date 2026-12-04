@@ -404,13 +404,15 @@
 #                 GIT_COMMON_DIR set; a change git status shows (an
 #                 unmerged path among them; untracked files aside), or git
 #                 status failing or warning, or the filter drivers it pins
-#                 off unreadable (brief 2026-12-03-gate-pin-filter-drivers).
+#                 off or the submodules it reads them from unreadable (brief
+#                 2026-12-03-gate-pin-filter-drivers).
 #                 Untracked and ignored files, a sparse or case-insensitive
 #                 checkout, line-ending and other checkout conversions, and
 #                 nested repositories are allowed; git status runs with no
 #                 filter driver, so a filtered file it must hash again (its
-#                 timestamps changed) reads as modified unless its raw bytes
-#                 match, and the line then says so. The merge's own refusals above (a
+#                 timestamps changed, or it was just written) reads as
+#                 modified unless its raw bytes match, and the line then says
+#                 so. The merge's own refusals above (a
 #                 conflict, a missing blob...) come first; this one replaces
 #                 only the verdict line, so a loop running --check from its
 #                 own branch still gets the path lines. A review brief does
@@ -609,7 +611,11 @@
 #             a rename by its destination), or a questions.md not holding
 #             HEAD's bytes (moved or renamed away included) the land would
 #             carry while restoring questions-archive.md by the archive
-#             rule, or git status fails or warns there, has a file to
+#             rule, or git status fails or warns there (it runs with no
+#             filter driver: a filtered file it must hash again reads as
+#             modified unless its raw bytes match, and the line then says so)
+#             or the filter drivers it pins off or the submodules it reads
+#             them from are unreadable, has a file to
 #             restore that changed after the check or could not be restored,
 #             holds an untracked or ignored file at a
 #             path the merge adds (or a file or link where it adds a
@@ -706,7 +712,9 @@
 #                 history unreadable, the lock at or not behind the tip or the
 #                 tip no marker (a live loop may hold it), another worktree
 #                 inside DIR, DIR missing or a symbolic link, the filter
-#                 drivers it pins off unreadable, or git refused (a
+#                 drivers it pins off or the submodules it reads them from
+#                 unreadable (or a variable that points git elsewhere set),
+#                 or git refused (a
 #                 change or an untracked file, say). A lock it took
 #                 off is put back, and the line says when that failed: a remove
 #                 that fails part way (a read-only directory) can leave DIR part
@@ -978,12 +986,14 @@ git_harden
 # fsmonitor and signing keys, and fgit pins every filter driver off in the
 # calls that only read a work tree (brief 2026-12-03-gate-pin-filter-drivers).
 # A filter runs in three calls alone, the ones that write a checkout for the
-# owner or a loop: land's checkout-index and merge --ff-only in W, and
-# --start's worktree add. For a filter in the repository's own config (git
-# lfs install --local, nbstripout --install) each writes the content the
+# owner or a loop: land's checkout-index and merge --ff-only in W, and the
+# worktree add of --start and --prompt. For a filter in the repository's own
+# config (git lfs install --local, nbstripout --install), chosen by the
+# repository's own attributes, each writes the content the
 # owner's own git would, where an empty smudge would leave git-lfs pointer
-# files. A filter in global or system config no gate call reads (git_harden),
-# so content set up that way already arrives as pointers. The ff writes again
+# files. A filter in global or system config, or chosen by core.attributesFile,
+# no gate call reads (git_harden), so content set up that way already arrives
+# as pointers. The ff writes again
 # (or deletes) every path the restore wrote, so a pin on the restore would not
 # keep the filter off those paths. The default-branch rules are default_gate's.
 STATE_KEYS_RE='^(extensions\.partialclone$|remote\..*\.promisor$)'
@@ -1035,8 +1045,9 @@ caller_gate() {
 # submodule below it at any depth, whose own status git runs with these
 # pairs. A name written between this read and the call is not pinned, a
 # window S1 accepts (an honest filter gives the owner's own answer). They ride git_harden's GIT_CONFIG_KEY_n pairs, after
-# its own: a -c pair would split a driver name holding "=". A read that fails
-# sets FGIT_WHY and returns 125 without running git (H2). FGIT_NOTE, set when
+# its own: a -c pair would split a driver name holding "=". A read that fails,
+# or a stray_vars variable set (the reads would follow it, a submodule's status
+# would not), sets FGIT_WHY and returns 125 without running git (H2). FGIT_NOTE, set when
 # any driver was pinned, is the way forward for a status refusal: git reads a
 # filtered file whose timestamps changed, or that is racily clean, raw, so it
 # can show as modified until the owner's own git status (one that may write
@@ -1048,6 +1059,7 @@ fgit() {
   local -A seen=()
   local -a todo=("$1") pin=()
   shift; FGIT_WHY=""; FGIT_NOTE=""
+  k="$(stray_vars)"; [[ -z "$k" ]] || { FGIT_WHY="${k%%$'\n'*} is set in the caller's environment, so the filter drivers in $d could not be read"; return 125; }
   while [[ ${#todo[@]} -gt 0 ]]; do
     d="${todo[0]}"; todo=("${todo[@]:1}")
     rc=0; env -u GIT_CONFIG git -C "$d" config -z --name-only --get-regexp '^filter\.' > "$GATE_TMP/fk" 2>/dev/null || rc=$?
@@ -2324,9 +2336,11 @@ free_one() {
   # The -c: the status behind remove's clean check reads this key, and "no" hides untracked files.
   # fgit: remove's clean check is a git status in the worktree, run with these pairs.
   if fgit "$p" -c status.showUntrackedFiles=normal worktree remove -- "$p" 2>"$GATE_TMP/err"; then echo "freed $b $p"; return 0; fi
-  why="${FGIT_WHY:-$(head -n 1 "$GATE_TMP/err")$FGIT_NOTE}"
+  # A failed fgit read ran no git: its reason prints on its own, not as git's.
+  local pre="git refused (" post=")"
+  if [[ -n "$FGIT_WHY" ]]; then why="$FGIT_WHY"; pre=""; post=""; else why="$(head -n 1 "$GATE_TMP/err")$FGIT_NOTE"; fi
   git worktree lock --reason "${lk#locked }" "$p" 2>/dev/null || why+="; its lock could not be put back"
-  echo "kept $b $p: git refused ($why)"
+  echo "kept $b $p: $pre$why$post"
 }
 # health_prep HC: --health-prep. Checks every path of --settings' copies line
 # first, then copies each from the main worktree into HC (cp -a, a reflink
