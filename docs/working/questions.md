@@ -27,7 +27,6 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-422](#q-422--s1-names-other-authors) | you: judgment | When should `docs/constraints.md` S1 say how the gates treat a teammate and a stranger? | 2026-12-03 |
-| [Q-423](#q-423--retire-self-improvement-loop) | you: judgment | Retire the self-improvement loop (`scripts/self-improvement.sh`) now, knowing two of its use cases have no ... | 2026-12-03 |
 | [Q-424](#q-424--blocked-2026-12-03-git-exec-state-digest-1) | you: judgment | Brief 2026-12-03-git-exec-state-digest's build loop asks: grant its review loop a fourth pass? | 2026-12-03 |
 | [Q-425](#q-425--merge-gate-2026-12-03-gate-pin-filter-drivers-d2050b20bccb) | you: judgment | Merge the branch that stops the merge gate running a repository's git filter drivers in its read-only git c... | 2026-12-03 |
 | [Q-427](#q-427--stopped-2026-12-04-first-open-check-build-1) | you: judgment | Brief 2026-12-04-first-open-check-build's build loop stopped; re-dispatch or drop? | 2026-12-04 |
@@ -54,32 +53,6 @@ S1 is the soft constraint that gates guard against honest slips by your own loop
 - **Read:** `docs/working/research-2026-12-03-multi-author-setups-research.md` ("Where S1 stops holding" and "For the dev cycle").
 - **Interim:** [2]: S1 unchanged.
 - **If the answer differs:** [1] adds S1 to the amend pass's input.
-
-### Q-423 · retire-self-improvement-loop
-**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
-
-Retire the self-improvement loop (`scripts/self-improvement.sh`) now, knowing two of its use cases have no other home?
-
-**If you say no:** the loop stays dormant, with its tests and the instruction-file rule that names it; nothing is deleted.
-
-You asked to retire it in the Q-350 walkthrough, expecting the dev cycle to cover what it does. The research merged today (74b6698c) found 17 of its 20 jobs already have a home in the dev cycle, the build-loop gate or pr-prep. Two do not:
-- the outcome check: a merged change states a hypothesis, and you are later asked whether it held;
-- the subtraction pass: a periodic list of unused or failed skills to remove.
-
-Neither has run since June 2026. The removal deletes about 10,600 lines and edits about 280, so it needs your waiver of the unit size cap (about 400 changed code lines per review unit, `workflows/pr-prep.md` step 1a); the deletion cannot be split under it. It also rewords the rule in this repo's instruction file that names `claude_headless_flags()` in this script; the doc's section 4 proposes the wording.
-
-The loop that did the research picked [1]. Its reason is two soft constraints in `docs/constraints.md`: S5 says to establish the motive before building, and S6 says a step that cannot run is removed rather than kept as optional. Both gaps are already idle, so [1] loses nothing in use.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] Retire, accept the two gaps** | The cycle briefs the removal unit (the doc's section 3) | This answer grants the size waiver; then one merge entry (about 280 edited lines) | You want an outcome check later: a new brief, with no old code to revive |
-| **[2] Retire, then port the two gaps** | Same unit, plus two roadmap Ideas: an outcome check in the cycle's claim spot-check, and a subtraction pass at the deep audit | As [1], plus two later briefs to review | Two new mechanisms for uses idle since June 2026 |
-| **[3] Keep it dormant** | No removal; the loop and its rule stay | None now | Its tests and hardening keep costing loop time |
-
-- **Read:** `docs/working/research-2026-12-03-retire-self-improvement-research.md` (section 2, the coverage table; section 3, the removal unit; section 4, the rule's new wording); the review rubric `docs/reviews/code-review-rubric-2026-12-03-retire-self-improvement-research.md`.
-- **Blocks:** the removal unit (roadmap Next, "Retire `scripts/self-improvement.sh`").
-- **Interim:** nothing is deleted; the loop stays dormant.
-- **If the answer differs:** [2] adds the two Ideas; [3] moves the item to Ideas as parked.
 
 ### Q-424 · blocked-2026-12-03-git-exec-state-digest-1
 **Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
