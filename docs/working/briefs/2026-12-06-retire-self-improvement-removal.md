@@ -35,3 +35,5 @@ Review is required here: the unit changes gate code (`scripts/lib/si-*.sh`, `ski
 - `docs/dev-cycle.md`'s idea-source row for `docs/working/feature-ideas*.md` (the owner's settings file), and any new caller for `scripts/skill-usage-report.sh`: note them in the research doc's "For the dev cycle".
 - `.gitignore` lines for the loop's local files, decision records 005-020 themselves, `docs/constraints.md`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
