@@ -84,7 +84,6 @@ NOT_PASTED = {
     ('subtraction-checklist.md', 'After merge:'): 'a checklist',
     ('test-hermeticity.md', 'setup() {'): 'a bats file excerpt: it defines a function and runs nothing',
     ('test-hermeticity.md', '# @network: allowed'): 'a file excerpt',
-    ('validation-gates.md', 'REJECTED: files outside declared scope:'): 'sample output',
     ('workflow-selection.md', 'Is this a brand-new or unfamiliar codebase?'): 'a diagram',
 }
 KEEP = ': [ break continue echo export false let local print printf pwd read return shift test true typeset unset wait'

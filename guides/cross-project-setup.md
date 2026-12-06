@@ -39,11 +39,11 @@ Add corresponding sections to your `CLAUDE.md` (see "Review Artifacts" and "Shar
 
 ## What to skip
 
-These are specific to this repo's self-improvement loop and should **not** be copied:
+These are specific to this repo's own development process and should **not** be copied:
 
-- **`scripts/`** — Hypothesis tracking (in `scripts/lib/`; the standalone hypothesis scripts were removed by decision 010), health checks (`health-check.sh`), self-improvement automation (`self-improvement.sh`, `flag-removal-candidates.sh`), and round management scripts.
+- **`scripts/`** — Health checks (`health-check.sh`), which check this repo's own layout. (The self-improvement loop's scripts and its hypothesis tracking, listed here before, were retired on 2026-12-06.)
 - **`docs/working/hypothesis-log.md`** and **`docs/working/hypothesis-backlog.md`** — Hypothesis tracking infrastructure for this repo's iterative development process.
-- **`guides/validation-gates.md`** and **`guides/subtraction-checklist.md`** — Tied to this repo's merge-gate and self-improvement loop, not general-purpose.
+- **`guides/subtraction-checklist.md`** — Written for this repo's retired self-improvement loop, not general-purpose.
 - **`archive/docs/2026-04-08-ideas-backlog.md`** and round-tracking files — Internal roadmap artifacts.
 
 ## Verification

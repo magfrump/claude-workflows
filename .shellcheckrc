@@ -4,9 +4,11 @@
 # Only suppress rules that are documented false positives in this project.
 
 # SC1091: "Not following: <file> was not specified as input"
-# Suppressed because the self-improvement loop runs shellcheck inside
-# temporary git worktrees where sourced files (e.g., test helpers,
-# scripts/self-improvement.sh) may not be present at the expected
-# relative paths. The -x flag (follow sources) is still useful but
-# cannot resolve paths that don't exist in the worktree checkout.
+# Suppressed because some sourced paths do not resolve from where
+# shellcheck runs: a `source=` hint relative to the script's own dir
+# (devcontainer-config/cc-push.sh sourcing cc-gitdir.sh), or a helper a
+# committed probe under docs/reviews/ names by a path that has moved.
+# The -x flag (follow sources) is still useful for every path that does
+# resolve. (The first stated reason, the self-improvement loop's
+# temporary worktrees, went with that loop.)
 disable=SC1091

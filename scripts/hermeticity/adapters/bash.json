@@ -26,7 +26,8 @@
     "directives": ["load", "source", "."],
     "script_suffixes": [".sh", ".bash"],
     "extensions": ["", ".sh", ".bash"],
-    "search_dirs": ["scripts", "scripts/lib", "hooks", "hooks/lib", "test", "test/lib"]
+    "_search_dirs_comment": "test/skills is here so generate-reports.bats's GEN=\"$TEST_TMPDIR/test/skills/generate-reports.bash\" (a copy of the runner it then runs) resolves to the runner: with the self-improvement loop retired, that is the tree's indirect claude call site, which test/hermeticity-lint.bats anchors.",
+    "search_dirs": ["scripts", "scripts/lib", "hooks", "hooks/lib", "test", "test/lib", "test/skills"]
   },
 
   "_stub_scan_comment": "A stub in a loaded test helper counts — but only if it RUNS: the helper's top-level code, or a helper function the suite actually calls. A `stub_claude()` merely defined in a shared helper is not a stub, and counting it exempted every suite that loaded that helper. Scoped to the test tree: a PATH tweak inside a sourced product script is not a test stub.",
@@ -34,7 +35,7 @@
 
   "stub_rules": [
     {
-      "_comment": "The PATH-shim pattern from round-log-functions.bats: a file named after the binary is created AND a dir is prepended to PATH. Both facts must co-occur.",
+      "_comment": "The PATH-shim pattern (first from round-log-functions.bats, retired with the self-improvement loop; generate-reports.bats uses it now): a file named after the binary is created AND a dir is prepended to PATH. Both facts must co-occur.",
       "all_of": [
         "(>|touch |cp |install |ln (-[a-z]+ )?|chmod \\+x )[^#\\n]*/{bin}[\"']?([ \\t]|$)",
         "PATH=\\S*:\\$PATH"

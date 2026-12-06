@@ -432,7 +432,8 @@ Do not maintain both. Two copies of `init-firewall.sh` is exactly the drift deci
 - **One config, one blast radius:** a bad edit to the central config breaks every
   project at once. After changing it, verify with `cc-isolated --probe-only <repo>`
   on more than one project before relying on it — see "Changing the boundary".
-- **SI loop / cron (H5, unverified):** overnight runs need reworking to
+- **Cron / overnight runs (H5, unverified):** overnight runs (cron; the self-improvement
+  loop this caveat first named is retired) need reworking to
   `devcontainer exec` non-interactively. Do not rely on overnight isolation until this
   is proven — decision 015 lists it as a Revisit trigger.
 - **Drift-back hazard:** if >20% of agent work is still in host sessions after week 2,

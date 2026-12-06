@@ -16,7 +16,9 @@ decision 012. None changed the hooks or the METRIC emission for `duration_ms` an
 `USAGE_LOG_FILE` override, and `git rev-parse --show-toplevel` context. The last three
 now live in the shared preamble `hooks/lib/usage-common.sh`, which is added to
 Relevant paths below.
-**Relevant paths:** hooks/log-usage.sh, hooks/log-usage-post.sh, hooks/lib/usage-common.sh, scripts/lib/si-morning-summary.sh, docs/decisions/012-hypothesis-grammar-for-user-surfaced-evaluation.md
+`scripts/lib/si-morning-summary.sh` was removed on 2026-12-06 with the self-improvement
+loop, and left Relevant paths then: the METRIC rows below no longer have a reader.
+**Relevant paths:** hooks/log-usage.sh, hooks/log-usage-post.sh, hooks/lib/usage-common.sh, docs/decisions/012-hypothesis-grammar-for-user-surfaced-evaluation.md
 
 - **Goal**: Determine whether an existing or extendable hook point in Claude Code can supply the invocation log decision 012 pillar 4 requires (skill/workflow invocations, timestamps, args, duration), with minimal new infrastructure.
 - **Project state**: investigation for decision 012 pillar 4 · part of the SI hypothesis-grammar rewrite · not blocked
@@ -52,7 +54,7 @@ Relevant paths below.
 
 4. **Misclassification leaks through.** A handful of entries have `name: "SKILL"`, `"advanced"`, `"patterns"`, `"parsing-techniques"`, `"skill-development"`, `"cross-skill-eval"` — all from past audit branches. These are sub-directories or unrelated files matching the path pattern. Low volume (~10 total) but they pollute aggregations.
 
-5. **No metric stream for script-eval hypotheses.** Decision 012's `requires: metric_logged: latency_p95` implies a *named metric* exists somewhere queryable. Today there's no such stream — only invocation events. *(Resolved 2026-06-24: `duration_ms`/`total_tokens` on the completion events now feed METRIC rows that `scripts/lib/si-morning-summary.sh` aggregates for precondition gating.)*
+5. **No metric stream for script-eval hypotheses.** Decision 012's `requires: metric_logged: latency_p95` implies a *named metric* exists somewhere queryable. Today there's no such stream — only invocation events. *(Resolved 2026-06-24: `duration_ms`/`total_tokens` on the completion events now feed METRIC rows that `scripts/lib/si-morning-summary.sh` aggregated for precondition gating until the self-improvement loop was retired on 2026-12-06.)*
 
 ### Skill-format-update observation
 

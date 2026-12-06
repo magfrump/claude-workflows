@@ -5,7 +5,7 @@
 > cross-model result. It is the shortest path to "what do we actually know."
 
 Last verified: 2026-07-30
-Relevant paths: skills/code-review/SKILL.md · skills/code-fact-check/SKILL.md · scripts/self-improvement.sh · scripts/cross-model-review.py · scripts/dd-cross-model-sweep.py · runs/dd-cross-model-2026-07-30/ · archive/docs/2026-08-06-experiment-results-code-review-2026-07-29.md · archive/docs/2026-08-06-experiment-results-full-pipeline-tiers-2026-07-30.md · archive/docs/2026-08-06-experiment-cross-model-review-2026-07-30.md · docs/decisions/021-reviewer-context-management.md · archive/docs/2026-08-06-research-cross-model-review-hypotheses.md
+Relevant paths: skills/code-review/SKILL.md · skills/code-fact-check/SKILL.md · scripts/cross-model-review.py · scripts/dd-cross-model-sweep.py · runs/dd-cross-model-2026-07-30/ · archive/docs/2026-08-06-experiment-results-code-review-2026-07-29.md · archive/docs/2026-08-06-experiment-results-full-pipeline-tiers-2026-07-30.md · archive/docs/2026-08-06-experiment-cross-model-review-2026-07-30.md · docs/decisions/021-reviewer-context-management.md · archive/docs/2026-08-06-research-cross-model-review-hypotheses.md
 
 > **Stale as of 2026-09-26: read with care.** This synthesis predates E2–E9, the living
 > issue ledger (`docs/working/canon-issue-ledger.md`, the current recall denominator), the
@@ -28,7 +28,8 @@ cross-model arm by finding *name* to avoid the collision.
   comparability rules and the four traps that have already cost this program real work, and
   §5.0 records what the first run of this arm actually found (and the context-management
   decision, 021, that came out of it).
-- Anyone touching Gate 1h in `scripts/self-improvement.sh`.
+- (Formerly: anyone touching Gate 1h in `scripts/self-improvement.sh`. That script and its
+  gates were removed on 2026-12-06 with the self-improvement loop; the Gate 1h notes below are history.)
 
 ## 1.0 The one-paragraph state of things
 
@@ -179,7 +180,7 @@ finding, which compose: resample one family for stability, add a family for cove
 
 ### 1.5 Done — headless flags (`96166d5`, log row 24)
 
-Every `claude -p` in `scripts/self-improvement.sh` that writes files or reads outside cwd
+Every `claude -p` in `scripts/self-improvement.sh` (removed 2026-12-06 with the loop) that writes files or reads outside cwd
 now carries `--permission-mode acceptEdits` and the needed `--add-dir`. Before this, 7 of
 10 invocations could not persist anything, and Gate 1h's critics ran on the orchestrator's
 *paraphrase* of the role prompt rather than the real skill file. Result 8a measured the
@@ -381,7 +382,7 @@ of **H7/Trap-4** from the generation side):
 1. **Rubric selection by filename.** These repos carry *older* rubrics in-tree from
    previous branches. `ls docs/reviews/code-review-rubric*.md | head -1` silently returns
    the wrong file. Select by **content** — match the reviewed commit SHA and the run date.
-   (`scripts/self-improvement.sh:1404` still has this bug.)
+   (`scripts/self-improvement.sh:1404` had this bug until the script was removed on 2026-12-06.)
 2. **Acceptance-filtered corpora.** Persisted historical rubrics are ~99% "precise" by
    construction — findings the author rejected never got committed. Worse, per Result 14
    they are also blind to defects the original panel never raised. Retrospective precision

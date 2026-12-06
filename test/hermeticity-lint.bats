@@ -877,38 +877,43 @@ lint() {
 
 #
 # The assertions match a SINGLE LINE of --closure output, with grep. A bash glob
-# like *"self-improvement"*"spawns:"*"claude"* spans newlines, so it is satisfied
+# like *"generate-reports"*"spawns:"*"claude"* spans newlines, so it is satisfied
 # when some OTHER closure member reports the spawn: the anchor would stay green
-# after the detector went blind to the very file it names. (si-morning-summary.sh
-# is also in this closure and also spawns claude, so that was not hypothetical.)
+# after the detector went blind to the very file it names.
+#
+# These anchors pinned the self-improvement loop's scripts until that loop was
+# retired (Q-423 [2]). Its scripts were the tree's only INDIRECT call sites (a
+# suite reaching `claude` through a script it runs, the 4d39475 shape), so the
+# retirement taught the bash adapter one more search dir, test/skills, through
+# which generate-reports.bats's `GEN=".../test/skills/generate-reports.bash"`
+# now resolves. The first anchor fails without that dir.
 
-@test "anchor: the closure of round-log-functions.bats reaches self-improvement.sh" {
-  run "$LINT" --root "$REPO_ROOT" --closure test/round-log-functions.bats
+@test "anchor: the closure of generate-reports.bats reaches generate-reports.bash, a claude call site" {
+  # Indirect: the suite holds no `claude` call of its own that the matcher
+  # reports on its own line; the spawn must be on the runner's line.
+  run "$LINT" --root "$REPO_ROOT" --closure test/generate-reports.bats
   [ "$status" -eq 0 ]
-  echo "$output" | grep -qE '^scripts/self-improvement\.sh( |$)'
+  echo "$output" | grep -qE '^test/skills/generate-reports\.bash[[:space:]]+spawns:.*claude'
+  # Not a bare `! grep` (FP-023): fail explicitly if the suite's own line spawns.
+  if echo "$output" | grep -qE '^test/generate-reports\.bats[[:space:]]+spawns:'; then
+    echo "generate-reports.bats itself is reported as a spawn site: the anchor is no longer indirect" >&2
+    return 1
+  fi
 }
 
-@test "anchor: self-improvement.sh itself is still seen as a claude call site" {
-  # The live `claude -p` behind commit 4d39475 lives there. If the matcher stops
-  # seeing it, the detector is blind to the incident it was written for. The
-  # `spawns:` annotation must be on THAT file's line, not merely somewhere below.
-  run "$LINT" --root "$REPO_ROOT" --closure test/round-log-functions.bats
+@test "anchor: lite-review-fix-drift-prompt.bats is still seen as a claude call site" {
+  # A direct shape, kept next to the indirect one: the `spawns:` annotation must
+  # be on that suite's own line.
+  run "$LINT" --root "$REPO_ROOT" --closure test/lite-review-fix-drift-prompt.bats
   [ "$status" -eq 0 ]
-  echo "$output" | grep -qE '^scripts/self-improvement\.sh[[:space:]]+spawns:.*claude'
+  echo "$output" | grep -qE '^test/lite-review-fix-drift-prompt\.bats[[:space:]]+spawns:.*claude'
 }
 
-@test "anchor: si-morning-summary.sh is still seen as a claude call site" {
-  # The second of the two call sites the deleted real-tree anchors pinned.
-  run "$LINT" --root "$REPO_ROOT" --closure test/round-log-functions.bats
-  [ "$status" -eq 0 ]
-  echo "$output" | grep -qE '^scripts/lib/si-morning-summary\.sh[[:space:]]+spawns:.*claude'
-}
-
-@test "anchor: round-log-functions.bats's stub is recognized, so the tree is green" {
-  # That suite reaches a real `claude` call site (asserted above) and is still
-  # clean — which is only true because its PATH-shim stub is recognized. If the
-  # stub rule regresses, this repo's own gate goes red; if the reach regresses,
-  # the anchor above goes red. Together they pin both halves of the rule.
+@test "anchor: the generate-reports suites' stubs are recognized, so the tree is green" {
+  # Those suites reach a real `claude` call site (asserted above) and are still
+  # clean, which is only true because their PATH-shim stubs are recognized. If
+  # the stub rule regresses, this repo's own gate goes red; if the reach
+  # regresses, the anchors above go red. Together they pin both halves of the rule.
   run "$LINT" --root "$REPO_ROOT" --lang bash
   [ "$status" -eq 0 ]
 }

@@ -14,7 +14,7 @@
 # populates TS / PROJECT / BRANCH / LOG_FILE.
 # shellcheck source=lib/usage-common.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/usage-common.sh"
-# Path-classification helpers shared with health-check and morning-summary.
+# Path-classification helpers shared with health-check.
 # shellcheck source=../scripts/lib/skill-paths.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../scripts/lib/skill-paths.sh"
 
