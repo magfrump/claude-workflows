@@ -4,10 +4,12 @@
 # Only suppress rules that are documented false positives in this project.
 
 # SC1091: "Not following: <file> was not specified as input"
-# Suppressed because some sourced paths are relative to the script's own
-# dir, while shellcheck resolves them from where it runs
-# (devcontainer-config/cc-push.sh sourcing cc-gitdir.sh, committed probes
-# under docs/reviews/), and one probe sources a path built at run time.
+# Suppressed because many sourced paths are relative to the script's own
+# dir, while shellcheck resolves them from where it runs (for example
+# devcontainer-config/cc-push.sh sourcing cc-gitdir.sh, scripts under
+# scripts/, hooks/ and test/skills/, and committed probes under
+# docs/reviews/), and a few files (a probe, two bats suites) source a path
+# built at run time.
 # The -x flag (follow sources) is still useful for every path that does
 # resolve. (The first stated reason, the self-improvement loop's
 # temporary worktrees, went with that loop.)

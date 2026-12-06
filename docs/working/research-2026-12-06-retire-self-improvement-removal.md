@@ -17,7 +17,8 @@ it also grants the ~400-line size-cap waiver for this deletion).
   a step with no call site (constraint S6, a script needs a call site something runs).
 - **Edits** every row of section 3's "Edit" table, plus three hits the 2026-12-03 sweep
   missed (below).
-- **Rewords** `CLAUDE.md` line 10 with section 4's wording, verbatim.
+- **Rewords** `CLAUDE.md` line 10 with section 4's wording, plus three clauses review pass 1
+  added (see Design choices).
 - **Repoints** the hermeticity-lint real-tree anchors and teaches the bash adapter one
   more search dir so an indirect anchor survives.
 - **Adds** decision-log row 93.
@@ -56,8 +57,8 @@ history and are not listed. The rest, per file, with what happened:
 | `docs/working/canon-issue-ledger.md` / `.csv` (1 each) | Leave alone: review-canon record |
 | `docs/working/idea-log.md` (2), `docs/working/questions.md` (1), `docs/working/questions-archive.md` (123) | Leave alone: the cycle's files (out of scope) |
 | `docs/working/live-check-q125.sh` (1) | Leave alone, **new to the list**: a comment in another loop's Q-125 probe naming the deleted check's canary as history; that probe does not source or run the deleted file |
-| `global-instructions/CLAUDE.md` (1) | Edited, **missed on 2026-12-03**: its PATH-shim pointer named the deleted `test/round-log-functions.bats`; now `test/generate-reports.bats` |
-| `guides/sandbox-tool-map.md` (2) | Edited, **missed on 2026-12-03**: the same pointer, in its Relevant paths and its table |
+| `global-instructions/CLAUDE.md` (1 before the edit, 0 after) | Edited, **missed on 2026-12-03**: its PATH-shim pointer named the deleted `test/round-log-functions.bats`; now `test/generate-reports.bats` |
+| `guides/sandbox-tool-map.md` (2 before the edit, 0 after) | Edited, **missed on 2026-12-03**: the same pointer, in its Relevant paths and its table |
 | `guides/test-hermeticity.md` (1) | Leave alone: 4d39475 incident history |
 | `scripts/hermeticity/adapters/bash.json` (2) | Line 24 left as history; line 38 reworded (its pattern's source suite is deleted) |
 | `scripts/skill-usage-report.sh` (1) | Edited: the comment now says the caller is retired |
@@ -95,7 +96,7 @@ survived, as the research predicted. Options:
 
 Option 1 dominates (Path A). After it, the closures report
 `test/skills/generate-reports.bash spawns: claude` for both `generate-reports.bats` and
-`generate-reports-web-grant.bats`, and the whole-tree lint stays green (138 files, no
+`generate-reports-web-grant.bats`, and the whole-tree lint stays green (138 bash test files, no
 unstubbed spawns: both suites' PATH-shim stubs are recognized).
 
 Anchors now in `test/hermeticity-lint.bats` (the "real-tree anchors" section):
@@ -142,7 +143,8 @@ Failure-pattern grep: FP-008, FP-023, FP-024 (keywords: `hermeticity|anchor|vacu
 
 ## Verification
 
-- `scripts/hermeticity-lint --root .`: 138 test files, no unstubbed network spawns.
+- `scripts/hermeticity-lint --root .`: 139 test files (138 bash, 1 python), no unstubbed
+  network spawns.
 - `scripts/health-check.sh` on the branch: see the marker and the commit body for the
   run's result; no "not found, skipping" warning from check 10 (it is gone).
 - `scripts/confine-tests.sh --probe` refuses in this container (decision 017 finding 1:

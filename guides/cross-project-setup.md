@@ -42,7 +42,7 @@ Add corresponding sections to your `CLAUDE.md` (see "Review Artifacts" and "Shar
 These are specific to this repo's own development process and should **not** be copied:
 
 - **`scripts/`** — Health checks (`health-check.sh`), which check this repo's own layout. (The self-improvement loop's scripts and its hypothesis tracking, listed here before, were retired on 2026-12-06.)
-- **`docs/working/hypothesis-log.md`** and **`docs/working/hypothesis-backlog.md`** — This repo's hypothesis records, kept as history since the loop that fed them was retired.
+- **`docs/working/hypothesis-backlog.md`** — This repo's hypothesis backlog, kept as history since the loop that fed it was retired (its hypothesis log has been gitignored, local-only, since 2026-05).
 - **`guides/subtraction-checklist.md`** — Written for this repo's retired self-improvement loop, not general-purpose.
 - **`archive/docs/2026-04-08-ideas-backlog.md`** and round-tracking files — Internal roadmap artifacts.
 

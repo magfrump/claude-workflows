@@ -1,9 +1,9 @@
-Commit: 053c9a62
-Fact-check runs: 1
+Commit: 30aa4603
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** chore/retire-self-improvement, full branch d077d614...053c9a62 (2 commits; 33 files deleted, 10,764 lines; 27 files edited, ~350 lines; size cap waived by Q-423 [2]) | **Reviewed:** 2026-12-06 | **Status: 🟡 CONDITIONAL** — 0 red; 7 amber item(s) fixed after pass 1, pending the next pass
+**Scope:** chore/retire-self-improvement, full branch d077d614...30aa4603 (pass 2, a confirming pass without --loop-pass; 4 commits; 33 files deleted, 10,764 lines; 27 files edited, ~350 lines; size cap waived by Q-423 [2]) | **Reviewed:** 2026-12-06 | **Status: 🟡 CONDITIONAL** — 0 red; pass 1's 7 amber items fixed and confirmed by pass 2; pass 2's 6 amber items fixed after it, pending the next confirming pass
 
 ---
 
@@ -31,6 +31,12 @@ a concrete revisit trigger).
 | A5 | `.shellcheckrc:9-10`: the docs/reviews probes' paths have not moved; they fail for the same cwd-resolution reason as cc-push | Docs | Incorrect (high) | fact-check Claim 2 | for-author | — | Fixed | Fixed: reason is cwd resolution of script-relative paths plus one run-time path. |
 | A6 | `docs/thoughts/code-review-evaluation-state.md:385`: the rubric-selection bug was fixed 2026-07-30 (a9fa0ba6), not at the removal | Docs | Incorrect (high) | fact-check Claim 9 | for-author | — | Fixed | Fixed: names a9fa0ba6 (2026-07-30) as the fix. |
 | A7 | Research doc line 26 attributes part of the 10,764 total to bats growth; the real reconciliation is 10,627 − 146 + 266 + 17. Row 93's "Q-350 R4 [1]" means "keep risk R4"; the retire request is Q-350's "Plus:" item | Docs | Incorrect / Mostly accurate | fact-check Claims 11, 7 | for-author | — | Fixed | Fixed: research doc reconciliation and row 93 citation ("Q-350, its Plus: item") corrected. |
+| A8 | `scripts/hermeticity/adapters/README.md:69-70` and `bash.json:29` call `search_dirs` "only the fallback"; `_resolve_basename_in_dirs` (`scripts/hermeticity-lint:584-600`) searches every reference's basename there and adds the matches (introduced by the pass-1 fix) | Docs | Incorrect (high) | pass 2: fact-check r3 + api-consistency #1 + architecture #1 + security #2 + tech-debt #1 | for-author | — | Fixed | Fixed: both now say the lookup is additive, applies to every reference and widens every suite's closure. |
+| A9 | Research doc :20 says CLAUDE.md line 10 is section 4's wording "verbatim"; sweep-table counts for global-instructions/CLAUDE.md and sandbox-tool-map.md are pre-edit; lint count 139 with the python adapter | Docs | Stale / Mostly accurate | pass 2: fact-check r1, r2, r3 | for-author | — | Fixed | Fixed: wording, before/after counts and 139 (138 bash, 1 python). |
+| A10 | `CLAUDE.md:10` reads as if both named callers comply, but `scripts/lite-review.py` lacks `--strict-mcp-config`; the list is of live callers (runs/review-arms/ host harnesses also call claude -p) | Security / Docs | Mostly accurate; Informational | pass 2: fact-check r1, r2 + security #3 + api-consistency #2 + architecture #4 | for-author | — | Fixed | Fixed in text ("live ones", "lite-review.py does not pass it yet"). Adding the flag is a follow-up with a revisit trigger: the next change to lite-review.py's argv, or the roadmap Idea the marker asks the cycle to file. |
+| A11 | `.shellcheckrc` examples read as exhaustive (18 live scripts and two suites emit SC1091 the same way) | Docs | Mostly accurate | pass 2: fact-check r2, r3 | for-author | — | Fixed | Fixed: "for example", scripts/, hooks/, test/skills/, and "a probe, two bats suites". |
+| A12 | Row 93: "two of its twenty jobs" is three rows (O, Q, S) forming two use cases; the --bare lesson is row 37's, not row 24's | Docs | Mostly accurate | pass 2: fact-check r1, r2, r3 | for-author | — | Fixed | Fixed in the row. |
+| A13 | `guides/cross-project-setup.md:45`: `docs/working/hypothesis-log.md` is gitignored and untracked (since a6d7f698, 2026-05-18), not "kept" | Docs | Mostly accurate | pass 2: fact-check r1, r2, r3 + tech-debt #6 | for-author | — | Fixed | Fixed: only the backlog is listed as kept. |
 
 ---
 
@@ -50,6 +56,8 @@ opportunities. Not required to pass review.
 | C7 | Headless rule is now prose only (no shared helper or test); a third caller would not be caught; `scripts/lite-review.py` lacks `--strict-mcp-config` (pre-existing, outside the diff) | architecture #3, tech-debt #4, security #1 | Informational | for-author | — | Deferred |
 | C8 | Round-claim section in `workflows/divergent-design.md` (:344, :445, :459) now has no producer context; decide in the outcome-check port | tech-debt #1 | Medium (advisory) | for-author | — | Deferred |
 | C9 | Kept `guides/subtraction-checklist.md` steps still reference the loop's hypothesis log and removed complexity warnings | tech-debt #2 | Medium (advisory) | for-author | — | Deferred |
+| C10 | Basename lookup in `test/skills` lets a top-level stub there credit an unrelated same-basename reference (latent, no instance) | security-reviewer pass 2 #1 | Informational | for-author | — | Deferred |
+| C11 | `.gitignore:15-19` comment says the deleted self-improvement.sh "writes" its round files (tense) | architecture-review pass 2 #3 | Informational | for-author | — | Won't-Fix (brief puts .gitignore lines out of scope) |
 
 ---
 
@@ -79,7 +87,7 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran; no skips applied.
+All core critics ran on both passes; no skips applied. Pass 2 did not run Stage 2.5 (the security critic routed one endorsement claim) because its amber rows already sent the branch to another confirming pass, which runs it.
 
 ---
 
