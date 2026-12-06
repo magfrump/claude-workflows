@@ -171,7 +171,7 @@ Install the release that carries the change you approved on 2026-12-03 (Q-420): 
 
 **If you say no:** the image's gate (built from 20040642f5fc) keeps running; the cycle's decision-039 trigger stays "cannot tell" and the digest has no runtime-log section.
 
-- C (the image): `20040642f5fc705cbfe28a0020e8d41f0f5b1467`; M (main): `c72cfe66419040dd29dbb7bedcd43399f82a5de3`
+- C (the image): `20040642f5fc705cbfe28a0020e8d41f0f5b1467`; M (main): `60be64a2b439308fcf808e1955e8620ef82b445b`
 - **Merged without your review:** these self-merged under the build-loop policy (the subject flag is a pointer, not proof):
   - `94b16ee1 Merge branch 'docs/foreign-repo-first-open-check' (build-loop self-merge)`
   - `ab327abf Merge branch 'docs/git-hooks-config-writes-design' (build-loop self-merge)`
@@ -181,8 +181,8 @@ Install the release that carries the change you approved on 2026-12-03 (Q-420): 
   All four are research docs and their review records only; none changes code.
 - **What changes for you:**
   - `bf101977` (Q-420): a read-only reader for the one runtime log decision 039's revisit trigger names (the SNI proxy's log against the resolver's pinned addresses), so the cycle can decide that trigger instead of writing "cannot tell". It reads only those two files and never writes.
-- Routine: 17 cycle lands and 3 hand merges of your answers and a by-hand subtraction pass (`3ae0a052`, `d14102f6`, `c72cfe66`), docs and records only.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 20040642f5fc..c72cfe66419040dd29dbb7bedcd43399f82a5de3`
+- Routine: 19 cycle lands and 3 hand merges of your answers and a by-hand subtraction pass (`3ae0a052`, `d14102f6`, `c72cfe66`), docs and records only.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 20040642f5fc..60be64a2b439308fcf808e1955e8620ef82b445b`
 - Paths changed outside `docs/`: `scripts/dev-cycle.sh`, `scripts/lib/runtime-log.sh`, `skills/dev-cycle/SKILL.md`, `test/scripts/dev-cycle-runtime-log.bats`; under `docs/`: 43 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -190,7 +190,7 @@ Install the release that carries the change you approved on 2026-12-03 (Q-420): 
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "c72cfe66419040dd29dbb7bedcd43399f82a5de3:$p")"; then n=$((n+1)); else echo "release refused: $p changed after c72cfe66419040dd29dbb7bedcd43399f82a5de3: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "60be64a2b439308fcf808e1955e8620ef82b445b:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 60be64a2b439308fcf808e1955e8620ef82b445b: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
