@@ -64,9 +64,12 @@ would ever be followed — a closure that quietly sees nothing.
 
 ### Reference, not mention
 
-Enumerating helper directories does not work — the one you forget is the hole. (`test/skills/` was: 20 suites
-`load` from it, and the generator inside it holds two live `claude -p`.) Resolve the way the runtime does,
-relative to the referring file.
+Enumerating helper directories does not work as the primary rule — the one you forget is the hole.
+(`test/skills/` was: 20 suites `load` from it, and the generator inside it holds two live `claude -p`.) Resolve
+the way the runtime does, relative to the referring file. The adapter's `search_dirs` list is only the fallback
+for a path built from a variable, which cannot be resolved literally; `test/skills` joined it when the
+self-improvement loop was retired, so `generate-reports.bats`'s `GEN=".../test/skills/generate-reports.bash"`
+still reaches the runner it executes.
 
 But follow only what the suite could actually *run*: a `load`/`source` directive, a command-position
 execution (`run bash "$REPO_ROOT/scripts/x.sh"`), or an assignment whose value is later executed

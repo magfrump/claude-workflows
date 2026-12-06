@@ -23,7 +23,8 @@ it also grants the ~400-line size-cap waiver for this deletion).
 - **Adds** decision-log row 93.
 
 `git diff --stat --diff-filter=D d077d614...HEAD`: 33 files, 10,764 deleted lines (the
-research doc's 10,600 plus `json-utils.sh`, and the bats files' growth since 2026-12-03).
+2026-12-03 doc's sum of 10,627, less the kept checklist's 146, plus
+`docs/working/q125-verify-check.sh`'s 266 that it counted apart and `json-utils.sh`'s 17).
 
 ## Sweep (acceptance item 2)
 
@@ -112,9 +113,14 @@ reports `Not following` notes (for example `devcontainer-config/cc-push.sh` sour
 `cc-gitdir.sh` by a hint the run cannot open, and probes under `docs/reviews/`), so the
 suppression keeps its job; reworded with that reason.
 
-**`CLAUDE.md` line 10.** Section 4's wording, verbatim (Path A there). A host check of
-the `--add-dir` clause is not possible in this container (no live `claude` per
-constraint H3), so the conservative "treated as writable" wording stays.
+**`CLAUDE.md` line 10.** Section 4's wording (Path A there), with three additions from
+review pass 1: Bash counts as a write tool unless `--disallowedTools` denies it; `--tools`
+does not remove account MCP connectors (`--strict-mcp-config` does, as
+`test/skills/generate-reports.bash:81-83` records) and `--restricted --safe-mode` drop the
+user's settings and hooks (security critic, Medium); the envelope clause names `subtype`
+only where a caller reads it and keeps the exit code as an extra signal (fact-check). A
+host check of the `--add-dir` clause is not possible in this container (no live `claude`
+per constraint H3), so the conservative "treated as writable" wording stays.
 
 **Health check numbering.** Check 10 is removed; checks 11 to 14 keep their numbers
 (other docs cite "check 11"), and the header says 10 is retired.
@@ -155,4 +161,11 @@ Failure-pattern grep: FP-008, FP-023, FP-024 (keywords: `hermeticity|anchor|vacu
 - The roadmap Idea "The commit helper can commit a tree the tests did not see" and
   `docs/working/idea-log.md` line 318 are moot now (the research's section 5).
 - The two ports (the outcome check, the subtraction pass at the deep audit) are their own
-  briefs.
+  briefs. The outcome-check brief should decide the divergent-design workflow's round-claim
+  section (`workflows/divergent-design.md` step 5), which no live run now produces; the
+  subtraction-pass brief should decide `scripts/skill-usage-report.sh` and
+  `classify_skill_path` in `scripts/lib/skill-paths.sh`, whose only caller was the deleted
+  morning summary.
+- `scripts/lite-review.py`, which `CLAUDE.md` names as a headless caller, lacks
+  `--strict-mcp-config` (pre-existing, outside this unit; adding it needs a live check that
+  subscription auth still works). A possible roadmap Idea.

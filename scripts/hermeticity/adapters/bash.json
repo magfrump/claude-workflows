@@ -26,7 +26,7 @@
     "directives": ["load", "source", "."],
     "script_suffixes": [".sh", ".bash"],
     "extensions": ["", ".sh", ".bash"],
-    "_search_dirs_comment": "test/skills is here so generate-reports.bats's GEN=\"$TEST_TMPDIR/test/skills/generate-reports.bash\" (a copy of the runner it then runs) resolves to the runner: with the self-improvement loop retired, that is the tree's indirect claude call site, which test/hermeticity-lint.bats anchors.",
+    "_search_dirs_comment": "test/skills is here so generate-reports.bats's GEN=\"$TEST_TMPDIR/test/skills/generate-reports.bash\" (a copy of the runner it then runs) resolves to the runner: with the self-improvement loop retired, that is the tree's indirect claude call site, which test/hermeticity-lint.bats anchors. The dir also pulls test/skills/runner-contract.bash into every eval suite's closure (through eval-helpers.bash's variable-built source), so a network call added there turns all of them red at once. It is a fallback, not the rule below: resolution relative to the referring file still comes first.",
     "search_dirs": ["scripts", "scripts/lib", "hooks", "hooks/lib", "test", "test/lib", "test/skills"]
   },
 

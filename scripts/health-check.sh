@@ -479,9 +479,9 @@ check_shellcheck() {
         return
     fi
 
-    # Skip .claude/ as well as .git/: the retired self-improvement loop parked
-    # nested git worktrees under .claude/worktrees/ (gitignored), and old
-    # checkouts can still hold them. Those are whole second
+    # Skip .claude/ as well as .git/: Claude Code parks its agents' nested git
+    # worktrees under .claude/worktrees/ (gitignored; the retired
+    # self-improvement loop also once used .claude/wt-*). Those are whole second
     # copies of this repo, so linting them both double-reports every finding and
     # makes the result depend on which worktrees happen to be lying around
     # locally — a stale one keeps failing the gate long after the branch is gone.

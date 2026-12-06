@@ -382,7 +382,7 @@ of **H7/Trap-4** from the generation side):
 1. **Rubric selection by filename.** These repos carry *older* rubrics in-tree from
    previous branches. `ls docs/reviews/code-review-rubric*.md | head -1` silently returns
    the wrong file. Select by **content** — match the reviewed commit SHA and the run date.
-   (`scripts/self-improvement.sh:1404` had this bug until the script was removed on 2026-12-06.)
+   (`scripts/self-improvement.sh` had this bug until a9fa0ba6 fixed it on 2026-07-30; the script was removed on 2026-12-06.)
 2. **Acceptance-filtered corpora.** Persisted historical rubrics are ~99% "precise" by
    construction — findings the author rejected never got committed. Worse, per Result 14
    they are also blind to defects the original panel never raised. Retrospective precision

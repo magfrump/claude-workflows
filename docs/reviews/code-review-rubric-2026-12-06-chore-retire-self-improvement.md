@@ -3,7 +3,7 @@ Fact-check runs: 1
 
 # Code Review Rubric
 
-**Scope:** chore/retire-self-improvement, full branch d077d614...053c9a62 (2 commits; 33 files deleted, 10,764 lines; 27 files edited, ~350 lines; size cap waived by Q-423 [2]) | **Reviewed:** 2026-12-06 | **Status: 🟡 CONDITIONAL** — 0 red, 7 amber item(s) open
+**Scope:** chore/retire-self-improvement, full branch d077d614...053c9a62 (2 commits; 33 files deleted, 10,764 lines; 27 files edited, ~350 lines; size cap waived by Q-423 [2]) | **Reviewed:** 2026-12-06 | **Status: 🟡 CONDITIONAL** — 0 red; 7 amber item(s) fixed after pass 1, pending the next pass
 
 ---
 
@@ -24,13 +24,13 @@ a concrete revisit trigger).
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A1 | `workflows/divergent-design.md:346` names the multi-round context as what selects Path C; with the SI loop gone no live run has it, contradicting :319/:341 (a build loop is Path C) — a build loop reading it literally could prompt and hang | API Consistency / Docs | Inconsistent (High) | api-consistency-reviewer + fact-check Claim 36 + tech-debt #1 | for-author | — | 🟡 Open | — |
-| A2 | `scripts/health-check.sh:482-484` gives the retired loop as the reason for skipping `.claude/`; the loop never used `.claude/worktrees/` (Claude Code's own agent worktrees do), so a reader could drop a still-needed skip | Docs (gate code comment) | Incorrect (high) | fact-check Claim 24 + api-consistency #3 + architecture #5 + tech-debt #5 | for-author | — | 🟡 Open | — |
-| A3 | `CLAUDE.md:10` least-access ladder has no rung for account MCP connectors (`--strict-mcp-config`; they survive `--tools ""`, per `test/skills/generate-reports.bash:81-83`) or user settings/hooks (`--restricted --safe-mode`); also no rung for Bash offered but denied | Security | Medium (Low confidence) | security-reviewer #1 + fact-check Claim 5 | for-author | — | 🟡 Open | — |
-| A4 | `CLAUDE.md:10` envelope clause: generate-reports' stream-json mode reads `is_error` only and also fails on exit code; `scripts/lite-review.py:38` docstring still says `num_turns` | Docs | Mostly accurate | fact-check Claim 6 + api-consistency #2 | for-author | — | 🟡 Open | — |
-| A5 | `.shellcheckrc:9-10`: the docs/reviews probes' paths have not moved; they fail for the same cwd-resolution reason as cc-push | Docs | Incorrect (high) | fact-check Claim 2 | for-author | — | 🟡 Open | — |
-| A6 | `docs/thoughts/code-review-evaluation-state.md:385`: the rubric-selection bug was fixed 2026-07-30 (a9fa0ba6), not at the removal | Docs | Incorrect (high) | fact-check Claim 9 | for-author | — | 🟡 Open | — |
-| A7 | Research doc line 26 attributes part of the 10,764 total to bats growth; the real reconciliation is 10,627 − 146 + 266 + 17. Row 93's "Q-350 R4 [1]" means "keep risk R4"; the retire request is Q-350's "Plus:" item | Docs | Incorrect / Mostly accurate | fact-check Claims 11, 7 | for-author | — | 🟡 Open | — |
+| A1 | `workflows/divergent-design.md:346` names the multi-round context as what selects Path C; with the SI loop gone no live run has it, contradicting :319/:341 (a build loop is Path C) — a build loop reading it literally could prompt and hang | API Consistency / Docs | Inconsistent (High) | api-consistency-reviewer + fact-check Claim 36 + tech-debt #1 | for-author | — | Fixed | Fixed: :346 now says Path C is chosen because no human is present; the multi-round context only adds the round claim. |
+| A2 | `scripts/health-check.sh:482-484` gives the retired loop as the reason for skipping `.claude/`; the loop never used `.claude/worktrees/` (Claude Code's own agent worktrees do), so a reader could drop a still-needed skip | Docs (gate code comment) | Incorrect (high) | fact-check Claim 24 + api-consistency #3 + architecture #5 + tech-debt #5 | for-author | — | Fixed | Fixed: comment names Claude Code agent worktrees as the reason; the loop used .claude/wt-*. |
+| A3 | `CLAUDE.md:10` least-access ladder has no rung for account MCP connectors (`--strict-mcp-config`; they survive `--tools ""`, per `test/skills/generate-reports.bash:81-83`) or user settings/hooks (`--restricted --safe-mode`); also no rung for Bash offered but denied | Security | Medium (Low confidence) | security-reviewer #1 + fact-check Claim 5 | for-author | — | Fixed | Fixed: rule adds the --strict-mcp-config and --restricted --safe-mode clause and the Bash rung; lite-review.py lacking the flag is filed in the research doc "For the dev cycle" (needs a live auth check). |
+| A4 | `CLAUDE.md:10` envelope clause: generate-reports' stream-json mode reads `is_error` only and also fails on exit code; `scripts/lite-review.py:38` docstring still says `num_turns` | Docs | Mostly accurate | fact-check Claim 6 + api-consistency #2 | for-author | — | Fixed | Fixed: envelope clause reads "is_error, plus subtype where it is read, never by its exit code alone"; lite-review.py docstring says subtype. |
+| A5 | `.shellcheckrc:9-10`: the docs/reviews probes' paths have not moved; they fail for the same cwd-resolution reason as cc-push | Docs | Incorrect (high) | fact-check Claim 2 | for-author | — | Fixed | Fixed: reason is cwd resolution of script-relative paths plus one run-time path. |
+| A6 | `docs/thoughts/code-review-evaluation-state.md:385`: the rubric-selection bug was fixed 2026-07-30 (a9fa0ba6), not at the removal | Docs | Incorrect (high) | fact-check Claim 9 | for-author | — | Fixed | Fixed: names a9fa0ba6 (2026-07-30) as the fix. |
+| A7 | Research doc line 26 attributes part of the 10,764 total to bats growth; the real reconciliation is 10,627 − 146 + 266 + 17. Row 93's "Q-350 R4 [1]" means "keep risk R4"; the retire request is Q-350's "Plus:" item | Docs | Incorrect / Mostly accurate | fact-check Claims 11, 7 | for-author | — | Fixed | Fixed: research doc reconciliation and row 93 citation ("Q-350, its Plus: item") corrected. |
 
 ---
 
@@ -41,15 +41,15 @@ opportunities. Not required to pass review.
 
 | # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|
-| C1 | `hooks/log-usage.sh:17`, `test/scripts/skill-paths.bats:3-4` omit `scripts/skill-usage-report.sh` as a skill-paths.sh user | fact-check Claim 21 + tech-debt #3 | Low | for-author | — | 🟢 Open |
-| C2 | `bash.json` `_search_dirs_comment` names only the generate-reports anchor; the dir also pulls `runner-contract.bash` into 66 eval suites' closures (+21% files, ~+0.5 s per whole-tree lint) | performance-reviewer | Informational | for-author | — | 🟢 Open |
-| C3 | `scripts/hermeticity/adapters/README.md:65-67` says enumerating helper dirs "does not work", which the new search dir appears to contradict | architecture-review #2 | Minor | for-author | — | 🟢 Open |
-| C4 | `scripts/lib/skill-paths.sh:86` `classify_skill_path` lost its only caller (`si-morning-summary.sh`) | architecture-review #1 | Minor | for-author | — | 🟢 Open |
-| C5 | `guides/cross-project-setup.md:45` still presents hypothesis-log/backlog as live infrastructure right under the "retired" line | tech-debt #6 | Low | for-author | — | 🟢 Open |
-| C6 | Stub-credit region widens with `test/skills`: top-level `PATH=` stub text in a script a suite only runs would count as a stub (no instance today) | security-reviewer #2 | Informational | for-author | — | 🟢 Open |
-| C7 | Headless rule is now prose only (no shared helper or test); a third caller would not be caught; `scripts/lite-review.py` lacks `--strict-mcp-config` (pre-existing, outside the diff) | architecture #3, tech-debt #4, security #1 | Informational | for-author | — | 🟢 Open |
-| C8 | Round-claim section in `workflows/divergent-design.md` (:344, :445, :459) now has no producer context; decide in the outcome-check port | tech-debt #1 | Medium (advisory) | for-author | — | 🟢 Open |
-| C9 | Kept `guides/subtraction-checklist.md` steps still reference the loop's hypothesis log and removed complexity warnings | tech-debt #2 | Medium (advisory) | for-author | — | 🟢 Open |
+| C1 | `hooks/log-usage.sh:17`, `test/scripts/skill-paths.bats:3-4` omit `scripts/skill-usage-report.sh` as a skill-paths.sh user | fact-check Claim 21 + tech-debt #3 | Low | for-author | — | Fixed |
+| C2 | `bash.json` `_search_dirs_comment` names only the generate-reports anchor; the dir also pulls `runner-contract.bash` into 66 eval suites' closures (+21% files, ~+0.5 s per whole-tree lint) | performance-reviewer | Informational | for-author | — | Fixed |
+| C3 | `scripts/hermeticity/adapters/README.md:65-67` says enumerating helper dirs "does not work", which the new search dir appears to contradict | architecture-review #2 | Minor | for-author | — | Fixed |
+| C4 | `scripts/lib/skill-paths.sh:86` `classify_skill_path` lost its only caller (`si-morning-summary.sh`) | architecture-review #1 | Minor | for-author | — | Deferred |
+| C5 | `guides/cross-project-setup.md:45` still presents hypothesis-log/backlog as live infrastructure right under the "retired" line | tech-debt #6 | Low | for-author | — | Fixed |
+| C6 | Stub-credit region widens with `test/skills`: top-level `PATH=` stub text in a script a suite only runs would count as a stub (no instance today) | security-reviewer #2 | Informational | for-author | — | Deferred |
+| C7 | Headless rule is now prose only (no shared helper or test); a third caller would not be caught; `scripts/lite-review.py` lacks `--strict-mcp-config` (pre-existing, outside the diff) | architecture #3, tech-debt #4, security #1 | Informational | for-author | — | Deferred |
+| C8 | Round-claim section in `workflows/divergent-design.md` (:344, :445, :459) now has no producer context; decide in the outcome-check port | tech-debt #1 | Medium (advisory) | for-author | — | Deferred |
+| C9 | Kept `guides/subtraction-checklist.md` steps still reference the loop's hypothesis log and removed complexity warnings | tech-debt #2 | Medium (advisory) | for-author | — | Deferred |
 
 ---
 
