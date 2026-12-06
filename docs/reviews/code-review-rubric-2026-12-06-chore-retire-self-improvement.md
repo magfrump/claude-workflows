@@ -1,9 +1,10 @@
-Commit: 30aa4603
-Fact-check runs: 1, 3
+Commit: 36f4deee
+Loop closed at 36f4deee
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** chore/retire-self-improvement, full branch d077d614...30aa4603 (pass 2, a confirming pass without --loop-pass; 4 commits; 33 files deleted, 10,764 lines; 27 files edited, ~350 lines; size cap waived by Q-423 [2]) | **Reviewed:** 2026-12-06 | **Status: 🟡 CONDITIONAL** — 0 red; pass 1's 7 amber items fixed and confirmed by pass 2; pass 2's 6 amber items fixed after it, pending the next confirming pass
+**Scope:** chore/retire-self-improvement, full branch d077d614...36f4deee (pass 3 of 3, the final confirming pass, k=3, full panel; 6 commits; 33 files deleted, 10,764 lines; 27 files edited, ~350 lines; size cap waived by Q-423 [2]) | **Reviewed:** 2026-12-06 | **Status: 🟡 CONDITIONAL PASS** — 0 red at the cap (iteration 3 of 3). Pass 1's 7 and pass 2's 6 amber items are fixed and confirmed by pass 3. Pass 3's 6 amber items (all comments or docs, no behaviour) ship open as Acknowledged with author notes: review-fix loop exit condition 2, ship with documented known issues. Health check at 36f4deee: exit 0, "All checks passed."
 
 ---
 
@@ -37,6 +38,12 @@ a concrete revisit trigger).
 | A11 | `.shellcheckrc` examples read as exhaustive (18 live scripts and two suites emit SC1091 the same way) | Docs | Mostly accurate | pass 2: fact-check r2, r3 | for-author | — | Fixed | Fixed: "for example", scripts/, hooks/, test/skills/, and "a probe, two bats suites". |
 | A12 | Row 93: "two of its twenty jobs" is three rows (O, Q, S) forming two use cases; the --bare lesson is row 37's, not row 24's | Docs | Mostly accurate | pass 2: fact-check r1, r2, r3 | for-author | — | Fixed | Fixed in the row. |
 | A13 | `guides/cross-project-setup.md:45`: `docs/working/hypothesis-log.md` is gitignored and untracked (since a6d7f698, 2026-05-18), not "kept" | Docs | Mostly accurate | pass 2: fact-check r1, r2, r3 + tech-debt #6 | for-author | — | Fixed | Fixed: only the backlog is listed as kept. |
+| A14 | `scripts/hermeticity/adapters/README.md:50-53` and `bash.json:24` (lines the branch did not change) still call `search_dirs` "the fallback"; the branch's own lines at README:69-73 and bash.json:29 now say "additive", so each file contradicts itself (the lint docstring `scripts/hermeticity-lint:569` too, outside the diff) | Docs | Incorrect (high) | pass 3: fact-check r1+r2+r3 Claim 1 + api-consistency #1 + architecture #1 + security #2 + tech-debt A | for-author | — | Acknowledged | Revisit trigger: the next commit that edits this file, or the cleanup roadmap item the handoff marker asks the dev cycle to file ("hermeticity adapter and spike-doc wording after the self-improvement removal"). Ships open because the loop is at its cap (iteration 3 of 3) and the finding changes no behaviour. The fix is two phrases ("and also searches"); the newer lines are the correct ones. |
+| A15 | `test/hermeticity-lint.bats:897` and the research doc :135, :139 cite FP-023 for a bare `! grep`; that pattern is FP-168 (`docs/failure-patterns.md:310`); FP-023 is `run !` without a version floor | Docs (test comment) | Incorrect (high) | pass 3: fact-check r3 Claim 2 | for-author | — | Acknowledged | Revisit trigger: the next commit that edits this file, or the cleanup roadmap item the handoff marker asks the dev cycle to file ("hermeticity adapter and spike-doc wording after the self-improvement removal"). Ships open because the loop is at its cap (iteration 3 of 3) and the finding changes no behaviour. The check itself is correct and armed; only the label is wrong. |
+| A16 | `scripts/hermeticity/adapters/README.md:68` says the generator holds "two live `claude -p`"; one now (`test/skills/generate-reports.bash:286`); pre-existing sentence the branch re-wrapped | Docs | Stale | pass 3: fact-check r1+r2+r3 Claim 3 | for-author | — | Acknowledged | Revisit trigger: the next commit that edits this file, or the cleanup roadmap item the handoff marker asks the dev cycle to file ("hermeticity adapter and spike-doc wording after the self-improvement removal"). Ships open because the loop is at its cap (iteration 3 of 3) and the finding changes no behaviour. |
+| A17 | `docs/spikes/invocation-logger-hook-point.md:29` says `si-morning-summary.sh` "consumes" the METRIC rows; the branch's own lines 19-20 and 57 say it was removed | Docs | Stale | pass 3: fact-check r1 Claim 4 | for-author | — | Acknowledged | Revisit trigger: the next commit that edits this file, or the cleanup roadmap item the handoff marker asks the dev cycle to file ("hermeticity adapter and spike-doc wording after the self-improvement removal"). Ships open because the loop is at its cap (iteration 3 of 3) and the finding changes no behaviour. |
+| A18 | Research doc :20-21 and :117-124 list pass 1's three CLAUDE.md additions, not pass 2's "live ones:" and "(lite-review.py does not pass it yet)" | Docs | Mostly accurate | pass 3: fact-check r1 Claim 5 | for-author | — | Acknowledged | Revisit trigger: the next edit to this research doc; the CLAUDE.md line itself is the source of truth and the marker body names both additions. Ships open at the cap. |
+| A19 | Row 93's "~10,600-line deletion" is the 2026-12-03 estimate; the branch deletes 10,764 | Docs | Mostly accurate | pass 3: fact-check r3 Claim 6 | for-author | — | Acknowledged | Revisit trigger: the next edit to `docs/decisions/log.md` row 93; the "~" marks an estimate and the research doc carries the exact count. Ships open at the cap. |
 
 ---
 
@@ -87,7 +94,7 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran on both passes; no skips applied. Pass 2 did not run Stage 2.5 (the security critic routed one endorsement claim) because its amber rows already sent the branch to another confirming pass, which runs it.
+All core critics ran on all three passes; no skips applied. Pass 2 did not run Stage 2.5 (the security critic routed one endorsement claim) because its amber rows already sent the branch to another confirming pass, which runs it. Pass 3's security critic routed one endorsement claim (the three real-tree anchors pass at 36f4deee and the indirect one is non-vacuous); Stage 1's three pass-3 replicates had already executed exactly that at 36f4deee (anchors 3/3 ok; with `test/skills` removed from a copied adapter, the indirect anchor's grep fails), so its verdict is Verified from those reports, with no separate Stage 2.5 dispatch.
 
 ---
 
