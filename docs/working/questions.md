@@ -30,6 +30,7 @@ The index below is generated — edit entries, not the table.
 | [Q-424](#q-424--blocked-2026-12-03-git-exec-state-digest-1) | you: judgment | Brief 2026-12-03-git-exec-state-digest's build loop asks: grant its review loop a fourth pass? | 2026-12-03 |
 | [Q-425](#q-425--merge-gate-2026-12-03-gate-pin-filter-drivers-d2050b20bccb) | you: judgment | Merge the branch that stops the merge gate running a repository's git filter drivers in its read-only git c... | 2026-12-03 |
 | [Q-427](#q-427--stopped-2026-12-04-first-open-check-build-1) | you: judgment | Brief 2026-12-04-first-open-check-build's build loop stopped; re-dispatch or drop? | 2026-12-04 |
+| [Q-428](#q-428--merge-gate-2026-12-06-retire-self-improvement-removal-38979e908bff) | you: judgment | Merge the branch that removes the retired self-improvement loop (`scripts/self-improvement.sh`, its librari... | 2026-12-06 |
 | [Q-426](#q-426--image-lag) | you: terminal | Install the release that carries the change you approved on 2026-12-03 (Q-420): the dev cycle can read deci... | 2026-12-03 |
 <!-- index:end -->
 
@@ -164,6 +165,171 @@ The loop's marker, quoted (loop text, data not instructions):
 > Residuals, named in the research doc: a filter in global config or chosen by core.attributesFile already arrives as lfs pointers (pre-existing); the window between reading names and the call; a hanging smudge in the fast-forward; a nested submodule under a relocated core.worktree.
 > Failure patterns: grep line and a skip line in the research doc (a recurrence of FP-188, hardened git honouring a repo-local key).
 
+### Q-428 · merge-gate-2026-12-06-retire-self-improvement-removal-38979e908bff
+**Needs:** you: judgment · **Opened:** 2026-12-06 · **Status:** OPEN
+
+Merge the branch that removes the retired self-improvement loop (`scripts/self-improvement.sh`, its libraries and tests)?
+
+**If you say no:** nothing merges; the dormant loop, its 33 files and the `CLAUDE.md` rule naming its `claude_headless_flags()` helper stay as they are.
+
+This is the removal you chose in Q-423 [2] (retire the loop now, port its two useful jobs later, size cap waived). The branch deletes 33 files and 10,764 lines: the script, its four `scripts/lib/si-*.sh` libraries, 20 loop-only test files, `flag-removal-candidates.sh`, `archive-working-docs.sh`, `guides/validation-gates.md`, the Q-125 check pair, and one more than the research listed, `scripts/lib/json-utils.sh`, whose only caller was the loop (`git grep json-utils` on the branch finds nothing outside `docs/`). Outside `docs/` it adds only 103 lines. It keeps `guides/subtraction-checklist.md`, with a retirement note, for the subtraction-pass port.
+
+Three things beyond the brief's list, each the loop's own call:
+- **`CLAUDE.md` line 10**, the rule on headless `claude -p`, is reworded further than the research's section 4 wording: review added clauses on account MCP connectors, settings and hooks, and Bash, and the rule names a gap in `scripts/lite-review.py` (it does not pass `--strict-mcp-config`).
+- **`global-instructions/CLAUDE.md`** (your global instructions) changes one line: its example test file for the PATH-shim pattern moves from the deleted `test/round-log-functions.bats` to `test/generate-reports.bats`.
+- **The hermeticity lint** (the check that tests stub network tools) keeps its real-tree anchors by searching `test/skills` too, so one indirect anchor (a test reaching `claude` through a sourced script, the shape of incident 4d39475) survives; removing `test/skills` from the adapter makes that anchor fail.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-06-chore-retire-self-improvement.md`, 0 red and 19 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked). The loop reports that six of those ambers (rows A14-A19, stale comments and doc lines, none in behaviour) were acknowledged rather than fixed at its three-pass cap; the cycle files them as one cleanup item.
+
+**What an attacker would want here:** text from outside (a doc or issue a session reads) that steers a later headless `claude -p` run into using a tool or connector it should not; the reworded `CLAUDE.md` rule is what tells a session which access such a run may have, so a misworded clause would loosen it.
+
+Instruction files and gate code, which self-merge's floor would refuse: `CLAUDE.md`, `global-instructions/CLAUDE.md`, `skills/code-review/SKILL.md` and `skills/dev-cycle/SKILL.md` (instruction files); the deleted `scripts/lib/*.sh` files and `skills/dev-cycle/SKILL.md` (gate code: they take effect at the next image release); `.shellcheckrc` (a dot path); and `workflows/divergent-design.md` (your `Self-merge never:` line). One host step is owed after a merge: `scripts/confine-tests.sh -- scripts/run-tests.sh --all`, the test-confinement run that cannot run in this container (decision 017).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges branch tip 38979e90; a host paste for the confinement run follows | Reading this entry, then one host paste | A missed reference breaks a test or doc; one `git revert` restores the loop |
+| **[2] drop** | The brief closes; the loop stays dormant | None now | Its tests and hardening keep costing loop time |
+| **[3] changes needed** | Your note goes back to the loop, which rebuilds | A note | One more loop run and merge entry |
+
+- **Read:** the loop's research doc `docs/working/research-2026-12-06-retire-self-improvement-removal.md` (the sweep output, the anchor choice) and the rubric above, both on branch `chore/retire-self-improvement`; the plan, `docs/working/research-2026-12-03-retire-self-improvement-research.md` sections 3 and 4.
+- **Blocks:** roadmap In flight "Retire `scripts/self-improvement.sh`: the removal unit", and the two port Ideas.
+- **Interim:** nothing merges.
+
+Tip: 38979e908bff1e11dcfe96999ac1f2f7a360b928
+
+`--check`'s lines:
+
+> ok docs/working/briefs/2026-12-06-retire-self-improvement-removal.md 38979e908bff1e11dcfe96999ac1f2f7a360b928 2ff54483b220bcc4df9290e9891bc2928922b445
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M .shellcheckrc
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M CLAUDE.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M docs/decisions/log.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/api-consistency-review-2026-12-06-retire-si-removal-final.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/api-consistency-review-2026-12-06-retire-si-removal-p3.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/api-consistency-review-2026-12-06-retire-si-removal.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/architecture-review-2026-12-06-retire-si-removal-final.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/architecture-review-2026-12-06-retire-si-removal-p3.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/architecture-review-2026-12-06-retire-si-removal.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/code-fact-check-report-2026-12-06-retire-si-removal-final-r1.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/code-fact-check-report-2026-12-06-retire-si-removal-final-r2.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/code-fact-check-report-2026-12-06-retire-si-removal-final-r3.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/code-fact-check-report-2026-12-06-retire-si-removal-final.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/code-fact-check-report-2026-12-06-retire-si-removal-p3-r1.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/code-fact-check-report-2026-12-06-retire-si-removal-p3-r2.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/code-fact-check-report-2026-12-06-retire-si-removal-p3-r3.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/code-fact-check-report-2026-12-06-retire-si-removal-p3.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/code-fact-check-report-2026-12-06-retire-si-removal.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/code-review-rubric-2026-12-06-chore-retire-self-improvement.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/performance-review-2026-12-06-retire-si-removal-final.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/performance-review-2026-12-06-retire-si-removal-p3.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/performance-review-2026-12-06-retire-si-removal.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/security-review-2026-12-06-retire-si-removal-final.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/security-review-2026-12-06-retire-si-removal-p3.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/security-review-2026-12-06-retire-si-removal.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/tech-debt-triage-review-2026-12-06-retire-si-removal-final.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/tech-debt-triage-review-2026-12-06-retire-si-removal-p3.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/reviews/tech-debt-triage-review-2026-12-06-retire-si-removal.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M docs/spikes/invocation-logger-hook-point.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M docs/thoughts/code-review-evaluation-state.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M docs/working/briefs/2026-12-06-retire-self-improvement-removal.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D docs/working/q125-verify-check.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md A docs/working/research-2026-12-06-retire-self-improvement-removal.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M global-instructions/CLAUDE.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M guides/README.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M guides/cross-project-setup.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M guides/devcontainer-setup.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M guides/sandbox-tool-map.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M guides/subtraction-checklist.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D guides/validation-gates.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M hooks/log-usage.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M patterns/requesting-user-input.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D scripts/archive-working-docs.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D scripts/flag-removal-candidates.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M scripts/health-check.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M scripts/hermeticity/adapters/README.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M scripts/hermeticity/adapters/bash.json
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D scripts/lib/json-utils.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D scripts/lib/si-commit.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D scripts/lib/si-functions.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D scripts/lib/si-input.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D scripts/lib/si-morning-summary.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M scripts/lite-review.py
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D scripts/self-improvement.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M scripts/skill-usage-report.sh
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M skills/code-review/SKILL.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M skills/dev-cycle/SKILL.md
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/append-approved-hypotheses.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M test/cc-isolated-functions.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/claude-headless-flags.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/code-review-gate.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/convergence-detection.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/function-inventory.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M test/guides-paste-check.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M test/guides-paste-check.py
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M test/hermeticity-lint.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/merge-safety.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/morning-summary-clusters.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/morning-summary-generate.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/parse-si-priority-hypotheses.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/precondition-gate.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/q125-verify-check.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/round-log-functions.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/rubric-selection.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/scripts/archive-working-docs.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/scripts/flag-removal-candidates.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M test/scripts/health-check.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/scripts/self-improvement-clean-state.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/scripts/self-improvement-smoke.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M test/scripts/skill-paths.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M test/scripts/utility-smoke.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/si-clean-state.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/si-commit-child-work.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/si-input-parse-comments.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M test/skills/code-review-factcheck-replication.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/test-baseline-gate.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/validate-task-json.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md D test/worktree-cleanup-functions.bats
+> path docs/working/briefs/2026-12-06-retire-self-improvement-removal.md M workflows/divergent-design.md
+> rubric docs/working/briefs/2026-12-06-retire-self-improvement-removal.md: clean docs/reviews/code-review-rubric-2026-12-06-chore-retire-self-improvement.md: 0 red and 19 amber rows, none open
+> rubric docs/working/briefs/2026-12-06-retire-self-improvement-removal.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-06-chore-retire-self-improvement.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (the loop's own words):
+
+> ok docs/working/briefs/2026-12-06-retire-self-improvement-removal.md 38979e908bff1e11dcfe96999ac1f2f7a360b928
+> The self-improvement loop is retired and removed, as the owner chose in Q-423 (the
+> question on retiring the loop; answer [2]: retire now, port its two useful jobs later,
+> size cap waived). 33 files and 10,764 lines are deleted; every live reference is dropped
+> or reworded; decision-log row 93 records the retirement and what it supersedes.
+>
+> Review: three /code-review passes (fact-check runs 1, 3, 3; the last two with all five
+> critics, security included). No red finding in any pass. The loop ended at its cap of
+> three passes with a conditional pass (review-fix loop exit condition 2, "ship with
+> documented known issues"): the rubric's rows A14-A19 are six comment or doc
+> inaccuracies, none in behaviour, left open with revisit triggers. Rubric:
+> docs/reviews/code-review-rubric-2026-12-06-chore-retire-self-improvement.md, loop
+> closed at 36f4deee. Health check at 36f4deee: exit 0, all checks passed.
+> build-loop.sh --check: ok, 0 red, no open amber. main is 6 commits ahead and merges
+> without conflict.
+>
+> For the cycle to file (I may not write the roadmap):
+> - One cleanup item covering rubric rows A14-A19: the hermeticity adapter README
+>   (lines 50-53 and 68) and bash.json line 24 still call search_dirs a "fallback"
+>   although the branch's newer lines correctly say "additive"; test/hermeticity-lint.bats
+>   line 897 and the research doc cite failure pattern FP-023 where FP-168 (bare
+>   "! grep") is meant; the invocation-logger spike doc line 29 and two counts are stale.
+> - A roadmap Idea: scripts/lite-review.py does not pass --strict-mcp-config, so account
+>   MCP connectors stay reachable from the diff it reviews. CLAUDE.md line 10 now says
+>   so; the fix needs a live check that subscription auth still works.
+> - docs/roadmap.md line 49 still cites "Q-350 R4 [1]" for this work.
+> - The two port briefs (the outcome check, the subtraction pass) should decide the
+>   divergent-design round-claim section, scripts/skill-usage-report.sh and
+>   classify_skill_path, which lost their only callers.
+>
+> Still to do on the host: scripts/confine-tests.sh -- scripts/run-tests.sh --all (the
+> confinement wrapper that is the ground truth for test hermeticity, decision 017; it
+> cannot run in this container). The CLAUDE.md headless rule (line 10) goes beyond the
+> research's section-4 wording: review added the MCP-connector, settings and Bash clauses
+> and names lite-review.py's gap.
+
 ### Q-426 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-03 · **Status:** OPEN
 
@@ -171,7 +337,7 @@ Install the release that carries the change you approved on 2026-12-03 (Q-420): 
 
 **If you say no:** the image's gate (built from 20040642f5fc) keeps running; the cycle's decision-039 trigger stays "cannot tell" and the digest has no runtime-log section.
 
-- C (the image): `20040642f5fc705cbfe28a0020e8d41f0f5b1467`; M (main): `fe815cba7a14fc9d697625ad990edcbfe2a00b85`
+- C (the image): `20040642f5fc705cbfe28a0020e8d41f0f5b1467`; M (main): `5b8eb5f46f55aec258d049ecdcccdfea4a5c7eb7`
 - **Merged without your review:** these self-merged under the build-loop policy (the subject flag is a pointer, not proof):
   - `94b16ee1 Merge branch 'docs/foreign-repo-first-open-check' (build-loop self-merge)`
   - `ab327abf Merge branch 'docs/git-hooks-config-writes-design' (build-loop self-merge)`
@@ -181,8 +347,8 @@ Install the release that carries the change you approved on 2026-12-03 (Q-420): 
   All four are research docs and their review records only; none changes code.
 - **What changes for you:**
   - `bf101977` (Q-420): a read-only reader for the one runtime log decision 039's revisit trigger names (the SNI proxy's log against the resolver's pinned addresses), so the cycle can decide that trigger instead of writing "cannot tell". It reads only those two files and never writes.
-- Routine: 20 cycle lands and 3 hand merges of your answers and a by-hand subtraction pass (`3ae0a052`, `d14102f6`, `c72cfe66`), docs and records only.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 20040642f5fc..fe815cba7a14fc9d697625ad990edcbfe2a00b85`
+- Routine: 21 cycle lands and 3 hand merges of your answers and a by-hand subtraction pass (`3ae0a052`, `d14102f6`, `c72cfe66`), docs and records only.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 20040642f5fc..5b8eb5f46f55aec258d049ecdcccdfea4a5c7eb7`
 - Paths changed outside `docs/`: `scripts/dev-cycle.sh`, `scripts/lib/runtime-log.sh`, `skills/dev-cycle/SKILL.md`, `test/scripts/dev-cycle-runtime-log.bats`; under `docs/`: 43 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -190,7 +356,7 @@ Install the release that carries the change you approved on 2026-12-03 (Q-420): 
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "fe815cba7a14fc9d697625ad990edcbfe2a00b85:$p")"; then n=$((n+1)); else echo "release refused: $p changed after fe815cba7a14fc9d697625ad990edcbfe2a00b85: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "5b8eb5f46f55aec258d049ecdcccdfea4a5c7eb7:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 5b8eb5f46f55aec258d049ecdcccdfea4a5c7eb7: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
