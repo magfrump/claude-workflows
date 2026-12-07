@@ -1,8 +1,8 @@
-Commit: 7c02808e
-Fact-check runs: 1
+Commit: 11645436
+Fact-check runs: 1, 3
 # Code Review Rubric
 
-**Scope:** `docs/removal-followup-corrections`, full branch `680e0daa..7c02808e` (loop pass 1, `--loop-pass`, no prior rubric) | **Reviewed:** 2026-12-06 | **Status: 🟡 PASSES WITH ITEMS** — 0 red, 3 amber, all fixed after this pass (re-checked next pass)
+**Scope:** `docs/removal-followup-corrections`, full branch `680e0daa..11645436` (pass 2: full confirming pass without `--loop-pass`, k=3; pass 1 was `680e0daa..7c02808e`, `--loop-pass`, k=1) | **Reviewed:** 2026-12-06 | **Status: 🟡 PASSES WITH ITEMS** — 0 red, 5 amber, each fixed after the pass that found it; pass 3 confirms
 
 ---
 
@@ -19,6 +19,8 @@ None.
 | A1 | Research doc said the hook-comment edit passes `hooks/live-verify-gate.sh` by its comment-only narrowing; the gate only matches `devcontainer-config/` paths (`hooks/live-verify-gate.sh:116`, `:124`, exit at `:128`), so the narrowing is never reached for this hook | Docs | Incorrect (high) on a doc only | Fact-check claim 7 | for-author | — | Fixed | Reason rewritten in `docs/working/research-2026-12-06-removal-followup-corrections.md` Design choices |
 | A2 | Research doc's `git grep skill_completed` result omitted 29 `docs/reviews/` hits (reports, no code) | Docs | Mostly Accurate | Fact-check claim 6 | for-author | — | Fixed | Exclusion of `docs/reviews/` stated |
 | A3 | Research doc said the lint docstring used the source list's exact wording; the continuation line was also reworded | Docs | Mostly Accurate | Fact-check claim 8 | for-author | — | Fixed | Note now names the extra reword |
+| A4 | Pass 2: research doc said "no `continue` between" lookups (1) and (2); `scripts/hermeticity-lint:596-597` skips (2) for an empty basename | Docs | Mostly Accurate | Fact-check pass 2, claim 1 (r1, r2) | for-author | — | Fixed | Reworded to "every token with a non-empty basename" |
+| A5 | Pass 2: research doc said the merge carries "the unit's four docs commits"; it carries eight commits after 9c392ac1 | Docs | Mostly Accurate | Fact-check pass 2, claim 2 (r2) | for-author | — | Fixed | Reworded to name the eight commits, three of which delete lines |
 
 ---
 

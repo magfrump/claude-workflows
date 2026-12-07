@@ -9,9 +9,10 @@ Source list: the "For the dev cycle" section of
 All five items still hold at 680e0daa; none is dropped.
 
 1. `scripts/hermeticity-lint` `_resolve_basename_in_dirs` docstring called the
-   `search_dirs` lookup "the fallback". The code runs lookup (2) for every token, after
-   (1), with no `continue` between them; (1) only runs for a plain path token, so (2) is
-   the only lookup that resolves a `$VAR` path. Confirmed stale.
+   `search_dirs` lookup "the fallback". The code runs lookup (2) after (1) for every token
+   with a non-empty basename (the function's one `continue` skips only an empty one,
+   which names no file); (1) only runs for a plain path token, so (2) is the only lookup
+   that resolves a `$VAR` path. Confirmed stale.
 2. The removal research doc labelled the bare `! grep` pattern FP-023 (lines 135, 139).
    `docs/failure-patterns.md`: FP-023 is
    `bw02-run-bang-assertion-ambiguous-without-version-floor`; FP-168 is
@@ -23,7 +24,8 @@ All five items still hold at 680e0daa; none is dropped.
    9c392ac1^ 9c392ac1` gives 11,010 deletions; `git show --numstat --format=
    --diff-filter=D 9c392ac1`, summed, gives 10,764 lines in 33 deleted files.
    Note: the brief's cited command, `git diff --shortstat dc54a442^1 dc54a442`, gives
-   11,016 deletions, because the merge also carries the unit's four docs commits; the
+   11,016 deletions, because the merge also carries the eight commits after 9c392ac1
+   (docs fixes, review artifacts and the handoff marker), three of which delete lines; the
    row cites the removal commit 9c392ac1, whose count (11,010) is the one the brief and
    the source list name.
 5. `hooks/log-usage-post.sh` line 13 says consumers pair the completion events.
