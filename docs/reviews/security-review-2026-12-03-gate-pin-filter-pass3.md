@@ -3,7 +3,7 @@ Commit: bb7bf9da
 
 **Scope:** `git diff d76eb925..bb7bf9da`: scripts/build-loop.sh, test/scripts/build-loop-{check,merge,free,dispatch}.bats, docs/working/research-2026-12-03-gate-pin-filter-drivers.md, commit messages of 80cadb08, 270999db, bb7bf9da
 **Date:** 2026-12-03
-**Based on:** Stage 1 fact-check summary (pass 3, k=3; docs/reviews/code-fact-check-report-r{1,2,3}.md); prior reports security-review-2026-12-03-gate-pin-filter-pass1.md and -final.md
+**Based on:** Stage 1 fact-check summary (pass 3, k=3; docs/reviews/code-fact-check-report-2026-12-03-gate-pin-filter-pass3-r{1,2,3}.md); prior reports security-review-2026-12-03-gate-pin-filter-pass1.md and -final.md
 **Threat model:** main:docs/constraints.md H1, H2, S1 as pasted in the review brief; a deliberately lying filter or hostile loop is out of scope (S1).
 
 ## Trust Boundary Map

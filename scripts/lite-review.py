@@ -35,7 +35,7 @@ Backend notes (why the flags are what they are):
   minimizes context with --system-prompt (replaces the default harness
   prompt), --tools "" (no tool schemas), and an empty non-repo cwd (no
   CLAUDE.md auto-discovery). Measured overhead ~7.5k tokens vs ~33k default.
-- Success is judged from the JSON envelope (is_error, num_turns), not the
+- Success is judged from the JSON envelope (is_error, subtype), not the
   exit code - headless exit codes are unreliable for this.
 - This file OWNS the FINDINGS *accept spec* - FINDING_RE (decision log 48).
   It originated in cross-model-review.py and the two were byte-identical when

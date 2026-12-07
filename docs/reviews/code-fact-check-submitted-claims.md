@@ -1,177 +1,125 @@
-Commit: bb7bf9da
+Commit: 201a4f87
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-03-gate-pin-filter-drivers (branch fix/gate-pin-filter-drivers)
-**Scope:** Stage 2.5 submitted claims only (three critic endorsements), verdicted against an archive of bb7bf9da (`git archive bb7bf9da scripts test`), not the live worktree. No harvesting from the diff.
-**Checked:** 2026-12-03
-**Total claims checked:** 3 (5 atoms after splits: 12, 13a, 13b, 14a, 14b)
-**Summary:** 3 verified, 1 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-02-runtime-log-trigger-route (branch feat/runtime-log-trigger-route)
+**Scope:** Submitted claims 11-13 only (from security-reviewer, docs/reviews/security-review-2026-12-02-final.md); no claims harvested from the diff. Files read: scripts/lib/runtime-log.sh (whole), scripts/dev-cycle.sh:114, :280-430, devcontainer-config/cc-sni-proxy.py FAIL/REJECT/ALLOW log lines, devcontainer-config/init-firewall.sh host-record writer.
+**Checked:** 2026-12-03 (probe run 2026-12-03T07:55:55Z UTC)
+**Total claims checked:** 3
+**Summary:** 2 verified, 1 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
 
-Execution provenance (applies to every `executed` claim below). Probes ran in fresh temp dirs under the scratch dir, under `timeout 120`, with `git version 2.39.5`, after loading only `git_harden` (`scripts/lib/dev-cycle-read.sh:360-375`) and `stray_vars`/`fgit` (`scripts/build-loop.sh:1024`, `:1056-1086`) from the archive and calling `git_harden`. Filters are shims: `clean.sh` appends one log line per process and passes content through; `proc.py` speaks git's long-running filter protocol v2 (the git-lfs `filter.<name>.process` shape) and logs its start and each request.
-- `timeout 120 bash probe.sh` · cwd `/tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub` · exit 0 · 2026-12-04T02:12:12Z · output `.../fc-sub/probe-out.txt`
-- `timeout 120 bash probe2.sh .../fc-sub/run.2nURL5` · same cwd · exit 0 · 2026-12-04T02:12:33Z · output `.../fc-sub/probe2-out.txt`
-- `timeout 120 bash .../fc-sub/probe3.sh .../fc-sub/run.2nURL5` · cwd `.../fc-sub/run.2nURL5` · exit 0 · 2026-12-04T02:12:45Z · output `.../fc-sub/probe3-out.txt`
+Hallucination pattern log: none of the three claims asserts a symbol or API that does not exist; no logged pattern applies.
 
-(`...` = `/tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3`.) No probe process outlived its script.
-
-No `docs/reviews/hallucination-patterns.md` entry applies to these claims; none of the verdicts below is a fabricated symbol.
+Execution provenance (shared by all three claims):
+- Command: `cd /tmp/claude-1000/-workspace/8b62f00b-565e-4662-8848-9e2c0577e21c/scratchpad/2026-12-02-runtime-log-trigger-route/review-3/sub && timeout 600 bash probe.txt > probe-out.txt 2>&1`
+- Working directory: `/tmp/claude-1000/-workspace/8b62f00b-565e-4662-8848-9e2c0577e21c/scratchpad/2026-12-02-runtime-log-trigger-route/review-3/sub` (the probe `cd`s into a fresh `mktemp -d` under it and aborts if that fails)
+- Exit code: 0; timestamp: 2026-12-03T07:55:55Z; run as uid 1000 (node), not root
+- Script: `.../review-3/sub/probe.txt`; captured output: `.../review-3/sub/probe-out.txt`. It runs the branch's real `scripts/dev-cycle.sh` end to end in a throwaway git repo, with both fixed paths put under a temp `DEV_CYCLE_RUNTIME_ROOT`; nothing reads the real /run or /etc. Every process ran in the foreground under `timeout` and finished before this report.
 
 ---
 
 ## Submitted Claims
 
-## Claim 12: "At bb7bf9da, every git call in build-loop.sh and lib/dev-cycle-read.sh that reads a work tree's tracked content with filter conversion (status in checkout_gate, land's W, wt_base; worktree remove's clean check) goes through fgit; the remaining work-tree calls are the three by-design writes or are --cached/--no-filters/ls-files --others/check-ignore."
+## Claim 11: "`rt_open` refuses, with a bold NOT-read line, a symlinked final component, a symlinked directory above it, a FIFO, an unopenable (mode 000) file, and a file whose owner is not the expected uid."
 
 **Submitted by:** security-reviewer
-**Location:** `scripts/build-loop.sh:1718`, `scripts/build-loop.sh:2114`, `scripts/build-loop.sh:2298`, `scripts/build-loop.sh:2338`
-**Type:** Architectural
+**Location:** `scripts/lib/runtime-log.sh:26-43`
+**Type:** Behavioral / Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** security-reviewer (its "What Looks Good" coverage of the four pinned sites)
-**Scope:** Covers every non-comment git invocation in `scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh` and the two other libs build-loop.sh sources (`rubric-check.sh`, `migrations.sh`), classified by whether it reads tracked work-tree content through conversion, plus an executed check that the non-fgit read-only forms run no filter on stat-dirty filtered files; does not establish behaviour of scripts build-loop.sh does not source or exec (e.g. `board-answer.sh`, `landings.sh`), nor that the three unpinned writes are safe (they run filters by design), nor anything about a caller's own `-c filter.*` pairs.
+**Scope:** Covers all five refusal cases for a non-root caller, each reaching the bold `rt_refused` line through `rt_section` (executed against the log path for symlinks, FIFO and mode 000, and against the pins path for the owner check, which is the same function); does not establish refusal of a directory component swapped to a symlink between the walk at :29-33 and the open at :37 (the post-open fd re-check catches only non-regular or wrong-owner targets), the mode-000 refusal when the digest runs as root (root opens it), or any check on the `DEV_CYCLE_RUNTIME_ROOT` prefix's own components (test-only).
 
-The four sites are fgit calls:
+The walk checks every component after the base, and the regular-file test precedes the open:
 
 ```bash
-# scripts/build-loop.sh:1718
-  fgit . status --porcelain=v1 -z --untracked-files=no --ignore-submodules=none > "$GATE_TMP/status" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" ]] \
-# scripts/build-loop.sh:2114
-    fgit "$w" -C "$w" status --porcelain=v1 -z --untracked-files=no > "$GATE_TMP/wstatus" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" ]] \
-# scripts/build-loop.sh:2298
-    out="$(fgit "$MAINWT" -C "$MAINWT" status --porcelain --untracked-files=normal -- "$WT_BASE_NAME" 2>/dev/null)" || rc=128
-# scripts/build-loop.sh:2338
-  if fgit "$p" -c status.showUntrackedFiles=normal worktree remove -- "$p" 2>"$GATE_TMP/err"; then echo "freed $b $p"; return 0; fi
+# scripts/lib/runtime-log.sh:29-37
+  while [[ -n "$rest" ]]; do
+    c="${rest%%/*}"; if [[ "$rest" == */* ]]; then rest="${rest#*/}"; else rest=""; fi
+    p+="/$c"
+    [[ ! -L "$base$p" ]] || { RT_WHY="reached through a symlink ($p)"; return 1; }
+  done
+  [[ -e "$base$1" ]] || { RT_WHY="missing (or a directory above it is unreadable)"; return 1; }
+  # Checked before the open too: opening a FIFO would block the digest.
+  [[ -f "$base$1" ]] || { RT_WHY="not a regular file"; return 1; }
+  { exec {RT_FD}<"$base$1"; } 2>/dev/null || { RT_WHY="not openable"; return 1; }
 ```
 
-The enclosing units were read whole: `checkout_gate` (`:1710-1721`), `wt_base`'s status/check-ignore branch (`:2290-2305`), `free_one` through its last line (`:2318-2345`), and fgit (`:1057-1086`).
+The owner is compared on the opened fd, and a failure closes it (`scripts/lib/runtime-log.sh:38-42`: `elif [[ "$u" != "$2" ]]; then RT_WHY="owned by uid $u, not $2"; fi` … `exec {RT_FD}<&-; return 1`). The caller turns any failure into the bold line: `if ! rt_open "$RT_LOG" "$own"; then exec {pfd}<&-; rt_refused "$RT_LOG"; return 0; fi` (`scripts/lib/runtime-log.sh:55`), and `rt_refused` prints `"**Runtime evidence was NOT read** — $1 is $RT_WHY. ..."` (`scripts/lib/runtime-log.sh:114`).
 
-The unpinned work-tree calls are exactly the three writes, `git -C "$w" checkout-index -f -q -- "$p"` (`:2139`), `git -C "$w" ... merge --ff-only -q "$NEW"` (`:2149`) and `git worktree add -q --lock --reason "$reason" "$DIR" "$br"` (`:2263`), plus non-converting forms: `git -C "$MAINWT" check-ignore` (`:2299`, `:2381`), `git diff-index --cached` (`:2771`, `:3044`), `gate_git hash-object --no-filters` (`:1586`, `:2029`, `:2044`, `:2055`, `:2136`), `git -C "$d" ls-files -z --stage` (`:1071`), and in dev-cycle-read.sh `git ls-files -z --others` (`:867`) and plain `git ls-files -z` (`:923`). Every other `git diff`/`diff-tree`/`merge-tree` in build-loop.sh compares blobs, trees or commits through `gate_git` in the object-only gate repository (e.g. `gate_git diff --numstat ... "$1" "$2"` on blob ids, `:1496`; `gate_git diff --name-only -z --no-renames "$3" "$4"` on commits, `:2964`) (paraphrased — no quote available because the claim covers the absence of further converting calls; it rests on a grep of every `git`/`gate_git`/`ugit`/`fgit` invocation, including `nul_list ... git` forms, across both files). No `git status`, `diff` against the work tree, `add`, `stash`, `update-index`, `diff-files`, `reset`, `checkout` or `restore` call exists in either file outside the ones listed (paraphrased — no quote available because the claim covers absence of code: no matching grep results).
+Executed results (captured in probe-out.txt), each with no `FAIL lines:` summary printed:
+- symlinked final component: `**Runtime evidence was NOT read** — /run/cc-sni-proxy/proxy.log is reached through a symlink (/run/cc-sni-proxy/proxy.log).`
+- symlinked directory above: `... is reached through a symlink (/run/cc-sni-proxy).`; a symlinked top directory for the pins file: `... reached through a symlink (/etc).`
+- FIFO: `... /run/cc-sni-proxy/proxy.log is not a regular file.` (returned at once, no block under the 60 s timeout)
+- mode 000: `... /run/cc-sni-proxy/proxy.log is not openable.`
+- owner mismatch: `... /etc/dnsmasq.d/cc-allowlist.conf is owned by uid 1000, not 0.` (UID override unset) and `... not 4242.` (UID override 4242).
 
-On the critic's gap: build-loop.sh sources only `lib/dev-cycle-read.sh`, `lib/rubric-check.sh` and (under `--migrated`) `lib/migrations.sh` (`source "$READ_LIB"` `:815`, `source "$RUBRIC_LIB"` `:820`, `source "$SCRIPT_DIR/lib/migrations.sh"` `:2822`); none of the three sources another file, and `board-answer.sh` is not referenced (paraphrased — no quote available because the claim covers absence: no grep hits). `rubric-check.sh` has no git invocation; `migrations.sh`'s one, `git init -q .` (`:91`), runs in a fresh `mktemp -d`. The one script build-loop.sh execs, `bash "$SCRIPT_DIR/questions.sh" archive` (`:2053`), runs in `$GATE_TMP/qa`, which is not a repository.
-
-Executed: on a repository whose `*.dat` files carry a clean+process filter and were made stat-dirty, `ls-files --stage`, `ls-files`, `ls-files --others`, `check-ignore`, `diff-index --cached`, `hash-object --no-filters`, `rev-parse` and `worktree list` together logged no filter invocation ("0 lines"); `fgit ... worktree remove` logged 0 invocations where the same plain `worktree remove` logged 3.
-
-**Evidence:** `scripts/build-loop.sh:1057-1086`, `scripts/build-loop.sh:1710-1721`, `scripts/build-loop.sh:2106-2151`, `scripts/build-loop.sh:2263`, `scripts/build-loop.sh:2290-2305`, `scripts/build-loop.sh:2318-2345`, `scripts/build-loop.sh:2381`, `scripts/build-loop.sh:2771`, `scripts/build-loop.sh:3044`, `scripts/lib/dev-cycle-read.sh:867`, `scripts/lib/dev-cycle-read.sh:923`, `scripts/lib/migrations.sh:91`, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe-out.txt
+**Evidence:** `scripts/lib/runtime-log.sh:26-43`, `scripts/lib/runtime-log.sh:53-56`, `scripts/lib/runtime-log.sh:113-115`; /tmp/claude-1000/-workspace/8b62f00b-565e-4662-8848-9e2c0577e21c/scratchpad/2026-12-02-runtime-log-trigger-route/review-3/sub/probe-out.txt (cases C11a-C11f)
 
 ---
 
-## Claim 13a: "With none of the five stray variables set and GIT_CONFIG unset for the read, fgit's name read for DIR and git's submodule status child for DIR/PATH consult the same repository config"
+## Claim 12: "The two read paths are code constants; repo trigger text only selects whether rt_section runs, and an exported RT_LOG/RT_PINS is discarded before the lib is sourced."
 
 **Submitted by:** security-reviewer
-**Location:** `scripts/build-loop.sh:1057-1086`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** security-reviewer
-**Scope:** Covers the config fgit reads at `DIR/PATH` versus the config git 2.39's status child for `DIR/PATH` uses, for a filter in the submodule's own config, one reached by `includeIf "gitdir:..."`, and with the submodule's `core.worktree` pointing outside its path; does not establish other git versions, `includeIf "onbranch:"`/`hasconfig:` conditions, or which nested submodules each side recurses into (Claim 13b).
-
-fgit reads names with the same discovery the child gets, from `DIR/PATH` itself, with `GIT_CONFIG` removed only from that read:
-
-```bash
-# scripts/build-loop.sh:1065
-    rc=0; env -u GIT_CONFIG git -C "$d" config -z --name-only --get-regexp '^filter\.' > "$GATE_TMP/fk" 2>/dev/null || rc=$?
-```
-
-and refuses before reading if a stray variable is set (`k="$(stray_vars)"; [[ -z "$k" ]] || { FGIT_WHY=...; return 125; }`, `:1062`). The final call passes the pins as `GIT_CONFIG_KEY_n` env pairs (`env "${pin[@]}" "GIT_CONFIG_COUNT=$c" git "$@"`, `:1085`), which a submodule child inherits (paraphrased — no quote available because the inheritance is git's `prepare_submodule_repo_env`, which keeps `GIT_CONFIG_COUNT`/parameters and sets `GIT_DIR=.git` in the submodule's directory; confirmed behaviourally below rather than from git's source). Both sides therefore resolve `DIR/PATH/.git` to the same git directory and its config file; `core.worktree` changes the child's work tree, not which config it reads.
-
-Executed (git 2.39.5): a filter defined only in the submodule's config ran twice under plain `git status` of the superproject and 0 times under `fgit . status` (superproject had no `filter.*` names); the same held with the filter defined via `includeIf "gitdir:<submodule gitdir>"` (2 vs 0) and with the submodule's `core.worktree` pointed at a checkout outside `sup/sub` (2 vs 0, the submodule's toplevel reading as the outside path).
-
-**Evidence:** `scripts/build-loop.sh:1024`, `scripts/build-loop.sh:1057-1086`, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe-out.txt
-
----
-
-## Claim 13b: "so a submodule filter is pinned inside the status"
-
-**Submitted by:** security-reviewer
-**Location:** `scripts/build-loop.sh:1066-1078`
-**Type:** Behavioral
+**Location:** `scripts/lib/runtime-log.sh:20-21`; `scripts/dev-cycle.sh:298`; `scripts/dev-cycle.sh:346`
+**Type:** Invariant / Architectural
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** security-reviewer
-**Scope:** Covers submodules at any depth that are populated under their recorded path, and a first-level submodule whose `core.worktree` points elsewhere; does not hold for a nested submodule populated only under a relocated `core.worktree` (shown unpinned), and does not establish the behaviour of a name written after fgit's read (the S1-accepted window).
+**Scope:** Covers that `RT_LOG`/`RT_PINS` are assigned as literals in the lib, that the caller's exported values are unset before sourcing and have no effect on what is read or on dispatch, and that the trigger text is used only as the substring test at :346; does not establish that the path actually opened is the bare constant, because the environment variable `DEV_CYCLE_RUNTIME_ROOT` prefixes both paths (announced in bold), nor that other inherited environment (for example exported shell functions named `cat`, `awk` or `stat`, which the lib calls) cannot change what is read.
 
-The conclusion holds for the critic's direct case but needs a qualifier at the gap the critic named. fgit decides which nested submodules to read by testing for `.git` under `DIR/PATH`, not under the submodule's actual work tree:
+The paths are literals: `RT_LOG=/run/cc-sni-proxy/proxy.log` and `RT_PINS=/etc/dnsmasq.d/cc-allowlist.conf` (`scripts/lib/runtime-log.sh:20-21`). The caller unsets both before sourcing: `rl="$SCRIPT_DIR/lib/runtime-log.sh"; rt_loaded=0; unset RT_LOG RT_PINS` (`scripts/dev-cycle.sh:298`), then `source "$rl"; rt_loaded=1` (`scripts/dev-cycle.sh:301`). The trigger text `t` reaches only the dispatch test, and `rt_section` takes no argument: `[[ $rt_loaded -eq 0 || "$t" != *"$RT_LOG"* ]] || rt_section` (`scripts/dev-cycle.sh:346`).
 
-```bash
-# scripts/build-loop.sh:1071-1078
-    git -C "$d" ls-files -z --stage > "$GATE_TMP/fs" 2>/dev/null || { FGIT_WHY="the submodules in $d could not be listed"; return 125; }
-    rc=0; LC_ALL=C grep -z '^160000 ' "$GATE_TMP/fs" > "$GATE_TMP/fg" || rc=$?
-    [[ "$rc" -le 1 ]] || { FGIT_WHY="the submodules in $d could not be listed"; return 125; }
-    while IFS= read -r -d '' k; do
-      p="${k#*$'\t'}"
-      [[ "$k" != 160000\ * || ! ( -e "$d/$p/.git" || -L "$d/$p/.git" ) ]] || todo+=("$d/$p")
-    done < "$GATE_TMP/fg"
-```
+The qualifier the claim omits: `rt_open` builds every tested and opened path as `"$base$1"` with `local base="${DEV_CYCLE_RUNTIME_ROOT-}"` (`scripts/lib/runtime-log.sh:27`, :32-37), so an exported `DEV_CYCLE_RUNTIME_ROOT` changes the file read. `rt_section` announces it: `**Test override**: DEV_CYCLE_RUNTIME_ROOT is set, so both paths are read under it` (`scripts/lib/runtime-log.sh:49-52`). The constants are fixed; the read path is constant only when that variable is unset.
 
-(excerpt ends :1078; enclosing fgit() continues to :1086 — read.) git's status child for a submodule whose `core.worktree` points outside its path recurses into nested submodules populated in that outside work tree.
+Executed results (probe-out.txt): with `RT_LOG=/evil/log RT_PINS=/evil/pins` exported (and decoy files planted at those paths under the root), the section header still names the constants and the counts come from the real fixtures (`pinned dl.example.test 203.0.113.7: 1`; the decoy's `zzz.evil` line is absent) (case C12a). With `RT_LOG=/tmp/evil.log` exported and a second record whose trigger names `/tmp/evil.log`, only the 039 record gets a `#### Runtime evidence` heading; the 040 record gets none (case C12b).
 
-Executed: with `sup/sub`'s `core.worktree` set to an outside checkout holding a populated nested submodule `nest` (no `nest/.git` under `sup/sub`), and `nest`'s config defining a distinct driver `nn` that no config fgit reads names, plain status ran `nn`'s clean twice and **`fgit . status` also ran it twice** (rc 0). Control: the same nested submodule populated under `sup/sub/nest` with `core.worktree` unset ran 2 times plain and 0 times under fgit. (An earlier run of the gap case read 0 under fgit only because the nested driver shared the name `sl` with one still in the submodule's config; probe2 uses a distinct name.)
-
-Precise version: "a filter in any submodule populated under its recorded path, at any depth, is pinned inside the status; a nested submodule reached only through a submodule's `core.worktree` pointing elsewhere is not enumerated, so its filters run." Such a layout is an unusual configuration, not one git sets up itself; whether it matters under S1 is for the critic and rubric.
-
-**Evidence:** `scripts/build-loop.sh:1057-1086`, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe2-out.txt, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe3-out.txt
+**Evidence:** `scripts/lib/runtime-log.sh:20-21`, `scripts/lib/runtime-log.sh:27-37`, `scripts/lib/runtime-log.sh:45-56`, `scripts/dev-cycle.sh:298-304`, `scripts/dev-cycle.sh:343-346`; /tmp/claude-1000/-workspace/8b62f00b-565e-4662-8848-9e2c0577e21c/scratchpad/2026-12-02-runtime-log-trigger-route/review-3/sub/probe-out.txt (cases C12a-C12c)
 
 ---
 
-## Claim 14a: "Pinning the clean filter off in the four read-only calls skips [the clean filter's work] for each stat-dirty file during the gate's reads."
+## Claim 13: "A FAIL line counts `pinned` only on an exact string match of its dotted-quad orig_dst against that same name's host-record addresses; look-alike addresses, another name's pin and shape-breaking lines do not."
 
-**Submitted by:** performance-reviewer
-**Location:** `scripts/build-loop.sh:1079-1085`
-**Type:** Performance
+**Submitted by:** security-reviewer
+**Location:** `scripts/lib/runtime-log.sh:63-92`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** performance-reviewer
-**Scope:** Covers that no clean filter (one-shot or long-running process) runs for stat-dirty filtered files in fgit's status and worktree-remove calls, measured with shim filters, not a real git-lfs install (none in the sandbox); does not establish wall-clock savings, nor that the reads stay clean afterwards (a stat-dirty filtered file whose raw bytes differ from its blob then reads as modified, which FGIT_NOTE words).
+**Scope:** Covers the awk classifier's `pinned` test (string-keyed lookup on name and dotted-quad, keyed per name, applied only to lines passing the shape test), including look-alike, zero-padded, other-name, capitalised-sni, missing-colon, field-shifted and IPv6 lines; does not establish octet-range validity (an out-of-range quad such as `999.1.1.1` passes the shape and reads unpinned, the trigger side), behaviour of the later `sort` pipe at :103 on failure, or that the pins file holds only what init-firewall.sh writes.
 
-fgit pins every enumerated driver's clean, smudge and process empty and required false:
+Pins are stored as string keys per name: `if (F[j] ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) A[++k] = F[j]` and `nm = tolower(F[j]); named[nm] = 1` … `pin[nm SUBSEP A[a]] = 1` (`scripts/lib/runtime-log.sh:68-71`). A FAIL line must pass the shape test before classification, otherwise it counts as `bad`:
 
-```bash
-# scripts/build-loop.sh:1079-1085
-  for k in "${!seen[@]}"; do
-    for v in clean= smudge= process= required=false; do
-      pin+=("GIT_CONFIG_KEY_$c=filter.${k#x}.${v%%=*}" "GIT_CONFIG_VALUE_$c=${v#*=}"); c=$((c + 1))
-    done
-  done
-  [[ ${#pin[@]} -eq 0 ]] || FGIT_NOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed, or that was just written, can read as modified until git status there refreshes the index"
-  env "${pin[@]}" "GIT_CONFIG_COUNT=$c" git "$@"
+```awk
+# scripts/lib/runtime-log.sh:83-91
+      ok = ts && $2 == "FAIL" && $3 ~ /^sni=[a-z0-9][a-z0-9.-]*$/ && $4 ~ /^orig_dst=/
+      name = substr($3, 5); dst = substr($4, 10)
+      if (ok && dst ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:[0-9]+:$/) { sub(/:.*/, "", dst); ip = dst }
+      else if (ok && dst == "unknown:") ip = "unknown"
+      else { bad++; next }
+      if (ip == "unknown") c = "address-unknown"
+      else if (!(name in named)) c = "no-pin"
+      else if ((name SUBSEP ip) in pin) c = "pinned"
+      else c = "unpinned"
 ```
+(excerpt ends :91; enclosing rule continues to :93 with `cnt[c]++; by[c " " name " " ip]++` — read). The shape matches the writer's format, `log(f"FAIL sni={sni} orig_dst={orig}: {e} ...")` (`devcontainer-config/cc-sni-proxy.py:205`), whose `orig` is `ip:port`, hence the trailing colon in the regex.
 
-Executed, 3 stat-dirty (touched, same size) `*.dat` files: clean-only driver, plain status 3 clean processes, fgit status 0; clean+process driver, plain status 1 process start + 3 clean requests, fgit status 0; worktree remove, plain 3, fgit 0. The proxy is a shim filter that records invocations, as the brief allows.
+Executed results (case C13 in probe-out.txt; 13 FAIL lines): `pinned` only for the three exact same-name matches (`dl.example.test 203.0.113.7`, `b.example.test 198.51.100.1` from a line with a trailing TTL field, `alias.example.test 192.0.2.5` from a multi-name line). Look-alikes `203.0.113.70` and `203.000.113.7`, and `dl.example.test` at another name's pin `198.51.100.1`, read `unpinned`. Seven shape-breaking lines (`203.0.113.7x`, no timestamp, `sni=DL.example.test`, missing trailing colon, a shifted field, `:443::`, `[::1]:443:`) read `**7 FAIL line(s) in no known shape were not classified**` and were counted in no class.
 
-**Evidence:** `scripts/build-loop.sh:1057-1086`, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe-out.txt
-
----
-
-## Claim 14b: "[what is skipped is] a git-lfs clean process for each stat-dirty file"
-
-**Submitted by:** performance-reviewer
-**Location:** `scripts/build-loop.sh:1079-1085`
-**Type:** Performance
-**Verdict:** Incorrect
-**Confidence:** Medium
-**Verification mode:** executed
-**Legibility-target:** performance-reviewer
-**Scope:** Covers git's choice between a driver's `process` and `clean` (git 2.39.5, shim filters) and the resulting cost shape; does not establish what a given git-lfs version writes into config (no git-lfs in the sandbox; that `git lfs install` writes `filter.lfs.process = git-lfs filter-process` is from git-lfs's documented behaviour since 2.0, not run here), nor real lfs timings.
-
-The cost model is wrong for a driver with a `process` command, which is the shape `git lfs install` configures. With both `clean` and `process` set, git started **one** long-running filter process per git call and sent it one clean request per stat-dirty file; the `clean` command never ran (probe log: `process-start pid=…;request command=clean pathname=f1.dat;request command=clean pathname=f2.dat;request command=clean pathname=f3.dat;`). A process per file is what a clean-only driver costs (3 separate `clean` pids in the same probe). So for git-lfs the pin saves one filter-process start per fgit call plus one per-file clean request (lfs's hashing of that file), not a process spawn per file. The conclusion that the pin removes per-file lfs work holds (14a); the stated mechanism does not, and a reader sizing the saving by process spawns would overcount it.
-
-**Evidence:** `scripts/build-loop.sh:1079-1085`, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe-out.txt
+**Evidence:** `scripts/lib/runtime-log.sh:62-93`, `devcontainer-config/cc-sni-proxy.py:205`, `devcontainer-config/init-firewall.sh:282`; /tmp/claude-1000/-workspace/8b62f00b-565e-4662-8848-9e2c0577e21c/scratchpad/2026-12-02-runtime-log-trigger-route/review-3/sub/probe-out.txt (case C13)
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 14b** (`scripts/build-loop.sh:1079-1085`): git-lfs is a `process` driver; git runs one filter-process per git call with a clean request per stat-dirty file, not a clean process per file. Restate the saving as "one lfs filter-process and its per-file clean requests per read".
+(none)
+
+### Stale
+(none)
 
 ### Mostly Accurate
-- **Claim 13b** (`scripts/build-loop.sh:1071-1078`): pinned for submodules populated under their recorded path at any depth; a nested submodule populated only under a submodule's relocated `core.worktree` is not enumerated and its filter ran inside `fgit . status` (2 of 2 invocations).
+- **Claim 12** (`scripts/lib/runtime-log.sh:20-21`, `:27`): the constants are fixed and an exported RT_LOG/RT_PINS is discarded, but the opened path is `$DEV_CYCLE_RUNTIME_ROOT` + constant; precise version: "the two read paths are code constants, prefixed only by the bold-announced test override DEV_CYCLE_RUNTIME_ROOT".
 
-## Goal-Alignment Note
-
-The goal is a clean final confirming review of fix/gate-pin-filter-drivers. Claim 12 (every converting work-tree read is pinned; the rest are writes or non-converting) and Claim 13a hold under execution, so the security-reviewer's coverage endorsement stands. Claim 13b's residue is new: a submodule whose `core.worktree` points outside its path can carry an unpinned nested filter into the gate's status; it is an exotic layout, and whether it is in scope under S1 (honest slips) or merits a residual line is a call for the critic and rubric, not this report. Claim 14b is a wording error in a performance endorsement and changes no gate verdict.
+### Unverifiable
+(none)

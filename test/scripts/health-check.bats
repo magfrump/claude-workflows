@@ -497,19 +497,6 @@ JSON
   [[ "$output" != *"all targets present"* ]]
 }
 
-@test "gate 10: an si-functions.sh function nothing calls is flagged as an orphan" {
-  local root; root="$(_fixture_repo)"
-  mkdir -p "$root/scripts/lib"
-  # The comment line matters: the gate greps the library minus its definition
-  # lines, and a file of nothing but one-line definitions leaves that grep empty.
-  printf '# lib\nused_fn() { :; }\norphan_fn() { :; }\n' > "$root/scripts/lib/si-functions.sh"
-  printf '#!/bin/bash\nused_fn\n' > "$root/scripts/entry.sh"
-  _run_gate "$root" check_feature_integration
-  [[ "$output" == *"✓ used_fn: called from entry point"* ]]
-  [[ "$output" == *"⚠ orphan_fn: not called from any entry-point script (orphan)"* ]]
-  [[ "$output" == *"Feature integration: 1/2 functions"* ]]
-}
-
 @test "gate 12: a persona last sampled long ago is reported stale" {
   local root; root="$(_fixture_repo)"
   mkdir -p "$root/skills/old-persona" "$root/skills/new-persona"

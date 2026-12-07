@@ -100,8 +100,9 @@ SEP=$'\x1f'
 
 # Every jq pass reads the log with -R + `fromjson?`: plain `jq` stops at the
 # first unparseable line, and under pipefail + set -e one truncated line (a hook
-# killed mid-write) aborted the whole report with no output — which
-# flag-removal-candidates.sh then read as "no removal candidates". Bad lines
+# killed mid-write) aborted the whole report with no output — which a caller
+# (then flag-removal-candidates.sh, since retired) read as "no removal
+# candidates". Bad lines
 # are skipped and counted on stderr instead. `objects` drops valid non-object
 # JSON (a bare number would otherwise fail `.event` the same way).
 # Blank lines are skipped, not counted: jq 1.6 rejects `"" | fromjson`.

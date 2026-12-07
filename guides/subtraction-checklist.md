@@ -1,5 +1,10 @@
 # Subtraction Checklist
 
+> **Retired loop.** The self-improvement loop this checklist names (its rounds, its Step 5,
+> its hypothesis log) was retired on 2026-12-06 (owner answer Q-423 [2] in
+> `docs/working/questions-archive.md`). The dev cycle's deep audit will run a rewritten
+> version of this pass; until then, read the procedure below as history and run it by hand.
+
 A manual review process for identifying skills, workflows, and other artifacts that should be considered for removal after each self-improvement round.
 
 **When to run:** After merging an implementation branch (Step 5 of the self-improvement loop), before updating completed-tasks documentation.

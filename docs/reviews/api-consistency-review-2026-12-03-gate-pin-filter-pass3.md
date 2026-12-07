@@ -4,7 +4,7 @@ Commit: bb7bf9da
 
 **Scope:** `git diff d76eb925..bb7bf9da` — scripts/build-loop.sh (usage header, fgit, checkout_gate, land, edits, wt_base, free_one), test/scripts/build-loop-{check,merge,free,dispatch}.bats, docs/working/research-2026-12-03-gate-pin-filter-drivers.md
 **Date:** 2026-12-03
-**Based on:** Stage 1 code-fact-check, pass 3 (docs/reviews/code-fact-check-report-r{1,2,3}.md, summary in the shared review block); prior reports api-consistency-review-2026-12-03-gate-pin-filter-pass1.md and -final.md; rubric code-review-rubric-2026-12-03-fix-gate-pin-filter-drivers.md
+**Based on:** Stage 1 code-fact-check, pass 3 (docs/reviews/code-fact-check-report-2026-12-03-gate-pin-filter-pass3-r{1,2,3}.md, summary in the shared review block); prior reports api-consistency-review-2026-12-03-gate-pin-filter-pass1.md and -final.md; rubric code-review-rubric-2026-12-03-fix-gate-pin-filter-drivers.md
 
 ## Baseline Conventions
 

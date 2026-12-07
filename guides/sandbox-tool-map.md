@@ -1,7 +1,7 @@
 # Sandbox Tool Map
 
 Last verified: 2026-07-09
-Relevant paths: test/sandbox-tool-map-drift.bats, test/round-log-functions.bats, docs/decisions/014-secure-tool-guidance-layers.md
+Relevant paths: test/sandbox-tool-map-drift.bats, test/generate-reports.bats, docs/decisions/014-secure-tool-guidance-layers.md
 
 ## Overview
 
@@ -42,7 +42,7 @@ Decision context: `docs/decisions/014-secure-tool-guidance-layers.md`
 | `curl` / `wget` to arbitrary hosts | WebFetch on allowed domains | Sandbox network egress is allowlisted (openrouter.ai, github.com, elan.lean-lang.org); other hosts fail in-sandbox or prompt. `curl -I/--head/-v/--version` are allowlisted command forms but still subject to the host allowlist. |
 | `git commit -m` with `<` / `>` in the message | Write the message to a `$TMPDIR` file, then `git commit -F <file>` | Known guard-trusted-writes false positive: heredoc bodies with trailers like `Co-Authored-By: X <email>` look like redirection to the guard. |
 | Bare `/tmp` paths | `$TMPDIR` or the session scratchpad | The sandbox write allowlist covers `$TMPDIR` and the scratchpad, not bare `/tmp`. |
-| Live `claude` / `gh` / `curl` / `wget` inside bats tests | Stub the binary in `setup()` with a PATH shim | Keeps suites hermetic — a live binary in a test is a hidden network call and prompt source (see the 4d39475 incident). Pattern: `test/round-log-functions.bats` (`mkdir "$TEST_TMPDIR/bin"`, write a stub script, prepend to `PATH`). |
+| Live `claude` / `gh` / `curl` / `wget` inside bats tests | Stub the binary in `setup()` with a PATH shim | Keeps suites hermetic — a live binary in a test is a hidden network call and prompt source (see the 4d39475 incident). Pattern: `test/generate-reports.bats` (`mkdir "$TEST_TMPDIR/bin"`, write a stub script, prepend to `PATH`). |
 
 ## Drift check (machine-readable)
 

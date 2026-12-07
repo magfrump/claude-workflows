@@ -4,7 +4,7 @@ Commit: bb7bf9da
 
 **Scope:** full branch diff d76eb925..bb7bf9da (`scripts/build-loop.sh`'s `fgit`, `stray_vars` and the four call sites; tests, research doc and commit messages read for context)
 **Date:** 2026-12-03
-**Based on:** the pass 3 Stage 1 fact-check summary in the review3 shared block (k=3, `docs/reviews/code-fact-check-report-r{1,2,3}.md`), which execution-verified fgit's cost at 0.024 s per 100k entries; and the prior reports `docs/reviews/performance-review-2026-12-03-gate-pin-filter-pass1.md` and `-final.md`. No Stage 1 claim refutes a performance mechanism.
+**Based on:** the pass 3 Stage 1 fact-check summary in the review3 shared block (k=3, `docs/reviews/code-fact-check-report-2026-12-03-gate-pin-filter-pass3-r{1,2,3}.md`), which execution-verified fgit's cost at 0.024 s per 100k entries; and the prior reports `docs/reviews/performance-review-2026-12-03-gate-pin-filter-pass1.md` and `-final.md`. No Stage 1 claim refutes a performance mechanism.
 
 ## Data Flow and Hot Paths
 

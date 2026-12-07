@@ -506,8 +506,8 @@ For each of the three replicate agents:
    never by glob alone. A replicate report with **no** `Commit:` line is treated as
    stale (delete it too) — missing provenance is not a pass. Match the line by field
    name with or without bold on replicate reports (`Commit:` or `**Commit:**` both
-   satisfy it); only the **merged** report's header is a parsed contract requiring the
-   bolded form exactly (Gate 1h).
+   satisfy it); only the **merged** report's header is a contract requiring the
+   bolded form exactly (step 3 of "Merging replicate verdicts" below).
 5. Require the agent to tag every claim with a **Legibility-target** field
    (`for-author`, `for-orchestrator-synthesis`, or `for-automated-gate`) per
    the [legibility-target tagging](../../patterns/orchestrated-review.md#legibility-target-tagging)
@@ -616,10 +616,10 @@ Execution Rule 1 still stands).
    - The header MUST carry, in addition to the five standard fields, a bolded
      `**Commit:** <reviewed HEAD short SHA>` line (≥7 chars) and a bolded
      `**Replication:** k=3` field (or `**Replication:** k=2 (one replicate failed)` on
-     the degraded path). These two are a parsed contract, not decoration: Gate 1h in
-     `scripts/self-improvement.sh` reads exactly these field names to detect stale
-     reports and degraded replication — a merged report missing either is advisory-flagged
-     as commit-unknown / single-sample even when the run was a genuine k=3.
+     the degraded path). These two are a contract, not decoration: a reader matches a
+     report to the reviewed commit and tells a genuine k=3 from a degraded run by exactly
+     these field names (the self-improvement loop's Gate 1h parsed them until that loop
+     was retired), so a merged report missing either reads as commit-unknown / single-sample.
 4. **Aggregate escalations into a `## Escalations` section.** Collect every replicate's
    Goal-Alignment `Escalate:` items (anything other than the literal sentinel `nothing`),
    every escalation-shaped note embedded in claim prose ("route to

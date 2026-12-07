@@ -544,9 +544,7 @@ last good one.
   worktree, and such a refusal is recorded, not retried another way. The record's `1.`
   line gives the count deleted; any name `--check-branch` skipped is listed in the record
   for the user, never deleted.
-- List working docs in `docs/working/` whose task has merged, in the cycle record. Do not run
-  `archive-working-docs.sh`: it serves the self-improvement loop and moves files into a
-  gitignored archive.
+- List working docs in `docs/working/` whose task has merged, in the cycle record.
 - Fix what is mechanical now, one commit per concern. File the rest.
 
 ### 1b. Migrations
@@ -614,6 +612,25 @@ again. A fired trigger that names its own response becomes an agent work item, a
 reopens a choice a `you: judgment` entry; either links the decision record.
 Do not reopen a decision on a trigger that has not fired. A trigger that fires between cycles
 waits for the next digest.
+
+Decision 039's trigger names a runtime log, so the digest reads it for the cycle: after a
+record whose trigger names `/run/cc-sni-proxy/proxy.log` comes **Runtime evidence**, the
+log's `FAIL` lines by name and address against the `host-record` pins in
+`/etc/dnsmasq.d/cc-allowlist.conf` (`scripts/lib/runtime-log.sh`; those two fixed root-owned
+files are the only reads outside the repo, and the cycle opens neither itself). `unpinned`
+above zero fires the trigger; `pinned` is residual 1 (a dead pin), not the trigger. `no-pin`
+is a name with no `host-record` line, which the digest cannot split: a zone name (`.name` in
+the egress profiles under `devcontainer-config/egress/`, through `--check-path`) is not the
+trigger, and an exact name that went unpinned matches the trigger's words but not its "pin
+not served" reason, so decide "cannot tell" for it and say which name. Each bold verdict
+line names its verdict: FAIL lines with no address or in no known shape, or no pins read,
+mean "cannot tell" for what they may hide; lines in none of the proxy's shapes (asyncio
+warnings, quoted) mean "cannot tell" only if one could be a connection failure (the bold
+**Test override** line only says the files are a test's). **Runtime evidence was NOT read**,
+with the reason (a missing, symlinked, non-regular, unopenable or non-root file, one of
+unreadable ownership, a failed read or awk, or the lib missing, a symlink or unparseable),
+means "cannot tell", never zero FAIL lines. The log restarts empty each time the firewall
+starts, so zero covers only the time since then.
 
 ### 3. Watched questions
 

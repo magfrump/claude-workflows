@@ -1,348 +1,240 @@
+Commit: 201a4f87
+
 # Code Fact-Check Report
 
-**Commit:** bb7bf9da
+**Commit:** 201a4f87
 **Replication:** k=3
-**Repository:** /workspace/.worktrees/wt-2026-12-03-gate-pin-filter-drivers (branch fix/gate-pin-filter-drivers)
-**Scope:** `git diff d76eb925..bb7bf9da` for scripts/build-loop.sh, test/scripts/build-loop-{check,merge,free,dispatch}.bats, docs/working/research-2026-12-03-gate-pin-filter-drivers.md, and the commit messages of 80cadb08, 270999db and bb7bf9da (pass 3, final confirming pass)
-**Checked:** 2026-12-03
-**Total claims checked:** 11 merged clusters (from r1 26, r2 39, r3 48 replicate claims)
-**Summary:** 3 verified (grouped clusters), 5 mostly accurate, 1 stale, 1 incorrect (branch text), 1 incorrect (immutable commit 80cadb08), 0 unverifiable as clusters (one Unverifiable replicate claim, annotated under Claim 9)
+**Repository:** /workspace (worktree wt-2026-12-02-runtime-log-trigger-route, branch feat/runtime-log-trigger-route)
+**Scope:** final confirming pass, full branch `git diff de858aa0...201a4f87` (docs/reviews excluded) and its commit messages
+**Checked:** 2026-12-02
+**Total claims checked:** 121 replicate claims (r1 46, r2 35, r3 40), merged into the clusters below; every cluster not listed was Verified by every replicate that surfaced it
+**Summary:** 0 incorrect, 1 stale, 9 mostly accurate (merged clusters), 0 unverifiable after merge; the rest verified. Stage 2.5 submitted claims 11-13 (security-reviewer): 2 verified (executed), 1 mostly accurate
 
-Merged most-severe-wins from `code-fact-check-report-r1.md`, `-r2.md`, `-r3.md` (each `Commit: bb7bf9da`). Clusters 1-8 carry every non-Verified replicate claim; 9-11 group the Verified claims by subject, with per-claim evidence in the replicate reports.
+Merged most-severe-wins from `code-fact-check-report-r1.md`, `-r2.md`, `-r3.md` (all `Commit: 201a4f87`). Only clusters with a non-Verified verdict or a risk-naming annotation are written out.
 
-## Claim 1: --free-worktrees kept line: "(or a variable that points git elsewhere set)"
+## Claim 1: research doc Plan step 2 names `rt_read` and says the lib is sourced after a matching record
 
-**Location:** `scripts/build-loop.sh:714-717`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers --free-worktrees startup; does not establish anything about other modes.
-**Replicate verdicts:** r1=Incorrect · r2=Incorrect · r3=Incorrect
-**Replicate annotations:** r1+r2+r3: "caller_gate (:1131) refuses the variable at startup with a 'refuse state' line, exit 2, before free_one runs; fix: drop the parenthetical"
-
-**Evidence:** r1 logs/probe-free-gitdir.txt; existing free test asserting the refuse-state line
-
----
-
-## Claim 2: Research doc reproduction "fails 6 of 7"
-
-**Location:** `docs/working/research-2026-12-03-gate-pin-filter-drivers.md:5`
-**Type:** Behavioral
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:44`
+**Type:** Reference
 **Verdict:** Stale
 **Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers the stated bats command at d76eb925, 270999db and HEAD.
-**Replicate verdicts:** r1=Stale · r2=Stale · r3=Mostly Accurate
-**Replicate annotations:** r1+r2+r3: "with bb7bf9da's GIT_DIR case the command selects 9 cases; main fails 8 of 9; the GIT_DIR case also fails at 270999db"
-
-**Evidence:** r1 logs/bats-main.txt; r3 bats logs
-
----
-
-## Claim 3: --merge usage header places the raw-read note on "git status fails or warns"
-
-**Location:** `scripts/build-loop.sh:614-618`
-**Type:** Reference
-**Verdict:** Mostly Accurate
-**Confidence:** High
 **Verification mode:** static
+**Scope:** Covers the Plan's wording at HEAD; does not dispute the code.
 **Legibility-target:** for-author
-**Scope:** Covers which refusal carries FGIT_NOTE in land.
-**Replicate verdicts:** r1=Mostly Accurate · r2=Mostly Accurate · r3=—
-**Replicate annotations:** r1+r2: "the note is appended to the 'tracked edits the land can neither carry nor restore' refusal (edits, :2031)"
+**Replicate verdicts:** r1=Stale · r2=Stale · r3=Stale
+**Replicate annotations:** r1+r2+r3: "true at 4cb6e0e1; now `rt_open`, sourced once at the top of section 2"
 
-**Evidence:** `scripts/build-loop.sh:2031`
+Fix: update the Plan line.
 
----
+## Claim 2: "never a partial zero" (`scripts/lib/runtime-log.sh:57-59`)
 
-## Claim 4: stray_vars comment "checkout_gate and caller_gate refuse them"
-
-**Location:** `scripts/build-loop.sh:1020-1023`
-**Type:** Reference
-**Verdict:** Mostly Accurate
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers stray_vars callers.
-**Replicate verdicts:** r1=Mostly Accurate · r2=Mostly Accurate · r3=Mostly Accurate
-**Replicate annotations:** r1+r2+r3: "fgit now refuses them too"
-
-**Evidence:** `rg -n stray_vars scripts/build-loop.sh`
-
----
-
-## Claim 5: "--merge, --land-cycle, --start and --prompt did not refuse these before"
-
-**Location:** research doc :43; commit bb7bf9da body
-**Type:** Behavioral
-**Verdict:** Mostly Accurate
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers which modes refuse stray variables at main and at HEAD.
-**Replicate verdicts:** r1=— · r2=Mostly Accurate · r3=Mostly Accurate
-**Replicate annotations:** r2: "self-merge --merge already refused via checkout_gate; should say --merge --approved" · r3: "they refuse now only where they reach fgit: --merge/--land-cycle only with the default branch checked out in a worktree; --start/--prompt only on wt_base's default path, with the generic text; with --dir, a reused worktree or no such checkout, no fgit runs (route: security)"
-
-**Evidence:** r2, r3 probes
-
----
-
-## Claim 6: wt_base modes named as --start and --prompt only
-
-**Location:** research doc site table and false-refusal residual
-**Type:** Reference
-**Verdict:** Mostly Accurate
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers wt_base callers.
-**Replicate verdicts:** r1=Mostly Accurate · r2=— · r3=—
-**Replicate annotations:** r1: "--worktree-base (:3152) also reaches wt_base"
-
-**Evidence:** `scripts/build-loop.sh:3152`
-
----
-
-## Claim 7: 270999db correction paragraph lacks the attributes qualifier
-
-**Location:** commit 270999db body
-**Type:** Behavioral
-**Verdict:** Mostly Accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Commit text only.
-**Replicate verdicts:** r1=— · r2=— · r3=Mostly Accurate
-**Replicate annotations:** r3: "the comment and research doc now carry it; nothing to fix"
-
-**Evidence:** `git show -s 270999db`
-
----
-
-## Claim 8: Commit 80cadb08 "(git-lfs) content their own git would"
-
-**Location:** commit 80cadb08 body
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** Medium
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Same as pass 2 (rubric A7).
-**Replicate verdicts:** r1=Mostly Accurate · r2=Mostly Accurate · r3=Incorrect
-**Replicate annotations:** r1+r2+r3: "already corrected in 270999db; history cannot change"
-
-**Evidence:** rubric A7
-
----
-
-## Claim 9: Git mechanics in fgit's and state_gate's comments
-
-**Location:** `scripts/build-loop.sh` fgit and state_gate comments
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** git 2.39.5: empty commands mean no filter; required=false needed; -c splits at "="; GIT_CONFIG blinds only git config; pairs reach submodule status and worktree remove's check; absolute GIT_DIR followed by the name read but dropped by the submodule's status; racily-clean raw read; "a filter runs in three calls alone" (every work-tree git call enumerated); global config and core.attributesFile cases probed.
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** r2: "Unverifiable: whether a real git-lfs smudge under git_harden's env (no global config, GIT_ALLOW_PROTOCOL=none) writes the owner's content; no git-lfs here" · r2: "out of scope: a caller's own git -c filter.X.* overrides fgit's pins (caller pairs trusted by design)"
-
-**Evidence:** r1 logs/probe.txt; r2, r3 probe outputs
-
----
-
-## Claim 10: Tests and reproduction
-
-**Location:** bats cases; research doc :5
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** 9/9 filter cases pass at HEAD; four bats files 157/157; GIT_DIR case fails at 270999db; GIT_CONFIG case fails without env -u.
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
-**Evidence:** replicate bats logs
-
----
-
-## Claim 11: bb7bf9da fixes (stray_vars refusal, free_one shape, headers, research additions)
-
-**Location:** `scripts/build-loop.sh` fgit, free_one, usage header; research doc
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** The refusal breaks no caller (GIT_DIR only inside GATE_ENV, never exported); cost 0.024-0.025 s per 100k entries.
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
-**Replicate annotations:** none
-
-**Evidence:** replicate reports
-
----
-
-## Submitted Claims
-
-## Claim 12: "At bb7bf9da, every git call in build-loop.sh and lib/dev-cycle-read.sh that reads a work tree's tracked content with filter conversion (status in checkout_gate, land's W, wt_base; worktree remove's clean check) goes through fgit; the remaining work-tree calls are the three by-design writes or are --cached/--no-filters/ls-files --others/check-ignore."
-
-**Submitted by:** security-reviewer
-**Location:** `scripts/build-loop.sh:1718`, `scripts/build-loop.sh:2114`, `scripts/build-loop.sh:2298`, `scripts/build-loop.sh:2338`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** security-reviewer (its "What Looks Good" coverage of the four pinned sites)
-**Scope:** Covers every non-comment git invocation in `scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh` and the two other libs build-loop.sh sources (`rubric-check.sh`, `migrations.sh`), classified by whether it reads tracked work-tree content through conversion, plus an executed check that the non-fgit read-only forms run no filter on stat-dirty filtered files; does not establish behaviour of scripts build-loop.sh does not source or exec (e.g. `board-answer.sh`, `landings.sh`), nor that the three unpinned writes are safe (they run filters by design), nor anything about a caller's own `-c filter.*` pairs.
-
-The four sites are fgit calls:
-
-```bash
-# scripts/build-loop.sh:1718
-  fgit . status --porcelain=v1 -z --untracked-files=no --ignore-submodules=none > "$GATE_TMP/status" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" ]] \
-# scripts/build-loop.sh:2114
-    fgit "$w" -C "$w" status --porcelain=v1 -z --untracked-files=no > "$GATE_TMP/wstatus" 2>"$GATE_TMP/err" && [[ ! -s "$GATE_TMP/err" ]] \
-# scripts/build-loop.sh:2298
-    out="$(fgit "$MAINWT" -C "$MAINWT" status --porcelain --untracked-files=normal -- "$WT_BASE_NAME" 2>/dev/null)" || rc=128
-# scripts/build-loop.sh:2338
-  if fgit "$p" -c status.showUntrackedFiles=normal worktree remove -- "$p" 2>"$GATE_TMP/err"; then echo "freed $b $p"; return 0; fi
-```
-
-The enclosing units were read whole: `checkout_gate` (`:1710-1721`), `wt_base`'s status/check-ignore branch (`:2290-2305`), `free_one` through its last line (`:2318-2345`), and fgit (`:1057-1086`).
-
-The unpinned work-tree calls are exactly the three writes, `git -C "$w" checkout-index -f -q -- "$p"` (`:2139`), `git -C "$w" ... merge --ff-only -q "$NEW"` (`:2149`) and `git worktree add -q --lock --reason "$reason" "$DIR" "$br"` (`:2263`), plus non-converting forms: `git -C "$MAINWT" check-ignore` (`:2299`, `:2381`), `git diff-index --cached` (`:2771`, `:3044`), `gate_git hash-object --no-filters` (`:1586`, `:2029`, `:2044`, `:2055`, `:2136`), `git -C "$d" ls-files -z --stage` (`:1071`), and in dev-cycle-read.sh `git ls-files -z --others` (`:867`) and plain `git ls-files -z` (`:923`). Every other `git diff`/`diff-tree`/`merge-tree` in build-loop.sh compares blobs, trees or commits through `gate_git` in the object-only gate repository (e.g. `gate_git diff --numstat ... "$1" "$2"` on blob ids, `:1496`; `gate_git diff --name-only -z --no-renames "$3" "$4"` on commits, `:2964`) (paraphrased — no quote available because the claim covers the absence of further converting calls; it rests on a grep of every `git`/`gate_git`/`ugit`/`fgit` invocation, including `nul_list ... git` forms, across both files). No `git status`, `diff` against the work tree, `add`, `stash`, `update-index`, `diff-files`, `reset`, `checkout` or `restore` call exists in either file outside the ones listed (paraphrased — no quote available because the claim covers absence of code: no matching grep results).
-
-On the critic's gap: build-loop.sh sources only `lib/dev-cycle-read.sh`, `lib/rubric-check.sh` and (under `--migrated`) `lib/migrations.sh` (`source "$READ_LIB"` `:815`, `source "$RUBRIC_LIB"` `:820`, `source "$SCRIPT_DIR/lib/migrations.sh"` `:2822`); none of the three sources another file, and `board-answer.sh` is not referenced (paraphrased — no quote available because the claim covers absence: no grep hits). `rubric-check.sh` has no git invocation; `migrations.sh`'s one, `git init -q .` (`:91`), runs in a fresh `mktemp -d`. The one script build-loop.sh execs, `bash "$SCRIPT_DIR/questions.sh" archive` (`:2053`), runs in `$GATE_TMP/qa`, which is not a repository.
-
-Executed: on a repository whose `*.dat` files carry a clean+process filter and were made stat-dirty, `ls-files --stage`, `ls-files`, `ls-files --others`, `check-ignore`, `diff-index --cached`, `hash-object --no-filters`, `rev-parse` and `worktree list` together logged no filter invocation ("0 lines"); `fgit ... worktree remove` logged 0 invocations where the same plain `worktree remove` logged 3.
-
-**Evidence:** `scripts/build-loop.sh:1057-1086`, `scripts/build-loop.sh:1710-1721`, `scripts/build-loop.sh:2106-2151`, `scripts/build-loop.sh:2263`, `scripts/build-loop.sh:2290-2305`, `scripts/build-loop.sh:2318-2345`, `scripts/build-loop.sh:2381`, `scripts/build-loop.sh:2771`, `scripts/build-loop.sh:3044`, `scripts/lib/dev-cycle-read.sh:867`, `scripts/lib/dev-cycle-read.sh:923`, `scripts/lib/migrations.sh:91`, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe-out.txt
-
----
-
-## Claim 13a: "With none of the five stray variables set and GIT_CONFIG unset for the read, fgit's name read for DIR and git's submodule status child for DIR/PATH consult the same repository config"
-
-**Submitted by:** security-reviewer
-**Location:** `scripts/build-loop.sh:1057-1086`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** security-reviewer
-**Scope:** Covers the config fgit reads at `DIR/PATH` versus the config git 2.39's status child for `DIR/PATH` uses, for a filter in the submodule's own config, one reached by `includeIf "gitdir:..."`, and with the submodule's `core.worktree` pointing outside its path; does not establish other git versions, `includeIf "onbranch:"`/`hasconfig:` conditions, or which nested submodules each side recurses into (Claim 13b).
-
-fgit reads names with the same discovery the child gets, from `DIR/PATH` itself, with `GIT_CONFIG` removed only from that read:
-
-```bash
-# scripts/build-loop.sh:1065
-    rc=0; env -u GIT_CONFIG git -C "$d" config -z --name-only --get-regexp '^filter\.' > "$GATE_TMP/fk" 2>/dev/null || rc=$?
-```
-
-and refuses before reading if a stray variable is set (`k="$(stray_vars)"; [[ -z "$k" ]] || { FGIT_WHY=...; return 125; }`, `:1062`). The final call passes the pins as `GIT_CONFIG_KEY_n` env pairs (`env "${pin[@]}" "GIT_CONFIG_COUNT=$c" git "$@"`, `:1085`), which a submodule child inherits (paraphrased — no quote available because the inheritance is git's `prepare_submodule_repo_env`, which keeps `GIT_CONFIG_COUNT`/parameters and sets `GIT_DIR=.git` in the submodule's directory; confirmed behaviourally below rather than from git's source). Both sides therefore resolve `DIR/PATH/.git` to the same git directory and its config file; `core.worktree` changes the child's work tree, not which config it reads.
-
-Executed (git 2.39.5): a filter defined only in the submodule's config ran twice under plain `git status` of the superproject and 0 times under `fgit . status` (superproject had no `filter.*` names); the same held with the filter defined via `includeIf "gitdir:<submodule gitdir>"` (2 vs 0) and with the submodule's `core.worktree` pointed at a checkout outside `sup/sub` (2 vs 0, the submodule's toplevel reading as the outside path).
-
-**Evidence:** `scripts/build-loop.sh:1024`, `scripts/build-loop.sh:1057-1086`, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe-out.txt
-
----
-
-## Claim 13b: "so a submodule filter is pinned inside the status"
-
-**Submitted by:** security-reviewer
-**Location:** `scripts/build-loop.sh:1066-1078`
+**Location:** `scripts/lib/runtime-log.sh:57-59`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** security-reviewer
-**Scope:** Covers submodules at any depth that are populated under their recorded path, and a first-level submodule whose `core.worktree` points elsewhere; does not hold for a nested submodule populated only under a relocated `core.worktree` (shown unpinned), and does not establish the behaviour of a name written after fgit's read (the S1-accepted window).
+**Scope:** Holds under the only caller (`dev-cycle.sh` sets `pipefail`); does not hold for a caller without it.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1+r2+r3: "without pipefail a failing first `cat` prints `FAIL lines: 0 of 0`" · r1+r2: "a failing `sort` inside awk drops the pair list silently; `close()`'s result is unchecked"
 
-The conclusion holds for the critic's direct case but needs a qualifier at the gap the critic named. fgit decides which nested submodules to read by testing for `.git` under `DIR/PATH`, not under the submodule's actual work tree:
+## Claim 3: NOT-read causes listed in SKILL.md step 2 and the research doc
 
-```bash
-# scripts/build-loop.sh:1071-1078
-    git -C "$d" ls-files -z --stage > "$GATE_TMP/fs" 2>/dev/null || { FGIT_WHY="the submodules in $d could not be listed"; return 125; }
-    rc=0; LC_ALL=C grep -z '^160000 ' "$GATE_TMP/fs" > "$GATE_TMP/fg" || rc=$?
-    [[ "$rc" -le 1 ]] || { FGIT_WHY="the submodules in $d could not be listed"; return 125; }
-    while IFS= read -r -d '' k; do
-      p="${k#*$'\t'}"
-      [[ "$k" != 160000\ * || ! ( -e "$d/$p/.git" || -L "$d/$p/.git" ) ]] || todo+=("$d/$p")
-    done < "$GATE_TMP/fg"
-```
+**Location:** `skills/dev-cycle/SKILL.md:627-629`; `docs/working/research-2026-12-02-runtime-log-trigger-route.md:89`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the list against the lib's RT_WHY values and the section-2 guard.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1+r2+r3: "omits 'of unreadable ownership', an awk failure, and a symlinked or unparseable lib"
 
-(excerpt ends :1078; enclosing fgit() continues to :1086 — read.) git's status child for a submodule whose `core.worktree` points outside its path recurses into nested submodules populated in that outside work tree.
+## Claim 4: dev-cycle.sh header: the top-of-section NOT-read line appears "when the lib is missing"
 
-Executed: with `sup/sub`'s `core.worktree` set to an outside checkout holding a populated nested submodule `nest` (no `nest/.git` under `sup/sub`), and `nest`'s config defining a distinct driver `nn` that no config fgit reads names, plain status ran `nn`'s clean twice and **`fgit . status` also ran it twice** (rc 0). Control: the same nested submodule populated under `sup/sub/nest` with `core.worktree` unset ran 2 times plain and 0 times under fgit. (An earlier run of the gap case read 0 under fgit only because the nested driver shared the name `sl` with one still in the submodule's config; probe2 uses a distinct name.)
+**Location:** `scripts/dev-cycle.sh:94-97`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the guard at `scripts/dev-cycle.sh:298-304`.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1+r2+r3: "also when the lib is a symlink or does not parse"
 
-Precise version: "a filter in any submodule populated under its recorded path, at any depth, is pinned inside the status; a nested submodule reached only through a submodule's `core.worktree` pointing elsewhere is not enumerated, so its filters run." Such a layout is an unusual configuration, not one git sets up itself; whether it matters under S1 is for the critic and rubric.
+## Claim 5: SKILL.md: `no-pin` "is evidence only"
 
-**Evidence:** `scripts/build-loop.sh:1057-1086`, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe2-out.txt, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe3-out.txt
+**Location:** `skills/dev-cycle/SKILL.md:622-624`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the class against decision 039's wording; does not settle the decision's intent.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1+r2+r3: "an exact name with no host-record line (unresolved at start) is literally covered by the trigger; the lib cannot tell it from a zone name" · r1+r3: "`unpinned` is keyed on the client's orig_dst, not the address the proxy dialled; this matches the decision's wording"
 
----
+## Claim 6: rt_open comment: a swap to a non-regular file after the checks "is seen"
 
-## Claim 14a: "Pinning the clean filter off in the four read-only calls skips [the clean filter's work] for each stat-dirty file during the gate's reads."
+**Location:** `scripts/lib/runtime-log.sh:24-25`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the fd re-check; a FIFO swapped in after the `-f` check blocks the open instead (root-only swap; the research doc lists it as residual).
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "FIFO swap after -f blocks the open"
 
-**Submitted by:** performance-reviewer
-**Location:** `scripts/build-loop.sh:1079-1085`
-**Type:** Performance
+## Claim 7: SKILL.md "Each bold line names its own verdict"
+
+**Location:** `skills/dev-cycle/SKILL.md:624-627`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** The bold Test-override line names none.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=— · r2=Mostly accurate · r3=Mostly accurate
+
+## Claim 8: research doc counts and framing
+
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:5,39,13,80`
+**Type:** Configuration
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Counts verified by `wc -l` and `git diff --stat`; wording only.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2+r3: "149 added counts code and skill only, not docs/working" · r3: "`--check-path` refuses untracked paths except gitignored files under docs/working/" · r3: "'no symlink is followed at all' — /dev/fd/N is followed by stat -L" · r1: "the Failure-pattern skip line says 'the review-round fix(...) commit'; there are two"
+
+## Claim 9: bats test 14's name promises "a read or awk failure"
+
+**Location:** `test/scripts/dev-cycle-runtime-log.bats:173`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** The test injects only an awk failure (r3 executed a cat failure separately: refusal prints).
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Verified
+
+## Claim 10: "0 of 58 lines" live snapshot
+
+**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md` (Verification)
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** A past snapshot of a log that grows; the doc says so. Live now: 0 of 82, 23 pins read.
+**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Unverifiable · r2=Verified · r3=Verified
+
+## Submitted Claims
+
+## Claim 11: "`rt_open` refuses, with a bold NOT-read line, a symlinked final component, a symlinked directory above it, a FIFO, an unopenable (mode 000) file, and a file whose owner is not the expected uid."
+
+**Submitted by:** security-reviewer
+**Location:** `scripts/lib/runtime-log.sh:26-43`
+**Type:** Behavioral / Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** performance-reviewer
-**Scope:** Covers that no clean filter (one-shot or long-running process) runs for stat-dirty filtered files in fgit's status and worktree-remove calls, measured with shim filters, not a real git-lfs install (none in the sandbox); does not establish wall-clock savings, nor that the reads stay clean afterwards (a stat-dirty filtered file whose raw bytes differ from its blob then reads as modified, which FGIT_NOTE words).
+**Scope:** Covers all five refusal cases for a non-root caller, each reaching the bold `rt_refused` line through `rt_section` (executed against the log path for symlinks, FIFO and mode 000, and against the pins path for the owner check, which is the same function); does not establish refusal of a directory component swapped to a symlink between the walk at :29-33 and the open at :37 (the post-open fd re-check catches only non-regular or wrong-owner targets), the mode-000 refusal when the digest runs as root (root opens it), or any check on the `DEV_CYCLE_RUNTIME_ROOT` prefix's own components (test-only).
 
-fgit pins every enumerated driver's clean, smudge and process empty and required false:
+The walk checks every component after the base, and the regular-file test precedes the open:
 
 ```bash
-# scripts/build-loop.sh:1079-1085
-  for k in "${!seen[@]}"; do
-    for v in clean= smudge= process= required=false; do
-      pin+=("GIT_CONFIG_KEY_$c=filter.${k#x}.${v%%=*}" "GIT_CONFIG_VALUE_$c=${v#*=}"); c=$((c + 1))
-    done
+# scripts/lib/runtime-log.sh:29-37
+  while [[ -n "$rest" ]]; do
+    c="${rest%%/*}"; if [[ "$rest" == */* ]]; then rest="${rest#*/}"; else rest=""; fi
+    p+="/$c"
+    [[ ! -L "$base$p" ]] || { RT_WHY="reached through a symlink ($p)"; return 1; }
   done
-  [[ ${#pin[@]} -eq 0 ]] || FGIT_NOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed, or that was just written, can read as modified until git status there refreshes the index"
-  env "${pin[@]}" "GIT_CONFIG_COUNT=$c" git "$@"
+  [[ -e "$base$1" ]] || { RT_WHY="missing (or a directory above it is unreadable)"; return 1; }
+  # Checked before the open too: opening a FIFO would block the digest.
+  [[ -f "$base$1" ]] || { RT_WHY="not a regular file"; return 1; }
+  { exec {RT_FD}<"$base$1"; } 2>/dev/null || { RT_WHY="not openable"; return 1; }
 ```
 
-Executed, 3 stat-dirty (touched, same size) `*.dat` files: clean-only driver, plain status 3 clean processes, fgit status 0; clean+process driver, plain status 1 process start + 3 clean requests, fgit status 0; worktree remove, plain 3, fgit 0. The proxy is a shim filter that records invocations, as the brief allows.
+The owner is compared on the opened fd, and a failure closes it (`scripts/lib/runtime-log.sh:38-42`: `elif [[ "$u" != "$2" ]]; then RT_WHY="owned by uid $u, not $2"; fi` … `exec {RT_FD}<&-; return 1`). The caller turns any failure into the bold line: `if ! rt_open "$RT_LOG" "$own"; then exec {pfd}<&-; rt_refused "$RT_LOG"; return 0; fi` (`scripts/lib/runtime-log.sh:55`), and `rt_refused` prints `"**Runtime evidence was NOT read** — $1 is $RT_WHY. ..."` (`scripts/lib/runtime-log.sh:114`).
 
-**Evidence:** `scripts/build-loop.sh:1057-1086`, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe-out.txt
+Executed results (captured in probe-out.txt), each with no `FAIL lines:` summary printed:
+- symlinked final component: `**Runtime evidence was NOT read** — /run/cc-sni-proxy/proxy.log is reached through a symlink (/run/cc-sni-proxy/proxy.log).`
+- symlinked directory above: `... is reached through a symlink (/run/cc-sni-proxy).`; a symlinked top directory for the pins file: `... reached through a symlink (/etc).`
+- FIFO: `... /run/cc-sni-proxy/proxy.log is not a regular file.` (returned at once, no block under the 60 s timeout)
+- mode 000: `... /run/cc-sni-proxy/proxy.log is not openable.`
+- owner mismatch: `... /etc/dnsmasq.d/cc-allowlist.conf is owned by uid 1000, not 0.` (UID override unset) and `... not 4242.` (UID override 4242).
+
+**Evidence:** `scripts/lib/runtime-log.sh:26-43`, `scripts/lib/runtime-log.sh:53-56`, `scripts/lib/runtime-log.sh:113-115`; /tmp/claude-1000/-workspace/8b62f00b-565e-4662-8848-9e2c0577e21c/scratchpad/2026-12-02-runtime-log-trigger-route/review-3/sub/probe-out.txt (cases C11a-C11f)
 
 ---
 
-## Claim 14b: "[what is skipped is] a git-lfs clean process for each stat-dirty file"
+## Claim 12: "The two read paths are code constants; repo trigger text only selects whether rt_section runs, and an exported RT_LOG/RT_PINS is discarded before the lib is sourced."
 
-**Submitted by:** performance-reviewer
-**Location:** `scripts/build-loop.sh:1079-1085`
-**Type:** Performance
-**Verdict:** Incorrect
-**Confidence:** Medium
+**Submitted by:** security-reviewer
+**Location:** `scripts/lib/runtime-log.sh:20-21`; `scripts/dev-cycle.sh:298`; `scripts/dev-cycle.sh:346`
+**Type:** Invariant / Architectural
+**Verdict:** Mostly accurate
+**Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** performance-reviewer
-**Scope:** Covers git's choice between a driver's `process` and `clean` (git 2.39.5, shim filters) and the resulting cost shape; does not establish what a given git-lfs version writes into config (no git-lfs in the sandbox; that `git lfs install` writes `filter.lfs.process = git-lfs filter-process` is from git-lfs's documented behaviour since 2.0, not run here), nor real lfs timings.
+**Scope:** Covers that `RT_LOG`/`RT_PINS` are assigned as literals in the lib, that the caller's exported values are unset before sourcing and have no effect on what is read or on dispatch, and that the trigger text is used only as the substring test at :346; does not establish that the path actually opened is the bare constant, because the environment variable `DEV_CYCLE_RUNTIME_ROOT` prefixes both paths (announced in bold), nor that other inherited environment (for example exported shell functions named `cat`, `awk` or `stat`, which the lib calls) cannot change what is read.
 
-The cost model is wrong for a driver with a `process` command, which is the shape `git lfs install` configures. With both `clean` and `process` set, git started **one** long-running filter process per git call and sent it one clean request per stat-dirty file; the `clean` command never ran (probe log: `process-start pid=…;request command=clean pathname=f1.dat;request command=clean pathname=f2.dat;request command=clean pathname=f3.dat;`). A process per file is what a clean-only driver costs (3 separate `clean` pids in the same probe). So for git-lfs the pin saves one filter-process start per fgit call plus one per-file clean request (lfs's hashing of that file), not a process spawn per file. The conclusion that the pin removes per-file lfs work holds (14a); the stated mechanism does not, and a reader sizing the saving by process spawns would overcount it.
+The paths are literals: `RT_LOG=/run/cc-sni-proxy/proxy.log` and `RT_PINS=/etc/dnsmasq.d/cc-allowlist.conf` (`scripts/lib/runtime-log.sh:20-21`). The caller unsets both before sourcing: `rl="$SCRIPT_DIR/lib/runtime-log.sh"; rt_loaded=0; unset RT_LOG RT_PINS` (`scripts/dev-cycle.sh:298`), then `source "$rl"; rt_loaded=1` (`scripts/dev-cycle.sh:301`). The trigger text `t` reaches only the dispatch test, and `rt_section` takes no argument: `[[ $rt_loaded -eq 0 || "$t" != *"$RT_LOG"* ]] || rt_section` (`scripts/dev-cycle.sh:346`).
 
-**Evidence:** `scripts/build-loop.sh:1079-1085`, /tmp/claude-1000/s/002656775965/scratchpad/2026-12-03-gate-pin-filter-drivers/review3/fc-sub/probe-out.txt
+The qualifier the claim omits: `rt_open` builds every tested and opened path as `"$base$1"` with `local base="${DEV_CYCLE_RUNTIME_ROOT-}"` (`scripts/lib/runtime-log.sh:27`, :32-37), so an exported `DEV_CYCLE_RUNTIME_ROOT` changes the file read. `rt_section` announces it: `**Test override**: DEV_CYCLE_RUNTIME_ROOT is set, so both paths are read under it` (`scripts/lib/runtime-log.sh:49-52`). The constants are fixed; the read path is constant only when that variable is unset.
+
+Executed results (probe-out.txt): with `RT_LOG=/evil/log RT_PINS=/evil/pins` exported (and decoy files planted at those paths under the root), the section header still names the constants and the counts come from the real fixtures (`pinned dl.example.test 203.0.113.7: 1`; the decoy's `zzz.evil` line is absent) (case C12a). With `RT_LOG=/tmp/evil.log` exported and a second record whose trigger names `/tmp/evil.log`, only the 039 record gets a `#### Runtime evidence` heading; the 040 record gets none (case C12b).
+
+**Evidence:** `scripts/lib/runtime-log.sh:20-21`, `scripts/lib/runtime-log.sh:27-37`, `scripts/lib/runtime-log.sh:45-56`, `scripts/dev-cycle.sh:298-304`, `scripts/dev-cycle.sh:343-346`; /tmp/claude-1000/-workspace/8b62f00b-565e-4662-8848-9e2c0577e21c/scratchpad/2026-12-02-runtime-log-trigger-route/review-3/sub/probe-out.txt (cases C12a-C12c)
 
 ---
 
-## Claims Requiring Attention
+## Claim 13: "A FAIL line counts `pinned` only on an exact string match of its dotted-quad orig_dst against that same name's host-record addresses; look-alike addresses, another name's pin and shape-breaking lines do not."
 
-### Incorrect
-- **Claim 14b** (`scripts/build-loop.sh:1079-1085`): git-lfs is a `process` driver; git runs one filter-process per git call with a clean request per stat-dirty file, not a clean process per file. Restate the saving as "one lfs filter-process and its per-file clean requests per read".
+**Submitted by:** security-reviewer
+**Location:** `scripts/lib/runtime-log.sh:63-92`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the awk classifier's `pinned` test (string-keyed lookup on name and dotted-quad, keyed per name, applied only to lines passing the shape test), including look-alike, zero-padded, other-name, capitalised-sni, missing-colon, field-shifted and IPv6 lines; does not establish octet-range validity (an out-of-range quad such as `999.1.1.1` passes the shape and reads unpinned, the trigger side), behaviour of the later `sort` pipe at :103 on failure, or that the pins file holds only what init-firewall.sh writes.
 
-### Mostly Accurate
-- **Claim 13b** (`scripts/build-loop.sh:1071-1078`): pinned for submodules populated under their recorded path at any depth; a nested submodule populated only under a submodule's relocated `core.worktree` is not enumerated and its filter ran inside `fgit . status` (2 of 2 invocations).
+Pins are stored as string keys per name: `if (F[j] ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/) A[++k] = F[j]` and `nm = tolower(F[j]); named[nm] = 1` … `pin[nm SUBSEP A[a]] = 1` (`scripts/lib/runtime-log.sh:68-71`). A FAIL line must pass the shape test before classification, otherwise it counts as `bad`:
+
+```awk
+# scripts/lib/runtime-log.sh:83-91
+      ok = ts && $2 == "FAIL" && $3 ~ /^sni=[a-z0-9][a-z0-9.-]*$/ && $4 ~ /^orig_dst=/
+      name = substr($3, 5); dst = substr($4, 10)
+      if (ok && dst ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:[0-9]+:$/) { sub(/:.*/, "", dst); ip = dst }
+      else if (ok && dst == "unknown:") ip = "unknown"
+      else { bad++; next }
+      if (ip == "unknown") c = "address-unknown"
+      else if (!(name in named)) c = "no-pin"
+      else if ((name SUBSEP ip) in pin) c = "pinned"
+      else c = "unpinned"
+```
+(excerpt ends :91; enclosing rule continues to :93 with `cnt[c]++; by[c " " name " " ip]++` — read). The shape matches the writer's format, `log(f"FAIL sni={sni} orig_dst={orig}: {e} ...")` (`devcontainer-config/cc-sni-proxy.py:205`), whose `orig` is `ip:port`, hence the trailing colon in the regex.
+
+Executed results (case C13 in probe-out.txt; 13 FAIL lines): `pinned` only for the three exact same-name matches (`dl.example.test 203.0.113.7`, `b.example.test 198.51.100.1` from a line with a trailing TTL field, `alias.example.test 192.0.2.5` from a multi-name line). Look-alikes `203.0.113.70` and `203.000.113.7`, and `dl.example.test` at another name's pin `198.51.100.1`, read `unpinned`. Seven shape-breaking lines (`203.0.113.7x`, no timestamp, `sni=DL.example.test`, missing trailing colon, a shifted field, `:443::`, `[::1]:443:`) read `**7 FAIL line(s) in no known shape were not classified**` and were counted in no class.
+
+**Evidence:** `scripts/lib/runtime-log.sh:62-93`, `devcontainer-config/cc-sni-proxy.py:205`, `devcontainer-config/init-firewall.sh:282`; /tmp/claude-1000/-workspace/8b62f00b-565e-4662-8848-9e2c0577e21c/scratchpad/2026-12-02-runtime-log-trigger-route/review-3/sub/probe-out.txt (case C13)
+
+---
 
 ## Escalations
 
-- research doc :43 / fgit call sites, r3: "--start/--prompt with --dir and --merge without a default-branch checkout run no fgit" → security-reviewer (routed in the pass-3 shared block).
+- `scripts/lib/runtime-log.sh:57-110` (r1, r2, r3): the never-a-partial-zero guarantee depends on the caller's `pipefail`; the `sort` pipe's failure is unchecked. Addressee: security-reviewer / architecture-review.
+- `skills/dev-cycle/SKILL.md:622-624` (r1, r2, r3): `no-pin` for an exact name that never got a pin; owner reading of decision 039, or a conservative "cannot tell". Addressee: orchestrator.
+- `scripts/lib/runtime-log.sh` classifier (r1, r3): `unpinned` keys on orig_dst. Addressee: security-reviewer (informational).
 
 ## Verdict stability
 
-11 clusters; all reporting replicates agreed on 6 (1, 3, 4, 9, 10, 11). Disagreements: Claim 2 (Stale, Stale, Mostly Accurate), Claim 5 (—, Mostly Accurate, Mostly Accurate: single-replicate gaps count as disagreement), Claim 6 (r1 only), Claim 7 (r3 only), Claim 8 (Mostly Accurate, Mostly Accurate, Incorrect). Agreement 6/11 = 55%.
+Clusters: 10 written out plus the verified remainder. Agreement among reporting replicates on the written-out clusters: 6 of 10 (Claims 1-5, 8). Disagreements: Claim 6 (r1 Mostly accurate, r2/r3 Verified), Claim 7 (r1 absent), Claim 9 (r1 Mostly accurate, r2/r3 Verified), Claim 10 (r1 Unverifiable, r2/r3 Verified). No Incorrect in any replicate.
+
+## Goal-Alignment Note
+- Success criterion (restated verbatim): merged k=3 fact-check report for the final confirming pass at 201a4f87.
+- Answered: yes — three replicates merged most-severe-wins.
+- Out of scope: none
+- Escalate: the three entries under Escalations.
