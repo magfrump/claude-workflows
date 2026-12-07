@@ -31,10 +31,30 @@ The index below is generated — edit entries, not the table.
 | [Q-425](#q-425--merge-gate-2026-12-03-gate-pin-filter-drivers-d2050b20bccb) | you: judgment | Q-425: [1] | 2026-12-03 |
 | [Q-427](#q-427--stopped-2026-12-04-first-open-check-build-1) | you: judgment | Q-427: [1] | 2026-12-04 |
 | [Q-428](#q-428--merge-gate-2026-12-06-retire-self-improvement-removal-38979e908bff) | you: judgment | Q-428: [1] | 2026-12-06 |
-| [Q-426](#q-426--image-lag) | you: terminal | Install the release that carries the change you approved on 2026-12-03 (Q-420): the dev cycle can read deci... | 2026-12-03 |
+| [Q-426](#q-426--image-lag) | you: terminal | Install the release that carries two changes you approved: the dev cycle reading decision 039's runtime log... | 2026-12-03 |
+| [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 <!-- index:end -->
 
 ## Open
+
+### Q-429 · confine-tests-host-run-retire-self-improvement
+**Needs:** you: terminal · **Opened:** 2026-12-06 · **Status:** OPEN
+
+Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal merged at dc54a442 (Q-428).
+
+**If you say no:** the removal stays merged, checked only by the in-container suite and the hermeticity lint; whether some test now reaches the network without a stub stays unchecked (decision 017 calls the confinement run the ground truth).
+
+- **Why it's yours:** `scripts/confine-tests.sh` needs a confinement primitive (bwrap or `unshare -rn`) this container does not have.
+- **Read:** the removal's research doc `docs/working/research-2026-12-06-retire-self-improvement-removal.md`; `docs/decisions/017-polyglot-test-hermeticity.md`.
+
+On the host, from your `claude-workflows` checkout at main's tip, then send back the last ten lines:
+
+```
+cd /home/magfrump/claude-workflows && scripts/confine-tests.sh -- scripts/run-tests.sh --all 2>&1 | tail -10
+```
+
+- **Interim:** the merge stands; nothing waits on this run.
+- **If the answer differs:** a failing test becomes a roadmap fix item.
 
 ### Q-422 · s1-names-other-authors
 **Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
@@ -335,11 +355,11 @@ Tip: 38979e908bff1e11dcfe96999ac1f2f7a360b928
 ### Q-426 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-03 · **Status:** OPEN
 
-Install the release that carries the change you approved on 2026-12-03 (Q-420): the dev cycle can read decision 039's runtime log.
+Install the release that carries two changes you approved: the dev cycle reading decision 039's runtime log (Q-420), and the self-improvement loop's removal (Q-428).
 
-**If you say no:** the image's gate (built from 20040642f5fc) keeps running; the cycle's decision-039 trigger stays "cannot tell" and the digest has no runtime-log section.
+**If you say no:** the image's gate (built from 20040642f5fc) keeps running: it still holds the removed `scripts/lib/si-*.sh` files and the old `skills/dev-cycle/SKILL.md`, and the cycle's decision-039 trigger stays "cannot tell".
 
-- C (the image): `20040642f5fc705cbfe28a0020e8d41f0f5b1467`; M (main): `5b8eb5f46f55aec258d049ecdcccdfea4a5c7eb7`
+- C (the image): `20040642f5fc705cbfe28a0020e8d41f0f5b1467`; M (main): `dc54a442912c51832be2817d2bd5348fac436bbb`
 - **Merged without your review:** these self-merged under the build-loop policy (the subject flag is a pointer, not proof):
   - `94b16ee1 Merge branch 'docs/foreign-repo-first-open-check' (build-loop self-merge)`
   - `ab327abf Merge branch 'docs/git-hooks-config-writes-design' (build-loop self-merge)`
@@ -348,17 +368,18 @@ Install the release that carries the change you approved on 2026-12-03 (Q-420): 
 
   All four are research docs and their review records only; none changes code.
 - **What changes for you:**
-  - `bf101977` (Q-420): a read-only reader for the one runtime log decision 039's revisit trigger names (the SNI proxy's log against the resolver's pinned addresses), so the cycle can decide that trigger instead of writing "cannot tell". It reads only those two files and never writes.
-- Routine: 21 cycle lands and 3 hand merges of your answers and a by-hand subtraction pass (`3ae0a052`, `d14102f6`, `c72cfe66`), docs and records only.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 20040642f5fc..5b8eb5f46f55aec258d049ecdcccdfea4a5c7eb7`
-- Paths changed outside `docs/`: `scripts/dev-cycle.sh`, `scripts/lib/runtime-log.sh`, `skills/dev-cycle/SKILL.md`, `test/scripts/dev-cycle-runtime-log.bats`; under `docs/`: 43 paths.
+  - `dc54a442` (Q-428): the self-improvement loop is gone (33 files); the `CLAUDE.md` headless-`claude -p` rule is reworded, your global instructions' PATH-shim example points at `test/generate-reports.bats`, and the health check drops its check 10.
+  - `bf101977` (Q-420): a read-only reader for the one runtime log decision 039's revisit trigger names, so the cycle can decide that trigger instead of writing "cannot tell".
+- Routine: 23 cycle lands (one carries your session answers to Q-425, Q-427 and Q-428) and 3 hand merges of your answers and a by-hand subtraction pass (`3ae0a052`, `d14102f6`, `c72cfe66`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 20040642f5fc..dc54a442912c51832be2817d2bd5348fac436bbb`
+- Paths changed outside `docs/`: `.shellcheckrc`, `CLAUDE.md`, `global-instructions/CLAUDE.md`, `guides/README.md`, `guides/cross-project-setup.md`, `guides/devcontainer-setup.md`, `guides/sandbox-tool-map.md`, `guides/subtraction-checklist.md`, `guides/validation-gates.md`, `hooks/log-usage.sh`, `patterns/requesting-user-input.md`, `scripts/archive-working-docs.sh`, `scripts/dev-cycle.sh`, `scripts/flag-removal-candidates.sh`, `scripts/health-check.sh`, `scripts/hermeticity/adapters/README.md`, `scripts/hermeticity/adapters/bash.json`, `scripts/lib/json-utils.sh`, `scripts/lib/runtime-log.sh`, `scripts/lib/si-commit.sh`, `scripts/lib/si-functions.sh`, `scripts/lib/si-input.sh`, `scripts/lib/si-morning-summary.sh`, `scripts/lite-review.py`, `scripts/self-improvement.sh`, `scripts/skill-usage-report.sh`, `skills/code-review/SKILL.md`, `skills/dev-cycle/SKILL.md`, `test/append-approved-hypotheses.bats`, `test/cc-isolated-functions.bats`, `test/claude-headless-flags.bats`, `test/code-review-gate.bats`, `test/convergence-detection.bats`, `test/function-inventory.bats`, `test/guides-paste-check.bats`, `test/guides-paste-check.py`, `test/hermeticity-lint.bats`, `test/merge-safety.bats`, `test/morning-summary-clusters.bats`, `test/morning-summary-generate.bats`, `test/parse-si-priority-hypotheses.bats`, `test/precondition-gate.bats`, `test/q125-verify-check.bats`, `test/round-log-functions.bats`, `test/rubric-selection.bats`, `test/scripts/archive-working-docs.bats`, `test/scripts/dev-cycle-runtime-log.bats`, `test/scripts/flag-removal-candidates.bats`, `test/scripts/health-check.bats`, `test/scripts/self-improvement-clean-state.bats`, `test/scripts/self-improvement-smoke.bats`, `test/scripts/skill-paths.bats`, `test/scripts/utility-smoke.bats`, `test/si-clean-state.bats`, `test/si-commit-child-work.bats`, `test/si-input-parse-comments.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/test-baseline-gate.bats`, `test/validate-task-json.bats`, `test/worktree-cleanup-functions.bats`, `workflows/divergent-design.md`; under `docs/`: 75 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
-- Ask: only if the install re-blesses (this release changes nothing under `devcontainer-config/` or `hooks/`, so it should not), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install)
+- Ask: only if the install re-blesses (this release changes a comment in `hooks/log-usage.sh`, so it may), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install)
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "5b8eb5f46f55aec258d049ecdcccdfea4a5c7eb7:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 5b8eb5f46f55aec258d049ecdcccdfea4a5c7eb7: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "dc54a442912c51832be2817d2bd5348fac436bbb:$p")"; then n=$((n+1)); else echo "release refused: $p changed after dc54a442912c51832be2817d2bd5348fac436bbb: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.

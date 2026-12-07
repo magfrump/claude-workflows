@@ -36,3 +36,4 @@ Paths: devcontainer-config/cc-first-open.sh devcontainer-config/cc-isolated.sh d
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 
 Asked: Q-427@4e2e42b7ee6cf7fca795c28f6433f4650ef660e8
+Applied: Q-427=redispatch
