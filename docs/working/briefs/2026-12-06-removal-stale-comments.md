@@ -30,3 +30,4 @@ Paths: scripts/hermeticity/adapters/README.md scripts/hermeticity/adapters/bash.
 - The removal's research doc and `docs/decisions/log.md` (floor paths): report, do not edit.
 - The `scripts/lite-review.py` `--strict-mcp-config` Idea: its own unit.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
