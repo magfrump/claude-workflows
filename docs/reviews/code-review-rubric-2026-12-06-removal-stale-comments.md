@@ -1,9 +1,10 @@
-Commit: dce0aea3
-Fact-check runs: 1, 3
+Commit: 54e02917
+Loop closed at 54e02917
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** docs/removal-stale-comments (full branch, 0853c71f...dce0aea3) | **Reviewed:** 2026-12-06 | **Status: 🟡 PASSES WITH NOTES** — 0 red; pass 1 (loop, k=1) ambers A1-A2 fixed; pass 2 (confirming, k=3) found A3-A8, fixed or acknowledged; a further confirming pass follows
+**Scope:** docs/removal-stale-comments (full branch, 0853c71f...54e02917) | **Reviewed:** 2026-12-06 | **Status: 🟡 CONDITIONAL PASS** — 0 red; every amber fixed or acknowledged. Pass 1 (loop, k=1): A1-A2. Pass 2 (confirming, k=3): A3-A8. Pass 3 (confirming, k=3, the loop's cap): A9-A14, fixed at 0e7ffd5c after the pass, doc-only and not re-reviewed. Single-sample review; absence of findings is not an attestation.
 
 ---
 
@@ -28,12 +29,18 @@ stand. Each must carry a resolution or author note.
 |---|---|---|---|---|---|---|---|---|
 | A1 | Spike doc's new sentence "the events now have no reader" is wrong: `scripts/skill-usage-report.sh:114-115` still counts every event by `.event`/`.name`; only the `duration_ms`/`total_tokens`/`via` fields lost their reader | Docs | Incorrect (high) | code-fact-check Claim 1b | for-author | — | ✅ Fixed at 7542bc8f | Narrowed to the fields; names the remaining reader. |
 | A2 | Research doc's "the branch deleted 10,764" counts deleted files only; the removal commit 9c392ac1 deleted 11,010 lines | Docs | Mostly accurate | code-fact-check Claim 8 | for-author | — | ✅ Fixed at 7542bc8f | Both figures stated with their measures. |
-| A3 | Spike doc: `si-morning-summary.sh` "consumed both as METRIC rows" is wrong: its METRIC filter matched only `skill`/`workflow` events, and `duration_ms`/`total_tokens` are written only on `skill_completed`/`agent_completed`; `via` was read as an invocation filter (pre-existing mechanism, sentence rewritten by this branch) | Docs | Incorrect (high) | code-fact-check final r2 (Claim 1 merged) | for-author | — | ✅ Fixed in the commit after dce0aea3 | Reworded to what the removed code did. |
-| A4 | bash.json `_comment`: "the suite ... self-improvement.sh, which held the live `claude -p`": 4d39475 fixed two suites, and the call was in the library the script sourced | Docs | Mostly accurate | code-fact-check final r3, r1 (Claim 4 merged) | for-author | — | ✅ Fixed in the commit after dce0aea3 | "its two suites ... reached the live `claude -p` through a library it sourced". |
-| A5 | Research doc: bash.json "in the present tense" is wrong (it said "sourced"); stale part was naming a deleted file | Docs | Mostly accurate | code-fact-check final r1 (Claim 3 merged) | for-author | — | ✅ Fixed in the commit after dce0aea3 | Reworded. |
-| A6 | Research doc out-of-path item 3: pass 2 "reworded" the CLAUDE.md clauses; commit 36f4deee added two clauses | Docs | Mostly accurate | code-fact-check final r1 (Claim 5 merged) | for-author | — | ✅ Fixed in the commit after dce0aea3 | Reworded. |
-| A7 | p1 fact-check report header says 13 claims, 11 verified; body has 15 sections, 13 Verified | Docs (review record) | Mostly accurate | code-fact-check final r2 (Claim 6 merged) | for-author | — | Acknowledged | The p1 report is a subagent's record of pass 1; left as written so it stays the record, and corrected here. It feeds no gate. |
-| A8 | Commit 7542bc8f says the three fields "lost their reader"; only `via` did (see A3) | Docs (commit message) | Mostly accurate | code-fact-check final r2 (Claim 7 merged) | for-author | — | Acknowledged | A commit message is history and is not rewritten (no history rewrite on this branch); the spike doc now carries the corrected statement. |
+| A3 | Spike doc: `si-morning-summary.sh` "consumed both as METRIC rows" is wrong: its METRIC filter matched only `skill`/`workflow` events, and `duration_ms`/`total_tokens` are written only on `skill_completed`/`agent_completed`; `via` was read as an invocation filter (pre-existing mechanism, sentence rewritten by this branch) | Docs | Incorrect (high) | code-fact-check final r2 (Claim 1 merged) | for-author | — | ✅ Fixed at 54e02917 | Reworded to what the removed code did. |
+| A4 | bash.json `_comment`: "the suite ... self-improvement.sh, which held the live `claude -p`": 4d39475 fixed two suites, and the call was in the library the script sourced | Docs | Mostly accurate | code-fact-check final r3, r1 (Claim 4 merged) | for-author | — | ✅ Fixed at 54e02917 | "its two suites ... reached the live `claude -p` through a library it sourced". |
+| A5 | Research doc: bash.json "in the present tense" is wrong (it said "sourced"); stale part was naming a deleted file | Docs | Mostly accurate | code-fact-check final r1 (Claim 3 merged) | for-author | — | ✅ Fixed at 54e02917 | Reworded. |
+| A6 | Research doc out-of-path item 3: pass 2 "reworded" the CLAUDE.md clauses; commit 36f4deee added two clauses | Docs | Mostly accurate | code-fact-check final r1 (Claim 5 merged) | for-author | — | ✅ Fixed at 54e02917 | Reworded. |
+| A7 | p1 fact-check report header says 13 claims, 11 verified; body has 15 sections, 13 Verified | Docs (review record) | Mostly accurate | code-fact-check final r2 (Claim 6 merged) | for-author | — | Acknowledged | The p1 report is a subagent's record of pass 1; left as written so it stays the record, and corrected here. It feeds no gate. Revisit trigger: if any script or tally starts reading a fact-check report's header counts. |
+| A8 | Commit 7542bc8f says the three fields "lost their reader"; only `via` did (see A3) | Docs (commit message) | Mostly accurate | code-fact-check final r2 (Claim 7 merged) | for-author | — | Acknowledged | A commit message is history and is not rewritten (no history rewrite on this branch); the spike doc now carries the corrected statement. Revisit trigger: if this branch's history is ever rewritten, reword the message. |
+| A9 | Spike doc gap #5 note (line 57) still says completion-event `duration_ms`/`total_tokens` "feed METRIC rows" the removed library aggregated; contradicts the corrected line 29 (pre-existing line, in Paths) | Docs | Incorrect (high) | code-fact-check pass 3, r1+r2+r3 (Claim 1) | for-author | — | ✅ Fixed at 0e7ffd5c | Post-cap fix with the replicates' wording; doc-only, not re-reviewed. |
+| A10 | Spike doc status note says gaps #1, #2, #5 "implemented" beside "never read" without connecting them | Docs | Mostly accurate | code-fact-check pass 3, r3 (Claim 3) | for-author | — | ✅ Fixed at 0e7ffd5c | "implemented on the emitting side"; post-cap, not re-reviewed. |
+| A11 | Spike doc line 20: "the METRIC rows below no longer have a reader" implies they once carried completion data | Docs | Mostly accurate | code-fact-check pass 3, r1 (Claim 4) | for-author | — | ✅ Fixed at 0e7ffd5c | Post-cap, not re-reviewed. |
+| A12 | Research doc out-of-path item 1 calls `scripts/hermeticity-lint` gate code; it is not in `GATE_CODE`, only outside Paths | Docs | Incorrect (medium) | code-fact-check pass 3, r1 (Claim 2) | for-author | — | ✅ Fixed at 0e7ffd5c | Post-cap, not re-reviewed. |
+| A13 | Research doc item 3 quote drops `scripts/` from CLAUDE.md's clause | Docs | Mostly accurate | code-fact-check pass 3, r1 (Claim 5) | for-author | — | ✅ Fixed at 0e7ffd5c | Post-cap, not re-reviewed. |
+| A14 | Commit 54e02917 says bash.json "names" both suites; it counts them | Docs (commit message) | Mostly accurate | code-fact-check pass 3, r1+r2 (Claim 7) | for-author | — | Acknowledged | Revisit trigger: if this branch's history is ever rewritten, reword the message; it is not rewritten here, and bash.json's own text is accurate. |
 
 ---
 

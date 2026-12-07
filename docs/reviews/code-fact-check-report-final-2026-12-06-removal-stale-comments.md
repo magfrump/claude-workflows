@@ -1,3 +1,5 @@
+Commit: dce0aea3
+
 # Code Fact-Check Report
 
 **Repository:** claude-workflows (worktree `wt-2026-12-06-removal-stale-comments`)
