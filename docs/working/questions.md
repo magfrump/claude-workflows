@@ -29,6 +29,7 @@ The index below is generated — edit entries, not the table.
 | [Q-422](#q-422--s1-names-other-authors) | you: judgment | When should `docs/constraints.md` S1 say how the gates treat a teammate and a stranger? | 2026-12-03 |
 | [Q-424](#q-424--blocked-2026-12-03-git-exec-state-digest-1) | you: judgment | Brief 2026-12-03-git-exec-state-digest's build loop asks: grant its review loop a fourth pass? | 2026-12-03 |
 | [Q-430](#q-430--merge-gate-2026-12-03-gate-pin-filter-drivers-896e4fab5ecd) | you: judgment | Merge the filter-driver branch again, now that it has main merged in and one more review pass? | 2026-12-06 |
+| [Q-431](#q-431--merge-2026-12-06-removal-followup-corrections-595f91fab7ef) | you: judgment | Merge the branch that corrects five stale comments and records left after the self-improvement removal? | 2026-12-06 |
 | [Q-426](#q-426--image-lag) | you: terminal | Install the release that carries two changes you approved: the dev cycle reading decision 039's runtime log... | 2026-12-03 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 <!-- index:end -->
@@ -192,6 +193,63 @@ Tip: 896e4fab5ecd060afb164bcf2adc20b6f2e6f6ef
 > Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaHmtsUrXhWpEXEcjz6
 
+### Q-431 · merge-2026-12-06-removal-followup-corrections-595f91fab7ef
+**Needs:** you: judgment · **Opened:** 2026-12-06 · **Status:** OPEN
+
+Merge the branch that corrects five stale comments and records left after the self-improvement removal?
+
+**If you say no:** nothing merges; the five statements stay wrong (a lint docstring, the removal's research doc twice, decision-log row 93's line count, and a hook comment), misleading the next reader, with no effect on behaviour.
+
+The removal (dc54a442, your Q-428 [1]) and its comment cleanup (dd039a42) left five statements false in files the cleanup could not edit. This branch fixes them, comments and records only:
+- `scripts/hermeticity-lint`: a docstring now says the `search_dirs` lookup runs for every reference, alongside the relative one, not as "the fallback".
+- `docs/working/research-2026-12-06-retire-self-improvement-removal.md` (the removal's research doc): FP-168, not FP-023, for a bare `! grep`; and the two clauses the review added to the repo rules' headless `claude -p` line, each marked as a dated later correction.
+- `docs/decisions/log.md` row 93: "~10,600" becomes the measured 11,010 lines (from removal commit 9c392ac1; 10,764 of them in its 33 deleted files), the row saying it was corrected and when. This departs on purpose from an older Won't-Fix in the review canon (settled log rows are not rewritten), because the brief asked for it and the row marks the correction inline.
+- `hooks/log-usage-post.sh`: a comment no longer says something pairs the completion events; `scripts/skill-usage-report.sh` counts them by name.
+
+The loop also found the brief wrong on one point: `hooks/live-verify-gate.sh` checks only `devcontainer-config/` paths, so it never looks at a hook edit; no `Live-verified:` trailer was needed either way.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-06-docs-removal-followup-corrections.md`, 0 red and 7 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked). The loop reports that its last two fixes (a commit count in its research doc, an edge case in the lint docstring) came after its third and last pass and no review saw them.
+
+Paths self-merge's floor would refuse: `docs/decisions/log.md` (your decision records) and another loop's working doc, the removal's research doc. No instruction file, dot path or gate code.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges branch tip 595f91fa | Reading this entry | A corrected count or comment is itself slightly off; one `git revert` undoes it |
+| **[2] drop** | The brief closes; the five statements stay as they are | None | The next reader is misled by them |
+| **[3] changes needed** | Your note goes back to the loop, which rebuilds | A note | One more loop run and merge entry |
+
+- **Read:** the loop's research doc `docs/working/research-2026-12-06-removal-followup-corrections.md` and the rubric above, both on branch `docs/removal-followup-corrections`; the list it worked from, "For the dev cycle" in `docs/working/research-2026-12-06-removal-stale-comments.md`.
+- **Blocks:** roadmap In flight "Route the five corrections the stale-comments loop found outside its paths".
+- **Interim:** nothing merges.
+
+Tip: 595f91fab7ef8e9dd69d376c908ef987e724eaa4
+
+`--check`'s lines:
+
+> ok docs/working/briefs/2026-12-06-removal-followup-corrections.md 595f91fab7ef8e9dd69d376c908ef987e724eaa4 a01c7aba1d0787a50b0ced6ad8ced36baab1f754
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md M docs/decisions/log.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/reviews/code-fact-check-report-2026-12-06-removal-followup-final-r1.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/reviews/code-fact-check-report-2026-12-06-removal-followup-final-r2.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/reviews/code-fact-check-report-2026-12-06-removal-followup-final-r3.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/reviews/code-fact-check-report-2026-12-06-removal-followup-final.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/reviews/code-fact-check-report-2026-12-06-removal-followup-p1.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/reviews/code-fact-check-report-2026-12-06-removal-followup-p3-r1.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/reviews/code-fact-check-report-2026-12-06-removal-followup-p3-r2.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/reviews/code-fact-check-report-2026-12-06-removal-followup-p3-r3.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/reviews/code-fact-check-report-2026-12-06-removal-followup-p3.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/reviews/code-review-rubric-2026-12-06-docs-removal-followup-corrections.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md M docs/working/briefs/2026-12-06-removal-followup-corrections.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md A docs/working/research-2026-12-06-removal-followup-corrections.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md M docs/working/research-2026-12-06-retire-self-improvement-removal.md
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md M hooks/log-usage-post.sh
+> path docs/working/briefs/2026-12-06-removal-followup-corrections.md M scripts/hermeticity-lint
+> rubric docs/working/briefs/2026-12-06-removal-followup-corrections.md: clean docs/reviews/code-review-rubric-2026-12-06-docs-removal-followup-corrections.md: 0 red and 7 amber rows, none open
+> rubric docs/working/briefs/2026-12-06-removal-followup-corrections.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-06-docs-removal-followup-corrections.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (the loop's own words):
+
+> ok docs/working/briefs/2026-12-06-removal-followup-corrections.md 595f91fab7ef8e9dd69d376c908ef987e724eaa4
+
 ### Q-426 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-03 · **Status:** OPEN
 
@@ -199,7 +257,7 @@ Install the release that carries two changes you approved: the dev cycle reading
 
 **If you say no:** the image's gate (built from 20040642f5fc) keeps running: it still holds the removed `scripts/lib/si-*.sh` files and the old `skills/dev-cycle/SKILL.md`, and the cycle's decision-039 trigger stays "cannot tell".
 
-- C (the image): `20040642f5fc705cbfe28a0020e8d41f0f5b1467`; M (main): `dd039a42712e87c4950a5b31020042db6fcc17d5`
+- C (the image): `20040642f5fc705cbfe28a0020e8d41f0f5b1467`; M (main): `d104700dc63aef2784aacbd0ed4e2aa040bd8f6a`
 - **Merged without your review:** these self-merged under the build-loop policy (the subject flag is a pointer, not proof):
   - `94b16ee1 Merge branch 'docs/foreign-repo-first-open-check' (build-loop self-merge)`
   - `ab327abf Merge branch 'docs/git-hooks-config-writes-design' (build-loop self-merge)`
@@ -211,8 +269,8 @@ Install the release that carries two changes you approved: the dev cycle reading
 - **What changes for you:**
   - `dc54a442` (Q-428): the self-improvement loop is gone (33 files); the `CLAUDE.md` headless-`claude -p` rule is reworded, your global instructions' PATH-shim example points at `test/generate-reports.bats`, and the health check drops its check 10.
   - `bf101977` (Q-420): a read-only reader for the one runtime log decision 039's revisit trigger names, so the cycle can decide that trigger instead of writing "cannot tell".
-- Routine: 25 cycle lands (one carries your session answers to Q-425, Q-427 and Q-428) and 3 hand merges of your answers and a by-hand subtraction pass (`3ae0a052`, `d14102f6`, `c72cfe66`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 20040642f5fc..dd039a42712e87c4950a5b31020042db6fcc17d5`
+- Routine: 27 cycle lands (one carries your session answers to Q-425, Q-427 and Q-428) and 3 hand merges of your answers and a by-hand subtraction pass (`3ae0a052`, `d14102f6`, `c72cfe66`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 20040642f5fc..d104700dc63aef2784aacbd0ed4e2aa040bd8f6a`
 - Paths changed outside `docs/`: `.shellcheckrc`, `CLAUDE.md`, `global-instructions/CLAUDE.md`, `guides/README.md`, `guides/cross-project-setup.md`, `guides/devcontainer-setup.md`, `guides/sandbox-tool-map.md`, `guides/subtraction-checklist.md`, `guides/validation-gates.md`, `hooks/log-usage.sh`, `patterns/requesting-user-input.md`, `scripts/archive-working-docs.sh`, `scripts/dev-cycle.sh`, `scripts/flag-removal-candidates.sh`, `scripts/health-check.sh`, `scripts/hermeticity/adapters/README.md`, `scripts/hermeticity/adapters/bash.json`, `scripts/lib/json-utils.sh`, `scripts/lib/runtime-log.sh`, `scripts/lib/si-commit.sh`, `scripts/lib/si-functions.sh`, `scripts/lib/si-input.sh`, `scripts/lib/si-morning-summary.sh`, `scripts/lite-review.py`, `scripts/self-improvement.sh`, `scripts/skill-usage-report.sh`, `skills/code-review/SKILL.md`, `skills/dev-cycle/SKILL.md`, `test/append-approved-hypotheses.bats`, `test/cc-isolated-functions.bats`, `test/claude-headless-flags.bats`, `test/code-review-gate.bats`, `test/convergence-detection.bats`, `test/function-inventory.bats`, `test/guides-paste-check.bats`, `test/guides-paste-check.py`, `test/hermeticity-lint.bats`, `test/merge-safety.bats`, `test/morning-summary-clusters.bats`, `test/morning-summary-generate.bats`, `test/parse-si-priority-hypotheses.bats`, `test/precondition-gate.bats`, `test/q125-verify-check.bats`, `test/round-log-functions.bats`, `test/rubric-selection.bats`, `test/scripts/archive-working-docs.bats`, `test/scripts/dev-cycle-runtime-log.bats`, `test/scripts/flag-removal-candidates.bats`, `test/scripts/health-check.bats`, `test/scripts/self-improvement-clean-state.bats`, `test/scripts/self-improvement-smoke.bats`, `test/scripts/skill-paths.bats`, `test/scripts/utility-smoke.bats`, `test/si-clean-state.bats`, `test/si-commit-child-work.bats`, `test/si-input-parse-comments.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/test-baseline-gate.bats`, `test/validate-task-json.bats`, `test/worktree-cleanup-functions.bats`, `workflows/divergent-design.md`; under `docs/`: 87 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -220,7 +278,7 @@ Install the release that carries two changes you approved: the dev cycle reading
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "dd039a42712e87c4950a5b31020042db6fcc17d5:$p")"; then n=$((n+1)); else echo "release refused: $p changed after dd039a42712e87c4950a5b31020042db6fcc17d5: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "d104700dc63aef2784aacbd0ed4e2aa040bd8f6a:$p")"; then n=$((n+1)); else echo "release refused: $p changed after d104700dc63aef2784aacbd0ed4e2aa040bd8f6a: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
