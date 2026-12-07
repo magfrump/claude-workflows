@@ -18,7 +18,10 @@ it also grants the ~400-line size-cap waiver for this deletion).
 - **Edits** every row of section 3's "Edit" table, plus three hits the 2026-12-03 sweep
   missed (below).
 - **Rewords** `CLAUDE.md` line 10 with section 4's wording, plus three clauses review pass 1
-  added (see Design choices).
+  added (see Design choices). *(Later correction, 2026-12-06: review pass 2, commit
+  36f4deee, added two more clauses, "live ones:" before the list of calls and
+  "(`scripts/lite-review.py` does not pass it yet)" after the `--strict-mcp-config`
+  clause. `CLAUDE.md` line 10 is the source of truth for the wording.)*
 - **Repoints** the hermeticity-lint real-tree anchors and teaches the bash adapter one
   more search dir so an indirect anchor survives.
 - **Adds** decision-log row 93.
@@ -121,7 +124,10 @@ does not remove account MCP connectors (`--strict-mcp-config` does, as
 user's settings and hooks (security critic, Medium); the envelope clause names `subtype`
 only where a caller reads it and keeps the exit code as an extra signal (fact-check). A
 host check of the `--add-dir` clause is not possible in this container (no live `claude`
-per constraint H3), so the conservative "treated as writable" wording stays.
+per constraint H3), so the conservative "treated as writable" wording stays. *(Later
+correction, 2026-12-06: review pass 2, commit 36f4deee, added two more clauses, "live
+ones:" before the list of calls and "(`scripts/lite-review.py` does not pass it yet)"
+after the `--strict-mcp-config` clause; `CLAUDE.md` line 10 is the source of truth.)*
 
 **Health check numbering.** Check 10 is removed; checks 11 to 14 keep their numbers
 (other docs cite "check 11"), and the header says 10 is retired.
@@ -132,11 +138,13 @@ from a copy to exercise the "stale list entry" failure; it now deletes
 
 ## Gotchas
 
-Failure-pattern grep: FP-008, FP-023, FP-024 (keywords: `hermeticity|anchor|vacuous|removal|deleted file`)
+Failure-pattern grep: FP-008, FP-168, FP-024 (keywords: `hermeticity|anchor|vacuous|removal|deleted file`)
+*(Later correction, 2026-12-06: FP-168, not FP-023 as first written, is the bare `! grep`
+entry; FP-023 is a `run !` assertion without a version floor.)*
 
 - FP-008 (a dangling reference fails a test after a removal): the sweep, and the full
   suite, are what catch it here; the three missed pointers above were this shape.
-- FP-023 (a bare `! grep` in bats is ambiguous): the indirect anchor's negative check
+- FP-168 (a bare `! grep` in bats cannot fail the test): the indirect anchor's negative check
   fails explicitly instead.
 - FP-024 (a lint gate green having scanned nothing): the reason the anchors are repointed,
   never dropped.
