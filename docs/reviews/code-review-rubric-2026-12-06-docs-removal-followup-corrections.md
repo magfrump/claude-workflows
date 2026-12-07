@@ -1,8 +1,8 @@
-Commit: 11645436
-Fact-check runs: 1, 3
+Commit: 3d202192
+Fact-check runs: 1, 3, 3
 # Code Review Rubric
 
-**Scope:** `docs/removal-followup-corrections`, full branch `680e0daa..11645436` (pass 2: full confirming pass without `--loop-pass`, k=3; pass 1 was `680e0daa..7c02808e`, `--loop-pass`, k=1) | **Reviewed:** 2026-12-06 | **Status: 🟡 PASSES WITH ITEMS** — 0 red, 5 amber, each fixed after the pass that found it; pass 3 confirms
+**Scope:** `docs/removal-followup-corrections`, full branch `680e0daa..3d202192` (pass 3, the loop's cap: full confirming pass without `--loop-pass`, k=3; pass 2 `..11645436` k=3; pass 1 `..7c02808e`, `--loop-pass`, k=1) | **Reviewed:** 2026-12-06 | **Status: 🟡 PASSES WITH ITEMS** — 0 red, 7 amber, all wording in docs or a docstring, each fixed after the pass that found it; A6 and A7 were fixed after pass 3 and not re-reviewed (cap reached). Single-sample review; absence of findings is not an attestation.
 
 ---
 
@@ -21,6 +21,8 @@ None.
 | A3 | Research doc said the lint docstring used the source list's exact wording; the continuation line was also reworded | Docs | Mostly Accurate | Fact-check claim 8 | for-author | — | Fixed | Note now names the extra reword |
 | A4 | Pass 2: research doc said "no `continue` between" lookups (1) and (2); `scripts/hermeticity-lint:596-597` skips (2) for an empty basename | Docs | Mostly Accurate | Fact-check pass 2, claim 1 (r1, r2) | for-author | — | Fixed | Reworded to "every token with a non-empty basename" |
 | A5 | Pass 2: research doc said the merge carries "the unit's four docs commits"; it carries eight commits after 9c392ac1 | Docs | Mostly Accurate | Fact-check pass 2, claim 2 (r2) | for-author | — | Fixed | Reworded to name the eight commits, three of which delete lines |
+| A6 | Pass 3: research doc said three of the eight commits delete lines; four do (22134b18's four deletions are in a rubric the branch itself added) | Docs | Incorrect (high) on a doc only | Fact-check pass 3, claim 1 (r2; r1, r3 Mostly Accurate) | for-author | — | Fixed | Now "three of which delete lines that were on main (a fourth, 22134b18, deletes only lines the branch itself added)"; fixed after pass 3, not re-reviewed (cap) |
+| A7 | Pass 3: lint docstring said (2) runs "for every reference"; `scripts/hermeticity-lint:596-597` skips an empty basename | Docs | Mostly Accurate | Fact-check pass 3, claim 2 (r3) | for-author | — | Fixed | Docstring now "for every reference with a non-empty basename"; fixed after pass 3, not re-reviewed (cap); docstring only, bats and lint re-run green |
 
 ---
 

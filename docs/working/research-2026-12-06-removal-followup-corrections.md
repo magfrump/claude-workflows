@@ -25,8 +25,9 @@ All five items still hold at 680e0daa; none is dropped.
    --diff-filter=D 9c392ac1`, summed, gives 10,764 lines in 33 deleted files.
    Note: the brief's cited command, `git diff --shortstat dc54a442^1 dc54a442`, gives
    11,016 deletions, because the merge also carries the eight commits after 9c392ac1
-   (docs fixes, review artifacts and the handoff marker), three of which delete lines; the
-   row cites the removal commit 9c392ac1, whose count (11,010) is the one the brief and
+   (docs fixes, review artifacts and the handoff marker), three of which delete lines
+   that were on main (a fourth, 22134b18, deletes only lines the branch itself added);
+   the row cites the removal commit 9c392ac1, whose count (11,010) is the one the brief and
    the source list name.
 5. `hooks/log-usage-post.sh` line 13 says consumers pair the completion events.
    `git grep skill_completed` outside `docs/working/` and `docs/reviews/` (reports and
@@ -59,3 +60,12 @@ Failure-pattern grep: none (keywords: `stale comment|comment|estimate|record`; n
 
 - `bats test/hermeticity-lint.bats`, `bats test/hooks/log-usage-post.bats` (the only bats
   file naming `hooks/log-usage-post.sh`), `scripts/hermeticity-lint --root .`.
+
+## Review
+
+Three `/code-review` passes (fact-check runs 1, 3, 3; the three core critics skipped each
+pass as the diff is comments, a docstring and markdown). No red. Seven amber, all wording
+in this doc, the removal doc's notes or the lint docstring, each fixed after the pass that
+found it. The last two (A6, A7 in the rubric) were fixed after pass 3, the loop's cap, and
+were not re-reviewed. Rubric:
+`docs/reviews/code-review-rubric-2026-12-06-docs-removal-followup-corrections.md`.
