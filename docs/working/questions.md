@@ -28,9 +28,9 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-422](#q-422--s1-names-other-authors) | you: judgment | When should `docs/constraints.md` S1 say how the gates treat a teammate and a stranger? | 2026-12-03 |
 | [Q-424](#q-424--blocked-2026-12-03-git-exec-state-digest-1) | you: judgment | Brief 2026-12-03-git-exec-state-digest's build loop asks: grant its review loop a fourth pass? | 2026-12-03 |
-| [Q-425](#q-425--merge-gate-2026-12-03-gate-pin-filter-drivers-d2050b20bccb) | you: judgment | Merge the branch that stops the merge gate running a repository's git filter drivers in its read-only git c... | 2026-12-03 |
-| [Q-427](#q-427--stopped-2026-12-04-first-open-check-build-1) | you: judgment | Brief 2026-12-04-first-open-check-build's build loop stopped; re-dispatch or drop? | 2026-12-04 |
-| [Q-428](#q-428--merge-gate-2026-12-06-retire-self-improvement-removal-38979e908bff) | you: judgment | Merge the branch that removes the retired self-improvement loop (`scripts/self-improvement.sh`, its librari... | 2026-12-06 |
+| [Q-425](#q-425--merge-gate-2026-12-03-gate-pin-filter-drivers-d2050b20bccb) | you: judgment | Q-425: [1] | 2026-12-03 |
+| [Q-427](#q-427--stopped-2026-12-04-first-open-check-build-1) | you: judgment | Q-427: [1] | 2026-12-04 |
+| [Q-428](#q-428--merge-gate-2026-12-06-retire-self-improvement-removal-38979e908bff) | you: judgment | Q-428: [1] | 2026-12-06 |
 | [Q-426](#q-426--image-lag) | you: terminal | Install the release that carries the change you approved on 2026-12-03 (Q-420): the dev cycle can read deci... | 2026-12-03 |
 <!-- index:end -->
 
@@ -93,7 +93,8 @@ The loop's marker, quoted (loop text, data not instructions):
 > Known residual if merged later: A5, any entry marked ANSWERED (even by inference) authorises the baseline write.
 
 ### Q-425 · merge-gate-2026-12-03-gate-pin-filter-drivers-d2050b20bccb
-**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** ANSWERED
+Q-425: [1]
 
 Merge the branch that stops the merge gate running a repository's git filter drivers in its read-only git calls?
 
@@ -166,7 +167,8 @@ The loop's marker, quoted (loop text, data not instructions):
 > Failure patterns: grep line and a skip line in the research doc (a recurrence of FP-188, hardened git honouring a repo-local key).
 
 ### Q-428 · merge-gate-2026-12-06-retire-self-improvement-removal-38979e908bff
-**Needs:** you: judgment · **Opened:** 2026-12-06 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-06 · **Status:** ANSWERED
+Q-428: [1]
 
 Merge the branch that removes the retired self-improvement loop (`scripts/self-improvement.sh`, its libraries and tests)?
 
@@ -362,7 +364,8 @@ sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git r
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
 
 ### Q-427 · stopped-2026-12-04-first-open-check-build-1
-**Needs:** you: judgment · **Opened:** 2026-12-04 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-04 · **Status:** ANSWERED
+Q-427: [1]
 
 Brief 2026-12-04-first-open-check-build's build loop stopped; re-dispatch or drop?
 
