@@ -1,8 +1,17 @@
 Commit: ce44ea99
+Loop closed at ce44ea99
 Fact-check runs: 1, 3, 3, 3
 # Code Review Rubric: fix/gate-pin-filter-drivers, pass 4 (final confirming pass after merging main)
 
-**Scope:** full branch, `git diff refs/heads/main...HEAD` at ce44ea99 (after merging main at 0853c71f; no code conflict, the five conflicted files were shared review reports, kept under suffixed names) | **Reviewed:** 2026-12-06 | **Status: 🟡 CONDITIONAL PASS** — 3 amber item(s) awaiting resolution or justification (A7, B7, B8: commit bodies the branch cannot rewrite, each corrected in a later body or the code); B1-B6 were fixed after this pass in the follow-up commit, unreviewed. Single-sample review; absence of findings is not an attestation.
+**Scope:** full branch, `git diff refs/heads/main...HEAD` at ce44ea99 (after merging main at 0853c71f; no code conflict, the five conflicted files were shared review reports, kept under suffixed names) | **Reviewed:** 2026-12-06 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation. No red; ambers B1-B6 fixed in 5679d4a5 after this pass (unreviewed); A7, B7, B8 are commit bodies the branch cannot rewrite, Acknowledged with a revisit trigger.
+
+## ⤴️ Carried forward
+
+From `docs/reviews/code-review-rubric-2026-12-03-fix-gate-pin-filter-drivers.md`:
+
+| Prior ID | Tier | Now | Reason |
+|---|---|---|---|
+| A7 | 🟡 | A7 | commit body still unrewritable; Acknowledged below |
 
 Prior passes 1-3 and their rows (A1-A10, C1-C27) are in `docs/reviews/code-review-rubric-2026-12-03-fix-gate-pin-filter-drivers.md`. This pass reviewed pass 3's unreviewed fix commit dad5f52e and the main merge, and re-checked the whole branch at k=3.
 
@@ -20,15 +29,15 @@ No red findings this pass.
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A7 | Commit 80cadb08's "(git-lfs) content their own git would" holds only for repository-local filter config | Docs | Incorrect (fact-check r2; r1, r3 Mostly accurate) | Fact-check claim 1 | for-author | — | 🟡 Open | Carried from pass 2. The branch may only grow, so the body stays; 270999db's body, the code comment and the research doc are scoped. Revisit if the branch is ever squashed. |
-| B1 | --merge usage hung the raw-read note on the questions.md clause, whose refusal never carries it (`scripts/build-loop.sh:611-617`, refusals `:2031-2033`) | Docs | Mostly accurate (k=3 unanimous); Minor (api-consistency F1) | Fact-check claim 2, api-consistency F1 | for-author | — | Fixed | The note now follows the tracked-edits clause "(WHY names each such PATH ...)". Unreviewed fix. |
-| B2 | fgit header "returns 125 without running git" and free_one "ran no git": fgit has run its own config and ls-files reads (`:1052`, `:2343`) | Docs | Mostly accurate | Fact-check claim 3 | for-author | — | Fixed | "without running the call", "ran no remove". Unreviewed fix. |
-| B3 | --worktree-base usage did not name fgit's read-failure refusal wt_base now prints (`:746`, `:2303`) | Docs / API | Mostly accurate; Minor (api-consistency F2) | Fact-check claim 4, api-consistency F2 | for-author | — | Fixed | The refusal list names the unreadable filter drivers or submodules. --start/--prompt point at that list. Unreviewed fix. |
-| B4 | Research doc's racily-clean way forward: an owner status in the same second does not clear it (`research ...:54`) | Docs | Mostly accurate | Fact-check claim 5 | for-author | — | Fixed | Doc says "a second or more after the write". Unreviewed fix. |
-| B5 | Bats case name "passes every gated mode" asserts only --state and --check (`test/scripts/build-loop-check.bats:988`) | Tests | Mostly accurate | Fact-check claim 6 | for-author | — | Fixed | Renamed "passes --state and --check". |
-| B6 | Research doc cost "about 0.03 s per 100k entries" measured 0.047-0.052 s here (`research ...:49`) | Docs | Mostly accurate | Fact-check claim 7 | for-author | — | Fixed | "about 0.02 to 0.05 s ..., by host". |
-| B7 | bb7bf9da's body "--merge ... did not refuse it" too broad | Docs | Mostly accurate | Fact-check claim 8 | for-author | — | 🟡 Open | Uneditable body; dad5f52e's body already corrects it (C22). |
-| B8 | dad5f52e's body says the note hangs on the tracked-edits refusal; the usage text did not (B1) | Docs | Mostly accurate | Fact-check claim 9 | for-author | — | 🟡 Open | Uneditable body; B1's fix makes the text match the body. |
+| A7 | Commit 80cadb08's "(git-lfs) content their own git would" holds only for repository-local filter config | Docs | Incorrect (fact-check r2; r1, r3 Mostly accurate) | Fact-check claim 1 | for-author | — | Acknowledged | Carried from pass 2. The commit is unmerged, so not Accepted-immutable, but the dispatch forbids rewriting the branch; 270999db's body, the code comment and the research doc are scoped. Revisit trigger: if the branch is ever rebased or squashed before landing, rewrite 80cadb08's body then. |
+| B1 | --merge usage hung the raw-read note on the questions.md clause, whose refusal never carries it (`scripts/build-loop.sh:611-617`, refusals `:2031-2033`) | Docs | Mostly accurate (k=3 unanimous); Minor (api-consistency F1) | Fact-check claim 2, api-consistency F1 | for-author | — | Fixed | 5679d4a5. The note now follows the tracked-edits clause "(WHY names each such PATH ...)". Unreviewed fix. |
+| B2 | fgit header "returns 125 without running git" and free_one "ran no git": fgit has run its own config and ls-files reads (`:1052`, `:2343`) | Docs | Mostly accurate | Fact-check claim 3 | for-author | — | Fixed | 5679d4a5. "without running the call", "ran no remove". Unreviewed fix. |
+| B3 | --worktree-base usage did not name fgit's read-failure refusal wt_base now prints (`:746`, `:2303`) | Docs / API | Mostly accurate; Minor (api-consistency F2) | Fact-check claim 4, api-consistency F2 | for-author | — | Fixed | 5679d4a5. The refusal list names the unreadable filter drivers or submodules. --start/--prompt point at that list. Unreviewed fix. |
+| B4 | Research doc's racily-clean way forward: an owner status in the same second does not clear it (`research ...:54`) | Docs | Mostly accurate | Fact-check claim 5 | for-author | — | Fixed | 5679d4a5. Doc says "a second or more after the write". Unreviewed fix. |
+| B5 | Bats case name "passes every gated mode" asserts only --state and --check (`test/scripts/build-loop-check.bats:988`) | Tests | Mostly accurate | Fact-check claim 6 | for-author | — | Fixed | 5679d4a5. Renamed "passes --state and --check". |
+| B6 | Research doc cost "about 0.03 s per 100k entries" measured 0.047-0.052 s here (`research ...:49`) | Docs | Mostly accurate | Fact-check claim 7 | for-author | — | Fixed | 5679d4a5. "about 0.02 to 0.05 s ..., by host". |
+| B7 | bb7bf9da's body "--merge ... did not refuse it" too broad | Docs | Mostly accurate | Fact-check claim 8 | for-author | — | Acknowledged | Unmerged but the branch may only grow; dad5f52e's body already corrects it (C22). Revisit trigger: as A7, rewrite on any rebase or squash. |
+| B8 | dad5f52e's body says the note hangs on the tracked-edits refusal; the usage text did not (B1) | Docs | Mostly accurate | Fact-check claim 9 | for-author | — | Acknowledged | Unmerged but the branch may only grow; B1's fix (5679d4a5) makes the usage text match the body. Revisit trigger: as A7. |
 
 ---
 
@@ -36,9 +45,9 @@ No red findings this pass.
 
 | # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|
-| C28 | wt_base appended the raw-read note to a "not ignored" refusal caused only by untracked entries, in any repository with a filter key (`:2305`) | api-consistency F3 | Minor | for-author | — | Fixed: the note follows only when status lists a tracked (non-`??`) entry; new assertions in the dispatch bats case (the untracked one fails at ce44ea99) |
+| C28 | wt_base appended the raw-read note to a "not ignored" refusal caused only by untracked entries, in any repository with a filter key (`:2305`) | api-consistency F3 | Minor | for-author | — | Fixed (5679d4a5): the note follows only when status lists a tracked (non-`??`) entry; new assertions in the dispatch bats case (the untracked one fails at ce44ea99) |
 | C29 | --start's stray-variable refusal ends "; give --dir" where siblings say to unset the variable (`:2260`) | api-consistency F4 | Informational | for-author | — | Won't-Fix: --dir is the existing suffix for every wt_base refusal there, and the variable's name leads the line |
-| C30 | `out="$(cat ...)"` forks cat, about +1 ms per dispatch (`:2301`) | performance F1 | Informational | for-author | — | Fixed (`$(<file)`) |
+| C30 | `out="$(cat ...)"` forks cat, about +1 ms per dispatch (`:2301`) | performance F1 | Informational | for-author | — | Fixed (5679d4a5, `$(<file)`) |
 | C31 | wt_base whole-index scan and processes per submodule (C3, C4) | performance F2, F3 | Informational | for-orchestrator-synthesis | — | Deferred, as C3/C4 |
 | C32 | dad5f52e's "(280 ok)" names no suite | Fact-check claim 10 | Unverifiable | for-orchestrator-synthesis | — | Won't-Fix (uneditable body); this pass ran the seven build-loop suites in full |
 | C33 | If reading `$GATE_TMP/wb` fails after fgit succeeds, `out` is empty and the check passes on check-ignore alone | security (residual note) | Informational | for-orchestrator-synthesis | — | Deferred: GATE_TMP is the gate's own fresh temp dir; a failed read of a file just written there is not an honest-slip case (S1) |
