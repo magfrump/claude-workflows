@@ -326,7 +326,7 @@ Sessions run under a permission allowlist and bwrap sandbox (hardened 2026-07-09
 - **Prefer dedicated tools over shell equivalents**: Read (not `cat`/`head`/`tail` for file contents), Edit (not `sed -i`), Write (not `>`/`tee`/heredoc redirects), Glob + Grep (not `find`), WebFetch (not `curl`/`wget`).
 - **File search**: `rg --files -g '<glob>'` or the Glob tool replaces ~all `find`/`fd` uses; `rg -l` / `rg -n` replace `grep -r` and `sed -n` inspection.
 - **Commit messages containing `<` or `>`** (e.g. Co-Authored-By trailers): write the message to a temp file and use `git commit -F <file>` — `-m` with a heredoc trips a known guard false positive.
-- **Tests that could invoke network-capable binaries** (`claude`, `curl`, `gh`, `wget`): stub them in bats `setup()` via a PATH shim — see `test/round-log-functions.bats` for the pattern.
+- **Tests that could invoke network-capable binaries** (`claude`, `curl`, `gh`, `wget`): stub them in bats `setup()` via a PATH shim — see `test/generate-reports.bats` for the pattern.
 - **Temp files**: `$TMPDIR` or the session scratchpad, never bare `/tmp`.
 - **On a sandbox or permission denial**: consult `guides/sandbox-tool-map.md` for the allowed equivalent. Never retry the denied command verbatim, and never reach for sandbox-disable as a first resort.
 

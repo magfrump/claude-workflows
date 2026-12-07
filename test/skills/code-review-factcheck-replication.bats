@@ -106,30 +106,17 @@ stage1_flat() {
     || fail "the Confirmed-Good cross-check does not scan Commit-matched per-replicate reports"
 }
 
-@test "the merged-report header mandates the fields Gate 1h parses" {
-  # Cross-artifact contract (2026-07-31 review, A9): Gate 1h in
-  # scripts/self-improvement.sh sed-parses these literal field names; the merge
-  # spec must mandate them on the MERGED report, and the gate must read them.
+@test "the merged-report header mandates the Commit and Replication fields" {
+  # Cross-artifact contract (2026-07-31 review, A9): the merge spec must mandate
+  # these literal field names on the MERGED report. The gate half of this case
+  # (the self-improvement loop's Gate 1h, which sed-parsed them) went with the
+  # loop's retirement (Q-423 [2]); the fields stay a reviewer-facing contract.
   stage1_flat | grep -qE '\*\*Commit:\*\* <reviewed HEAD short SHA>' \
     || fail "merge spec does not mandate the merged-report **Commit:** field"
   stage1_flat | grep -qE '\*\*Replication:\*\* k=3' \
     || fail "merge spec does not mandate the **Replication:** field"
   stage1_flat | grep -qE 'k=2 \(one replicate failed\)' \
     || fail "the degraded-path vocabulary is not stated"
-  local gate="$REPO_ROOT/scripts/self-improvement.sh"
-  [ -f "$gate" ] || skip "self-improvement.sh not found"
-  # Match the parse expressions themselves, on non-comment lines: a bare
-  # 'Replication:' / 'Commit:' grep is satisfied by the gate's explanatory
-  # comment, so renaming the field inside the sed parse stayed green.
-  local code
-  code=$(grep -vE '^[[:space:]]*#' "$gate")
-  # sed stops at the first match itself (`;q`), not via `| head -1` (FP-175).
-  local rep_parse='/^\*\*Replication:\*\* */{s///p;q;}'
-  local commit_parse='/^\*\*Commit:\*\* */{s///p;q;}'
-  echo "$code" | grep -F "$rep_parse" | grep -q 'CR_REPLICATION=$(sed' \
-    || fail "Gate 1h does not sed-parse the **Replication:** field into CR_REPLICATION"
-  echo "$code" | grep -F "$commit_parse" | grep -q 'CR_FC_COMMIT=$(sed' \
-    || fail "Gate 1h does not sed-parse the **Commit:** field into CR_FC_COMMIT"
 }
 
 @test "the section-extraction end anchors exist (no silent extract-to-EOF)" {

@@ -1011,49 +1011,6 @@ fake_payload_and_dest() {
   [ -z "$(ls -A "$dst")" ]
 }
 
-@test "Gate 1h loads the review skill from the baked payload, not the branch" {
-  run grep -E 'CR_SKILL="/opt/claude-workflows/skills/code-review/SKILL.md"' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  [ "$status" -eq 0 ]
-}
-
-@test "Gate 1h pins an explicit reviewer model" {
-  run grep -E 'SI_CODE_REVIEW_MODEL="\$\{SI_CODE_REVIEW_MODEL:-opus\}"' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  [ "$status" -eq 0 ]
-  # Tolerate anything between `claude -p` and the model pin: 96166d5 inserted the
-  # headless flags array there. The invariant under test is the model pin, not the
-  # argument order.
-  run grep -E 'claude -p .*--model "\$SI_CODE_REVIEW_MODEL"' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  [ "$status" -eq 0 ]
-}
-
-@test "Gate 1h archives review artifacts before the worktree is torn down" {
-  run grep -E 'cp -f "\$WT_DIR"/docs/reviews/\*\.md "\$CR_ARCHIVE/"' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  [ "$status" -eq 0 ]
-  # Must be outside the worktree, or `git worktree remove --force` eats it.
-  run grep -E 'CR_ARCHIVE="\$WORKING_DIR/reviews/' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  [ "$status" -eq 0 ]
-}
-
-@test "Gate 1h fails closed on reviewer error and on an unparseable verdict" {
-  run grep -E 'REJECT_REASON="code-review: reviewer exited' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  [ "$status" -eq 0 ]
-  run grep -E 'REJECT_REASON="code-review: no parseable verdict' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  [ "$status" -eq 0 ]
-  # The old fail-open swallow must be gone from the reviewer invocation.
-  run grep -E 'Do not count amber or green rows\." 2>&1\) \|\| true' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  # 1 = no match; 2 (file unreadable) must not pass as "absent".
-  [ "$status" -eq 1 ]
-}
-
-@test "Gate 1h passes a per-run nonce the branch cannot know" {
-  run grep -E 'CR_NONCE=\$\(od -An -tx1 -N8 /dev/urandom' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  [ "$status" -eq 0 ]
-  run grep -E 'CODE_REVIEW_RED\[\$CR_NONCE\]:' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  [ "$status" -eq 0 ]
-  run grep -E 'parse_code_review_red "\$CR_NONCE"' "$BATS_TEST_DIRNAME/../scripts/self-improvement.sh"
-  [ "$status" -eq 0 ]
-}
-
 @test "every regular file in install.sh's PAYLOAD is hashed by enforcement_files or host_tool_files" {
   # REGRESSION: cc-sni-proxy.py shipped in neither list, then in only one. The
   # lists are hand-maintained; this pins them together. Directories (egress,
