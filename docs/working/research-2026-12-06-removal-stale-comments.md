@@ -35,7 +35,12 @@ None with 3+ options. One-line notes:
 
 Rows whose file is outside this brief's Paths (floor or out-of-scope paths), with the exact correction, for the cycle to route:
 
-1. `scripts/hermeticity-lint:569` (A14, docstring of `_resolve_basename_in_dirs`): replace "2. BASENAME IN `search_dirs`, as the fallback for a path built from a variable" with "2. BASENAME IN `search_dirs`, searched for every reference as well as (1); it is the only lookup that resolves a path built from a variable". Gate's own code, so not editable on a self-merge brief.
+1. `scripts/hermeticity-lint:569` (A14, docstring of `_resolve_basename_in_dirs`): replace "2. BASENAME IN `search_dirs`, as the fallback for a path built from a variable" with "2. BASENAME IN `search_dirs`, searched for every reference as well as (1); it is the only lookup that resolves a path built from a variable". Outside this brief's Paths, so not edited here.
 2. `docs/working/research-2026-12-06-retire-self-improvement-removal.md:135` and `:139` (A15): "FP-023" should read "FP-168" where it labels a bare `! grep` (line 135's grep list: FP-008, FP-168, FP-024; line 139: "FP-168 (a bare `! grep` in bats cannot fail the test)").
-3. Same research doc `:20-21` and `:117-124` (A18): they list pass 1's three CLAUDE.md additions but not the two clauses pass 2 added (commit 36f4deee): "live ones:" and "(lite-review.py does not pass it yet)". The CLAUDE.md line is the source of truth; the doc should quote it or point at it.
+3. Same research doc `:20-21` and `:117-124` (A18): they list pass 1's three CLAUDE.md additions but not the two clauses pass 2 added (commit 36f4deee): "live ones:" and "(`scripts/lite-review.py` does not pass it yet)". The CLAUDE.md line is the source of truth; the doc should quote it or point at it.
 4. `docs/decisions/log.md` row 93 (A19): "~10,600-line deletion" is the 2026-12-03 estimate; the removal's deleted files held 10,764 lines (`git show --numstat --diff-filter=D 9c392ac1`, summed), and the removal commit 9c392ac1 deleted 11,010 lines in all. Optional: the "~" marks an estimate.
+5. `hooks/log-usage-post.sh:13` (found by review pass 3, not a rubric row): its comment says consumers match the completion events by (name, project, branch), but no consumer exists since the removal; `scripts/skill-usage-report.sh` only counts them by name. Outside Paths.
+
+## Review
+
+Three passes of `/code-review` (fact-check runs 1, 3, 3; core critics skipped each time as the diff is copy-only, signals in the rubric). Pass 3, the last the loop's cap allows, found that the spike doc's gap #5 note (line 57) still stated the consumer mechanism pass 2 corrected on line 29. It was fixed after pass 3 with the wording all three pass-3 replicates proposed, together with lines 20 and 29's "implemented" qualifier and two research-doc wording slips; those edits are doc-only and were not re-reviewed (a fourth pass needs an escalate/split decision). The rubric marks them so.

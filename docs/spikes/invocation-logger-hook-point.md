@@ -17,7 +17,7 @@ decision 012. None changed the hooks or the METRIC emission for `duration_ms` an
 now live in the shared preamble `hooks/lib/usage-common.sh`, which is added to
 Relevant paths below.
 `scripts/lib/si-morning-summary.sh` was removed on 2026-12-06 with the self-improvement
-loop, and left Relevant paths then: the METRIC rows below no longer have a reader.
+loop, and left Relevant paths then: the metric fields below no longer have a reader (and, as the status note under Answer says, that library never read them).
 **Relevant paths:** hooks/log-usage.sh, hooks/log-usage-post.sh, hooks/lib/usage-common.sh, docs/decisions/012-hypothesis-grammar-for-user-surfaced-evaluation.md
 
 - **Goal**: Determine whether an existing or extendable hook point in Claude Code can supply the invocation log decision 012 pillar 4 requires (skill/workflow invocations, timestamps, args, duration), with minimal new infrastructure.
@@ -26,7 +26,7 @@ loop, and left Relevant paths then: the METRIC rows below no longer have a reade
 
 ## Answer
 
-> **Status update (2026-06-24):** The RPI this spike seeded has since shipped. Gaps #1 (duration), #2 (real-use vs consult), and #5 (metric stream) below are now implemented: `hooks/log-usage-post.sh` emits paired `skill_completed`/`agent_completed` events with `duration_ms`/`total_tokens`, and `hooks/log-usage.sh` tags each pre-event with a `via` field (`skill_tool` vs `file_read`) instead of splitting event types. `scripts/lib/si-morning-summary.sh` read the `via` field to count invocations, and looked for `duration_ms`/`total_tokens` (as METRIC rows for script-evaluator precondition gating, decision 012) only on `skill` and `workflow` events, so it never read the completed events' fields; the self-improvement loop that ran it was retired at dc54a442 (2026-12-06). No script reads `via`, `duration_ms` or `total_tokens` now; `scripts/skill-usage-report.sh` counts the events by name. The findings below are preserved as the original investigation record; per-finding resolution is noted inline.
+> **Status update (2026-06-24):** The RPI this spike seeded has since shipped. Gaps #1 (duration), #2 (real-use vs consult), and #5 (metric stream) below are now implemented on the emitting side: `hooks/log-usage-post.sh` emits paired `skill_completed`/`agent_completed` events with `duration_ms`/`total_tokens`, and `hooks/log-usage.sh` tags each pre-event with a `via` field (`skill_tool` vs `file_read`) instead of splitting event types. `scripts/lib/si-morning-summary.sh` read the `via` field to count invocations, and looked for `duration_ms`/`total_tokens` (as METRIC rows for script-evaluator precondition gating, decision 012) only on `skill` and `workflow` events, so it never read the completed events' fields; the self-improvement loop that ran it was retired at dc54a442 (2026-12-06). No script reads `via`, `duration_ms` or `total_tokens` now; `scripts/skill-usage-report.sh` counts the events by name. The findings below are preserved as the original investigation record; per-finding resolution is noted inline.
 
 **Yes.** A working `PreToolUse` hook already exists at `~/.claude/hooks/log-usage.sh`, wired in `~/.claude/settings.json` for `Skill`, `Read`, and `Agent` tools, writing to `~/.claude/logs/usage.jsonl`. It already captures ~80% of what decision 012 pillar 4 specifies: timestamp, name, args, project, branch. The remaining gaps (duration, "real use vs consult" distinction, plugin-skill coverage) close with two small additions and one clarification — not a rewrite. The recent SKILL.md-directory migration was the structural change that makes plugin-skill capture work via the same path-matching code that already handles local skills.
 
@@ -54,7 +54,7 @@ loop, and left Relevant paths then: the METRIC rows below no longer have a reade
 
 4. **Misclassification leaks through.** A handful of entries have `name: "SKILL"`, `"advanced"`, `"patterns"`, `"parsing-techniques"`, `"skill-development"`, `"cross-skill-eval"` — all from past audit branches. These are sub-directories or unrelated files matching the path pattern. Low volume (~10 total) but they pollute aggregations.
 
-5. **No metric stream for script-eval hypotheses.** Decision 012's `requires: metric_logged: latency_p95` implies a *named metric* exists somewhere queryable. Today there's no such stream — only invocation events. *(Resolved 2026-06-24: `duration_ms`/`total_tokens` on the completion events now feed METRIC rows that `scripts/lib/si-morning-summary.sh` aggregated for precondition gating until the self-improvement loop was retired on 2026-12-06.)*
+5. **No metric stream for script-eval hypotheses.** Decision 012's `requires: metric_logged: latency_p95` implies a *named metric* exists somewhere queryable. Today there's no such stream — only invocation events. *(Emitted 2026-06-24: the completion events carry `duration_ms`/`total_tokens`, but `scripts/lib/si-morning-summary.sh` looked for them only on `skill`/`workflow` events, so the gap was never closed end to end; that library was removed on 2026-12-06.)*
 
 ### Skill-format-update observation
 
