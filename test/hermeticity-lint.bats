@@ -894,7 +894,7 @@ lint() {
   run "$LINT" --root "$REPO_ROOT" --closure test/generate-reports.bats
   [ "$status" -eq 0 ]
   echo "$output" | grep -qE '^test/skills/generate-reports\.bash[[:space:]]+spawns:.*claude'
-  # Not a bare `! grep` (FP-023): fail explicitly if the suite's own line spawns.
+  # Not a bare `! grep` (FP-168): fail explicitly if the suite's own line spawns.
   if echo "$output" | grep -qE '^test/generate-reports\.bats[[:space:]]+spawns:'; then
     echo "generate-reports.bats itself is reported as a spawn site: the anchor is no longer indirect" >&2
     return 1
