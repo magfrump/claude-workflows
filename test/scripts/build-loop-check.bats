@@ -985,7 +985,7 @@ honest() {
     cook
 }
 
-@test "an honest setup passes every gated mode: git-lfs's local filter config, filter.lfs.required true among it, whose filter the gate does not run (briefs 2026-11-01-relax-gate-git-state, 2026-12-03-gate-pin-filter-drivers)" {
+@test "an honest setup passes --state and --check: git-lfs's local filter config, filter.lfs.required true among it, whose filter the gate does not run (briefs 2026-11-01-relax-gate-git-state, 2026-12-03-gate-pin-filter-drivers)" {
     # lfs-shaped: main stores a pointer, the checkout holds the content (sed stands in for git-lfs).
     sm; echo '*.bin filter=lfs' > .gitattributes; echo content > a.bin
     lfs_filter; commit_all lfs; rm a.bin; git checkout -q -- a.bin

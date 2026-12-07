@@ -608,12 +608,12 @@
 #             rebase, bisect or sequence, has any other tracked edit at a
 #             path the merge changes, or an unmerged path, or a rename or
 #             copy whose source the merge changes (WHY names each such PATH,
-#             a rename by its destination), or a questions.md not holding
-#             HEAD's bytes (moved or renamed away included) the land would
-#             carry while restoring questions-archive.md by the archive
-#             rule (git status reads W with no filter driver: a filtered
-#             file it must hash again reads as such an edit unless its raw
-#             bytes match, and the line then says so), or git status fails
+#             a rename by its destination; git status reads W with no filter
+#             driver: a filtered file it must hash again reads as such an
+#             edit unless its raw bytes match, and the line then says so), or
+#             a questions.md not holding HEAD's bytes (moved or renamed away
+#             included) the land would carry while restoring
+#             questions-archive.md by the archive rule, or git status fails
 #             or warns there, or the filter drivers it pins off or the
 #             submodules it reads them from are unreadable, or GIT_DIR,
 #             GIT_WORK_TREE, GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY or
@@ -743,7 +743,9 @@
 #             - there is no main worktree, or the worktrees could not be listed;
 #             - WTB is not a path --dir takes;
 #             - WTB or its .gitignore is a symbolic link or of another kind;
-#             - a mkdir or write failed, or git status or check-ignore failed;
+#             - a mkdir or write failed, or git status or check-ignore failed,
+#               or the filter drivers it pins off or the submodules it reads
+#               them from are unreadable;
 #             - git sees anything in WTB, or does not ignore a new wt- name there;
 #             - or, as for --state, a refuse state line comes from the state
 #               gate, default_gate or a GIT_DIR-style variable set in the
@@ -1048,7 +1050,7 @@ caller_gate() {
 # window S1 accepts (an honest filter gives the owner's own answer). They ride git_harden's GIT_CONFIG_KEY_n pairs, after
 # its own: a -c pair would split a driver name holding "=". A read that fails,
 # or a stray_vars variable set (the reads would follow it, a submodule's status
-# would not), sets FGIT_WHY and returns 125 without running git (H2). FGIT_NOTE, set when
+# would not), sets FGIT_WHY and returns 125 without running the call (H2). FGIT_NOTE, set when
 # any driver was pinned, is the way forward for a status refusal: git reads a
 # filtered file whose timestamps changed, or that is racily clean, raw, so it
 # can show as modified until the owner's own git status (one that may write
@@ -2279,7 +2281,7 @@ dispatch() {
 # FP-062).
 WT_BASE_NAME=.worktrees
 wt_base() {
-  local b g rc=0 out
+  local b g rc=0 out x
   WT_BASE=""; WT_BASE_WHY=""
   [[ -n "$MAINWT" ]] || { WT_BASE_WHY="the repository has no main worktree (bare)"; return 1; }
   b="$MAINWT/$WT_BASE_NAME"; g="$b/.gitignore"
@@ -2298,11 +2300,13 @@ wt_base() {
     # are off for its one fixed name.
     # fgit writes to a file, not $(...), so its FGIT_WHY and FGIT_NOTE survive.
     fgit "$MAINWT" -C "$MAINWT" status --porcelain --untracked-files=normal -- "$WT_BASE_NAME" > "$GATE_TMP/wb" 2>/dev/null || rc=128
-    out="$(cat "$GATE_TMP/wb")"
+    out="$(<"$GATE_TMP/wb")"
     [[ "$rc" -ne 0 ]] || GIT_LITERAL_PATHSPECS=0 git -C "$MAINWT" check-ignore -q -- "$WT_BASE_NAME/wt-x" 2>/dev/null || rc=$?
     if [[ "$rc" -gt 1 && -n "$FGIT_WHY" ]]; then WT_BASE_WHY="$FGIT_WHY"
     elif [[ "$rc" -gt 1 ]]; then WT_BASE_WHY="git could not say whether it ignores $b (git status or check-ignore failed)"
-    elif [[ "$rc" -eq 1 || -n "$out" ]]; then WT_BASE_WHY="git does not ignore everything in $b in the main worktree (its .gitignore, or a negation in another one); make it ignore the directory's contents, as a .gitignore of * does${out:+$FGIT_NOTE}"
+    # The note only for a tracked entry: the pin cannot change an untracked (??) one.
+    elif [[ "$rc" -eq 1 || -n "$out" ]]; then x=""; [[ $'\n'"$out" != *$'\n'[!?]* ]] || x="$FGIT_NOTE"
+      WT_BASE_WHY="git does not ignore everything in $b in the main worktree (its .gitignore, or a negation in another one); make it ignore the directory's contents, as a .gitignore of * does$x"
     else WT_BASE="$b"; return 0; fi
   fi
   return 1
@@ -2340,7 +2344,7 @@ free_one() {
   # The -c: the status behind remove's clean check reads this key, and "no" hides untracked files.
   # fgit: remove's clean check is a git status in the worktree, run with these pairs.
   if fgit "$p" -c status.showUntrackedFiles=normal worktree remove -- "$p" 2>"$GATE_TMP/err"; then echo "freed $b $p"; return 0; fi
-  # A failed fgit read ran no git: its reason prints on its own, not as git's.
+  # A failed fgit read ran no remove: its reason prints on its own, not as git's.
   local pre="git refused (" post=")"
   if [[ -n "$FGIT_WHY" ]]; then why="$FGIT_WHY"; pre=""; post=""; else why="$(head -n 1 "$GATE_TMP/err")$FGIT_NOTE"; fi
   git worktree lock --reason "${lk#locked }" "$p" 2>/dev/null || why+="; its lock could not be put back"

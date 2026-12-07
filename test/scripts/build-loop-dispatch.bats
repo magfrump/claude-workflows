@@ -288,6 +288,12 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     dsp --worktree-base; [ "$status" -eq 2 ] && [ "$output" = "$nig" ] || { show; return 1; }
     git worktree remove "$R/.worktrees/wt-dev-cycle-2026"
     dsp --worktree-base; [ "$status" -eq 2 ] && [ "$output" = "$nig" ] || { show; return 1; }
+    # A filter driver configured: an untracked entry alone gets no raw-read note, a tracked one does (brief 2026-12-03-gate-pin-filter-drivers, review pass 4).
+    git -C "$R" config filter.x.clean cat
+    dsp --worktree-base; [ "$status" -eq 2 ] && [ "$output" = "$nig" ] || { show; return 1; }
+    echo t > "$R/.worktrees/t"; git -C "$R" add -f .worktrees/t; echo u > "$R/.worktrees/t"
+    dsp --worktree-base; [ "$status" -eq 2 ] && [ "$output" = "$nig; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed, or that was just written, can read as modified until git status there refreshes the index" ] || { show; return 1; }
+    git -C "$R" rm -qf --cached .worktrees/t; rm "$R/.worktrees/t"; git -C "$R" config --remove-section filter.x
     rm "$R/.worktrees/.gitignore"; ln -s /dev/null "$R/.worktrees/.gitignore"
     dsp --worktree-base; [ "$status" -eq 2 ] && [ "$output" = "refuse worktree-base: $R/.worktrees/.gitignore is a symbolic link or not a plain file" ] || { show; return 1; }
     rm -rf "$R/.worktrees"; mkdir "$BATS_TEST_TMPDIR/elsewhere"; ln -s "$BATS_TEST_TMPDIR/elsewhere" "$R/.worktrees"
