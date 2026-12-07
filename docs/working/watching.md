@@ -219,6 +219,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-03 (iteration 2026-12-04-0055 UTC):** `scanned 74b6698ce979ca92a10f2f2d2be5136b167098d6..ab327abf892feb2d796eaf1e622ca72e4f897fa5 commits=11 missing=0 next-cursor=ab327abf892feb2d796eaf1e622ca72e4f897fa5`. Not met.
 - **2026-12-03 (iteration 2026-12-04-0135 UTC):** `scanned ab327abf892feb2d796eaf1e622ca72e4f897fa5..58188bfc5981e72b16beb4956cfc15d76a4ab291 commits=6 missing=0 next-cursor=58188bfc5981e72b16beb4956cfc15d76a4ab291`. Not met.
 - **2026-12-06 (iteration 2026-12-06-2013 UTC):** `scanned 58188bfc5981e72b16beb4956cfc15d76a4ab291..c72cfe66419040dd29dbb7bedcd43399f82a5de3 commits=53 missing=0 next-cursor=c72cfe66419040dd29dbb7bedcd43399f82a5de3`. Not met.
+- **2026-12-06 (iteration 2026-12-07-0501 UTC):** `scanned c72cfe66419040dd29dbb7bedcd43399f82a5de3..dd039a42712e87c4950a5b31020042db6fcc17d5 commits=35 missing=0 next-cursor=dd039a42712e87c4950a5b31020042db6fcc17d5`. Not met (dc54a442 changed `hooks/log-usage.sh` and carries its trailer).
 
 ### Q-393 · gradle-fronting-host-probe
 **Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -251,6 +252,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-03 (iteration 2026-12-04-0055 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-03 (iteration 2026-12-04-0135 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-06 (iteration 2026-12-06-2013 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-06 (iteration 2026-12-07-0501 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **Interim:** the carry is not built; an approved branch that comes back for a conflict gets a new merge entry, as today.
 
 ## Closed
