@@ -27,8 +27,8 @@ All five items still hold at 680e0daa; none is dropped.
    row cites the removal commit 9c392ac1, whose count (11,010) is the one the brief and
    the source list name.
 5. `hooks/log-usage-post.sh` line 13 says consumers pair the completion events.
-   `git grep skill_completed` outside working docs finds only the hook, its bats file and
-   the spike doc; `scripts/skill-usage-report.sh` groups every event by (event, name)
+   `git grep skill_completed` outside `docs/working/` and `docs/reviews/` (reports and
+   logs, no code) finds only the hook, its bats file and the spike doc; `scripts/skill-usage-report.sh` groups every event by (event, name)
    and counts. Confirmed: nothing pairs them.
 
 ## Design choices
@@ -42,9 +42,14 @@ No choice has 3+ viable options, so no divergent-design pass. One-line notes:
 - Row 93: replace the estimate with the measured counts and say inline it was corrected
   and when, citing the removal commit.
 - Hook comment: say no consumer pairs the events and what reads them today, keeping the
-  pairing recipe as a conditional for a future consumer. Comment lines only, so
-  `hooks/live-verify-gate.sh`'s comment-only narrowing applies.
-- Hermeticity-lint: the source list's exact replacement wording, kept to the docstring.
+  pairing recipe as a conditional for a future consumer. No `Live-verified:` trailer is
+  needed: `hooks/live-verify-gate.sh` gates only `devcontainer-config/` paths (its
+  `enforcement` and `host_tools` patterns), so it exits before any check for this hook.
+  The brief's item 5 assumed the comment-only narrowing was what let it through; it is
+  not reached.
+- Hermeticity-lint: the source list's replacement wording for the item's line, plus the
+  continuation line reworded to "which (1) cannot resolve literally" so it reads on
+  from it; docstring only.
 
 Failure-pattern grep: none (keywords: `stale comment|comment|estimate|record`; no entry is about a comment or record left stale after a removal)
 

@@ -18,8 +18,8 @@ it also grants the ~400-line size-cap waiver for this deletion).
 - **Edits** every row of section 3's "Edit" table, plus three hits the 2026-12-03 sweep
   missed (below).
 - **Rewords** `CLAUDE.md` line 10 with section 4's wording, plus three clauses review pass 1
-  added (see Design choices). *(Later correction, 2026-12-06: review pass 2, commit
-  36f4deee, added two more clauses, "live ones:" before the list of calls and
+  added (see Design choices). *(Later correction, 2026-12-06: commit 36f4deee,
+  which addressed review pass 2, added two more clauses, "live ones:" before the list of calls and
   "(`scripts/lite-review.py` does not pass it yet)" after the `--strict-mcp-config`
   clause. `CLAUDE.md` line 10 is the source of truth for the wording.)*
 - **Repoints** the hermeticity-lint real-tree anchors and teaches the bash adapter one
@@ -125,7 +125,7 @@ user's settings and hooks (security critic, Medium); the envelope clause names `
 only where a caller reads it and keeps the exit code as an extra signal (fact-check). A
 host check of the `--add-dir` clause is not possible in this container (no live `claude`
 per constraint H3), so the conservative "treated as writable" wording stays. *(Later
-correction, 2026-12-06: review pass 2, commit 36f4deee, added two more clauses, "live
+correction, 2026-12-06: commit 36f4deee, which addressed review pass 2, added two more clauses, "live
 ones:" before the list of calls and "(`scripts/lite-review.py` does not pass it yet)"
 after the `--strict-mcp-config` clause; `CLAUDE.md` line 10 is the source of truth.)*
 
