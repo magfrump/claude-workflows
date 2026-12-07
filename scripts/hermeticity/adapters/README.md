@@ -48,9 +48,10 @@ is an incident. The paren walk skips string literals, so an unbalanced `)` insid
 the load-bearing part.
 
 - `resolve: "basename_in_dirs"` — resolves **relative to the referring file first** (what bats and the shell
-  actually do: `load helpers` in `test/skills/foo.bats` means `test/skills/helpers.bash`), then falls back to
-  the token's basename in `search_dirs` — the fallback exists because a source path is usually built from a
-  variable (`source "$BATS_TEST_DIRNAME/../scripts/x.sh"`) and cannot be resolved literally. `extensions` lets
+  actually do: `load helpers` in `test/skills/foo.bats` means `test/skills/helpers.bash`), and also searches
+  the token's basename in `search_dirs`, for every reference and on top of the first lookup — that search
+  exists because a source path is usually built from a variable
+  (`source "$BATS_TEST_DIRNAME/../scripts/x.sh"`) and cannot be resolved literally. `extensions` lets
   a suffix-less token resolve (`""` first, so an explicit `foo.sh` matches itself, then `.sh`/`.bash`).
   Shell-shaped.
 - `resolve: "module_path"` — an import becomes a path, tried against the repo root, the importing file's
@@ -65,7 +66,7 @@ would ever be followed — a closure that quietly sees nothing.
 ### Reference, not mention
 
 Enumerating helper directories does not work as the primary rule — the one you forget is the hole.
-(`test/skills/` was: 20 suites `load` from it, and the generator inside it holds two live `claude -p`.) Resolve
+(`test/skills/` was: 20 suites `load` from it, and the generator inside it holds a live `claude -p`.) Resolve
 the way the runtime does, relative to the referring file. The adapter's `search_dirs` list is searched as
 well, by basename, for every reference (literal ones included), and its matches are added to the closure; it
 is the only lookup that can resolve a path built from a variable. So each dir added there widens every
