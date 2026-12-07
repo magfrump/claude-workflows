@@ -1,8 +1,8 @@
 #!/usr/bin/env bats
 # @category fast
 # Unit tests for scripts/lib/skill-paths.sh — the shared path-classification
-# helpers used by hooks/log-usage.sh, scripts/health-check.sh, and
-# scripts/lib/si-morning-summary.sh.
+# helpers used by hooks/log-usage.sh, scripts/health-check.sh and
+# scripts/skill-usage-report.sh.
 
 setup() {
   source "$BATS_TEST_DIRNAME/../../scripts/lib/skill-paths.sh"

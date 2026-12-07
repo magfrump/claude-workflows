@@ -544,9 +544,7 @@ last good one.
   worktree, and such a refusal is recorded, not retried another way. The record's `1.`
   line gives the count deleted; any name `--check-branch` skipped is listed in the record
   for the user, never deleted.
-- List working docs in `docs/working/` whose task has merged, in the cycle record. Do not run
-  `archive-working-docs.sh`: it serves the self-improvement loop and moves files into a
-  gitignored archive.
+- List working docs in `docs/working/` whose task has merged, in the cycle record.
 - Fix what is mechanical now, one commit per concern. File the rest.
 
 ### 1b. Migrations

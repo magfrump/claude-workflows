@@ -57,7 +57,7 @@
 #   8. Hook scripts in hooks/ are executable, and are wired into the live
 #      settings.json with their targets present (decision 023)
 #   9. Skill test-fixture coverage report (soft warning, not a gate)
-#  10. Feature integration: si-functions.sh orphan detection (soft warning)
+#  10. (Retired with the self-improvement loop; later checks keep their numbers.)
 #  11. Document freshness: flag stale spikes, onboarding and thoughts docs (soft warning)
 #  12. Persona freshness: flag persona critique skills last sampled >~6 months ago
 #  13. MD file semantic divergence: diff CLAUDE.md/AGENTS.md/GEMINI.md (soft warning)
@@ -479,8 +479,9 @@ check_shellcheck() {
         return
     fi
 
-    # Skip .claude/ as well as .git/: the self-improvement loop parks nested git
-    # worktrees under .claude/worktrees/ (gitignored). Those are whole second
+    # Skip .claude/ as well as .git/: Claude Code parks its agents' nested git
+    # worktrees under .claude/worktrees/ (gitignored; the retired
+    # self-improvement loop also once used .claude/wt-*). Those are whole second
     # copies of this repo, so linting them both double-reports every finding and
     # makes the result depend on which worktrees happen to be lying around
     # locally — a stale one keeps failing the gate long after the branch is gone.
@@ -715,85 +716,6 @@ check_skill_fixture_coverage() {
         if [[ $uncovered -gt 0 ]]; then
             warn "Skills lacking fixtures: ${uncovered_skills[*]}"
         fi
-    fi
-}
-
-# ── 10. Feature integration check (si-functions.sh) ───────────────────────
-# A function is considered "wired in" if it is called from any entry-point
-# script OR from another function inside si-functions.sh (i.e., reached
-# transitively). Only functions with no caller at all are flagged as orphans.
-
-check_feature_integration() {
-    section "Feature integration (si-functions.sh)"
-
-    local lib_file="$REPO_ROOT/scripts/lib/si-functions.sh"
-    if [[ ! -f "$lib_file" ]]; then
-        warn "si-functions.sh not found, skipping"
-        return
-    fi
-
-    # Extract top-level function names defined in si-functions.sh
-    local functions=()
-    while IFS= read -r fname; do
-        [[ -n "$fname" ]] && functions+=("$fname")
-    done < <(grep -oE '^[a-zA-Z_][a-zA-Z_0-9]*\s*\(\)' "$lib_file" | sed 's/[[:space:]]*()$//')
-
-    if [[ ${#functions[@]} -eq 0 ]]; then
-        warn "No functions found in si-functions.sh"
-        return
-    fi
-
-    # Concatenate every entry-point script's contents once. Greps then scan
-    # this single buffer for each function name instead of spawning
-    # F × S grep processes (F = function count, S = entry scripts).
-    local entry_buffer
-    entry_buffer=$(find "$REPO_ROOT/scripts" -type f -name '*.sh' -not -path '*/.git/*' \
-                   ! -wholename "$lib_file" -exec cat {} +)
-
-    # The library buffer is read once too. The sibling-helper check excludes
-    # the function's own definition line, so strip those lines up front.
-    local lib_buffer
-    lib_buffer=$(grep -vE '^[a-zA-Z_][a-zA-Z_0-9]*[[:space:]]*\(\)' "$lib_file")
-
-    local orphan_count=0
-    local total=${#functions[@]}
-    local orphan_names=()
-
-    for fname in "${functions[@]}"; do
-        local found_in_entry=false
-        if grep -qE "(^|[^a-zA-Z_])${fname}([^a-zA-Z_0-9]|$)" <<< "$entry_buffer"; then
-            found_in_entry=true
-        fi
-
-        # If no entry-point caller, check for intra-library calls — helpers
-        # used only by sibling functions in si-functions.sh are still wired in
-        # transitively when their caller is reached from an entry point.
-        local found_in_lib=false
-        if ! $found_in_entry; then
-            if grep -qE "(^|[^a-zA-Z_])${fname}([^a-zA-Z_0-9]|$)" <<< "$lib_buffer"; then
-                found_in_lib=true
-            fi
-        fi
-
-        if $found_in_entry; then
-            pass "$fname: called from entry point"
-        elif $found_in_lib; then
-            pass "$fname: called from sibling helper in $(basename "$lib_file")"
-        else
-            warn "$fname: not called from any entry-point script (orphan)"
-            orphan_count=$((orphan_count + 1))
-            orphan_names+=("$fname")
-        fi
-    done
-
-    # Instrumentation for hypothesis evaluation
-    echo
-    bold "  Feature integration: $((total - orphan_count))/$total functions called from entry points"
-    if [[ $orphan_count -gt 0 ]]; then
-        warn "Orphaned functions ($orphan_count): ${orphan_names[*]}"
-        warn "These may be intentionally library-only, or may indicate unfinished integration."
-    else
-        pass "All si-functions.sh functions are called from at least one entry point"
     fi
 }
 
@@ -1186,7 +1108,6 @@ main() {
     check_hook_permissions
     check_hook_wiring
     check_skill_fixture_coverage
-    check_feature_integration
     check_doc_freshness
     check_persona_freshness
     check_md_semantic_divergence

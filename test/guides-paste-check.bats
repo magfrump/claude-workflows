@@ -21,7 +21,7 @@ setup_file() {
   # The failure cases read one run, over a copy of the guides with one guide
   # the helper's lists name removed and four fixture guides added.
   cp -R "$GUIDES" "$BATS_FILE_TMPDIR/guides"
-  rm "$BATS_FILE_TMPDIR/guides/validation-gates.md"
+  rm "$BATS_FILE_TMPDIR/guides/pr-prep-quick-ref.md"
   printf '```sh\nomega\n' > "$BATS_FILE_TMPDIR/guides/zz-open.md"
   printf '```sh\ncaf\351\n```\n' > "$BATS_FILE_TMPDIR/guides/zz-latin1.md"  # one byte that is not UTF-8
   cat > "$BATS_FILE_TMPDIR/guides/zz-fixture.md" <<'EOF'
@@ -191,7 +191,7 @@ left_in() {
   [[ "$(under 20)" == FAIL*'not classed (tag: console)'* ]]
   [[ "$(under 1 zz-open.md)" == 'FAIL guides/zz-open.md:1 (omega)'*'the fence is never closed' ]]
   [[ "$(under 0 zz-latin1.md)" == 'FAIL guides/zz-latin1.md:0 (not read)'*'not UTF-8 text' ]]
-  grep -qF 'FAIL test/guides-paste-check.py lists a block no guide has: guides/validation-gates.md (REJECTED' "$OUT"
+  grep -qF 'FAIL test/guides-paste-check.py lists a block no guide has: guides/pr-prep-quick-ref.md (## What this does' "$OUT"
 }
 
 @test "a block the check cannot model fails: stderr with comments on (zsh's, a builtin's, a refused path), nothing to compare" {

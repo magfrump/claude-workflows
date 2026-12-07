@@ -5,16 +5,6 @@
 
 REPO_ROOT="$(cd "$(dirname "$BATS_TEST_FILENAME")/../.." && pwd)"
 
-# --- archive-working-docs.sh ---
-
-@test "archive-working-docs.sh exits non-zero with error when docs/working is missing" {
-  # Run from a temp directory where docs/working does not exist
-  cd "$BATS_TEST_TMPDIR"
-  run bash "$REPO_ROOT/scripts/archive-working-docs.sh"
-  [ "$status" -ne 0 ]
-  [[ "$output" == *"docs/working not found"* ]]
-}
-
 # --- skill-usage-report.sh ---
 
 @test "skill-usage-report.sh finds the repo's own skills and workflows by default" {

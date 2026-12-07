@@ -20,9 +20,7 @@ When you add or edit a fenced block in a guide, tag it (`sh` or `bash` for comma
 
 - **[skill-recovery.md](skill-recovery.md)** — Three-tier escalation for recovering from skill failures: retry with narrower scope, substitute an alternative skill, or skip and document. Use when a skill produces poor, empty, or off-target output.
 
-- **[subtraction-checklist.md](subtraction-checklist.md)** — Manual review process for identifying removal candidates using hypothesis logs, complexity warnings, and usage reports. Use after merging an implementation branch in the self-improvement loop.
-
-- **[validation-gates.md](validation-gates.md)** — Reference for all 8 validation gates (commit count, diff size, file scope, critical file protection, BATS tests, shellcheck, self-eval, multi-critic code review) that run before merging to main. Use when debugging a branch rejection or preparing a task for the self-improvement loop.
+- **[subtraction-checklist.md](subtraction-checklist.md)** — Manual review process for identifying removal candidates using hypothesis logs, complexity warnings, and usage reports. It was written for the self-improvement loop, now retired; the dev cycle's deep audit will run a rewritten version.
 
 - **[skill-trigger-guide.md](skill-trigger-guide.md)** — Maps common task types (code review, security audit, writing review, tech debt assessment, etc.) to the appropriate skill(s). Use when unsure which skill to invoke, or to understand how skills overlap and differ from workflows.
 
