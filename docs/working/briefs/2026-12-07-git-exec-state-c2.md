@@ -35,3 +35,5 @@ Policy: review
 - The gate's filter-driver calls (their own brief, `docs/working/briefs/2026-12-03-gate-pin-filter-drivers.md`).
 - Changing `docs/constraints.md` (the owner's note about reuse goes to the constraints amend pass, roadmap Next).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
