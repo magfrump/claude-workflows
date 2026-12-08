@@ -36,16 +36,14 @@
 #             hold a result for every test it selected (see "Run logs"); 0
 #             with a message naming the last run's scope when it had no
 #             failures among the selected files.
-#   --resume  Finish the last recorded run after it was stopped partway (a
-#             kill, a crash, a reset): run only the tests of its files its log
-#             holds no result for (bats --filter-status missed). Like --failed
-#             it takes no category flag or FILE, and combines with --jobs, not
-#             with --failed (exit 2). Exit 1: no run recorded, no log of its
-#             own, a last-run file outside test/, or a log --failed refuses
-#             (see "Resumed logs"); exit 0 when nothing is left. A file since
-#             removed is left out with a warning. A Ctrl-C'd run cannot be
-#             resumed: bats deletes its log. scripts/test-run-report.sh shows
-#             a run's results so far and how to stop a stuck test or run.
+#   --resume  Finish a stopped run: run only the tests of its files its log
+#             holds no result for (bats --filter-status missed). No category
+#             flag, FILE or --failed (exit 2). Exit 1: no run or log of its
+#             own, a last-run file outside test/ or none left, or a lost
+#             earlier result (see "Resumed logs"); 0 when nothing is left. A
+#             failed setup_file's tests stay without a result; a Ctrl-C'd run
+#             cannot resume (bats deletes its log). scripts/test-run-report.sh
+#             shows results so far and how to stop a stuck test or run.
 #   --jobs N  Run up to N test files at once (see "Parallel runs"). N is 1
 #             to 999, digits only, no leading zero; anything else is a usage
 #             error (exit 2). 1, the default, runs serially; N above the
@@ -82,15 +80,12 @@
 # every test's line in place, so --failed then says there is nothing to
 # re-run although the run failed. bats deletes the log of a Ctrl-C run itself.
 #
-# Resumed logs: bats writes a test a --filter-status run (--failed, --resume)
-# skipped as a "status-filtered <filter>" line, which keeps no result. Before
-# --failed or --resume reads the newest log, the runner folds it: each such
-# line becomes the test's result from the log that run filtered from
-# (prev-log in .bats/last-run), itself folded before, so one level suffices
-# while every log of the chain is there (logs are never pruned). A folded log
-# then holds a result for every test bats ran, and --failed sees a resumed
-# run's earlier failures. An unresolved "status-filtered missed" line may
-# hide a failure, so --failed and --resume refuse such a log (run_log_verdict).
+# Resumed logs: a test a --filter-status run skipped is a "status-filtered
+# <filter>" line, with no result. Before --failed or --resume reads the newest
+# log, the runner folds it: each such line becomes the test's result in the
+# log that run filtered from (prev-log), itself folded before, while no log of
+# the chain is removed (none is pruned). A line it cannot resolve may hide a
+# failure, so --failed and --resume refuse that log (run_log_verdict).
 #
 # Only one run at a time records in a checkout: the runner takes an flock on
 # .bats/lock before reading or writing any of this, and bats inherits the
@@ -288,9 +283,8 @@ else
   echo "WARNING: cannot write ${RUN_LOG_DIR#"$REPO_ROOT"/} (or flock is missing); running without recording (--failed will not see this run)" >&2
 fi
 
-# --failed needs a complete recorded run, and --resume an incomplete one,
-# whatever the selection and gating below leave; both read the log bats'
-# --filter-status will read, folded first (see "Resumed logs" in the header).
+# --failed needs a complete run, --resume an incomplete one; both read the
+# log bats' --filter-status will read, folded first ("Resumed logs").
 if [[ "$failed_only" == true || "$resume" == true ]]; then
   last_log="$(newest_log)"
   if [[ -z "$last_log" || ! -f "$LAST_RUN" ]]; then
@@ -303,11 +297,8 @@ if [[ "$failed_only" == true || "$resume" == true ]]; then
     echo "$mode_flag: the last run left no log of its own (killed before any test ended, or started in the same second as the run before it); run the full selection without $mode_flag" >&2
     exit 1
   fi
-  # Fold only when there is a status-filtered line and a log it came from.
-  # The temp file sits outside the log directory: bats takes the first name
-  # of `ls -1r` there as the previous log, whatever its suffix.
-  # The temp file is removed if the fold fails, and the folded log keeps the
-  # log's own mode (mktemp creates 0600).
+  # The temp file sits outside the log directory (bats takes its first name
+  # as the previous log), is removed if the fold fails, and gets the log's mode.
   if [[ -n "$prev_log" && -f "$RUN_LOG_DIR/$prev_log" ]] &&
      grep -q '^status-filtered ' "$RUN_LOG_DIR/$last_log"; then
     fold_tmp="$(mktemp "$REPO_ROOT/.bats/fold.XXXXXX")"
@@ -324,7 +315,7 @@ if [[ "$failed_only" == true || "$resume" == true ]]; then
   [[ -n "$results" ]] && recorded="$(wc -l <<< "$results")"
   unresolved="$(grep -c $'^status-filtered missed\t' <<< "$results" || true)"
   if [[ "$verdict" == unresolved ]]; then
-    echo "$mode_flag: the last run ($last_log) holds $unresolved test(s) a --resume skipped whose earlier result is no longer in ${prev_log:-a previous log}; run the full selection without $mode_flag" >&2
+    echo "$mode_flag: the last run ($last_log) holds $unresolved test(s) a --resume skipped whose earlier result is in no remaining log; run the full selection without $mode_flag" >&2
     exit 1
   fi
   if [[ "$failed_only" == true ]]; then
@@ -338,9 +329,8 @@ if [[ "$failed_only" == true || "$resume" == true ]]; then
       echo "--resume: the last run ($last_log) recorded all $expected tests; nothing to resume (scripts/test-run-report.sh reports it; --failed re-runs its failures)"
       exit 0
     fi
-    # The last run's own selection, minus files since removed. Each must
-    # still pass the FILE check: last-run is a record, and a checkout copied
-    # with its .bats/ would otherwise run the original's suites as its own.
+    # Each must still pass the FILE check: a checkout copied with its .bats/
+    # would otherwise run the original's suites as its own.
     while IFS= read -r file; do
       [[ -z "$file" ]] && continue
       if [[ ! -e "$file" ]]; then

@@ -27,8 +27,8 @@ run_log_folded() {
     cat -- "$log"
     return
   fi
-  # FILENAME, not NR == FNR, tells the files apart: bats leaves an empty log
-  # when a run ends no test and carries nothing over, and with an empty <prev>
+  # FILENAME, not NR == FNR, tells the files apart: a --failed or --resume run
+  # that skipped nothing and ended no test leaves an empty log; with that as <prev>
   # NR == FNR would hold for every line of <log>.
   awk '
     FILENAME == ARGV[1] {
@@ -60,19 +60,22 @@ run_log_results() {
 }
 
 # .bats/last-run, written before each recorded run: "expected=<bats --count>",
-# "prev-log=<newest log then>", then one selected file per line.
+# "prev-log=<newest log then>", then one selected file per line. <key> is a
+# literal (it is put in a sed script).
 run_log_field() { sed -n "s/^$2=//p" "$1"; }
 run_log_files() { sed '1,2d' "$1"; }
 
 # run_log_verdict <results> <expected>: the one rule runner and report apply.
-# partial: fewer results than tests (or no count); --resume finishes it.
-# unresolved: a test a --resume skipped has no earlier result (its log is
-# gone) and may hide a failure; only a full run helps. complete: otherwise.
+# unresolved: a skipped test's earlier result is gone; bats carries the line
+# into every later resume, so only a full run helps. partial: results do not
+# match the count: a stopped run, or a failed setup_file no resume fills in.
+# complete: otherwise. RUN_LOG_COUNT_RE: a count bash compares as decimal.
+RUN_LOG_COUNT_RE='^(0|[1-9][0-9]{0,17})$'
 run_log_verdict() {
   local n=0
   [[ -n "$1" ]] && n="$(wc -l <<< "$1")"
-  if [[ ! "$2" =~ ^[0-9]+$ || "$n" -ne "$2" ]]; then echo partial
-  elif grep -q $'^status-filtered missed\t' <<< "$1"; then echo unresolved
+  if grep -q $'^status-filtered missed\t' <<< "$1"; then echo unresolved
+  elif [[ ! "$2" =~ $RUN_LOG_COUNT_RE || "$n" -ne "$2" ]]; then echo partial
   else echo complete; fi
 }
 
@@ -87,8 +90,8 @@ run_log_count() { run_log_names "$1" --count; }
 
 # run_log_encode <name> <var>: set <var> to bats 1.8.2's log name for a test
 # named <name>, a copy of bats_encode_test_name in bats-preprocess. Encoding a
-# known name and matching it is exact; decoding a log name is not: "!90" and
-# "←" both encode as "-2190".
+# known name and matching it is exact; decoding a log name is not: in a UTF-8
+# locale "!90" and "←" both encode as "-2190".
 run_log_encode() {
   local name="$1" result='test_' hex char i
   if [[ ! "$name" =~ [^[:alnum:]\ _-] ]]; then

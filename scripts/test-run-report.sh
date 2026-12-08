@@ -9,9 +9,8 @@
 # It prints how many tests have a result and how many failed, which files are
 # complete, partway or not started, each failed test's name, and what comes
 # next, by the runner's own rule (run_log_verdict in lib/run-log.sh).
-# It reads .bats/last-run and the newest run log and writes nothing; it tries
-# the run lock for an instant to tell a run in progress, so a run started in
-# that instant can exit 1 with "another run-tests.sh run is in progress".
+# It reads .bats/last-run and the last two run logs and writes nothing. It
+# tries the run lock for an instant, so a run started then can fail to lock.
 # A file's total is counted from the file as it is now, as bats' preprocessor
 # finds tests, running no bats and no test code; after an edit it can differ
 # from the run's. A failed name no longer in its file shows in bats' encoding.
@@ -56,7 +55,7 @@ if [[ -z "$last_log" || "$last_log" == "$prev_log" ]]; then
   if [[ "$state" == running ]]; then
     echo "A run is in progress and no test has ended yet (${#files[@]} files, ${expected:-?} tests)."
   else
-    echo "The last run left no log of its own: it was stopped before any test ended, or a Ctrl-C deleted it. Run the tests again."
+    echo "The last run left no log of its own: it was stopped before any test ended, a Ctrl-C deleted it, or it started in the same second as the run before. Run the tests again."
   fi
   exit 0
 fi
@@ -67,22 +66,21 @@ results="$(run_log_results "$RUN_LOG_DIR/$last_log" "$RUN_LOG_DIR/$prev_log" "$L
 count_state() { [[ -z "$results" ]] && { echo 0; return; }; awk -F'\t' -v s="$1" '$1 ~ s' <<< "$results" | wc -l; }
 recorded=0
 [[ -n "$results" ]] && recorded="$(wc -l <<< "$results")"
-passed="$(count_state '^passed$')"
+passed="$(count_state '^(passed|status-filtered failed)$')"
 failed="$(count_state '^failed$')"
-unresolved="$(count_state '^status-filtered')"
+unresolved="$(count_state '^status-filtered missed$')"
 
-# The runner's --failed and --resume apply the same verdict.
+# The runner's verdict decides what is next; the count, the label.
 next="$(run_log_verdict "$results" "$expected")"
-case "$state:$next" in
-  running:*)        verdict="in progress" ;;
-  stopped:partial)  verdict="stopped before its end" ;;
-  *)                verdict="ended" ;;
-esac
+verdict=ended
+[[ "$expected" =~ $RUN_LOG_COUNT_RE && "$recorded" -eq "$expected" ]] ||
+  verdict="stopped before its end, or a setup_file failed"
+[[ "$state" == running ]] && verdict="in progress"
 
 echo "Run log: $last_log ($verdict)"
 line="Recorded $recorded of ${expected:-?} tests: $passed passed, $failed failed"
-[[ "$unresolved" -gt 0 ]] && line+=", $unresolved skipped by --failed/--resume with no earlier result"
-[[ "$expected" =~ ^[0-9]+$ ]] && line+=", $((expected - recorded)) without a result"
+[[ "$unresolved" -gt 0 ]] && line+=", $unresolved skipped by --resume with no earlier result"
+[[ "$expected" =~ $RUN_LOG_COUNT_RE ]] && line+=", $((expected - recorded)) without a result"
 echo "$line"
 
 # Per file: complete, partway, not started. One pass counts each file's
@@ -139,9 +137,9 @@ echo ""
 if [[ "$state" == running ]]; then
   echo "Next: wait for the run. To end a stuck test, kill that test's own process (the leaf under bats-exec-test in ps -ef --forest); bats ends the test and goes on, recording it as the test returns (usually failed). To stop the run, TERM its process group: kill -TERM -- -<pgid> (ps -o pgid= -p <bats pid>); a TERM to the bats process alone leaves the run and its lock alive. Not Ctrl-C, which makes bats delete this log. Then scripts/run-tests.sh --resume, under the same wrapper as the run."
 elif [[ "$next" == partial ]]; then
-  echo "Next: scripts/run-tests.sh --resume runs the tests without a result (under the same wrapper as the run, e.g. scripts/confine-tests.sh -- scripts/run-tests.sh --resume)."
+  echo "Next: scripts/run-tests.sh --resume runs the tests without a result (under the same wrapper as the run, e.g. scripts/confine-tests.sh -- scripts/run-tests.sh --resume). If a resume adds no result, a setup_file failed or a file did not parse: the run's output names it."
 elif [[ "$next" == unresolved ]]; then
-  echo "Next: run the full selection again. $(count_state '^status-filtered missed$') test(s) a --resume skipped have no earlier result (that log is gone), so --failed and --resume refuse this log."
+  echo "Next: run the full selection again. $unresolved test(s) a --resume skipped have no earlier result (a log of the chain is gone), so --failed and --resume refuse this log."
 elif [[ "$failed" -gt 0 ]]; then
   echo "Next: scripts/run-tests.sh --failed re-runs the $failed failed tests."
 else

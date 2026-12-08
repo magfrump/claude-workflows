@@ -1,10 +1,10 @@
-Commit: d6fb1187
+Commit: 4ad9bf7c
 Loop-pass short-circuit: used at fea67298
-Fact-check runs: 3, 3, 3
+Fact-check runs: 3, 3, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `feat/test-run-resume`, `main...HEAD` (6 files, +474/−23) | **Reviewed:** 2026-12-08 | **Status: 🔴 DOES NOT PASS** — R4 fixed at fe6e2ec7, awaiting the next confirming pass
+**Scope:** `feat/test-run-resume`, `main...HEAD` (6 files, +474/−23) | **Reviewed:** 2026-12-08 | **Status: 🟡 PASSES WITH CONCERNS** — confirming pass at 4ad9bf7c: 0 red, 5 amber (A18-A22), fixed in the next commit; awaiting the next confirming pass
 
 ---
 
@@ -40,6 +40,11 @@ Fact-check runs: 3, 3, 3
 | A15 | `.bats/last-run`'s layout was parsed at six sites in three files. | Architecture | Minor | architecture F2 | for-author | — | ✅ Fixed (fe6e2ec7) | — |
 | A16 | Stale text: guide line 144 ("`--help` says how", "prints little until it ends"); the run-tests.sh:485 comment; the encoder example (C14 not actually fixed); the empty-log wording; the report's exit-0 header. | Docs | Stale / Incorrect / Mostly accurate | Fact-check pass 3 (Claims 2-6); API-consistency F3, F8 | for-author | — | ✅ Fixed (fe6e2ec7) | — |
 | A17 | The report's mid-run Next line ends with a bare `--resume`, not "under the same wrapper". After a confined run, the rest would run unconfined. | API | Minor | API-consistency F4 | for-author | — | ✅ Fixed (fe6e2ec7) | — |
+| A18 | `run_log_verdict` tested the count before the unresolved line. A log both short and unresolved was "partial": the report and `--failed` advised `--resume`, which ran to the end before everything refused, and bats carries such a line into every later resume. | API / Correctness | Inconsistent (high); Minor | API F1; architecture F1; fact-check Claim 2 (r3) | for-author | — | 🟡 Open | — |
+| A19 | A failed setup_file leaves its tests without a result that no resume fills in. The verdict stays "partial", and the report kept advising `--resume` with "(stopped before its end)" and "0 failed". | API | Inconsistent (high); Minor | API F2; architecture F2; fact-check Claim 2 (r1) | for-author | — | 🟡 Open | — |
+| A20 | The `^[0-9]+$` count guard let `expected=08`/`09` (invalid octal) or a 20-digit value through, making the verdict "complete" whatever the count. Only a hand edit reaches it. | Security | Informational (executed) | security F1 | for-author | — | 🟡 Open | — |
+| A21 | The guide's "pipe into tail or grep" is wrong for grep. The `--resume` help's exit-1 list is inexact. The empty-log, encoder-locale and report-header wording, the report's no-log message, the runner's "no longer in <prev>", the test title, and the report's unresolved display count (it counted `status-filtered failed`) all needed fixes. | Docs / API | Incorrect + Mostly accurate | fact-check Claims 1, 3, 4; API F3, F4; architecture (out-of-scope notes) | for-author | — | 🟡 Open | — |
+| A22 | `run_log_field` puts its key in a sed script; every caller passes a literal. | Security | Informational (latent) | security F2 | for-author | — | 🟡 Open | — |
 
 ---
 
@@ -63,7 +68,7 @@ Fact-check runs: 3, 3, 3
 | C14 | The encoder comment's ambiguity example "-20 followed by 14" cannot occur (a space encodes as `_`). | Fact-check pass 2 (Claim 6) | Mostly accurate | for-author | — | Fixed (fe6e2ec7; the d4f0ae69 example was not real) |
 | C15 | f4f3fe78's "all 2847 tests" is 2850 at that commit (it adds 3); 0 differences holds. 5f42828d's "shows encoded" note was already corrected in f4f3fe78. (Loop's own records.) | Fact-check pass 2 (Claim 7) | Mostly accurate | for-author | — | Won't-Fix (loop's own record; corrected in d4f0ae69's body) |
 | C16 | Whether a host TERM to the run's process group ends a run under `scripts/confine-tests.sh` (bwrap `--unshare-pid` runs an init inside the namespace) and frees the lock cannot be checked in the sandbox. | Fact-check pass 2 (Claim 9) | Unverifiable | for-author | — | Deferred (host check during the Q-429 run) |
-| C17 | `run_log_count` is now a bash read loop, about 10x slower than `grep -c`. The report takes about 2.4 s. That is the price of matching bats exactly. | performance F1 | Informational | for-author | — | Won't-Fix (exactness over 1.7 s for a by-hand report) |
+| C17 | `run_log_count` is now a bash read loop, about 10x slower than `grep -c`. The report takes about 2.4 s. That is the price of matching bats exactly. | performance F1 | Informational | for-author | — | Won't-Fix (exactness over 1.7 s for a by-hand report; also covers performance F1 at 4ad9bf7c, the per-failing-file name lookup) |
 | C18 | Advising a TERM to the process group would also hit the caller's group when the run was started from a non-interactive shell. | security F2 | Informational | for-author | — | Won't-Fix (Q-429 runs from an interactive terminal) |
 | C19 | Smaller report/runner gaps: (a) the report suggests `--resume` where it exits 1 (all files gone, or one outside test/); (b) `expected=?` reads "stopped before its end"; (c) "1 failed tests" against the runner's `test(s)`. | API-consistency F5-F7 | Informational | for-author | — | Won't-Fix (each is followed by the runner's own clear message; no wrong action) |
 | C20 | d4f0ae69 says "run-tests.bats re-run after it, 1..47", but 1..47 is the plan line of run-tests.bats and eval-helpers-gating run together. (Loop's own record.) | Fact-check pass 3 (Claim 7) | Mostly accurate | for-author | — | Won't-Fix (corrected in the next fix commit's body) |
@@ -107,7 +112,7 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran at d6fb1187 (`*-review-2026-12-08-test-run-resume-final.md`). The fea67298 pass skipped them through the loop-pass short-circuit.
+All core critics ran at d6fb1187 (`*-review-2026-12-08-test-run-resume-final.md`) and at 4ad9bf7c (`*-review-2026-12-08-test-run-resume-4ad9bf7c.md`). The fea67298 pass skipped them through the loop-pass short-circuit.
 
 ## 🧩 Composition check
 

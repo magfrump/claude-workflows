@@ -562,7 +562,7 @@ kill_hung_run() {
 
   report
   [ "$status" -eq 0 ]
-  [[ "$output" == *"(stopped before its end)"* ]]
+  [[ "$output" == *"(stopped before its end, or a setup_file failed)"* ]]
   [[ "$output" == *"Recorded 3 of 5 tests: 2 passed, 1 failed, 2 without a result"* ]]
   [[ "$output" == *"Files: 2 selected, 1 complete, 1 partway, 0 not started"* ]]
   [[ "$output" == *"test/hang.bats (1 of 3)"* ]]
@@ -714,7 +714,7 @@ kill_hung_run() {
   [[ "$output" != *"1..1"* ]]
 }
 
-@test "--failed, --resume and the report all refuse a resumed log whose earlier results are gone" {
+@test "--failed, --resume and the report agree on a resumed log whose earlier results are gone" {
   hang_fixture hang.bats
   kill_hung_run test/alpha.bats test/hang.bats
   age_logs
@@ -727,7 +727,7 @@ kill_hung_run() {
   touch "$T/fixed"
   runner --failed
   [ "$status" -eq 1 ]
-  [[ "$output" == *"--failed: the last run ("*") holds 3 test(s) a --resume skipped whose earlier result is no longer in"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"--failed: the last run ("*") holds 3 test(s) a --resume skipped whose earlier result is in no remaining log"* ]] || { echo "$output"; return 1; }
   [[ "$output" != *"1..2"* ]]
   runner --resume
   [ "$status" -eq 1 ]
@@ -738,7 +738,7 @@ kill_hung_run() {
   [[ "$output" != *"Every test passed"* && "$output" != *"--failed re-runs"* ]]
 }
 
-@test "a resume whose previous log is empty (a run that ended no test and carried nothing over) is counted in full" {
+@test "a resume whose previous log is empty (a --failed run that skipped nothing and ended no test) is counted in full" {
   runner test/gamma.bats test/sub/beta.bats
   [ "$status" -eq 0 ]
   age_logs
@@ -757,4 +757,25 @@ kill_hung_run() {
   runner --failed
   [ "$status" -eq 0 ]
   [[ "$output" == *"nothing to re-run"* ]]
+}
+
+@test "a log both short and with a lost earlier result gets a full run, not a --resume" {
+  runner test/gamma.bats test/sub/beta.bats
+  [ "$status" -eq 0 ]
+  age_logs
+  # A resume's log that skipped gamma (whose result is in no remaining log)
+  # and was stopped before beta ended.
+  sed -n '/gamma/s/^passed /status-filtered missed /p' "$LOG_DIR/2000-01-01 00:00:01 UTC.log" \
+    > "$LOG_DIR/2000-01-01 00:00:02 UTC.log"
+  rm "$LOG_DIR/2000-01-01 00:00:01 UTC.log"
+  AGED=2
+  sed -i 's/^prev-log=.*/prev-log=2000-01-01 00:00:01 UTC.log/' "$T/.bats/last-run"
+  report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"(stopped before its end, or a setup_file failed)"* && "$output" == *"Next: run the full selection again. 1 test(s)"* ]] || { echo "$output"; return 1; }
+  runner --resume
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"holds 1 test(s)"* && "$output" != *"1..1"* ]]
+  runner --failed
+  [ "$status" -eq 1 ]
 }

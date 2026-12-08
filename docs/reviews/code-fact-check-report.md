@@ -1,82 +1,53 @@
 # Code Fact-Check Report
 
-**Commit:** d6fb1187
+**Commit:** 4ad9bf7c
 **Replication:** k=3
 **Repository:** /workspace/.worktrees/wt-test-run-resume (branch feat/test-run-resume)
-**Scope:** confirming pass, `git diff main...HEAD` (docs/reviews excluded) plus main..HEAD commits; merged from `code-fact-check-report-r1.md`, `-r2.md`, `-r3.md` (most-severe-wins, annotations by union). The fea67298 pass's merged report is in git at d4f0ae69.
+**Scope:** confirming pass, `git diff main...HEAD` (docs/reviews excluded) plus main..HEAD commits; merged from `code-fact-check-report-r1.md`, `-r2.md`, `-r3.md` (most-severe-wins). The d6fb1187 pass's merged report is in git at fe6e2ec7.
 **Checked:** 2026-12-08
-**Total claims checked:** 8 clusters (per-replicate detail: r1 34, r2 34, r3 30)
-**Summary:** 1 verified, 3 mostly accurate, 2 stale, 2 incorrect, 0 unverifiable (host-only items as in the fea67298 pass)
+**Total claims checked:** 7 clusters (per replicate: r1 40, r2 32, r3 23)
+**Summary:** 2 verified, 4 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable (host-only items unchanged)
 
 ---
 
-## Claim 1: the report's Next line follows the runner ("Every test passed." / "--failed re-runs …") for a complete log
-
-**Location:** `scripts/test-run-report.sh:150-156`; also `scripts/run-tests.sh:348-350` (critic API F2)
+## Claim 1: guides/test-hermeticity.md:144 "a pipe into `tail` or `grep` shows nothing until it ends" (and fe6e2ec7's body)
 **Type:** Behavioral · **Verdict:** Incorrect · **Confidence:** High · **Verification mode:** executed
-**Scope:** a log whose count is complete but which holds unresolved `status-filtered missed` lines (an earlier log of the chain removed).
-**Replicate verdicts:** r1=— · r2=Incorrect · r3=— · single-replicate detection
-**Replicate annotations:** r2: "the final else checks only $failed, never $unresolved; --failed refuses the same log; no test covers it"
-**Evidence:** `/home/node/.claude/jobs/34c110b8/tmp/cfc3-r2/`
+**Replicate verdicts:** r1=Incorrect · r2=Incorrect · r3=Incorrect
+**Replicate annotations:** "grep to a terminal printed each result as its test ended; true for tail only"
 **Legibility-target:** for-author
 
-## Claim 2: encoder ambiguity example `"-e91"` = U+0E91 or "é"+"1"; d4f0ae69 "C14 … is now a real case"
-
-**Location:** `scripts/lib/run-log.sh:84-85`, commit d4f0ae69
-**Type:** Reference · **Verdict:** Incorrect · **Confidence:** High · **Verification mode:** executed
-**Replicate verdicts:** r1=Incorrect · r2=Mostly accurate · r3=Incorrect
-**Replicate annotations:** r1+r2+r3: "both are alnum in C.UTF-8 and kept as is" · real cases: "!90"/"←" → -2190 (r3), ",2"/U+02C2 → -2c2 (r2), "§1" → -a71 (r1)
+## Claim 2: run_log_verdict's "partial: … --resume finishes it"
+**Location:** `scripts/lib/run-log.sh:68`, report label/Next, --resume help · **Type:** Behavioral · **Verdict:** Mostly accurate · **Confidence:** High · **Verification mode:** executed
+**Replicate verdicts:** r1=Mostly accurate (setup_file) · r2=Mostly accurate ("not equal", not "fewer") · r3=Mostly accurate (+ short-and-unresolved ordering, Claim 14)
+**Replicate annotations:** r1: "after a setup_file failure --resume adds nothing; the report keeps advising --resume" · r3: "a log both short and unresolved gets partial: --resume runs before everything refuses"
 **Legibility-target:** for-author
 
-## Claim 3: `guides/test-hermeticity.md:144` "`scripts/run-tests.sh --help` says how" to stop a run; "prints little until it ends"
-
-**Type:** Reference · **Verdict:** Stale · **Confidence:** High · **Verification mode:** static
-**Replicate verdicts:** r1=Stale · r2=Stale (+Incorrect on "prints little") · r3=Stale
-**Replicate annotations:** r2: "a serial run prints a line per test; it was the pipe into tail that showed nothing"
+## Claim 3: --resume help "Exit 1 … a log --failed refuses"
+**Location:** `scripts/run-tests.sh:43-45` · **Verdict:** Mostly accurate · **Verification mode:** static
+**Replicate verdicts:** r1=MA · r2=MA · r3=MA
+**Replicate annotations:** "--failed also refuses partial logs, which --resume runs; omits 'none of the files exists'"
 **Legibility-target:** for-author
 
-## Claim 4: `scripts/run-tests.sh:485` `# Log lines are "failed <absolute file>\t<test id>"`
-
-**Type:** Reference · **Verdict:** Stale · **Confidence:** High · **Verification mode:** static
-**Replicate verdicts:** r1=Stale · r2=Stale · r3=Stale
-**Replicate annotations:** "the line below now reads run_log_results output, failed\t<file>\t<id>"
+## Claim 4: empty-log wording; encoder example; report header/messages; test title
+**Location:** `scripts/lib/run-log.sh:30-32`, `:90-91`; `scripts/test-run-report.sh:12`, `:59`; `test/scripts/run-tests.bats:717`, `:741` · **Verdict:** Mostly accurate · **Verification mode:** executed
+**Replicate verdicts:** r1=MA · r2=MA · r3=MA
+**Replicate annotations:** "only a --failed/--resume run that skipped nothing leaves an empty log" · "-2190 for both only in a UTF-8 locale" · "the report also reads the previous log" · "no-log message omits the same-second cause" · "the report does not 'refuse'"
 **Legibility-target:** for-author
 
-## Claim 5: "bats can leave an empty log (a --failed run killed before its first test ends)" (run-log.sh:39-41, test name/comment, d4f0ae69)
-
-**Type:** Behavioral · **Verdict:** Mostly accurate · **Confidence:** High · **Verification mode:** executed
-**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
-**Replicate annotations:** "only when it skipped no test; otherwise bats writes status-filtered lines first"
+## Claim 5: commit records (fe6e2ec7 "checked" items; d4f0ae69 correction)
+**Verdict:** Mostly accurate · **Verification mode:** executed
+**Replicate verdicts:** r1=MA · r2=Verified · r3=Verified
 **Legibility-target:** for-author
 
-## Claim 6: report header "Exit status: 0 when a report was printed"
-
-**Type:** Reference · **Verdict:** Mostly accurate · **Confidence:** High · **Verification mode:** executed
-**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=—
-**Replicate annotations:** r1: "0 also covers the one-line no-test-yet / no-log-of-its-own messages"
-**Legibility-target:** for-author
-
-## Claim 7: commit records: d4f0ae69 "run-tests.bats re-run after it, 1..47"; f4f3fe78 "recorded failed", "2847 tests"
-
-**Type:** Reference · **Verdict:** Mostly accurate · **Confidence:** High · **Verification mode:** executed
-**Replicate verdicts:** r1=MA/Incorrect (f4f3fe78, already corrected in the tree) · r2=MA · r3=MA
-**Replicate annotations:** r2: "1..47 is run-tests.bats + eval-helpers-gating together; run-tests.bats alone was 1..40" · all: "f4f3fe78's live-text errors are fixed by d4f0ae69; records only"
-**Legibility-target:** for-author
-
-## Claim 8: R3 fold fix, A11 wording, A13 exact names and counts (2851, C.UTF-8 and C), A14 file pick, d4f0ae69 gate figures, 720 lines, mutations, stop advice (unconfined)
-
-**Type:** Behavioral · **Verdict:** Verified · **Confidence:** High · **Verification mode:** executed
-**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+## Claim 6: run_log_verdict as the one rule; four log states agree across report, --failed, --resume; run_log_field/run_log_files the only production readers of last-run
+**Verdict:** Verified · **Verification mode:** executed
+**Replicate verdicts:** r1=V · r2=V · r3=V
 **Legibility-target:** for-orchestrator-synthesis
 
----
-
-## Claims Requiring Attention
-
-- **Incorrect:** Claim 1 (behavioral, report/runner advice), Claim 2
-- **Stale:** Claims 3, 4
-- **Mostly accurate:** Claims 5, 6, 7
+## Claim 7: fe6e2ec7 gate figures (1..40, 1..7, 1..40, 1..2435), 2851 tests, 719 lines, the mutation
+**Verdict:** Verified · **Verification mode:** executed
+**Replicate verdicts:** r1=V · r2=V · r3=V
+**Legibility-target:** for-orchestrator-synthesis
 
 ## Verdict stability
-
-8 clusters. All three replicates agreed on 4 of them (3, 4, 5, 8) and disagreed on 4 (1, 2, 6, 7). Agreement: 4/8 = 50%. Claims 1 and 6 were each found by a single replicate.
+7 clusters; all replicates agreed on 5 (71%). Claim 2's three causes are each one replicate's detection, merged by union.
