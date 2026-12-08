@@ -251,7 +251,8 @@ Tip: 595f91fab7ef8e9dd69d376c908ef987e724eaa4
 > ok docs/working/briefs/2026-12-06-removal-followup-corrections.md 595f91fab7ef8e9dd69d376c908ef987e724eaa4
 
 ### Q-426 · image-lag
-**Needs:** you: terminal · **Opened:** 2026-12-03 · **Status:** OPEN
+**Needs:** you: terminal · **Opened:** 2026-12-03 · **Status:** ANSWERED
+Q-426: met — image 59eca0ede0826c195bb65b570f34b6b969ffdcc5 holds the gate code of main ead0dfffff9dce4e7f60bb5c6c74ae9394f171d8
 
 Install the release that carries two changes you approved: the dev cycle reading decision 039's runtime log (Q-420), and the self-improvement loop's removal (Q-428).
 
