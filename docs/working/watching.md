@@ -253,6 +253,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-03 (iteration 2026-12-04-0135 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-06 (iteration 2026-12-06-2013 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-06 (iteration 2026-12-07-0501 UTC):** `--since 2026-12-02`: `counts: code-changed=0 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-07 (iteration 2026-12-08-0744 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0` (Q-425 to Q-430, the filter-driver branch, whose change against main differed). Not met.
 - **Interim:** the carry is not built; an approved branch that comes back for a conflict gets a new merge entry, as today.
 
 ## Closed
