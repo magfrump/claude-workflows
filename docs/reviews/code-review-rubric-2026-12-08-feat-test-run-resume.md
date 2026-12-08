@@ -4,7 +4,7 @@ Fact-check runs: 3, 3, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `feat/test-run-resume`, `main...HEAD` (6 files, +474/−23) | **Reviewed:** 2026-12-08 | **Status: 🟡 PASSES WITH CONCERNS** — confirming pass at 4ad9bf7c: 0 red, 5 amber (A18-A22), fixed in the next commit; awaiting the next confirming pass
+**Scope:** `feat/test-run-resume`, `main...HEAD` (6 files, +474/−23) | **Reviewed:** 2026-12-08 | **Status: 🟡 PASSES WITH CONCERNS** — confirming pass at 4ad9bf7c: 0 red, 5 amber (A18-A22), fixed at 8d2abc86; awaiting the next confirming pass
 
 ---
 
@@ -40,11 +40,11 @@ Fact-check runs: 3, 3, 3, 3
 | A15 | `.bats/last-run`'s layout was parsed at six sites in three files. | Architecture | Minor | architecture F2 | for-author | — | ✅ Fixed (fe6e2ec7) | — |
 | A16 | Stale text: guide line 144 ("`--help` says how", "prints little until it ends"); the run-tests.sh:485 comment; the encoder example (C14 not actually fixed); the empty-log wording; the report's exit-0 header. | Docs | Stale / Incorrect / Mostly accurate | Fact-check pass 3 (Claims 2-6); API-consistency F3, F8 | for-author | — | ✅ Fixed (fe6e2ec7) | — |
 | A17 | The report's mid-run Next line ends with a bare `--resume`, not "under the same wrapper". After a confined run, the rest would run unconfined. | API | Minor | API-consistency F4 | for-author | — | ✅ Fixed (fe6e2ec7) | — |
-| A18 | `run_log_verdict` tested the count before the unresolved line. A log both short and unresolved was "partial": the report and `--failed` advised `--resume`, which ran to the end before everything refused, and bats carries such a line into every later resume. | API / Correctness | Inconsistent (high); Minor | API F1; architecture F1; fact-check Claim 2 (r3) | for-author | — | 🟡 Open | — |
-| A19 | A failed setup_file leaves its tests without a result that no resume fills in. The verdict stays "partial", and the report kept advising `--resume` with "(stopped before its end)" and "0 failed". | API | Inconsistent (high); Minor | API F2; architecture F2; fact-check Claim 2 (r1) | for-author | — | 🟡 Open | — |
-| A20 | The `^[0-9]+$` count guard let `expected=08`/`09` (invalid octal) or a 20-digit value through, making the verdict "complete" whatever the count. Only a hand edit reaches it. | Security | Informational (executed) | security F1 | for-author | — | 🟡 Open | — |
-| A21 | The guide's "pipe into tail or grep" is wrong for grep. The `--resume` help's exit-1 list is inexact. The empty-log, encoder-locale and report-header wording, the report's no-log message, the runner's "no longer in <prev>", the test title, and the report's unresolved display count (it counted `status-filtered failed`) all needed fixes. | Docs / API | Incorrect + Mostly accurate | fact-check Claims 1, 3, 4; API F3, F4; architecture (out-of-scope notes) | for-author | — | 🟡 Open | — |
-| A22 | `run_log_field` puts its key in a sed script; every caller passes a literal. | Security | Informational (latent) | security F2 | for-author | — | 🟡 Open | — |
+| A18 | `run_log_verdict` tested the count before the unresolved line. A log both short and unresolved was "partial": the report and `--failed` advised `--resume`, which ran to the end before everything refused, and bats carries such a line into every later resume. | API / Correctness | Inconsistent (high); Minor | API F1; architecture F1; fact-check Claim 2 (r3) | for-author | — | ✅ Fixed (8d2abc86) | — |
+| A19 | A failed setup_file leaves its tests without a result that no resume fills in. The verdict stays "partial", and the report kept advising `--resume` with "(stopped before its end)" and "0 failed". | API | Inconsistent (high); Minor | API F2; architecture F2; fact-check Claim 2 (r1) | for-author | — | ✅ Fixed (8d2abc86) | — |
+| A20 | The `^[0-9]+$` count guard let `expected=08`/`09` (invalid octal) or a 20-digit value through, making the verdict "complete" whatever the count. Only a hand edit reaches it. | Security | Informational (executed) | security F1 | for-author | — | ✅ Fixed (8d2abc86) | — |
+| A21 | The guide's "pipe into tail or grep" is wrong for grep. The `--resume` help's exit-1 list is inexact. The empty-log, encoder-locale and report-header wording, the report's no-log message, the runner's "no longer in <prev>", the test title, and the report's unresolved display count (it counted `status-filtered failed`) all needed fixes. | Docs / API | Incorrect + Mostly accurate | fact-check Claims 1, 3, 4; API F3, F4; architecture (out-of-scope notes) | for-author | — | ✅ Fixed (8d2abc86) | — |
+| A22 | `run_log_field` puts its key in a sed script; every caller passes a literal. | Security | Informational (latent) | security F2 | for-author | — | ✅ Fixed (8d2abc86) | — |
 
 ---
 
