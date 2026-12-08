@@ -10,9 +10,11 @@
 #   skill_completed — pairs with a "skill" event where via == "skill_tool"
 #   agent_completed — pairs with an "agent" or "agent_skill" event
 #
-# Pairing: consumers match by (name, project, branch) and pick the most recent
-# pre-event preceding this post-event. Duration is computed as post.ts - pre.ts
-# when `duration_ms` is not supplied by the tool_response.
+# Pairing: no consumer pairs these with their pre-events today;
+# scripts/skill-usage-report.sh counts them by event and name. A consumer that
+# pairs them would match by (name, project, branch), take the most recent
+# pre-event before this post-event, and compute post.ts - pre.ts when
+# `duration_ms` is not supplied by the tool_response.
 
 # Shared preamble + agent-name helper. Same setup as log-usage.sh; sets
 # trap, reads INPUT, gates TOOL_NAME, and populates TS/PROJECT/BRANCH/LOG_FILE.

@@ -30,6 +30,7 @@ shim() {
       echo 'exec "$REAL" "$@"'; } > "$SHIM/git"
     chmod +x "$SHIM/git"
 }
+FNOTE="; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed, or that was just written, can read as modified until git status there refreshes the index"
 # refused WHY: --merge refused brief x with WHY, listed feat/x's path, and left main at M.
 refused() {
     [ "$status" -eq 2 ] && [ "${lines[0]}" = "refuse $B: $1" ] && [ "${lines[1]}" = "path $B A work-feat-x.txt" ] \
@@ -68,6 +69,41 @@ Build-loop-gate: 2026-10-01-x" ]
     [ "$status" -eq 0 ] && [ "${lines[0]}" = "merged $B $T $TR $n" ] && [ -z "$stderr" ] || { show; return 1; }
     [ "$(git rev-parse HEAD)" = "$n" ] && [ ! -e "$BATS_TEST_TMPDIR/hook-ran" ] || { echo "HEAD or a hook"; return 1; }
     [ -e "$BATS_TEST_TMPDIR/clean-ran" ] || { echo "the clean filter never ran, so the setup was not in effect"; return 1; }
+}
+
+@test "--merge reads W's tracked files without its filter drivers, so a planted clean filter cannot hide an edit the fast-forward would overwrite; the way forward is named (brief 2026-12-03-gate-pin-filter-drivers)" {
+    echo base > shared.txt && commit_all shared; sm "work-feat-x.txt shared.txt"
+    git checkout -q feat/x && echo landed > shared.txt && commit_all landed && git checkout -q main
+    T="$(git rev-parse feat/x)"; orch
+    # A clean filter that prints main's bytes whatever the file holds: the owner's own git status sees no
+    # edit of the same size (a size change alone shows as one).
+    git config filter.lie.clean "touch '$BATS_TEST_TMPDIR/clean-ran'; echo base"; echo 'shared.txt filter=lie' > "$R/.git/info/attributes"
+    echo edit > "$R/shared.txt"; touch -d '2000-01-01' "$R/shared.txt"
+    [ -z "$(git -C "$R" status --porcelain --untracked-files=no)" ] && [ -e "$BATS_TEST_TMPDIR/clean-ran" ] || { echo "the setup was not in effect"; return 1; }
+    rm -f "$BATS_TEST_TMPDIR/clean-ran"; touch -d '2001-01-01' "$R/shared.txt"
+    mrg "$B" --expect "$T"
+    [ "$status" -eq 2 ] && [ "${lines[0]}" = "refuse $B: the worktree with the default branch checked out has tracked edits the land can neither carry nor restore: shared.txt$FNOTE" ] \
+        && [ "$(git rev-parse main)" = "$M" ] && [ "$(cat "$R/shared.txt")" = edit ] && [ ! -e "$BATS_TEST_TMPDIR/clean-ran" ] || { show; return 1; }
+}
+
+@test "--merge into W refuses with GIT_DIR set in the caller's environment, before reading W's filter drivers from it (a submodule's status would drop it and run its own filter unpinned; brief 2026-12-03-gate-pin-filter-drivers, final security F1)" {
+    rv; git checkout -q main && orch; M="$(git rev-parse main)"
+    GIT_DIR="$R/.git" mrg "$B" --expect "$T" --approved Q-001
+    [ "$status" -eq 2 ] && [[ "${lines[0]}" == "refuse $B: "*"GIT_DIR is set in the caller's environment, so git can read another repository, work tree, index or object store" ]] \
+        && [ "$(git rev-parse main)" = "$M" ] || { show; return 1; }
+}
+
+@test "--merge into W in a git-lfs-shaped repository (filter.lfs.required true): no refusal, and the fast-forward writes W's new files through the smudge filter, as the owner's git would (brief 2026-12-03-gate-pin-filter-drivers)" {
+    echo '*.bin filter=lfs' > .gitattributes
+    git config filter.lfs.clean "sed s/^content/pointer/"; git config filter.lfs.smudge "touch '$BATS_TEST_TMPDIR/smudge-ran'; sed s/^pointer/content/"
+    git config filter.lfs.required true; commit_all attrs; sm "work-feat-x.txt b.bin"
+    git checkout -q feat/x && echo content > b.bin && commit_all bin && git checkout -q main
+    T="$(git rev-parse feat/x)"; M="$(git rev-parse main)"; TR="$(git merge-tree --write-tree main feat/x)"; orch
+    [ "$(git cat-file blob feat/x:b.bin)" = pointer ] || { echo "the lfs shape was not set up"; return 1; }
+    rm -f "$BATS_TEST_TMPDIR/smudge-ran"
+    mrg "$B" --expect "$T"; n="$(git rev-parse main)"
+    [ "$status" -eq 0 ] && [ "${lines[0]}" = "merged $B $T $TR $n" ] && [ -z "$stderr" ] || { show; return 1; }
+    [ "$(cat "$R/b.bin")" = content ] && [ -e "$BATS_TEST_TMPDIR/smudge-ran" ] || { echo "W holds $(cat "$R/b.bin")"; return 1; }
 }
 
 @test "--merge leaves main where another writer moved it between the check and the swap, and refuses git state planted after the check (T22, G17, row 494, U3a2)" {
