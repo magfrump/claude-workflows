@@ -39,11 +39,12 @@
 #   --resume  Finish a stopped run: run only the tests of its files its log
 #             holds no result for (bats --filter-status missed). No category
 #             flag, FILE or --failed (exit 2). Exit 1: no run or log of its
-#             own, a last-run file outside test/ or none left, or a lost
-#             earlier result (see "Resumed logs"); 0 when nothing is left. A
-#             failed setup_file's tests stay without a result; a Ctrl-C'd run
-#             cannot resume (bats deletes its log). scripts/test-run-report.sh
-#             shows results so far and how to stop a stuck test or run.
+#             own, a last-run file outside test/ or none left, a lost earlier
+#             result (see "Resumed logs"), or .bats/ unwritable; 0 when nothing
+#             is left. A failed setup_file's tests stay without a result; a
+#             Ctrl-C'd run cannot resume (bats deletes its log).
+#             scripts/test-run-report.sh shows results so far and how to stop
+#             a stuck test or run.
 #   --jobs N  Run up to N test files at once (see "Parallel runs"). N is 1
 #             to 999, digits only, no leading zero; anything else is a usage
 #             error (exit 2). 1, the default, runs serially; N above the
@@ -84,15 +85,16 @@
 # <filter>" line, with no result. Before --failed or --resume reads the newest
 # log, the runner folds it: each such line becomes the test's result in the
 # log that run filtered from (prev-log), itself folded before, while no log of
-# the chain is removed (none is pruned). A line it cannot resolve may hide a
-# failure, so --failed and --resume refuse that log (run_log_verdict).
+# the chain is removed (none is pruned). An unresolved "missed" line may hide
+# a failure, so --failed and --resume refuse that log (run_log_verdict); an
+# unresolved "failed" line was a pass.
 #
 # Only one run at a time records in a checkout: the runner takes an flock on
 # .bats/lock before reading or writing any of this, and bats inherits the
 # lock's descriptor, so it is held until bats and every process it started
 # have exited. A second run meanwhile exits 1. When .bats/ cannot be written
 # (or flock is missing), the runner warns and runs without the lock or
-# recording, and --failed exits 1.
+# recording, and --failed and --resume exit 1.
 #
 # Locale: when the ambient locale (LC_ALL, else LANG) is not installed, every
 # bash subprocess prints a setlocale warning to stderr, and bats' `run` folds
@@ -280,7 +282,7 @@ elif [[ "$failed_only" == true || "$resume" == true ]]; then
   echo "ERROR: $mode_flag: cannot write the run log under ${RUN_LOG_DIR#"$REPO_ROOT"/} (or flock is missing)" >&2
   exit 1
 else
-  echo "WARNING: cannot write ${RUN_LOG_DIR#"$REPO_ROOT"/} (or flock is missing); running without recording (--failed will not see this run)" >&2
+  echo "WARNING: cannot write ${RUN_LOG_DIR#"$REPO_ROOT"/} (or flock is missing); running without recording (--failed, --resume and test-run-report.sh will not see this run)" >&2
 fi
 
 # --failed needs a complete run, --resume an incomplete one; both read the

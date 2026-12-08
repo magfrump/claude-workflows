@@ -68,7 +68,8 @@ run_log_files() { sed '1,2d' "$1"; }
 # run_log_verdict <results> <expected>: the one rule runner and report apply.
 # unresolved: a skipped test's earlier result is gone; bats carries the line
 # into every later resume, so only a full run helps. partial: results do not
-# match the count: a stopped run, or a failed setup_file no resume fills in.
+# match the count (or none was recorded): a stopped run, a failed setup_file
+# or unparsable file no resume fills in, or a suite edited since.
 # complete: otherwise. RUN_LOG_COUNT_RE: a count bash compares as decimal.
 RUN_LOG_COUNT_RE='^(0|[1-9][0-9]{0,17})$'
 run_log_verdict() {
