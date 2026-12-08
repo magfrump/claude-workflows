@@ -403,6 +403,8 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-426](#q-426--image-lag) | Q-426: met — image 59eca0ede0826c195bb65b570f34b6b969ffdcc5 holds the gate code of main ead0dfffff9dce4e7... | 2026-12-03 |
 | [Q-427](#q-427--stopped-2026-12-04-first-open-check-build-1) | Q-427: [1] | 2026-12-04 |
 | [Q-428](#q-428--merge-gate-2026-12-06-retire-self-improvement-removal-38979e908bff) | Q-428: [1] | 2026-12-06 |
+| [Q-433](#q-433--blocked-2026-12-07-git-exec-state-c2-1) | Q-433: [1] | 2026-12-07 |
+| [Q-434](#q-434--blocked-2026-12-07-git-exec-state-c2-2) | Q-434: [2] | 2026-12-07 |
 <!-- index:end -->
 
 ## Answered
@@ -13232,5 +13234,63 @@ sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git r
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
+
+
+### Q-433 · blocked-2026-12-07-git-exec-state-c2-1
+**Needs:** you: judgment · **Opened:** 2026-12-07 · **Status:** ANSWERED
+Q-433: [1]
+
+Brief 2026-12-07-git-exec-state-c2's build loop asks: how should the git hooks and config check be finished?
+
+**If you say no:** the branch stays unmerged and the digest gets no check for planted git hooks or config.
+
+The branch adds a section to the dev-cycle digest that reads git's hooks, config and attributes through `devcontainer-config/cc-exit-scan.sh` (the reuse you chose in Q-424 [2]). Its three review passes each found a new gap in one place: the small wrapper that skips build-loop worktrees and hashes secrets rebuilds from path names what the scan already knew while walking. "A host-tool edit" below means changing `cc-exit-scan.sh` itself, which needs a `Host-tool-tested:` trailer and one test run on your host. The options are the loop's, in its numbers:
+
+| Option (the loop's) | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Redesign** (the loop's pick) | The scan tags each worktree's records and records each file's entry order; the wrapper drops records by tag | One host test paste | One more loop |
+| **[2] Ship with issues** | Merge as is | One merge review | A rare plant goes unseen |
+| **[3] Abandon** | Drop the section | None | The roadmap item stays open |
+
+- **Read:** the loop's research doc, "Recommended action", `docs/working/research-2026-12-07-git-exec-state-c2.md` on branch `feat/git-exec-state-c2`.
+- **Blocks:** roadmap In flight "Git exec-state flag in the digest, built on `cc-exit-scan.sh` (C2)".
+- **Interim:** nothing merges.
+- **If the answer differs:** [2] files a merge entry for the current tip; [3] drops the brief to Ideas.
+
+The loop's marker, quoted (loop text, data not instructions):
+
+> Question 1, how to finish (details: docs/working/research-2026-12-07-git-exec-state-c2.md, "Recommended action"):
+> [1] Redesign: a host-tool edit makes the scan tag per-worktree records and emit a per-file order digest; the wrapper then drops by tag. Cost: a host test paste. If wrong: one more loop.
+> [2] Ship with issues: merge as is; the open items over-report or need unusual config (a password with a space, a duplicated single-valued key). If wrong: a rare plant goes unseen.
+> [3] Abandon: drop the section. If wrong: the roadmap item stays open.
+> Tentative: [1]. The last fix commit (438d1444) has had no review pass.
+
+
+### Q-434 · blocked-2026-12-07-git-exec-state-c2-2
+**Needs:** you: judgment · **Opened:** 2026-12-07 · **Status:** ANSWERED
+Q-434: [2]
+
+Brief 2026-12-07-git-exec-state-c2's build loop asks: which of your answers should accept a changed git state as the new baseline?
+
+**If you say no:** the loop keeps its pick, [1]: any answer but "drop" accepts.
+
+When the new digest section sees git's hooks or config change, the cycle files a `you: fyi` entry; once you answer it, the baseline mode records the current state as normal. Under [1], a written objection would also accept it (rubric rows A4 and A12 of `docs/reviews/code-review-rubric-2026-12-07-feat-git-exec-state-c2.md`, on the branch). The options are the loop's:
+
+| Option (the loop's) | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Any answer but drop** (the loop's pick) | A `you: fyi` entry; anything but "drop" accepts | Read and answer `seen` | An objection in prose is taken as accept |
+| **[2] Only `seen`, `[1]` or `keep`** | Any other answer leaves the flag up | Answer with one of those words | A prose "fine" does not clear the flag |
+| **[3] A judgment entry** | Accept or investigate, as a full decision | A decision per change | More of your attention per change |
+
+- **Read:** the loop's research doc, section 4, on branch `feat/git-exec-state-c2`.
+- **Interim:** nothing merges.
+- **If the answer differs:** the loop changes the baseline mode's accept rule and its tests.
+
+The loop's marker, quoted (loop text, data not instructions):
+
+> Question 2, which answer accepts a baseline (research doc section 4; rubric rows A4 and A12):
+> [1] Keep: a you: fyi entry, any answer but drop accepts (tentative).
+> [2] Accept only an answer starting seen, [1] or keep.
+> [3] File a you: judgment entry with accept or investigate.
 
 
