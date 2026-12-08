@@ -1,724 +1,569 @@
-Commit: fea67298
+Commit: d6fb1187
 
 # Code Fact-Check Report
 
 **Repository:** /workspace/.worktrees/wt-test-run-resume (branch feat/test-run-resume)
-**Scope:** branch diff `git diff main...HEAD` (docs/reviews excluded), plus commit messages of f4f3fe78 and 5f42828d; final confirming pass, Stage 1 replicate
+**Scope:** branch diff `git diff main...HEAD` (HEAD d6fb1187), docs/reviews excluded; commit messages main..HEAD. Final confirming pass, Stage 1 replicate r3.
 **Checked:** 2026-12-08
-**Total claims checked:** 33
-**Summary:** 24 verified, 3 mostly accurate, 0 stale, 4 incorrect, 2 unverifiable
+**Total claims checked:** 30
+**Summary:** 20 verified, 4 mostly accurate, 2 stale, 3 incorrect, 1 unverifiable
 
-Probe outputs are in `/home/node/.claude/jobs/34c110b8/tmp/code-fact-check-report-r3/` (abbreviated `$S/` below). Every probe ran under `timeout` in its own `mktemp -d` directory, which it then removed; none touched `/workspace/.bats`. Prior pattern log read (`docs/reviews/hallucination-patterns.md`): claim 26 resembles entries at lines 28 and 30 (test counts in commit messages).
-
-### New finding the fix round introduced (Claims 7b, 8b, 11c)
-
-`run_log_folded`'s awk uses `NR == FNR` to tell the first file from the second. When `<prev>` exists but is **empty**, every line of `<log>` is consumed as "prev", so nothing is printed. bats does create empty logs: `bats-exec-suite:271-273` opens `>>"$BATS_RUNLOG_FILE"` for the carry-over loop even when that loop has no iterations. A `--failed` run with nothing to filter (every test failed before) that is killed before its first test ends leaves an empty newest log. Once `--resume` finishes the run, the report says "Recorded 0 of 2 … (stopped before its end)", and `--failed` refuses a log that holds both results (`$S/probe-emptyprev.out`). The fix round made `run_log_results` (fold over prev on every count) the single counter, which is how this reaches the counts.
+Execution logs live in this replicate's scratch dir, `/home/node/.claude/jobs/34c110b8/tmp/cfc3-r3/`, abbreviated `$S` below (the review rules let this pass write only this report). All probes ran on bats 1.8.2 under `timeout` in `mktemp -d` copies of the tree (`git archive d6fb1187`, plus `f4f3fe78` and `5f42828d` for the counts). Every probe process was stopped and every temp dir removed before this report was written. The hallucination pattern log was read; the one match is noted at Claim 26. Per the review rules this pass did not append to it.
 
 ---
 
-## Claim 1: "kill that test's own process, the leaf under `bats-exec-test` in `ps -ef --forest`: bats records it failed and goes on"
+## Claim 1: "[1] waive to ~650 at the first review (491 lines with two reds open), raised to ~720 after the fix round (702 lines)" (plus d4f0ae69 "720 changed code lines", f4f3fe78 "702 changed code lines")
 
-**Location:** `docs/working/questions.md:166` (also `scripts/run-tests.sh:51-54`, `scripts/test-run-report.sh:149`)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a test hung in a foreground leaf process (`sleep`) whose test fails on a non-zero status, run serially through the runner; does not establish the outcome for a test whose assertions accept the killed command's status (e.g. `run cmd` and then checking `status -ne 0`), or for a leaf whose parent retries or loops. Behaviour under the bwrap/unshare wrapper was not run.
-
-Probe A started the copied runner with `setsid`. The `--forest` listing showed `bats-exec-test … test_p2_hangs` → `sleep 40`. A `kill -TERM` to the sleep made bats print `not ok 2 p2 hangs … failed with status 143`, then `ok 3 p3`. The log held `passed …test_p1`, `failed …test_p2_hangs`, `passed …test_p3`, and the lock was free afterwards (paraphrased — no quote available because the evidence is probe output, captured in the file named on the Evidence line).
-
-Command: `timeout 200 bash $S/probe-kill.sh`, cwd `/workspace/.worktrees/wt-test-run-resume`, exit 0, 2026-12-08T21:40:27Z.
-
-**Evidence:** `$S/probe-kill.out` (section A), `$S/probe-kill.sh`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 2: "To stop the whole run, TERM its process group: `kill -TERM -- -<pgid>` … A TERM to the bats process alone leaves the run and its lock alive. Never Ctrl-C, which makes bats delete the log."
-
-**Location:** `docs/working/questions.md:166` (also `scripts/run-tests.sh:54-57`, `scripts/test-run-report.sh:149`)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers serial runs and `--jobs 2` runs started in their own process group, outside any confinement wrapper. Under `--jobs`, GNU parallel puts each job in its own pgid, but parallel forwards the TERM, so the run still ended. Does not establish behaviour under bwrap (its pid namespace and session flags were not exercised). The Ctrl-C part rests on reading the code, not on sending SIGINT.
-
-- **Probe B (TERM to bats alone):** bats died. The rest of the process group was still alive: `bats-exec-suite`, `bats-exec-file`, `bats-exec-test`, `sleep 40`. The lock was `held`, and `--resume` printed `another run-tests.sh run is in progress in this checkout` with rc 1. "--resume refuses until they end" holds.
-- **Probe C (TERM to the pgid):** the runner exited 143, no group members were left, and the lock was `free`. The log survived with `passed …test_p1`, and the report printed "(stopped before its end)".
-- **`--jobs 2` probe:** the parallel jobs had their own pgids (2659000, 2659001). After the pgid TERM, nothing was left in the session, the lock was free, and the log survived.
-
-(The bullets above are paraphrased — no quote available because they summarise probe output captured in the Evidence files.)
-
-Ctrl-C deletes the log because of this code:
-
-```bash
-# /usr/libexec/bats-core/bats-exec-suite:355-358
-  if [[ -d "$BATS_RUN_LOGS_DIRECTORY" && -n "${BATS_INTERRUPTED:-}" ]]; then
-    # aborting a test run with CTRL+C does not save the runlog file
-    rm "$BATS_RUNLOG_FILE"
-  fi
-```
-
-`BATS_INTERRUPTED` is set only by the INT trap (`bats-exec-suite:301`).
-
-Commands: `timeout 200 bash $S/probe-kill.sh` (21:40:27Z, exit 0) and `timeout 120 bash $S/probe-jobs.sh` (21:40:42Z, exit 0), both with cwd as in Claim 1.
-
-**Evidence:** `$S/probe-kill.out` (B, C), `$S/probe-jobs.out`, `/usr/libexec/bats-core/bats-exec-suite:301,355-358`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 3: "rerun the same line with `--resume` in place of `--all` (it appends to the same output file)"; "The run log under `.bats/` keeps each result as its test ends"
-
-**Location:** `docs/working/questions.md:166-169`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the `>>` redirection in the quoted command and per-test log writes; does not establish anything about the host's wrapper.
-
-The command is `scripts/confine-tests.sh -- scripts/run-tests.sh --all >> .bats/q429-run.out 2>&1; scripts/test-run-report.sh` (`docs/working/questions.md:169`), so swapping `--all` for `--resume` appends. Probe C's log held p1's line after a kill during p2, so results are written as each test ends (paraphrased — no quote available because this is probe output, `$S/probe-kill.out`).
-
-**Evidence:** `docs/working/questions.md:169`, `$S/probe-kill.out`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 4: "two attempts each recorded about 1,200 of the 2,807 tests, with the same 23 failures …"
-
-**Location:** `docs/working/questions.md:172`
-**Type:** Reference
-**Verdict:** Unverifiable
-**Confidence:** Low
-**Verification mode:** static
-**Scope:** Covers nothing about the host runs; does not establish the counts or failure names.
-
-This describes host runs whose logs are not in this container (paraphrased — no quote available because the subject is host state). For comparison, `test/` holds 2842 tests on main by the `@test` pattern. The 2,807 figure plausibly excludes report-gated suites, but that was not checked. Verifying it needs the host's `.bats/` run logs.
-
-**Evidence:** `docs/working/questions.md:172`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 5: "Stop a stuck run by its process group, never with Ctrl-C …; `scripts/run-tests.sh --help` says how."
-
-**Location:** `guides/test-hermeticity.md:144`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the help output containing the stop advice; its correctness is Claims 1-2.
-
-`bash scripts/run-tests.sh --help | grep -n "pgid\|Ctrl-C\|leaf"` printed help lines 50-54, including `(kill -TERM -- -<pgid>; \`ps -o pgid= -p <bats pid>\`)`. The help prints the header from line 2 to the first empty line, `sed -n '2,/^$/…'` (`scripts/run-tests.sh:196`), and the header has none before line 155.
-
-Command run in the worktree at 2026-12-08 ~21:45Z, exit 0. The output is quoted inline here; no file was captured.
-
-**Evidence:** `scripts/run-tests.sh:50-57,196`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 6: "bats takes the first name of `ls -1r` in <dir>, whatever its suffix; this lists only *.log files, which is the same pick as long as the runner keeps <dir> to logs (its fold writes its temp file elsewhere). `sed -n 1p` reads all of its input …"
-
-**Location:** `scripts/lib/run-log.sh:14-18`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers bats' pick and the fold's temp path; does not establish identical collation when the report runs in a different locale from bats (log names differ only in characters that both C and UTF-8 collation order the same way).
-
-bats picks the previous log with `read … < <(ls -1r "$BATS_RUN_LOGS_DIRECTORY")` (`bats-exec-suite:227`). The fold's temp file is created by `mktemp "$REPO_ROOT/.bats/fold.XXXXXX"` (`scripts/run-tests.sh:332`), outside `.bats/.bats/run-logs`.
-
-**Evidence:** `/usr/libexec/bats-core/bats-exec-suite:227`, `scripts/lib/run-log.sh:19-22`, `scripts/run-tests.sh:332`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 7a: "print <log> with each status-filtered line whose test has a result line in <prev> … replaced by that result line, printed once however often bats listed the test. A status-filtered line whose test has no result in <prev> is printed as it is, as often as it occurs. With no <prev> file, <log> as it is."
-
-**Location:** `scripts/lib/run-log.sh:24-28`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a non-empty `<prev>` and a missing `<prev>`; does not cover an existing empty `<prev>` (Claim 7b).
-
-The code:
-
-```awk
-# scripts/lib/run-log.sh:45-49
-    /^status-filtered [a-z]+ / {
-      t = $0; sub(/^status-filtered [a-z]+ /, "", t)
-      if (t in r) { if (!(t in shown)) print r[t]; shown[t] = 1; next }
-    }
-    { print }
-```
-
-A missing `<prev>` takes the `cat -- "$log"` branch (`:36-39`). In `$S/probe-mode.out`, the folded log turned `status-filtered missed …test_a` into `passed …test_a`.
-
-Command: `timeout 200 bash $S/probe-mode.sh`, exit 0, 21:44:37Z.
-
-**Evidence:** `scripts/lib/run-log.sh:34-51`, `$S/probe-mode.out`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 7b: (same sentence, read for an existing but empty <prev>) "print <log> …"
-
-**Location:** `scripts/lib/run-log.sh:24-28`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers an existing zero-byte `<prev>`, a state bats itself creates; does not establish how often this arises on the host.
-
-The first-file test is `NR == FNR` (`scripts/lib/run-log.sh:41`). With an empty first file, it stays true for every line of `<log>`, so those lines go into `r[]` and nothing is printed.
-
-The unit probe printed `folded lines: 0 (log has 2)`. End to end:
-
-1. A `--failed` run with nothing to filter, killed during its first test, left `0 … 2026-12-08 21:42:34 UTC.log`.
-2. A completed `--resume` wrote `failed …test_h1` and `failed …test_f2`.
-3. The report then printed `Recorded 0 of 2 tests … (stopped before its end)`.
-
-bats creates the empty file because `done >>"$BATS_RUNLOG_FILE"` opens the file even when the loop has no iterations (`bats-exec-suite:271-273`). The fix would be to treat an empty `<prev>` like a missing one (e.g. test `-s`), or to use an awk first-file test that does not rely on `NR == FNR`.
-
-Command: `timeout 200 bash $S/probe-emptyprev.sh`, cwd worktree, exit 0, 2026-12-08T21:42:33Z.
-
-**Evidence:** `scripts/lib/run-log.sh:36-50`, `/usr/libexec/bats-core/bats-exec-suite:271-273`, `$S/probe-emptyprev.out`
-**Legibility-target:** for-author
-
----
-
-## Claim 8a: "the last line wins for a test written twice … which the runner's --failed and --resume checks and the report both use"
-
-**Location:** `scripts/lib/run-log.sh:53-58`
-**Type:** Behavioral / Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the overwrite in `r[]` and both call sites; does not cover the runner's file selection for `--failed`, which reads the log directly (Claim 27).
-
-The overwrite is `($2 in want) { r[$2 "\t" $3] = $1 }` (`scripts/lib/run-log.sh:64`). The two callers are `results="$(run_log_results …)"` at `scripts/run-tests.sh:341` and `scripts/test-run-report.sh:74`.
-
-**Evidence:** `scripts/lib/run-log.sh:59-67`, `scripts/run-tests.sh:341-343`, `scripts/test-run-report.sh:74-78`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 8b: "Its line count is the number of tests the run recorded"
-
-**Location:** `scripts/lib/run-log.sh:55-56`
-**Type:** Invariant
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Wrong whenever the last run's `prev-log` is an existing empty file (Claim 7b); holds otherwise, as the 39 passing tests show.
-
-`run_log_results` pipes `run_log_folded "$log" "$prev"` (`:61`), so an empty prev yields 0 lines. In the probe, a log holding 2 results counted 0 (`results lines: 0`), and `--failed` refused with `recorded 0 of 2 tests`.
-
-Command: as in Claim 7b.
-
-**Evidence:** `scripts/lib/run-log.sh:59-67`, `$S/probe-emptyprev.out`
-**Legibility-target:** for-author
-
----
-
-## Claim 9: "The @test line bats 1.8.2's preprocessor recognises (BATS_TEST_PATTERN in bats-preprocess), and an ERE for grep with the same match."
-
-**Location:** `scripts/lib/run-log.sh:69-72`
+**Location:** `docs/working/questions-archive.md:13312`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers BATS_TEST_PATTERN only, which is what the comment names; the second, comment-style pattern is Claim 10's residue.
-
-`BATS_TEST_PATTERN="^[[:blank:]]*@test[[:blank:]]+(.*[^[:blank:]])[[:blank:]]+\{(.*)\$"` (`bats-preprocess:34`) is the same string as `RUN_LOG_TEST_RE` (`run-log.sh:71`). The ERE drops only the trailing `(.*)$`, which does not change what matches. Over all 155 `.bats` files, the grep counts equalled bats-preprocess's test counts in C.UTF-8 and in C.
-
-Command: `LC_ALL=$L timeout 600 bash $S/probe-names.sh` for `L` in C.UTF-8 and C, exit 0, 21:41:03Z.
-
-**Evidence:** `/usr/libexec/bats-core/bats-preprocess:34`, `scripts/lib/run-log.sh:71-72`, `$S/probe-names.out`
+**Scope:** Covers the three code-line counts at 5f42828d, f4f3fe78 and d4f0ae69, taken with `workflows/pr-prep.md` step 1a's exact command. Does not establish the owner's answer itself, which is a record.
 **Legibility-target:** for-orchestrator-synthesis
+
+Command (cwd `/workspace/.worktrees/wt-test-run-resume`, 2026-12-08T22:10Z, exit 0), quoted from `workflows/pr-prep.md:90`: `git diff --numstat "$BASE"...HEAD -- ':(top)' ':(top,exclude)docs/' ':(top,exclude)runs/' ':(top,exclude,glob)test/skills/*/output/**' | awk '{ n += $1 + $2 } END { print n+0 }'`, with HEAD replaced by each commit. It printed 491 at `5f42828d`, 702 at `f4f3fe78` and 720 at `d4f0ae69`. The per-file numstat at d4f0ae69 was 2+127+188+156+245+2.
+
+**Evidence:** `workflows/pr-prep.md:86-90`; captured output: this report's command transcript (the three numbers above; the tool output was not written to a file because the command printed only these numbers)
 
 ---
 
-## Claim 10: "run_log_count … counted the way its preprocessor finds them" / run_log_names "found and named as bats' preprocessor does"
+## Claim 2: Q-429 stop/resume advice: "kill that test's own process … bats ends that test and goes on, recording it as the test returns (usually failed…)", "TERM its process group", "A TERM to the bats process alone leaves the run and its lock alive", "Never Ctrl-C, which makes bats delete the log", "rerun the same line with `--resume` … (it appends to the same output file)"
 
-**Location:** `scripts/lib/run-log.sh:74-75,111-113`
+**Location:** `docs/working/questions.md:166`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers bats 1.8.2 run directly, with no confinement wrapper and no `--jobs`. Does not establish how `scripts/confine-tests.sh`'s primitive (bwrap or `unshare`) or GNU parallel's own process groups change which processes a group TERM reaches on the host.
+**Legibility-target:** for-orchestrator-synthesis
+
+- **Leaf kill.** The probe `$S/leafkill.sh` (run 2026-12-08T22:08:28Z, exit 0) TERMed the `sleep` of two tests. `@test "plain" { sleep 30; }` was recorded `failed … test_plain` with status 143. `@test "under_run" { run sleep 30; }` was recorded `passed`, and the next test still ran (`ok 3 after`). So "goes on" holds, and "usually failed" is the right hedge.
+- **TERM to bats alone.** The probe `$S/termbats.sh` (2026-12-08T22:08:59Z) TERMed the `bash /usr/libexec/bats-core/bats t.bats` process. Afterwards `ps` still showed `bats-exec-suite`, `bats-exec-file`, `bats-exec-test … test_hang` and `sleep 25`, and the probe printed `lock: held`. A group TERM then ended them all, and the log kept `passed … test_a`.
+- **Ctrl-C.** Quoted from bats itself: `if [[ -d "$BATS_RUN_LOGS_DIRECTORY" && -n "${BATS_INTERRUPTED:-}" ]]; then # aborting a test run with CTRL+C does not save the runlog file; rm "$BATS_RUNLOG_FILE"` (`/usr/libexec/bats-core/bats-exec-suite:355-358`).
+- **Append.** The command line in the entry uses `>> .bats/q429-run.out 2>&1` (`docs/working/questions.md:169`).
+- **Result per test.** Quoted: `printf "%s %s\t%s\n" "$state" "$BATS_TEST_FILENAME" "$BATS_TEST_NAME" >>"$BATS_RUNLOG_FILE"` (`/usr/libexec/bats-core/bats-exec-test:186`).
+
+**Evidence:** `/usr/libexec/bats-core/bats-exec-suite:355-358`, `/usr/libexec/bats-core/bats-exec-test:186`; `$S/leafkill.out`, `$S/termbats.out`
+
+---
+
+## Claim 3: "two attempts each recorded about 1,200 of the 2,807 tests, with the same 23 failures …"
+
+**Location:** `docs/working/questions.md:172`
+**Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers nothing beyond the arithmetic. Does not establish the host runs' counts or failure list.
+**Legibility-target:** for-orchestrator-synthesis
+
+The figures come from host runs whose logs are not in this tree (paraphrased — no quote available because the claim covers host state absent from the repository). The arithmetic is consistent: 3+6+13+1 = 23. Checking the rest needs the host's `.bats/.bats/run-logs/`.
+
+**Evidence:** `docs/working/questions.md:172`
+
+---
+
+## Claim 4: "`scripts/test-run-report.sh` reports the results so far from the run log, while the run goes or after it stopped, and `scripts/run-tests.sh --resume` (under the same wrapper) runs only the tests a stopped run left without a result."
+
+**Location:** `guides/test-hermeticity.md:144`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the report's in-progress and stopped modes and `--resume`'s missed-only selection, as exercised by the new bats tests. Does not establish behaviour under the confinement wrapper.
+**Legibility-target:** for-orchestrator-synthesis
+
+The suite run `bats test/scripts/run-tests.bats test/skills/eval-helpers-gating.bats` (cwd: the temp copy of d6fb1187, 2026-12-08T22:05:55Z, exit 0) printed `1..47` and 47 `ok` lines. Those include the `kill_hung_run` check that the report says `(in progress)` mid-run, and the assertion `[[ "$output" == *"1..2"* ]]` that the resume runs only h2 and h3 (`test/scripts/run-tests.bats:581-584`).
+
+**Evidence:** `test/scripts/run-tests.bats:541-605`; `$S/run-tests-bats.out`
+
+---
+
+## Claim 5: "Stop a stuck run by its process group, never with Ctrl-C, which makes bats delete the log; `scripts/run-tests.sh --help` says how."
+
+**Location:** `guides/test-hermeticity.md:144`
+**Type:** Reference / Staleness
+**Verdict:** Stale
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers what `--help` prints at d6fb1187. Does not dispute the stop advice itself (Claim 2).
+**Legibility-target:** for-author
+
+At f4f3fe78, when this sentence was written, the `--resume` help held the advice: `To stop the whole run, TERM its process group (kill -TERM -- -<pgid>; ps -o pgid= -p <bats pid>)` (`git show f4f3fe78:scripts/run-tests.sh`, lines 54-56). d4f0ae69 (A11) replaced that with a pointer: `scripts/test-run-report.sh reports a run's results so far and, while it runs, how to stop a stuck test or the whole run.` (`scripts/run-tests.sh:51-52`).
+
+`bash scripts/run-tests.sh --help` (temp copy, exit 0, 144 lines) has no line matching `pgid|process group|kill` other than "a kill, a crash" and "was killed". The how-to now lives only in the report's in-progress `Next:` line (`scripts/test-run-report.sh:149`). To fix, point the guide at `scripts/test-run-report.sh` (run while the run goes), or say the help points there.
+
+**Evidence:** `scripts/run-tests.sh:39-52`, `scripts/test-run-report.sh:148-149`; `$S/help.out`
+
+---
+
+## Claim 6: "A log line is "<state> <absolute file>\t<encoded test name>", <state> being passed, failed, or "status-filtered <filter>": a test a --filter-status run … did not run because of its result in the log before, or one bats carried over from that log's own status-filtered lines for the same filter."
+
+**Location:** `scripts/lib/run-log.sh:8-12`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers bats 1.8.2's writers of run-log lines. Does not establish the "absolute" part for a bats run started outside this runner, which passes realpath'd files.
+**Legibility-target:** for-orchestrator-synthesis
+
+Quoted from bats: `printf "status-filtered %s %s\n" "$filter_status" "$line" >>"$BATS_RUNLOG_FILE"` for a filtered test (`bats-exec-suite:267`). The carry-over is `for test_line in "${last_filtered_tests[@]}"; do printf "status-filtered %s %s\n" …; done >>"$BATS_RUNLOG_FILE"` (`bats-exec-suite:271-274`), filled only from `"status-filtered $filter_status"*` lines (`:247-248`). The result line is at `bats-exec-test:186` (quoted in Claim 2).
+
+**Evidence:** `/usr/libexec/bats-core/bats-exec-suite:240-274`, `/usr/libexec/bats-core/bats-exec-test:186`
+
+---
+
+## Claim 7: "bats takes the first name of `ls -1r` in <dir>, whatever its suffix; listing only *.log is the same pick while the runner keeps <dir> to logs (the fold's temp file is elsewhere). `sed -n 1p` reads all input, so sort cannot SIGPIPE."
+
+**Location:** `scripts/lib/run-log.sh:14-17`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers bats' pick, where the fold's temp file goes, and the pipe. Does not establish that `ls` and `sort` agree under every collation, though both read the same environment because the runner execs bats.
+**Legibility-target:** for-orchestrator-synthesis
+
+Quoted from bats: `if IFS='' read -d $'\n' -r BATS_PREVIOUS_RUNLOG_FILE < <(ls -1r "$BATS_RUN_LOGS_DIRECTORY"); then` (`bats-exec-suite:227`). The temp file is `fold_tmp="$(mktemp "$REPO_ROOT/.bats/fold.XXXXXX")"` (`scripts/run-tests.sh:322`), which is in `.bats/`, not `.bats/.bats/run-logs/`. `sed -n 1p` consumes its whole input.
+
+**Evidence:** `/usr/libexec/bats-core/bats-exec-suite:227`, `scripts/run-tests.sh:322`, `scripts/lib/run-log.sh:18-21`
+
+---
+
+## Claim 8: run_log_folded: "replaced by that result line, printed once however often bats listed the test. A status-filtered line whose test has no result in <prev> is printed as it is, as often as it occurs. With no <prev> file, <log> as it is." and the "Why" paragraph
+
+**Location:** `scripts/lib/run-log.sh:23-32`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the fold over a normal, a missing and an empty prev, duplicated resolved lines, duplicated unresolved lines, and the "--filter-status failed would count every one of them as not passed" rationale. Does not establish behaviour for a prev path whose name awk would read as a `var=value` assignment (not possible for bats' log names).
+**Legibility-target:** for-orchestrator-synthesis
+
+The probe `$S/fold-probe.sh` (2026-12-08T22:11:24Z, exit 0) folded a log holding `status-filtered missed …t1` twice, `t2` once and `t9` twice over a prev holding `passed t1` and `failed t2`. The output was `passed …t1` once, `failed …t2` once, and the `t9` line twice. With a missing or an empty prev, the log came out unchanged.
+
+The code is `if (t in r) { if (!(t in shown)) print r[t]; shown[t] = 1; next }` (`run-log.sh:49`). The rationale holds: under `failed`, bats runs every test `! bats_binary_search "$1" "passed_tests"` (`bats-exec-suite:207-209`) and ignores other filters' lines (`"status-filtered "*) # ignore other status-filtered lines`, `:250`).
+
+**Evidence:** `scripts/lib/run-log.sh:33-53`, `/usr/libexec/bats-core/bats-exec-suite:205-251`; `$S/fold-probe.out`
+
+---
+
+## Claim 9: "bats can leave an empty log (a --failed run killed before its first test ends)" (also d4f0ae69 R3 "an empty prev-log, which bats leaves when a --failed run is killed before its first test ends"; the test name and comment at `test/scripts/run-tests.bats:734,738-739`)
+
+**Location:** `scripts/lib/run-log.sh:39-41`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Exact for `@test` syntax (0 differences over 3005 tests in 155 files, two locales); does not cover bats' second form, which these helpers miss.
-
-The preprocessor matches `[[ "$line" =~ $BATS_TEST_PATTERN ]] || [[ "$line" =~ $BATS_TEST_PATTERN_COMMENT ]]` (`bats-preprocess` main loop). The second form is a function line ending in `# @test`, and the helpers match only the first. No file in the repo uses that form (`rg '\{[[:blank:]]+#[[:blank:]]*@test'` found nothing). A precise version would say "for `@test` lines (not bats' `fn() { # @test` form)".
-
-**Evidence:** `/usr/libexec/bats-core/bats-preprocess:35,83`, `scripts/lib/run-log.sh:76-78,114-124`, `$S/probe-names.out`
+**Scope:** Covers when a `--filter-status failed` run's log is empty before its first test ends. Does not affect the FILENAME fix, which is right for an empty prev of any origin.
 **Legibility-target:** for-author
 
+bats creates the log at once, because the redirect on `done >>"$BATS_RUNLOG_FILE"` (`bats-exec-suite:274`) runs even when the loop is empty. But it first writes a `status-filtered failed` line for every test that passed before (`:267`). So the log is empty only when no test of the re-run files is filtered, that is, when every test in them failed.
+
+The probe `$S/failedlog.sh` (2026-12-08T22:09:41Z) ran a two-test file once (p passed, f failed), then started `bats --filter-status failed` with f parked in a sleep. Its new log already held `status-filtered failed …\ttest_p` before any test ended. A precise wording: "an empty log (a --failed run killed before its first test ends, when none of its files' tests had passed)". The test at `:734` builds the empty log by hand (`: > "$LOG_DIR/2000-01-01 00:00:02 UTC.log"`, `:740`) after a run in which both tests passed, a state such a --failed run would not leave.
+
+**Evidence:** `/usr/libexec/bats-core/bats-exec-suite:261-274`, `test/scripts/run-tests.bats:734-753`; `$S/failedlog.out`, `$S/mutation.out`
+
 ---
 
-## Claim 11 (run_log_encode): "a copy of bats_encode_test_name in bats-preprocess … an em dash is -2014 … decoding a log name is not [exact]"
+## Claim 10: run_log_results: "one line per test of the files <last-run> lists … the last line wins for a test written twice. Its line count is the number of tests the run recorded. The runner's --failed and --resume checks, its --failed file pick and the report all read a run's results through it."
 
-**Location:** `scripts/lib/run-log.sh:80-87`
+**Location:** `scripts/lib/run-log.sh:55-60`
+**Type:** Behavioral / Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the output format, the restriction to the files last-run lists, last-wins, an empty log, the prev-log-empty path (prev given as the log directory), and the three call sites. Does not establish behaviour for file paths containing a tab or newline.
+**Legibility-target:** for-orchestrator-synthesis
+
+From the probe (`$S/fold-probe.out`): `passed … t3` followed by `failed … t3` came out as `failed<TAB>/x/a.bats<TAB>t3`, and a line for `/x/b.bats` (not in last-run) was dropped. An empty log printed nothing (rc 0). With prev `"$D/"` (what `"$RUN_LOG_DIR/$prev_log"` becomes when prev-log is empty) it read the log unfolded.
+
+The callers are `results="$(run_log_results …)"` at `scripts/run-tests.sh:331` and `scripts/test-run-report.sh:74`, and the file pick `awk -F'\t' '$1 == "failed" { print $2 }' <<< "$results"` at `scripts/run-tests.sh:486`. The awk is mawk 1.3.4, the system awk here.
+
+**Evidence:** `scripts/lib/run-log.sh:61-69`, `scripts/run-tests.sh:331,486`, `scripts/test-run-report.sh:74`; `$S/fold-probe.out`
+
+---
+
+## Claim 11: "The two test lines bats 1.8.2's preprocessor recognises, copied from bats-preprocess: `@test "name" {` (BATS_TEST_PATTERN) and `fn() { # @test` (BATS_TEST_PATTERN_COMMENT, unanchored as there)." / run_log_names "found and named as bats' preprocessor does (either test line, quotes around the name stripped, CRs dropped)" / run_log_count "how many tests bats would find"
+
+**Location:** `scripts/lib/run-log.sh:71-80`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers equivalence of the encoding for every test name in the repo, in two locales; does not establish names outside the repo.
-
-A `diff` of the two function bodies shows only variable renames (`hex_code` → `hex`, `length` inlined) and `\'"$char"` → `"'$char"`, which are the same argument. run_log_names' encodings matched bats-preprocess's `bats_test_function` names for all 3005 tests, with 0 differing files in both C.UTF-8 and C. Test 37 (em dash, underscores) passes.
-
-Commands: as in Claim 9, plus `timeout 600 bats test/scripts/run-tests.bats` (cwd worktree, rc=0, 21:39:58Z).
-
-**Evidence:** `scripts/lib/run-log.sh:88-109`, `/usr/libexec/bats-core/bats-preprocess:4-32`, `$S/probe-names.out`, `$S/bats-run-tests.out`
+**Scope:** Covers string equality of both regexes with bats-preprocess, and names plus per-file counts for every .bats file in the tree under C.UTF-8 and C. Does not establish agreement when the report runs under a different locale from the run (see Claim 17).
 **Legibility-target:** for-orchestrator-synthesis
+
+`eval "$(sed -n 34,35p /usr/libexec/bats-core/bats-preprocess)"` and a comparison with `$RUN_LOG_TEST_RE` and `$RUN_LOG_TEST_RE_COMMENT` printed `RE-same` and `RE2-same`. bats strips the quotes the same way: `name="${BASH_REMATCH[1]#[\'\"]}"; name="${name%[\'\"]}"` (`bats-preprocess:83-84`). It drops CRs with `line="${line//$'\r'/}"` (`:81`), and its input `<<<"$(<"$test_file")"$'\n'` (`:113`) also handles a final line with no newline, as `|| [[ -n "$line" ]]` does here.
+
+`$S/cmp-names.sh` compared `run_log_names` and `run_log_count` per file with the `bats_test_function` lines of `BATS_ROOT=/usr bats-preprocess`. It printed `LC_ALL=C.UTF-8 total=2851 name-diff-files=0 count-diff-files=0` and the same for `LC_ALL=C` (2026-12-08T22:06:44Z, exit 0).
+
+**Evidence:** `/usr/libexec/bats-core/bats-preprocess:34-35,79-87,113`, `scripts/lib/run-log.sh:71-80,113-127`; `$S/cmp-names-C.UTF-8.out`, `$S/cmp-names-C.out`
 
 ---
 
-## Claim 11a: --resume help: the stop advice
+## Claim 12: "run_log_encode … a copy of bats_encode_test_name in bats-preprocess."
 
-**Location:** `scripts/run-tests.sh:51-57`
+**Location:** `scripts/lib/run-log.sh:82-83`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Same as Claims 1-2.
-
-The help text says "A TERM to the bats process alone ends only that process: the suite and the run lock live on, and --resume refuses until they end." (`:55-57`). Probe B observed exactly this.
-
-**Evidence:** `$S/probe-kill.out`
+**Scope:** Covers the function body against bats-preprocess:4-32 and the same 2851-test comparison as Claim 11. Does not cover the ambiguity example on the next line (Claim 13).
 **Legibility-target:** for-orchestrator-synthesis
+
+A `diff` of the two bodies shows only renames. `local length` is inlined as `${#name}`. bats' `printf -v 'hex_code' -- '-%02x' \'"$char"` becomes `printf -v hex -- '-%02x' "'$char"` (`run-log.sh:101`), which passes the same argument. Both end `printf -v "$2" '%s' "$result"`.
+
+**Evidence:** `/usr/libexec/bats-core/bats-preprocess:4-32`, `scripts/lib/run-log.sh:86-107`; `$S/cmp-names-*.out`
 
 ---
 
-## Claim 11b: --resume help: modes, exits, last-run validation
+## Claim 13: "decoding a log name is not, as "-e91" can be U+0E91 or "é" followed by "1"."
 
-**Location:** `scripts/run-tests.sh:39-50`
+**Location:** `scripts/lib/run-log.sh:84-85`
 **Type:** Behavioral
-**Verdict:** Verified
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers usage exits (2), no-run (1), all-recorded (0), removed-file warning, and the outside-test/ refusal; the list of exit-1 causes is not exhaustive (e.g. "none of the last run's files exists any more", `:377-380`).
-
-These paths are at `:209-218`, `:315-318`, `:358-361` and `:365-376`. Tests 34-38 pass, and the A1 mutation fails test 38 (Claim 29).
-
-**Evidence:** `scripts/run-tests.sh:209-223,313-383`, `$S/bats-run-tests.out`, `$S/probe-mut.out`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 11c: "A resumed run's log, once folded …, holds a result for every test bats ran, so --failed and a further --resume work from it as from an uninterrupted run."
-
-**Location:** `scripts/run-tests.sh:48-50`
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Wrong for a chain whose `prev-log` is an empty log (Claim 7b); holds in the tested chains (tests 32, 33).
-
-After a completed `--resume` whose predecessor was an empty `--failed` log, the log held both results. `--failed` still exited 1 with `recorded 0 of 2 tests: it did not complete`, so it did not work from the log as it would from an uninterrupted run.
-
-Command: as in Claim 7b.
-
-**Evidence:** `scripts/run-tests.sh:341-348`, `$S/probe-emptyprev.out`
+**Scope:** Covers the example under the two locales this container has (C.UTF-8 and C). Does not dispute that decoding is ambiguous in general.
 **Legibility-target:** for-author
 
+The general claim holds: the `-%02x` hex width varies. But the stated example never arises in either locale here. Both characters are `[[:alnum:]]` in C.UTF-8 and are kept literally. In C they are encoded byte by byte.
+
+`run_log_encode` printed:
+- `C.UTF-8: é1=test_é1 U+0E91=test_ຑ`
+- `C: é1=test_-c3-a91 U+0E91=test_-e0-ba-91`
+
+A case that does occur in C.UTF-8 is `"!90"` and `"←"` (U+2190): both encode to `test_-2190` (executed). This is the same class as rubric row C14, which this text replaced.
+
+**Evidence:** `scripts/lib/run-log.sh:96-104`; command transcript in this pass (`LC_ALL=C.UTF-8 bash -c 'source scripts/lib/run-log.sh; run_log_encode …'`, cwd the worktree, exit 0, 2026-12-08T22:12Z)
+
 ---
 
-## Claim 12: "Resumed logs" header — one-level fold, relies on logs never being pruned, "--failed refuses a log that still holds one", folding-outcome sentences
+## Claim 14: --resume help: "Exits 1 when no run is recorded or the last run left no log of its own; 0 with a message when the last run recorded every test. A file .bats/last-run names must still be a .bats file under test/ (else exit 1); one since removed is left out with a warning. A resumed log, once folded …, serves --failed and a further --resume as an uninterrupted run's does. A Ctrl-C'd run cannot be resumed: bats deletes its log."
 
-**Location:** `scripts/run-tests.sh:96-110`
+**Location:** `scripts/run-tests.sh:39-52`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers each listed exit path and the folded-log statement as the new tests exercise them. Does not establish that the listed exit-1 causes are exhaustive (an unwritable `.bats/`, or no surviving file, also exits 1), and "as an uninterrupted run's does" holds only while every log of the chain survives (the header states this; `--failed` refuses otherwise).
+**Legibility-target:** for-orchestrator-synthesis
+
+The code paths are `--resume: no recorded run` → `exit 1` (`:305-307`), `left no log of its own` → `exit 1` (`:311-313`), `recorded all $expected tests; nothing to resume` → `exit 0` (`:348-350`), `WARNING: --resume: $file no longer exists; left out` (`:357-359`), and the `test_file_path` failure → `exit 1` (`:361-364`). Each is asserted by a passing test (`test/scripts/run-tests.bats:638-733`; the gate printed 47/47 ok). The Ctrl-C deletion is quoted in Claim 2.
+
+**Evidence:** `scripts/run-tests.sh:303-373`; `$S/run-tests-bats.out`
+
+---
+
+## Claim 15: "Resumed logs" header: "Before --failed or --resume reads the newest log, the runner folds it … That log was folded before its own successor started, so one level suffices, provided every log of the chain is still there … An unresolved "status-filtered missed" line may hide an earlier failure, so --failed refuses such a log. For a log --failed wrote, folding changes no outcome (filtered as passed is written as passed)…"
+
+**Location:** `scripts/run-tests.sh:89-100`
 **Type:** Behavioral / Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the on-disk fold and the `--failed` outcomes; the "holds a result for every test" sentence is about the file contents, which stay true even in Claim 7b's case, where only the counting breaks; does not cover bats runs outside this runner.
-
-- **One level suffices:** the runner folds the newest log before recording `prev-log` and exec'ing bats (`:330-338` precede `:559`). A filtered run's predecessor was therefore folded before it started.
-- **"For a log a --failed run wrote …":** for filter `failed`, bats carries `status-filtered failed` lines forward (`bats-exec-suite:247-248,271-273`), and the fold writes them as the prev's `passed` lines. Both forms are filtered alike.
-- **"… for a resumed log it is what lets --failed see the earlier segment's failures at all":** bats ignores `status-filtered missed` under filter `failed` (`:250`), and the runner selects files only from `failed` lines (`:496`).
-
-(The bullets above are paraphrased — no quote available because the invariant is inferred from several call sites in two files.)
-
-Executed support: tests 32, 33 and 39 pass, and with the fold disabled at 5f42828d, tests 32 and 33 fail (Claim 31).
-
-**Evidence:** `scripts/run-tests.sh:96-110,330-355,496,556-561`, `/usr/libexec/bats-core/bats-exec-suite:240-276`, `$S/probe-mut.out`
+**Scope:** Covers the fold's trigger, one-level sufficiency across a chain of filtered runs (the "killed resume" test), and the `--failed` refusal. Does not establish the "logs are never pruned" premise beyond this runner (override C7), and "folded before its successor started" holds only when that successor was a `--failed`/`--resume` run. A plain run's log needs no fold, having no status-filtered lines.
 **Legibility-target:** for-orchestrator-synthesis
+
+Quoted: `if [[ -n "$prev_log" && -f "$RUN_LOG_DIR/$prev_log" ]] && grep -q '^status-filtered ' "$RUN_LOG_DIR/$last_log"; then` … `mv -f -- "$fold_tmp" "$RUN_LOG_DIR/$last_log"` (`:320-326`), which runs before the exec of bats (`:557`). The refusal is `unresolved="$(grep -c $'^status-filtered missed\t' <<< "$results" || true)"` (`:341`). The tests "--resume of a killed resume finishes the run with every earlier result kept" and "--failed refuses a resumed log whose earlier results are gone" pass. Under `failed`, bats filters only tests in `passed_tests`, plus carried `status-filtered failed` lines (`bats-exec-suite:207-209,264`), so every resolved line is `passed`.
+
+**Evidence:** `scripts/run-tests.sh:315-345`, `/usr/libexec/bats-core/bats-exec-suite:205-274`; `$S/run-tests-bats.out`
 
 ---
 
-## Claim 13: test_file_path: "print <arg> … fully resolved, or say why it is not a test file and return 1 … --resume checks .bats/last-run's files with it too."
+## Claim 16: "The temp file is removed if the fold fails, and the folded log keeps the log's own mode (mktemp creates 0600)." / "The temp file sits outside the log directory"
 
-**Location:** `scripts/run-tests.sh:242-246`
-**Type:** Behavioral / Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the function and its two callers; does not establish TOCTOU behaviour.
-
-The function runs `realpath -e`, checks the path is under `"$(realpath -e -- "$TEST_DIR")"/*`, and prints it (`:258-263`). Its callers are `:270` and `:371`.
-
-**Evidence:** `scripts/run-tests.sh:247-264,270,371`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 14: "The temp file sits outside the log directory … The temp file is removed if the fold fails, and the folded log keeps the log's own mode (mktemp creates 0600)."
-
-**Location:** `scripts/run-tests.sh:326-329`
-**Type:** Behavioral / Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers mode preservation and the absence of a leftover temp file after a successful fold (executed), and removal on a failing fold under `set -e` (static); does not cover removal when the runner is killed by a signal mid-fold (an EXIT trap does not run on an untrapped TERM). The comment does not claim that case.
-
-The fold block:
-
-```bash
-# scripts/run-tests.sh:332-337
-    fold_tmp="$(mktemp "$REPO_ROOT/.bats/fold.XXXXXX")"
-    trap 'rm -f -- "$fold_tmp"' EXIT
-    run_log_folded "$RUN_LOG_DIR/$last_log" "$RUN_LOG_DIR/$prev_log" > "$fold_tmp"
-    chmod --reference="$RUN_LOG_DIR/$last_log" -- "$fold_tmp"
-    mv -f -- "$fold_tmp" "$RUN_LOG_DIR/$last_log"
-    trap - EXIT
-```
-
-After the fold, the log was still `644`, and `.bats/` held only `last-run lock run-log-anchor`.
-
-Command: `timeout 200 bash $S/probe-mode.sh`, exit 0, 21:44:37Z.
-
-**Evidence:** `scripts/run-tests.sh:330-338`, `$S/probe-mode.out`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 15: "an unresolved missed line may hide an earlier failure that --failed would then skip" (refusal)
-
-**Location:** `scripts/run-tests.sh:349-355`
+**Location:** `scripts/run-tests.sh:315-319`
 **Type:** Error-handling
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `status-filtered missed` lines only; unresolved `status-filtered failed` lines are not refused, which is consistent with the header (those stand for passes).
-
-The refusal counts `grep -c $'^status-filtered missed\t' <<< "$results"` and exits 1 when the count is above 0. Test 39 passes, and it fails when the guard is mutated to `unresolved=0`.
-
-**Evidence:** `scripts/run-tests.sh:351-355`, `$S/probe-mut.out`
+**Verification mode:** static
+**Scope:** Covers removal on any non-zero exit between `trap` and `trap - EXIT` under `set -e`, and the mode copy. Does not establish removal on SIGKILL, which no trap can handle.
 **Legibility-target:** for-orchestrator-synthesis
+
+Quoted:
+
+```bash
+# scripts/run-tests.sh:322-327
+fold_tmp="$(mktemp "$REPO_ROOT/.bats/fold.XXXXXX")"
+trap 'rm -f -- "$fold_tmp"' EXIT
+run_log_folded … > "$fold_tmp"
+chmod --reference="$RUN_LOG_DIR/$last_log" -- "$fold_tmp"
+mv -f -- "$fold_tmp" "$RUN_LOG_DIR/$last_log"
+trap - EXIT
+```
+
+`set -euo pipefail` (`:146`) turns any failure in these lines into an exit, which fires the EXIT trap.
+
+**Evidence:** `scripts/run-tests.sh:146,320-328`
 
 ---
 
-## Claim 16: "Each must still pass the FILE check: last-run is a record, and a checkout copied with its .bats/ would otherwise run the original's suites as its own."
+## Claim 17: "# Log lines are "failed <absolute file>\t<test id>"."
 
-**Location:** `scripts/run-tests.sh:362-364`
-**Type:** Behavioral
+**Location:** `scripts/run-tests.sh:485`
+**Type:** Staleness
+**Verdict:** Stale
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the comment against the line it annotates. Does not dispute the file pick's behaviour, which is correct (Claim 10).
+**Legibility-target:** for-author
+
+The comment describes the raw log format, which the old code read (`sed -n 's/^failed //p' "$RUN_LOG_DIR/$last_log" | cut -f1`, removed in this diff). After A14 (d4f0ae69), the next line reads `run_log_results` output instead: `failed_files="$(awk -F'\t' '$1 == "failed" { print $2 }' <<< "$results" | sort -u)"` (`:486`). Those lines are `<state>\t<file>\t<encoded name>` (`run-log.sh:56`). Read against the old format, `$1 == "failed"` with `-F'\t'` would never match, since field 1 there is `failed /abs/file`.
+
+The comment above it (`:479-483`, "status-filtered (skipped by an earlier --failed because it had passed)") also predates the fold. It holds after folding, because the only status-filtered lines left are unresolved `failed` ones, and `--failed` refuses `missed` ones.
+
+**Evidence:** `scripts/run-tests.sh:479-498`, `scripts/lib/run-log.sh:55-60`
+
+---
+
+## Claim 18: test_file_path: "print <arg> … fully resolved, or say why it is not a test file and return 1 … --resume checks .bats/last-run's files with it too."
+
+**Location:** `scripts/run-tests.sh:232-236`
+**Type:** Behavioral / Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the check and its test; does not cover a removed file that is a dangling symlink (it takes the "no longer exists" warning path).
-
-The check is `path="$(test_file_path "$file")" || { … exit 1; }` (`:371-374`). Test 38 passes, and it fails with the guard removed.
-
-**Evidence:** `scripts/run-tests.sh:365-376`, `$S/probe-mut.out`
+**Scope:** Covers both call sites and the outside-test/ refusal. Does not establish TOCTOU safety (out of scope under S1).
 **Legibility-target:** for-orchestrator-synthesis
+
+The call sites are `path="$(test_file_path "$arg")" || exit 1` (`:260`) and `path="$(test_file_path "$file")" || {` (`:361`). The test "--resume refuses a .bats/last-run that names a file outside test/" passes, asserting `ERROR: not under test/:`.
+
+**Evidence:** `scripts/run-tests.sh:237-254,260,361`; `$S/run-tests-bats.out`
 
 ---
 
-## Claim 17: "It writes nothing and does not wait for the run lock; … tries the lock for an instant, so a run started in that instant can exit 1 with 'another run-tests.sh run is in progress'."
+## Claim 19: "It writes nothing and does not wait for the run lock; to say whether a run is in progress it tries the lock for an instant, so a run started in that instant can exit 1 with "another run-tests.sh run is in progress"."
 
-**Location:** `scripts/test-run-report.sh:14-19`
+**Location:** `scripts/test-run-report.sh:16-19`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the report's own writes and lock use; does not establish atomicity of its reads (already an override-log row).
-
-The probe is `[[ -f "$RUN_LOCK" ]] && command -v flock … && ! flock -n "$RUN_LOCK" true` (`:59-60`). The `-f` guard means flock never creates the file. The runner answers a contended lock with `flock -n 9` → `another run-tests.sh run is in progress in this checkout` and exit 1 (`run-tests.sh:298-300`). No redirection in the report writes to a file (paraphrased — no quote available because this is the absence of writes across the whole script).
-
-**Evidence:** `scripts/test-run-report.sh:31-156`, `scripts/run-tests.sh:296-302`
+**Scope:** Covers the report's own writes and its lock probe. Does not establish the report's consistency against a concurrent writer (override row, Won't-Fix).
 **Legibility-target:** for-orchestrator-synthesis
+
+The probe is `if [[ -f "$RUN_LOCK" ]] && command -v flock > /dev/null && ! flock -n "$RUN_LOCK" true 2>/dev/null; then` (`:59-60`). The `-f` guard means flock never creates the lock file. The runner's message is `"another run-tests.sh run is in progress in this checkout"` → `exit 1` (`run-tests.sh:289-290`). The quote in the header is a prefix of it. The script has no other redirect to a file.
+
+**Evidence:** `scripts/test-run-report.sh:57-62`, `scripts/run-tests.sh:286-292`
 
 ---
 
-## Claim 18: "A file's test total is counted from the file as it is now … so it runs no bats and no test code … a name no longer in the file shows in bats' encoding."
+## Claim 20: "A file's test total is counted from the file as it is now, with the @test pattern bats' preprocessor uses (run_log_count), so it runs no bats and no test code … A failed test's name is found by encoding each name in its file as bats does and matching (run_log_names); a name no longer in the file shows in bats' encoding."
 
 **Location:** `scripts/test-run-report.sh:21-26`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the count source and name fallback; the count shares Claim 10's comment-style gap.
-
-The count is `total="$(run_log_count "$f")"` (`:110`), and the name falls back with `${name_of["$f"$'\t'"$id"]:-$id}` (`:143`). No `bats` invocation appears in the script.
-
-**Evidence:** `scripts/test-run-report.sh:106-119,133-145`
+**Verification mode:** executed
+**Scope:** Covers the counter and the name matching when the report runs in the run's locale. Does not establish exact names when the report's locale differs from the run's (for instance when the runner pinned `LC_ALL=C.UTF-8` over an uninstalled ambient locale and the report runs unpinned): `[[:alnum:]]` and the encoding then differ, and the name falls back to bats' encoding, as for a removed name.
 **Legibility-target:** for-orchestrator-synthesis
+
+Quoted: `[[ -f "$f" ]] && total="$(run_log_count "$f")"` (`:110`) and `echo "  ${f#"$REPO_ROOT"/}: ${name_of["$f"$'\t'"$id"]:-$id}"` (`:143`). The fallback is `:-$id`. The 2851-test comparison (Claim 11) and the passing test "test-run-report.sh names failed tests exactly, non-ASCII, underscores and the # @test form included…" confirm the rest. The locale dependence was shown at Claim 13 (`é` is encoded differently in C and C.UTF-8).
+
+**Evidence:** `scripts/test-run-report.sh:106-145`; `$S/cmp-names-*.out`, `$S/run-tests-bats.out`
 
 ---
 
-## Claim 19: "Exit status: 0 when a report was printed, 1 when there is no recorded run, 2 for a bad argument."
+## Claim 21: "Exit status: 0 when a report was printed, 1 when there is no recorded run, 2 for a bad argument."
 
 **Location:** `scripts/test-run-report.sh:28-29`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the three documented paths; under `set -e`, an unexpected command failure would also exit non-zero, which is not documented.
-
-Observed: rc 0 after a run (`$S/probe-mode.out`); rc 2 and `Usage: scripts/test-run-report.sh` for `bogus` (same file); status 1 with `No recorded run` in test 34.
-
-**Evidence:** `scripts/test-run-report.sh:38-50`, `$S/probe-mode.out`, `$S/bats-run-tests.out`
+**Scope:** Covers the three designed exits. Does not establish exit codes for unexpected failures under `set -e` (any non-zero), and counts the "left no log of its own" message, which exits 0, as a report.
 **Legibility-target:** for-orchestrator-synthesis
+
+Quoted: `*) echo "Usage: $0" >&2; exit 2 ;;` (`:41`), and `echo "No recorded run in this checkout (.bats/last-run is missing)." >&2; exit 1` (`:48-49`). The no-log message branch ends with `exit 0` (`:70`). The tests assert `report` status 1 with no run (`run-tests.bats:642-644`) and 0 otherwise.
+
+**Evidence:** `scripts/test-run-report.sh:38-50,64-71`; `$S/run-tests-bats.out`
 
 ---
 
-## Claim 20: hang_fixture: "second test parks in a sleep (pid in $T/sleep.pid) while $T/hang exists and passes otherwise, and whose third fails"
+## Claim 22: Report's running `Next:` line: "kill that test's own process (the leaf under bats-exec-test in ps -ef --forest); bats ends the test and goes on, recording it as the test returns (usually failed). To stop the run, TERM its process group … a TERM to the bats process alone leaves the run and its lock alive. Not Ctrl-C, which makes bats delete this log."
 
-**Location:** `test/scripts/run-tests.bats:517-519`
+**Location:** `scripts/test-run-report.sh:149`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Same evidence and residue as Claim 2: plain bats only, not the confinement wrapper or `--jobs` with GNU parallel.
+**Legibility-target:** for-orchestrator-synthesis
+
+The probes are `$S/leafkill.out` (plain sleep → `failed`; `run sleep` → `passed`; next test ran) and `$S/termbats.out` (after a TERM to the bats pid: suite, test and sleep alive; `lock: held`). Ctrl-C is quoted from `bats-exec-suite:355-358` in Claim 2.
+
+**Evidence:** `scripts/test-run-report.sh:148-156`; `$S/leafkill.out`, `$S/termbats.out`
+
+---
+
+## Claim 23: hang_fixture: "a fast suite whose second test parks in a sleep (pid in $T/sleep.pid) while $T/hang exists and passes otherwise, and whose third fails." / report: "run the copied test-run-report.sh as in_runner runs the runner."
+
+**Location:** `test/scripts/run-tests.bats:517-535`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the fixture text only.
-
-h2 is `if [ -f "$BATS_TEST_DIRNAME/../hang" ]; then sleep 20 & echo $! > …/sleep.pid; wait; fi;`, which passes when `hang` is absent. h3 is `{ false; }`.
-
-**Evidence:** `test/scripts/run-tests.bats:520-525`
+**Scope:** Covers the fixture body and the environment of `report`. Does not cover the other helpers.
 **Legibility-target:** for-orchestrator-synthesis
+
+Quoted: `'@test "h2" { if [ -f "$BATS_TEST_DIRNAME/../hang" ]; then sleep 20 & echo $! > "$BATS_TEST_DIRNAME/../sleep.pid"; wait; fi; }'` and `'@test "h3" { false; }'`. `BATS_TEST_DIRNAME` is `$T/test`. `report` uses the same `env -i PATH=<stripped> HOME TMPDIR` plus `LC_ALL="$WORKING_LOCALE"` and `3>&-` as `in_runner`/`runner` (`:59-74`).
+
+**Evidence:** `test/scripts/run-tests.bats:59-74,520-535`
 
 ---
 
-## Claim 21: kill_hung_run: "The TERM goes to timeout, which passes it to the whole process group (a TERM to bats alone would leave the run and its lock)."
+## Claim 24: kill_hung_run: "The TERM goes to timeout, which passes it to the whole process group (a TERM to bats alone would leave the run and its lock)."
 
 **Location:** `test/scripts/run-tests.bats:537-540`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers GNU timeout without `--foreground` in a non-interactive shell; the parenthetical is Claim 2B.
-
-`runner_bg` starts `timeout -s TERM 60 …` (`:80-86`). The tests that use it pass with `[ "$rc" -eq 143 ]` followed by `wait_unlocked` (`:553-554`), and probe B confirms the parenthetical.
-
-**Evidence:** `test/scripts/run-tests.bats:80-86,541-556`, `$S/bats-run-tests.out`, `$S/probe-kill.out`
+**Scope:** Covers GNU timeout without `--foreground` (as `runner_bg` invokes it) and the outcome the tests assert (rc 143, lock released). Does not establish timeout's source-level mechanism beyond that observed outcome.
 **Legibility-target:** for-orchestrator-synthesis
+
+`runner_bg` runs `timeout -s TERM 60 env -i … bash "$T/scripts/run-tests.sh" "$@" … &` (`:83-85`). `kill_hung_run` asserts `[ "$rc" -eq 143 ]` and then `wait_unlocked` (`:553-555`). These pass in five tests (47/47 ok). The parenthesis matches `$S/termbats.out`.
+
+**Evidence:** `test/scripts/run-tests.bats:80-92,541-556`; `$S/run-tests-bats.out`, `$S/termbats.out`
 
 ---
 
-## Claim 22: "Only the two failures re-run: the earlier segment's passes were folded in as passes, not left as bats' result-less status-filtered lines."
+## Claim 25: "Only the two failures re-run: the earlier segment's passes were folded in as passes, not left as bats' result-less status-filtered lines." / "The resume hangs at h2 again and is killed: its log holds only bats' status-filtered lines for the three tests the first run recorded."
 
-**Location:** `test/scripts/run-tests.bats:596-597`
+**Location:** `test/scripts/run-tests.bats:596-597,611-612`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the test's assertion and its dependence on the fold.
-
-The test passes at HEAD. With `run_log_folded` replaced by `cat` at 5f42828d, it fails.
-
-**Evidence:** `test/scripts/run-tests.bats:596-605`, `$S/probe-mut.out`
+**Scope:** Covers both comments against the passing assertions and bats' writer. The first comment names the passes. The fold also carries `alpha flaky`'s failure, which the `ok 1 alpha flaky` assertion depends on. That is unstated but not contradicted.
 **Legibility-target:** for-orchestrator-synthesis
+
+The assertions `[[ "$output" == *"1..2"* ]]`, `*"ok 1 alpha flaky"*` and `*"not ok 2 h3"*` pass (`:600-603`). In the second test, the report after the killed resume prints `Recorded 3 of 5 …` (`:625`). That is consistent with three `status-filtered missed` lines written before any test (`bats-exec-suite:267`) and no result for h2.
+
+**Evidence:** `test/scripts/run-tests.bats:558-636`; `$S/run-tests-bats.out`
 
 ---
 
-## Claim 23: "The resume hangs at h2 again and is killed: its log holds only bats' status-filtered lines for the three tests the first run recorded."
+## Claim 26: d4f0ae69 gate figures: "run-tests.bats + eval-helpers-gating.bats 1..47, 0 not ok; fast suite 1..2435 …; health-check.bats 1..40 … The encoder and the counter match bats-preprocess for all 2851 tests (C.UTF-8 and C), 0 differences."
 
-**Location:** `test/scripts/run-tests.bats:611-612`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers what bats writes for a `missed` run killed in its first runnable test; the test's own log was not dumped.
-
-bats writes `status-filtered missed` for each recorded test before running any (`bats-exec-suite:262-268`). h2 is the first runnable test. The analogous probe log held only `status-filtered missed …test_a` (`$S/probe-mode.out`).
-
-**Evidence:** `/usr/libexec/bats-core/bats-exec-suite:262-273`, `$S/probe-mode.out`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 24: test 38 comment "A record copied from another checkout: one file outside this test/, and a total the log does not reach" and test 39 comment "The killed run's log, the only record of alpha flaky's failure."
-
-**Location:** `test/scripts/run-tests.bats:704-705,723`
-**Type:** Behavioral
+**Location:** commit `d4f0ae69` message body
+**Type:** Configuration / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers both fixtures as written.
-
-Test 38 sets `expected=2` and appends a path outside test/. In test 39, the resume log holds `alpha flaky` only as `status-filtered missed`, so deleting log 00:00:01 leaves 3 unresolved lines, which matches its assertion. Both tests pass.
-
-**Evidence:** `test/scripts/run-tests.bats:697-739`, `$S/bats-run-tests.out`
+**Scope:** Covers the plan counts at d6fb1187, which has the same tree outside docs/reviews as d4f0ae69 (`git diff --stat d4f0ae69 d6fb1187` lists only the rubric), the 47-test pass, and the 2851 comparison. The fast-suite and health-check figures are `bats --count` values over the runner's selection. This pass did not re-run the fast suite.
 **Legibility-target:** for-orchestrator-synthesis
+
+Results:
+- `bats test/scripts/run-tests.bats test/skills/eval-helpers-gating.bats` gave `1..47`, 47 ok, exit 0.
+- `$S/count.sh`, which replicates the runner's fast selection with report gating, printed `fast files 123` / `2435`, `all files 138` / `2851`, and `health-check.bats` / `40`.
+- `$S/cmp-names.sh` printed 0 differences in both locales.
+
+This pass uses the guard the hallucination log asks for after the "2481 ok" entry: each `1..N` plan line is quoted. The figures here do not repeat that pattern.
+
+**Evidence:** `$S/run-tests-bats.out`, `$S/counts.out`, `$S/cmp-names-C.UTF-8.out`, `$S/cmp-names-C.out`
 
 ---
 
-## Claim 25: f4f3fe78 R1/R2: "A TERM to the bats process alone ends only that process; the suite, the hung test and the run lock live on, and --resume then refuses." / "The decoder garbled wide code points and bats' double-encoded '_'."
+## Claim 27: d4f0ae69: "They now test FILENAME == ARGV[1]. New test; with NR == FNR put back, it fails."
 
-**Location:** `git:f4f3fe78` (commit body)
+**Location:** commit `d4f0ae69` message body (R3)
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** R1 by probe B; R2 by reading 5f42828d's decoder.
-
-For R1, see probe B (Claim 2). For R2, 5f42828d's `run_log_decode` decoded any `-XX` in printable ASCII, `if (c == "-" && (substr(s, 2, 2) in chr))` (`git show 5f42828d:scripts/lib/run-log.sh`):
-
-- "-2014" became a space followed by "14".
-- bats encodes "_" as "-2d5f", which became "-5f".
-
-**Evidence:** `$S/probe-kill.out`, `git show 5f42828d:scripts/lib/run-log.sh`
+**Scope:** Covers the mutation of both awk programs in `run-log.sh` against the named test. Does not cover other tests under the mutation.
 **Legibility-target:** for-orchestrator-synthesis
 
----
+The mutation was `sed -i 's/FILENAME == ARGV\[1\]/NR == FNR/' scripts/lib/run-log.sh` in a temp copy, then `bats -f 'previous log is empty' test/scripts/run-tests.bats` (2026-12-08T22:07:13Z, exit 1). The test reported `not ok 1 …`, with the report showing `Recorded 0 of 2 tests: 0 passed, 0 failed, 2 without a result`, which is exactly the R3 symptom.
 
-## Claim 26: f4f3fe78: "Checked against bats-preprocess for all 2847 tests of the repo, in C.UTF-8 and C: 0 differences."
-
-**Location:** `git:f4f3fe78` (commit body)
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** The 0-differences property holds and was re-run more widely; the count does not match the commit's own tree.
-
-`test/` holds 2847 tests at 5f42828d but 2850 at f4f3fe78, after the fix round's 3 new tests, and the whole repo, `archive/` included, holds 3005. This re-run found 0 differences over all 3005 in both locales. The precise version would say "2850 tests under test/". This resembles prior patterns (hallucination-patterns.md lines 28 and 30: commit-message test counts).
-
-**Evidence:** `$S/probe-names.out`; per-commit counts from `git ls-tree` + `grep -cE "$RUN_LOG_TEST_ERE"` (main 2842, 5f42828d 2847, f4f3fe78 2850)
-**Legibility-target:** for-author
+**Evidence:** `scripts/lib/run-log.sh:43,65`; `$S/mutation.out`
 
 ---
 
-## Claim 27: f4f3fe78 A2: "run_log_results in lib/run-log.sh is the one reader of a run's results."
+## Claim 28: d4f0ae69: "C14: the ambiguity example in the encoder comment is now a real case."
 
-**Location:** `git:f4f3fe78` (commit body)
-**Type:** Architectural
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** True for the counting (the second sentence); the runner still reads failed lines from the log itself when selecting files.
-
-The runner selects files with `failed_files="$(sed -n 's/^failed //p' "$RUN_LOG_DIR/$last_log" | cut -f1 | sort -u)"` (`scripts/run-tests.sh:496`). Precise version: "the one counter of a run's results".
-
-**Evidence:** `scripts/run-tests.sh:341,496`, `scripts/test-run-report.sh:74`
-**Legibility-target:** for-author
-
----
-
-## Claim 28: f4f3fe78: replaces "about 5 s" (measured 11-17 s)
-
-**Location:** `git:f4f3fe78` (commit body)
-**Type:** Performance
-**Verdict:** Unverifiable
-**Confidence:** Low
-**Verification mode:** static
-**Scope:** Covers nothing about the timing; the "runs no bats" half is Claim 18.
-
-Timing per-file `bats --count` against the old report code would need the 5f42828d report run on a recorded full run on the same machine (paraphrased — no quote available because this is a measurement that was not reproduced).
-
-**Evidence:** `git show 5f42828d:scripts/test-run-report.sh`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 29: f4f3fe78: "3 new tests … Mutation: with each of the two guards removed, its test fails."; "The fold removes its temp file on failure and keeps the log's mode."; "702 changed code lines"; "C8, C11, C12 and C13 are Won't-Fix, with override-log rows"
-
-**Location:** `git:f4f3fe78` (commit body)
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each listed number and the mutation outcome.
-
-- **3 new tests:** `git diff f4f3fe78~1 f4f3fe78 -- test/scripts/run-tests.bats | grep -c '^+@test'` gives 3.
-- **Mutations:** with the A1 guard replaced by `path="$file"`, test 38 fails. With `unresolved=0`, test 39 fails. Unmutated controls pass.
-- **Fold:** mode and temp file as in Claim 14.
-- **702 lines:** `git diff --numstat main...HEAD` outside docs/ gives 659 insertions + 43 deletions = 702.
-- **Won't-Fix rows:** they are at `docs/reviews/override-log.md:1088-1091`.
-
-Command: `timeout 900 bash $S/probe-mut.sh`, cwd worktree, exit 0, 2026-12-08T21:44:07Z.
-
-**Evidence:** `$S/probe-mut.out`, `docs/reviews/override-log.md:1088-1091`, `docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md:47,50-52`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 30: f4f3fe78: "the fast suite (2481 ok, --jobs 8) all pass"
-
-**Location:** `git:f4f3fe78` (commit body)
-**Type:** Reference
-**Verdict:** Unverifiable
-**Confidence:** Low
-**Verification mode:** executed
-**Scope:** A re-run in a `git archive` export could not reproduce the commit's environment, so it neither confirms nor refutes the 2481 count or "all pass"; it does show that no fast test failed for a reason tied to this branch's code.
-
-Command: `timeout 900 scripts/run-tests.sh --fast --jobs 8`, run in a `git archive f4f3fe78` export under `$TMPDIR` (since removed). Started 2026-12-08T21:41:55Z; rc=1. Result: `1..2435`, 2433 ok, 2 not ok:
-
-- `merge check: the registry is append-only against the default branch's copy …`
-- `stamp: reports and every sidecar the suites read are tracked, not gitignored`
-
-Both depend on git state that an archive export lacks (no `.git`). The export also gated out 2 report suites (`skills/code-review-format.bats`, `skills/draft-review-format.bats`) whose generated reports are not tracked, which plausibly accounts for the 46-test gap to 2481. Neither failure touches run-tests.sh or run-log.sh (paraphrased — no quote available because this summarises captured runner output). Verifying the claim needs a fast run in a real checkout of f4f3fe78 that has the untracked reports.
-
-**Evidence:** `$S/fast.ts`, `$S/fast-run.out`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 31: 5f42828d: "Tests: 5 new … Mutation check: with the fold disabled, the two fold tests fail."
-
-**Location:** `git:5f42828d` (commit body)
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers 5f42828d's own tree.
-
-5f42828d adds 5 `+@test` lines. With `run_log_folded` replaced by `cat -- "$1"`, tests 1-2 of `--filter resume` fail and 3-5 pass.
-
-Command: as in Claim 29.
-
-**Evidence:** `$S/probe-mut.out`
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 32: 5f42828d Notes: "Test names decode only two-digit ASCII escapes, so a non-ASCII character shows encoded."
-
-**Location:** `git:5f42828d` (commit body)
+**Location:** commit `d4f0ae69` message body
 **Type:** Behavioral
 **Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Historical; the decoder was replaced in f4f3fe78, whose own R2 corrects this. Low priority.
-
-The decoder turned the "-20" of "-2014" into a space, so an em dash showed as " 14", which is garbled, not encoded (Claim 25). The separate "--failed would re-run every earlier pass" sentence is already an override-log row (row 26) and is not re-filed.
-
-**Evidence:** `git show 5f42828d:scripts/lib/run-log.sh`
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers C.UTF-8 and C, the locales the commit itself names and the only ones installed here. Does not establish whether some other UTF-8 locale classes both `é` and U+0E91 as non-alnum.
 **Legibility-target:** for-author
+
+See Claim 13. In C.UTF-8 neither character is encoded (`test_é1`, `test_ຑ`). In C both become multi-byte escapes (`test_-c3-a91`, `test_-e0-ba-91`). Neither locale yields `-e91`. A real case is `"!90"` and `"←"`, both `test_-2190` in C.UTF-8. Confidence is Medium only because other locales were not available.
+
+**Evidence:** `scripts/lib/run-log.sh:84-85,96-104`; command transcript (Claim 13)
+
+---
+
+## Claim 29: f4f3fe78 R1: "kill the hung test's own process (bats records it failed and goes on)" and R2 "Checked against bats-preprocess for all 2847 tests of the repo"
+
+**Location:** commit `f4f3fe78` message body
+**Type:** Behavioral / Reference
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the R1 mechanism (Incorrect, and the most severe part) and the R2 tally (Mostly accurate on its own: 2847 is the count at the parent, 5f42828d, before this commit's three new tests). Both are history: d4f0ae69 (A11) and its 2851 check already supersede them, so no code or doc change follows.
+**Legibility-target:** for-author
+
+- **R1.** `$S/leafkill.out` shows a test whose leaf is killed under `run sleep 30` recorded `passed`, so "records it failed" does not always hold. d4f0ae69 rewords it to "usually failed".
+- **R2.** `bats --count` over every .bats file gives 2847 at `5f42828d` and 2850 at `f4f3fe78`, which adds the three tests (`$S/counts-f4f3fe78.out`). The check was therefore run without them, including the em-dash name test.
+
+**Evidence:** `$S/leafkill.out`, `$S/counts-f4f3fe78.out`
+
+---
+
+## Claim 30: f4f3fe78: "the fast suite (2481 ok, --jobs 8)" and "This replaces the "about 5 s" (measured 11-17 s)"
+
+**Location:** commit `f4f3fe78` message body
+**Type:** Configuration
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** "2481 ok" is Incorrect: the fast suite is 1..2435 at f4f3fe78. It is already acknowledged in rubric row A12 and logged in hallucination-patterns.md, so nothing new to do. The "11-17 s" timing is Unverifiable as stated: it is machine- and load-dependent.
+**Legibility-target:** for-author
+
+- **Fast suite.** `$S/counts-f4f3fe78.out` printed `fast files 123` / `2435`. This matches the existing pattern-log entry "the fast suite (2481 ok, --jobs 8) claimed in commit f4f3fe78, but the fast suite holds 2435".
+- **Timing.** Here, under concurrent review load, one `bats --count` over all 138 files took 6.97 s and per-file calls took 8.27 s in total (`$S/timing.out`). That neither confirms nor refutes 11-17 s on the author's run.
+
+**Evidence:** `$S/counts-f4f3fe78.out`, `$S/timing.out`, `docs/reviews/hallucination-patterns.md` (last entry)
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 7b** (`scripts/lib/run-log.sh:24-28`): when `<prev>` is an existing empty file (bats creates one for a filtered run killed before its first test ends), `NR == FNR` swallows `<log>` and nothing is printed. Treat an empty prev as missing.
-- **Claim 8b** (`scripts/lib/run-log.sh:55-56`): the line count is 0 in that case, so the report prints "Recorded 0 of N" for a complete run.
-- **Claim 11c** (`scripts/run-tests.sh:48-50`): in that chain, `--failed` refuses a complete resumed log ("recorded 0 of 2").
-- **Claim 32** (`git:5f42828d`): the old decoder garbled non-ASCII names rather than showing them encoded (historical, superseded).
+- **Claim 28** (commit `d4f0ae69`, C14 bullet): the encoder comment's new example still cannot occur in C.UTF-8 or C. History only; the fix belongs in the comment (Claim 13).
+- **Claim 29** (commit `f4f3fe78`): "bats records it failed" is refuted by `run`. 2847 was the parent's count. Both are already superseded by d4f0ae69; no action.
+- **Claim 30** (commit `f4f3fe78`): "2481 ok" is already logged as A12; no action.
+
+### Stale
+- **Claim 5** (`guides/test-hermeticity.md:144`): "`scripts/run-tests.sh --help` says how" is no longer true since d4f0ae69 moved the stop advice into the report. Point at `scripts/test-run-report.sh` instead.
+- **Claim 17** (`scripts/run-tests.sh:485`): "Log lines are "failed <absolute file>\t<test id>"" now annotates code that reads `run_log_results`' `<state>\t<file>\t<name>` lines. Update the comment to that format.
 
 ### Mostly Accurate
-- **Claim 10** (`scripts/lib/run-log.sh:74-75,111-113`): the helpers match only `@test` lines, not bats' `fn() { # @test` form. Exact for this repo.
-- **Claim 26** (`git:f4f3fe78`): "2847 tests" is the pre-fix-round count; f4f3fe78 has 2850 under test/ (3005 repo-wide). 0 differences holds.
-- **Claim 27** (`git:f4f3fe78`): run_log_results is the one *counter*; `--failed` file selection still reads the log directly (`scripts/run-tests.sh:496`).
+- **Claim 9** (`scripts/lib/run-log.sh:39-41`; d4f0ae69 R3; test name and comment at `test/scripts/run-tests.bats:734,738`): a killed `--failed` run's log is empty only when none of its files' tests had passed. Otherwise bats writes `status-filtered failed` lines first.
+- **Claim 13** (`scripts/lib/run-log.sh:84-85`): the `-e91` example is not realizable in C.UTF-8 or C. Use, for example, `"-2190"`, which is `"←"` or `"!"` followed by `"90"`.
 
 ### Unverifiable
-- **Claim 4** (`docs/working/questions.md:172`): host-run results; needs the host's logs.
-- **Claim 28** (`git:f4f3fe78`): the 11-17 s timing; needs the old report timed on a full run.
-- **Claim 30** (`git:f4f3fe78`): the export re-run gave 2433/2435 ok, with 2 git-state failures and 2 suites gated out; confirming 2481 needs a real checkout that has the untracked reports.
+- **Claim 3** (`docs/working/questions.md:172`): host run figures; needs the host's run logs.
+
+---
 
 ## Goal-Alignment Note
 
-- **Success criterion (verbatim):** A markdown report saved to /workspace/.worktrees/wt-test-run-resume/docs/reviews/code-fact-check-report-r3.md, structured per the code-fact-check skill, with `Commit: fea67298` as its first line.
-- **Answered:** All six claim groups in the brief were checked, most by execution. The stop-a-stuck-run advice holds in all its parts, serially and under `--jobs`. The encoder and @test pattern show 0 differences over 3005 tests. Both mutation claims and the fold-disabled claim reproduce. The 702-line count and the override rows check out. One new defect, introduced into the counting path by the fix round, was found and reproduced: an empty prev log makes the fold print nothing.
-- **Out of scope:** behaviour under bwrap/unshare confinement (not available here); updating hallucination-patterns.md (the brief forbids editing other files, and no Incorrect verdict here is a fabrication).
-- **Escalate:** Claims 7b/8b/11c are a real miscount on a reachable path: a `--failed` run with nothing to filter, killed before its first test ends, then finished with `--resume`. The orchestrator should decide whether it is a fix-before-merge item.
-- **Questions/Decisions:** none. Claim 30 stays Unverifiable because the export lacks `.git` and the untracked reports; all probes have finished and their temp dirs are removed.
+- **Success criterion (verbatim):** "A markdown report saved to /workspace/.worktrees/wt-test-run-resume/docs/reviews/code-fact-check-report-r3.md, structured per the code-fact-check skill, with `Commit: d6fb1187` as its first line."
+- **Answered:** All six focus areas were checked, most of them by running code:
+  - run-log.sh fold and results with empty, missing and normal prev; last-wins; regexes and encoder against bats-preprocess for all 2851 tests.
+  - run-tests.sh help, fold, refusal and file pick.
+  - The report's header, exit codes and stop advice, using leaf-kill and bats-only TERM probes.
+  - Q-429, Q-438 and the guide paragraph.
+  - Commits d4f0ae69 (all gate figures, 720, the mutation) and f4f3fe78.
+  - The new test comments and names (47/47 pass).
+  - The earlier fixes (R3, A11, A12, A13, A14) hold. The fix rounds introduced two Stale comments (Claims 5 and 17) and one unrealizable example (Claims 13 and 28).
+- **Out of scope:** Behaviour under `scripts/confine-tests.sh` and GNU parallel process groups on the host. Re-running the full fast suite (its count was verified, not its pass). Code-quality judgments.
+- **Escalate:** None. All findings are for-author comment and doc fixes; nothing is blocking-grade.
+- **Questions/Decisions:** Execution logs are in `/home/node/.claude/jobs/34c110b8/tmp/cfc3-r3/`, not `docs/reviews/execution-logs/`, and hallucination-patterns.md was not appended to. Both follow from the review rule to edit no file but this report. Claim 28 is a misstatement about an example, not a fabricated symbol, so it would not qualify for the log anyway.

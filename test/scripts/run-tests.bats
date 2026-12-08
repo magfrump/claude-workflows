@@ -714,7 +714,7 @@ kill_hung_run() {
   [[ "$output" != *"1..1"* ]]
 }
 
-@test "--failed refuses a resumed log whose earlier results are gone" {
+@test "--failed, --resume and the report all refuse a resumed log whose earlier results are gone" {
   hang_fixture hang.bats
   kill_hung_run test/alpha.bats test/hang.bats
   age_logs
@@ -729,14 +729,21 @@ kill_hung_run() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"--failed: the last run ("*") holds 3 test(s) a --resume skipped whose earlier result is no longer in"* ]] || { echo "$output"; return 1; }
   [[ "$output" != *"1..2"* ]]
+  runner --resume
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"--resume: the last run ("*") holds 3 test(s)"* ]]
+  report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"(ended)"* && "$output" == *"Next: run the full selection again. 3 test(s)"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"Every test passed"* && "$output" != *"--failed re-runs"* ]]
 }
 
-@test "a resume whose previous log is empty (a --failed run killed before its first test ended) is counted in full" {
+@test "a resume whose previous log is empty (a run that ended no test and carried nothing over) is counted in full" {
   runner test/gamma.bats test/sub/beta.bats
   [ "$status" -eq 0 ]
   age_logs
-  # What such a --failed run leaves: an empty log of its own, and last-run
-  # naming the log it filtered from.
+  # What a --failed run that skipped nothing and was killed before its first
+  # test ended leaves: an empty log, and last-run naming the log before.
   : > "$LOG_DIR/2000-01-01 00:00:02 UTC.log"
   AGED=2
   sed -i 's/^prev-log=.*/prev-log=2000-01-01 00:00:01 UTC.log/' "$T/.bats/last-run"

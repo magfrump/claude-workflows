@@ -6,27 +6,18 @@
 # Usage:
 #   scripts/test-run-report.sh
 #
-# It prints how many of the run's tests have a result and how many failed,
-# which files are complete, partway or not started, each failed test's file
-# and name, and the command that comes next: --resume when the run stopped
-# before its end, --failed when it ended with failures.
+# It prints how many tests have a result and how many failed, which files are
+# complete, partway or not started, each failed test's name, and what comes
+# next, by the runner's own rule (run_log_verdict in lib/run-log.sh).
+# It reads .bats/last-run and the newest run log and writes nothing; it tries
+# the run lock for an instant to tell a run in progress, so a run started in
+# that instant can exit 1 with "another run-tests.sh run is in progress".
+# A file's total is counted from the file as it is now, as bats' preprocessor
+# finds tests, running no bats and no test code; after an edit it can differ
+# from the run's. A failed name no longer in its file shows in bats' encoding.
 #
-# It reads .bats/last-run (the run's files and test count) and the newest log
-# in .bats/.bats/run-logs/, as scripts/run-tests.sh writes them (see "Run
-# logs" and "Resumed logs" in its header). It writes nothing and does not
-# wait for the run lock; to say whether a run is in progress it tries the
-# lock for an instant, so a run started in that instant can exit 1 with
-# "another run-tests.sh run is in progress".
-#
-# A file's test total is counted from the file as it is now, with the @test
-# pattern bats' preprocessor uses (run_log_count), so it runs no bats and no
-# test code; after a suite was edited it can disagree with the run's own
-# total. A failed test's name is found by encoding each name in its file as
-# bats does and matching (run_log_names); a name no longer in the file shows
-# in bats' encoding.
-#
-# Exit status: 0 when a report was printed, 1 when there is no recorded run,
-# 2 for a bad argument.
+# Exit status: 0 when a report or a one-line state was printed, 1 when
+# .bats/last-run is missing, 2 for a bad argument.
 
 set -euo pipefail
 
@@ -49,10 +40,10 @@ if [[ ! -f "$LAST_RUN" ]]; then
   exit 1
 fi
 
-expected="$(sed -n 's/^expected=//p' "$LAST_RUN")"
-prev_log="$(sed -n 's/^prev-log=//p' "$LAST_RUN")"
+expected="$(run_log_field "$LAST_RUN" expected)"
+prev_log="$(run_log_field "$LAST_RUN" prev-log)"
 last_log="$(run_log_newest "$RUN_LOG_DIR")"
-mapfile -t files < <(sed '1,2d' "$LAST_RUN")
+mapfile -t files < <(run_log_files "$LAST_RUN")
 
 # Running: the lock is held. A missing flock or lock file says nothing.
 state=stopped
@@ -80,12 +71,12 @@ passed="$(count_state '^passed$')"
 failed="$(count_state '^failed$')"
 unresolved="$(count_state '^status-filtered')"
 
-complete=false
-[[ "$expected" =~ ^[0-9]+$ && "$recorded" -eq "$expected" ]] && complete=true
-case "$state:$complete" in
-  running:*)    verdict="in progress" ;;
-  stopped:true) verdict="ended" ;;
-  *)            verdict="stopped before its end" ;;
+# The runner's --failed and --resume apply the same verdict.
+next="$(run_log_verdict "$results" "$expected")"
+case "$state:$next" in
+  running:*)        verdict="in progress" ;;
+  stopped:partial)  verdict="stopped before its end" ;;
+  *)                verdict="ended" ;;
 esac
 
 echo "Run log: $last_log ($verdict)"
@@ -146,9 +137,11 @@ fi
 
 echo ""
 if [[ "$state" == running ]]; then
-  echo "Next: wait for the run. To end a stuck test, kill that test's own process (the leaf under bats-exec-test in ps -ef --forest); bats ends the test and goes on, recording it as the test returns (usually failed). To stop the run, TERM its process group: kill -TERM -- -<pgid> (ps -o pgid= -p <bats pid>); a TERM to the bats process alone leaves the run and its lock alive. Not Ctrl-C, which makes bats delete this log. Then scripts/run-tests.sh --resume."
-elif [[ "$complete" != true ]]; then
+  echo "Next: wait for the run. To end a stuck test, kill that test's own process (the leaf under bats-exec-test in ps -ef --forest); bats ends the test and goes on, recording it as the test returns (usually failed). To stop the run, TERM its process group: kill -TERM -- -<pgid> (ps -o pgid= -p <bats pid>); a TERM to the bats process alone leaves the run and its lock alive. Not Ctrl-C, which makes bats delete this log. Then scripts/run-tests.sh --resume, under the same wrapper as the run."
+elif [[ "$next" == partial ]]; then
   echo "Next: scripts/run-tests.sh --resume runs the tests without a result (under the same wrapper as the run, e.g. scripts/confine-tests.sh -- scripts/run-tests.sh --resume)."
+elif [[ "$next" == unresolved ]]; then
+  echo "Next: run the full selection again. $(count_state '^status-filtered missed$') test(s) a --resume skipped have no earlier result (that log is gone), so --failed and --resume refuse this log."
 elif [[ "$failed" -gt 0 ]]; then
   echo "Next: scripts/run-tests.sh --failed re-runs the $failed failed tests."
 else

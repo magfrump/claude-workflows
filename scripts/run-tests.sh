@@ -37,19 +37,15 @@
 #             with a message naming the last run's scope when it had no
 #             failures among the selected files.
 #   --resume  Finish the last recorded run after it was stopped partway (a
-#             kill, a crash, a machine reset): run, in the files it selected,
-#             only the tests its log holds no result for (bats --filter-status
-#             missed). Like --failed it takes no category flag and no FILE, and
-#             combines with --jobs; it cannot be combined with --failed (exit
-#             2). Exits 1 when no run is recorded or the last run left no log
-#             of its own; 0 with a message when the last run recorded every
-#             test. A file .bats/last-run names must still be a .bats file
-#             under test/ (else exit 1); one since removed is left out with a
-#             warning. A resumed log, once folded (see "Resumed logs"), serves
-#             --failed and a further --resume as an uninterrupted run's does.
-#             A Ctrl-C'd run cannot be resumed: bats deletes its log.
-#             scripts/test-run-report.sh reports a run's results so far and,
-#             while it runs, how to stop a stuck test or the whole run.
+#             kill, a crash, a reset): run only the tests of its files its log
+#             holds no result for (bats --filter-status missed). Like --failed
+#             it takes no category flag or FILE, and combines with --jobs, not
+#             with --failed (exit 2). Exit 1: no run recorded, no log of its
+#             own, a last-run file outside test/, or a log --failed refuses
+#             (see "Resumed logs"); exit 0 when nothing is left. A file since
+#             removed is left out with a warning. A Ctrl-C'd run cannot be
+#             resumed: bats deletes its log. scripts/test-run-report.sh shows
+#             a run's results so far and how to stop a stuck test or run.
 #   --jobs N  Run up to N test files at once (see "Parallel runs"). N is 1
 #             to 999, digits only, no leading zero; anything else is a usage
 #             error (exit 2). 1, the default, runs serially; N above the
@@ -89,15 +85,12 @@
 # Resumed logs: bats writes a test a --filter-status run (--failed, --resume)
 # skipped as a "status-filtered <filter>" line, which keeps no result. Before
 # --failed or --resume reads the newest log, the runner folds it: each such
-# line becomes the test's result line from the log that run filtered from
-# (prev-log in .bats/last-run). That log was folded before its own successor
-# started, so one level suffices, provided every log of the chain is still
-# there (logs are never pruned; only this runner writes filtered logs). A
-# folded log holds a result for every test bats ran (none for a file whose
-# setup_file failed or that did not parse). An unresolved "status-filtered
-# missed" line may hide an earlier failure, so --failed refuses such a log.
-# For a log --failed wrote, folding changes no outcome (filtered as passed is
-# written as passed); for a resumed log it lets --failed see the failures.
+# line becomes the test's result from the log that run filtered from
+# (prev-log in .bats/last-run), itself folded before, so one level suffices
+# while every log of the chain is there (logs are never pruned). A folded log
+# then holds a result for every test bats ran, and --failed sees a resumed
+# run's earlier failures. An unresolved "status-filtered missed" line may
+# hide a failure, so --failed and --resume refuse such a log (run_log_verdict).
 #
 # Only one run at a time records in a checkout: the runner takes an flock on
 # .bats/lock before reading or writing any of this, and bats inherits the
@@ -230,10 +223,8 @@ fi
 # FILE... when given, else every .bats under test/.
 
 # test_file_path <arg>: print <arg> (absolute, or relative to the repo root)
-# fully resolved, or say why it is not a test file and return 1. Fully
-# resolved (directory and file symlinks alike), so a symlink cannot lead out
-# of test/ and an alias path to a real suite is accepted. --resume checks
-# .bats/last-run's files with it too.
+# fully resolved, so no symlink leads out of test/, or say why it is not a
+# test file and return 1. Used for FILE and for --resume's last-run files.
 test_file_path() {
   local arg="$1" path="$1"
   [[ "$path" == /* ]] || path="$REPO_ROOT/$path"
@@ -306,8 +297,8 @@ if [[ "$failed_only" == true || "$resume" == true ]]; then
     echo "$mode_flag: no recorded run in ${RUN_LOG_DIR#"$REPO_ROOT"/}; run the tests without $mode_flag first" >&2
     exit 1
   fi
-  expected="$(sed -n 's/^expected=//p' "$LAST_RUN")"
-  prev_log="$(sed -n 's/^prev-log=//p' "$LAST_RUN")"
+  expected="$(run_log_field "$LAST_RUN" expected)"
+  prev_log="$(run_log_field "$LAST_RUN" prev-log)"
   if [[ "$last_log" == "$prev_log" ]]; then
     echo "$mode_flag: the last run left no log of its own (killed before any test ended, or started in the same second as the run before it); run the full selection without $mode_flag" >&2
     exit 1
@@ -326,26 +317,24 @@ if [[ "$failed_only" == true || "$resume" == true ]]; then
     mv -f -- "$fold_tmp" "$RUN_LOG_DIR/$last_log"
     trap - EXIT
   fi
-  # One line per test of the last run's files with a line in the log
-  # (run_log_results in lib/run-log.sh, which the report counts with too).
+  # The same results and verdict the report reads (lib/run-log.sh).
   results="$(run_log_results "$RUN_LOG_DIR/$last_log" "$RUN_LOG_DIR/$prev_log" "$LAST_RUN")"
+  verdict="$(run_log_verdict "$results" "$expected")"
   recorded=0
   [[ -n "$results" ]] && recorded="$(wc -l <<< "$results")"
+  unresolved="$(grep -c $'^status-filtered missed\t' <<< "$results" || true)"
+  if [[ "$verdict" == unresolved ]]; then
+    echo "$mode_flag: the last run ($last_log) holds $unresolved test(s) a --resume skipped whose earlier result is no longer in ${prev_log:-a previous log}; run the full selection without $mode_flag" >&2
+    exit 1
+  fi
   if [[ "$failed_only" == true ]]; then
-    if [[ ! "$expected" =~ ^[0-9]+$ || "$recorded" -ne "$expected" ]]; then
+    if [[ "$verdict" == partial ]]; then
       echo "--failed: the last run ($last_log) recorded $recorded of ${expected:-?} tests: it did not complete, or a setup_file failed or a file did not parse. Run --resume to finish a run that was stopped; otherwise run the full selection without --failed" >&2
       exit 1
     fi
-    # See "Resumed logs" in the header: an unresolved missed line may hide
-    # an earlier failure that --failed would then skip.
-    unresolved="$(grep -c $'^status-filtered missed\t' <<< "$results" || true)"
-    if [[ "$unresolved" -gt 0 ]]; then
-      echo "--failed: the last run ($last_log) holds $unresolved test(s) a --resume skipped whose earlier result is no longer in ${prev_log:-a previous log}; run the full selection without --failed" >&2
-      exit 1
-    fi
-    last_scope="$(sed '1,2d' "$LAST_RUN" | wc -l)"
+    last_scope="$(run_log_files "$LAST_RUN" | wc -l)"
   else
-    if [[ "$expected" =~ ^[0-9]+$ && "$recorded" -eq "$expected" ]]; then
+    if [[ "$verdict" == complete ]]; then
       echo "--resume: the last run ($last_log) recorded all $expected tests; nothing to resume (scripts/test-run-report.sh reports it; --failed re-runs its failures)"
       exit 0
     fi
@@ -363,7 +352,7 @@ if [[ "$failed_only" == true || "$resume" == true ]]; then
         exit 1
       }
       candidates+=("$path")
-    done < <(sed '1,2d' "$LAST_RUN")
+    done < <(run_log_files "$LAST_RUN")
     if [[ ${#candidates[@]} -eq 0 ]]; then
       echo "--resume: none of the last run's files exists any more; run the tests without --resume" >&2
       exit 1
@@ -482,7 +471,7 @@ fi
 # passed). So "has a failed line" is exactly bats' "did not pass". Files the
 # last run did not cover are out of its scope and left out.
 if [[ "$failed_only" == true && -n "$matched" ]]; then
-  # Log lines are "failed <absolute file>\t<test id>".
+  # run_log_results lines are "<state>\t<absolute file>\t<test id>".
   failed_files="$(awk -F'\t' '$1 == "failed" { print $2 }' <<< "$results" | sort -u)"
   kept=""
   while IFS= read -r f; do
