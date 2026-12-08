@@ -1,0 +1,19 @@
+Q-274: [1]; I do expect this repo to be unusually hard to answer questions in, so a survey of other repos might change the numbers.
+
+Q-273:
+```
+$ cc-verify --check docs/working/q125-verify-check.sh . main; echo "cc-verify exit $?"
+ERROR: an earlier run left /home/magfrump/cc-verify/run-1793211495-572412.d; run: cc-verify --clean
+cc-verify exit 1
+$ cc-verify --clean; ech "exit $?"
+exit 2
+```
+
+Q-272:
+[1] to start, and track the warnings and return the question to me in a few days with some data about how often bwrap isn't present, and how much friction inability to run tests would cause.
+
+Q-270:
+[2] seems low cost to do now, but agreed that [4] is warranted as well.
+
+Q-269: [1]
+

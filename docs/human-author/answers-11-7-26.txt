@@ -1,0 +1,57 @@
+Q-266: [1]
+
+Q-265: [1]
+
+Q-256: [2]
+
+Q-255:
+```
+$ b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }
+for tgt in www.google.com www.python.org www.cloudflare.com github.com; do printf '%-16s fronted=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)"; done; rm -f "$b"
+www.google.com   fronted=[403 <title>403 Forbidden]
+www.python.org   fronted=[403 <title>403 Forbidden]
+www.cloudflare.com fronted=[403 <title>403 Forbidden]
+github.com       fronted=[403 <title>403 Forbidden]
+```
+
+What is the handoff's probe.sh? What files do I need to copy into the herald session?
+
+Q-167:
+(a):
+```
+Recorded config 91c5f79dd91eb7ee as verified live in /home/magfrump/.config/claude-devcontainer/verified-live.sha256.
+Blessed config 91c5f79dd91eb7ee — verified live: yes
+```
+(b):
+```
+$ cc-isolated ~/code/a ~/code/b; echo "exit=$?"
+ERROR: two workspaces given: /home/magfrump/code/a and /home/magfrump/code/b. cc-isolated takes one.
+
+$ cc-isolated --list  # registered projects; echo "exit=$?"
+Blessed config 91c5f79dd91eb7ee — verified live: yes
+Host tools — match the bless (cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh)
+
+PROJECT-ID      EGRESS (base + …)
+01897c598e5b    python
+05981bf43f54    python
+42a0bf1b4f6c    python
+48e4cd9539cb    dotnet
+978cdcddb838    llm,lean,scholar,rust
+9e21cbae4807    android
+c928fb489950    python,dotnet,llm,android
+df30c13df341    llm
+
+Project-ids are sha256 prefixes of the repo's absolute path.
+
+$ cc-isolated --profile '#' --list; echo "exit=$?"
+ERROR: \# is not an egress profile; it looks like a pasted comment.
+
+$ cc-isolated --probe-only -- ~/code/ANY-REPO
+(passes)
+```
+
+(d):
+```
+$ grep -c 'live-verify-gate' ~/.claude/settings.json
+2
+```

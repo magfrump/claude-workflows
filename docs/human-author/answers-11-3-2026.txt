@@ -1,0 +1,55 @@
+Q-222:
+I've run releases since this item came up so IIUC it's just reporting these results that is needed, not the merge/install. If that's not correct I can run them as well.
+
+```
+$ cc-verify --help | head -5 && cc-isolated --list
+cc-verify — live-verify a branch's devcontainer config WITHOUT installing it
+(docs/working/dd-branch-verify-without-install.md [5], Q-165 [1]). Run it on the
+HOST from your own terminal, never from a Claude Code session:
+  cc-verify [--profile NAME[,NAME...]] --check FILE REPO BRANCH
+      stage `git merge-tree --write-tree main BRANCH` from REPO's objects, run
+Blessed config 3c5dd7853cf7a3f9 — verified live: yes
+Host tools — match the bless (cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh)
+
+PROJECT-ID      EGRESS (base + …)
+01897c598e5b    python
+05981bf43f54    python
+42a0bf1b4f6c    python
+48e4cd9539cb    dotnet
+978cdcddb838    llm,lean,scholar,rust
+9e21cbae4807    android
+c928fb489950    python,dotnet,llm,android
+df30c13df341    llm
+
+Project-ids are sha256 prefixes of the repo's absolute path.
+```
+
+Q-167:
+```
+$ cc-isolated --list | grep -i 'verified live'
+Blessed config 3c5dd7853cf7a3f9 — verified live: yes
+```
+
+(c): on exiting the claude session:
+```
+WARNING: this session changed what HOST git reads in /tmp/tmp.mOKNAWSg4W/proj to decide which
+  programs to run (hooks, config, attributes, submodule and nested git dirs,
+  local remotes, rebase todo lists). Any of these can make git run a program
+  as you, with your keys. Since launch (+ new, - removed, ~ changed):
+    + hook /tmp/tmp.mOKNAWSg4W/proj/mirror-repo/hooks/pre-receive  file 755 a8d45a183e948465
+  Do not run git in this checkout on the host (not even `git status`). Push
+  with cc-push, which fetches into a separate host-only clone and pushes from
+  there, running nothing from this checkout:  cc-push /tmp/tmp.mOKNAWSg4W/proj
+  To use the checkout with host git again, first check each item and undo what
+  you did not make:
+    a config entry  ->  git config --file <file> --unset-all <key>
+    a hook or file  ->  rm <path> (or restore it)
+    gitdir/commondir -> .git (or its commondir) was repointed; restore it
+    gitdir-valid    -> .git's HEAD, objects/ or refs/ is missing or broken; restore it
+    root-repo       -> a HEAD+objects/ or commondir at the checkout root; remove it
+  `git -c core.hooksPath=/dev/null -c core.fsmonitor=false push` is NOT a safe
+  alternative: it still runs remote.*.receivepack, a repointed remote's hooks,
+  credential helpers and core.sshCommand, from included config files too.
+  See guides/cc-isolated-usage.md, "Pushing: cc-push".
+cc-isolated exit=3   (expect 3, naming hook …/mirror-repo/hooks/pre-receive)
+```

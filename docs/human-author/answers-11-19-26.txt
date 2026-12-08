@@ -1,0 +1,27 @@
+Q-084:
+```
+note: exit scan: only linked worktrees in git's standard layout changed (added: probe). They take config and hooks from the checkout's own .git, so this is not a finding.
+cc-isolated exit=0   (expect 0)
+```
+
+Q-317: done.
+
+Q-316:
+```
+$ cc-isolated --list
+Blessed config c9e7e4e468927b93 — verified live: yes
+Host tools — match the bless (cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh)
+
+PROJECT-ID      EGRESS (base + …)
+01897c598e5b    python
+05981bf43f54    python
+42a0bf1b4f6c    python
+48e4cd9539cb    dotnet
+978cdcddb838    llm,lean,scholar,rust
+9e21cbae4807    android
+c928fb489950    python,dotnet,llm,android
+df30c13df341    llm
+
+Project-ids are sha256 prefixes of the repo's absolute path.
+```
+

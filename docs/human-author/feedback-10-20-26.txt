@@ -1,0 +1,19 @@
+I am observing a larger amount of process blockage and slowdown in the overall workflow.
+
+# Dev Cycle Skill
+
+I initiated creating the /dev-cycle skill to try to take more of the rote steps in my dev process and make them workable autonomously.
+That is, I often found autonomous agents saying "should I merge this?" or "I have no open tasks", and wanted accessible answers of the form "yes, with this review process" and "health check the repo or brainstorm new features" to be accessible without my input
+
+The actual creation of that skill seems to have instead focused on verification process, and spends more time on overhead and less time on actual feature development.
+It also stops to ask for permission at far more stages; we discussed this in the design of the skill when your initial design had 12 points to stop for human approval, and I asked you to remove almost all of them.
+
+# Code review
+
+I observe that the code review process is generally always using k=3 fact check replication. I understood the standing decision to be using k=3 only on the initial fact check, then k=1 during review-fix-loops, with a clean loop iteration required at the end as a way of doing that replication.
+This was based on the empirical assessment of review-fix-loop termination on the review canon in this repo.
+
+That assessment predated the release of Opus 5.5 and several skill updates, so it may be worth re-evaluating
+
+The value of a lite-review (no instructions, diff-only, no subagents or harness) may also have changed substantially with the new model release
+
