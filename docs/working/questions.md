@@ -307,7 +307,7 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
 
 **If you say no:** the image's gate (built from 59eca0ede082, the release you installed for Q-426) keeps running: a filter named in a checkout's git config still runs in all seven of the gate's calls that touch a work tree.
 
-- C (the image): `59eca0ede0826c195bb65b570f34b6b969ffdcc5`; M (main): `3350706f81d1f1521781105c8bae52019407e616`
+- C (the image): `59eca0ede0826c195bb65b570f34b6b969ffdcc5`; M (main): `40b781845a20583bb387098ceb80c2d67c23384c`
 - **Merged without your review:** this self-merged under the build-loop policy (the subject flag is a pointer, not proof):
   - `349670f2 Merge branch 'docs/constraints-amend-pass' (build-loop self-merge)`
 
@@ -315,16 +315,16 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
 - **What changes for you:**
   - `999a9f3e` (Q-430 [1]): `scripts/build-loop.sh` pins every configured filter off (`fgit`) in the four gate calls that only read a work tree, and refuses, saying why, when it cannot read the filter names. The three calls that write a checkout are unchanged, so git-lfs content still reaches your main checkout.
   - `35122421` (Q-431 [1]): comment and record corrections only (a `scripts/hermeticity-lint` docstring, a `hooks/log-usage-post.sh` comment, decision-log row 93's line count); no behaviour change.
-- Routine: 3 cycle lands (`e9e38cce`, `c2b8c77a`, `3350706f`) and 2 hand commits of your answers files (`ead0dfff`, `c89d233a`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 59eca0ede082..3350706f81d1f1521781105c8bae52019407e616`
-- Paths changed outside `docs/`: `hooks/log-usage-post.sh`, `scripts/build-loop.sh`, `scripts/hermeticity-lint`, `test/scripts/build-loop-check.bats`, `test/scripts/build-loop-dispatch.bats`, `test/scripts/build-loop-free.bats`, `test/scripts/build-loop-merge.bats`; under `docs/`: 72 paths.
+- Routine: 5 cycle lands (`e9e38cce`, `c2b8c77a`, `3350706f`, `25d0b576`, `40b78184`) and 2 hand commits of your answers files (`ead0dfff`, `c89d233a`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 59eca0ede082..40b781845a20583bb387098ceb80c2d67c23384c`
+- Paths changed outside `docs/`: `hooks/log-usage-post.sh`, `scripts/build-loop.sh`, `scripts/hermeticity-lint`, `test/scripts/build-loop-check.bats`, `test/scripts/build-loop-dispatch.bats`, `test/scripts/build-loop-free.bats`, `test/scripts/build-loop-merge.bats`; under `docs/`: 73 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: only if the install re-blesses (this release changes a comment in `hooks/log-usage-post.sh`, so it may), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install; not sent back at the Q-426 release, so still owed)
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-426 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "3350706f81d1f1521781105c8bae52019407e616:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 3350706f81d1f1521781105c8bae52019407e616: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "40b781845a20583bb387098ceb80c2d67c23384c:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 40b781845a20583bb387098ceb80c2d67c23384c: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
