@@ -5,7 +5,7 @@ Fact-check runs: 3, 3, 3, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `feat/test-run-resume`, `main...HEAD` (6 files, +474/−23) | **Reviewed:** 2026-12-08 | **Status: 🟡 PASSES WITH CONCERNS** — final confirming pass at 824f2d66 (k=3, all four critics): 0 red, 2 amber (A23, A24, comment wording, fixed after the close in a comment-only commit)
+**Scope:** `feat/test-run-resume`, `main...HEAD` (6 files, +474/−23) | **Reviewed:** 2026-12-08 | **Status: 🟡 PASSES WITH CONCERNS** — final confirming pass at 824f2d66 (k=3, all four critics): 0 red, 2 amber (A23, A24, comment wording, fixed after the close in comment-only 1fcc33b3)
 
 ---
 
@@ -46,8 +46,8 @@ Fact-check runs: 3, 3, 3, 3, 3
 | A20 | The `^[0-9]+$` count guard let `expected=08`/`09` (invalid octal) or a 20-digit value through, making the verdict "complete" whatever the count. Only a hand edit reaches it. | Security | Informational (executed) | security F1 | for-author | — | ✅ Fixed (8d2abc86) | — |
 | A21 | The guide's "pipe into tail or grep" is wrong for grep. The `--resume` help's exit-1 list is inexact. The empty-log, encoder-locale and report-header wording, the report's no-log message, the runner's "no longer in <prev>", the test title, and the report's unresolved display count (it counted `status-filtered failed`) all needed fixes. | Docs / API | Incorrect + Mostly accurate | fact-check Claims 1, 3, 4; API F3, F4; architecture (out-of-scope notes) | for-author | — | ✅ Fixed (8d2abc86) | — |
 | A22 | `run_log_field` puts its key in a sed script; every caller passes a literal. | Security | Informational (latent) | security F2 | for-author | — | ✅ Fixed (8d2abc86) | — |
-| A23 | `scripts/run-tests.sh` says only `--failed` exits 1 when `.bats/` cannot be written (header line 95) and only `--failed` will not see an unrecorded run (warning, line 283). `--resume` (and the report) behave the same, and the --resume help's exit-1 list omitted the case. | Docs / API | Minor; Mostly accurate | API F1 at 824f2d66; fact-check Claim 2 | for-author | — | 🟡 Open | — |
-| A24 | "Resumed logs": "A line it cannot resolve may hide a failure … refuse that log". Only an unresolved `status-filtered missed` line is refused; an unresolved `failed` one was a pass. | Docs | Minor; Mostly accurate | API F2 at 824f2d66; fact-check Claim 1 | for-author | — | 🟡 Open | — |
+| A23 | `scripts/run-tests.sh` says only `--failed` exits 1 when `.bats/` cannot be written (header line 95) and only `--failed` will not see an unrecorded run (warning, line 283). `--resume` (and the report) behave the same, and the --resume help's exit-1 list omitted the case. | Docs / API | Minor; Mostly accurate | API F1 at 824f2d66; fact-check Claim 2 | for-author | — | ✅ Fixed (1fcc33b3, comment-only, after the close) | — |
+| A24 | "Resumed logs": "A line it cannot resolve may hide a failure … refuse that log". Only an unresolved `status-filtered missed` line is refused; an unresolved `failed` one was a pass. | Docs | Minor; Mostly accurate | API F2 at 824f2d66; fact-check Claim 1 | for-author | — | ✅ Fixed (1fcc33b3, comment-only, after the close) | — |
 
 ---
 
@@ -77,7 +77,7 @@ Fact-check runs: 3, 3, 3, 3, 3
 | C20 | d4f0ae69 says "run-tests.bats re-run after it, 1..47", but 1..47 is the plan line of run-tests.bats and eval-helpers-gating run together. (Loop's own record.) | Fact-check pass 3 (Claim 7) | Mostly accurate | for-author | — | Won't-Fix (corrected in the next fix commit's body) |
 | C21 | The report's label repeats the verdict's count check, deliberately and with a comment; they agree in every probed case. Move it into the library (with the last-run writer, architecture F3 at 4ad9bf7c) when the partial rule or the last-run format next changes. | architecture F1 at 824f2d66 | Informational | for-author | — | Deferred (next change to the partial rule or last-run format) |
 | C22 | `--resume`'s banner lists every file of the run, `--failed`'s only those it runs; a read-only `.bats/` gives a raw `mktemp` error, with the right exit code. | API F3, F4 at 824f2d66 | Informational | for-author | — | Won't-Fix (cosmetic; needs a deliberate chmod) |
-| C23 | The verdict's "partial" causes omit a missing or invalid count and a suite edited after the run; for `expected=?` the label does not name "a file did not parse" (the Next line and `--failed` do); after a TERM to bats alone, bats exits but the lock and the rest stay. | fact-check Claim 2; architecture (out of scope) | Mostly accurate | for-author | — | Fixed in the comment-only commit after the close |
+| C23 | The verdict's "partial" causes omit a missing or invalid count and a suite edited after the run; for `expected=?` the label does not name "a file did not parse" (the Next line and `--failed` do); after a TERM to bats alone, bats exits but the lock and the rest stay. | fact-check Claim 2; architecture (out of scope) | Mostly accurate | for-author | — | Fixed (1fcc33b3, comment-only, after the close) |
 
 ---
 
