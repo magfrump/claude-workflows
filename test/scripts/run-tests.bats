@@ -534,8 +534,10 @@ report() {
     bash "$T/scripts/test-run-report.sh" 3>&-
 }
 
-# kill_hung_run: start the runner on alpha + hang in the background, wait for
-# h2 to park, check the report calls it in progress, then TERM it.
+# kill_hung_run <args...>: create $T/hang, start the runner in the background
+# with <args>, wait for h2 to park, check the report calls the run in
+# progress, then TERM it. The TERM goes to timeout, which passes it to the
+# whole process group (a TERM to bats alone would leave the run and its lock).
 kill_hung_run() {
   touch "$T/hang"
   runner_bg "$BATS_TEST_TMPDIR/killed.out" "$@"
@@ -544,7 +546,8 @@ kill_hung_run() {
   report
   [ "$status" -eq 0 ]
   [[ "$output" == *"(in progress)"* ]] || { echo "$output"; return 1; }
-  [[ "$output" == *"Ctrl-C makes bats delete this log"* ]]
+  [[ "$output" == *"Not Ctrl-C, which makes bats delete this log"* ]]
+  [[ "$output" == *"kill -TERM -- -<pgid>"* ]]
   kill -TERM "$pid"
   wait "$pid" || rc=$?
   [ "$rc" -eq 143 ]
@@ -569,7 +572,7 @@ kill_hung_run() {
   # --failed refuses the incomplete log and points to --resume.
   runner --failed
   [ "$status" -eq 1 ]
-  [[ "$output" == *"run --resume to finish it"* ]]
+  [[ "$output" == *"Run --resume to finish a run that was stopped"* ]]
 
   rm "$T/hang"
   runner --resume
@@ -673,4 +676,55 @@ kill_hung_run() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"--resume: $T/test/gamma.bats no longer exists; left out"* ]]
   [[ "$output" == *"1..2"* ]]
+}
+
+@test "test-run-report.sh names failed tests exactly, non-ASCII and underscores included, and counts each file's tests" {
+  fixture names.bats fast \
+    '@test "dash — and under_score" { false; }' \
+    '@test "plain_name-x" { false; }' \
+    '@test "ok one" { true; }'
+  runner test/names.bats
+  [ "$status" -eq 1 ]
+  age_logs
+  report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Recorded 3 of 3 tests: 1 passed, 2 failed"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"Files: 1 selected, 1 complete, 0 partway, 0 not started"* ]]
+  [[ "$output" == *"test/names.bats: dash — and under_score"* ]]
+  [[ "$output" == *"test/names.bats: plain_name-x"* ]]
+}
+
+@test "--resume refuses a .bats/last-run that names a file outside test/" {
+  runner test/gamma.bats
+  [ "$status" -eq 0 ]
+  age_logs
+  mkdir -p "$BATS_TEST_TMPDIR/other/test"
+  fixture names.bats fast '@test "x" { true; }'
+  mv "$T/test/names.bats" "$BATS_TEST_TMPDIR/other/test/x.bats"
+  # A record copied from another checkout: one file outside this test/, and
+  # a total the log does not reach, so --resume has work to do.
+  sed -i 's/^expected=1$/expected=2/' "$T/.bats/last-run"
+  echo "$BATS_TEST_TMPDIR/other/test/x.bats" >> "$T/.bats/last-run"
+  runner --resume
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"ERROR: not under test/: $BATS_TEST_TMPDIR/other/test/x.bats"* ]]
+  [[ "$output" == *"--resume: .bats/last-run names a file this checkout does not run"* ]]
+  [[ "$output" != *"1..1"* ]]
+}
+
+@test "--failed refuses a resumed log whose earlier results are gone" {
+  hang_fixture hang.bats
+  kill_hung_run test/alpha.bats test/hang.bats
+  age_logs
+  rm "$T/hang"
+  runner --resume
+  [ "$status" -eq 1 ]
+  age_logs
+  # The killed run's log, the only record of alpha flaky's failure.
+  rm "$LOG_DIR/2000-01-01 00:00:01 UTC.log"
+  touch "$T/fixed"
+  runner --failed
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"--failed: the last run ("*") holds 3 test(s) a --resume skipped whose earlier result is no longer in"* ]] || { echo "$output"; return 1; }
+  [[ "$output" != *"1..2"* ]]
 }

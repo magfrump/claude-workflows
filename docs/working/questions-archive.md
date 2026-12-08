@@ -405,6 +405,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-428](#q-428--merge-gate-2026-12-06-retire-self-improvement-removal-38979e908bff) | Q-428: [1] | 2026-12-06 |
 | [Q-433](#q-433--blocked-2026-12-07-git-exec-state-c2-1) | Q-433: [1] | 2026-12-07 |
 | [Q-434](#q-434--blocked-2026-12-07-git-exec-state-c2-2) | Q-434: [2] | 2026-12-07 |
+| [Q-438](#q-438--test-run-resume-size-waiver) | May branch `feat/test-run-resume` (the test-run report and `run-tests.sh --resume`) land above the 400-line... | 2026-12-08 |
 <!-- index:end -->
 
 ## Answered
@@ -13292,5 +13293,22 @@ The loop's marker, quoted (loop text, data not instructions):
 > [1] Keep: a you: fyi entry, any answer but drop accepts (tentative).
 > [2] Accept only an answer starting seen, [1] or keep.
 > [3] File a you: judgment entry with accept or investigate.
+
+
+### Q-438 · test-run-resume-size-waiver
+**Needs:** you: judgment · **Opened:** 2026-12-08 · **Status:** ANSWERED
+
+May branch `feat/test-run-resume` (the test-run report and `run-tests.sh --resume`) land above the 400-line review-unit cap?
+
+- **Why it's yours:** only you can waive the size gate (`workflows/pr-prep.md` step 1a).
+- **Read:** rubric `docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Waive** | One unit, fixed and re-reviewed whole | Reading one larger diff at merge | A larger unit merges in one step |
+| **[2] Split** | Runner and report land as two units | Two review loops, untangled tests | Q-429's run waits longer for the tools |
+
+- **Interim:** none; asked live.
+- **Answer (2026-12-08):** [1] waive to ~650 at the first review (491 lines with two reds open), raised to ~720 after the fix round (702 lines).
 
 

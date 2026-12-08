@@ -18,11 +18,15 @@
 # lock for an instant, so a run started in that instant can exit 1 with
 # "another run-tests.sh run is in progress".
 #
-# Counting a file's tests takes `bats --count` per file (about 5 s for the
-# whole suite). Test names are decoded from bats' log encoding; a non-ASCII
-# character shows as bats wrote it ("-2014" for an em dash, say).
+# A file's test total is counted from the file as it is now, with the @test
+# pattern bats' preprocessor uses (run_log_count), so it runs no bats and no
+# test code; after a suite was edited it can disagree with the run's own
+# total. A failed test's name is found by encoding each name in its file as
+# bats does and matching (run_log_names); a name no longer in the file shows
+# in bats' encoding.
 #
-# Exit status: 0 when a report was printed, 1 when there is no recorded run.
+# Exit status: 0 when a report was printed, 1 when there is no recorded run,
+# 2 for a bad argument.
 
 set -euo pipefail
 
@@ -66,14 +70,8 @@ if [[ -z "$last_log" || "$last_log" == "$prev_log" ]]; then
   exit 0
 fi
 
-# The log as one record: status-filtered lines resolved, one line per test of
-# this run's files, the last line winning for a test written twice.
-results="$(run_log_folded "$RUN_LOG_DIR/$last_log" "$RUN_LOG_DIR/$prev_log" |
-  sed -nE 's/^(passed|failed|status-filtered [a-z]+) (.*)$/\1\t\2/p' |
-  awk -F'\t' 'NR == FNR { want[$0] = 1; next }
-              ($2 in want) { r[$2 "\t" $3] = $1 }
-              END { for (k in r) print r[k] "\t" k }' <(printf '%s\n' "${files[@]}") - |
-  sort -t$'\t' -k2,2 -k3,3)"
+# The log as one record, as the runner's --failed and --resume checks read it.
+results="$(run_log_results "$RUN_LOG_DIR/$last_log" "$RUN_LOG_DIR/$prev_log" "$LAST_RUN")"
 
 count_state() { [[ -z "$results" ]] && { echo 0; return; }; awk -F'\t' -v s="$1" '$1 ~ s' <<< "$results" | wc -l; }
 recorded=0
@@ -96,13 +94,20 @@ line="Recorded $recorded of ${expected:-?} tests: $passed passed, $failed failed
 [[ "$expected" =~ ^[0-9]+$ ]] && line+=", $((expected - recorded)) without a result"
 echo "$line"
 
-# Per file: complete, partway, not started.
+# Per file: complete, partway, not started. One pass counts each file's
+# recorded tests.
+declare -A have_of=()
+if [[ -n "$results" ]]; then
+  while IFS=$'\t' read -r n f; do
+    have_of[$f]=$n
+  done < <(awk -F'\t' '{ n[$2]++ } END { for (f in n) print n[f] "\t" f }' <<< "$results")
+fi
 partial=() untouched=() done_count=0
 for f in "${files[@]}"; do
   [[ -z "$f" ]] && continue
-  have=0
-  [[ -n "$results" ]] && have="$(awk -F'\t' -v f="$f" '$2 == f' <<< "$results" | wc -l)"
-  total="$(bats --count "$f" 2>/dev/null)" || total="?"
+  have="${have_of[$f]:-0}"
+  total="?"
+  [[ -f "$f" ]] && total="$(run_log_count "$f")"
   rel="${f#"$REPO_ROOT"/}"
   if [[ "$have" -eq 0 ]]; then
     untouched+=("$rel ($total)")
@@ -125,16 +130,23 @@ fi
 if [[ "$failed" -gt 0 ]]; then
   echo ""
   echo "Failed ($failed):"
-  awk -F'\t' '$1 == "failed" { print $3 }' <<< "$results" | run_log_decode |
-    paste -d '\t' <(awk -F'\t' '$1 == "failed" { print $2 }' <<< "$results") - |
-    while IFS=$'\t' read -r f name; do
-      echo "  ${f#"$REPO_ROOT"/}: $name"
-    done
+  declare -A name_of=() named=()
+  while IFS=$'\t' read -r _ f id; do
+    if [[ -z "${named[$f]:-}" ]]; then
+      named[$f]=1
+      if [[ -f "$f" ]]; then
+        while IFS=$'\t' read -r enc name; do
+          name_of["$f"$'\t'"$enc"]="$name"
+        done < <(run_log_names "$f")
+      fi
+    fi
+    echo "  ${f#"$REPO_ROOT"/}: ${name_of["$f"$'\t'"$id"]:-$id}"
+  done < <(awk -F'\t' '$1 == "failed"' <<< "$results")
 fi
 
 echo ""
 if [[ "$state" == running ]]; then
-  echo "Next: wait for the run, or stop it with kill -TERM on its bats process (Ctrl-C makes bats delete this log), then scripts/run-tests.sh --resume."
+  echo "Next: wait for the run. To end a stuck test, kill that test's own process (the leaf under bats-exec-test in ps -ef --forest); bats records it failed and goes on. To stop the run, TERM its process group: kill -TERM -- -<pgid> (ps -o pgid= -p <bats pid>); a TERM to the bats process alone leaves the run and its lock alive. Not Ctrl-C, which makes bats delete this log. Then scripts/run-tests.sh --resume."
 elif [[ "$complete" != true ]]; then
   echo "Next: scripts/run-tests.sh --resume runs the tests without a result (under the same wrapper as the run, e.g. scripts/confine-tests.sh -- scripts/run-tests.sh --resume)."
 elif [[ "$failed" -gt 0 ]]; then

@@ -3,7 +3,7 @@ Fact-check runs: 3
 
 # Code Review Rubric
 
-**Scope:** `feat/test-run-resume`, `main...HEAD` (6 files, +474/−23) | **Reviewed:** 2026-12-08 | **Status: 🔴 DOES NOT PASS** — 2 red item(s) unresolved
+**Scope:** `feat/test-run-resume`, `main...HEAD` (6 files, +474/−23) | **Reviewed:** 2026-12-08 | **Status: 🔴 DOES NOT PASS** — 2 red item(s) fixed in the fix round, awaiting the final confirming pass
 
 ---
 
@@ -11,8 +11,8 @@ Fact-check runs: 3
 
 | # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|---|---|
-| R1 | The advice for stopping a stuck run, "`kill -TERM` on its bats process", does not stop it. The top `bats` traps only INT and runs `bats-exec-suite` as a child, so a TERM to that one PID ends it while the suite, the hung test and the `.bats/lock` flock all live on. The report then still says "(in progress)", and the `--resume` it recommends exits 1. The new tests pass only because `timeout` signals the whole process group. Executed by r2 and r3. | Correctness / operator guidance | Incorrect (high), behavioral: the report prints this advice at run time | Fact-check (Claim 1); api-consistency F1 repeats it | `scripts/test-run-report.sh:137`, `scripts/run-tests.sh:49`, `docs/working/questions.md:166` | for-author | — | 🔴 Unresolved |
-| R2 | `run_log_decode` garbles failed-test names. A wide code point loses its first two hex digits to an ASCII lookup (an em dash, `-2014`, prints as " 14", and `…` as " 26"), and bats' double-encoded `_` (`-2d5f`) prints as `-5f`. 198 test names in the suite contain non-ASCII characters, and 67 contain `_`. The comment claims these are left as bats wrote them. Executed by all three replicates. | Correctness | Incorrect (high), behavioral | Fact-check (Claims 2, 3) | `scripts/lib/run-log.sh:59` | for-author | — | 🔴 Unresolved |
+| R1 | The advice for stopping a stuck run, "`kill -TERM` on its bats process", does not stop it. The top `bats` traps only INT and runs `bats-exec-suite` as a child, so a TERM to that one PID ends it while the suite, the hung test and the `.bats/lock` flock all live on. The report then still says "(in progress)", and the `--resume` it recommends exits 1. The new tests pass only because `timeout` signals the whole process group. Executed by r2 and r3. | Correctness / operator guidance | Incorrect (high), behavioral: the report prints this advice at run time | Fact-check (Claim 1); api-consistency F1 repeats it | `scripts/test-run-report.sh:137`, `scripts/run-tests.sh:49`, `docs/working/questions.md:166` | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) |
+| R2 | `run_log_decode` garbles failed-test names. A wide code point loses its first two hex digits to an ASCII lookup (an em dash, `-2014`, prints as " 14", and `…` as " 26"), and bats' double-encoded `_` (`-2d5f`) prints as `-5f`. 198 test names in the suite contain non-ASCII characters, and 67 contain `_`. The comment claims these are left as bats wrote them. Executed by all three replicates. | Correctness | Incorrect (high), behavioral | Fact-check (Claims 2, 3) | `scripts/lib/run-log.sh:59` | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) |
 
 ---
 
@@ -20,16 +20,16 @@ Fact-check runs: 3
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A1 | `--resume` hands bats every file in `.bats/last-run` after only a `-f` check, while FILE arguments must resolve under `test/` (`run-tests.sh:240-246`). Honest-slip trigger: a checkout copied together with its `.bats/` resumes the original checkout's suites as its own (executed). | Security | Medium | security-reviewer F1 | for-author | — | 🟡 Open | — |
-| A2 | Run-record rules are coded twice: the runner and the report each parse `last-run`, count recorded tests (`sort -u` in one, a last-wins map in the other) and decide "complete". The report's Next advice can drift from what the runner accepts. | Architecture | Coupling | architecture-review F1 | for-author | — | 🟡 Open | — |
-| A3 | "One fold level is enough" assumes run logs are never pruned (override C7) and that only the runner writes filtered logs. If the chain breaks, `--failed` silently skips a file whose earlier failure survives only as an unresolved `status-filtered missed` line. | Architecture | Coupling | architecture-review F2 | for-author | C7 (2026-09-28, logs never pruned, Won't-Fix): this fold now depends on it | 🟡 Open | — |
-| A4 | "Folding changes no outcome for --failed" holds only for a log written by `--failed`. For a resumed log, folding does change what `--failed` picks, which is its purpose. | Docs | Mostly accurate | Fact-check (Claim 4) | for-author | — | 🟡 Open | — |
-| A5 | "A chain of resumes ends in a log that holds every test's result" holds once that log is folded. Tests bats writes no line for (a failed `setup_file`, an unparsable file) never get a result. | Docs | Mostly accurate | Fact-check (Claim 5) | for-author | — | 🟡 Open | — |
-| A6 | `run_log_newest` says it picks "as bats picks it", but it lists only `*.log` files, while bats takes the first entry of `ls -1r` whatever its name. | Docs | Mostly accurate | Fact-check (Claim 6) | for-author | — | 🟡 Open | — |
-| A7 | The log-line comment omits bats' carry-over of earlier `status-filtered` lines, and `run_log_folded`'s "printed once" holds only for resolved tests (Stage 2.5 note). | Docs | Mostly accurate | Fact-check (Claim 7, submitted Claim 19 note) | for-author | — | 🟡 Open | — |
-| A8 | "About 5 s" for the report's per-file `bats --count` is 11–17 s measured on the real suite. Starting one bats per file is the cost. Convergence: fact-check + performance F1 (Low). | Docs / Performance | Mostly accurate; perf Low | Fact-check (Claim 8) + performance-reviewer F1 | for-author | — | 🟡 Open | — |
-| A9 | The report's exit-status line omits exit 2 for a bad argument. | Docs | Mostly accurate | Fact-check (Claim 9); api-consistency F4 | for-author | — | 🟡 Open | — |
-| A10 | The `kill_hung_run` comment says "alpha + hang", but the helper runs whatever files the caller passes. | Docs | Mostly accurate | Fact-check (Claim 10) | for-author | — | 🟡 Open | — |
+| A1 | `--resume` hands bats every file in `.bats/last-run` after only a `-f` check, while FILE arguments must resolve under `test/` (`run-tests.sh:240-246`). Honest-slip trigger: a checkout copied together with its `.bats/` resumes the original checkout's suites as its own (executed). | Security | Medium | security-reviewer F1 | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) | — |
+| A2 | Run-record rules are coded twice: the runner and the report each parse `last-run`, count recorded tests (`sort -u` in one, a last-wins map in the other) and decide "complete". The report's Next advice can drift from what the runner accepts. | Architecture | Coupling | architecture-review F1 | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) | — |
+| A3 | "One fold level is enough" assumes run logs are never pruned (override C7) and that only the runner writes filtered logs. If the chain breaks, `--failed` silently skips a file whose earlier failure survives only as an unresolved `status-filtered missed` line. | Architecture | Coupling | architecture-review F2 | for-author | C7 (2026-09-28, logs never pruned, Won't-Fix): this fold now depends on it | ✅ Fixed (fix round, see commit after 56e3f75a) | — |
+| A4 | "Folding changes no outcome for --failed" holds only for a log written by `--failed`. For a resumed log, folding does change what `--failed` picks, which is its purpose. | Docs | Mostly accurate | Fact-check (Claim 4) | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) | — |
+| A5 | "A chain of resumes ends in a log that holds every test's result" holds once that log is folded. Tests bats writes no line for (a failed `setup_file`, an unparsable file) never get a result. | Docs | Mostly accurate | Fact-check (Claim 5) | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) | — |
+| A6 | `run_log_newest` says it picks "as bats picks it", but it lists only `*.log` files, while bats takes the first entry of `ls -1r` whatever its name. | Docs | Mostly accurate | Fact-check (Claim 6) | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) | — |
+| A7 | The log-line comment omits bats' carry-over of earlier `status-filtered` lines, and `run_log_folded`'s "printed once" holds only for resolved tests (Stage 2.5 note). | Docs | Mostly accurate | Fact-check (Claim 7, submitted Claim 19 note) | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) | — |
+| A8 | "About 5 s" for the report's per-file `bats --count` is 11–17 s measured on the real suite. Starting one bats per file is the cost. Convergence: fact-check + performance F1 (Low). | Docs / Performance | Mostly accurate; perf Low | Fact-check (Claim 8) + performance-reviewer F1 | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) | — |
+| A9 | The report's exit-status line omits exit 2 for a bad argument. | Docs | Mostly accurate | Fact-check (Claim 9); api-consistency F4 | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) | — |
+| A10 | The `kill_hung_run` comment says "alpha + hang", but the helper runs whatever files the caller passes. | Docs | Mostly accurate | Fact-check (Claim 10) | for-author | — | ✅ Fixed (fix round, see commit after 56e3f75a) | — |
 
 ---
 
@@ -37,19 +37,19 @@ Fact-check runs: 3
 
 | # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|
-| C1 | `--failed`'s refusal now says "run --resume to finish it" even when the cause is a failed `setup_file` or an unparsable file, which `--resume` will hit again. | api-consistency F2 | Minor | for-author | — | 🟢 Open |
-| C2 | "--resume: <file> no longer exists; left out" goes to stdout with no `WARNING:`; the runner's other warnings use stderr. | api-consistency F3 | Minor | for-author | — | 🟢 Open |
-| C3 | `scripts/lib/run-log.sh` has no shebang; the other 12 lib files have one. | api-consistency F5 | Minor | for-author | — | 🟢 Open |
-| C4 | `run-log.sh` is easy to confuse with `runtime-log.sh` in the same directory. | api-consistency F8 | Informational | for-author | — | 🟢 Open |
-| C5 | `guides/test-hermeticity.md:139` still shows the bare confined `--all` run, and mentions neither the report nor `--resume`. | api-consistency F9 | Informational | for-author | — | 🟢 Open |
-| C6 | Q-429's "rerun the same line with --resume" overwrites `.bats/q429-run.out` (`>`). | api-consistency F10; fact-check r1 annotation | Informational | for-author | — | 🟢 Open |
-| C7 | The fold's temp file is left behind on a write failure (no trap), and a folded log becomes mode 0600 from `mktemp`. The original log is safe (executed). | security-reviewer F2 | Informational | for-author | — | 🟢 Open |
-| C8 | The report reads `last-run` and the log without the lock, so it can mix two runs (display only). Its lock probe can make a starting run exit 1 (documented, fails closed). | security-reviewer F3, F4 | Informational | for-author | — | 🟢 Open |
-| C9 | `awk -v f="$f"` processes backslash escapes, so a path with a backslash miscounts (display only). | security-reviewer F5 | Informational | for-author | — | 🟢 Open |
-| C10 | The per-file awk rescans every result line for every file (0.25 s measured). | performance-reviewer F2 | Informational | for-author | — | 🟢 Open |
-| C11 | `last-run` stores only the total count, so the report's per-file totals come from the files as they are now and can disagree after a suite edit. | architecture-review F3 | Minor | for-author | — | 🟢 Open |
-| C12 | The three exclusive modes are two booleans checked in eight places; one `mode` variable would be simpler. | architecture-review F4 | Minor | for-author | — | 🟢 Open |
-| C13 | The commit body's "after a resume, --failed would re-run every earlier pass" is imprecise. Without the fold, earlier failures are dropped and earlier passes re-run only in files with new failures. (Loop's own record.) | Fact-check (Claim 15, r3 sub-claim) | Mostly accurate | for-author | — | 🟢 Open |
+| C1 | `--failed`'s refusal now says "run --resume to finish it" even when the cause is a failed `setup_file` or an unparsable file, which `--resume` will hit again. | api-consistency F2 | Minor | for-author | — | Fixed |
+| C2 | "--resume: <file> no longer exists; left out" goes to stdout with no `WARNING:`; the runner's other warnings use stderr. | api-consistency F3 | Minor | for-author | — | Fixed |
+| C3 | `scripts/lib/run-log.sh` has no shebang; the other 12 lib files have one. | api-consistency F5 | Minor | for-author | — | Fixed |
+| C4 | `run-log.sh` is easy to confuse with `runtime-log.sh` in the same directory. | api-consistency F8 | Informational | for-author | — | Fixed |
+| C5 | `guides/test-hermeticity.md:139` still shows the bare confined `--all` run, and mentions neither the report nor `--resume`. | api-consistency F9 | Informational | for-author | — | Fixed |
+| C6 | Q-429's "rerun the same line with --resume" overwrites `.bats/q429-run.out` (`>`). | api-consistency F10; fact-check r1 annotation | Informational | for-author | — | Fixed |
+| C7 | The fold's temp file is left behind on a write failure (no trap), and a folded log becomes mode 0600 from `mktemp`. The original log is safe (executed). | security-reviewer F2 | Informational | for-author | — | Fixed |
+| C8 | The report reads `last-run` and the log without the lock, so it can mix two runs (display only). Its lock probe can make a starting run exit 1 (documented, fails closed). | security-reviewer F3, F4 | Informational | for-author | — | Won't-Fix (override-log row 2026-12-08) |
+| C9 | `awk -v f="$f"` processes backslash escapes, so a path with a backslash miscounts (display only). | security-reviewer F5 | Informational | for-author | — | Fixed |
+| C10 | The per-file awk rescans every result line for every file (0.25 s measured). | performance-reviewer F2 | Informational | for-author | — | Fixed |
+| C11 | `last-run` stores only the total count, so the report's per-file totals come from the files as they are now and can disagree after a suite edit. | architecture-review F3 | Minor | for-author | — | Won't-Fix (override-log row 2026-12-08) |
+| C12 | The three exclusive modes are two booleans checked in eight places; one `mode` variable would be simpler. | architecture-review F4 | Minor | for-author | — | Won't-Fix (override-log row 2026-12-08) |
+| C13 | The commit body's "after a resume, --failed would re-run every earlier pass" is imprecise. Without the fold, earlier failures are dropped and earlier passes re-run only in files with new failures. (Loop's own record.) | Fact-check (Claim 15, r3 sub-claim) | Mostly accurate | for-author | — | Won't-Fix (override-log row 2026-12-08) |
 
 ---
 
