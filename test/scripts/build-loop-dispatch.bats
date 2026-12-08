@@ -43,6 +43,24 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     dsp --start "$B"; refused "its branch feat/x exists; --prompt re-dispatches it"
 }
 
+@test "--start's base check runs no clean filter, and the loop's new worktree gets its lfs-shaped files through the smudge filter, as the owner's git would (brief 2026-12-03-gate-pin-filter-drivers)" {
+    printf '*.bin filter=lfs\n*.k filter=plant\n' > .gitattributes
+    git config filter.lfs.clean "sed s/^content/pointer/"; git config filter.lfs.smudge "touch '$BATS_TEST_TMPDIR/smudge-ran'; sed s/^pointer/content/"
+    git config filter.lfs.required true; git config filter.plant.clean "touch '$BATS_TEST_TMPDIR/clean-ran'; cat"
+    # A tracked file in the base, which its git status reads (stale, so git would hash it again).
+    mkdir -p .worktrees && echo content > a.bin && echo k > .worktrees/f.k && git add -f .worktrees/f.k && commit_all lfs
+    ready; touch -d '2000-01-01' .worktrees/f.k; rm -f "$BATS_TEST_TMPDIR"/*-ran
+    dsp --start "$B"
+    [ "$status" -eq 0 ] && [ "${lines[0]}" = "ok $B feat/x $W" ] && [ -z "$stderr" ] || { show; return 1; }
+    [ ! -e "$BATS_TEST_TMPDIR/clean-ran" ] && [ -e "$BATS_TEST_TMPDIR/smudge-ran" ] && [ "$(cat "$W/a.bin")" = content ] && [ "$(git cat-file blob main:a.bin)" = pointer ] || { ls "$BATS_TEST_TMPDIR"; show; return 1; }
+}
+
+@test "--start refuses with GIT_DIR set in the caller's environment, naming it, before its base check reads filter drivers from another repository (brief 2026-12-03-gate-pin-filter-drivers, final security F1)" {
+    ready
+    GIT_DIR="$R/.git" dsp --start "$B"
+    [ "$status" -eq 2 ] && [ "$output" = "refuse $B: GIT_DIR is set in the caller's environment, so git can read another repository, work tree, index or object store; give --dir" ] || { show; return 1; }
+}
+
 @test "the prompt lets a loop merge the default branch into its own branch, never into the default branch, with a stop on an unresolvable conflict (brief 2026-11-16-loop-may-merge-default-in)" {
     ready
     # --start, then --prompt on the same branch (a marker ends the first dispatch): both print the rule.
@@ -270,6 +288,12 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     dsp --worktree-base; [ "$status" -eq 2 ] && [ "$output" = "$nig" ] || { show; return 1; }
     git worktree remove "$R/.worktrees/wt-dev-cycle-2026"
     dsp --worktree-base; [ "$status" -eq 2 ] && [ "$output" = "$nig" ] || { show; return 1; }
+    # A filter driver configured: an untracked entry alone gets no raw-read note, a tracked one does (brief 2026-12-03-gate-pin-filter-drivers, review pass 4).
+    git -C "$R" config filter.x.clean cat
+    dsp --worktree-base; [ "$status" -eq 2 ] && [ "$output" = "$nig" ] || { show; return 1; }
+    echo t > "$R/.worktrees/t"; git -C "$R" add -f .worktrees/t; echo u > "$R/.worktrees/t"
+    dsp --worktree-base; [ "$status" -eq 2 ] && [ "$output" = "$nig; the gate reads tracked files without the repository's filter drivers, so a filtered file whose timestamps changed, or that was just written, can read as modified until git status there refreshes the index" ] || { show; return 1; }
+    git -C "$R" rm -qf --cached .worktrees/t; rm "$R/.worktrees/t"; git -C "$R" config --remove-section filter.x
     rm "$R/.worktrees/.gitignore"; ln -s /dev/null "$R/.worktrees/.gitignore"
     dsp --worktree-base; [ "$status" -eq 2 ] && [ "$output" = "refuse worktree-base: $R/.worktrees/.gitignore is a symbolic link or not a plain file" ] || { show; return 1; }
     rm -rf "$R/.worktrees"; mkdir "$BATS_TEST_TMPDIR/elsewhere"; ln -s "$BATS_TEST_TMPDIR/elsewhere" "$R/.worktrees"

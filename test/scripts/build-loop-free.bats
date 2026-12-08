@@ -52,6 +52,16 @@ merged() { finished "$1" && git merge -q --no-ff -m "merge $1" "feat/$1"; }
     fr; said ""
 }
 
+@test "merged and clean: worktree remove's clean check runs no filter driver, a git-lfs one with required true included, so its view is git's raw one (brief 2026-12-03-gate-pin-filter-drivers)" {
+    merged x
+    git config filter.lfs.clean "touch '$BATS_TEST_TMPDIR/clean-ran'; cat"; git config filter.lfs.smudge "touch '$BATS_TEST_TMPDIR/smudge-ran'; cat"
+    git config filter.lfs.required true; echo '*.md filter=lfs' > .git/info/attributes
+    touch -d '2000-01-01' "$W/$B"; git -C "$W" status --porcelain > /dev/null; [ -e "$BATS_TEST_TMPDIR/clean-ran" ] || { echo "the setup was not in effect"; return 1; }
+    rm -f "$BATS_TEST_TMPDIR"/*-ran; touch -d '2001-01-01' "$W/$B"
+    fr; said "freed feat/x $W"; gone "$W"
+    ! ls "$BATS_TEST_TMPDIR"/*-ran 2>/dev/null || { echo "the gate ran a filter"; return 1; }
+}
+
 @test "merged and dirty: kept, reported and still locked, with the file there" {
     merged x; L="$(lock_of "$W")"
     echo new > "$W/untracked.txt"
