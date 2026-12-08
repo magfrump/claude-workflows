@@ -678,17 +678,19 @@ kill_hung_run() {
   [[ "$output" == *"1..2"* ]]
 }
 
-@test "test-run-report.sh names failed tests exactly, non-ASCII and underscores included, and counts each file's tests" {
+@test "test-run-report.sh names failed tests exactly, non-ASCII, underscores and the # @test form included, and counts each file's tests" {
   fixture names.bats fast \
     '@test "dash — and under_score" { false; }' \
     '@test "plain_name-x" { false; }' \
-    '@test "ok one" { true; }'
+    '@test "ok one" { true; }' \
+    'comment_form() { # @test' 'false' '}'
   runner test/names.bats
   [ "$status" -eq 1 ]
   age_logs
   report
   [ "$status" -eq 0 ]
-  [[ "$output" == *"Recorded 3 of 3 tests: 1 passed, 2 failed"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"Recorded 4 of 4 tests: 1 passed, 3 failed"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"test/names.bats: comment_form"* ]]
   [[ "$output" == *"Files: 1 selected, 1 complete, 0 partway, 0 not started"* ]]
   [[ "$output" == *"test/names.bats: dash — and under_score"* ]]
   [[ "$output" == *"test/names.bats: plain_name-x"* ]]
@@ -727,4 +729,25 @@ kill_hung_run() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"--failed: the last run ("*") holds 3 test(s) a --resume skipped whose earlier result is no longer in"* ]] || { echo "$output"; return 1; }
   [[ "$output" != *"1..2"* ]]
+}
+
+@test "a resume whose previous log is empty (a --failed run killed before its first test ended) is counted in full" {
+  runner test/gamma.bats test/sub/beta.bats
+  [ "$status" -eq 0 ]
+  age_logs
+  # What such a --failed run leaves: an empty log of its own, and last-run
+  # naming the log it filtered from.
+  : > "$LOG_DIR/2000-01-01 00:00:02 UTC.log"
+  AGED=2
+  sed -i 's/^prev-log=.*/prev-log=2000-01-01 00:00:01 UTC.log/' "$T/.bats/last-run"
+  runner --resume
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"1..2"* ]]
+  age_logs
+  report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Recorded 2 of 2 tests: 2 passed, 0 failed"* ]] || { echo "$output"; return 1; }
+  runner --failed
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"nothing to re-run"* ]]
 }

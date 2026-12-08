@@ -45,18 +45,11 @@
 #             of its own; 0 with a message when the last run recorded every
 #             test. A file .bats/last-run names must still be a .bats file
 #             under test/ (else exit 1); one since removed is left out with a
-#             warning. A resumed run's log, once folded (see "Resumed logs"),
-#             holds a result for every test bats ran, so --failed and a further
-#             --resume work from it as from an uninterrupted run.
-#             A Ctrl-C'd run cannot be resumed: bats deletes its log. To end a
-#             stuck test, kill that test's own process (the leaf under
-#             bats-exec-test in `ps -ef --forest`): bats records it failed and
-#             goes on. To stop the whole run, TERM its process group
-#             (kill -TERM -- -<pgid>; `ps -o pgid= -p <bats pid>`). A TERM to
-#             the bats process alone ends only that process: the suite and the
-#             run lock live on, and --resume refuses until they end.
-#             scripts/test-run-report.sh reports a run's results so far, while
-#             it runs or after it stopped.
+#             warning. A resumed log, once folded (see "Resumed logs"), serves
+#             --failed and a further --resume as an uninterrupted run's does.
+#             A Ctrl-C'd run cannot be resumed: bats deletes its log.
+#             scripts/test-run-report.sh reports a run's results so far and,
+#             while it runs, how to stop a stuck test or the whole run.
 #   --jobs N  Run up to N test files at once (see "Parallel runs"). N is 1
 #             to 999, digits only, no leading zero; anything else is a usage
 #             error (exit 2). 1, the default, runs serially; N above the
@@ -93,21 +86,18 @@
 # every test's line in place, so --failed then says there is nothing to
 # re-run although the run failed. bats deletes the log of a Ctrl-C run itself.
 #
-# Resumed logs: bats writes a run that --filter-status skipped tests in
-# (--failed, --resume) as "status-filtered <filter>" lines, which keep no
-# result. Before --failed or --resume reads the newest log, the runner folds
-# it: each such line becomes the test's result line in the log that run read
-# its filter from (prev-log in .bats/last-run). That log was folded in turn
-# before its own successor started, so one level always suffices, and a chain
-# of resumes ends, once its last log is folded, in a log that holds a result
-# for every test bats ran (none for a file whose setup_file failed or that did
-# not parse). This relies on every log of the chain still being there: run
-# logs are never pruned, and only this runner writes filtered logs. A
-# "status-filtered missed" line the fold cannot resolve may stand for an
-# earlier failure, so --failed refuses a log that still holds one. For a log
-# a --failed run wrote, folding changes no outcome of the next --failed (a
-# test filtered out as passed is written as passed); for a resumed log it is
-# what lets --failed see the earlier segment's failures at all.
+# Resumed logs: bats writes a test a --filter-status run (--failed, --resume)
+# skipped as a "status-filtered <filter>" line, which keeps no result. Before
+# --failed or --resume reads the newest log, the runner folds it: each such
+# line becomes the test's result line from the log that run filtered from
+# (prev-log in .bats/last-run). That log was folded before its own successor
+# started, so one level suffices, provided every log of the chain is still
+# there (logs are never pruned; only this runner writes filtered logs). A
+# folded log holds a result for every test bats ran (none for a file whose
+# setup_file failed or that did not parse). An unresolved "status-filtered
+# missed" line may hide an earlier failure, so --failed refuses such a log.
+# For a log --failed wrote, folding changes no outcome (filtered as passed is
+# written as passed); for a resumed log it lets --failed see the failures.
 #
 # Only one run at a time records in a checkout: the runner takes an flock on
 # .bats/lock before reading or writing any of this, and bats inherits the
@@ -493,7 +483,7 @@ fi
 # last run did not cover are out of its scope and left out.
 if [[ "$failed_only" == true && -n "$matched" ]]; then
   # Log lines are "failed <absolute file>\t<test id>".
-  failed_files="$(sed -n 's/^failed //p' "$RUN_LOG_DIR/$last_log" | cut -f1 | sort -u)"
+  failed_files="$(awk -F'\t' '$1 == "failed" { print $2 }' <<< "$results" | sort -u)"
   kept=""
   while IFS= read -r f; do
     [[ -z "$f" ]] && continue

@@ -1,9 +1,10 @@
-Commit: 5f42828d
-Fact-check runs: 3
+Commit: fea67298
+Loop-pass short-circuit: used at fea67298
+Fact-check runs: 3, 3
 
 # Code Review Rubric
 
-**Scope:** `feat/test-run-resume`, `main...HEAD` (6 files, +474/−23) | **Reviewed:** 2026-12-08 | **Status: 🔴 DOES NOT PASS** — 2 red item(s) fixed in the fix round, awaiting the final confirming pass
+**Scope:** `feat/test-run-resume`, `main...HEAD` (6 files, +474/−23) | **Reviewed:** 2026-12-08 | **Status: 🔴 DOES NOT PASS** — 1 red item(s) unresolved (R3, found by the confirming pass at fea67298; critics skipped on that pass, see below)
 
 ---
 
@@ -13,6 +14,7 @@ Fact-check runs: 3
 |---|---|---|---|---|---|---|---|---|
 | R1 | The advice for stopping a stuck run, "`kill -TERM` on its bats process", does not stop it. The top `bats` traps only INT and runs `bats-exec-suite` as a child, so a TERM to that one PID ends it while the suite, the hung test and the `.bats/lock` flock all live on. The report then still says "(in progress)", and the `--resume` it recommends exits 1. The new tests pass only because `timeout` signals the whole process group. Executed by r2 and r3. | Correctness / operator guidance | Incorrect (high), behavioral: the report prints this advice at run time | Fact-check (Claim 1); api-consistency F1 repeats it | `scripts/test-run-report.sh:137`, `scripts/run-tests.sh:49`, `docs/working/questions.md:166` | for-author | — | ✅ Fixed (f4f3fe78) |
 | R2 | `run_log_decode` garbles failed-test names. A wide code point loses its first two hex digits to an ASCII lookup (an em dash, `-2014`, prints as " 14", and `…` as " 26"), and bats' double-encoded `_` (`-2d5f`) prints as `-5f`. 198 test names in the suite contain non-ASCII characters, and 67 contain `_`. The comment claims these are left as bats wrote them. Executed by all three replicates. | Correctness | Incorrect (high), behavioral | Fact-check (Claims 2, 3) | `scripts/lib/run-log.sh:59` | for-author | — | ✅ Fixed (f4f3fe78) |
+| R3 | `run_log_folded` told its inputs apart with `NR == FNR`. With an empty prev-log, which bats leaves when a `--failed` run is killed before its first test ends, every line of the newest log was consumed as prev and nothing printed. So after the `--resume` that finishes such a run, the report says "Recorded 0 of N" and `--failed` refuses. Introduced by the fix round (`run_log_results` folds over prev-log for every count). Executed end to end. | Correctness | Incorrect (high), behavioral | Fact-check pass 2 (Claim 1, r3) | `scripts/lib/run-log.sh:41` | for-author | — | 🔴 Unresolved |
 
 ---
 
@@ -30,6 +32,10 @@ Fact-check runs: 3
 | A8 | "About 5 s" for the report's per-file `bats --count` is 11–17 s measured on the real suite. Starting one bats per file is the cost. Convergence: fact-check + performance F1 (Low). | Docs / Performance | Mostly accurate; perf Low | Fact-check (Claim 8) + performance-reviewer F1 | for-author | — | ✅ Fixed (f4f3fe78) | — |
 | A9 | The report's exit-status line omits exit 2 for a bad argument. | Docs | Mostly accurate | Fact-check (Claim 9); api-consistency F4 | for-author | — | ✅ Fixed (f4f3fe78) | — |
 | A10 | The `kill_hung_run` comment says "alpha + hang", but the helper runs whatever files the caller passes. | Docs | Mostly accurate | Fact-check (Claim 10) | for-author | — | ✅ Fixed (f4f3fe78) | — |
+| A11 | The new leaf-kill advice says "bats records it failed and goes on". bats records whatever the test then returns: a test that waits on a background job (the branch's own `hang_fixture`), or runs the command under `run` or `|| true`, is recorded as **passed**, and `--failed` then never re-runs it. Executed. | Operator guidance | Incorrect (medium) on help/advice text | Fact-check pass 2 (Claim 2; r1 I, r2 MA, r3 V) | for-author | — | 🟡 Open | — |
+| A12 | f4f3fe78's body says "the fast suite (2481 ok, --jobs 8)", but the fast suite holds 2435. 2481 was the gate file's whole `^ok` count, run-tests.bats and eval-helpers-gating.bats included. It misstates a gate result. | Records | Incorrect (high) | Fact-check pass 2 (Claim 3) | for-author | — | 🟡 Open | — |
+| A13 | `run_log_count`/`run_log_names` miss bats' `fn() { # @test` form, and the count ERE drops the `(.*)$` tail (it counts a line with an invalid UTF-8 byte that bats does not). No repo file uses either today. | Correctness | Mostly accurate | Fact-check pass 2 (Claim 4) | for-author | — | 🟡 Open | — |
+| A14 | f4f3fe78 calls `run_log_results` "the one reader", but the runner's `--failed` file pick still reads `failed` lines straight from the log. | Architecture / docs | Mostly accurate | Fact-check pass 2 (Claim 5) | for-author | — | 🟡 Open | — |
 
 ---
 
@@ -50,6 +56,9 @@ Fact-check runs: 3
 | C11 | `last-run` stores only the total count, so the report's per-file totals come from the files as they are now and can disagree after a suite edit. | architecture-review F3 | Minor | for-author | — | Won't-Fix (override-log row 2026-12-08) |
 | C12 | The three exclusive modes are two booleans checked in eight places; one `mode` variable would be simpler. | architecture-review F4 | Minor | for-author | — | Won't-Fix (override-log row 2026-12-08) |
 | C13 | The commit body's "after a resume, --failed would re-run every earlier pass" is imprecise. Without the fold, earlier failures are dropped and earlier passes re-run only in files with new failures. (Loop's own record.) | Fact-check (Claim 15, r3 sub-claim) | Mostly accurate | for-author | — | Won't-Fix (override-log row 2026-12-08) |
+| C14 | The encoder comment's ambiguity example "-20 followed by 14" cannot occur (a space encodes as `_`). | Fact-check pass 2 (Claim 6) | Mostly accurate | for-author | — | 🟢 Open |
+| C15 | f4f3fe78's "all 2847 tests" is 2850 at that commit (it adds 3); 0 differences holds. 5f42828d's "shows encoded" note was already corrected in f4f3fe78. (Loop's own records.) | Fact-check pass 2 (Claim 7) | Mostly accurate | for-author | — | 🟢 Open |
+| C16 | Whether a host TERM to the run's process group ends a run under `scripts/confine-tests.sh` (bwrap `--unshare-pid` runs an init inside the namespace) and frees the lock cannot be checked in the sandbox. | Fact-check pass 2 (Claim 9) | Unverifiable | for-author | — | 🟢 Open |
 
 ---
 
@@ -90,7 +99,9 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran; no skips applied.
+| Critic | Reason | Signal |
+|---|---|---|
+| security-reviewer, performance-reviewer, api-consistency-reviewer, architecture-review | loop-pass short-circuit (behavioral red confirmed) on the confirming pass at fea67298 | Fact-check Claim 1: R3, empty prev-log miscount, executed end to end. Pass 1 (5f42828d) ran every critic; the next confirming pass runs them all. |
 
 ---
 
