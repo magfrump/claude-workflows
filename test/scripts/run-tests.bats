@@ -15,8 +15,9 @@ locale_installed C.UTF-8 && WORKING_LOCALE=C.UTF-8
 
 setup() {
   T="$BATS_TEST_TMPDIR/my repo"
-  mkdir -p "$T/scripts" "$T/test/skills" "$T/test/lib" "$T/test/sub"
-  cp "$REPO_ROOT/scripts/run-tests.sh" "$T/scripts/"
+  mkdir -p "$T/scripts/lib" "$T/test/skills" "$T/test/lib" "$T/test/sub"
+  cp "$REPO_ROOT/scripts/run-tests.sh" "$REPO_ROOT/scripts/test-run-report.sh" "$T/scripts/"
+  cp "$REPO_ROOT/scripts/lib/run-log.sh" "$T/scripts/lib/"
   cp "$REPO_ROOT/test/skills/runner-contract.bash" "$T/test/skills/"
   cp "$REPO_ROOT/test/lib/hermetic-env.bash" "$T/test/lib/"
 
@@ -509,4 +510,167 @@ parallel_shim() {
   [[ "$output" == *"ok 1 gamma clean output"* ]]
   [[ "$output" == *"ok 2 beta steady"* ]]
   grep -q "^passed $T/test/sub/beta.bats" "$LOG_DIR"/*.log
+}
+
+# --- --resume and test-run-report.sh ----------------------------------------
+
+# hang_fixture <path>: a fast suite whose second test parks in a sleep (pid in
+# $T/sleep.pid) while $T/hang exists and passes otherwise, and whose third
+# fails.
+hang_fixture() {
+  fixture "$1" fast \
+    '@test "h1" { true; }' \
+    '@test "h2" { if [ -f "$BATS_TEST_DIRNAME/../hang" ]; then sleep 20 & echo $! > "$BATS_TEST_DIRNAME/../sleep.pid"; wait; fi; }' \
+    '@test "h3" { false; }'
+}
+
+# report: run the copied test-run-report.sh as in_runner runs the runner.
+report() {
+  local path=":$PATH:"
+  path="${path//":$BATS_LIBEXEC:"/:}"
+  path="${path#:}"
+  path="${path%:}"
+  run env -i PATH="$path" HOME="$HOME" TMPDIR="$BATS_TEST_TMPDIR" LC_ALL="$WORKING_LOCALE" \
+    bash "$T/scripts/test-run-report.sh" 3>&-
+}
+
+# kill_hung_run: start the runner on alpha + hang in the background, wait for
+# h2 to park, check the report calls it in progress, then TERM it.
+kill_hung_run() {
+  touch "$T/hang"
+  runner_bg "$BATS_TEST_TMPDIR/killed.out" "$@"
+  local pid=$! rc=0
+  wait_for "$T/sleep.pid"
+  report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"(in progress)"* ]] || { echo "$output"; return 1; }
+  [[ "$output" == *"Ctrl-C makes bats delete this log"* ]]
+  kill -TERM "$pid"
+  wait "$pid" || rc=$?
+  [ "$rc" -eq 143 ]
+  wait_unlocked
+  rm -f "$T/sleep.pid"
+}
+
+@test "--resume runs only the tests a killed run left without a result, and the folded log serves --failed" {
+  hang_fixture hang.bats
+  kill_hung_run test/alpha.bats test/hang.bats
+  age_logs
+
+  report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"(stopped before its end)"* ]]
+  [[ "$output" == *"Recorded 3 of 5 tests: 2 passed, 1 failed, 2 without a result"* ]]
+  [[ "$output" == *"Files: 2 selected, 1 complete, 1 partway, 0 not started"* ]]
+  [[ "$output" == *"test/hang.bats (1 of 3)"* ]]
+  [[ "$output" == *"test/alpha.bats: alpha flaky"* ]]
+  [[ "$output" == *"Next: scripts/run-tests.sh --resume"* ]]
+
+  # --failed refuses the incomplete log and points to --resume.
+  runner --failed
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"run --resume to finish it"* ]]
+
+  rm "$T/hang"
+  runner --resume
+  [ "$status" -eq 1 ]   # h3 fails
+  [[ "$output" == *"=== Resuming "*": 3 of 5 tests recorded; running the rest ==="* ]]
+  [[ "$output" == *"1..2"* ]]
+  [[ "$output" == *"ok 1 h2"* ]]
+  [[ "$output" == *"not ok 2 h3"* ]]
+  [[ "$output" != *"alpha steady"* && "$output" != *"alpha flaky"* && "$output" != *" h1"* ]]
+  [ "$(sed -n 1p "$T/.bats/last-run")" = "expected=5" ]
+  age_logs
+
+  report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"(ended)"* ]]
+  [[ "$output" == *"Recorded 5 of 5 tests: 3 passed, 2 failed, 0 without a result"* ]]
+  [[ "$output" == *"test/alpha.bats: alpha flaky"* ]]
+  [[ "$output" == *"test/hang.bats: h3"* ]]
+  [[ "$output" == *"Next: scripts/run-tests.sh --failed re-runs the 2 failed tests."* ]]
+
+  # Only the two failures re-run: the earlier segment's passes were folded
+  # in as passes, not left as bats' result-less status-filtered lines.
+  touch "$T/fixed"
+  runner --failed
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"1..2"* ]]
+  [[ "$output" == *"ok 1 alpha flaky"* ]]
+  [[ "$output" == *"not ok 2 h3"* ]]
+  ! grep -q '^status-filtered missed ' "$LOG_DIR/2000-01-01 00:00:02 UTC.log"
+}
+
+@test "--resume of a killed resume finishes the run with every earlier result kept" {
+  hang_fixture hang.bats
+  kill_hung_run test/alpha.bats test/hang.bats
+  age_logs
+  # The resume hangs at h2 again and is killed: its log holds only bats'
+  # status-filtered lines for the three tests the first run recorded.
+  touch "$T/hang"
+  runner_bg "$BATS_TEST_TMPDIR/resume1.out" --resume
+  local pid=$! rc=0
+  wait_for "$T/sleep.pid"
+  kill -TERM "$pid"
+  wait "$pid" || rc=$?
+  [ "$rc" -eq 143 ]
+  wait_unlocked
+  rm -f "$T/sleep.pid" "$T/hang"
+  age_logs
+
+  report
+  [[ "$output" == *"Recorded 3 of 5 tests: 2 passed, 1 failed, 2 without a result"* ]] || { echo "$output"; return 1; }
+
+  runner --resume
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"1..2"* ]]
+  [[ "$output" == *"ok 1 h2"* ]]
+  age_logs
+
+  report
+  [[ "$output" == *"Recorded 5 of 5 tests: 3 passed, 2 failed"* ]]
+  [[ "$output" == *"test/alpha.bats: alpha flaky"* ]]
+}
+
+@test "--resume after a complete run has nothing to do; with no run it is an error" {
+  runner --resume
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"--resume: no recorded run"* ]]
+  report
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"No recorded run"* ]]
+
+  runner test/gamma.bats
+  [ "$status" -eq 0 ]
+  age_logs
+  runner --resume
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"--resume: the last run ("*") recorded all 1 tests; nothing to resume"* ]]
+  [[ "$output" != *"1..1"* ]]
+  report
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Recorded 1 of 1 tests: 1 passed, 0 failed"* ]]
+  [[ "$output" == *"Every test passed."* ]]
+}
+
+@test "--resume with --failed, a category flag or FILE is a usage error" {
+  runner --resume --failed
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"--failed and --resume cannot be combined"* ]]
+  runner --resume --fast
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"--resume runs the rest of the last run's own selection"* ]]
+  runner --resume test/alpha.bats
+  [ "$status" -eq 2 ]
+}
+
+@test "--resume leaves out a file removed since the run" {
+  hang_fixture hang.bats
+  kill_hung_run test/alpha.bats test/hang.bats test/gamma.bats
+  age_logs
+  rm "$T/hang" "$T/test/gamma.bats"
+  runner --resume
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"--resume: $T/test/gamma.bats no longer exists; left out"* ]]
+  [[ "$output" == *"1..2"* ]]
 }
