@@ -1,0 +1,13 @@
+Q-422: [3]
+
+Q-424: [2]
+I may want to adjust the constraint to prioritize re-using code more often.
+
+Q-430: [1]
+
+Q-431: [1]
+
+Q-426: done
+note: because I have to close all my VSCode windows to run the install script, I often do not use the full paste and run the install script directly, since I don't have the questions markdown open to read.
+There may be changes we should make to this interface (e.g. including the git checks inside the script); this isn't a priority just an observation.
+
