@@ -1,8 +1,8 @@
-Commit: 4b3512c0
-Fact-check runs: 1
+Commit: a3acdbcc
+Fact-check runs: 1, 1
 # Code Review Rubric
 
-**Scope:** pass 1 `main...HEAD` (full branch, no prior rubric), `--loop-pass`, k=1 | **Reviewed:** 2026-12-07 | **Status: 🟡 PASSES WITH CONDITIONS** — 0 red; 2 amber open
+**Scope:** pass 1 `main...HEAD` (full branch, no prior rubric), pass 2 `4b3512c0..a3acdbcc` (the fixes), both `--loop-pass`, k=1; files named by the brief stem, so the ranges are given by `--range` | **Reviewed:** 2026-12-07 | **Status: 🟡 PASSES WITH CONDITIONS** — 0 red; 2 amber open
 
 Delivery mode: self-read (the diff is one new 208-line file each agent read whole). Critics: security-reviewer, api-consistency-reviewer (opus). No contextual critic matched (docs only). Stage 2.5 skipped (loop pass; no routed claims).
 
@@ -38,6 +38,8 @@ None.
 | C6 | Option [1]'s "If it's wrong" cell leaves out the security cost the S3 wording discounts: an image-build change reaches the host through a self-merged `install.sh` (H1's interim exception) (`:179`) | security #1 | Low | for-author | — | Fixed |
 | C7 | "Verdicts use that audit's words" but "changed the pick" is new; that audit's term was "acted as hard" (`:66`) | api-consistency #3 | Minor | for-author | — | Fixed |
 | C8 | Drafted entry drifts from the questions grammar: "If the answer differs from [1]", evidence path in prose rather than a `Read:` bullet, "C2" unglossed in the Interim (`:175`, `:184-185`) | api-consistency #5 | Minor | for-author | — | Fixed |
+| C10 | The filter-driver parenthetical names two of eight residuals as the whole list (`:167`) | Fact-check pass 2 claim 10 + security pass 2 #2 + api-consistency pass 2 #1 | Mostly accurate / Minor | for-author | — | Fixed |
+| C11 | "Such a change still needs its `Live-verified:` trailer and live check" overstates the safeguard: the gate accepts `no` with a reason, and a host tool such as `cc-exit-scan.sh` needs `Host-tool-tested:` (`:181`) | security pass 2 #1 | Low | for-author | — | Fixed |
 | C9 | The brief's Status line flips to done in the change that merges this work; not yet in the diff | api-consistency #6 | Informational | for-author | — | 🟢 Open |
 
 ---

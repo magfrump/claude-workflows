@@ -164,7 +164,7 @@ How often each line did what, counted in documents out of sixteen (the reader's 
   - "a mechanism for an unseen failure ships behind a countable revisit trigger" (6 deferrals): already the S5 and S6 lines' motive and observable clauses.
 - Findings from this slice:
   - The S8 line's "no growth of the 500-plus-line files (`cc-isolated.sh`, `install.sh`)" reads to loops as either a closed list or examples: five docs argue whether `scripts/build-loop.sh`, `scripts/questions.sh`, `hooks/guard-trusted-writes.py` or `scripts/lib/dev-cycle-read.sh` may grow (e.g. `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md:170`, "not one of the files S8 freezes, but it grows"). The owner kept this clause as it is on 2026-11-13 (Q-282 [1]); the reading most loops took, the two named files only, is the interim, and no question is drafted because it decided no pick.
-  - The gate's git calls ran a repository's filter drivers, an H1 gap the git exec-state design recorded (`docs/working/research-2026-12-03-git-hooks-config-writes-design.md:199-207`); the merge of `fix/gate-pin-filter-drivers` (999a9f3e) pinned filter drivers for the gate's read calls, and its research doc (`docs/working/research-2026-12-03-gate-pin-filter-drivers.md`, "Residuals") states what is left (filters in the three write calls, relocated submodule work trees). That is gate work under the H1 line as written, so nothing remains for this doc.
+  - The gate's git calls ran a repository's filter drivers, an H1 gap the git exec-state design recorded (`docs/working/research-2026-12-03-git-hooks-config-writes-design.md:199-207`); the merge of `fix/gate-pin-filter-drivers` (999a9f3e) pinned filter drivers for the gate's read calls, and its research doc (`docs/working/research-2026-12-03-gate-pin-filter-drivers.md`, "Residuals") states eight residuals that are left, among them filters in the three write calls and relocated submodule work trees. That is gate work under the H1 line as written, so nothing remains for this doc.
 
 ## For the dev cycle
 
@@ -178,7 +178,7 @@ Option [1] appends this sentence to the S3 line (39 words):
 
 > Where reuse and the S8 line pull apart, reuse ranks higher: changing a reviewed mechanism, even when that touches the image build or needs a live check, beats a new second copy that is smaller or easier to revert.
 
-The security cost it discounts: an image-build change goes through `install.sh` or the Dockerfile, and a self-merged `install.sh` reaches your host at the next release (the known interim exception in hard constraint H1). Such a change still needs its `Live-verified:` trailer and live check.
+The security cost it discounts: an image-build change goes through `install.sh` or the Dockerfile, and a self-merged `install.sh` reaches your host at the next release (the known interim exception in hard constraint H1). Such a change carries a `Live-verified:` trailer (`Host-tool-tested:` for a host tool such as `cc-exit-scan.sh`), and the gate accepts "no" with a reason, so its live check can still be owed when it merges.
 
 - **Read:** `docs/working/research-2026-12-07-constraints-amend-pass.md`, sections "Design choice" and "Proposed diff".
 
