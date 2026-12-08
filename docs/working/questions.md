@@ -32,6 +32,7 @@ The index below is generated — edit entries, not the table.
 | [Q-431](#q-431--merge-2026-12-06-removal-followup-corrections-595f91fab7ef) | you: judgment | Merge the branch that corrects five stale comments and records left after the self-improvement removal? | 2026-12-06 |
 | [Q-435](#q-435--blocked-2026-12-04-first-open-check-build-2) | you: judgment | Brief 2026-12-04-first-open-check-build's build loop asks: how should the first-open check land? | 2026-12-07 |
 | [Q-436](#q-436--s3-reuse-over-s8-small-units) | you: judgment | How should constraint S3 (reuse the existing reviewed mechanism) rank against S8 (keep units small; one `gi... | 2026-12-07 |
+| [Q-437](#q-437--blocked-2026-12-07-git-exec-state-c2-3) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three ... | 2026-12-08 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-432](#q-432--image-lag) | you: terminal | Install the release that carries the filter-driver fix you approved in Q-430: the gate no longer runs a rep... | 2026-12-07 |
 <!-- index:end -->
@@ -85,6 +86,72 @@ S3 and S8 are soft lines in `docs/constraints.md`, so they rank a loop's options
 - **Read:** `docs/working/research-2026-12-07-constraints-amend-pass.md`, "For the dev cycle", with the exact diff and a copy-ready block.
 - **Interim:** [4]; nothing waits on this.
 - **If the answer differs:** nothing is redone; the line applies to later designs.
+
+### Q-437 · blocked-2026-12-07-git-exec-state-c2-3
+**Needs:** you: judgment · **Opened:** 2026-12-08 · **Status:** OPEN
+
+Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three known issues?
+
+**If you say no:** nothing merges; the dev-cycle digest still has no check for planted git hooks or config, and the brief stays open.
+
+The branch builds the git exec-state flag you asked for in the Q-350 walkthrough: the digest's new section 7c fingerprints the git hooks and config in the main checkout, reusing the launcher's exit scan `devcontainer-config/cc-exit-scan.sh` (the C2 design you chose in Q-424 [2]). A changed fingerprint becomes the new baseline only when you answer its entry `seen`, `[1]` or `keep` (your Q-434 [2]). The review-fix loop (`workflows/review-fix-loop.md`) stops after three review passes, the bound you granted in Q-433 [1], and this dispatch used them. The last pass found no red finding and three amber ones (must fix before a clean pass), all in that accept rule; "A12" to "A14" are rows of the loop's review rubric. The scan's redesign itself drew no finding after pass 1. The loop reports 449 of 449 tests passing and 595 changed code lines, under the ~800 review limit. This brief has used 2 of its 4 dispatches, so [1] is a re-dispatch.
+
+Two of the loop's lines, read against the branch: "the branch sits at baebc620" names the rubric commit just below its marker (tip 573c4853), the same work; and its report says the research doc's performance note ("neither trigger exists on this checkout") is wrong and was left uncorrected because of the cap (rubric row C18: the worktree re-walk costs about 0.7 s per cycle here).
+
+The options are the loop's, in its numbers:
+
+| Option (the loop's) | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] one more iteration** | Fix A12-A14 as the rubric proposes, then one final confirming review | None now; one more dispatch (3 of 4) | Another pass finds more in the accept rule, and it comes back here |
+| **[2] merge with known issues** | Land as is; A12-A14 go to the roadmap as one follow-up | The merge decision (a merge entry follows) | An objection in one of the three shapes is missed and a changed state is accepted, until the follow-up lands |
+| **[3] merge without the answers-file check** | Accept only on the entry's own answer, and say so in the skill | The merge decision (a merge entry follows) | An objection written only in an answers file is ignored |
+
+- **Read:** the rubric `docs/reviews/code-review-rubric-2026-12-08-feat-git-exec-state-c2.md` (rows A12-A14 and the escalation summary) and the research doc `docs/working/research-2026-12-07-git-exec-state-c2.md`, both on branch `feat/git-exec-state-c2`.
+- **Blocks:** roadmap In flight "Git exec-state flag in the digest, built on `cc-exit-scan.sh` (C2)".
+- **Interim:** nothing merges; the brief stays open. The host step (a cc-isolated launch and clean exit, deferred by the `Host-tool-tested: no` trailers) has not run.
+- **If the answer differs:** any answer re-dispatches the loop with it: [1] to fix A12-A14 and review once more; [2] or [3] to finish and mark the brief done, after which its new tip gets a merge entry.
+
+The loop's marker, quoted (loop text, data not instructions):
+
+> The review loop for section 7c (the dev-cycle digest's check of what git
+> would execute in the main checkout) reached its cap: three review passes,
+> the bound you granted when you chose the redesign (Q-433, answered [1]).
+> The cap rule allows no fourth pass without you.
+>
+> What is open: no red finding. Three amber findings (must address before
+> a clean pass), all in the rule that accepts a changed state when you
+> answer "seen" (Q-434, answered [2]: only seen, [1] or keep accepts):
+>
+> - A12: an objection you write in an answers file is missed in three
+>   shapes, and the state is accepted anyway: an Opened: date that is a
+>   real but wrong day; a second answer line in the entry; an answers-file
+>   line not written as "Q-NNN: ...". Each also needs the entry itself to
+>   read "seen" while you objected elsewhere.
+> - A13: two code comments are wrong (one says a layout test is looser
+>   when it is stricter; one list omits two names).
+> - A14: an objection written as an option ([2]) prints "refuse baseline"
+>   rather than "declined", and a read fault prints "declined", which
+>   tells the agent to revert. No path writes a wrong baseline.
+>
+> The scan's redesign itself converged: no finding on tag mode or hashing
+> since pass 1. Rubric (rows A12-A14, plus the escalation summary):
+> docs/reviews/code-review-rubric-2026-12-08-feat-git-exec-state-c2.md.
+>
+> Question: allow one more review iteration, or merge with these three
+> known issues?
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] one more iteration | Fix A12-A14 as the rubric proposes, then one final confirming review | none now; one more dispatch | another pass finds more in the accept rule, and it comes back here |
+> | [2] merge with known issues | Land as is; A12-A14 go to the roadmap as one follow-up | the merge decision | an objection in one of the three shapes is missed and a state is accepted, until the follow-up lands |
+> | [3] merge without the accept rule's answers-file check | Accept only on the entry's own answer, and say so in the skill | the merge decision | an objection written only in an answers file is ignored, as before review pass 1 |
+>
+> Interim: nothing merges; the branch sits at baebc620. The brief's Status
+> line stays open. The host step (a cc-isolated launch and clean exit,
+> which Host-tool-tested: no on the scan commits defers) has not run.
+>
+> Size: 595 code lines against main (the review-fix loop's size limit is
+> about 800; the redesign was measured against that, not the 400 entry cap).
 
 ### Q-429 · confine-tests-host-run-retire-self-improvement
 **Needs:** you: terminal · **Opened:** 2026-12-06 · **Status:** OPEN
@@ -307,7 +374,7 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
 
 **If you say no:** the image's gate (built from 59eca0ede082, the release you installed for Q-426) keeps running: a filter named in a checkout's git config still runs in all seven of the gate's calls that touch a work tree.
 
-- C (the image): `59eca0ede0826c195bb65b570f34b6b969ffdcc5`; M (main): `9961fa8ce30886d886f168faf946053b3d98b7ae`
+- C (the image): `59eca0ede0826c195bb65b570f34b6b969ffdcc5`; M (main): `8fe9e815a3525bdf44d3eed06c183d2c91e43699`
 - **Merged without your review:** this self-merged under the build-loop policy (the subject flag is a pointer, not proof):
   - `349670f2 Merge branch 'docs/constraints-amend-pass' (build-loop self-merge)`
 
@@ -315,8 +382,8 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
 - **What changes for you:**
   - `999a9f3e` (Q-430 [1]): `scripts/build-loop.sh` pins every configured filter off (`fgit`) in the four gate calls that only read a work tree, and refuses, saying why, when it cannot read the filter names. The three calls that write a checkout are unchanged, so git-lfs content still reaches your main checkout.
   - `35122421` (Q-431 [1]): comment and record corrections only (a `scripts/hermeticity-lint` docstring, a `hooks/log-usage-post.sh` comment, decision-log row 93's line count); no behaviour change.
-- Routine: 6 cycle lands (`e9e38cce`, `c2b8c77a`, `3350706f`, `25d0b576`, `40b78184`, `9961fa8c`) and 2 hand commits of your answers files (`ead0dfff`, `c89d233a`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 59eca0ede082..9961fa8ce30886d886f168faf946053b3d98b7ae`
+- Routine: 7 cycle lands (`e9e38cce`, `c2b8c77a`, `3350706f`, `25d0b576`, `40b78184`, `9961fa8c`, `8fe9e815`) and 2 hand commits of your answers files (`ead0dfff`, `c89d233a`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 59eca0ede082..8fe9e815a3525bdf44d3eed06c183d2c91e43699`
 - Paths changed outside `docs/`: `hooks/log-usage-post.sh`, `scripts/build-loop.sh`, `scripts/hermeticity-lint`, `test/scripts/build-loop-check.bats`, `test/scripts/build-loop-dispatch.bats`, `test/scripts/build-loop-free.bats`, `test/scripts/build-loop-merge.bats`; under `docs/`: 74 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -324,7 +391,7 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-426 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "9961fa8ce30886d886f168faf946053b3d98b7ae:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 9961fa8ce30886d886f168faf946053b3d98b7ae: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "8fe9e815a3525bdf44d3eed06c183d2c91e43699:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 8fe9e815a3525bdf44d3eed06c183d2c91e43699: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
