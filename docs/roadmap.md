@@ -42,11 +42,10 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
 
 ## In flight
 
+- **Constraints-builder amend pass on this repo's `docs/constraints.md`** (owner, 2026-12-03, Q-350 R8 [2]; was Next 4, unheld by Q-422 [3] on 2026-12-07; self-merge, docs only). Brief `docs/working/briefs/2026-12-07-constraints-amend-pass.md` (iteration 2026-12-08-0012 UTC): the amend mode writes a proposed diff and the owner's questions to one research doc; the cycle files each question; only the owner ratifies `docs/constraints.md`. Inputs: the drift findings under the Idea "The next deep audit's sample" and the owner's Q-424 note on reuse (S3 against S8).
 
 - **Git exec-state flag in the digest, built on `cc-exit-scan.sh` (C2)** (owner, 2026-12-03, Q-350 R2 [1] with follow-up [b]; Q-424 [2], 2026-12-07; review: gate code and enforcement files, so a merge entry and a host live check). Brief `docs/working/briefs/2026-12-07-git-exec-state-c2.md` (iteration 2026-12-08-0012 UTC): reuse the reviewed snapshot in `devcontainer-config/cc-exit-scan.sh` and ship it in the image, in place of the C1 library whose brief closed on Q-424 [2] (Ideas, "Dropped 2026-12-07: the git exec-state flag's C1 library").
-- **Stop the gate running repository filter drivers** (from the `.git/hooks` design pass, ab327abf; review, gate code; `docs/constraints.md` H1). Brief `docs/working/briefs/2026-12-03-gate-pin-filter-drivers.md`: five git calls in `scripts/build-loop.sh` run a planted filter; its divergent design weighs what pinning does to an lfs main checkout. Ready at d2050b20 (iteration 2026-12-04-0216): pins the four read-only calls, leaves the three writes; merge entry Q-425.
 - **Build the first-open check** (from Q-421 [4] and the research merged at 94b16ee1, 2026-12-04; review: enforcement files and gate code, so a merge entry and one host verification). Design B+E from `docs/working/research-2026-12-03-foreign-repo-first-open-check.md` §5. The headless `claude -p` routing is its own commit, separable if Q-423 retires the self-improvement loop. Briefed: `docs/working/briefs/2026-12-04-first-open-check-build.md`. Stopped at 4e2e42b7 (a review subagent did not report within the 30-minute cap; dispatch 2 of 4): re-dispatch or drop is Q-427.
-- **Route the five corrections the stale-comments loop found outside its paths** (filed 2026-12-06, step 7; from dd039a42's research doc). Briefed (iteration 2026-12-07-0501 UTC, review: the decision log and another loop's working doc): `docs/working/briefs/2026-12-06-removal-followup-corrections.md`.
 
 ## Next
 
@@ -115,21 +114,6 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
    - Two prep errors are fixed: R2's bound did not change after acceptance (row 53 was
      amended on 2026-09-27, before Q-103's answer on 10-17), and C8's drift checks did
      find things (about 9 findings since 11-20).
-4. **Constraints-builder amend pass on this repo's `docs/constraints.md`** (owner, 2026-12-03,
-   Q-350 R8 [2]). Motive: the drift check works, but nothing feeds its findings back.
-   `docs/constraints.md` is unchanged since 2026-10-19, while about 9 drift findings since
-   2026-11-20 show soft lines (S1, S2, S3, S8, S10) pruning options they should only rank,
-   and two unwritten rules deciding Path A picks. They are collected under the Idea "The next
-   deep audit's sample". First step: run the constraints-builder skill's amend mode with
-   those findings as input. It proposes which soft lines to sharpen or promote and whether to
-   write down the two unwritten rules. Output: a proposed diff that goes to the owner, who
-   alone ratifies `docs/constraints.md`. The deep-audit Idea keeps any finding the pass does
-   not settle.
-   2026-12-07: the owner added an input with Q-424 [2] (`docs/human-author/answers-12-7-26.txt:4`):
-   "I may want to adjust the constraint to prioritize re-using code more often" (S3, reuse the
-   reviewed mechanism, lost to S8, small units, in the C1 pick). The pass should propose that
-   change for the owner to ratify. Q-422 [3] (same file, line 1): S1's wording for teammates and
-   strangers is not this repo's to write; each repo's own constraints doc carries it.
 
 ## Ideas
 
@@ -494,6 +478,8 @@ Unranked. Each names the signal that motivates it.
 
 ## Done
 
+- **Stop the gate running repository filter drivers** (from the `.git/hooks` design pass, ab327abf; `docs/constraints.md` H1): merged 999a9f3e (approved merge, Q-430 [1], `docs/human-author/answers-12-7-26.txt:6`, iteration 2026-12-08-0012 UTC), brief `docs/working/briefs/closed/2026-12-03-gate-pin-filter-drivers.md`. Pins every configured filter off in the gate's four read-only work-tree calls; the three write calls are unchanged. Gate code: live from the next image release (Q-432). Its residuals are in `docs/working/research-2026-12-03-gate-pin-filter-drivers.md`; the global-lfs one is seeded in the idea log.
+- **Route the five corrections the stale-comments loop found outside its paths**: merged 35122421 (approved merge, Q-431 [1], `docs/human-author/answers-12-7-26.txt:8`, iteration 2026-12-08-0012 UTC), brief `docs/working/briefs/closed/2026-12-06-removal-followup-corrections.md`. Comments and records only.
 - **Fix the six stale comments the removal unit left open**: merged dd039a42 (self-merge, 2026-12-06), brief `docs/working/briefs/closed/2026-12-06-removal-stale-comments.md`. Rows A14-A17 fixed in its paths; its last edit (0e7ffd5c) came after the third review pass and was not re-reviewed. Five corrections outside its paths are the Now item "Route the five corrections the stale-comments loop found outside its paths".
 - **Retire `scripts/self-improvement.sh`: the removal unit** (owner, Q-423 [2]): merged dc54a442 (approved merge, Q-428 [1], 2026-12-06), brief `docs/working/briefs/closed/2026-12-06-retire-self-improvement-removal.md`. 33 files deleted; the `CLAUDE.md` headless rule reworded. The confinement run on the host is Q-429. The Ideas "Outcome check for merged changes" and "Subtraction pass at the deep audit" can now be briefed; the loop asks them to decide the divergent-design round-claim section, `scripts/skill-usage-report.sh` and `classify_skill_path`, which lost their only callers. The Idea "The commit helper can commit a tree the tests did not see" is moot (the helper is deleted).
 - 2026-12-04: first-open check research for someone else's repo (brief `docs/working/briefs/closed/2026-12-03-foreign-repo-first-open-check.md`; self-merged at 94b16ee1, second dispatch renamed its rubric). Recommends B+E, no owner question; the build is In flight.
