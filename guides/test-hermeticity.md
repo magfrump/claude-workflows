@@ -141,6 +141,8 @@ scripts/confine-tests.sh -- scripts/run-tests.sh --all
 
 `scripts/confine-tests.sh --probe` answers one question: is the primitive available?
 
+A full confined run takes hours, and a pipe into `tail` shows nothing until it ends, so send its output to a file. `scripts/test-run-report.sh` reports the results so far from the run log, while the run goes or after it stopped, and `scripts/run-tests.sh --resume` (under the same wrapper) runs only the tests a stopped run left without a result. Stop a stuck run by its process group, never with Ctrl-C, which makes bats delete the log; while the run goes, `scripts/test-run-report.sh` says how.
+
 Pre-warm dependency caches before a confined run (`go mod download`, `cargo fetch`, `npm ci`) — the denial
 applies to the whole process tree, so an unwarmed run fails on a download rather than on hermeticity.
 

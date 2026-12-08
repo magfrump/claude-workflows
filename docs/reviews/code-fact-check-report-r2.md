@@ -1,625 +1,724 @@
-Commit: 201a4f87
+Commit: 824f2d66
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-02-runtime-log-trigger-route (branch `feat/runtime-log-trigger-route`, HEAD 201a4f87, base de858aa0)
-**Scope:** full branch `git diff de858aa0...201a4f87` excluding docs/reviews (scripts/lib/runtime-log.sh, scripts/dev-cycle.sh, skills/dev-cycle/SKILL.md, test/scripts/dev-cycle-runtime-log.bats, docs/working/research-2026-12-02-runtime-log-trigger-route.md) plus the commit messages in `git log de858aa0..HEAD`; claims checked against the writers (devcontainer-config/cc-sni-proxy.py, devcontainer-config/init-firewall.sh) and decision 039. Final confirming pass, replicate 2 of 3.
-**Checked:** 2026-12-02
-**Total claims checked:** 35
-**Summary:** 28 verified, 6 mostly accurate, 1 stale, 0 incorrect, 0 unverifiable
+**Repository:** /workspace/.worktrees/wt-test-run-resume (branch feat/test-run-resume)
+**Scope:** `git diff main...HEAD` at 824f2d66, docs/reviews excluded: guides/test-hermeticity.md, docs/working/questions.md, scripts/lib/run-log.sh, scripts/run-tests.sh, scripts/test-run-report.sh, test/scripts/run-tests.bats, test/skills/eval-helpers-gating.bats, plus the body of commit 8d2abc86. Confirming pass, Stage 1 replicate r2.
+**Checked:** 2026-12-08
+**Total claims checked:** 40
+**Summary:** 32 verified, 6 mostly accurate, 0 stale, 0 incorrect, 2 unverifiable
 
-Hallucination log: `docs/reviews/hallucination-patterns.md` read. The nearest logged pattern is the 2026-11-26 entry ("a specific name asserted without running it"). Every symbol, option and count named in scope was grepped or run. The one name that no longer exists, `rt_read` (Claim 7), existed at 4cb6e0e1, so it is a stale rename, not a fabrication. Nothing was added to the log.
+Hallucination-pattern log read (`docs/reviews/hallucination-patterns.md`). The relevant prior pattern is "a test tally in a commit message taken from a combined count" (f4f3fe78's "2481 ok", first seen 2026-12-08). Following its guard, every tally in 8d2abc86 was checked against the `1..N` plan line of a separate run of that suite (Claims 38 and 39). It does not recur.
 
-Execution environment for all `executed` claims: bash in the review container, cwd `/workspace/.worktrees/wt-2026-12-02-runtime-log-trigger-route` unless stated otherwise. Captured output is in the scratch dir `/tmp/claude-1000/-workspace/8b62f00b-565e-4662-8848-9e2c0577e21c/scratchpad/2026-12-02-runtime-log-trigger-route/review-3/fc2/`, abbreviated `$S` below. Every process ran under `timeout` and exited; none of mine was left running. The real `/run` and `/etc` files were read read-only, by one live digest run, one `ls -ld` and probe E. No test read them.
+**Execution provenance.** Every run was in a fresh clone of the branch at 824f2d66 or in per-probe `mktemp -d` trees under `/home/node/.claude/jobs/34c110b8/tmp/cfc5-r2/`. Nothing ran in `/workspace/.bats`. The probe scripts and their captured output are in that directory, named `<probe>.sh.txt` and `<probe>.out`. bats 1.8.2 (`/usr/bin/bats`). Times are UTC on 2026-12-08:
 
-Runs referenced below:
-- **R-bats**: `timeout 900 bats test/scripts/dev-cycle.bats test/scripts/dev-cycle-runtime-log.bats test/scripts/dev-cycle-landings.bats`, exit 0, 2026-12-02T23:38-08:00. Output: `$S/bats-3suites.txt` (1..140, 140 `ok`, 0 `not ok`), plus `$S/bats-ts.txt`.
-- **R-live**: `env -u DEV_CYCLE_RUNTIME_ROOT -u DEV_CYCLE_RUNTIME_UID timeout 300 bash scripts/dev-cycle.sh`, exit 0, 2026-12-02T23:40-08:00. Output: `$S/live-digest.txt`, plus `$S/live-digest-ts.txt`.
-- **R-probes**: cwd `$S`, 2026-12-02T23:42:39-08:00. The lib was sourced into `bash -c` against a temp root at `$S/probe/rt`: one pin `dl.example.test,203.0.113.7`, one unpinned FAIL and one pinned FAIL. The cases were (A) a `cat` shim exiting 1 under `set -euo pipefail`; (B) the same `cat` shim without pipefail; (C) a `sort` shim exiting 2 under pipefail; (D) normal; (E) `DEV_CYCLE_RUNTIME_UID=1000` with no root, reading the real files. Every case exited 0. Output: `$S/probes.txt`.
-- **R-counts**: `wc -l`, `git show de858aa0:scripts/dev-cycle.sh | wc -l`, `git diff --numstat de858aa0...201a4f87` and `printf 'filler %.0s' $(seq 1 12000) | wc -c`, exit 0, 2026-12-02T23:38:50-08:00. Output: `$S/counts.txt`. The per-commit `@test` counts are in `$S/test-counts.txt`.
-- **R-lint**: `timeout 120 shellcheck scripts/lib/runtime-log.sh scripts/dev-cycle.sh test/scripts/dev-cycle-runtime-log.bats` (exit 0), `timeout 120 scripts/hermeticity-lint --root .` (exit 0) and `timeout 60 scripts/confine-tests.sh --probe` (exit 3), 2026-12-02T23:43:42-08:00. Output: `$S/lint.txt`.
-- **R-fp**: `grep -inE 'silent zero|read as zero|missing file|runtime log|symlink|not root-owned|env override|override reachable' docs/failure-patterns.md`, exit 0. Output: `$S/fp-grep.txt`.
-- **R-checkpath**: `timeout 60 bash scripts/dev-cycle.sh --check-path /run/cc-sni-proxy/proxy.log /etc/dnsmasq.d/cc-allowlist.conf`, exit 0, 2026-12-02T23:43:15-08:00. Output: `$S/checkpath.txt`.
-- **R-ls**: `ls -ld /run/cc-sni-proxy /run/cc-sni-proxy/proxy.log /etc/dnsmasq.d /etc/dnsmasq.d/cc-allowlist.conf`. Output: `$S/live-ls.txt`.
+| Probe | Command (cwd) | Exit | Time | Output |
+|---|---|---|---|---|
+| gate | `bash gate.sh.txt <clone>`: `scripts/run-tests.sh <suite>` for run-tests.bats, eval-helpers-gating.bats and health-check.bats, then `scripts/run-tests.sh --fast --jobs 8` (clone.1d5XMI/repo) | 0 each | 23:04:04–23:11:38 | gate-summary.txt, gate-*.out |
+| states | `timeout 300 bash states.sh.txt <clone>/repo <scratch>`: seven log states × report / `--failed` / `--resume` | 0 | 23:04:32–23:04:43 | states.out |
+| verdict | `timeout 30 bash verdict.sh.txt <clone>/repo`: `run_log_verdict` edge values, with the old order for comparison | 0 | 23:05:12 | verdict.out |
+| sff | `timeout 120 bash sff.sh.txt …`: an unresolved `status-filtered failed` line | 0 | 23:05:28 | sff.out |
+| mutation | `timeout 300 bats -f "…" test/scripts/run-tests.bats` with the old verdict order (mut.Tv3brv/repo) | 1 | 23:05:38 | mutation.out |
+| kill | `timeout 120 bash kill.sh.txt …`: kill a leaf, TERM bats alone, TERM the process group | 0 | 23:07:46 | kill.out |
+| names | `timeout 300 bash names.sh.txt <clone>/repo {C.UTF-8,C}`: `run_log_names`/`run_log_count` against `bats-preprocess` | 0 | ~23:06 | names-C.UTF-8.out, names-C.out |
+| misc | size count (pr-prep 1a pathspec), shellcheck, `scripts/hermeticity-lint --root .`, encoder, empty-loop redirect, count at main | 0 | 23:09:00 | misc.out, hlint.out |
+| parse | `timeout 120 bash parse.sh.txt …`: a file that does not parse | 0 | 23:09:53 | parse.out |
 
----
-
-## Claim 1: "`log()` prints `%Y-%m-%dT%H:%M:%S <msg>`; the FAIL line is `FAIL sni=<name> orig_dst=<ip>:<port>: <error> (...)`. The name has passed `normalise_name` ... `orig_dst` is `inet_ntoa` ... or `unknown`. The daemon opens the log as root ... before dropping to `ccproxy`, with `O_TRUNC`"
-
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:12`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the proxy's log line format, name normalisation, `orig_dst` values and the root-opened, truncating log fd. Does not establish that `init-firewall.sh` reaches the proxy start on every firewall run (Claim 31 covers that).
-
-`print(time.strftime("%Y-%m-%dT%H:%M:%S"), msg, flush=True)` (`devcontainer-config/cc-sni-proxy.py:171`). `log(f"FAIL sni={sni} orig_dst={orig}: {e} (name unresolvable, or address not admitted by the ipset)")` (`cc-sni-proxy.py:205`). `name = raw.decode("ascii").lower().rstrip(".")` (`cc-sni-proxy.py:72`). `return f"{socket.inet_ntoa(ip)}:{port}"` … `return "unknown"` (`original_dst`, which ends at `cc-sni-proxy.py:164`). `log_fd = os.open(args.log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)` (`cc-sni-proxy.py:260`) runs before `os.fork()` and before the child's `os.setuid(pw.pw_uid)` (`cc-sni-proxy.py:262, 303`). The child writes to the log only through `os.dup2(log_fd, 1)` (`cc-sni-proxy.py:288`).
-
-**Evidence:** `devcontainer-config/cc-sni-proxy.py:69-77`, `devcontainer-config/cc-sni-proxy.py:157-171`, `devcontainer-config/cc-sni-proxy.py:185-207`, `devcontainer-config/cc-sni-proxy.py:251-311`
+Every probe process ended before this report was written; `ps` checked. The bats processes still running then were under `cfc5-r1/` and belong to another replicate.
 
 ---
 
-## Claim 2: "In this container both files are `root:root` 0644 under `root:root` 0755 directories."
+## Claim 1: "If one test hangs, kill that test's own process, the leaf under `bats-exec-test` … bats ends that test and goes on, recording it as the test returns (usually failed) … To stop the whole run, TERM its process group … A TERM to the bats process alone leaves the run and its lock alive. Never Ctrl-C, which makes bats delete the log."
 
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:13`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the modes and owners in this container at 2026-12-02T23:40 (time-varying). Does not establish the modes in other images.
-
-R-ls (cwd the worktree, exit 0, 2026-12-02T23:40-08:00) printed `drwxr-xr-x 2 root root … /etc/dnsmasq.d`, `-rw-r--r-- 1 root root 1797 … cc-allowlist.conf`, `drwxr-xr-x 2 root root … /run/cc-sni-proxy` and `-rw-r--r-- 1 root root 7854 … proxy.log`.
-
-**Evidence:** `$S/live-ls.txt`, `devcontainer-config/init-firewall.sh:994-996`, `devcontainer-config/init-firewall.sh:1263-1264`
-
----
-
-## Claim 3: "`GATE_CODE` already covers `scripts/lib/`, so the new lib is gate code with no change to that pattern"
-
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:20`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the regex's coverage of `scripts/lib/runtime-log.sh`. Does not establish how every consumer of `GATE_CODE` treats a match.
-
-`GATE_CODE='^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/'` (`scripts/lib/dev-cycle-read.sh:1063`). The branch diff does not touch that file (paraphrased, no quote available because the claim is about the absence of a change: `git diff --numstat` in R-counts lists no `dev-cycle-read.sh`).
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1063`, `$S/counts.txt`
-
----
-
-## Claim 4: "`DEV_CYCLE_RUNTIME_ROOT` prefixes both fixed paths and `DEV_CYCLE_RUNTIME_UID` (honoured only with it) sets the owner ... the section prints a bold 'Test override' line whenever the root is set" / "every component below the root is tested with `-L`, then the opened fd is re-checked ... a component swapped for a symlink to another root-owned file after the walk is not, and only root can make that swap"
-
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:36-37`
+**Location:** `docs/working/questions.md:166`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the prefixing, the UID gating, the bold banner (printed only inside `rt_section`), the `-L` walk below the root, and the stated residual. Does not establish that the root prefix's own components are checked (they are not: the walk starts below `$base`).
+**Scope:** Covers a leaf `sleep` killed under `bats-exec-test`, a TERM to the top bats pid, a TERM to the process group, and bats' SIGINT handling. It does not establish leaf-kill behaviour for a test that traps TERM, or anything under `confine-tests.sh` (no bwrap/unshare here).
 
-`own="${DEV_CYCLE_RUNTIME_UID:-0}"` is set only inside `if [[ -n "${DEV_CYCLE_RUNTIME_ROOT-}" ]]` (`scripts/lib/runtime-log.sh:49-52`), and `local own=0` is the default (`runtime-log.sh:46`). In R-probes case E, `DEV_CYCLE_RUNTIME_UID=1000` with no root read the real root-owned files (`FAIL lines: 0 of 83 lines … Pins read: 23`) and printed no Test-override line, so the UID was ignored. Case D printed `**Test override**: DEV_CYCLE_RUNTIME_ROOT is set, …`. The walk is `[[ ! -L "$base$p" ]] || { RT_WHY="reached through a symlink ($p)"; return 1; }` (`runtime-log.sh:32`). After the open, the fd checks are `-f` and owner only (`runtime-log.sh:38-40`), so a symlink swapped in after the walk is not seen, as the doc says.
+The kill probe started the runner under `setsid` on a fixture with `@test "k1" { sleep 60; }`. It killed the `sleep` leaf. The log then held `failed test/k.bats	test_k1` and `passed test/k.bats	test_k2`, and the next test's `sleep` appeared ("run went on: yes"). A TERM to the bats pid alone left `bats-exec-suite`, `bats-exec-file`, `bats-exec-test` and the next `sleep` alive, and `flock -n .bats/lock` reported "lock HELD". `kill -TERM -- -<pgid>` ended every process and freed the lock. Ctrl-C deletes the log: `/usr/libexec/bats-core/bats-exec-suite:355-357`, `if [[ -d "$BATS_RUN_LOGS_DIRECTORY" && -n "${BATS_INTERRUPTED:-}" ]]; then … rm "$BATS_RUNLOG_FILE"`.
 
-**Evidence:** `scripts/lib/runtime-log.sh:26-52`, `$S/probes.txt`
+**Evidence:** `docs/working/questions.md:166`, `/usr/libexec/bats-core/bats-exec-suite:351-357`, kill.out
 
 ---
 
-## Claim 5: "a FAIL for a name with no `host-record` line prints as `no-pin` rather than as the trigger; telling a zone from an exact name needs the proxy's allowlist, a third file out of scope."
+## Claim 2: "two attempts each recorded about 1,200 of the 2,807 tests, with the same 23 failures …"
 
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:38`
+**Location:** `docs/working/questions.md:172`
+**Type:** Reference
+**Verdict:** Unverifiable
+**Confidence:** Low
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers only whether 2,807 matches the repository's test count. It does not establish the host runs' recorded counts or failures, which exist only on the owner's host.
+
+`bats --count` over every `test/**/*.bats` gives 2842 at main's current tip (0da91d33) and 2852 at 824f2d66 (misc.out, counts.txt). Neither is 2,807. The host run used "main's tip" on an earlier day, so 2,807 may have been right then. Checking it needs the host's `.bats/last-run` (`expected=`) and run logs.
+
+**Evidence:** `docs/working/questions.md:172`, misc.out, counts.txt
+
+---
+
+## Claim 3: "A full confined run takes hours"
+
+**Location:** `guides/test-hermeticity.md:144`
+**Type:** Performance
+**Verdict:** Unverifiable
+**Confidence:** Low
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers what the repository records about run duration. It does not establish a confined run's wall time, because confinement is unavailable here.
+
+The only in-repo timing is the override-log row for `feat/run-tests-jobs` (shared context): "full suite at `--jobs 8` 179 s against 451 s serial", unconfined. The questions entry says the piped attempt "showed nothing for hours" (`docs/working/questions.md:166`). It also says the second attempt "sat on that same test for 15+ minutes" (`:172`). So the hours may come from a hang, not from the suite's length. Checking needs a timed confined run on the host.
+
+**Evidence:** `guides/test-hermeticity.md:144`, `docs/working/questions.md:166,172`
+
+---
+
+## Claim 4: "a pipe into `tail` shows nothing until it ends … `scripts/test-run-report.sh` reports the results so far from the run log, while the run goes or after it stopped, and `scripts/run-tests.sh --resume` … runs only the tests a stopped run left without a result. Stop a stuck run by its process group, never with Ctrl-C, which makes bats delete the log; while the run goes, `scripts/test-run-report.sh` says how."
+
+**Location:** `guides/test-hermeticity.md:144`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the report mid-run and after a stop, a `--resume` after a partial log, and the running-state advice. It does not establish behaviour under `confine-tests.sh` itself.
+
+The `tail` part follows from `tail -10` printing only at EOF. In the kill probe, the report printed `Run log: … (in progress)` mid-run. In the states probe, state 1 printed `(stopped before its end, or a setup_file failed)` / `Recorded 2 of 4 tests`. `--resume` then ran `1..2` (b1, b2 only). The running-state advice is `scripts/test-run-report.sh:137`, `"Next: wait for the run. … To stop the run, TERM its process group: kill -TERM -- -<pgid> …"`. Ctrl-C: see Claim 1.
+
+**Evidence:** `guides/test-hermeticity.md:144`, `scripts/test-run-report.sh:136-137`, states.out, kill.out
+
+---
+
+## Claim 5: "A log line is "<state> <absolute file>\t<encoded test name>", <state> being passed, failed, or "status-filtered <filter>": a test a --filter-status run (--failed, --resume) skipped for its result in the log before, or carried over from that log's own status-filtered lines for the same filter."
+
+**Location:** `scripts/lib/run-log.sh:5-8`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the classifier's branch and the fact that zone and exact entries are told apart only in the allowlist file. Does not establish that `no-pin` is the right reading of decision 039 for an exact name (see Claim 28b).
+**Scope:** Covers bats 1.8.2's writes to the run log. It does not establish other bats versions.
 
-`else if (!(name in named)) c = "no-pin"` (`scripts/lib/runtime-log.sh:89`). Exact and zone names are distinguished only in the proxy's allowlist, `echo "$domain"` … `echo ".$zone"` > `"$SNI_ALLOWLIST"` (`devcontainer-config/init-firewall.sh:1271-1280`), a file the lib does not open.
+`/usr/libexec/bats-core/bats-exec-suite:262-274`:
 
-**Evidence:** `scripts/lib/runtime-log.sh:88-91`, `devcontainer-config/init-firewall.sh:1266-1281`
+```bash
+      if bats_filter_test_by_status "$line" && ! bats_binary_search "$line" last_filtered_tests; then
+        ...
+      else
+        printf "status-filtered %s %s\n" "$filter_status" "$line" >>"$BATS_RUNLOG_FILE"
+      ...
+    for test_line in "${last_filtered_tests[@]}"; do
+      printf "status-filtered %s %s\n" "$filter_status" "$test_line"
+    done >>"$BATS_RUNLOG_FILE"
+```
+
+`last_filtered_tests` is filled only from `"status-filtered $filter_status"*` lines (`:247-248`). Other filters' lines are ignored (`:250`).
+
+**Evidence:** `/usr/libexec/bats-core/bats-exec-suite:204-274`, `scripts/lib/run-log.sh:5-8`
 
 ---
 
-## Claim 6: "a new lib (`scripts/lib/runtime-log.sh`, 115 lines after review round 2, by `wc -l`) ... (784 lines at the base, 801 after). Lines changed outside tests: 149 added, 3 removed"
+## Claim 6: "bats takes the first name of `ls -1r` in <dir>, whatever its suffix; listing only *.log is the same pick while the runner keeps <dir> to logs (the fold's temp file is elsewhere). `sed -n 1p` reads all input, so sort cannot SIGPIPE."
 
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:39`
+**Location:** `scripts/lib/run-log.sh:10-13`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `run_log_newest` (`:14-17`) and where the fold puts its temp file. It does not establish that nothing else writes into the log directory.
+
+bats: `read … BATS_PREVIOUS_RUNLOG_FILE < <(ls -1r "$BATS_RUN_LOGS_DIRECTORY")` (`bats-exec-suite:227`). The fold's temp file is `mktemp "$REPO_ROOT/.bats/fold.XXXXXX"` (`scripts/run-tests.sh:304`). That is `.bats/`, not `.bats/.bats/run-logs/`.
+
+**Evidence:** `scripts/lib/run-log.sh:10-17`, `scripts/run-tests.sh:304`, `/usr/libexec/bats-core/bats-exec-suite:227`
+
+---
+
+## Claim 7: "run_log_folded … replaced by that result, once per test … No <prev> file: <log>." and "a --failed or --resume run that skipped nothing and ended no test leaves an empty log; with that as <prev> NR == FNR would hold for every line of <log>."
+
+**Location:** `scripts/lib/run-log.sh:19-32`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the whole awk program (`:33-43`) and how an empty log arises. It does not establish the fold's result when `<prev>` itself holds unresolved lines; such a line passes through and then counts as unresolved downstream.
+
+`:39-40`: `t = $0; sub(/^status-filtered [a-z]+ /, "", t)` / `if (t in r) { if (!(t in shown)) print r[t]; shown[t] = 1; next }`. That gives once per test. The `FILENAME == ARGV[1]` guard is `:34`. Empty log: bats' carry-over loop ends in `done >>"$BATS_RUNLOG_FILE"` (`bats-exec-suite:274`). That redirection runs even with zero iterations. The probe `for t in "${x[@]}"; do :; done >> f` created a 0-byte `f` (misc.out). The test at `test/scripts/run-tests.bats:741` covers the empty-`<prev>` case and passed in the gate.
+
+**Evidence:** `scripts/lib/run-log.sh:19-44`, `/usr/libexec/bats-core/bats-exec-suite:272-274`, misc.out, gate-run-tests.out
+
+---
+
+## Claim 8: "run_log_results … one line per test of the files <last-run> lists … the last line wins for a test written twice. Its line count is the number of tests the run recorded … <state> is passed, failed, or "status-filtered <filter>" for a line the fold could not resolve."
+
+**Location:** `scripts/lib/run-log.sh:46-51`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `:52-60`. It does not establish that the recorded count is comparable with `expected` after a suite edit, which is a documented Won't-Fix.
+
+`:56-58`: `FILENAME == ARGV[1] { want[$0] = 1; next }` / `($2 in want) { r[$2 "\t" $3] = $1 }`. A later assignment overwrites, so the last line wins. Only files listed in last-run are kept. The states probe printed matching counts in every state (for example state 3: `Recorded 1 of 4 … 1 skipped by --resume with no earlier result, 3 without a result`).
+
+**Evidence:** `scripts/lib/run-log.sh:46-60`, states.out
+
+---
+
+## Claim 9: ".bats/last-run, written before each recorded run: "expected=<bats --count>", "prev-log=<newest log then>", then one selected file per line. <key> is a literal (it is put in a sed script)."
+
+**Location:** `scripts/lib/run-log.sh:62-64`
 **Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the writer (`scripts/run-tests.sh:525-530`) and `run_log_field`/`run_log_files`. It does not establish the format of last-run files written by older runners.
+
+`scripts/run-tests.sh:526-529`: `echo "expected=$expected"` / `echo "prev-log=$(newest_log)"` / `printf '%s\n' "${files[@]}"`. `run_log_field() { sed -n "s/^$2=//p" "$1"; }`: the key is put into the sed script.
+
+**Evidence:** `scripts/lib/run-log.sh:62-66`, `scripts/run-tests.sh:521-531`
+
+---
+
+## Claim 10: "unresolved: a skipped test's earlier result is gone; bats carries the line into every later resume, so only a full run helps." (and the order: unresolved is tested before the count)
+
+**Location:** `scripts/lib/run-log.sh:69-70,77`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the order of `run_log_verdict` and bats' carry-over for `--filter-status missed`. It does not establish what a later `--failed` would do with the carried line, because the runner refuses that path before bats runs.
+
+`:77-78`: `if grep -q $'^status-filtered missed\t' <<< "$1"; then echo unresolved` / `elif [[ ! "$2" =~ $RUN_LOG_COUNT_RE || "$n" -ne "$2" ]]; then echo partial`. In verdict.out, an unresolved line gives `unresolved` with expected 1, 4 or `?`. The old order gives `partial` for the short case. Carry-over: `bats-exec-suite:247-248` and `:272-274` (Claim 5). States 2 and 3 show the report, `--failed` and `--resume` all ask for a full run.
+
+**Evidence:** `scripts/lib/run-log.sh:68-80`, verdict.out, states.out
+
+---
+
+## Claim 11: "partial: results do not match the count: a stopped run, or a failed setup_file no resume fills in."
+
+**Location:** `scripts/lib/run-log.sh:70-71`
+**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-author
-**Scope:** Covers the four counts. Does not establish the brief's "about 60-120" budget, which was not re-read.
+**Scope:** Covers the cases that produce `partial`. It does not establish how often each case happens.
 
-R-counts (exit 0, 2026-12-02T23:38:50-08:00) printed `115 scripts/lib/runtime-log.sh`, `801 scripts/dev-cycle.sh`, `784` for the base, and numstat rows `20 3 scripts/dev-cycle.sh`, `115 0 scripts/lib/runtime-log.sh`, `14 0 skills/dev-cycle/SKILL.md` and `112 0 docs/working/research-…md`. 20 + 115 + 14 = 149 added and 3 removed, so the figure holds only for code plus the skill. The research doc is also outside the tests and adds 112 more. The precise wording is "149 added, 3 removed in code and the skill (the research doc and reviews excluded)".
+The two named causes are right. In states.out (state 6), a failing `setup_file` leaves `c.bats`'s tests without lines, and the resume adds none (`1..2`, `not ok 1 setup_file failed`). A file that does not parse is also covered: bats reports it as `not ok … setup_file failed` (parse.out). The list omits two more causes. One is a count that is missing or not decimal: `?` from a failed `bats --count` (`scripts/run-tests.sh:525`), or a hand-edited `08` (verdict.out, states.out state 7). The other is a count changed by a suite edit. A precise version: "results do not match a valid count: a stopped run, a failed setup_file (or unparsable file) no resume fills in, or a missing or invalid count."
 
-**Evidence:** `$S/counts.txt`
-
----
-
-## Claim 7: "`scripts/lib/runtime-log.sh` with `rt_read` and `rt_section`; `dev-cycle.sh` sources it after a record whose trigger names the log"
-
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:44`
-**Type:** Staleness / Architectural
-**Verdict:** Stale
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers the plan step's function name and load point against HEAD. Does not establish anything about the plan's other steps.
-
-At 4cb6e0e1 the lib defined `rt_read() {` and `dev-cycle.sh` ran `source "$rl"; rt_section` inside the per-record loop (`git show 4cb6e0e1:scripts/dev-cycle.sh` line 340). At HEAD, `rt_read` does not exist: `grep -rn rt_read scripts test` returns no matches, and the function is `rt_open() {` (`scripts/lib/runtime-log.sh:26`). The lib is sourced once, before the loop: `source "$rl"; rt_loaded=1` (`scripts/dev-cycle.sh:301`). The doc's own round-1 notes (line 75) record the move, but the Plan still names `rt_read` and the per-record load while line 6 reads "Task status: implemented". Fix: `rt_open`, and "sources it once at section 2".
-
-**Evidence:** `scripts/lib/runtime-log.sh:26`, `scripts/dev-cycle.sh:298-304`, `docs/working/research-2026-12-02-runtime-log-trigger-route.md:6`, `docs/working/research-2026-12-02-runtime-log-trigger-route.md:75`
+**Evidence:** `scripts/lib/run-log.sh:68-80`, `scripts/run-tests.sh:525`, states.out, parse.out, verdict.out
 
 ---
 
-## Claim 8: Pre-mortem: the override "only prefixes the two fixed paths ... keeps the root-owner check unless `DEV_CYCLE_RUNTIME_UID` is also set, and it is printed in bold"; look-alikes "never count pinned (tested)"; "Any other line holding `FAIL sni=` is counted as unclassified, in bold"; "missing and symlink tested on both files; FIFO on the log; wrong owner on the pins file, read first"; "Residual: a FIFO swapped in after the `-f` check would block the open"
+## Claim 12: "RUN_LOG_COUNT_RE: a count bash compares as decimal." (`'^(0|[1-9][0-9]{0,17})$'`)
 
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:49-52`
-**Type:** Behavioral / Invariant
+**Location:** `scripts/lib/run-log.sh:72-73`
+**Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers each bullet against the lib and the passing bats cases. Does not establish the residual FIFO race by execution (static reading only: `-f` at `:36` precedes the `exec` open at `:37`).
+**Scope:** Covers the regex and its two users (`run_log_verdict`, `scripts/test-run-report.sh:76,83`). It does not establish the `-eq`/`-ne` comparisons in `scripts/test-run-report.sh:101,103` (`have`, `total`), which use `^[0-9]+$` or no check on counts the script computes itself.
 
-R-bats passed `ok 116 a look-alike of a pinned address, another name's pin or a bad shape is never counted pinned`, `ok 117 … a missing log or pins file reads NOT read` and `ok 118 a symlinked log or pins file, a symlinked directory above it, a FIFO or a file not owned by the owner is refused`. Case 118 uses `mkfifo "$RT/run/cc-sni-proxy/proxy.log"` and then `unset DEV_CYCLE_RUNTIME_UID`, after which it expects `cc-allowlist.conf is owned by uid $(id -u), not 0` (`test/scripts/dev-cycle-runtime-log.bats:96-103`). `rt_open "$RT_PINS"` runs before `rt_open "$RT_LOG"` (`scripts/lib/runtime-log.sh:53-55`), which is the "read first" part. A line holding `FAIL sni=` that fails `ok` reaches `else { bad++; next }` (`runtime-log.sh:87`) and is printed bold at `:99`. R-probes case E covers the UID gating.
+verdict.out: `4` is accepted; `04`, `08`, `''`, `?`, `+4`, ` 4`, `4 ` and anything of 19 or more digits are rejected. The longest accepted value, 18 digits, is below 2^63. The old check, `^[0-9]+$` with `-ne 08`, printed `value too great for base (error token is "08")` and then returned `complete`.
 
-**Evidence:** `scripts/lib/runtime-log.sh:35-37`, `scripts/lib/runtime-log.sh:53-55`, `scripts/lib/runtime-log.sh:81-99`, `test/scripts/dev-cycle-runtime-log.bats:55-104`, `$S/bats-3suites.txt`, `$S/probes.txt`
+**Evidence:** `scripts/lib/run-log.sh:73-80`, verdict.out
 
 ---
 
-## Claim 9: "Failure-pattern grep: FP-034, FP-146, FP-167, FP-193" (with each ID's gloss) and "Failure-pattern skip: ... FP-034 and FP-193 already name the path-resolution shape."
+## Claim 13: "The two test lines bats 1.8.2's preprocessor recognises, copied from bats-preprocess … (BATS_TEST_PATTERN_COMMENT, unanchored as there)."
 
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:56-60`, `docs/working/research-2026-12-02-runtime-log-trigger-route.md:80`
+**Location:** `scripts/lib/run-log.sh:82-86`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the IDs' existence, the match between each ID and its gloss, and the stated grep returning exactly these four, both at HEAD and at de858aa0. Does not establish whether the grep's keywords were the right ones.
-
-R-fp (exit 0) returned exactly `**FP-034** **FP-146** **FP-167** **FP-193**`, with the same set at de858aa0. The entries are `FP-034 … symptom:fixed-tmp-path-symlink-toctou cause:path-resolution`, `FP-146 … symlink-hashed-by-target-only-rewritten-content-invisible`, `FP-167 … tracked-symlink-to-absolute-host-path-is-dangling cause:path-resolution` and `FP-193 … existence-test-followed-a-symlinked-parent-directory … cause:path-resolution` (`docs/failure-patterns.md:176, 288, 309, 335`). Each gloss in the doc matches its entry.
-
-**Evidence:** `docs/failure-patterns.md:176`, `docs/failure-patterns.md:288`, `docs/failure-patterns.md:309`, `docs/failure-patterns.md:335`, `$S/fp-grep.txt`
-
----
-
-## Claim 10: "`bats test/scripts/dev-cycle.bats test/scripts/dev-cycle-runtime-log.bats test/scripts/dev-cycle-landings.bats`: 132 ok before review, 138 after round 1, 140 after round 2."
-
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:64`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers 140 passing at HEAD (run) and the 132 and 138 totals as `@test` counts at aa43fe31 and 17b960b7. Does not establish that all 132 and all 138 passed at those commits, which was not re-run.
-
-R-bats printed `1..140`, with 140 `ok` and no `not ok`. Counting `^@test` across the three suites gave `aa43fe31 132`, `17b960b7 138` and `d3662b70 140` (`$S/test-counts.txt`).
-
-**Evidence:** `$S/bats-3suites.txt`, `$S/bats-ts.txt`, `$S/test-counts.txt`
-
----
-
-## Claim 11: "shellcheck on the lib, `dev-cycle.sh` and the new bats file: clean. `scripts/hermeticity-lint --root .`: clean. `scripts/confine-tests.sh --probe` exits 3: 'confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.'"
-
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:65-66`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the three commands at HEAD in this container. Does not establish confined (ground-truth) hermeticity, which cannot run here.
-
-R-lint: shellcheck exited 0 with no output. hermeticity-lint printed `hermeticity-lint: 162 test file(s) checked, no unstubbed network spawns.` and exited 0. confine-tests printed `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` and exited 3.
-
-**Evidence:** `$S/lint.txt`
-
----
-
-## Claim 12: "Live: the digest in this container prints, under decision 039, `FAIL lines: 0 of 58 lines.` (58 at that moment; the log grows) with every class 0 (real files, root-owned)."
-
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:67`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the live section's shape and the zero classes now, true as of the live log at 2026-12-02T23:40-08:00. Does not establish the historical 58, which the log's growth makes impossible to reproduce.
-
-R-live (exit 0) printed `#### Runtime evidence: …` and `FAIL lines: 0 of 82 lines. unpinned (…): 0; pinned (…): 0; no-pin (…): 0; address-unknown (…): 0. Pins read: 23 host-record line(s).`. It also printed `**2 line(s) in none of the proxy's … shapes**`, quoting the asyncio `Task was destroyed but it is pending!` warning lines. The doc's line does not mention that bold line, but the claim does not deny it.
-
-**Evidence:** `$S/live-digest.txt`, `$S/live-digest-ts.txt`
-
----
-
-## Claim 13: "a bats case uses an 84,000-byte section."
-
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:72`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the filler's size. Does not count the few bytes of trigger sentence around it.
-
-`big="$(printf 'filler %.0s' $(seq 1 12000))"` (`test/scripts/dev-cycle-runtime-log.bats:142`). R-counts printed `84000` for that expression.
-
-**Evidence:** `test/scripts/dev-cycle-runtime-log.bats:141-145`, `$S/counts.txt`
-
----
-
-## Claim 14: "a bats case holds the writers' format strings (`cc-sni-proxy.py`'s FAIL f-string and timestamp, init-firewall.sh's `host-record` echo) ... `cc-sni-proxy.py` is an enforcement file"
-
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:76`
-**Type:** Reference / Configuration
-**Verdict:** Verified
-**Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the bats greps and the gate's enforcement regex. Does not establish that the bats case ties the ALLOW, REJECT or `orig_dst` formats (it does not, see Claim 20).
+**Scope:** Covers that the two regexes are the same strings as bats 1.8.2's. It does not establish later bats versions.
 
-`grep -qF 'log(f"FAIL sni={sni} orig_dst={orig}: '`, `grep -qF 'time.strftime("%Y-%m-%dT%H:%M:%S"), msg'` and `grep -qF 'echo "host-record=$name,$ip"'` (`test/scripts/dev-cycle-runtime-log.bats:159-163`). `enforcement='^devcontainer-config/(Dockerfile|devcontainer\.json|init-firewall\.sh|cc-sni-proxy\.py|…'` (`hooks/live-verify-gate.sh:116`). The branch changes no file under `devcontainer-config/` (paraphrased, no quote available because the claim is about an absence: `git diff --name-only de858aa0...201a4f87 -- devcontainer-config` lists nothing).
+`/usr/libexec/bats-core/bats-preprocess:34-35`: `BATS_TEST_PATTERN="^[[:blank:]]*@test[[:blank:]]+(.*[^[:blank:]])[[:blank:]]+\{(.*)\$"` and `BATS_TEST_PATTERN_COMMENT="[[:blank:]]*([^[:blank:]()]+)…@test[[:blank:]]*\$"`. They match `:85-86` character for character once the double quotes are removed. The comment pattern has no `^`.
 
-**Evidence:** `test/scripts/dev-cycle-runtime-log.bats:158-164`, `hooks/live-verify-gate.sh:116`
+**Evidence:** `scripts/lib/run-log.sh:85-86`, `/usr/libexec/bats-core/bats-preprocess:34-35`
 
 ---
 
-## Claim 15: Review round 2: "Section 2 now unsets `RT_LOG`/`RT_PINS` before sourcing and dispatches on `rt_loaded`"; "The summary is now captured and printed only on success"; "prints the number of host-record lines read, and a bold 'cannot tell' when FAIL lines exist and no pin was read"; `address-unknown` "gets a bold 'cannot tell' line"; the in-band `\037`: "the root writer's name and address checks cannot emit one"
+## Claim 14: "a copy of bats_encode_test_name in bats-preprocess … decoding a log name is not: in a UTF-8 locale "!90" and "←" both encode as "-2190"."
 
-**Location:** `docs/working/research-2026-12-02-runtime-log-trigger-route.md:85-90`
+**Location:** `scripts/lib/run-log.sh:91-94`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers each round-2 fix against the code and the passing bats cases 124, 126 and 127. The `\037` claim rests on static reading of `compose_dnsmasq_conf` (medium confidence for that bullet alone). Does not re-establish the round-2 caveats in Claim 24.
+**Scope:** Covers the encoder in C.UTF-8 and C. It does not establish other multibyte locales.
 
-`unset RT_LOG RT_PINS` and the dispatch `[[ $rt_loaded -eq 0 || "$t" != *"$RT_LOG"* ]] || rt_section` are at `scripts/dev-cycle.sh:298, 346`. The `if ! out="$( … )"; then RT_WHY="unread: …"; out=""; fi` block is at `scripts/lib/runtime-log.sh:62-108`. `if (fails && !pins) printf "**No host-record line was read …` and `if (cnt["address-unknown"]) printf "**%d FAIL line(s) carry no address**: decide \"cannot tell\"` are at `runtime-log.sh:97-98`. R-bats passed cases 124, 126 and 127. On `\037`: every line `compose_dnsmasq_conf` writes is either a fixed literal, `listen-address=127.0.0.1,${bind_addr}`, `server=/$d/$ns` with `$d` matched against `$HOST_RE`, or `host-record=$name,$ip` with both fields regex-checked (`devcontainer-config/init-firewall.sh:232-284`). None of these can be a bare `\037` line. That `bind_addr` and `ns` stay within that set is paraphrased: no quote is available because their values come from `CONTAINER_IP` and `compose_dns_resolvers` outside this function, and those were not read end to end.
+misc.out: `C.UTF-8: !90=test_-2190 ←=test_-2190` and `C: !90=test_-2190 ←=test_-e2-86-90`. The two collide only in the UTF-8 locale, as the comment now says. The function body matches `bats-preprocess:4-32` line for line.
 
-**Evidence:** `scripts/dev-cycle.sh:294-304`, `scripts/dev-cycle.sh:343-346`, `scripts/lib/runtime-log.sh:62-110`, `devcontainer-config/init-firewall.sh:232-284`, `$S/bats-3suites.txt`
-
----
-
-## Claim 16: "A record whose trigger names lib/runtime-log.sh's fixed log (decision 039's) is followed by 'Runtime evidence': its FAIL lines by class and by name and address, or a bold 'NOT read' line (one at the top of section 2 when the lib is missing); the lib's header says more."
-
-**Location:** `scripts/dev-cycle.sh:94-97`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers the section's placement and content and the lib-missing line. Does not establish the lib's own refusal reasons (Claim 19).
-
-The dispatch is `[[ $rt_loaded -eq 0 || "$t" != *"$RT_LOG"* ]] || rt_section` after the record's quoted trigger (`scripts/dev-cycle.sh:346`). The top-of-section line is printed when `! [[ -f "$rl" && ! -L "$rl" ]] && bash -n …` fails, that is, when the lib is missing, is a symlink or does not parse: `"**Runtime evidence was NOT read** — lib/runtime-log.sh is missing beside this script, a symlink, or does not parse: …"` (`scripts/dev-cycle.sh:299-303`). The header names only "missing". Precise version: "when the lib is missing, a symlink, or does not parse".
-
-**Evidence:** `scripts/dev-cycle.sh:94-97`, `scripts/dev-cycle.sh:298-304`, `scripts/dev-cycle.sh:343-346`
+**Evidence:** `scripts/lib/run-log.sh:91-116`, `/usr/libexec/bats-core/bats-preprocess:4-32`, misc.out
 
 ---
 
-## Claim 17: "Without it, say so once, here." / "Dispatch keys on rt_loaded, never on RT_LOG alone: the caller's environment may carry an RT_LOG of its own." / "A trigger naming the lib's fixed log gets its evidence (read-only)."
+## Claim 15: "run_log_names … found and named as bats' preprocessor does (either test line, quotes around the name stripped, CRs dropped)" / "run_log_count <file>: how many tests bats would find in it."
 
-**Location:** `scripts/dev-cycle.sh:295-297`, `scripts/dev-cycle.sh:345`
+**Location:** `scripts/lib/run-log.sh:88,118-121`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the single NOT-read line, the `rt_loaded` dispatch with a caller-exported `RT_LOG`, and the read-only claim. Does not establish behaviour when the lib parses but defines no `rt_section` (`bash -n` checks syntax only).
+**Scope:** Covers all 138 test files at 824f2d66 in two locales. It does not establish files with `BATS_TEST_FILTER` tag filtering or with NUL bytes, where `$(<file)` in the preprocessor differs.
 
-`rl=…; rt_loaded=0; unset RT_LOG RT_PINS` (`scripts/dev-cycle.sh:298`). `source "$rl"; rt_loaded=1` (`:301`). R-bats passed `ok 124 a missing lib/runtime-log.sh is reported once, never as no evidence`, which runs with `RT_LOG=/run/cc-sni-proxy/proxy.log` exported and asserts `grep -c 'Runtime evidence was NOT read'` = 1 and exit 0 (`test/scripts/dev-cycle-runtime-log.bats:147-156`). The lib opens files only with `exec {RT_FD}<…` (read) (`scripts/lib/runtime-log.sh:37`).
+names.sh.txt compares `bats-preprocess` output (the encoded names in its `bats_test_function` lines and the `bats_test_begin` descriptions) with `run_log_names` and `run_log_count` for every file. Result: `locale=C.UTF-8 total=2852 enc_mismatch_files=0 count_mismatch_files=0`, and the same for `C`. No name-column differences.
 
-**Evidence:** `scripts/dev-cycle.sh:294-304`, `scripts/dev-cycle.sh:345-346`, `test/scripts/dev-cycle-runtime-log.bats:147-156`, `$S/bats-3suites.txt`
-
----
-
-## Claim 18: "Sourced by dev-cycle.sh at section 2, which calls rt_section after a decision record whose `## Revisit triggers` text names RT_LOG: repo text decides only whether this runs, never what it reads. ... the SNI proxy's log (created by root, written by the proxy as ccproxy through root's fd) and the resolver's pins (written by root's init-firewall.sh)."
-
-**Location:** `scripts/lib/runtime-log.sh:2-9`
-**Type:** Architectural / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the caller, the constant paths and both writers' identities. Does not establish who owns a pre-existing log file that `O_TRUNC` reuses (on tmpfs `/run` none exists at boot).
-
-`RT_LOG=/run/cc-sni-proxy/proxy.log` and `RT_PINS=/etc/dnsmasq.d/cc-allowlist.conf` (`runtime-log.sh:20-21`) are never reassigned from repo text. The caller compares only `"$t" != *"$RT_LOG"*` (`scripts/dev-cycle.sh:346`). The log is opened by root before the `setuid` and written by the ccproxy child via dup'd fds (`devcontainer-config/cc-sni-proxy.py:260, 288-289, 303`). The pins come from `compose_dnsmasq_conf … > "$DNSMASQ_CONF"` (`devcontainer-config/init-firewall.sh:995`), which runs as root. That `init-firewall.sh` runs as root is paraphrased: no quote is available because it is established by the sudo note at `init-firewall.sh:620-623` rather than by a single line.
-
-**Evidence:** `scripts/lib/runtime-log.sh:1-21`, `scripts/dev-cycle.sh:346`, `devcontainer-config/cc-sni-proxy.py:251-311`, `devcontainer-config/init-firewall.sh:620-624`, `devcontainer-config/init-firewall.sh:994-996`
+**Evidence:** `scripts/lib/run-log.sh:88-136`, names-C.UTF-8.out, names-C.out
 
 ---
 
-## Claim 19: "Each is read only when no component of its path is a symlink and the opened file is a regular file owned by root; otherwise the section prints a bold 'NOT read' line with the reason, never a zero."
+## Claim 16: "--resume … No category flag, FILE or --failed (exit 2). Exit 1: no run or log of its own, a last-run file outside test/ or none left, or a lost earlier result (see "Resumed logs"); 0 when nothing is left. A failed setup_file's tests stay without a result; a Ctrl-C'd run cannot resume (bats deletes its log)."
 
-**Location:** `scripts/lib/runtime-log.sh:9-12`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the walk (production: every component from `/`), the `-f` checks and the owner check on the opened fd, and the refusal printing no `FAIL lines:`. Does not establish components of a test root prefix, or a component swapped for a symlink after the walk (Claim 22).
-
-The function is `rt_open`, quoted in full at `runtime-log.sh:26-43`: walk `:29-33`, `[[ -f "$base$1" ]]` at `:36`, fd checks `:38-40`. After a refusal, `rt_refused` prints `**Runtime evidence was NOT read** — $1 is $RT_WHY. …` (`:114`) and `rt_section` returns before the awk (`:53, :55`). R-bats case 118 asserts the refusal and `!= *"FAIL lines:"*` for each cause, and passed. R-live read the real root-owned files.
-
-**Evidence:** `scripts/lib/runtime-log.sh:26-56`, `scripts/lib/runtime-log.sh:113-115`, `test/scripts/dev-cycle-runtime-log.bats:80-104`, `$S/bats-3suites.txt`, `$S/live-digest.txt`
-
----
-
-## Claim 20: "a bats case holds the writers' format strings, and a line in none of the proxy's ALLOW, REJECT, FAIL or listening shapes is counted aloud, so a changed format never reads as zero."
-
-**Location:** `scripts/lib/runtime-log.sh:12-15`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the narrow reading: a line whose timestamp or second field is outside {ALLOW, REJECT, listening} and that holds no `FAIL sni=` is counted and quoted in bold, and a `FAIL sni=` line in a changed shape is counted as unclassified. Does not establish two things. First, the "shape" for ALLOW, REJECT and listening is only timestamp plus keyword, so a changed failure format that reused one of those keywords would read as zero. Second, the bats case does not hold the ALLOW, REJECT or `original_dst` format strings.
-
-`if (!/FAIL sni=/) { if (!ts || ($2 != "ALLOW" && $2 != "REJECT" && $2 != "listening")) { if (++other <= 5) O[other] = … } next }` (`runtime-log.sh:79`), and the bold line is at `:100`. R-bats passed `ok 122 lines in none of the proxy's shapes are counted aloud; ALLOW, REJECT and listening are not` (an `ERROR sni=` line and a Traceback line are counted as 2) and `ok 125 the lib's formats are the writers' own`. The bats greps cover the FAIL f-string, `listening on`, the timestamp and `host-record` (`test/scripts/dev-cycle-runtime-log.bats:159-163`). R-live shows the count working on real asyncio warnings.
-
-**Evidence:** `scripts/lib/runtime-log.sh:75-80`, `scripts/lib/runtime-log.sh:100-101`, `test/scripts/dev-cycle-runtime-log.bats:130-139`, `test/scripts/dev-cycle-runtime-log.bats:158-164`, `$S/bats-3suites.txt`, `$S/live-digest.txt`
-
----
-
-## Claim 21: "DEV_CYCLE_RUNTIME_ROOT exists only so tests can put both paths under a temp dir, and DEV_CYCLE_RUNTIME_UID (honoured only with it) the owner they need; when the root is set the section says so in bold. Read-only."
-
-**Location:** `scripts/lib/runtime-log.sh:16-18`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the UID gating, the bold banner (printed whenever `rt_section` runs with the root set) and the absence of writes. Does not establish that the root cannot be set outside tests: any caller can export it, which the research doc's pre-mortem accepts.
-
-R-probes case E (UID without root) applied owner 0 and read the real files. Case D printed `**Test override**: …`. The lib's only file operations are read opens and fd closes, `exec {RT_FD}<"$base$1"`, `exec {RT_FD}<&-` and `exec {pfd}<&- {lfd}<&-` (`runtime-log.sh:37, 42, 109`). That there is no other write path is paraphrased: no quote is available because the claim is about an absence, checked by reading all 115 lines.
-
-**Evidence:** `scripts/lib/runtime-log.sh:45-56`, `scripts/lib/runtime-log.sh:109`, `$S/probes.txt`
-
----
-
-## Claim 22: "rt_open PATH OWNER: open the file on fd RT_FD, or set RT_WHY and return 1. The fd is re-checked after the open, so a swap to a non-regular or non-root file after the path checks is seen (the directories are root's)."
-
-**Location:** `scripts/lib/runtime-log.sh:23-25`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the post-open `-f` and owner checks on `/dev/fd/$RT_FD` (which resolve to the opened file) and the closing of the fd on refusal. Does not establish detection of a component swapped for a symlink to another root-owned regular file after the walk; the comment does not claim this and the research doc names it as a residual. The parenthetical "(the directories are root's)" holds in the image (R-ls), not under a test root.
-
-```bash
-# scripts/lib/runtime-log.sh:37-42
-  { exec {RT_FD}<"$base$1"; } 2>/dev/null || { RT_WHY="not openable"; return 1; }
-  if [[ ! -f "/dev/fd/$RT_FD" ]]; then RT_WHY="not a regular file"
-  elif ! u="$(stat -L -c %u -- "/dev/fd/$RT_FD" 2>/dev/null)"; then RT_WHY="of unreadable ownership"
-  elif [[ "$u" != "$2" ]]; then RT_WHY="owned by uid $u, not $2"; fi
-  [[ -z "$RT_WHY" ]] && return 0
-  exec {RT_FD}<&-; return 1
-```
-(excerpt ends :42, and enclosing `rt_open()` ends at :43, read.) The owner check on the opened fd fired in bats case 118 (`owned by uid $(id -u), not 0`). A real race was not reproduced.
-
-**Evidence:** `scripts/lib/runtime-log.sh:23-43`, `test/scripts/dev-cycle-runtime-log.bats:100-103`, `$S/live-ls.txt`
-
----
-
-## Claim 23: "Checked before the open too: opening a FIFO would block the digest."
-
-**Location:** `scripts/lib/runtime-log.sh:35`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers a FIFO present at check time. Does not establish behaviour for a FIFO swapped in between `:36` and `:37` (the documented residual).
-
-`[[ -f "$base$1" ]] || { RT_WHY="not a regular file"; return 1; }` (`runtime-log.sh:36`) precedes the open at `:37`. Bats case 118 makes `mkfifo …/proxy.log` and expects `is not a regular file.` under `timeout 60`. It passed, so the digest did not block.
-
-**Evidence:** `scripts/lib/runtime-log.sh:35-37`, `test/scripts/dev-cycle-runtime-log.bats:96-98`, `$S/bats-3suites.txt`
-
----
-
-## Claim 24: "The summary (about 40 lines) prints only if every read and awk succeeded; otherwise the refusal, never a partial zero."
-
-**Location:** `scripts/lib/runtime-log.sh:57-59`
+**Location:** `scripts/run-tests.sh:39-46`
 **Type:** Error-handling
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-author
-**Scope:** Covers a read (`cat`) failure and an awk failure under the one real caller, which runs `set -euo pipefail` (`scripts/dev-cycle.sh:111`). Does not cover a caller without pipefail, or a failure in the awk's inner `sort | cut | head` pipe.
+**Scope:** Covers every exit path in `--resume` mode (`:186-197`, `:272-351`). It does not establish exits after bats starts, other than the test results themselves.
 
-The capture is `if ! out="$( { cat <&"$pfd" && printf '\n\037\n' && cat <&"$lfd"; } | LC_ALL=C awk '…' )"; then RT_WHY="unread: a read or awk failed partway"; out=""; fi` (`runtime-log.sh:62-108`). The lib does not set pipefail itself, so a `cat` failure is caught only because the caller set it. Executed in R-probes (cwd `$S`, every case exit 0, 2026-12-02T23:42:39-08:00):
-- (A) `cat` exits 1, pipefail on: the refusal `… is unread: a read or awk failed partway.` was printed. Correct.
-- (B) `cat` exits 1, no pipefail: `FAIL lines: 0 of 0 lines. … Pins read: 0 host-record line(s).` was printed. That is the partial zero the comment rules out, though dev-cycle.sh never runs this way.
-- (C) `sort` exits 2, pipefail on: the full summary (`FAIL lines: 2 of 2 lines … unpinned …: 1; pinned …: 1`) printed with no pair list and no refusal. The awk's `close("sort | cut -f 2- | head -n 30")` return value is not checked (`runtime-log.sh:103-104`).
+Each listed case holds. Exit 2: the usage-error test passes in the gate. No run: `:290-292`. No log of its own: `:296-298`. Outside test/: `:340-343`, covered by the test at `:699`. None left: `:346-348`. Lost result: `:317-319`, states 2 and 3. Exit 0: `:328-330`, states 4 and 5. Setup_file: state 6. Ctrl-C: Claim 1.
 
-"About 40 lines" is right: the awk prints at most 1 + 4 + 5 + 30 + 1 = 41 lines. Precise version: "the counts print only if every read and the awk succeeded (with the caller's pipefail); the pair list's sort is not checked".
+The exit-1 list omits two refusals the runner makes in `--resume` mode. The first is `:279-281`, `elif [[ "$failed_only" == true || "$resume" == true ]]; then echo "ERROR: $mode_flag: cannot write the run log … (or flock is missing)" … exit 1`. The second is the lock held by another run (`:274-276`). `--failed`'s help omits the lock case too. Add "the run log cannot be written" to the list.
 
-**Evidence:** `scripts/lib/runtime-log.sh:57-110`, `scripts/dev-cycle.sh:111`, `test/scripts/dev-cycle-runtime-log.bats:173-182`, `$S/probes.txt`
+**Evidence:** `scripts/run-tests.sh:39-46,272-351`, states.out, gate-run-tests.out
 
 ---
 
-## Claim 25: "Pairs sort by class rank, so the trigger's pairs are listed first."
+## Claim 17: "Resumed logs: … Before --failed or --resume reads the newest log, the runner folds it: each such line becomes the test's result in the log that run filtered from (prev-log), itself folded before, while no log of the chain is removed (none is pruned). A line it cannot resolve may hide a failure, so --failed and --resume refuse that log (run_log_verdict)."
 
-**Location:** `scripts/lib/runtime-log.sh:60`
+**Location:** `scripts/run-tests.sh:83-88`
 **Type:** Behavioral
-**Verdict:** Verified
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers ordering by rank 1-4 (single digits, sorted under `LC_ALL=C`) and the cut at 30. Does not establish the order within a class (lexical on "class name ip").
+**Legibility-target:** for-author
+**Scope:** Covers the fold (`:302-310`), the verdict and both kinds of status-filtered line. It does not establish chains in which a log was edited by hand.
 
-`rank["unpinned"] = 1; rank["address-unknown"] = 2; rank["no-pin"] = 3; rank["pinned"] = 4` and `print rank[K[1]] "\t- " k ": " by[k] | "sort | cut -f 2- | head -n 30"` (`runtime-log.sh:102-103`). R-probes case D listed `- unpinned …` before `- pinned …`. Bats case 121 (31 no-pin pairs plus 1 unpinned) passed with the unpinned pair present and `… 2 more`. Under name order, `no-pin` sorts before `unpinned` and the unpinned pair would have been cut.
+The fold part is accurate (`:302-310`, Claim 7). The refusal sentence is broader than the code: only an unresolved `status-filtered missed` line is refused (`scripts/lib/run-log.sh:77`). An unresolved `status-filtered failed` line is accepted. sff.out: after a `--failed` run whose previous log was removed, the log `status-filtered failed test/b.bats test_b1` / `failed … test_b2` gives `(ended)`, `1 passed, 1 failed`, and `--resume` "recorded all 2 tests". verdict.out shows the same: `unresolved status-filtered failed, expected 1: complete`. This is correct behaviour. bats writes `status-filtered failed` only for a test in the previous log's passed set (`bats-exec-suite:206-208`, `! bats_binary_search "$1" "passed_tests"`), so that line cannot hide a failure. The sentence should say "an unresolved `status-filtered missed` line may hide a failure".
 
-**Evidence:** `scripts/lib/runtime-log.sh:102-105`, `test/scripts/dev-cycle-runtime-log.bats:122-128`, `$S/probes.txt`, `$S/bats-3suites.txt`
+**Evidence:** `scripts/run-tests.sh:83-88,302-320`, `scripts/lib/run-log.sh:77`, `/usr/libexec/bats-core/bats-exec-suite:204-218`, sff.out, verdict.out
 
 ---
 
-## Claim 26: The awk classifier reads the writers' real shapes: FAIL `<ts> FAIL sni=<lower-case name> orig_dst=<dotted quad>:<port>:` or `orig_dst=unknown:`, `host-record=<name>,<ipv4>` pins with names folded to lower case, and unpinned / pinned / no-pin / address-unknown classes.
+## Claim 18: "When .bats/ cannot be written (or flock is missing), the runner warns and runs without the lock or recording, and --failed exits 1."
 
-**Location:** `scripts/lib/runtime-log.sh:62-93`
-**Type:** Behavioral
-**Verdict:** Verified
+**Location:** `scripts/run-tests.sh:93-95`
+**Type:** Error-handling
+**Verdict:** Mostly accurate
 **Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the field positions against `log()` and the FAIL f-string, the trailing colon after the port, the `unknown:` form, `substr($0, 13)` against the 12-byte `host-record=` prefix, and case folding. Does not establish handling of an exception text containing a newline (which would become an "other" line, counted aloud).
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers the recording-unavailable branch (`:272-284`). It does not establish behaviour when `mkdir` succeeds but the lock file is read-only (override row K7).
 
-The FAIL test is `ok = ts && $2 == "FAIL" && $3 ~ /^sni=[a-z0-9][a-z0-9.-]*$/ && $4 ~ /^orig_dst=/` (`runtime-log.sh:83`), with `dst ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+:[0-9]+:$/` and `dst == "unknown:"` at `:85-86`. These match `print(time.strftime(…), msg)` plus `f"FAIL sni={sni} orig_dst={orig}: {e} …"`, where `orig` is `ip:port` or `unknown` (`devcontainer-config/cc-sni-proxy.py:164, 171, 205`) and `sni` has passed `LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")` after `.lower()` (`cc-sni-proxy.py:58, 72`). The pin parse is `nm = tolower(F[j])`, against the writer's `echo "host-record=$name,$ip"` (`init-firewall.sh:282`). R-bats passed cases 114, 115, 116 and 120 (capitals). R-probes case D classed one unpinned and one pinned FAIL as expected.
+This sentence is unchanged context from main, but the branch made it incomplete: `--resume` now exits 1 on the same branch. `:279-281`: `elif [[ "$failed_only" == true || "$resume" == true ]]; then echo "ERROR: $mode_flag: cannot write the run log …"; exit 1`. Neither this paragraph nor `--resume`'s help (Claim 16) says so. The warning at `:283`, "(--failed will not see this run)", applies to `--resume` too. Precise version: "--failed and --resume exit 1."
 
-**Evidence:** `scripts/lib/runtime-log.sh:62-93`, `devcontainer-config/cc-sni-proxy.py:58`, `devcontainer-config/cc-sni-proxy.py:69-77`, `devcontainer-config/cc-sni-proxy.py:157-171`, `devcontainer-config/cc-sni-proxy.py:205`, `devcontainer-config/init-firewall.sh:274-284`, `$S/bats-3suites.txt`, `$S/probes.txt`
+**Evidence:** `scripts/run-tests.sh:93-95,272-284`
 
 ---
 
-## Claim 27: "(`scripts/lib/runtime-log.sh`; those two fixed root-owned files are the only reads outside the repo, and the cycle opens neither itself)"
+## Claim 19: "The temp file sits outside the log directory (bats takes its first name as the previous log), is removed if the fold fails, and gets the log's mode."
 
-**Location:** `skills/dev-cycle/SKILL.md:618-622`
+**Location:** `scripts/run-tests.sh:300-301`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `:302-310` under `set -euo pipefail`. It does not establish cleanup on SIGKILL, and it was not run with an injected awk failure.
+
+`:304-309`: `fold_tmp="$(mktemp "$REPO_ROOT/.bats/fold.XXXXXX")"` / `trap 'rm -f -- "$fold_tmp"' EXIT` / `run_log_folded … > "$fold_tmp"` / `chmod --reference="$RUN_LOG_DIR/$last_log" -- "$fold_tmp"` / `mv -f …` / `trap - EXIT`. A failing awk makes `set -e` exit, and the EXIT trap removes the file. These are the only `trap` lines in the runner (`grep -n trap`).
+
+**Evidence:** `scripts/run-tests.sh:134,300-310`
+
+---
+
+## Claim 20: "The same results and verdict the report reads (lib/run-log.sh)." / "The log as one record, as the runner's --failed and --resume checks read it."
+
+**Location:** `scripts/run-tests.sh:311`; `scripts/test-run-report.sh:63`
 **Type:** Architectural
 **Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the narrow reading: the only data files outside the repo that the digest reads as evidence are these two, and the cycle's own path gate refuses both. Does not establish two other things. First, the digest also executes `$HOME/.claude/scripts/questions.sh` as a fallback (`scripts/dev-cycle.sh:423`). Second, it consults the git common dir for a linked worktree. Neither is a data read.
-
-R-checkpath (exit 0) printed `skip /run/cc-sni-proxy/proxy.log: not an allowed path form` and `skip /etc/dnsmasq.d/cc-allowlist.conf: not an allowed path form`. A grep of `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh` and `scripts/lib/landings.sh` for `/etc/`, `/run/`, `/proc` and `$HOME` found only `QS="$HOME/.claude/scripts/questions.sh"` (`dev-cycle.sh:423`) and the `import_home` realpath of `$HOME` (`dev-cycle-read.sh:853`). Neither reads a data file.
-
-**Evidence:** `scripts/dev-cycle.sh:423`, `scripts/lib/dev-cycle-read.sh:850-854`, `$S/checkpath.txt`
-
----
-
-## Claim 28a: "`unpinned` above zero fires the trigger; `pinned` is residual 1 (a dead pin), not the trigger"
-
-**Location:** `skills/dev-cycle/SKILL.md:622-623`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the two classes against decision 039's trigger text and the classifier. Does not establish that the image was "built with this change", a condition the trigger also states.
-
-Decision 039 says: "shows `FAIL sni=<exact name>` for an address that is NOT among that name's `host-record` lines … A FAIL for a pinned address is residual 1 (a dead pin), not this trigger." (`docs/decisions/039-pin-resolver-to-phase-a.md:35`). The classifier sets `pinned` when `(name SUBSEP ip) in pin`, and `unpinned` when the name has pins but none at that address (`scripts/lib/runtime-log.sh:90-91`).
-
-**Evidence:** `docs/decisions/039-pin-resolver-to-phase-a.md:35`, `scripts/lib/runtime-log.sh:88-91`
-
----
-
-## Claim 28b: "`no-pin` (a zone name, or a name never pinned) is evidence only."
-
-**Location:** `skills/dev-cycle/SKILL.md:623-624`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers zone names, which the trigger's `<exact name>` excludes, and the mechanism that leaves an exact name unpinned. Does not establish which reading of the trigger the owner intends for an exact name with zero pins.
-
-Decision 039's literal text fires on `FAIL sni=<exact name>` "for an address that is NOT among that name's `host-record` lines". An exact allowlisted name that phase A failed to resolve gets no pin: `echo "WARNING: Failed to resolve $domain - skipping (stays blocked)"; continue` comes before `PINNED_HOSTS=…` (`devcontainer-config/init-firewall.sh:590-591, 609-614`). Any FAIL for such a name is literally for an address not among its (zero) host-record lines, yet the digest classes it `no-pin`, and step 2 calls that "evidence only". The trigger's own gloss, "That would mean the pin is not being served", supports the skill's reading, because no pin exists. The research doc (line 38) also records that the lib cannot tell a zone from an exact name. Precise version: "`no-pin` is evidence only for a zone name; for an exact name it means phase A did not pin it, so check the firewall log before calling it not fired".
-
-**Evidence:** `docs/decisions/039-pin-resolver-to-phase-a.md:35`, `devcontainer-config/init-firewall.sh:581-591`, `devcontainer-config/init-firewall.sh:609-614`, `scripts/lib/runtime-log.sh:89`, `docs/working/research-2026-12-02-runtime-log-trigger-route.md:38`
-
----
-
-## Claim 29: "Each bold line names its own verdict: FAIL lines with no address or in no known shape, or no pins read, mean 'cannot tell' for what they may hide; lines in none of the proxy's shapes (asyncio warnings, quoted) mean 'cannot tell' only if one could be a connection failure."
-
-**Location:** `skills/dev-cycle/SKILL.md:624-627`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers the four awk bold lines and the NOT-read line. Does not establish the reading of the `**Test override**` bold line, which names no verdict.
-
-The four verdict-bearing lines are at `scripts/lib/runtime-log.sh:97-100`: `**No host-record line … decide \"cannot tell\"`, `**%d FAIL line(s) carry no address**: decide \"cannot tell\"`, `**%d FAIL line(s) in no known shape …**: decide \"cannot tell\"` and `**%d line(s) in none of the proxy's … shapes** … decide \"cannot tell\" only if one could be a connection failure`. Each matches the skill. The section also prints `**Test override**: DEV_CYCLE_RUNTIME_ROOT is set, so both paths are read under it …` (`runtime-log.sh:51`, seen in R-probes case D), a bold line with no verdict. Precise version: "each bold line except the test-override notice".
-
-**Evidence:** `scripts/lib/runtime-log.sh:49-52`, `scripts/lib/runtime-log.sh:97-101`, `$S/probes.txt`
-
----
-
-## Claim 30: "**Runtime evidence was NOT read**, with the reason (a missing, symlinked, non-regular, unopenable or non-root file, a failed read, or the lib missing), means 'cannot tell', never zero FAIL lines."
-
-**Location:** `skills/dev-cycle/SKILL.md:627-629`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers the list against every `RT_WHY` value and the lib-missing line. Does not establish wording beyond the causes.
-
-The `RT_WHY` values are `reached through a symlink`, `missing (or a directory above it is unreadable)`, `not a regular file` (twice), `not openable`, `of unreadable ownership`, `owned by uid $u, not $2` and `unread: a read or awk failed partway` (`scripts/lib/runtime-log.sh:32-40, 107`). The lib-level line also fires for a symlinked or unparseable lib (`scripts/dev-cycle.sh:303`). The skill's list omits "of unreadable ownership" (a `stat` failure on the fd) and the awk-failure half of `:107`, and calls the lib case only "missing". Every one of these prints the NOT-read shape, so the conclusion holds. Precise version: add "unreadable ownership", "a failed read or awk" and "the lib missing, symlinked or unparseable".
-
-**Evidence:** `scripts/lib/runtime-log.sh:26-43`, `scripts/lib/runtime-log.sh:106-115`, `scripts/dev-cycle.sh:299-304`
-
----
-
-## Claim 31: "The log restarts empty each time the firewall starts, so zero covers only the time since then."
-
-**Location:** `skills/dev-cycle/SKILL.md:629-630`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers `O_TRUNC` on every `--daemon` start and `init-firewall.sh` starting the daemon on each run that reaches its SNI block. Does not establish behaviour for a firewall run that exits before that block (then the old log stays). Execution would need root and a firewall restart, which this sandbox does not allow.
+**Scope:** Covers that both call `run_log_results` and `run_log_verdict` with the same arguments. It does not establish that they read the same log when a run starts between the two reads, which is a documented Won't-Fix.
 
-`log_fd = os.open(args.log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)` (`devcontainer-config/cc-sni-proxy.py:260`) runs in `daemonize`. `init-firewall.sh` runs `"$SNI_PROXY_BIN" --daemon --pidfile "$SNI_PIDFILE" --user ccproxy … --log "$SNI_LOG"` unconditionally in its SNI block (`devcontainer-config/init-firewall.sh:1286-1290`), with `SNI_LOG="$SNI_RUN_DIR/proxy.log"` (`:672`).
+`scripts/run-tests.sh:312-313` and `scripts/test-run-report.sh:64,74` call `run_log_results "$RUN_LOG_DIR/$last_log" "$RUN_LOG_DIR/$prev_log" "$LAST_RUN"` and `run_log_verdict "$results" "$expected"`. They agreed in all seven states (see Claim 40).
 
-**Evidence:** `devcontainer-config/cc-sni-proxy.py:251-260`, `devcontainer-config/init-firewall.sh:669-672`, `devcontainer-config/init-firewall.sh:1262-1290`
-
----
-
-## Claim 32: "Every case points both fixed paths under a temp dir with DEV_CYCLE_RUNTIME_ROOT: none reads the real /run or /etc."
-
-**Location:** `test/scripts/dev-cycle-runtime-log.bats:4-5`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers all 14 cases. Does not establish anything about other suites.
-
-`setup()` exports `DEV_CYCLE_RUNTIME_ROOT="$RT"` (`:21`). No case unsets it. Case 118 unsets only `DEV_CYCLE_RUNTIME_UID` (`:101`). Case 124 runs with the lib removed, so nothing is opened. Case 127 sources the lib in a child that inherits the exported root (`:178`).
-
-**Evidence:** `test/scripts/dev-cycle-runtime-log.bats:9-37`, `test/scripts/dev-cycle-runtime-log.bats:100-103`, `test/scripts/dev-cycle-runtime-log.bats:147-182`
+**Evidence:** `scripts/run-tests.sh:311-313`, `scripts/test-run-report.sh:63-74`, states.out
 
 ---
 
-## Claim 33: Each bats test name matches what its body asserts (14 cases, `@test` lines 39-173).
+## Claim 21: "Each must still pass the FILE check: a checkout copied with its .bats/ would otherwise run the original's suites as its own."
 
-**Location:** `test/scripts/dev-cycle-runtime-log.bats:39-182`
+**Location:** `scripts/run-tests.sh:332-333`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers name against assertion for every case, and that all pass. Does not establish exercise of a read failure: case 127 ("a read or awk failure partway …") shims only `awk`. R-probes case A shows a `cat` failure is also refused under pipefail.
+**Scope:** Covers `test_file_path` on last-run entries (`:334-345`). It does not establish behaviour for a path that is a symlink into this test/, which is accepted by design.
 
-Every name was read against its body. For example: case 116's name lists a look-alike, another name's pin and a bad shape, and the body asserts `unpinned … 1; pinned … 0` and `**2 FAIL line(s) in no known shape …**` (`:62-63`). Case 121 asserts the unpinned pair survives the 30-pair cut and `… 2 more` (`:126-127`). Case 127 asserts the refusal, no `FAIL lines:` and `AFTER` (`:180-181`). That the other 11 match is paraphrased: no quote is available because quoting all 14 bodies would duplicate the file. Each was read whole. R-bats: `ok 114` … `ok 127`, all pass.
+`:340-343`: `path="$(test_file_path "$file")" || { echo "--resume: .bats/last-run names a file this checkout does not run…"; exit 1; }`. The test "--resume refuses a .bats/last-run that names a file outside test/" passed in the gate (1..41, 0 not ok).
 
-**Evidence:** `test/scripts/dev-cycle-runtime-log.bats:39-182`, `$S/bats-3suites.txt`
+**Evidence:** `scripts/run-tests.sh:221-238,332-349`, gate-run-tests.out
 
 ---
 
-## Claim 34: Commit messages de858aa0..HEAD (d4ffb3ff, 4cb6e0e1, aa43fe31, 17b960b7, d3662b70; a8978063 and 201a4f87 carry subjects only)
+## Claim 22: "It prints how many tests have a result and how many failed, which files are complete, partway or not started, each failed test's name, and what comes next, by the runner's own rule (run_log_verdict in lib/run-log.sh)."
 
-**Location:** `git log de858aa0..201a4f87`
-**Type:** Reference / Behavioral
+**Location:** `scripts/test-run-report.sh:9-11`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers the report's sections and the source of its Next line. It does not establish the per-file totals after a suite edit (a documented Won't-Fix).
+
+The counts, failed names and verdict-driven Next are as stated (`:74`, `next="$(run_log_verdict "$results" "$expected")"`). "Not started" is imprecise. `:101-102`, `if [[ "$have" -eq 0 ]]; then untouched+=…`, labels a file "not started" whenever it has no result. That includes a file that ran but whose `setup_file` failed or that did not parse. states.out state 6 shows `Not started: test/c.bats (2)` after the run printed `not ok 3 setup_file failed` for that file, and parse.out shows the same for `test/p.bats`. The label line names setup_file as a possibility (Claim 25), but the file list does not.
+
+**Evidence:** `scripts/test-run-report.sh:9-11,86-118`, states.out, parse.out
+
+---
+
+## Claim 23: "It reads .bats/last-run and the last two run logs and writes nothing. It tries the run lock for an instant, so a run started then can fail to lock. A file's total is counted from the file as it is now, as bats' preprocessor finds tests, running no bats and no test code … A failed name no longer in its file shows in bats' encoding."
+
+**Location:** `scripts/test-run-report.sh:12-16`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers each message against the tree at its own commit. Does not establish that the earlier messages' wording still describes HEAD: 4cb6e0e1's "Not readable" and d4ffb3ff's "reads not readable" were superseded by 17b960b7's bold NOT-read shape, as that message says.
+**Scope:** Covers the reads, the lock probe, the totals and the name fallback. It does not establish that "the last two" is always newest plus second-newest: the second log is last-run's `prev-log`, normally the second-newest.
 
-At 4cb6e0e1 the lib refused on `reached through a symlink`, `not a regular file` and `owned by uid $u, not $2`, and printed `"Not readable: $p is $RT_WHY. …"`, which matches "refused through a symlink, when not regular, or not root-owned, and then reads 'Not readable'". d4ffb3ff's six cases match its body. 17b960b7's "lib loads once at section 2", case fold, rank sort, five quoted lines, bold refusals and streamed fds are all present at 17b960b7 (`rl=` at its `dev-cycle.sh:295`, `tolower` at `:67`, `rank` at `:97`, `other <= 5` at `:76`). d3662b70's unset, `rt_loaded` dispatch, captured summary, pin count and address-unknown flag are at HEAD (Claim 15). The "in-band separator is kept" note matches research doc line 90.
+Reads: `:42-45` and `:64`. No write redirection in the file. Lock: `:49-52`, `! flock -n "$RUN_LOCK" true`. The runner fails to lock on `flock -n 9` (`scripts/run-tests.sh:274-276`). Totals: `total="$(run_log_count "$f")"`, a pure-bash read (Claim 15). Name fallback: `:132`, `${name_of["$f"$'\t'"$id"]:-$id}`.
 
-**Evidence:** `scripts/lib/runtime-log.sh:1-115`, `scripts/dev-cycle.sh:294-346`, `docs/working/research-2026-12-02-runtime-log-trigger-route.md:90`
+**Evidence:** `scripts/test-run-report.sh:12-16,42-52,94-133`
+
+---
+
+## Claim 24: "Exit status: 0 when a report or a one-line state was printed, 1 when .bats/last-run is missing, 2 for a bad argument."
+
+**Location:** `scripts/test-run-report.sh:18-19`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the explicit exits (`:28-32,37-40,60`) and normal ends. It does not establish exits from `set -e` failures of internal commands.
+
+`:31`: `*) echo "Usage: $0" >&2; exit 2 ;;`. `:37-39` exits 1 when last-run is missing; the gate test asserts `[ "$status" -eq 1 ]` / `"No recorded run"`. Every report in states.out ended `[exit 0]`.
+
+**Evidence:** `scripts/test-run-report.sh:18-40,53-61`, states.out, gate-run-tests.out
+
+---
+
+## Claim 25: "The runner's verdict decides what is next; the count, the label." and the label "(stopped before its end, or a setup_file failed)"
+
+**Location:** `scripts/test-run-report.sh:73-78`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers the label in all seven states and the parse case. It does not establish the label for a log with more results than `expected`; that case was not run.
+
+The split is as stated: `:76-77`, `[[ "$expected" =~ $RUN_LOG_COUNT_RE && "$recorded" -eq "$expected" ]] || verdict="stopped before its end, or a setup_file failed"`. The label is right for a stopped run, a setup_file failure and a parse failure, which bats itself reports as `setup_file failed` (parse.out). It is also shown for a count that is not valid. In states.out state 7 (`expected=08`, all 8 tests recorded and passed), the report printed `(stopped before its end, or a setup_file failed)` / `Recorded 8 of 08 tests: 8 passed, 0 failed`. It also drops the "without a result" clause there (`:83`). Since `expected=?` comes from a failed `bats --count` (`scripts/run-tests.sh:525`), the label can misname a completed run. The label could add "or its count is missing".
+
+**Evidence:** `scripts/test-run-report.sh:73-84`, `scripts/run-tests.sh:523-525`, states.out, parse.out
+
+---
+
+## Claim 26: Counts: "status-filtered failed" counted as passed; only "status-filtered missed" counted as "skipped by --resume with no earlier result"; "N without a result" = expected − recorded
+
+**Location:** `scripts/test-run-report.sh:69-71,81-83`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers unresolved lines of both filters and the arithmetic. It does not establish the meaning of a `status-filtered failed` line written by a bats version other than 1.8.2.
+
+`:69`: `passed="$(count_state '^(passed|status-filtered failed)$')"`. `:71`: `unresolved="$(count_state '^status-filtered missed$')"`. sff.out: an unresolved `status-filtered failed` line is reported as `1 passed, 1 failed`, with no unresolved clause. Counting it as passed is sound, because bats writes it only for tests in the previous log's passed set (Claim 17). states.out state 2 gives `0 passed, 0 failed, 4 skipped by --resume with no earlier result, 0 without a result`. State 3 gives `1 skipped … 3 without a result`: 1 + 3 = 4, so unresolved lines count as recorded and are not counted twice.
+
+**Evidence:** `scripts/test-run-report.sh:66-84`, `/usr/libexec/bats-core/bats-exec-suite:206-208`, sff.out, states.out
+
+---
+
+## Claim 27: Running Next line: "To end a stuck test, kill that test's own process (the leaf under bats-exec-test in ps -ef --forest); bats ends the test and goes on, recording it as the test returns (usually failed). To stop the run, TERM its process group: kill -TERM -- -<pgid> (ps -o pgid= -p <bats pid>); a TERM to the bats process alone leaves the run and its lock alive. Not Ctrl-C, which makes bats delete this log."
+
+**Location:** `scripts/test-run-report.sh:137`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the same experiments as Claim 1, with the runner exec'ing bats so that the bats pid is the group leader. It does not establish anything under `confine-tests.sh`.
+
+kill.out: `ps -o pgid= -p <runner pid>` gave the group leader, which is `bash /usr/libexec/bats-core/bats …` after `exec`. The leaf kill recorded `failed … test_k1` and the run went on. A TERM to bats alone left the run and "lock HELD". A group TERM freed it. Ctrl-C: Claim 1.
+
+**Evidence:** `scripts/test-run-report.sh:136-137`, kill.out
+
+---
+
+## Claim 28: Partial Next line: "scripts/run-tests.sh --resume runs the tests without a result … If a resume adds no result, a setup_file failed or a file did not parse: the run's output names it."
+
+**Location:** `scripts/test-run-report.sh:139`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a stopped run, a setup_file failure and a parse failure. It does not establish the `expected=08`/`?` case, where a resume also adds no result for neither named reason (it runs `1..0` and rewrites a valid count; states.out state 7).
+
+States 1 and 6 and parse.out: `--resume` ran only the missing tests. When it added no result, its output named the file. For setup_file it printed `not ok 1 setup_file failed` / `# (from function 'setup_file' in test file test/c.bats, line 2)`. For the parse failure it printed `# …/test/p.bats: line 3: syntax error near unexpected token 'then'`.
+
+**Evidence:** `scripts/test-run-report.sh:138-139`, states.out, parse.out
+
+---
+
+## Claim 29: Unresolved Next line: "run the full selection again. $unresolved test(s) a --resume skipped have no earlier result (a log of the chain is gone), so --failed and --resume refuse this log."
+
+**Location:** `scripts/test-run-report.sh:141`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the complete-count and short-count unresolved states. It does not establish a chain with more than one missing log, though the logic does not depend on that.
+
+states.out states 2 and 3: the report printed this line. `--failed` and `--resume` both exited 1 with `holds N test(s) a --resume skipped whose earlier result is in no remaining log`.
+
+**Evidence:** `scripts/test-run-report.sh:140-141`, `scripts/run-tests.sh:317-320`, states.out
+
+---
+
+## Claim 30: Failed / all-passed Next lines: "scripts/run-tests.sh --failed re-runs the $failed failed tests." / "Every test passed."
+
+**Location:** `scripts/test-run-report.sh:143,145`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers complete logs with and without failures. It does not establish a failed test in a suite that is now report-gated, which `--failed` lists as NOT RUN instead (override row K9).
+
+State 4: the report said `re-runs the 1 failed tests`, `--failed` ran `1..1` / `not ok 1 b2`, and `--resume` said `nothing to resume` (exit 0). State 5: `Every test passed.`, `--failed` said `nothing to re-run` (exit 0), and `--resume` exited 0.
+
+**Evidence:** `scripts/test-run-report.sh:142-146`, states.out
+
+---
+
+## Claim 31: "The TERM goes to timeout, which passes it to the whole process group (a TERM to bats alone would leave the run and its lock)." / runner_bg: "A TERM to timeout reaches its whole process group, so bats' children end too and the run lock is released."
+
+**Location:** `test/scripts/run-tests.bats:537-541` (and `:76-79`)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `runner_bg` (`timeout -s TERM 60 env -i … bash run-tests.sh`) and `kill_hung_run`. It does not establish `timeout --foreground`, which is not used.
+
+The tests that use `kill_hung_run` assert `[ "$rc" -eq 143 ]` and `wait_unlocked`, and passed in the gate. The bracketed claim matches kill.out ("lock HELD" after a TERM to bats alone).
+
+**Evidence:** `test/scripts/run-tests.bats:76-92,537-556`, gate-run-tests.out, kill.out
+
+---
+
+## Claim 32: Test title "--resume runs only the tests a killed run left without a result, and the folded log serves --failed" and comment "Only the two failures re-run: the earlier segment's passes were folded in as passes, not left as bats' result-less status-filtered lines."
+
+**Location:** `test/scripts/run-tests.bats:558,596-597`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the assertions at `:558-605`. It does not establish the unfolded counterfactual by execution. That rests on `--filter-status failed` ignoring `status-filtered missed` lines (`bats-exec-suite:250`), so they would run.
+
+The test asserts `1..2`, `ok 1 alpha flaky`, `not ok 2 h3` and `! grep -q '^status-filtered missed ' "$LOG_DIR/2000-01-01 00:00:02 UTC.log"`, the folded file. It passed in the gate and in the mutation run (`ok 1`).
+
+**Evidence:** `test/scripts/run-tests.bats:558-605`, gate-run-tests.out, mutation.out
+
+---
+
+## Claim 33: Renamed test "--failed, --resume and the report agree on a resumed log whose earlier results are gone"
+
+**Location:** `test/scripts/run-tests.bats:717`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the title against the body (`:717-739`). It does not establish the short-count variant, which is Claim 35's test.
+
+The body asserts that `--failed` and `--resume` exit 1 with `holds 3 test(s)`, and that the report prints `Next: run the full selection again. 3 test(s)` without `--failed re-runs`. "Agree" fits: the report exits 0 while the runner exits 1, so the old title's "all refuse" did not. The test passed in the gate.
+
+**Evidence:** `test/scripts/run-tests.bats:717-739`, gate-run-tests.out
+
+---
+
+## Claim 34: Renamed test "a resume whose previous log is empty (a --failed run that skipped nothing and ended no test) is counted in full"
+
+**Location:** `test/scripts/run-tests.bats:741`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the title's account of where an empty log comes from and the test's assertions. It does not establish that the fixture's `: >` reproduces every way bats can leave an empty log.
+
+The empty-log origin is the zero-iteration `done >>"$BATS_RUNLOG_FILE"` (Claim 7). Under `--filter-status failed`, "skipped nothing" means no passed tests in the previous log. The body asserts `1..2`, then `Recorded 2 of 2 tests: 2 passed, 0 failed`, then `nothing to re-run`. It passed in the gate and in the mutation run.
+
+**Evidence:** `test/scripts/run-tests.bats:741-760`, `/usr/libexec/bats-core/bats-exec-suite:272-274`, gate-run-tests.out
+
+---
+
+## Claim 35: New test "a log both short and with a lost earlier result gets a full run, not a --resume" and its comment "A resume's log that skipped gamma (whose result is in no remaining log) and was stopped before beta ended."
+
+**Location:** `test/scripts/run-tests.bats:762-783`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the fixture, the assertions, a pass at HEAD and a failure under the old verdict order. It does not establish that `runner --failed`'s exit 1 (`:781-782`) comes from the unresolved branch rather than the partial one, because the test asserts only the status. Under both orders `--failed` exits 1.
+
+The fixture `sed -n '/gamma/s/^passed /status-filtered missed /p'` writes only gamma's line as `status-filtered missed`, deletes the first log, and points `prev-log` at it. That matches the comment. At HEAD it passed (gate 1..41, 0 not ok). With `run_log_verdict`'s two branches swapped (mut.Tv3brv), the bats `-f` run printed `not ok 4 a log both short and with a lost earlier result…`. The report there said `Next: scripts/run-tests.sh --resume…`, and the other three tests still passed.
+
+**Evidence:** `test/scripts/run-tests.bats:762-783`, gate-run-tests.out, mutation.out
+
+---
+
+## Claim 36: 8d2abc86 A18–A22: "run_log_verdict now tests for an unresolved "status-filtered missed" line before the count. bats carries such a line into every later resume, so a log both short and unresolved could never be finished by --resume. The report, --failed and --resume now all ask for a full run from the start. New test; with the old order it fails." … A19 (label, advice, help, verdict comment) … A20 ("counts are checked with RUN_LOG_COUNT_RE … so no leading zero (read as octal) or overflowing value passes") … A21 (the listed wording fixes; "the report counts "status-filtered failed" as passed and only "missed" lines as without an earlier result") … A22 (run_log_field's comment)
+
+**Location:** commit `8d2abc86` (message body, A18–A22)
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each described change against `git diff 4ad9bf7c 8d2abc86` and its behaviour. It does not endorse the accuracy of the reworded comments themselves, which are verdicted separately above (Claims 11, 16, 17, 25 are Mostly accurate).
+
+Every listed change is in that diff. A18: the swapped branches, and the new test that fails under the old order (Claim 35). "Never be finished": the carry-over keeps the line forever (Claim 10). A19: the label, the advice sentence, the `--resume` help line "A failed setup_file's tests stay without a result", and the verdict comment. A20: verdict.out. A21: `tail` without `grep` in the guide; the exit-1 list; "in a UTF-8 locale"; "same second"; "in no remaining log"; `count_state '^(passed|status-filtered failed)$'` / `'^status-filtered missed$'`; the "agree" title. A22: the `<key> is a literal` line.
+
+**Evidence:** `git diff 4ad9bf7c 8d2abc86`, mutation.out, verdict.out, states.out
+
+---
+
+## Claim 37: "Size: 731 changed code lines against the owner's ~720 waiver (Q-438)."
+
+**Location:** commit `8d2abc86` (message body, Size paragraph)
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the count from pr-prep step 1a's exact command and the waiver figure in Q-438. It does not settle whether 731 is within "~720", which is the owner's call. pr-prep says the 400 cap's "~" "marks a round number, not a tolerance band".
+
+`git diff --numstat main...HEAD -- ':(top)' ':(top,exclude)docs/' ':(top,exclude)runs/' ':(top,exclude,glob)test/skills/*/output/**' | awk '{ n += $1 + $2 } END { print n+0 }'` printed `731`, and the same at `8d2abc86` (misc.out). The parts are 2 + 136 + 171 + 147 + 273 + 2. Q-438's answer reads "raised to ~720 after the fix round (702 lines)" (`docs/working/questions-archive.md`).
+
+**Evidence:** `workflows/pr-prep.md:86-96`, `docs/working/questions-archive.md` (Q-438), misc.out
+
+---
+
+## Claim 38: "Gate, each suite alone, its own plan line: run-tests.bats 1..41, eval-helpers-gating.bats 1..7, health-check.bats 1..40, fast suite 1..2435 (0 not ok in each)"
+
+**Location:** commit `8d2abc86` (message body, Gate paragraph)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a re-run of each suite alone at 824f2d66 (same code as 8d2abc86; only a rubric file differs) in a clone. It does not establish the result on the author's machine, or under confinement.
+
+gate-summary.txt shows each suite run alone, with its plan line and `not ok` count from that suite's own output file. `test/scripts/run-tests.bats … rc=0 plan=1..41 notok=0`; `test/skills/eval-helpers-gating.bats … rc=0 plan=1..7 notok=0`; `test/scripts/health-check.bats … rc=0 plan=1..40 notok=0`; `--fast --jobs 8 … rc=0 plan=1..2435 notok=0`. The fast suite's 2435 is 2470 fast-tagged tests minus the 2 report-gated suites listed as NOT RUN. This does not repeat the logged combined-count pattern.
+
+**Evidence:** gate-summary.txt, gate-run-tests.out, gate-eval-helpers-gating.out, gate-health-check.out, gate-fast.out, counts.txt
+
+---
+
+## Claim 39: "shellcheck and hermeticity-lint pass. Names and counts match bats-preprocess for all 2852 tests (C.UTF-8 and C)."
+
+**Location:** commit `8d2abc86` (message body, Gate paragraph)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers shellcheck on the three changed scripts, `hermeticity-lint --root .` and the names comparison. It does not establish shellcheck on the changed bats files, and the commit does not say which files it linted.
+
+misc.out: `shellcheck scripts/run-tests.sh scripts/test-run-report.sh scripts/lib/run-log.sh` gave rc=0. hlint.out: `hermeticity-lint: 139 test file(s) checked, no unstubbed network spawns.`, rc=0. names-*.out: `total=2852 enc_mismatch_files=0 count_mismatch_files=0` in both locales. `bats --count` over all 138 files is also 2852 (counts.txt).
+
+**Evidence:** misc.out, hlint.out, names-C.UTF-8.out, names-C.out, counts.txt
+
+---
+
+## Claim 40: (orchestrator-requested) The report, --failed and --resume agree in each log state: partial, unresolved, short-and-unresolved, complete with failures, all passed, a setup_file failure, expected=08
+
+**Location:** `scripts/lib/run-log.sh:74-80`, `scripts/run-tests.sh:311-351`, `scripts/test-run-report.sh:73-146`
+**Type:** Behavioral / Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the seven synthetic states listed, plus the unresolved-`status-filtered failed` and unparsable-file variants, on two-file fixtures. It does not establish agreement on logs with more results than `expected` (a suite edited after the run), and it does not endorse the wording of the label or advice in the `expected=08` state (Claims 25 and 28).
+
+states.out, one state per row:
+
+| State | Report label / Next | `--failed` | `--resume` |
+|---|---|---|---|
+| partial | stopped… / `--resume` | exit 1, "Run --resume to finish…" | runs `1..2` (the rest) |
+| unresolved (count full) | `(ended)` / full run, 4 test(s) | exit 1, holds 4 | exit 1, holds 4 |
+| short + unresolved | stopped… / full run, 1 test(s) | exit 1, holds 1 | exit 1, holds 1 |
+| complete, failures | `(ended)` / `--failed` re-runs 1 | runs `1..1` | exit 0, nothing to resume |
+| all passed | `(ended)` / Every test passed | exit 0, nothing to re-run | exit 0, nothing to resume |
+| setup_file failure | stopped… / `--resume`, "if a resume adds no result…" | exit 1, partial | runs, adds no result; the report is unchanged |
+| expected=08 | stopped… / `--resume` | exit 1, "recorded 8 of 08" | runs `1..0`, exit 0; then `expected=8` and the report says Every test passed |
+
+All three agree in every state. The `expected=08` row is consistent but its wording is off: the label says the run stopped although it is complete, and `--resume` resolves it by running nothing and rewriting the count.
+
+**Evidence:** states.out, sff.out, parse.out, verdict.out
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-None.
+(none)
 
 ### Stale
-- **Claim 7** (`docs/working/research-2026-12-02-runtime-log-trigger-route.md:44`): the Plan names `rt_read` (now `rt_open`) and a per-record source (now once at section 2).
+(none)
 
 ### Mostly Accurate
-- **Claim 6** (`docs/working/research-2026-12-02-runtime-log-trigger-route.md:39`): "149 added, 3 removed outside tests" counts code and the skill only. The research doc adds 112 more.
-- **Claim 16** (`scripts/dev-cycle.sh:94-97`): the lib-level NOT-read line also fires for a symlinked or unparseable lib, not only a missing one.
-- **Claim 24** (`scripts/lib/runtime-log.sh:57-59`): "never a partial zero" depends on the caller's pipefail, which the lib does not set (executed: without it a `cat` failure prints `FAIL lines: 0 of 0`). A failing `sort` silently drops the pair list.
-- **Claim 28b** (`skills/dev-cycle/SKILL.md:623-624`): `no-pin` as "evidence only" also covers an exact name phase A failed to pin, which decision 039's literal text would count.
-- **Claim 29** (`skills/dev-cycle/SKILL.md:624-627`): "Each bold line names its own verdict" excludes the bold Test-override line.
-- **Claim 30** (`skills/dev-cycle/SKILL.md:627-629`): the NOT-read cause list omits "of unreadable ownership", the awk failure, and the lib being symlinked or unparseable.
+- **Claim 11** (`scripts/lib/run-log.sh:70-71`): the list of `partial` causes omits a missing or invalid count (`?`, `08`) and a suite edit. Add "or a missing or invalid count".
+- **Claim 16** (`scripts/run-tests.sh:39-46`): `--resume`'s exit-1 list omits "the run log cannot be written (or flock is missing)" (`:279-281`) and a held lock.
+- **Claim 17** (`scripts/run-tests.sh:87-88`): "A line it cannot resolve may hide a failure, so … refuse" is broader than the code. Only an unresolved `status-filtered missed` line is refused, and correctly so. Say "an unresolved `status-filtered missed` line".
+- **Claim 18** (`scripts/run-tests.sh:93-95,283`): the unchanged "and --failed exits 1" / "(--failed will not see this run)" now also applies to `--resume`. Make it "--failed and --resume".
+- **Claim 22 / 25** (`scripts/test-run-report.sh:9-11,76-77`): a file whose setup_file failed or that did not parse is listed as "Not started". The "(stopped before its end, or a setup_file failed)" label also shows for an invalid count on a complete run (`expected=08` or `?`). Both are wording only; the Next decisions are right.
 
 ### Unverifiable
-None.
+- **Claim 2** (`docs/working/questions.md:172`): the host figures (about 1,200 of 2,807, 23 failures) need the host's `.bats/` logs. 2,807 matches neither main (2842) nor the branch (2852) today.
+- **Claim 3** (`guides/test-hermeticity.md:144`): "a full confined run takes hours" needs a timed confined run on the host. The only in-repo timing is 451 s serial, unconfined.
+
+No hallucination-pattern entries to add: there are no Incorrect verdicts.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a code-fact-check report saved to docs/reviews/code-fact-check-report-r2.md in /workspace/.worktrees/wt-2026-12-02-runtime-log-trigger-route (overwrite the stale file there), first line `Commit: 201a4f87`, every claim tagged with a Legibility-target and a Scope: line, ending with a Goal-Alignment Note; your final message carries the summary. Do not commit.
-- Answered: yes. All eight fc-brief areas were checked: 35 claims, with 13 run, including the three suites (140 ok), the live digest and five lib probes.
-- Out of scope: whether the code is good. That belongs to the security, performance, API and architecture critics, and none of these findings is code-quality feedback.
-- Escalate: (1) Claim 28b goes to the orchestrator, which may route it to `you: judgment` only if it is not already settled. When the digest prints `no-pin` for an exact name (one phase A failed to pin), is that "not fired", or does decision 039's literal trigger count it? The lib cannot tell a zone from an exact name. (2) Claim 24 goes to the security-reviewer or architecture-review: the refusal depends on the caller's `pipefail`, and the `sort` stage is unchecked. This is low risk because dev-cycle.sh is the only caller and sets `set -euo pipefail`.
-- Decisions I made: I verdicted the commit messages against their own commits, not HEAD. I treated the historical "58 lines" as outside the Verified scope rather than Unverifiable, because the doc itself says the log grows.
+- Success criterion (restated verbatim): A markdown report saved to /workspace/.worktrees/wt-test-run-resume/docs/reviews/code-fact-check-report-r2.md, structured per the code-fact-check skill, with `Commit: 824f2d66` as its first line.
+- Answered: yes. All six priority areas were checked, five of them by execution (the seven log states, comments, counts, guide paragraph, the 8d2abc86 body figures and mutation, the new and renamed tests).
+- Out of scope: questions-archive.md's Q-438 entry beyond the waiver figure; eval-helpers-gating.bats' two setup lines (no checkable claim); behaviour under `confine-tests.sh` (no confinement primitive in this container).
+- Escalate: nothing blocking. Four wording fixes are Mostly accurate (Claims 11, 16–18, 22/25). The most useful is Claim 17: the "Resumed logs" refusal sentence is broader than the code.
+- Decisions I made: I counted the sibling replicate's processes (cfc5-r1) as not mine and left them running; I tested `expected=08` as a hand-edited last-run, since `bats --count` cannot print it.

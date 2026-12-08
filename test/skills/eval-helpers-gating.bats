@@ -10,7 +10,9 @@ setup() {
   T=$(mktemp -d)
   mkdir -p "$T/scripts" "$T/test/skills/alpha/output" "$T/test/skills/beta/output" \
     "$T/skills/alpha" "$T/skills/beta" "$T/bin"
+  mkdir -p "$T/scripts/lib"
   cp "$REPO_ROOT/scripts/run-tests.sh" "$T/scripts/"
+  cp "$REPO_ROOT/scripts/lib/run-log.sh" "$T/scripts/lib/"
   cp "$REPO_ROOT/test/skills/runner-contract.bash" "$T/test/skills/"
   mkdir -p "$T/test/lib"
   cp "$REPO_ROOT/test/lib/hermetic-env.bash" "$T/test/lib/"

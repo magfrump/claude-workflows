@@ -13,7 +13,7 @@
 # "Report gating" below).
 #
 # Usage:
-#   scripts/run-tests.sh [--fast|--slow|--all] [--failed] [--jobs N] [FILE...]
+#   scripts/run-tests.sh [--fast|--slow|--all] [--failed|--resume] [--jobs N] [FILE...]
 #
 # Environment:
 #   RUN_TESTS_NOT_RUN_FILE  When set, the number of report-dependent suites
@@ -36,6 +36,15 @@
 #             hold a result for every test it selected (see "Run logs"); 0
 #             with a message naming the last run's scope when it had no
 #             failures among the selected files.
+#   --resume  Finish a stopped run: run only the tests of its files its log
+#             holds no result for (bats --filter-status missed). No category
+#             flag, FILE or --failed (exit 2). Exit 1: no run or log of its
+#             own, a last-run file outside test/ or none left, a lost earlier
+#             result (see "Resumed logs"), or .bats/ unwritable; 0 when nothing
+#             is left. A failed setup_file's tests stay without a result; a
+#             Ctrl-C'd run cannot resume (bats deletes its log).
+#             scripts/test-run-report.sh shows results so far and how to stop
+#             a stuck test or run.
 #   --jobs N  Run up to N test files at once (see "Parallel runs"). N is 1
 #             to 999, digits only, no leading zero; anything else is a usage
 #             error (exit 2). 1, the default, runs serially; N above the
@@ -72,12 +81,20 @@
 # every test's line in place, so --failed then says there is nothing to
 # re-run although the run failed. bats deletes the log of a Ctrl-C run itself.
 #
+# Resumed logs: a test a --filter-status run skipped is a "status-filtered
+# <filter>" line, with no result. Before --failed or --resume reads the newest
+# log, the runner folds it: each such line becomes the test's result in the
+# log that run filtered from (prev-log), itself folded before, while no log of
+# the chain is removed (none is pruned). An unresolved "missed" line may hide
+# a failure, so --failed and --resume refuse that log (run_log_verdict); an
+# unresolved "failed" line was a pass.
+#
 # Only one run at a time records in a checkout: the runner takes an flock on
 # .bats/lock before reading or writing any of this, and bats inherits the
 # lock's descriptor, so it is held until bats and every process it started
 # have exited. A second run meanwhile exits 1. When .bats/ cannot be written
 # (or flock is missing), the runner warns and runs without the lock or
-# recording, and --failed exits 1.
+# recording, and --failed and --resume exit 1.
 #
 # Locale: when the ambient locale (LC_ALL, else LANG) is not installed, every
 # bash subprocess prints a setlocale warning to stderr, and bats' `run` folds
@@ -126,12 +143,13 @@ RUN_LOCK="$REPO_ROOT/.bats/lock"
 LAST_RUN="$REPO_ROOT/.bats/last-run"
 
 usage() {
-  echo "Usage: $0 [--fast|--slow|--all] [--failed] [--jobs N] [FILE...]" >&2
+  echo "Usage: $0 [--fast|--slow|--all] [--failed|--resume] [--jobs N] [FILE...]" >&2
 }
 
 category="all"
 category_set=false
 failed_only=false
+resume=false
 jobs=1
 requested=()
 
@@ -141,6 +159,7 @@ while [[ $# -gt 0 ]]; do
     --slow)   category="slow"; category_set=true; shift ;;
     --all)    category="all";  category_set=true; shift ;;
     --failed) failed_only=true; shift ;;
+    --resume) resume=true; shift ;;
     --jobs)
       # At most 3 digits, so the value never overflows bash arithmetic and
       # parallel never sizes thousands of job slots. health-check.sh checks
@@ -167,11 +186,24 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "$failed_only" == true && "$resume" == true ]]; then
+  echo "--failed and --resume cannot be combined: --resume first, then --failed" >&2
+  usage
+  exit 2
+fi
+if [[ "$resume" == true ]] && { [[ "$category_set" == true ]] || [[ ${#requested[@]} -gt 0 ]]; }; then
+  echo "--resume runs the rest of the last run's own selection and takes no --fast/--slow/--all or FILE" >&2
+  usage
+  exit 2
+fi
 if [[ "$failed_only" == true ]] && { [[ "$category_set" == true ]] || [[ ${#requested[@]} -gt 0 ]]; }; then
   echo "--failed re-runs every failure of the last run and takes no --fast/--slow/--all or FILE" >&2
   usage
   exit 2
 fi
+
+mode_flag=--failed
+[[ "$resume" == true ]] && mode_flag=--resume
 
 # --- Locale pin -------------------------------------------------------------
 # shellcheck source=../test/lib/hermetic-env.bash
@@ -186,43 +218,53 @@ fi
 
 # --- Candidate files --------------------------------------------------------
 # FILE... when given, else every .bats under test/.
+
+# test_file_path <arg>: print <arg> (absolute, or relative to the repo root)
+# fully resolved, so no symlink leads out of test/, or say why it is not a
+# test file and return 1. Used for FILE and for --resume's last-run files.
+test_file_path() {
+  local arg="$1" path="$1"
+  [[ "$path" == /* ]] || path="$REPO_ROOT/$path"
+  if [[ ! -f "$path" ]]; then
+    echo "ERROR: no such test file: $arg" >&2
+    return 1
+  fi
+  if [[ "$path" != *.bats ]]; then
+    echo "ERROR: not a .bats file: $arg" >&2
+    return 1
+  fi
+  path="$(realpath -e -- "$path")"
+  if [[ "$path" != "$(realpath -e -- "$TEST_DIR")"/* ]]; then
+    echo "ERROR: not under test/: $arg" >&2
+    return 1
+  fi
+  printf '%s\n' "$path"
+}
+
 candidates=()
 if [[ ${#requested[@]} -gt 0 ]]; then
   declare -A seen=()
   for arg in "${requested[@]}"; do
-    path="$arg"
-    [[ "$path" == /* ]] || path="$REPO_ROOT/$path"
-    if [[ ! -f "$path" ]]; then
-      echo "ERROR: no such test file: $arg" >&2
-      exit 1
-    fi
-    if [[ "$path" != *.bats ]]; then
-      echo "ERROR: not a .bats file: $arg" >&2
-      exit 1
-    fi
-    # Fully resolved (directory and file symlinks alike), so a symlink cannot
-    # lead out of test/ and an alias path to a real suite is accepted.
-    path="$(realpath -e -- "$path")"
-    if [[ "$path" != "$(realpath -e -- "$TEST_DIR")"/* ]]; then
-      echo "ERROR: not under test/: $arg" >&2
-      exit 1
-    fi
+    path="$(test_file_path "$arg")" || exit 1
     [[ -n "${seen[$path]:-}" ]] && continue
     seen[$path]=1
     candidates+=("$path")
   done
+elif [[ "$resume" == true ]]; then
+  : # filled from .bats/last-run once the lock is held, below
 else
   while IFS= read -r -d '' file; do
     candidates+=("$file")
   done < <(find "$TEST_DIR" -name '*.bats' -print0 | sort -z)
 fi
 
+# shellcheck source=lib/run-log.sh
+source "$REPO_ROOT/scripts/lib/run-log.sh"
+
 # newest_log: the name of the newest run log, as bats picks it (the first of
-# `ls -1r`); empty when there is none. `sed -n 1p` reads all of its input, so
-# a long listing cannot SIGPIPE sort under pipefail (`head -n1` did).
+# `ls -1r`); empty when there is none (run_log_newest in lib/run-log.sh).
 newest_log() {
-  [[ -d "$RUN_LOG_DIR" ]] || return 0
-  find "$RUN_LOG_DIR" -maxdepth 1 -type f -name '*.log' -printf '%f\n' | sort -r | sed -n 1p
+  run_log_newest "$RUN_LOG_DIR"
 }
 
 # --- Lock and recording -----------------------------------------------------
@@ -236,39 +278,79 @@ if command -v flock > /dev/null && mkdir -p "$RUN_LOG_DIR" 2>/dev/null &&
     exit 1
   fi
   recording=true
-elif [[ "$failed_only" == true ]]; then
-  echo "ERROR: --failed: cannot write the run log under ${RUN_LOG_DIR#"$REPO_ROOT"/} (or flock is missing)" >&2
+elif [[ "$failed_only" == true || "$resume" == true ]]; then
+  echo "ERROR: $mode_flag: cannot write the run log under ${RUN_LOG_DIR#"$REPO_ROOT"/} (or flock is missing)" >&2
   exit 1
 else
-  echo "WARNING: cannot write ${RUN_LOG_DIR#"$REPO_ROOT"/} (or flock is missing); running without recording (--failed will not see this run)" >&2
+  echo "WARNING: cannot write ${RUN_LOG_DIR#"$REPO_ROOT"/} (or flock is missing); running without recording (--failed, --resume and test-run-report.sh will not see this run)" >&2
 fi
 
-# --failed needs a complete recorded run, whatever the selection and gating
-# below leave, and reads the log bats' --filter-status will read.
-if [[ "$failed_only" == true ]]; then
+# --failed needs a complete run, --resume an incomplete one; both read the
+# log bats' --filter-status will read, folded first ("Resumed logs").
+if [[ "$failed_only" == true || "$resume" == true ]]; then
   last_log="$(newest_log)"
   if [[ -z "$last_log" || ! -f "$LAST_RUN" ]]; then
-    echo "--failed: no recorded run in ${RUN_LOG_DIR#"$REPO_ROOT"/}; run the tests without --failed first" >&2
+    echo "$mode_flag: no recorded run in ${RUN_LOG_DIR#"$REPO_ROOT"/}; run the tests without $mode_flag first" >&2
     exit 1
   fi
-  expected="$(sed -n 's/^expected=//p' "$LAST_RUN")"
-  prev_log="$(sed -n 's/^prev-log=//p' "$LAST_RUN")"
+  expected="$(run_log_field "$LAST_RUN" expected)"
+  prev_log="$(run_log_field "$LAST_RUN" prev-log)"
   if [[ "$last_log" == "$prev_log" ]]; then
-    echo "--failed: the last run left no log of its own (killed before any test ended, or started in the same second as the run before it); run the full selection without --failed" >&2
+    echo "$mode_flag: the last run left no log of its own (killed before any test ended, or started in the same second as the run before it); run the full selection without $mode_flag" >&2
     exit 1
   fi
-  # Distinct tests of the last run's files with a result line. Lines are
-  # "<state> <absolute file>\t<test id>", <state> being passed, failed or
-  # "status-filtered failed"; bats may repeat a status-filtered line, and
-  # carries over ones for files outside this run.
-  recorded="$(sed -nE 's/^(passed|failed|status-filtered [a-z]+) //p' "$RUN_LOG_DIR/$last_log" |
-    awk -F'\t' 'NR == FNR { want[$0] = 1; next } ($1 in want)' <(sed '1,2d' "$LAST_RUN") - |
-    sort -u | wc -l)"
-  if [[ ! "$expected" =~ ^[0-9]+$ || "$recorded" -ne "$expected" ]]; then
-    echo "--failed: the last run ($last_log) recorded $recorded of ${expected:-?} tests: it did not complete, or a setup_file failed or a file did not parse; run the full selection without --failed" >&2
+  # The temp file sits outside the log directory (bats takes its first name
+  # as the previous log), is removed if the fold fails, and gets the log's mode.
+  if [[ -n "$prev_log" && -f "$RUN_LOG_DIR/$prev_log" ]] &&
+     grep -q '^status-filtered ' "$RUN_LOG_DIR/$last_log"; then
+    fold_tmp="$(mktemp "$REPO_ROOT/.bats/fold.XXXXXX")"
+    trap 'rm -f -- "$fold_tmp"' EXIT
+    run_log_folded "$RUN_LOG_DIR/$last_log" "$RUN_LOG_DIR/$prev_log" > "$fold_tmp"
+    chmod --reference="$RUN_LOG_DIR/$last_log" -- "$fold_tmp"
+    mv -f -- "$fold_tmp" "$RUN_LOG_DIR/$last_log"
+    trap - EXIT
+  fi
+  # The same results and verdict the report reads (lib/run-log.sh).
+  results="$(run_log_results "$RUN_LOG_DIR/$last_log" "$RUN_LOG_DIR/$prev_log" "$LAST_RUN")"
+  verdict="$(run_log_verdict "$results" "$expected")"
+  recorded=0
+  [[ -n "$results" ]] && recorded="$(wc -l <<< "$results")"
+  unresolved="$(grep -c $'^status-filtered missed\t' <<< "$results" || true)"
+  if [[ "$verdict" == unresolved ]]; then
+    echo "$mode_flag: the last run ($last_log) holds $unresolved test(s) a --resume skipped whose earlier result is in no remaining log; run the full selection without $mode_flag" >&2
     exit 1
   fi
-  last_scope="$(sed '1,2d' "$LAST_RUN" | wc -l)"
+  if [[ "$failed_only" == true ]]; then
+    if [[ "$verdict" == partial ]]; then
+      echo "--failed: the last run ($last_log) recorded $recorded of ${expected:-?} tests: it did not complete, or a setup_file failed or a file did not parse. Run --resume to finish a run that was stopped; otherwise run the full selection without --failed" >&2
+      exit 1
+    fi
+    last_scope="$(run_log_files "$LAST_RUN" | wc -l)"
+  else
+    if [[ "$verdict" == complete ]]; then
+      echo "--resume: the last run ($last_log) recorded all $expected tests; nothing to resume (scripts/test-run-report.sh reports it; --failed re-runs its failures)"
+      exit 0
+    fi
+    # Each must still pass the FILE check: a checkout copied with its .bats/
+    # would otherwise run the original's suites as its own.
+    while IFS= read -r file; do
+      [[ -z "$file" ]] && continue
+      if [[ ! -e "$file" ]]; then
+        echo "WARNING: --resume: $file no longer exists; left out" >&2
+        continue
+      fi
+      path="$(test_file_path "$file")" || {
+        echo "--resume: .bats/last-run names a file this checkout does not run; run the tests without --resume" >&2
+        exit 1
+      }
+      candidates+=("$path")
+    done < <(run_log_files "$LAST_RUN")
+    if [[ ${#candidates[@]} -eq 0 ]]; then
+      echo "--resume: none of the last run's files exists any more; run the tests without --resume" >&2
+      exit 1
+    fi
+    echo "=== Resuming $last_log: $recorded of ${expected:-?} tests recorded; running the rest ==="
+  fi
 fi
 
 # Keep the candidates matching the requested category.
@@ -381,8 +463,8 @@ fi
 # passed). So "has a failed line" is exactly bats' "did not pass". Files the
 # last run did not cover are out of its scope and left out.
 if [[ "$failed_only" == true && -n "$matched" ]]; then
-  # Log lines are "failed <absolute file>\t<test id>".
-  failed_files="$(sed -n 's/^failed //p' "$RUN_LOG_DIR/$last_log" | cut -f1 | sort -u)"
+  # run_log_results lines are "<state>\t<absolute file>\t<test id>".
+  failed_files="$(awk -F'\t' '$1 == "failed" { print $2 }' <<< "$results" | sort -u)"
   kept=""
   while IFS= read -r f; do
     [[ -z "$f" ]] && continue
@@ -404,6 +486,8 @@ fi
 
 if [[ "$failed_only" == true ]]; then
   echo "=== Re-running failed $category tests ==="
+elif [[ "$resume" == true ]]; then
+  echo "=== Running the rest of the last run ==="
 else
   echo "=== Running $category tests ==="
 fi
@@ -415,6 +499,7 @@ echo ""
 mapfile -t files <<< "$matched"
 bats_args=()
 [[ "$failed_only" == true ]] && bats_args+=(--filter-status failed)
+[[ "$resume" == true ]] && bats_args+=(--filter-status missed)
 # See "Parallel runs" in the header. N is first lowered to the file count,
 # so a one-file run needs no parallel. Otherwise bats needs GNU parallel, so
 # that is what is checked: the first `parallel` on PATH, the one
