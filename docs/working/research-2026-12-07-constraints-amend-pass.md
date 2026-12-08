@@ -10,7 +10,7 @@ Input for the owner, not the constraints doc. Nothing here changes `docs/constra
   - one read-only reader, loop outcomes since 2026-11-12: the design-choice sections of sixteen research docs (listed under "Sources").
 - **Parsed:** see "Parse" below.
 - **Citations:** file:line at e9e38cce with a short quote. I spot-checked every citation in "Primary evidence" and the provenance of `answers-12-7-26.txt` (blame: ead0dfff, by the owner, no co-author trailer). The readers' citations were not all spot-checked; those I relied on are marked checked.
-- **Cost:** every line rides in every loop prompt. The proposed block adds one sentence (about 45 words) to the S3 line and nothing else.
+- **Cost:** every line rides in every loop prompt. The proposed block adds one sentence (39 words) to the S3 line and nothing else.
 
 Failure-pattern grep: no matches found
 - Grep run: `rg -n -i 'constraints\.md|soft (line|constraint)|prun|tiebreak|amend' docs/failure-patterns.md`, then `rg -n -i 'constraint|reuse|second copy|second implementation' docs/failure-patterns.md` (only the file's own "reuse a category" guidance matched).
@@ -63,7 +63,7 @@ The installed parser on this whole doc (`timeout 60 ~/.claude/scripts/build-loop
 
 ## Primary evidence: the drift findings since 2026-11-20
 
-Each finding was recorded by the dev cycle's drift check (step 4 of `skills/dev-cycle/SKILL.md`: "a soft constraint that pruned an option, and a constraint not in the file that decided the pick") under the roadmap Idea "The next deep audit's sample". For each I asked the 2026-11-11 audit's question: would the pruned option have won without the soft line? Verdicts use that audit's words: **label only** (the option lost on ranking, or on a hard or brief line too), **unwritten rule decided**, **false alarm**, **changed the pick**.
+Each finding was recorded by the dev cycle's drift check (step 4 of `skills/dev-cycle/SKILL.md`: "a soft constraint that pruned an option, and a constraint not in the file that decided the pick") under the roadmap Idea "The next deep audit's sample". For each I asked the 2026-11-11 audit's question: would the pruned option have won without the soft line? Verdicts use that audit's words, **label only** (the option lost on ranking, or on a hard or brief line too), **unwritten rule decided** and **false alarm**, plus one of this pass's own, **changed the pick** (the audit's nearest term was "acted as hard").
 
 | Merge | Record | What was flagged | Verdict |
 |---|---|---|---|
@@ -73,13 +73,13 @@ Each finding was recorded by the dev cycle's drift check (step 4 of `skills/dev-
 | 42e61464 | `docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md:122` | [6] pruned on the S1 line alone ("would ask for a trailer on all of them or stop them"); [8] on the S3 and S8 lines | label only: [6] would stop every loop commit, which no pick could accept; [8] is "a second mechanism that still has to find the directory" |
 | 044545c3 | `docs/working/research-2026-11-25-guides-paste-check-test.md:167` | [10] "fails its C1 and C3, and repo S10" | false alarm: two brief hard lines pruned it |
 | 8a9f9a84 | `docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md:346, 344, 100` | design choice 3: [10] "pruned: S8", [8] partly S2; design choice 1: [13] on a brief line and S10 | label only: in choice 3, [7] is ✓ in every column (`:343`), so [10] could not have won; [13] also fails brief line C5 |
-| f0726391 | `docs/working/research-2026-11-26-live-verify-trailer-scan.md:61` | (9) "pruned: 26 lines nobody acts on (S10)" | label only: (9) is the pick (4) plus 26 noisy lines (`:56-61`) |
-| e4977f85 | `docs/working/research-2026-11-26-dev-cycle-one-decision-entries.md:44, 54` | option 4 pruned on the S10 line, option 5 on the S2 line | label only: option 4 leaves the owner's choice "never acted on" (`:52`), option 5 "the loop cannot answer it anyway" |
+| f0726391 | `docs/working/research-2026-11-26-live-verify-trailer-scan.md:61` | (9) "pruned: 26 lines nobody acts on (S10)" | label only: (9) prints the pick's zero lines plus a second class of 26 lines nobody acts on (`:51`, `:55-64`) |
+| e4977f85 | `docs/working/research-2026-11-26-dev-cycle-one-decision-entries.md:44, 54` | option 4 pruned on the S10 line in two design choices, option 5 on the S2 line in the first (`:44`) | label only: in the first, option 5 "the loop cannot answer it anyway" (`:44`); in "What [4] does", option 4 leaves the owner's choice "never acted on" (`:52`). The roadmap record (`docs/roadmap.md:238`) puts both under one choice |
 | (Q-424) | `docs/working/research-2026-12-03-git-hooks-config-writes-design.md:177-188` | not a drift-check flag: the S8 line tiebroke C1 over C2 against the S3 line | **changed the pick**, and the owner then overruled it (Q-424 [2]) |
 
 What they add up to:
 
-- Of the eight flagged records, none had its outcome changed by a soft line. Six are label only and two false alarms, the same split the 2026-11-11 audit found in six earlier records. One record (f6d555d8) was decided by a rule outside the file, from its own brief, on one decision: decision-local.
+- Of the eight flagged records, none had its outcome changed by a soft line: five are label only, two false alarms, and one (f6d555d8) was decided by a rule outside the file, from its own brief, on one decision: decision-local. The 2026-11-11 audit's six records had the same shape (one unwritten rule, the rest wording or false alarms, no changed pick), with different counts.
 - The one soft line that changed an outcome is the S8 line, as a Path C tiebreaker, against the S3 line, and the owner reversed it. The S8 line is the usual tiebreaker in Path C picks: it also broke ties in `docs/working/research-2026-11-12-sandbox-return-research.md:76` ("tiebreaker: S8, one helper versus a multi-unit rewrite") and `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md:109` ("the tiebreaker is S8 and S5"), neither against reuse.
 - The repeated "pruned on a soft line" flags come from how loops write their records, which the divergent-design workflow allows: its step 3 says "Discard anything with ⚠ on a hard constraint or mostly ✗ across the board" (`workflows/divergent-design.md:172`), so an option mostly ✗ on soft lines is discarded and recorded as pruned by them. That is a workflow and drift-check matter, not a wording fault in `docs/constraints.md`; see "For the dev cycle".
 - The clauses loops treat as prohibitions are the same ones as before: the S10 owner-wait clause (e4977f85, as in 546788f2 on 2026-11-11), the S1 "no restriction may stop all self-merges" clause (42e61464) and the S2 dispatch clause (e4977f85, 8a9f9a84). None changed an outcome. The owner kept the S10 and S8 clauses as they are on 2026-11-13 (Q-282 [1], Q-283 [1]), and nothing since gives a reason to ask again.
@@ -105,7 +105,7 @@ What they add up to:
 **Other choices (one-line notes, fewer than three options each):**
 
 - Where the order is written: in the S3 line, the line that wins, so it is stated once (S3); the S8 line is not touched.
-- Whether to file a separate `constraints-ratify` entry (constraints-builder step 8): no; the S3 question's options each carry their exact line, so answering it is the ratification, and a second entry would ask the same thing twice.
+- Whether to file a separate `constraints-ratify` entry (constraints-builder step 8): no; each option of the S3 question quotes its exact text, so answering it is the ratification, and a second entry would ask the same thing twice.
 
 ## Other candidates (sorted)
 
@@ -129,7 +129,7 @@ From the two readers and the primary evidence. Only the S3 change is in the bloc
 
 **Findings (not constraints)**
 
-- The H2 line has an owner-granted exception it does not state: `scripts/confine-tests.sh` runs under `unshare` after a warning when `bwrap` is missing (Q-272 [1] "to start"; log row 87, `docs/decisions/log.md:110`, "It is not written into `docs/constraints.md`"). The H1 line records its own interim exception (Q-149 [2]); the H2 line does not. Its return question, Q-278, was withdrawn on 2026-11-18 to be rewritten, so no wording is proposed here: writing the exception in would settle what that rewrite is meant to ask.
+- The H2 line has an owner-granted exception it does not state: `scripts/confine-tests.sh` runs under `unshare` after a warning when `bwrap` is missing (Q-272 [1] "to start"; log row 87, `docs/decisions/log.md:110`, "It is not written into `docs/constraints.md`"). The H1 line records its own interim exception (Q-149 [2]); the H2 line does not. Its return question, Q-278, was rewritten on 2026-11-18 as an fyi (Q-300, answered `seen`) and a watch, Q-301 (`docs/working/watching.md:85`), which brings the run-or-refuse question back once an answer could change what the script does. No wording is proposed here: writing the exception in would settle what that watch is meant to ask.
 - The S2 line's "about 30 lines to always-loaded context" is applied by loops to skill text, which loads only when the dev cycle runs. Two records say so themselves (`docs/working/research-2026-11-26-dev-cycle-one-decision-entries.md:77`, "S2's 30-line budget is for always-loaded context, and the skill loads only when the dev cycle runs"; `docs/working/research-2026-11-25-dev-cycle-owner-facing-fixes.md:728`). The misreading only ever pushes toward shorter skill text, so no change is proposed.
 - The owner accepted a recurring item against the S10 line's "no new recurring host chore": the quarterly threat-model walkthrough (Q-340 [1], `docs/human-author/answers-11-20-26-2.txt:1`). A walkthrough is not a host chore, so the line holds as written.
 - `docs/human-author/answers-11-20-26.txt:124-236` is an agent's audit report pasted into an author path (reader A's provenance note); it was not counted as the owner's words.
@@ -164,7 +164,7 @@ How often each line did what, counted in documents out of sixteen (the reader's 
   - "a mechanism for an unseen failure ships behind a countable revisit trigger" (6 deferrals): already the S5 and S6 lines' motive and observable clauses.
 - Findings from this slice:
   - The S8 line's "no growth of the 500-plus-line files (`cc-isolated.sh`, `install.sh`)" reads to loops as either a closed list or examples: five docs argue whether `scripts/build-loop.sh`, `scripts/questions.sh`, `hooks/guard-trusted-writes.py` or `scripts/lib/dev-cycle-read.sh` may grow (e.g. `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md:170`, "not one of the files S8 freezes, but it grows"). The owner kept this clause as it is on 2026-11-13 (Q-282 [1]); the reading most loops took, the two named files only, is the interim, and no question is drafted because it decided no pick.
-  - The gate's git calls ran a repository's filter drivers, an H1 gap the git exec-state design recorded (`docs/working/research-2026-12-03-git-hooks-config-writes-design.md:199-207`); it was fixed by the merge of `fix/gate-pin-filter-drivers` (999a9f3e), so nothing remains for this doc.
+  - The gate's git calls ran a repository's filter drivers, an H1 gap the git exec-state design recorded (`docs/working/research-2026-12-03-git-hooks-config-writes-design.md:199-207`); the merge of `fix/gate-pin-filter-drivers` (999a9f3e) pinned filter drivers for the gate's read calls, and its research doc (`docs/working/research-2026-12-03-gate-pin-filter-drivers.md`, "Residuals") states what is left (filters in the three write calls, relocated submodule work trees). That is gate work under the H1 line as written, so nothing remains for this doc.
 
 ## For the dev cycle
 
@@ -172,22 +172,30 @@ How often each line did what, counted in documents out of sixteen (the reader's 
 
 How should constraint S3 (reuse the existing reviewed mechanism) and constraint S8 (keep units small; one `git revert` undoes the change) rank when they pull apart?
 
-Both are soft lines in `docs/constraints.md`, so they rank options rather than rule them out. In the git exec-state design (Q-424), S8 broke the tie for a new small library over reusing `devcontainer-config/cc-exit-scan.sh`; the library then hit the review cap on submodule and worktree paths the reused scan already walks, and you chose reuse, noting "I may want to adjust the constraint to prioritize re-using code more often." Ratifying means you commit `docs/constraints.md` yourself; no agent writes it. Evidence: `docs/working/research-2026-12-07-constraints-amend-pass.md`, "Design choice".
+Both are soft lines in `docs/constraints.md`, so they rank options rather than rule them out. In the git exec-state design (Q-424), S8 broke the tie for a new small library over reusing `devcontainer-config/cc-exit-scan.sh`; the library then hit the review cap on submodule and worktree paths the reused scan already walks, and you chose reuse, noting "I may want to adjust the constraint to prioritize re-using code more often." Ratifying means you commit `docs/constraints.md` yourself; no agent writes it.
+
+Option [1] appends this sentence to the S3 line (39 words):
+
+> Where reuse and the S8 line pull apart, reuse ranks higher: changing a reviewed mechanism, even when that touches the image build or needs a live check, beats a new second copy that is smaller or easier to revert.
+
+The security cost it discounts: an image-build change goes through `install.sh` or the Dockerfile, and a self-merged `install.sh` reaches your host at the next release (the known interim exception in hard constraint H1). Such a change still needs its `Live-verified:` trailer and live check.
+
+- **Read:** `docs/working/research-2026-12-07-constraints-amend-pass.md`, sections "Design choice" and "Proposed diff".
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
-| **[1] Reuse ranks higher, costs named** (tentative pick) | Append the sentence in this doc's "Proposed diff" to the S3 line | One commit of the copy-ready block; about 45 words in every loop prompt | A reuse that grows a big file wins where a new small unit would have been safer |
-| **[2] Reuse ranks higher, short** | Append "It outranks the S8 line where the two pull apart." to the S3 line | One commit; about 12 words per prompt | A loop can still call an image-build change a cost outside S8 and pick the new copy |
+| **[1] Reuse ranks higher, costs named** (tentative pick) | Append the sentence above to the S3 line | One commit; 39 words in every loop prompt | A reuse that grows a big file or changes the image build wins where a new small unit was safer |
+| **[2] Reuse ranks higher, short** | Append "It outranks the S8 line where the two pull apart." to the S3 line | One commit; 10 words per prompt | A loop can still call an image-build change a cost outside S8 and pick the new copy |
 | **[3] Drop S8's one-revert clause** | Remove ", and a change one `git revert` undoes" from the S8 line; state no order | One commit | The next tie still goes to the smaller new unit |
 | **[4] No change** | `docs/constraints.md` stays as it is | None | Loops keep tiebreaking on S8 against reuse, and you overrule them case by case |
 
-- **Interim:** [4]; `docs/constraints.md` is unchanged until you commit it, and the C2 build loop (brief `docs/working/briefs/2026-12-07-git-exec-state-c2.md`) already follows your Q-424 answer.
-- **If the answer differs from [1]:** nothing to redo; you commit the line your option names, or nothing.
+- **Interim:** [4]: `docs/constraints.md` is unchanged until you commit it. The reuse build of the git exec-state flag (brief `docs/working/briefs/2026-12-07-git-exec-state-c2.md`) already follows your Q-424 answer, so nothing waits on this.
+- **If the answer differs:** nothing is redone; you commit the text your option names, or nothing.
 
 ### Not an owner question
 
 - A roadmap Idea for the cycle: make the divergent-design workflow's step 3 (`workflows/divergent-design.md:172`, "or mostly ✗ across the board") record an option lost on soft lines as "ranked below", not "pruned", and let the drift check count a soft-line prune only when the pruned option would otherwise have won (the 2026-11-11 audit's note, `docs/working/research-2026-11-11-constraint-drift-audit.md`, "What the six add up to"). Signal: eight flagged records since 2026-11-20, none with a changed outcome. Gate code and a workflow file, so a review unit.
-- The H2 line's unstated `unshare` exception goes with the rewrite of Q-278 (the withdrawn run-or-refuse question), not with this pass.
+- The H2 line's unstated `unshare` exception goes with watch Q-301 (the test-confinement script's run-or-refuse question, waiting until an answer could change what the script does), not with this pass.
 
 ## Sources
 
@@ -198,7 +206,7 @@ Both are soft lines in `docs/constraints.md`, so they rank options rather than r
 
 ## Notes for the skill (constraints-builder)
 
-- In amend mode the drift findings were mostly the record's wording again (eight of eight here, six of six on 2026-11-11). The question "would the pruned option have won without this line?" sorted all eight in minutes; the skill could make it the first test of an amend run.
+- In amend mode the drift findings were mostly the record's wording again (seven of eight here, the eighth an unwritten rule; on 2026-11-11, five of six, the sixth also an unwritten rule). The question "would the pruned option have won without this line?" sorted all eight in minutes; the skill could make it the first test of an amend run.
 - The one finding that changed an outcome was not a drift-check flag at all: a Path C tiebreak the owner overruled. Owner answers that reverse a tentative pick are the strongest amend evidence and the drift check does not see them; the skill's "Re-running" list could name them.
 - The brief's output (a research doc, the questions in a "For the dev cycle" section) differs from step 6's working-doc path and step 8's questions entry; a loop cannot write the questions files. The skill could say that in a loop the entry is drafted for the cycle instead.
 
