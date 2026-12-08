@@ -566,9 +566,10 @@ def _resolve_basename_in_dirs(text: str, f: Path, root: Path, cfg: dict) -> list
        Resolving only by basename against a hand-listed set of search dirs meant
        every helper dir had to be enumerated — and the one forgotten (test/skills/,
        loaded by 20 suites) was a hole the gate could not see through at all.
-    2. BASENAME IN `search_dirs`, as the fallback for a path built from a variable
-       (`source "$BATS_TEST_DIRNAME/../scripts/foo.sh"`), which cannot be resolved
-       literally.
+    2. BASENAME IN `search_dirs`, searched for every reference with a non-empty
+       basename as well as (1); it is the only lookup that resolves a path built
+       from a variable (`source "$BATS_TEST_DIRNAME/../scripts/foo.sh"`), which
+       (1) cannot resolve literally.
 
     `extensions` lets a suffix-less token resolve ("" first, so an explicit foo.sh
     matches itself, then .sh/.bash for bats' extension-less `load`).
