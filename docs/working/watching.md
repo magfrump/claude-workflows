@@ -39,6 +39,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-381](#q-381--asks-load-after-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-11-25 |
 | [Q-387](#q-387--live-verify-trailer-gap) | trigger | Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit lands on main that changes ... | 2026-11-26 |
 | [Q-413](#q-413--approval-carry-build-trigger) | trigger | Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`... | 2026-12-02 |
+| [Q-446](#q-446--merge-approval-revisit-3) | trigger | Ask again whether a gate-only build-loop change may land with the release paste as your approval, if merge ... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
@@ -214,6 +215,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-06 (iteration 2026-12-07-0501 UTC):** `scanned c72cfe66419040dd29dbb7bedcd43399f82a5de3..dd039a42712e87c4950a5b31020042db6fcc17d5 commits=35 missing=0 next-cursor=dd039a42712e87c4950a5b31020042db6fcc17d5`. Not met (dc54a442 changed `hooks/log-usage.sh` and carries its trailer).
 - **2026-12-09 (iteration 2026-12-09-0910 UTC):** `scanned dd039a42712e87c4950a5b31020042db6fcc17d5..f1def2670c419c447795bd9b743a1978ab0e1112 commits=87 missing=0 next-cursor=f1def2670c419c447795bd9b743a1978ab0e1112`. Not met.
 - **2026-12-09 (iteration 2026-12-09-1920 UTC):** `scanned f1def2670c419c447795bd9b743a1978ab0e1112..e72e38b40c0aa2d8c830ee6eef4253832a7b69f3 commits=30 missing=0 next-cursor=e72e38b40c0aa2d8c830ee6eef4253832a7b69f3`. Not met.
+- **2026-12-09 (iteration 2026-12-09-2122 UTC):** `scanned e72e38b40c0aa2d8c830ee6eef4253832a7b69f3..84bd18dbb2ed59dd437866670686c9deac13e259 commits=18 missing=0 next-cursor=84bd18dbb2ed59dd437866670686c9deac13e259`. Not met.
 
 ### Q-393 · gradle-fronting-host-probe
 **Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -252,6 +254,19 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-09 (iteration 2026-12-09-0910 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **Interim:** the carry is not built; an approved branch that comes back for a conflict gets a new merge entry, as today.
 - **2026-12-09 (iteration 2026-12-09-1920 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0` (Q-430 re-asked Q-425 after the change against main differed). Not met.
+- **2026-12-09 (iteration 2026-12-09-2122 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0` (Q-430 re-asked Q-425). Not met.
+
+### Q-446 · merge-approval-revisit-3
+**Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
+
+Ask again whether a gate-only build-loop change may land with the release paste as your approval, if merge entries keep passing 11 a week.
+
+- **Why:** you answered Q-444 [2] (keep one merge entry per gate merge; `docs/human-author/answers-12-09-26.txt:3`), and that entry's "If you say no" line promised this watch: the same bar as the closed watch Q-262, over the next four weekly digests.
+- **Read:** Q-444 in `docs/working/questions-archive.md`; `docs/working/research-2026-11-19-area-a-merge-friction.md`, sections 4 to 8 (the options and the drafted brief).
+- **Condition:** merge entries opened exceed 11 a week in 3 of the 4 weekly digests (`docs/working/weekly/`) dated after 2026-12-09, counted from each digest's ask-counter paste (`questions.sh counts`); a window of more or fewer than 7 days is scaled to a week. Each step 3 that runs after a new weekly digest adds its count here.
+- **When it fires:** file one `you: judgment` entry that reopens Q-444's question with the four counts, and close this watch.
+- **Closes:** also when 2 of those 4 digests are at or under 11, so the bar can no longer be met; record the counts and file nothing.
+- **Interim:** every gate change keeps its own `merge-gate-` entry and then waits for a release paste.
 
 ## Closed
 
