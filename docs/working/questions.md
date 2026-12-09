@@ -33,8 +33,8 @@ The index below is generated — edit entries, not the table.
 | [Q-435](#q-435--blocked-2026-12-04-first-open-check-build-2) | you: judgment | Brief 2026-12-04-first-open-check-build's build loop asks: how should the first-open check land? | 2026-12-07 |
 | [Q-436](#q-436--s3-reuse-over-s8-small-units) | you: judgment | How should constraint S3 (reuse the existing reviewed mechanism) rank against S8 (keep units small; one `gi... | 2026-12-07 |
 | [Q-437](#q-437--blocked-2026-12-07-git-exec-state-c2-3) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three ... | 2026-12-08 |
-| [Q-441](#q-441--merge-gate-2026-12-09-counts-skips-inconsistent-entry-3a5da58710e9) | you: judgment | Merge the fix that lets `questions.sh counts` keep counting when an entry's answer date is before its Opene... | 2026-12-09 |
-| [Q-442](#q-442--merge-2026-12-09-post-hoc-review-test-run-resume-48baf40f54c7) | you: judgment | Merge the after-the-fact review of the hand-merged test-run resume change (f975ba97), which found nothing t... | 2026-12-09 |
+| [Q-441](#q-441--merge-gate-2026-12-09-counts-skips-inconsistent-entry-3a5da58710e9) | you: judgment | Q-441: [1] | 2026-12-09 |
+| [Q-442](#q-442--merge-2026-12-09-post-hoc-review-test-run-resume-48baf40f54c7) | you: judgment | Q-442: [1] | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-440](#q-440--q429-host-shfmt-and-recheck) | you: terminal | On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explain... | 2026-12-08 |
 <!-- index:end -->
@@ -42,7 +42,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-442 · merge-2026-12-09-post-hoc-review-test-run-resume-48baf40f54c7
-**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** ANSWERED
+Q-442: [1]
 
 Merge the after-the-fact review of the hand-merged test-run resume change (f975ba97), which found nothing to fix in code?
 
@@ -102,7 +103,8 @@ Tip: 48baf40f54c732b613904976d296da58f762e8dc
 > At least four other non-gate libraries there share this. Moving the file or narrowing GATE_CODE was outside this brief.
 
 ### Q-441 · merge-gate-2026-12-09-counts-skips-inconsistent-entry-3a5da58710e9
-**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** ANSWERED
+Q-441: [1]
 
 Merge the fix that lets `questions.sh counts` keep counting when an entry's answer date is before its Opened date?
 
