@@ -877,9 +877,9 @@ cmd_init() {
 # counted as not first and listed by ID. Entries and routes come from
 # parse_entries and ROUTES. Nothing is dropped silently: an answered entry
 # with no archive commit is listed as undated, and a file it cannot read or
-# that holds a \037 byte (its field separator), a duplicate ID, a missing slug or a Needs line with a route outside ROUTES, an
-# Opened that is not a date or a Status other than OPEN or ANSWERED stops the
-# count, by ID (`check` names the other problems). An answer date before the
+# that holds a \037 byte (its field separator), a duplicate ID, a missing
+# slug or a Needs line with a route outside ROUTES, an Opened that is not a
+# date or a Status other than OPEN or ANSWERED stops the count, by ID (`check` names the other problems). An answer date before the
 # entry's Opened is not one of them: the entry counts, its wait does not, and
 # it is named on stderr and on the "No wait" line.
 
@@ -889,9 +889,9 @@ cmd_init() {
 # newest first). An entry's Opened is usually that same local date, but the
 # cycle has written some from its UTC iteration stamp instead (Q-416), so the
 # two can disagree by a day (cmd_counts names such an entry rather than
-# counting a negative wait). A merge is diffed against its
-# first parent: a heading added while resolving a conflict exists only there.
-# Hardened with the lib's HARDEN.
+# counting a negative wait). A merge is diffed against its first parent: a
+# heading added while resolving a conflict exists only there. Hardened with
+# the lib's HARDEN.
 # Exits non-zero when git cannot read the archive's history.
 archive_dates() {
     local log h; local -a cfg=()
