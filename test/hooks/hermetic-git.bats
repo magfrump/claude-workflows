@@ -1,6 +1,7 @@
 #!/usr/bin/env bats
 # @category slow
-# The suites in this directory must give the same answer whoever runs them.
+# The suites in this directory, and the others that load its hermetic-git
+# helper, must give the same answer whoever runs them.
 # A normal run cannot show that: on a machine with no global git config, and a
 # temp root that is one word outside every checkout, a suite that reads the
 # caller's settings passes exactly as one that does not. So the cases here run
@@ -146,6 +147,16 @@ caller_untouched() {
 @test "log-usage.bats: the project and branch cases pass under the same settings and leave an inherited GIT_DIR alone" {
   hostile_git
   inner log-usage.bats 'outside a git repo|on a detached checkout' 3 "${HOSTILE[@]}"
+  caller_untouched
+}
+
+@test "cc-isolated-functions.bats: exit-scan cases pass under the same settings and leave an inherited GIT_DIR alone (Q-439)" {
+  # relremote fails when the caller's hooks path keeps a pushed-to repository's
+  # own hook from running; the mid-character case fails when the caller's
+  # template puts a pre-commit into every new repository, so a planted one
+  # reads as changed, not new. Both are what the owner's host hit.
+  hostile_git
+  inner ../cc-isolated-functions.bats 'exit scan relremote|exit scan Q-096: under a UTF-8 locale a name ending mid-character' 2 "${HOSTILE[@]}"
   caller_untouched
 }
 
