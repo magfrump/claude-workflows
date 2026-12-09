@@ -489,9 +489,19 @@ refused() {
     git -C "$a" config hook.x.command "touch $BATS_TEST_TMPDIR/ran"
     ans alpha Q-001 x; refused alpha "the repository's git config defines hooks (hook.*)"
     git -C "$a" config --unset hook.x.command
-    git -C "$a" config extensions.refStorage reftable
-    ans alpha Q-001 x; refused alpha "the repository keeps its refs in a reftable"
-    git -C "$a" config --unset extensions.refStorage; mkdir "$a/.git/reftable"
+    # A git that can migrate refs (2.46+) also refuses a format-0 repository
+    # that names the reftable extension, so there the refs move to a reftable
+    # for real; an older git takes the extension in config as it is.
+    if git -C "$a" refs migrate --ref-format=reftable --dry-run > /dev/null 2>&1; then
+        git -C "$a" refs migrate --ref-format=reftable
+        ans alpha Q-001 x; refused alpha "the repository keeps its refs in a reftable"
+        git -C "$a" refs migrate --ref-format=files
+    else
+        git -C "$a" config extensions.refStorage reftable
+        ans alpha Q-001 x; refused alpha "the repository keeps its refs in a reftable"
+        git -C "$a" config --unset extensions.refStorage
+    fi
+    mkdir "$a/.git/reftable"
     ans alpha Q-001 x; refused alpha "the repository keeps its refs in a reftable"
     rm -r "$a/.git/reftable"
     # origin/HEAD naming dev/main makes that the default branch.
