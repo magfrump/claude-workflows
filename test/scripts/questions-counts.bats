@@ -118,6 +118,7 @@ counts() { cd "$P" && run bash "$QS" counts "$@"; }
     commit 2026-11-12 Q-020 'you: judgment' 2026-11-13 pick-early 'Q-020: [1]' \
                       Q-021 'you: judgment' 2026-11-10 pick-normal 'Q-021: [2]'
     cd "$P" && run --separate-stderr bash "$QS" counts --since 2026-11-10 --until 2026-11-13
+    # shellcheck disable=SC2154  # bats sets $stderr under --separate-stderr
     [ "$status" -eq 0 ] || { echo "$output$stderr"; return 1; }
     # Both opened and answered; Q-020's [1] still counts; the waits are Q-021's 2 alone.
     [[ "$output" == *"| real choice | 2 | 2 | 1 | 2 | 2 |"* ]] || { echo "$output"; return 1; }
