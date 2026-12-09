@@ -11,9 +11,9 @@
 # `--setting-sources user`, which drops the project's settings files (hooks, env,
 # helpers, status line, permission rules), .mcp.json servers, skills, subagents,
 # rules and CLAUDE.md, in the session and in every subagent it starts (probed on
-# Claude Code 2.1.336, which the lists below model). On: no flag. Settings are on
-# when the checkout holds no settings file, .mcp.json, skill, subagent, command, workflow
-# or link under .claude (plain instruction files do not count), or when the owner acknowledged
+# Claude Code 2.1.336, which the lists below model). On: no flag. Settings are on when the
+# walk counts nothing (a settings file, .mcp.json, skill, subagent, command, workflow, link
+# under .claude, another spelling of one, or a file that is not regular), or when the owner acknowledged
 # the digest of exactly what it holds now (cc-isolated --trust-config DIGEST [REPO]).
 # Anything in those files the check cannot model, or cannot read, keeps them off
 # and is named (H2); instruction files and their @ imports are listed, not gated.
@@ -78,7 +78,7 @@ fo_prog() {
   if [[ "${1:-}" == */* ]] && fo_target "$root" "$1"; then :
   elif [[ "$FO_INTERP" == *" ${1:-} "* ]] && [[ "${2:-}" == */* ]] && fo_target "$root" "$2"; then :
   else
-    FO_BAD+=("$label: $shown (not an in-checkout file, nor a reviewed interpreter running one)")
+    FO_BAD+=("$label: $shown (not an in-checkout path with a slash, nor a reviewed interpreter running one)")
     return 0
   fi
   FO_RUN+=("$label: $shown -> $FO_T")
@@ -86,7 +86,7 @@ fo_prog() {
 }
 
 # fo_cmd ROOT LABEL COMMAND: a shell-string command (hooks, helpers, status line).
-# Only $CLAUDE_PROJECT_DIR (quoted, braced or bare) and plain or wholly double-quoted words
+# Only $CLAUDE_PROJECT_DIR (quoted, braced or bare, not both quoted and braced) and plain or wholly double-quoted words
 # are modelled: other shell syntax (a variable, quoting inside a word, sh -c, a pipe, a
 # newline) is unacknowledgeable. A literal @ is refused before @R stands in for the
 # variable, so a path the shell reads as ./@R/x is never digested as ./x, and so is a
@@ -111,7 +111,7 @@ fo_cmd() {
   t="${out[0]}"; [[ "$t" == */* || "$FO_INTERP" != *" $t "* ]] || t="${out[1]:-}"
   if [[ "$t" != @R/* && "$t" != /workspace/* ]]; then
     if [[ -n "$t" && "$t" != [-/@]* && "$t" != *://* && ( "$t" == */* || "$t" != "${out[0]}" ) ]]; then FO_BAD+=("$2: $3 (a relative path follows the session's current directory; anchor it at \"\$CLAUDE_PROJECT_DIR\")")
-    else FO_BAD+=("$2: $3 (not an in-checkout file, nor a reviewed interpreter running one)"); fi; return 0; fi
+    else FO_BAD+=("$2: $3 (not an in-checkout path with a slash, nor a reviewed interpreter running one)"); fi; return 0; fi
   fo_prog "$1" "$2" "$3" "${out[@]}"
 }
 
@@ -230,7 +230,7 @@ fo_scan() {
       \( -ipath '*/.claude/settings.json' -o -ipath '*/.claude/settings.local.json' -o -ipath '*/.claude/skills/*' \
          -o -ipath '*/.claude/agents/*' -o -ipath '*/.claude/commands/*' -o -ipath '*/.claude/workflows/*' \
          -o -path '*/.claude/rules/*' -o -path '*/.claude/CLAUDE.md' -o \( \( -iname .claude -o -ipath '*/.claude/*' \) -type l \) \
-         -o -iname .mcp.json -o -name CLAUDE.md -o -name CLAUDE.local.md -o -name AGENTS.md -o -name .gitattributes \
+         -o -iname '.mcp.j*on' -o -ipath '*/.claude/*[! -~]*' -o -name CLAUDE.md -o -name CLAUDE.local.md -o -name AGENTS.md -o -name .gitattributes \
          -o -name .gitmodules -o -name .lfsconfig -o -path '*/.vscode/tasks.json' -o -name .envrc -o -name .devcontainer \) \
       \( ! -type d -o -name .devcontainer \) -print0 ) > "$list" 2> "$err" || rc=$?
   if [ "$rc" = 124 ]; then FO_ERR="the walk took longer than FO_TIMEOUT (${FO_TIMEOUT}s)"
@@ -264,7 +264,8 @@ fo_scan() {
       */.claude/rules/*|*/.claude/CLAUDE.md) FO_INSTR+=("$p"); fo_linked "$p" ;;
       */.claude/skills/*|*/.claude/agents/*|*/.claude/commands/*|*/.claude/workflows/*|*/.claude|*/.claude/*)
         FO_NCONF=$((FO_NCONF + 1)); fo_rec "$p" || continue
-        if [[ "/${p,,}" =~ /\.claude/settings(\.local)?\.json$ ]]; then FO_BAD+=("$p (another case of a settings file name: not modelled)")
+        if [[ "$p" == *[!\ -~]* ]] || { [[ "/${p,,}" =~ (/\.claude/(settings(\.local)?\.json$|skills/|agents/|commands/|workflows/)|/\.mcp\.json$) ]] &&
+             [[ "/$p" != *"${BASH_REMATCH[1]}"* ]]; }; then FO_BAD+=("$p (another case or spelling of a configuration name: not modelled)")
         elif [[ "/$p" == */.claude/workflows/* ]]; then FO_RUN+=("workflow script, runs when workflows are on: $p")
         elif [ -f "$FO_WS/$p" ] && fo_frontmatter_runs "$FO_WS/$p"; then FO_BAD+=("$p (front matter names hooks or mcpServers)")
         elif [ -f "$FO_WS/$p" ] && grep -q '!`' "$FO_WS/$p" 2>/dev/null; then FO_RUN+=("shell line, runs when invoked: $p")
@@ -318,7 +319,7 @@ fo_check() {
   return 0
 }
 
-# fo_screen WS PID: what the owner reads before acknowledging.
+# fo_screen WS: what the owner reads before acknowledging.
 fo_screen() {
   local f
   echo "First-open check of $(fo_vis "$1")"
@@ -348,7 +349,7 @@ fo_launch() {
   if [ "$FO_STATE" = on ]; then
     FO_CLAUDE=()
     if [ -n "$FO_DIGEST" ]; then echo "Project settings: on (you acknowledged digest $FO_DIGEST)."
-    else echo "Project settings: on (no settings file, .mcp.json, skill, subagent, command or workflow)."; fi
+    else echo "Project settings: on (no settings file, .mcp.json, skill, subagent, command, workflow or link under .claude)."; fi
     return 0
   fi
   if [ -n "$FO_ERR" ]; then

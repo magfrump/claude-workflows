@@ -1,8 +1,8 @@
-Commit: 90b2e60d
-Fact-check runs: 1
+Commit: d5079cdb
+Fact-check runs: 1, 3
 # Code Review Rubric
 
-**Scope:** feat/first-open-host-tool, full branch `git diff refs/heads/main...HEAD -- . ':!docs/reviews'` (pass 1, `--loop-pass`, at 90b2e60d; the docs/reviews files the branch copies from feat/first-open-check were context only). Pass 1 covers the earlier branch's never-re-read A12-A19 fixes. | **Reviewed:** 2026-12-09 | **Status: 🔴 DOES NOT PASS as reviewed** — 1 red (R1), fixed in the pass-1 fix commit; pass 2 re-reviews the fixes.
+**Scope:** feat/first-open-host-tool, full branch `git diff refs/heads/main...HEAD -- . ':!docs/reviews'` (pass 1, `--loop-pass`, at 90b2e60d; the docs/reviews files the branch copies from feat/first-open-check were context only). Pass 1 covers the earlier branch's never-re-read A12-A19 fixes. Pass 2 was run as the final confirming pass (no `--loop-pass`, fact-check k=3, all five critics, full branch at d5079cdb); it found two reds, so it does not close the loop. | **Reviewed:** 2026-12-09 | **Status: 🔴 DOES NOT PASS as reviewed** — pass 1: R1; pass 2: R2, R3; all fixed in fix commits; pass 3 reviews the pass-2 fixes, then a new final confirming pass.
 
 ---
 
@@ -11,6 +11,8 @@ Fact-check runs: 1
 | # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|---|---|
 | R1 | The walk matched configuration names case-sensitively: a checkout holding only `.MCP.json` (or `.claude/Settings.json`, `.Claude/skills/...`) read as "no configuration" and settings went on, while a case-insensitive filesystem (macOS, a Windows directory under WSL) would load it unread | Security | High (Medium confidence) | security-reviewer #1 | `devcontainer-config/cc-first-open.sh:233-239`, `:316` | for-author | — | Fixed (pass-1 fix): the walk matches those names in any case; a variant is unacknowledgeable and counts as configuration, and the fall-through arm now counts too |
+| R2 | Spellings that fold to a configuration name only under Unicode case folding (`.mcp.jſon`, `.claude/ſkills/`, `.claude/ſettings.json`: U+017F) are not walked, so the launch said "on (no settings file...)" with a stdio MCP server or hook in the checkout | Security | High (Low confidence: no folding filesystem here) | security-reviewer final #1 | `devcontainer-config/cc-first-open.sh:229-235` | for-author | — | Fixed (pass-2 fix): the walk takes `.mcp.j*on` and any non-ASCII path under `.claude/`; the generic arm refuses a non-ASCII path |
+| R3 | R1 was incomplete: a case variant of a directory below an exact `.claude/` (`.claude/Workflows/x.js`, `.claude/Skills/...`) or a `.MCP.json` below a `.claude/` was counted, digested and acknowledgeable; a `Workflows` script was not listed as one | Security / Fact-check | Incorrect (behavioural); Medium; Coupling; Inconsistent | fact-check claims 26 (r1, r3), 10 (r2); security-reviewer final #2; architecture final #1; api-consistency final F1; tech-debt final D1 | `devcontainer-config/cc-first-open.sh:265-271` | for-author | 2026-12-07 C10 (two lists): re-raised with new evidence | Fixed (pass-2 fix): the generic arm refuses a path whose lowercase form holds a gated segment its own spelling lacks; links and nested worktrees under `.claude/` stay acknowledgeable (the owner's checkout scans as before: 34 counted, none refused) |
 
 ---
 
@@ -24,6 +26,11 @@ Fact-check runs: 1
 | A4 | Tool comments overstate or understate: what turns settings off (links, non-regular files), FO_MAX_READ "any other file", FO_TIMEOUT covering the screen, which `$CLAUDE_PROJECT_DIR` spellings are modelled (`cc-first-open.sh:16-18`, `:27-29`, `:93`; research `:133`) | Documentation | Mostly Accurate | fact-check claims 3, 5, 6, 7, 16; api-consistency F1 (comment half); performance #3 | for-author | — | Fixed (pass-1 fix) | — |
 | A5 | Present-tense caller comments (`fo_launch` "called by the launch action", `FO_CLAUDE` "read by cc-isolated.sh", `fo_trust` "the launcher calls this") are true only once wired, and §9's list for the second unit never reverted the "NOT YET WIRED" header (`cc-first-open.sh:344`, `:347`, `:392`; research §9) | Documentation / Architecture | Mostly Accurate; Minor | fact-check claim 13; architecture #1 | for-author | — | 🟡 Acknowledged; §9 bullet added (pass-1 fix) | Revisit trigger: the second unit's wiring; §9 now lists replacing the header and re-checking these comments. Override-log row 2026-12-09. |
 | A6 | The "anchor it at $CLAUDE_PROJECT_DIR" reason was printed for `npx some-tool`, `uvx tool`, `echo hi`, where anchoring cannot help (`cc-first-open.sh:115-118`) | API / Documentation | Mostly Accurate; Minor | fact-check claim 17; api-consistency F4 | for-author | — | Fixed (pass-1 fix): only a path with a slash, or an interpreter's script, gets it | — |
+| A8 | A1's slash rule refuses `.mcp.json` `node server.js` with a false reason ("not an in-checkout file"), and decision 3 of the 12-04 research doc still says relative MCP paths stay acknowledgeable | API / Architecture | Inconsistent; Informational | api-consistency final F2; architecture final #3; fact-check claims 13 (r2), 18 (r1), 19 (r3) | for-author | — | Fixed (pass-2 fix): the reason names the slash rule (both allowlist reasons); decision 3 corrected | — |
+| A9 | Every link below any `.claude/` is a configuration record: a `.claude/worktrees/<name>/` with installed `node_modules` makes the check slow (1000 links, 14 s), past FO_MAX_FILES permanently off, or unacknowledgeable (pnpm directory links) | Performance | Medium | performance-reviewer final #1 | for-orchestrator-synthesis | — | 🟡 Deferred | Revisit trigger: the second unit's wiring, or the first report of such a worktree; fails closed meanwhile, and the owner's checkout has no such links. Override-log row 2026-12-09. |
+| A10 | Doc and comment corrections: "six ambers" (seven); §9 "`--trust-config` cases" (none exist); the 12-04 brief path moved to `closed/`; the pre-mortem paragraph ignores another branch's file; the header's settings-off list; `"${CLAUDE_PROJECT_DIR}"` quoted and braced together; the printed "on" line omits links | Documentation | Incorrect (doc-only); Stale; Mostly Accurate; Minor | fact-check final claims 3, 8, 15, 18, 23, 25 (r1-r3); api-consistency final F3; tech-debt final D4, D6 | for-author | — | Fixed (pass-2 fix) | — |
+| A11 | R1's fall-through `FO_NCONF` increment had no test: a mutant without it passed 25/25 | Testing | Mostly Accurate | fact-check claims 27 (r3), 28/31 (r1); tech-debt final D3 | for-author | — | Fixed (pass-2 fix): a lone `.MCP.json` case; the mutant now fails | — |
+| A12 | Commit 90b2e60d says the 24 cases are "otherwise unchanged", omitting the device-link case's `bash -c` | Documentation | Mostly Accurate | fact-check claim 29 (r3) | for-author | — | 🟡 Accepted-immutable | The commit is below this loop's fixes and the branch may only add commits; the research doc was corrected under A7. Override-log row 2026-12-09. |
 | A7 | "The 24 cases are otherwise as at facc8648" omits the device-link case's `bash -c`; "all 24 failed with `fo_launch: command not found`" was 23 (research `:161`; 12-09 doc `:13`, `:19`) | Documentation | Mostly Accurate | fact-check claims 19, 23 | for-author | — | Fixed (pass-1 fix) | — |
 
 ---
@@ -42,6 +49,11 @@ Fact-check runs: 1
 | C8 | The screen does not name every digested file (skills without a shell line; entries past FO_SHOW) | security-reviewer #3 | Informational | for-author | — | Won't-Fix (override-log 2026-12-09) |
 | C9 | The tool is inert on main until the second unit (D1); `--setting-sources user` appears five times (D4) | tech-debt-triage D1, D4 | Low | for-orchestrator-synthesis | — | Won't-Fix (override-log 2026-12-09) |
 | C10 | No line headroom under the ~400-line cap; the unit sits at the ~800-line review limit | tech-debt-triage D2 | Medium (advisory) | for-orchestrator-synthesis | — | Won't-Fix (override-log 2026-12-09): the fixes were fitted (tool 396 lines, unit 800) |
+| C12 | `fo_screen WS PID` comment; the function takes WS only | api-consistency final F4 | Minor | for-author | — | Fixed (pass-2 fix) |
+| C13 | Instruction names are matched in exact case while configuration names are matched in any case; `.claude/Rules/r.md` is not listed | api-consistency final F5; tech-debt final D2 | Informational; Low | for-author | — | Won't-Fix (override-log 2026-12-09) |
+| C14 | One long `@` token in a 63 MiB instruction file keeps grep busy past FO_TIMEOUT | performance-reviewer final #2 | Low | for-author | — | Won't-Fix (override-log 2026-12-09) |
+| C15 | Advisory names (`AGENTS.md`, `.gitattributes`, `.devcontainer`) inside a worktree under `.claude/` are counted as configuration by the earlier generic arm | architecture final #2 | Minor | for-orchestrator-synthesis | — | Won't-Fix (override-log 2026-12-09) |
+| C16 | A marketplace sourced from a directory inside the checkout is listed as "fetched from outside" | security-reviewer final #3 | Informational | for-author | — | Won't-Fix (override-log 2026-12-09) |
 | C11 | Test scaffolding the second unit must remove fails nothing if missed | tech-debt-triage D5 | Low | for-orchestrator-synthesis | — | Deferred: §9's last bullets list it; the handoff marker asks the cycle to copy them into the unit-2 brief (override-log 2026-12-09) |
 
 ---
@@ -58,7 +70,7 @@ Fact-check runs: 1
 
 ## ✅ Confirmed Good
 
-Not collected on a `--loop-pass` (Stage 2.5 skipped; routed endorsement claims stay pending execution verification for the confirming pass).
+Not collected on a `--loop-pass`. Pass 2 found reds, so its endorsements were not verified (Stage 2.5 runs on the pass that closes the loop).
 
 ---
 
@@ -82,6 +94,8 @@ All core critics ran; no skips applied. Contextual: architecture-review (new mod
 | 2 | `cc-first-open.sh:28-29`, `:339` | FC-6, perf-3 | distinct defects: same mechanism stated by both (A4, C2) |
 | 3 | `cc-first-open.sh:252-295` | perf-1, perf-2, FC-5 | distinct defects: unbounded per-match work (A2) and the unreported final overrun (C1) |
 | 4 | `cc-first-open.sh:344-392`, research §9 | FC-13, arch-1 | distinct defects: stale tense (A5) and a missing to-do line (A5), one row |
+| 5 (pass 2) | `cc-first-open.sh:265-271` | FC-26, sec-2, arch-1, api-F1, debt-D1 | one defect (R3); every source named the same mechanism, and the critics' shared caution (links, nested worktrees) set the fix's shape |
+| 6 (pass 2) | `cc-first-open.sh:229-235` | sec-1, perf-1 | distinct defects: names the walk misses (R2) and links it takes too broadly (A9) |
 
 ---
 

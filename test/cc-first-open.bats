@@ -60,7 +60,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   printf 'notes\n' > "$WS/CLAUDE.md"
   launch
   widened
-  grep -q 'on (no settings file, .mcp.json, skill, subagent, command or workflow)' "$OUT"
+  grep -q 'on (no settings file, .mcp.json, skill, subagent, command, workflow or link under .claude)' "$OUT"
 }
 
 @test "FO_CLAUDE starts narrowed once the tool is sourced, before any launch" {
@@ -79,7 +79,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
 }
 
 @test "acknowledging the printed digest turns settings on at the next launch" {
-  with_hook
+  with_hook; ln -s check.sh "$WS/.claude/hooks/link.sh"  # a link under .claude stays acknowledgeable
   launch
   local d; d="$(digest)"
   run fo_trust "$WS" pid123 "$d"
@@ -171,7 +171,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   for c in '/usr/local/bin/tool' 'node -e 1' 'https://example.com/x.sh' 'run.py' 'npx some-tool' 'echo hi' 'npx ./x.js'; do
     hook_settings "$WS/.claude/settings.json" "$c"
     launch; narrowed
-    grep -q 'not an in-checkout file, nor a reviewed interpreter' "$OUT" || { echo "wrong reason: $c"; return 1; }
+    grep -q 'not an in-checkout path with a slash, nor a reviewed interpreter' "$OUT" || { echo "wrong reason: $c"; return 1; }
     run ! grep -q 'relative path' "$OUT"
   done
   jq -n '{statusLine: {type: "command", command: "./run.py"}}' > "$WS/.claude/settings.json"
@@ -186,16 +186,14 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   mkdir -p "$WS/tools"
   printf 'x\n' > "$WS/tools/srv.js"
   jq -n '{mcpServers: {local: {command: "node", args: ["tools/srv.js"]}, remote: {type: "http", url: "https://mcp.example"}}}' > "$WS/.mcp.json"
-  launch
-  narrowed
+  launch; narrowed
   grep -q 'MCP server local (.mcp.json).*-> tools/srv.js' "$OUT"
   grep -q 'MCP server remote (.mcp.json): https://mcp.example' "$OUT"
   run ! grep -q 'Cannot be acknowledged' "$OUT"
   jq -n '{mcpServers: {x: {command: "uvx", args: ["pkg"]}}}' > "$WS/.mcp.json"
-  launch
-  grep -q 'Cannot be acknowledged' "$OUT"
+  launch; grep -q 'Cannot be acknowledged' "$OUT"
   printf 'x\n' > "$WS/inspect"; jq -n '{mcpServers: {d: {command: "node", args: ["inspect", "tools/srv.js"]}}}' > "$WS/.mcp.json"
-  launch; grep -q 'MCP server d (.mcp.json): node inspect tools/srv.js  (not an in-checkout file' "$OUT"
+  launch; grep -q 'MCP server d (.mcp.json): node inspect tools/srv.js  (not an in-checkout path' "$OUT"
 }
 
 @test "each H2 path keeps settings off and names the gap" {
@@ -240,11 +238,12 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
 }
 
-@test "a configuration name in another case is walked and cannot be acknowledged" {
-  mkdir -p "$WS/.claude" "$WS/.Claude/skills/s"; printf 'x\n' | tee "$WS/.Claude/skills/s/SKILL.md" "$WS/.MCP.json" "$WS/.claude/Settings.json" > /dev/null
-  launch; narrowed; run ! grep -q -- '--trust-config' "$OUT"
-  grep -q '.MCP.json (matched by the walk, not modelled' "$OUT"; grep -q '.Claude/skills/s/SKILL.md (matched by' "$OUT"
-  grep -q '.claude/Settings.json (another case of a settings file name' "$OUT"
+@test "a configuration name in another case or spelling is walked and cannot be acknowledged" {
+  printf 'x\n' > "$WS/.MCP.json"; launch; narrowed; grep -q '.MCP.json (matched by the walk, not modelled' "$OUT"  # alone: counted
+  mkdir -p "$WS/.claude/Workflows" "$WS/.Claude/skills/s" "$WS/.claude/ſkills/s" "$WS/.claude/w/.claude/agents"; printf 'x\n' | tee "$WS/.Claude/skills/s/SKILL.md" "$WS/.claude/Settings.json" "$WS/.claude/Workflows/w.js" "$WS/.claude/ſkills/s/SKILL.md" "$WS/.mcp.jſon" "$WS/.claude/w/.MCP.json" "$WS/.claude/w/.claude/agents/a.md" > /dev/null
+  launch; narrowed; run ! grep -q -- '--trust-config' "$OUT"; grep -q '.Claude/skills/s/SKILL.md (matched by' "$OUT"; grep -q '.mcp.j.*on (matched by' "$OUT"
+  for f in Settings.json Workflows/w.js '.*kills/s/SKILL.md' w/.MCP.json; do grep -q "\.claude/$f (another case or spelling of a configuration name" "$OUT"; done
+  run ! grep -q 'agents/a.md (another' "$OUT"  # an exact name under a nested .claude is not a variant
 }
 
 @test "a matched file over FO_MAX_READ is never read whole: settings stay off and the gap is named" {

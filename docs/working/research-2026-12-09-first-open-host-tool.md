@@ -22,12 +22,12 @@ Failure-pattern grep: `rg -n '^- \*\*FP-' docs/failure-patterns.md | rg -i 'iner
 ## Verification
 
 - `scripts/confine-tests.sh --probe` exit 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the gate is `bats` plus `scripts/hermeticity-lint --root .` (passes, 140 files).
-- Suites: `test/cc-first-open.bats` (24 pass at 90b2e60d; 25 after the pass-1 fixes), and the neighbours the tool or the hook could touch: `test/cc-isolated-functions.bats`, `test/cc-host-tool-sources.bats`, `test/cc-verify.bats`, `test/install-host.bats`, `test/hooks/live-verify-gate.bats`.
-- Size: 791 changed code lines against main at 90b2e60d (`cc-first-open.sh` 399, `test/cc-first-open.bats` 392); 800 after the pass-1 fixes (396 and 404), at the ~800 limit (pr-prep step 1a's count).
+- Suites: `test/cc-first-open.bats` (24 pass at 90b2e60d; 25 after the pass-1 fixes and after the final-pass fixes), and the neighbours the tool or the hook could touch: `test/cc-isolated-functions.bats`, `test/cc-host-tool-sources.bats`, `test/cc-verify.bats`, `test/install-host.bats`, `test/hooks/live-verify-gate.bats`.
+- Size: 791 changed code lines against main at 90b2e60d (`cc-first-open.sh` 399, `test/cc-first-open.bats` 392); 800 after the pass-1 fixes (396 and 404), and 800 after the final-pass fixes (397 and 403), at the ~800 limit (pr-prep step 1a's count).
 
 ## Pre-mortem fallback (pr-prep step 1c)
 
-The trigger's condition holds (over 500 lines, no `docs/working/pre-mortem-*.md`), but the plan-time pre-mortem of bypass families exists: §4 of `docs/working/research-2026-12-04-first-open-check-build.md`, written under CLAUDE.md's rule for enforcement-file plans. Running it again under another name is the duplicate run the step's R2 note says to avoid, so it was not rerun.
+The trigger's condition holds (over 500 lines, and no `docs/working/pre-mortem-*.md` for this branch; the one present belongs to another), but the plan-time pre-mortem of bypass families exists: §4 of `docs/working/research-2026-12-04-first-open-check-build.md`, written under CLAUDE.md's rule for enforcement-file plans. Running it again under another name is the duplicate run the step's R2 note says to avoid, so it was not rerun.
 
 ## Size
 
@@ -37,7 +37,7 @@ Q-435 [3] chose this unit as the lower half of the split, named at 786 lines in 
 
 Rubric: `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md`.
 
-**Pass 1** (`/code-review --loop-pass`, full branch at 90b2e60d, fact-check k=1, all five critics; no short-circuit: no fact-check red). One red, six ambers, eleven greens:
+**Pass 1** (`/code-review --loop-pass`, full branch at 90b2e60d, fact-check k=1, all five critics; no short-circuit: no fact-check red). One red, seven ambers, eleven greens:
 
 - R1 (security #1): configuration names matched case-sensitively, so `.MCP.json` read as "no configuration". The walk now matches those names in any case; a variant counts as configuration and cannot be acknowledged; the walk's fall-through arm counts too, so it can no longer leave settings on.
 - A1 (security #2): `node inspect tools/x.js` digested a root file `inspect`; an interpreter's script argument must now hold a slash.
@@ -47,4 +47,11 @@ Rubric: `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md
 - Each fix has a test that fails on 90b2e60d's tool (run with this branch's tests against that tool; the timing cases 12 and 13 are load-sensitive there).
 - Declined findings: ten override-log rows dated 2026-12-09.
 
-Failure-pattern entry: FP-210 (a configuration name matched in one case while its consumer may match in any). The other fixes close gaps in this tool's own bounds and allowlist that FP-036 and FP-118 already describe.
+**Pass 2** (`/code-review` without `--loop-pass`, meant as the final confirming pass: full branch at d5079cdb, fact-check k=3, all five critics; the terminal pass never short-circuits). Two reds, five ambers, five greens; it does not close the loop:
+
+- R2 (security final #1): spellings that fold to a gated name only under Unicode folding (`.mcp.jſon`, `.claude/ſkills/`) were never walked, so the launch said "on". The walk now takes `.mcp.j*on` and any non-ASCII path under `.claude/`, and the generic arm refuses a non-ASCII path. Whether a given filesystem folds U+017F was not testable here; the fix fails closed either way.
+- R3 (all three fact-check replicates, security #2, architecture #1, api F1, tech-debt D1): R1 left case variants below an exact `.claude/` acknowledgeable. The generic arm now refuses a path whose lowercase form holds a gated segment (`settings.json`, `skills/`, `agents/`, `commands/`, `workflows/`, `.mcp.json`) that its own spelling lacks. Four critics warned that the first planned shape (refuse any directory below `.claude/` but the four) would also refuse links and nested worktrees, which this arm receives too; the segment test does not, and the owner's checkout scans as before (34 counted, none refused). One residual: `.claude/Skills/a/.claude/skills/b/x` passes, though it is still digested.
+- A8: the allowlist reason now names the slash rule; decision 3 of the 12-04 doc corrected. A10, A11, C12: doc, comment and test fixes, including a lone `.MCP.json` case that kills the fall-through mutant. A9 (links under `node_modules` in a worktree under `.claude/`): deferred with a revisit trigger. A12: an immutable commit message, accepted.
+- Six override-log rows dated 2026-12-09 for the declined findings.
+
+Failure-pattern entry: FP-210 (a configuration name matched in one case while its consumer may match in any). Pass 2's R2 and R3 are the same pattern (the walk's fold and the case arms' differ from the filesystem's), so no new entry. The other fixes close gaps in this tool's own bounds and allowlist that FP-036 and FP-118 already describe.
