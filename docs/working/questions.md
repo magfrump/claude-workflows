@@ -35,9 +35,30 @@ The index below is generated — edit entries, not the table.
 | [Q-437](#q-437--blocked-2026-12-07-git-exec-state-c2-3) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three ... | 2026-12-08 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-432](#q-432--image-lag) | you: terminal | Install the release that carries the filter-driver fix you approved in Q-430: the gate no longer runs a rep... | 2026-12-07 |
+| [Q-440](#q-440--q429-host-shfmt-and-recheck) | you: terminal | On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explain... | 2026-12-08 |
 <!-- index:end -->
 
 ## Open
+
+### Q-440 · q429-host-shfmt-and-recheck
+**Needs:** you: terminal · **Opened:** 2026-12-08 · **Status:** OPEN
+
+On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explained after Q-439 (the host-follow-ups entry, archived).
+
+- **Why it's yours:** only the host can install a binary there or run its git 2.55; the container has no network.
+- **Read:** the roadmap's Now item "Agent: Q-429 host-run failures"; the merge f4928149 (cc-isolated tests now ignore the runner's global git config); `devcontainer-config/Dockerfile:168-170` (the shfmt pin and checksums).
+
+What the paste does, in order:
+1. Installs shfmt v3.13.1, the release the container image pins, into `~/.local/bin`, after checking it against the Dockerfile's sha256. Your current `/usr/bin/shfmt` is Ubuntu's older build; the auto-approve hook cannot parse with it, so it refuses commands. That is safe, but 3 tests fail. The `command -v` line shows which shfmt your PATH finds first; it must be the new one.
+2. Prints your git template setting, to confirm what caused 3 of the 6 exit-scan failures (it was inferred, not read).
+3. Re-runs `cc-isolated-functions.bats` (fixed at f4928149) and `auto-approve-allowed-commands.bats`, both expected to pass in full, into `.bats/q440.out`.
+
+```
+cd "$(mktemp -d)" && wget -q https://github.com/mvdan/sh/releases/download/v3.13.1/shfmt_v3.13.1_linux_amd64 -O shfmt && echo "fb096c5d1ac6beabbdbaa2874d025badb03ee07929f0c9ff67563ce8c75398b1  shfmt" | sha256sum -c - && mkdir -p ~/.local/bin && install -m 0755 shfmt ~/.local/bin/shfmt && cd /home/magfrump/claude-workflows && { command -v shfmt; shfmt --version; git config --show-origin --get-all init.templateDir; echo "GIT_TEMPLATE_DIR=${GIT_TEMPLATE_DIR-unset}"; bats test/cc-isolated-functions.bats test/auto-approve-allowed-commands.bats; } > .bats/q440.out 2>&1; tail -3 .bats/q440.out
+```
+
+- **Interim:** nothing waits on this. The container's own shfmt is pinned, so the hook works where it runs; the 3 tests fail only on the host.
+- **If the answer differs:** if PATH still finds `/usr/bin/shfmt` first, either put `~/.local/bin` ahead of it or remove Ubuntu's package (`sudo apt remove shfmt`). Any not ok in `.bats/q440.out` goes back to diagnosis.
 
 ### Q-435 · blocked-2026-12-04-first-open-check-build-2
 **Needs:** you: judgment · **Opened:** 2026-12-07 · **Status:** OPEN
