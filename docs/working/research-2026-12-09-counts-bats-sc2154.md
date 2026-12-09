@@ -6,14 +6,14 @@ Reproduction: `shellcheck -x -e SC1091 -s bash -S warning test/scripts/questions
 
 ## Findings
 
-- Gate 6 (`check_shellcheck` in `scripts/health-check.sh`) runs shellcheck at `-S warning` on every `.bats` file; one warning fails the gate.
+- Gate 6 (`check_shellcheck` in `scripts/health-check.sh`) runs shellcheck at `-S warning` on every `.bats` file outside the pruned roots (.git/, .claude/, .worktrees/, external/, archive/), which includes this one; one warning fails the gate.
 - The test added by f32e3bff reads `$stderr` after `run --separate-stderr`. Bats assigns it inside `run`, out of shellcheck's sight.
 - shellcheck reports SC2154 once per variable, at its first reference (line 121, the `echo "$output$stderr"` fallback), so one directive on that command clears the file.
 - Prior art: `test/scripts/dev-cycle.bats` (lines 185, 422, 519, 834, 1252) already suppresses this exact case with a line-scoped `# shellcheck disable=SC2154  # bats sets $stderr under --separate-stderr` on the command before the first `$stderr` read. `test/scripts/build-loop-orchestrator.bats` reads `$stderr` too and passes gate 6 with no SC2154 directive (checked: exit 0; why shellcheck stays quiet there was not investigated), so it offers no directive form to copy.
 
 ## Design choices
 
-- Directive placement and form: prior art dominates (Path A): the line-scoped directive with the same comment text as `dev-cycle.bats`, placed on the first `$stderr` reference. A file-wide directive or a `.shellcheckrc` entry would hide real unassigned-variable bugs elsewhere; assigning `stderr=` up front would change the test. No divergent design needed (under 3 viable options once constraint S3, one source of truth per pattern, is applied).
+- Directive placement and form: prior art dominates (Path A): the line-scoped directive with the same comment text as `dev-cycle.bats`, placed on the first `$stderr` reference. A file-wide directive or a `.shellcheckrc` entry would hide real unassigned-variable bugs elsewhere; assigning `stderr=` up front would change the test. No divergent design needed (under 3 viable options once constraint S3 is applied: reuse the existing reviewed mechanism before adding a second, one source of truth per rule).
 
 ## Gotchas
 
