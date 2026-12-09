@@ -34,12 +34,81 @@ The index below is generated — edit entries, not the table.
 | [Q-436](#q-436--s3-reuse-over-s8-small-units) | you: judgment | How should constraint S3 (reuse the existing reviewed mechanism) rank against S8 (keep units small; one `gi... | 2026-12-07 |
 | [Q-437](#q-437--blocked-2026-12-07-git-exec-state-c2-3) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three ... | 2026-12-08 |
 | [Q-444](#q-444--gate-only-changes-approved-by-release-2) | you: judgment | Merge entries have now passed 11 a week in 3 of the last 4 weekly digests, the bar you set in Q-323 [2] for... | 2026-12-09 |
+| [Q-445](#q-445--merge-gate-2026-12-09-counts-refusal-tests-and-comment-2d7e65db45f1) | you: judgment | Merge the follow-up to Q-441: `questions.sh counts` refuses an entry with an empty slug every time (not onl... | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-440](#q-440--q429-host-shfmt-and-recheck) | you: terminal | On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explain... | 2026-12-08 |
 | [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries the `questions.sh counts` fix you approved in Q-441: `counts` keeps counti... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
+
+### Q-445 · merge-gate-2026-12-09-counts-refusal-tests-and-comment-2d7e65db45f1
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+
+Merge the follow-up to Q-441: `questions.sh counts` refuses an entry with an empty slug every time (not only when its summary is empty too), with a test for each refusal and the `archive_dates` comment corrected?
+
+**If you say no:** nothing merges; an entry whose heading has no slug but has a summary is still miscounted by `counts` instead of refused, and the comment still misdescribes where an entry's Opened date comes from.
+
+The loop's change (`scripts/questions.sh` +39 / -11 lines): `counts` now splits each entry's row on a separator byte (`\037`) instead of a tab, since a tab split let an empty slug slide into the summary field. Three new bats cases cover the missing slug (with and without a summary), the separator byte, and an answer line `counts` cannot read. The loop reports 76 of 76 tests passing in the two counts suites. On real data the output matches main's byte for byte (the loop's claim).
+
+- **Beyond the brief (the loop's):** review added one more refusal: a `\037` byte already in an entry's heading, Needs line or summary stops the count, named by the entry's ID (a summary holding one was counted before). The brief's criterion 3 asked the comment to say Opened is a UTC date; the loop found 180 of 186 entries opened across UTC midnight carry the local date, so the comment says that instead.
+- **Not fixed here:** the shellcheck warning (SC2154) at `test/scripts/questions-counts.bats:121` that turned today's health check red (roadmap Now agent work). This branch leaves that line as main has it and adds no new warning, so the health check stays red after this merge.
+- **Left for the cycle (filed as a roadmap Idea):** `check`, `index`, `open`, `migrate` and `archive` still split the same rows on tabs, so an empty slug or a tab inside a Status line misreads there too.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-09-fix-counts-refusal-tests-and-comment.md`, 0 red and 7 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** nothing new: `counts` is a read-only report over the questions files, and the change only adds refusals; no input reaches a shell.
+
+Paths self-merge's floor would refuse: `scripts/questions.sh` is gate code (GATE_CODE), which takes effect at the next image release, and `docs/failure-patterns.md` (the failure-pattern library; the loop added FP-209). No instruction file or dot path.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges branch tip 2d7e65db | Reading this entry; the next release paste (Q-443, rewritten) installs it | A valid entry is refused by the new `\037` rule; one `git revert` undoes it |
+| **[2] drop** | The brief closes; `counts` keeps the tab split | None now | An entry with no slug keeps being miscounted |
+| **[3] changes needed** | Your note goes back to the loop, which rebuilds | A note | One more loop run and merge entry |
+
+- **Read:** the loop's research doc `docs/working/research-2026-12-09-counts-refusal-tests-and-comment.md` and the rubric above, both on branch `fix/counts-refusal-tests-and-comment`.
+- **Blocks:** roadmap In flight "`questions.sh counts` refusal and comment the counts review found".
+- **Interim:** nothing merges.
+
+Tip: 2d7e65db45f1a7580ddb535da3437aa198cf2a09
+
+`--check`'s lines:
+
+> ok docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md 2d7e65db45f1a7580ddb535da3437aa198cf2a09 4c762116fbfd11391accfba1a8cabc72f556e7a5
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md M docs/failure-patterns.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/api-consistency-review-2026-12-09-counts-refusal-final.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/api-consistency-review-2026-12-09-counts-refusal-p1.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/api-consistency-review-2026-12-09-counts-refusal-p2.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-final-r1.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-final-r2.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-final-r3.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-final.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-p1.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-p2.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-submitted-claims-2026-12-09-counts-refusal.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-review-rubric-2026-12-09-fix-counts-refusal-tests-and-comment.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/performance-review-2026-12-09-counts-refusal-final.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/performance-review-2026-12-09-counts-refusal-p1.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/performance-review-2026-12-09-counts-refusal-p2.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/security-review-2026-12-09-counts-refusal-final.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/security-review-2026-12-09-counts-refusal-p1.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/security-review-2026-12-09-counts-refusal-p2.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md M docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/working/research-2026-12-09-counts-refusal-tests-and-comment.md
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md M scripts/questions.sh
+> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md M test/scripts/questions-counts.bats
+> rubric docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md: clean docs/reviews/code-review-rubric-2026-12-09-fix-counts-refusal-tests-and-comment.md: 0 red and 7 amber rows, none open
+> rubric docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-fix-counts-refusal-tests-and-comment.md: 1, 1, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (the loop's own words):
+
+> ok docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md 2d7e65db45f1a7580ddb535da3437aa198cf2a09
+> No question for the owner. Two departures from the brief, for the record:
+> - Brief criterion 3 asked the comment to say Opened comes from the cycle's UTC stamp. History says otherwise: of 186 entries opened across UTC midnight, 180 carry the local date and only 6 the UTC date (Q-227, Q-228, Q-416 to Q-419). The comment says that instead.
+> - Review added one refusal beyond the brief's list: a \037 byte (the new field separator) already in an entry's heading, Needs line or summary stops the count, named by the entry's ID.
+> Follow-up for the cycle: check, index, open, migrate and archive still split the same rows on tabs, so an empty slug or a tab typed inside Status still misreads there (and in counts, a tab in Status counts a choice as a merge). Fix it once, in parse_entries' row format.
+> Review record: docs/reviews/code-review-rubric-2026-12-09-fix-counts-refusal-tests-and-comment.md (0 red, 7 amber, all fixed or acknowledged; fact-check runs 1, 1, 3).
 
 ### Q-444 · gate-only-changes-approved-by-release-2
 **Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -64,25 +133,25 @@ The numbers since the last ask: merge entries opened 20 (2026-11-13 to 19), 36 (
 ### Q-443 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-09 · **Status:** OPEN
 
-Install the release that carries the `questions.sh counts` fix you approved in Q-441: `counts` keeps counting when an entry's answer date reads earlier than its Opened date.
+Install the release that carries the `questions.sh counts` fix you approved in Q-441: `counts` keeps counting when an entry's answer date reads earlier than its Opened date. (If you also approve Q-445, the follow-up `counts` fix, the cycle rewrites this paste to carry it; the paste refuses once main's gate code moves past it.)
 
 **If you say no:** the image's gate (built from ad272301c119, the release you installed for Q-432) keeps running: `questions.sh counts` still refuses any window holding Q-416, Q-417 or Q-418 with "nothing counted", so the weekly digest's ask counter and watch Q-381 (how many asks reach you) read nothing.
 
-- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `e72e38b40c0aa2d8c830ee6eef4253832a7b69f3`
+- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `8aba036c4666e91fff26b6728488afae23430ff2`
 - **Merged without your review:** none (no subject ends `(build-loop self-merge)`).
 - **What changes for you:**
   - `f32e3bff` (Q-441 [1]): `scripts/questions.sh counts` counts an entry answered "before" its Opened date (a UTC-versus-local date slip) as opened and answered, adds no wait for it to the median or max, and names it on a new stdout line `No wait (answered before its Opened; ...)`. Every other "nothing counted" refusal stays. One new bats case.
   - `697ac7ff` (Q-442 [1]): docs only, the after-the-fact review of the hand-merged test-run resume change; no script or test changed.
-- Routine: 4 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..e72e38b40c0aa2d8c830ee6eef4253832a7b69f3`
-- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 22 paths.
+- Routine: 5 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..8aba036c4666e91fff26b6728488afae23430ff2`
+- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 24 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: only if the install re-blesses (it does when a release changes a file under `devcontainer-config/` or `hooks/`; this one changes neither, so it should not), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install)
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-432 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "e72e38b40c0aa2d8c830ee6eef4253832a7b69f3:$p")"; then n=$((n+1)); else echo "release refused: $p changed after e72e38b40c0aa2d8c830ee6eef4253832a7b69f3: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "8aba036c4666e91fff26b6728488afae23430ff2:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 8aba036c4666e91fff26b6728488afae23430ff2: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
