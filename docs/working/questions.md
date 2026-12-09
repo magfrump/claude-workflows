@@ -34,12 +34,73 @@ The index below is generated — edit entries, not the table.
 | [Q-436](#q-436--s3-reuse-over-s8-small-units) | you: judgment | How should constraint S3 (reuse the existing reviewed mechanism) rank against S8 (keep units small; one `gi... | 2026-12-07 |
 | [Q-437](#q-437--blocked-2026-12-07-git-exec-state-c2-3) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three ... | 2026-12-08 |
 | [Q-441](#q-441--merge-gate-2026-12-09-counts-skips-inconsistent-entry-3a5da58710e9) | you: judgment | Merge the fix that lets `questions.sh counts` keep counting when an entry's answer date is before its Opene... | 2026-12-09 |
+| [Q-442](#q-442--merge-2026-12-09-post-hoc-review-test-run-resume-48baf40f54c7) | you: judgment | Merge the after-the-fact review of the hand-merged test-run resume change (f975ba97), which found nothing t... | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-432](#q-432--image-lag) | you: terminal | Install the release that carries the filter-driver fix you approved in Q-430: the gate no longer runs a rep... | 2026-12-07 |
 | [Q-440](#q-440--q429-host-shfmt-and-recheck) | you: terminal | On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explain... | 2026-12-08 |
 <!-- index:end -->
 
 ## Open
+
+### Q-442 · merge-2026-12-09-post-hoc-review-test-run-resume-48baf40f54c7
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+
+Merge the after-the-fact review of the hand-merged test-run resume change (f975ba97), which found nothing to fix in code?
+
+**If you say no:** nothing merges; the review stays on its branch, and the gate still cannot read row A11 of the 2026-12-08 rubric of `feat/test-run-resume`, so any later check of that merge reports it unread.
+
+f975ba97 reached main by a hand merge on 2026-12-08, outside a build loop, changing `scripts/run-tests.sh`, `scripts/test-run-report.sh` and `scripts/lib/run-log.sh`. The cycle's digest could not read one row of its review rubric. This branch is docs only: the loop checked each of that rubric's 4 red and 24 amber rows against main's code (all fixed, cited by file and line in its research doc), escaped the two pipes that split row A11 so it parses (no verdict changed; a dated correction line under it), and ran one `/code-review` pass over the merge's change, which found no red. No script or test changed.
+
+- **Recorded, not fixed (filed as roadmap Ideas):** amber A2, the gate-code pattern covers all of `scripts/lib/`, so libraries no gate uses (`run-log.sh` and at least four others) cannot self-merge and count as gate drift at a release; C13, `scripts/run-tests.sh` is now 538 lines, past the 500 at which constraint S8 (keep units small) lists files that must not grow, though it is not on that list.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md`, 0 red and 5 amber rows, none open, and the corrected `docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md`, 4 red and 24 amber rows, none open; fact-check runs per pass: 1, 3 and 3, 3, 3, 3, 3 respectively (the loops' own counts, not checked).
+
+Paths self-merge's floor would refuse: `docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md`, another branch's review record. No instruction file, dot path or gate code.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges branch tip 48baf40f | Reading this entry | A wording slip in a review record; one `git revert` undoes it |
+| **[2] drop** | The brief closes; A11 stays unreadable | None | Later checks of f975ba97 keep reporting its rubric unread |
+| **[3] changes needed** | Your note goes back to the loop, which rebuilds | A note | One more loop run and merge entry |
+
+- **Read:** `docs/working/research-2026-12-09-post-hoc-review-test-run-resume.md` and the new rubric, both on branch `review/post-hoc-test-run-resume`.
+- **Blocks:** roadmap In flight "Post-hoc review of f975ba97cb2c".
+- **Interim:** nothing merges.
+
+Tip: 48baf40f54c732b613904976d296da58f762e8dc
+
+`--check`'s lines:
+
+> ok docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md 48baf40f54c732b613904976d296da58f762e8dc f1954da9bc26ead29814c5d0f63677a59cf97269
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/api-consistency-review-2026-12-09-post-hoc-test-run-resume-p1.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/architecture-review-2026-12-09-post-hoc-test-run-resume-p1.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-final-r1.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-final-r2.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-final-r3.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-final.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-p1.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md M docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/performance-review-2026-12-09-post-hoc-test-run-resume-p1.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/security-review-2026-12-09-post-hoc-test-run-resume-p1.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/tech-debt-triage-review-2026-12-09-post-hoc-test-run-resume-p1.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md M docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md
+> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/working/research-2026-12-09-post-hoc-review-test-run-resume.md
+> rubric docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md: clean docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md: 4 red and 24 amber rows, none open
+> rubric docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md: 3, 3, 3, 3, 3 (the loop's own count, not checked)
+> rubric docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md: clean docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md: 0 red and 5 amber rows, none open
+> rubric docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md: 1, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (the loop's own words):
+
+> ok docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md 48baf40f54c732b613904976d296da58f762e8dc
+> No question blocks this branch; one item is for the cycle to route.
+> The post-hoc review of the hand merge f975ba97cb2c (scripts/run-tests.sh --resume and scripts/test-run-report.sh) found no red.
+> Every red and amber row of its 2026-12-08 rubric is fixed on main. Row A11 now parses (9 cells).
+> To route: amber A2 in docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md.
+> GATE_CODE, the pattern in scripts/lib/dev-cycle-read.sh that marks the gate's own code, covers all of scripts/lib/.
+> So scripts/lib/run-log.sh, which no gate uses, counts as gate code: its fixes cannot self-merge, and the image check counts it as gate drift.
+> At least four other non-gate libraries there share this. Moving the file or narrowing GATE_CODE was outside this brief.
 
 ### Q-441 · merge-gate-2026-12-09-counts-skips-inconsistent-entry-3a5da58710e9
 **Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -450,7 +511,7 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
 
 **If you say no:** the image's gate (built from 59eca0ede082, the release you installed for Q-426) keeps running: a filter named in a checkout's git config still runs in all seven of the gate's calls that touch a work tree.
 
-- C (the image): `59eca0ede0826c195bb65b570f34b6b969ffdcc5`; M (main): `b8e474a9e4409a112af6c29dd30dd0af6f29055e`
+- C (the image): `59eca0ede0826c195bb65b570f34b6b969ffdcc5`; M (main): `4752f025a20e24d74df56d8b87874b49f6867ef9`
 - **Merged without your review:** this self-merged under the build-loop policy (the subject flag is a pointer, not proof):
   - `349670f2 Merge branch 'docs/constraints-amend-pass' (build-loop self-merge)`
 
@@ -460,8 +521,8 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
   - `35122421` (Q-431 [1]): comment and record corrections only (a `scripts/hermeticity-lint` docstring, a `hooks/log-usage-post.sh` comment, decision-log row 93's line count); no behaviour change.
   - `f975ba97` (feat/test-run-resume, merged by hand): `scripts/run-tests.sh` keeps a run log under `.bats/` as each test ends, `--resume` continues a stopped run, and `scripts/test-run-report.sh` reports the results so far (the Q-429 paste uses both).
   - `ab3c4407` and `f4928149` (merged by hand, Q-429 and Q-439 follow-ups): test fixes only. A `build-loop-check.bats` hang under a terminal and a `board.bats` fixture git 2.55 refuses are fixed, and the cc-isolated tests ignore the runner's global git config (`guides/test-hermeticity.md` says how).
-- Routine: 10 cycle lands, 2 hand commits of your answers files (`ead0dfff`, `c89d233a`) and 3 roadmap or questions commits by hand (`b58e38e0`, `0ca92e71`, `f1def267`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 59eca0ede082..b8e474a9e4409a112af6c29dd30dd0af6f29055e`
+- Routine: 11 cycle lands, 2 hand commits of your answers files (`ead0dfff`, `c89d233a`) and 3 roadmap or questions commits by hand (`b58e38e0`, `0ca92e71`, `f1def267`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 59eca0ede082..4752f025a20e24d74df56d8b87874b49f6867ef9`
 - Paths changed outside `docs/`: `guides/test-hermeticity.md`, `hooks/log-usage-post.sh`, `scripts/build-loop.sh`, `scripts/hermeticity-lint`, `scripts/lib/run-log.sh`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`; under `test/`: 10 paths; under `docs/`: 106 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -469,7 +530,7 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-426 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "b8e474a9e4409a112af6c29dd30dd0af6f29055e:$p")"; then n=$((n+1)); else echo "release refused: $p changed after b8e474a9e4409a112af6c29dd30dd0af6f29055e: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "4752f025a20e24d74df56d8b87874b49f6867ef9:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 4752f025a20e24d74df56d8b87874b49f6867ef9: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
