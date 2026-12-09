@@ -1,418 +1,332 @@
-Commit: dc231859
+Commit: 6310aa15
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-q429-fixes (branch fix/q429-host-test-fixes)
-**Scope:** branch diff main...HEAD (test/scripts/board.bats, test/scripts/build-loop-check.bats) and commit dc231859's message; scripts/lib/board-answer.sh read as the check under test
-**Checked:** 2026-12-08
-**Total claims checked:** 18
-**Summary:** 10 verified, 3 mostly accurate, 0 stale, 0 incorrect, 5 unverifiable
+**Repository:** /workspace/.worktrees/wt-q439-hermetic (branch fix/q439-hermetic-git)
+**Scope:** `git diff main...HEAD` at HEAD 6310aa15 (test/cc-isolated-functions.bats, +8 lines) and the commit message of 6310aa15; enclosing helper test/hooks/hermetic-git.bash read for context
+**Checked:** 2026-12-08 (probes ran 2026-12-09T06:30Z–06:44Z UTC)
+**Total claims checked:** 17
+**Summary:** 13 verified, 1 mostly accurate, 0 stale, 2 incorrect, 1 unverifiable
 
-Hallucination log (`docs/reviews/hallucination-patterns.md`) read first. The relevant prior pattern is the test-tally class ("All 85 tests", "mode1-equiv 33", "fast suite 2481"): the gate figures (Claim 16) were re-run and compared against each suite's `1..N` plan line, not a grep over a shared file.
+Probe environment: container git 2.39.5, bats 1.8.2. The owner's host runs git 2.55.0; nothing here ran on the host. All probes ran in `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/` (scripts `setup.sh`, `mech.sh`, `run.sh`, `emptyhooks.sh`, `split.sh` there; outputs under `runs/` and `mech.out`). Hostile config used: a `GIT_CONFIG_GLOBAL` file setting `core.hooksPath` to an empty dir and `init.templateDir` to a dir holding only `hooks/post-checkout`, the same shape as the author's `q439h/host.gitconfig`. The tree copies were made with `git archive` of `test devcontainer-config scripts` at 6310aa15 and at main (b58e38e0).
 
-Execution environment: container git 2.39.5, bats 1.8.2, util-linux `script`. All captured output is under `/home/node/.claude/jobs/34c110b8/tmp/q429fc-r3/` (this run may write no file in the repo but this report). Version facts about git 2.45–2.55 come from git's published `git-refs` docs as returned by a web search (git-scm.com/docs/git-refs/2.46.0, /2.47.0, /2.49.0, /2.54.0) and from recall of git's `setup.c`; there is no network egress here to fetch them, so they are flagged as such where used.
+Hallucination-pattern log read (`docs/reviews/hallucination-patterns.md`). The closest logged class is "test tally in a commit message taken from a combined count". The tallies here (six, 8, 1..208) were each re-run separately and hold, so none matches.
 
 ---
 
-## Claim 1: "A git that can migrate refs (2.46+) also refuses a format-0 repository that names the reftable extension"
+## Claim 1: "The exit-scan tests plant hooks and expect git to run them; a runner's global core.hooksPath or init.templateDir with hooks in it changes both (Q-439)."
 
-**Location:** `test/scripts/board.bats:492-493`
+**Location:** `test/cc-isolated-functions.bats:15-16`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers which of the six failing tests each setting breaks, on git 2.39.5; does not establish the behaviour on the host's git 2.55.0 or for exit-scan tests outside the six.
+
+Both settings do break exit-scan tests, and they do it in the two ways the comment names. The opening clause reads as true of the exit-scan tests in general, though. Most of them plant hooks and assert the hooks are *not* run, for example `@test "exit scan (c): a submodule git dir's config, hooks and attributes are named, and not run"` (`test/cc-isolated-functions.bats:2009`). Only three of the six failures expect a planted hook to run: relremote, A14 and R3, which assert `[ -e "$TEST_TMPDIR/ran/hook-post-receive" ]` (`test/cc-isolated-functions.bats:2774`, `:3239`) and `for r in up pd leg; do [ -e "$TEST_TMPDIR/ran/hook-post-receive-$r" ]; done` (`:3205`). The other three fail because the template's own `post-checkout` makes a planted one show as a change, not as new. Each test asserts `[[ "$output" == *"+ hook $m/hooks/post-checkout "* ]]` (`:2015`), and the planted names include `post-checkout` (`:2473`).
+
+On main, a split run gave a clean three-and-three result. Only `core.hooksPath` set: relremote, A14 and R3 are `not ok`; (c), P6 and Q-096 are `ok`. Only `init.templateDir` set: the reverse. A more precise version: "Some exit-scan tests expect git to run a hook they plant, and others expect a planted hook to be new. A global core.hooksPath breaks the first kind, and an init.templateDir with hooks in it breaks the second."
+
+Command: `timeout 1300 bash split.sh > runs/split.out 2>&1`. cwd: `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3` (the script cds into `main/`). Exit 0. Started 2026-12-09T06:43:50Z.
+
+**Evidence:** `test/cc-isolated-functions.bats:15-16`, `test/cc-isolated-functions.bats:2009-2026`, `test/cc-isolated-functions.bats:2465-2479`, `test/cc-isolated-functions.bats:2774`, `test/cc-isolated-functions.bats:3205`, `test/cc-isolated-functions.bats:3239`, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/split.out
+
+---
+
+## Claim 2a: "these tests expect .git/hooks"
+
+**Location:** `test/cc-isolated-functions.bats:21`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the 8 tests that fail when `pin_hermetic_git`'s empty template dir is kept; does not establish that no other suite loading the helper needs `.git/hooks`.
+
+With `unset GIT_TEMPLATE_DIR` removed, a clean run of the whole file gives `1..208` with 8 `not ok`. Most of them fail because `.git/hooks` is missing, for example `chmod: cannot access '/tmp/tmp.EgxMTPcnxi/proj/.git/hooks': No such file or directory` (test 145) and `truncate: cannot open '.../proj/.git/hooks/pre-push' for writing: No such file or directory` (test 188). A template dir holding an empty `hooks/` directory (no samples) makes all 8 pass. Claim 2b gives that run's details.
+
+Command: `bash run.sh nounset clean`, i.e. `timeout 1200 bats test/cc-isolated-functions.bats` with `GIT_CONFIG_GLOBAL` unset. cwd: `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/nounset`. Exit 1, as expected for 8 failures. Ran 2026-12-09T06:32:12Z–06:37:50Z.
+
+**Evidence:** `test/cc-isolated-functions.bats:21-23`, `test/hooks/hermetic-git.bash:35-42`, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/nounset-clean.out, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/nounset-clean.out.meta
+
+---
+
+## Claim 2b: "these tests expect ... its *.sample hooks"
+
+**Location:** `test/cc-isolated-functions.bats:21-22`
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers the 8 tests that the empty template dir breaks, on git 2.39.5; does not establish whether some other test in the file would notice the samples' absence. The 200 tests that pass under the empty template dir show that none of them does.
+
+No test in the file depends on git's stock `*.sample` hooks. The only `.sample` reference is a test that plants its own sample: `plant_hook "$SCAN_WS/.git/hooks" pre-push.sample` (`test/cc-isolated-functions.bats:1679`). That test (116) fails under the empty template only because `plant_hook` creates the missing hooks dir (`mkdir -p "$1"`, `test/cc-isolated-functions.bats:1637`). I set `GIT_TEMPLATE_DIR` to a template holding an empty `hooks/` directory and no `*.sample` files, then ran the 8 tests that the empty template breaks. The result was `1..8` with all 8 `ok`. What these tests need is the `.git/hooks` directory, not its samples. The fix (stock templates) is still correct. A reader who takes the comment at its word, though, would keep the samples to satisfy a need that does not exist. Precise version: "these tests expect a .git/hooks directory to exist at launch."
+
+Command: `timeout 1000 bash emptyhooks.sh > runs/emptyhooks.out 2>&1`. The script runs `bats -f '<the 8 names>' test/cc-isolated-functions.bats` on a copy whose `:23` reads `export GIT_TEMPLATE_DIR=<tpl-emptyhooks>`. cwd: `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/emptyhooks`. Exit 0. Ran 2026-12-09T06:43:26Z–06:43:32Z.
+
+**Evidence:** `test/cc-isolated-functions.bats:21-22`, `test/cc-isolated-functions.bats:1636-1640`, `test/cc-isolated-functions.bats:1676-1682`, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/emptyhooks.out
+
+---
+
+## Claim 3: "The runner's init.templateDir is already gone with its global config."
+
+**Location:** `test/cc-isolated-functions.bats:22`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers an `init.templateDir` set in the runner's global config, and in its system config (cut off by `GIT_CONFIG_NOSYSTEM=1`), plus a runner-exported `GIT_TEMPLATE_DIR`; does not establish anything about `-c init.templateDir` on individual git command lines inside tests.
+
+`pin_hermetic_git` runs `unset $(git rev-parse --local-env-vars)` and `export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ATTR_NOSYSTEM=1` (`test/hooks/hermetic-git.bash:39-40`). The `--local-env-vars` list covers `GIT_CONFIG_PARAMETERS`, according to the helper's comment at `:79-80`. The probe started with the runner's `GIT_CONFIG_GLOBAL` pointing at the hostile config and `GIT_TEMPLATE_DIR` pointing at the hostile template, then sourced the HEAD helper and called `pin_hermetic_git` and `unset GIT_TEMPLATE_DIR`. It printed `init.templateDir now: [] core.hooksPath now: []`, and the new repository's hooks were the 13 stock samples, with no `post-checkout` among them.
+
+Command: `timeout 60 bash mech.sh > mech.out 2>&1` (section P3). cwd: `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3`. Exit 0. Ran 2026-12-09T06:30:05Z.
+
+**Evidence:** `test/cc-isolated-functions.bats:20-23`, `test/hooks/hermetic-git.bash:35-42`, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/mech.out
+
+---
+
+## Claim 4: `unset GIT_TEMPLATE_DIR` restores git's stock templates under `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1`. This is the effect stated at `:21` ("Keep git's stock templates").
+
+**Location:** `test/cc-isolated-functions.bats:21-23`
 **Type:** Behavioral / Configuration
-**Verdict:** Mostly accurate
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers git 2.39.5 in this container, whose compiled-in template dir is `/usr/share/git-core/templates`; does not establish the host's git 2.55.0 build or a git built with a different or missing default template path.
+
+With the pins in place and `GIT_TEMPLATE_DIR` still set to the helper's empty dir, `git init` makes no `.git/hooks` at all (`pinned (empty tpl): hooks dir exists? no`). After `unset GIT_TEMPLATE_DIR`, the new repository's `.git/hooks` holds 13 `*.sample` files, and `diff` against `/usr/share/git-core/templates/hooks` printed `matches /usr/share/git-core/templates/hooks`. With no config source left that could name a template dir, git falls back to its compiled-in default.
+
+Command: `timeout 60 bash mech.sh > mech.out 2>&1` (section P3). cwd: `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3`. Exit 0. Ran 2026-12-09T06:30:05Z.
+
+**Evidence:** `test/cc-isolated-functions.bats:23`, `test/hooks/hermetic-git.bash:41`, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/mech.out
+
+---
+
+## Claim 5: "Six 'exit scan' tests failed on the owner's host (Q-439)"
+
+**Location:** commit 6310aa15 message, paragraph 1
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the host outputs saved in `/workspace/.bats/`; does not establish whether a full host run has other exit-scan failures, because the host ran filtered subsets only.
+
+The six come from two host files, quoted here. `/workspace/.bats/q439b.out` (18 filtered tests) holds five: `not ok 1 exit scan (c)…`, `not ok 4 exit scan P6…`, `not ok 12 exit scan Q-096: under a UTF-8 locale a name ending mid-character…`, `not ok 16 exit scan A14…` and `not ok 17 exit scan R3…`. `/workspace/.bats/q439-exitscan.out` holds the sixth: `not ok 1 exit scan relremote: an embedded repo's relative local remote resolves in that repo`. These are the same six tests that fail on main under the hostile config here (Claim 13).
+
+**Evidence:** /workspace/.bats/q439b.out, /workspace/.bats/q439-exitscan.out, `docs/working/questions.md:180-205`
+
+---
+
+## Claim 6: "its ~/.gitconfig sets core.hooksPath" … "Notes: … the probe printed only hooksPath."
+
+**Location:** commit 6310aa15 message, paragraph 1 and Notes
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers what the host probe printed; does not establish the rest of the host's global or system config.
+
+`/workspace/.bats/q439b.out` under `== git config that could block a push into a bare repo` prints one line: `file:/home/magfrump/.gitconfig	/home/magfrump/.config/git/hooks`. That is the only key the probe reports, which matches the Note.
+
+**Evidence:** /workspace/.bats/q439b.out (lines 4-5)
+
+---
+
+## Claim 7: "so the hooks a test plants in a bare repo never run"
+
+**Location:** commit 6310aa15 message, paragraph 1
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a push into a bare repo whose own `hooks/post-receive` is planted, on git 2.39.5, plus the host's relremote probe on git 2.55.0; does not establish anything about hook types other than the receive-side ones these tests use.
+
+The probe pushed into a bare repo that had its own `post-receive`. It printed `cfg=/dev/null: post-receive RAN` and, with the hostile global config, `post-receive did NOT run`. On the host, `q439b.out` prints `push rc=0` / `hook did NOT run`. With only `core.hooksPath` set (Claim 1's split run), the three tests that assert a planted `post-receive` ran are exactly the ones that fail.
+
+Command: `timeout 60 bash mech.sh > mech.out 2>&1` (section P1). cwd: `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3`. Exit 0. Ran 2026-12-09T06:30:05Z.
+
+**Evidence:** /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/mech.out, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/split.out, /workspace/.bats/q439b.out (lines 6-10)
+
+---
+
+## Claim 8a: "init.templateDir carries a post-checkout hook into every new repository" (the mechanism)
+
+**Location:** commit 6310aa15 message, paragraph 1
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `git init` / `git init --bare` with a global `init.templateDir` whose `hooks/` holds `post-checkout`, on git 2.39.5; does not establish anything about clones made with `--template` or other git versions.
+
+With the hostile global config, `git init -q --bare t1` gave `hostile: post-checkout`: the template hook, and none of the stock samples. A clean init gave `13 entries, post-checkout? 0`. With only `init.templateDir` set, (c), P6 and Q-096 fail on main (Claim 1).
+
+Command: `timeout 60 bash mech.sh > mech.out 2>&1` (section P2). cwd: `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3`. Exit 0. Ran 2026-12-09T06:30:05Z.
+
+**Evidence:** /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/mech.out, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/split.out
+
+---
+
+## Claim 8b: "(by the failures' '~ hook post-checkout') its init.templateDir" (that the owner's host has such a template dir)
+
+**Location:** commit 6310aa15 message, paragraph 1 and Notes ("the host's templateDir is inferred from the failure output, not read")
+**Type:** Reference
+**Verdict:** Unverifiable
 **Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers whether the host output is consistent with a template dir that holds `post-checkout`; does not establish where it is set: global `init.templateDir`, system config, or an exported `GIT_TEMPLATE_DIR`.
+
+The host output fits the inference closely. `q439b.out` shows `~ hook /tmp/tmp.sk4ZJYg96C/proj/.git/modules/sub/hooks/post-checkout`, a changed hook and not a new one, in a repo the test had just made with `git init -q --bare`. Three freshly made bare repos in the A14 output each list `+ hook …/hooks/post-checkout  file 755 4f1aa3e7ff690346`, with the same hash and no `*.sample` entries. The commit itself labels this an inference. Confirming it needs `git config --show-origin --get-all init.templateDir` and `echo "$GIT_TEMPLATE_DIR"` run on the host. The fix pins all three sources, so the answer does not change the fix.
+
+**Evidence:** /workspace/.bats/q439b.out (lines 15-30, the A14 block around line 109)
+
+---
+
+## Claim 9: "setup() now calls pin_hermetic_git (test/hooks/hermetic-git.bash), the repo's existing helper"
+
+**Location:** commit 6310aa15 message, paragraph 1; `test/cc-isolated-functions.bats:17-20`
+**Type:** Architectural / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the helper existing on main and being called first in setup(); does not establish whether the helper's own header comment ("Load it from a suite in test/hooks/") should now mention callers outside test/hooks/. Callers outside test/hooks/ already existed on main.
+
+The diff adds `load hooks/hermetic-git` and `setup() {` / `  pin_hermetic_git` (`test/cc-isolated-functions.bats:17-20`). On main, the helper was last changed in `974fb263 test(hermetic-git), docs(working): address the full review pass`, and `git grep pin_hermetic_git main -- test` finds six callers, among them `test/pr-prep-size-gate.bats` and `test/skills/review-fix-discipline.bats`.
+
+**Evidence:** `test/cc-isolated-functions.bats:17-23`, `test/hooks/hermetic-git.bash:35-42`
+
+---
+
+## Claim 10: "keeps git's stock templates, which these tests expect (.git/hooks and its *.sample hooks)"
+
+**Location:** commit 6310aa15 message, paragraph 1
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-author
-**Scope:** Covers the refusal mechanism (a v1-only extension in a version-0 repository is fatal to any git that knows the extension) and that every git with `git refs migrate` knows `refStorage`; does not establish on which git versions `refs migrate` actually succeeds on this fixture, which the "(2.46+)" gloss implies.
+**Scope:** The same finding as Claim 2b, repeated in the commit message; covers the samples half only (the `.git/hooks` half is Verified in Claim 2a).
 
-The refusal mechanism is real and its message is present in git 2.39 already, for the v1-only extension 2.39 knows (`objectFormat`), while 2.39 ignores `refStorage` as unknown:
+The template with an empty `hooks/` and no samples passes all 8 tests (`1..8`, all `ok`; Claim 2b gives the provenance). The tests need `.git/hooks`, not the `*.sample` files.
 
-```
-## v0 repo + extensions.refStorage (unknown to 2.39)
-rev-parse exit 0
-## v0 repo + extensions.objectFormat (v1-only, known to 2.39)
-fatal: repo version is 0, but v1-only extension found:
-	objectformat
-rev-parse exit 128
-```
-(`q429fc-r3/p1/probe1.txt`)
-
-Git learnt `extensions.refStorage` in 2.45 (paraphrased — no quote available because this is recall of git's release history, not checkable without network), so every git from 2.45 on refuses the old fixture, including all gits that have `refs migrate` (2.46+). That part holds.
-
-The parenthetical equates "can migrate refs" with 2.46+. For this fixture it does not: `offmain` builds a non-bare repo with commits on `main` and a `work` branch, which carries reflogs:
-
-```
-## reflogs
-r1/.git/logs/HEAD
-r1/.git/logs/refs/heads/main
-r1/.git/logs/refs/heads/work
-```
-(`q429fc-r3/p2/probe2.txt`, a repo built the way `test/scripts/board.bats:41-52,291` builds it)
-
-and the git-refs docs for 2.46.0 and 2.47.0 list "It is not possible to migrate repositories that have reflogs" as a known limitation; the 2.49.0 docs migrate reflogs by default (`--reflog`/`--no-reflog`). (paraphrased — no quote available because the docs were read through a web search, not fetched; unverified here.) So on 2.46–2.47 the `--dry-run` probe at `:495` fails on this repo and the test takes the else branch, where git refuses the repository (Claim 3).
-
-Precise version: "A git that knows the reftable extension (2.45+) refuses a format-0 repository that names it; where `refs migrate` can move this repo (2.48 or so, once it migrates reflogs) the refs move for real."
-
-**Evidence:** `test/scripts/board.bats:41-52`, `test/scripts/board.bats:291`, `test/scripts/board.bats:492-503`, `q429fc-r3/p1/probe1.txt` (cmd: `git init -q -b main r0` … `git -C r0 config extensions.objectFormat sha1; git -C r0 rev-parse main`, cwd `q429fc-r3/p1`, exit 128 as shown, 2026-12-09T02:59:38Z), `q429fc-r3/p2/probe2.txt`, https://git-scm.com/docs/git-refs/2.46.0, https://git-scm.com/docs/git-refs/2.47.0, https://git-scm.com/docs/git-refs/2.49.0
+**Evidence:** /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/emptyhooks.out, `test/cc-isolated-functions.bats:1676-1682`
 
 ---
 
-## Claim 2: "so there the refs move to a reftable for real"
+## Claim 11: "an empty template dir broke 8 of them"
 
-**Location:** `test/scripts/board.bats:493-494`
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers that the code calls a real migration (not a config edit) under a dry-run guard and migrates back; does not establish that the migration succeeds on git 2.55 for this fixture, nor the repository's state after the migration back.
-
-The code does what the comment says it attempts:
-
-```bash
-# test/scripts/board.bats:495-498
-if git -C "$a" refs migrate --ref-format=reftable --dry-run > /dev/null 2>&1; then
-    git -C "$a" refs migrate --ref-format=reftable
-    ans alpha Q-001 x; refused alpha "the repository keeps its refs in a reftable"
-    git -C "$a" refs migrate --ref-format=files
-```
-
-Whether it succeeds needs git with `refs migrate`; 2.39 has none (`git: 'refs' is not a git command`, `q429fc-r3/p1/probe1.txt`). Blocker: execution required on the host's git 2.55. Two host-only facts bear on it: (a) the dry run writes the migrated refs into a separate directory it reports on stdout (2.54 docs, read via web search, unverified), so a scratch directory is left under `.git` and its name is discarded by `> /dev/null`; nothing later in the test names it. (b) After `--ref-format=files`, the test runs `mkdir "$a/.git/reftable"` (`:504`) without `-p`; if the migration back left a `reftable/` directory the `mkdir` fails and the test fails loudly, not silently (paraphrased — no quote available because what `refs migrate` removes on the way back is git-internal behaviour not readable here).
-
-**Evidence:** `test/scripts/board.bats:495-506`, `q429fc-r3/p1/probe1.txt`
-
----
-
-## Claim 3: "an older git takes the extension in config as it is"
-
-**Location:** `test/scripts/board.bats:494`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers git before 2.45 (executed on 2.39.5); does not hold for git 2.45–2.47, which also reach the else branch on this fixture and refuse the repository.
-
-On 2.39.5 the else branch runs and git accepts the extension in config (`rev-parse exit 0`, Claim 1's probe), and the test passes (`ok 27 repository shapes the checks do not model refuse: … a reftable, config hooks`, `q429fc-r3/gate-board.txt:28`).
-
-The else branch is taken by every git whose dry run fails, not only by gits older than the extension: 2.45 (knows `refStorage`, has no `refs migrate`) and, per Claim 1, 2.46–2.47 (refuse to migrate a repo with reflogs). On those the `git -C "$a" config extensions.refStorage reftable` at `:500` succeeds and then git refuses the repository, so the next `ans` fails. "Older" is accurate only as "older than 2.45".
-
-**Evidence:** `test/scripts/board.bats:499-503`, `q429fc-r3/p1/probe1.txt`, `q429fc-r3/gate-board.txt:28`
-
----
-
-## Claim 4: The else branch (old git) still exercises board-answer.sh's reftable refusal
-
-**Location:** `test/scripts/board.bats:499-503`
+**Location:** commit 6310aa15 message, paragraph 1
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers git 2.39.5: the refusal is reached through the config arm of the check and asserted by its own `refused` call; does not establish the same on git 2.45–2.47 (where the branch fails, Claim 3) or the directory arm (asserted separately at `:504-505`, unchanged).
+**Scope:** Covers a clean (no global config) container run of the whole file at HEAD with the `unset GIT_TEMPLATE_DIR` line removed; does not establish the count under the hostile config or on git 2.55.0.
 
-The check under test refuses on either arm:
+`runs/nounset-clean.out`: `1..208`, 200 `ok`, 8 `not ok`. The failing tests are 116 (`*.sample hook is ignored`), 145, 147, 152, 153, 157, 180 and 188. The count is taken from that run's own plan line and `^not ok` lines, not from a combined gate file.
 
-```bash
-# scripts/lib/board-answer.sh:258-260
-  x="$(git config --get extensions.refStorage || true)"
-  [[ -z "$x" || "$x" == files ]] && [[ ! -e "$(git rev-parse --path-format=absolute --git-common-dir)/reftable" ]] \
-    || nope "the repository keeps its refs in a reftable, which the board does not write"
-```
+Command: `bash run.sh nounset clean`, i.e. `timeout 1200 bats test/cc-isolated-functions.bats`. cwd: `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/nounset`. Exit 1. Ran 2026-12-09T06:32:12Z–06:37:50Z.
 
-In the else branch `.git/reftable` does not yet exist (it is made at `:504`, after `fi`), so the refusal asserted at `:501` can only come from the config arm (`x=reftable`). The test asserts that message and an unchanged `main` through `refused` (`test/scripts/board.bats:300-302`), and it passes on 2.39.5.
-
-**Evidence:** `scripts/lib/board-answer.sh:258-260`, `test/scripts/board.bats:300-302`, `test/scripts/board.bats:499-505`, `q429fc-r3/gate-board.txt:28` (cmd below at Claim 16)
+**Evidence:** /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/nounset-clean.out
 
 ---
 
-## Claim 5: The migrate branch still exercises board-answer.sh's reftable refusal
+## Claim 12: "Reproduced here with a GIT_CONFIG_GLOBAL naming a core.hooksPath and a templateDir holding a post-checkout hook: all six fail on main."
 
-**Location:** `test/scripts/board.bats:495-498`
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers a static trace of the checks `answer` runs before the reftable check, against a repo whose refs are in a reftable; does not establish that git 2.55 completes the migration, or that no earlier check refuses first with a different message on a real reftable repo.
-
-After a real migration the repository has `extensions.refStorage=reftable` in config and a `reftable/` directory (paraphrased — no quote available because this is git's documented migration result, not repo code), so both arms of `scripts/lib/board-answer.sh:258-260` (quoted in Claim 4) refuse. The checks before it in `answer` go through git commands, not the ref files: `resolve_main` uses `git show-ref --verify --hash "refs/heads/$c"` (`scripts/lib/dev-cycle-read.sh:585`), `read_main` uses `git cat-file blob` (`scripts/lib/board-collect.sh:78`), and `wt_scan` uses `git worktree list --porcelain -z` and `git --git-dir="$d" symbolic-ref -q HEAD` (`scripts/lib/board-answer.sh:81,97`) plus a `-f "$d/HEAD"` test (`:93-95`); a reftable repository keeps a `HEAD` file for older gits (paraphrased — no quote available because this is recall of the reftable layout, not checkable here). `gitdir_link`, which lists `refs/heads/$MAIN` paths, runs after the reftable check (`:262`). So the trace reaches `:258-260` and the `refused` assertion at `:497` would match. Blocker: execution required on git ≥ 2.48 (Claim 1).
-
-**Evidence:** `scripts/lib/board-answer.sh:212-262`, `scripts/lib/board-answer.sh:78-119`, `scripts/lib/dev-cycle-read.sh:575-588`, `scripts/lib/board-collect.sh:73-88`
-
----
-
-## Claim 6: "Git makes them read-only"
-
-**Location:** commit `dc231859` message, paragraph 1
+**Location:** commit 6310aa15 message, paragraph 2
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the loose object deleted at `test/scripts/build-loop-check.bats:319` under git 2.39.5; does not establish modes under other `core.sharedRepository` settings (the fixture sets none).
+**Scope:** Covers the whole file at main (b58e38e0) under the hostile config in this container; does not establish that the host fails for exactly the same reasons. The failing assertions do match the host's, line for line (`:2015`, `:2315`, `:2470`, `:3239`).
 
-The old test's `rm` names the loose object as write-protected:
+`runs/main-hostile.out`: `1..208`, 202 `ok`, 6 `not ok`. The six are (c), P6, Q-096 mid-character, relremote, A14 and R3, the same six as on the host (Claim 5). No other test fails.
 
-```
-rm: remove write-protected regular file '.git/objects/59/cc49465bb18ac2c0a8c725d6a1f5cead255f7c'?
-```
-(`q429fc-r3/p2/tty-run.txt`)
+Command: `bash run.sh main hostile`, i.e. `GIT_CONFIG_GLOBAL=<hostile> timeout 1200 bats test/cc-isolated-functions.bats`. cwd: `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/main`. Exit 1. Ran 2026-12-09T06:32:12Z–06:38:00Z.
 
-**Evidence:** `q429fc-r3/p2/tty-run.txt` (cmd at Claim 9)
+**Evidence:** /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/main-hostile.out, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/main-hostile.out.meta
 
 ---
 
-## Claim 7: "with a terminal on stdin `rm` asks "remove write-protected regular file?" and waits"
+## Claim 13: "With the fix, the whole file passes, 1..208 with 0 not ok, with that config and without it"
 
-**Location:** commit `dc231859` message, paragraph 1
+**Location:** commit 6310aa15 message, paragraph 2
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers GNU rm without `-f` on a mode-444 file, stdin a pty vs not; "waits" is shown as a read of stdin (the pty here got EOF and answered no), not as an hours-long block on a live terminal.
+**Scope:** Covers container runs at 6310aa15 with and without the hostile global config; does not establish a host run on git 2.55.0, or one under `scripts/confine-tests.sh`.
 
-```
-## rm on read-only file, stdin a tty (script), no -f
-rm: remove write-protected regular file 'ro.txt'? rm exit 0
--r--r--r-- 1 node node 2 Dec  8 18:59 ro.txt
-## same, stdin not a tty
-rm exit 0
-ls: cannot access 'ro.txt': No such file or directory
-```
-(`q429fc-r3/p1/probe1.txt`; cmd `timeout 10 script -qec 'rm ro.txt; echo "rm exit $?"' /dev/null < /dev/null`, cwd `q429fc-r3/p1`, script exit 0, 2026-12-09T02:59:38Z.) With a tty, rm prompts and reads an answer (here EOF, so the file stays); without one it deletes silently.
+`runs/head-hostile.out`: `1..208`, 208 `ok`, 0 `not ok`. `runs/head-clean.out`: `1..208`, 208 `ok`, 0 `not ok`.
 
-**Evidence:** `q429fc-r3/p1/probe1.txt`
+Commands: `bash run.sh head hostile` and `bash run.sh head clean`, each running `timeout 1200 bats test/cc-isolated-functions.bats`. cwd: `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/head`. Exit 0 for both. Ran 2026-12-09T06:32:12Z–06:37:55Z.
+
+**Evidence:** /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/head-hostile.out, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/head-clean.out, their `.meta` files
 
 ---
 
-## Claim 8: "The run sat on the floor test for hours."
+## Claim 14: "hermeticity-lint passes"
 
-**Location:** commit `dc231859` message, paragraph 1
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Low
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers nothing beyond consistency: the floor test is the first of the four sites (`:319`); does not establish the host run's timing.
-
-Needs the host run's log. Consistent with Claims 7 and 9: the floor test (`test/scripts/build-loop-check.bats:298`) holds the first object deletion (paraphrased — no quote available because this is about the host run's history, not code).
-
-**Evidence:** `test/scripts/build-loop-check.bats:298-334`
-
----
-
-## Claim 9: "Reproduced under `script` (a tty): the old test shows that prompt for the same object (59cc4946...) and fails, and the new one passes."
-
-**Location:** commit `dc231859` message, paragraph 1
+**Location:** commit 6310aa15 message, paragraph 2
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the floor test at main and at dc231859 under a pty on git 2.39.5; does not establish that the other three sites' tests hang on the host (same mechanism, not separately run under a pty).
+**Scope:** Covers `scripts/hermeticity-lint --root .` at the worktree, HEAD 6310aa15; does not establish confinement under `scripts/confine-tests.sh`, which the lint itself names as the ground truth.
 
-The object is `main:CLAUDE.md` after `printf 'Rules: @docs/a.md\n' > CLAUDE.md` (`test/scripts/build-loop-check.bats:299,318`), a deterministic blob: `59cc49465bb18ac2c0a8c725d6a1f5cead255f7c` (`q429fc-r3/p1/probe1.txt`). Under `script`, the main tree's test prints that prompt and fails; the HEAD tree's passes:
+Output: `hermeticity-lint: 139 test file(s) checked, no unstubbed network spawns.` and `lint rc=0`.
 
-```
-## old ...
- ✗ floor fails closed when main's walk fails, ...
-   rm: remove write-protected regular file '.git/objects/59/cc49465bb18ac2c0a8c725d6a1f5cead255f7c'? want: scripts/other.sh: ...
-1 test, 1 failure
-exit 1
-## new ...
- ✓ floor fails closed when main's walk fails, ...
-1 test, 0 failures
-exit 0
-```
+Command: `timeout 300 scripts/hermeticity-lint --root .` (inside `split.sh`). cwd: `/workspace/.worktrees/wt-q439-hermetic`. Exit 0. Ran 2026-12-09T06:44:08Z.
 
-**Evidence:** `q429fc-r3/p2/tty-run.txt` (cmd per tree: `timeout 120 script -qec "bats -f 'floor fails closed when main' test/scripts/build-loop-check.bats" /dev/null < /dev/null`; cwd `q429fc-r3/p2/old` = `git archive main`, then `q429fc-r3/p2/new` = `git archive HEAD`; exits 1 and 0; 2026-12-09T02:59:50Z / 02:59:53Z)
+**Evidence:** /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/split.out
 
 ---
 
-## Claim 10: "It is now `rm -f` at all four sites."
+## Claim 15: "Tests that set their own GIT_CONFIG_GLOBAL still do, after setup."
 
-**Location:** commit `dc231859` message, paragraph 1
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers every plain `rm` of a `.git/objects` path in `test/scripts/build-loop-check.bats`; does not cover other test files (out of the diff) or object moves by `mv`, which do not prompt.
-
-`git show main:test/scripts/build-loop-check.bats | grep -n 'rm "\.git/objects'` gives exactly four lines (319, 324, 636, 841); at HEAD the same lines read `rm -f ".git/objects/${o:0:2}/${o:2}"` and no plain `rm` of an object path remains (the other object-path lines, `:192,194,834,837`, use `mv`; paraphrased — no quote available because this is the result of greps over the whole file).
-
-**Evidence:** `test/scripts/build-loop-check.bats:319`, `:324`, `:636`, `:841`
-
----
-
-## Claim 11: "board.bats set extensions.refStorage=reftable in a format-0 repository."
-
-**Location:** commit `dc231859` message, paragraph 2
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers main's version of the test and its fixture; does not cover a host whose global or system config sets `init.defaultRefFormat` or `init.defaultObjectFormat` (setup pins `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1` before `ident` replaces the global file with a `[user]`-only one).
-
-Main's test ran `git -C "$a" config extensions.refStorage reftable` on a repo made by `git init -q -b "${2:-main}" "$r"` (`test/scripts/board.bats:43` and main's `:492`), which writes `repositoryformatversion = 0` by default (paraphrased — no quote available because this is git init's default, shown by 2.39 accepting the unknown extension in Claim 1's probe).
-
-**Evidence:** `test/scripts/board.bats:14,41-52,291-296`, `git show main:test/scripts/board.bats` lines 486-493
-
----
-
-## Claim 12: "git 2.55 refuses such a repository outright ("repo version is 0, but v1-only extension found"), so the test's own `git rev-parse` exited 128."
-
-**Location:** commit `dc231859` message, paragraph 2
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the message text and exit code for a v1-only extension in a version-0 repo on git 2.39.5; does not establish 2.55's behaviour (host-only), and the refusal is not specific to 2.55 (it starts at 2.45).
-
-Git 2.39 prints exactly this message and exits 128 for a v1-only extension it knows (Claim 1's probe). The `git rev-parse` is the one in `ans` (`BEFORE="$(git -C "$BATS_TEST_TMPDIR/$1" rev-parse main)"`, `test/scripts/board.bats:298`). Blocker: needs git ≥ 2.45; the host run is the evidence.
-
-**Evidence:** `test/scripts/board.bats:298`, `q429fc-r3/p1/probe1.txt`
-
----
-
-## Claim 13: "Where `git refs migrate` works (git 2.46+), the test now moves the refs to a reftable for real and back."
-
-**Location:** commit `dc231859` message, paragraph 2
-**Type:** Behavioral / Configuration
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers the code path (Claim 2's quote) and that `refs migrate` first shipped in 2.46; does not establish that it "works" on this fixture from 2.46 (reflog limitation through 2.47, Claim 1) or that the round trip succeeds on 2.55.
-
-The conditional "where it works" matches the dry-run guard; the "(git 2.46+)" gloss carries the same imprecision as Claim 1: on 2.46–2.47 `refs migrate` refuses repos with reflogs, and this fixture has them. Tighten to "(git 2.48+ for this fixture)" or drop the version.
-
-**Evidence:** `test/scripts/board.bats:495-498`, `q429fc-r3/p2/probe2.txt`, https://git-scm.com/docs/git-refs/2.46.0
-
----
-
-## Claim 14: "An older git keeps the config-only fixture."
-
-**Location:** commit `dc231859` message, paragraph 2
+**Location:** commit 6310aa15 message, Notes
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers git 2.39.5 (no `refs` subcommand, so the else branch runs); does not establish that the fixture passes on 2.45–2.47, which also keep it and fail (stated by the next sentence, Claim 15).
+**Scope:** Covers every `export GIT_CONFIG_GLOBAL=` in the file; does not establish that those tests still see the runner's `XDG_CONFIG_HOME` or system config, which the pins now remove from them as well.
 
-`git refs migrate --ref-format=reftable --dry-run` on 2.39 prints `git: 'refs' is not a git command` and exits 1 (`q429fc-r3/p1/probe1.txt`), so `:499-503` runs; `ok 27` in the gate.
+Each such export sits inside a test body, so it runs after setup's `GIT_CONFIG_GLOBAL=/dev/null`. Examples: `export GIT_CONFIG_GLOBAL="$TEST_TMPDIR/host.gitconfig"` then `git config --global core.hooksPath .githooks` (`test/cc-isolated-functions.bats:2151-2152`), and similar at `:2279`, `:2299`, `:2304`, `:2423`, `:2440`, `:2567`, `:2718`, `:2733`, `:2745`, `:2892` and `:3272`. Their `git config --global` writes would fail against `/dev/null` if the override did not take. They pass in both HEAD runs (Claim 13).
 
-**Evidence:** `test/scripts/board.bats:499-503`, `q429fc-r3/p1/probe1.txt`, `q429fc-r3/gate-board.txt:28`
-
----
-
-## Claim 15: "A git that can do neither still fails the test; nothing skips."
-
-**Location:** commit `dc231859` message, paragraph 2
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the absence of any `skip` in the changed block and the failure route on a git that refuses the extension but cannot migrate; does not establish which assertion fails first on such a git (not runnable here).
-
-The block has no `skip` (`test/scripts/board.bats:492-506`). In the else branch on such a git, `ans` (`:298`) runs `git rev-parse main` in a repo git refuses; `refused` then requires `NOT WRITTEN to alpha: the repository keeps its refs in a reftable` (`:301`), which the board cannot print once `git rev-parse --git-dir` fails at `scripts/lib/board-answer.sh:226` ("not a git repository here"), so the test fails either at the assignment or at `refused` (paraphrased — no quote available because the exact failing line depends on bats' errexit handling inside `ans`, not run here).
-
-**Evidence:** `test/scripts/board.bats:298-302`, `test/scripts/board.bats:492-506`, `scripts/lib/board-answer.sh:226`
-
----
-
-## Claim 16: "Here (git 2.39.5): build-loop-check.bats 1..100 and board.bats 1..74 with 0 not ok, and hermeticity-lint passes."
-
-**Location:** commit `dc231859` message, paragraph 3
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers both suites and the lint at dc231859 on git 2.39.5 in this container; does not establish the host result.
-
-Plan lines and counts: `1..100`, 100 `ok`, 0 `not ok`, exit 0 (`gate-blc.txt`); `1..74`, 74 `ok`, 0 `not ok`, exit 0 (`gate-board.txt`); `bats --count` over both = 174. Lint: `hermeticity-lint: 139 test file(s) checked, no unstubbed network spawns.`, exit 0 (`gate-lint.txt`).
-
-**Evidence:** `q429fc-r3/count.txt`, `q429fc-r3/gate-blc.txt`, `q429fc-r3/gate-board.txt`, `q429fc-r3/gate-lint.txt` (cmds: `bats --jobs 4 test/scripts/build-loop-check.bats`, `bats --jobs 4 test/scripts/board.bats`, `scripts/hermeticity-lint --root .`, each under `timeout`; cwd `/workspace/.worktrees/wt-q429-fixes`; exits 0/0/0; started 2026-12-09T02:59Z, lint finished 2026-12-09T03:02:14Z)
-
----
-
-## Claim 17a: "Neither is a confinement effect" (the rm hang)
-
-**Location:** commit `dc231859` message, paragraph 0
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the rm prompt, reproduced with no bwrap; does not establish why the host run had a terminal on stdin.
-
-Claim 9's reproduction ran without any confinement wrapper (`script` + `bats` only).
-
-**Evidence:** `q429fc-r3/p2/tty-run.txt`
-
----
-
-## Claim 17b: "Neither is a confinement effect" (the reftable refusal)
-
-**Location:** commit `dc231859` message, paragraph 0
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the version mechanism (Claim 1's probe) as a sufficient cause; does not establish the host's behaviour without bwrap.
-
-The refusal follows from git's version-0 extension rule alone (Claim 1), which needs no confinement; confirming it needs git ≥ 2.45 run unconfined on the host.
-
-**Evidence:** `q429fc-r3/p1/probe1.txt`
-
----
-
-## Claim 18: "The refs-migrate path does not run here, so the host's next run of board.bats checks it."
-
-**Location:** commit `dc231859` message, paragraph 3
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers that 2.39.5 has no `refs` subcommand; does not establish that the host's git takes the migrate branch rather than the else branch (it should on 2.55, Claim 1).
-
-`git: 'refs' is not a git command` (`q429fc-r3/p1/probe1.txt`).
-
-**Evidence:** `q429fc-r3/p1/probe1.txt`
+**Evidence:** `test/cc-isolated-functions.bats:2151-2152`, `test/cc-isolated-functions.bats:3272-3273`, /home/node/.claude/jobs/34c110b8/tmp/q439fc-r3/runs/head-clean.out
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-(none)
-
-### Stale
-(none)
+- **Claim 2b** (`test/cc-isolated-functions.bats:21-22`): the tests need `.git/hooks` to exist, not its `*.sample` hooks. A template with an empty `hooks/` passes all 8. Suggested wording: "these tests expect a .git/hooks directory at launch".
+- **Claim 10** (commit 6310aa15 message): the same "(.git/hooks and its *.sample hooks)" claim. Low impact, because the fix is right, but the stated reason is wrong.
 
 ### Mostly Accurate
-- **Claim 1** (`test/scripts/board.bats:492-493`): "(2.46+)" overstates; for this fixture (reflogs) `refs migrate` works from about 2.48; the refusal itself starts at 2.45.
-- **Claim 3** (`test/scripts/board.bats:494`): "an older git" holds only before 2.45; 2.45–2.47 take the else branch and fail.
-- **Claim 13** (commit message): same "(git 2.46+)" gloss as Claim 1.
+- **Claim 1** (`test/cc-isolated-functions.bats:15-16`): only 3 of the 6 broken tests expect git to run a planted hook (hooksPath breaks those). The other 3 expect a planted hook to be new, and the template's `post-checkout` breaks that. Most exit-scan tests assert hooks are *not* run.
 
 ### Unverifiable
-- **Claim 2** (`test/scripts/board.bats:493-494`): needs a host run on git ≥ 2.48; watch the `mkdir .git/reftable` at `:504` after the migration back.
-- **Claim 5** (`test/scripts/board.bats:495-498`): migrate branch reaching the reftable refusal; static trace says yes, needs the host run.
-- **Claim 8** (commit message): host run timing; needs the host log.
-- **Claim 12** (commit message): 2.55's refusal; the message and exit code are confirmed on 2.39 for `objectFormat`.
-- **Claim 17b** (commit message): needs an unconfined host run.
+- **Claim 8b** (commit message): the host's template-dir source is inferred, and the commit says so. Confirming it needs `git config --show-origin --get-all init.templateDir; echo "$GIT_TEMPLATE_DIR"` run on the host. The fix pins every source, so the answer does not change it.
+
+Hallucination-pattern log: no fabricated symbol, API or flag found; nothing to add. Per the brief, no file other than this report was edited.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): A markdown report saved to /workspace/.worktrees/wt-q429-fixes/docs/reviews/code-fact-check-report-r3.md, structured per the code-fact-check skill, with `Commit: dc231859` as its first line.
-- Answered: yes — all named claims checked; rm, gate and else-branch claims executed; migrate-path claims Unverifiable (git 2.39).
-- Out of scope: running the migrate branch (needs git ≥ 2.46/2.48); execution logs kept in the scratch dir, not docs/reviews/execution-logs/, because only this report may be written.
-- Escalate: the host run should confirm the migrate branch passes on 2.55; the "(2.46+)" glosses (Claims 1, 3, 13) are for the author to tighten; git 2.45–2.47 fail this test by design of the else branch.
-- Decisions I made: overwrote the tracked stale r3 report (its first line was `Commit: 824f2d66`); treated the git 2.45/2.48 version facts as web/recall-sourced and kept the verdicts on them at Mostly accurate rather than Incorrect.
+- Success criterion (restated verbatim): A markdown report saved to /workspace/.worktrees/wt-q439-hermetic/docs/reviews/code-fact-check-report-r3.md, structured per the code-fact-check skill, with `Commit: 6310aa15` as its first line. Overwrite any older file at that path.
+- Answered: yes. Every claim in the brief was executed. The figures (six, 8, 1..208 both ways) and the lint hold. The "*.sample hooks" reason is refuted, and the hooksPath/templateDir account is confirmed, split three and three.
+- Out of scope: host runs on git 2.55.0 (no host access); whether the override-log trigger owes a test in fixture-git-env.bats (that is a review judgment, not a fact-check).
+- Escalate: reword `:21-22` and the commit message to drop "*.sample hooks"; optionally tighten `:15-16`.
+- Decisions I made: overwrote the older r3 report, whose Commit line did not match HEAD; counted Claim 10 separately from Claim 2b because the commit message is its own location.
