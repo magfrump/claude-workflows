@@ -190,6 +190,17 @@ counts() { cd "$P" && run bash "$QS" counts "$@"; }
     [[ "$output" == *"Q-021: no slug in its heading; nothing counted"* ]] || { echo "$output"; return 1; }
 }
 
+@test "counts refuses a file holding its field separator byte instead of shifting fields" {
+    # A \037 in a Status would split it into status OPEN and slug merge-x, and
+    # the entry would count as a merge.
+    printf '### Q-022 · pick-me\n**Needs:** you: judgment · **Opened:** 2026-11-03 · **Status:** OPEN\037merge-x\n\nQ-022 waits.\n\n' \
+        >> "$P/docs/working/questions.md"
+    counts --since 2026-11-01
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"questions.md holds a \\037 byte, counts' field separator; nothing counted"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"| merge |"* ]] || { echo "$output"; return 1; }
+}
+
 @test "counts refuses an archive whose answers it cannot read, naming the entry" {
     # A fence that never closes: the answer reader (ANSWER_AWK) reads no
     # entry of the file ("unbalanced"), so Q-001, the first judgment answer

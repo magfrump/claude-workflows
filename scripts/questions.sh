@@ -876,8 +876,8 @@ cmd_init() {
 # (free text, withdrawn, and [4] or higher, which it does not model) is
 # counted as not first and listed by ID. Entries and routes come from
 # parse_entries and ROUTES. Nothing is dropped silently: an answered entry
-# with no archive commit is listed as undated, and a file it cannot read, a
-# duplicate ID, a missing slug or a Needs line with a route outside ROUTES, an
+# with no archive commit is listed as undated, and a file it cannot read or
+# that holds a \037 byte (its field separator), a duplicate ID, a missing slug or a Needs line with a route outside ROUTES, an
 # Opened that is not a date or a Status other than OPEN or ANSWERED stops the
 # count, by ID (`check` names the other problems). An answer date before the
 # entry's Opened is not one of them: the entry counts, its wait does not, and
@@ -886,9 +886,10 @@ cmd_init() {
 # archive_dates: "ID<TAB>date<TAB>commit" per heading ever added to the
 # archive: its earliest author date (in the author's own offset, the
 # archiving commit's local date), the older commit on a tie (git log lists
-# newest first). An entry's Opened is written from the cycle's UTC iteration
-# stamp instead, so the two can disagree by a day (cmd_counts names such an
-# entry rather than counting a negative wait). A merge is diffed against its
+# newest first). An entry's Opened is usually that same local date, but the
+# cycle has written some from its UTC iteration stamp instead (Q-416), so the
+# two can disagree by a day (cmd_counts names such an entry rather than
+# counting a negative wait). A merge is diffed against its
 # first parent: a heading added while resolving a conflict exists only there.
 # Hardened with the lib's HARDEN.
 # Exits non-zero when git cannot read the archive's history.
@@ -958,7 +959,11 @@ cmd_counts() {
         if [[ ! -r "$file" ]] || ! entries="$(parse_entries "$file")"; then die "cannot read $file; nothing counted"; fi
         # A tab is IFS whitespace, so read would collapse an empty field (a
         # missing slug) and shift the summary into it; the unit separator
-        # (\037) is not whitespace, so each field keeps its place.
+        # (\037) is not whitespace, so an empty field keeps its place. A \037
+        # already in the file would shift fields unseen, so it stops the count
+        # (a tab inside a field still splits it, as before; `check` refuses
+        # that). The substitution is cheap only under the LC_ALL=C set above.
+        [[ "$entries" != *$'\037'* ]] || die "$file holds a \\037 byte, counts' field separator; nothing counted"
         entries="${entries//$'\t'/$'\037'}"
         while IFS=$'\037' read -r id route opened status slug _; do
             [[ -n "$id" ]] || continue
