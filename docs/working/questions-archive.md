@@ -406,6 +406,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-433](#q-433--blocked-2026-12-07-git-exec-state-c2-1) | Q-433: [1] | 2026-12-07 |
 | [Q-434](#q-434--blocked-2026-12-07-git-exec-state-c2-2) | Q-434: [2] | 2026-12-07 |
 | [Q-438](#q-438--test-run-resume-size-waiver) | May branch `feat/test-run-resume` (the test-run report and `run-tests.sh --resume`) land above the 400-line... | 2026-12-08 |
+| [Q-439](#q-439--q429-host-followups) | On the host, check the reftable test fix and collect what the remaining Q-429 failures need. | 2026-12-08 |
 <!-- index:end -->
 
 ## Answered
@@ -13310,5 +13311,33 @@ May branch `feat/test-run-resume` (the test-run report and `run-tests.sh --resum
 
 - **Interim:** none; asked live.
 - **Answer (2026-12-08):** [1] waive to ~650 at the first review (491 lines with two reds open), raised to ~720 after the fix round (702 lines).
+
+
+### Q-439 · q429-host-followups
+**Needs:** you: terminal · **Opened:** 2026-12-08 · **Status:** ANSWERED
+
+On the host, check the reftable test fix and collect what the remaining Q-429 failures need.
+
+- **Why it's yours:** these need the host's git 2.55, shfmt, jq and packages; this container has git 2.39 and no network.
+- **Read:** Q-429's diagnosis line, above; the roadmap's Now item "Agent: Q-429 host-run failures".
+
+What each line does:
+1. The `board.bats` run checks the new reftable branch (fix at ab3c4407). Only git 2.48 or later takes that branch.
+2. The versions line shows whether `shfmt` or `jq` explains the 3 `auto-approve-allowed-commands.bats` failures.
+3. The single-test run gives the full output of one `cc-isolated-functions.bats` "exit scan" failure.
+4. `sudo apt install zsh` installs the shell that `guides-paste-check.bats` tests. It asks for your password. If you would rather not install zsh, drop that line and say so.
+
+Everything lands in `.bats/`, which the container reads.
+
+```
+cd /home/magfrump/claude-workflows && bats test/scripts/board.bats > .bats/q439-board.out 2>&1
+{ shfmt --version; jq --version; bash --version | head -1; } > .bats/q439-versions.txt 2>&1
+scripts/confine-tests.sh -- bats --print-output-on-failure -f 'exit scan relremote' test/cc-isolated-functions.bats > .bats/q439-exitscan.out 2>&1
+sudo apt install zsh
+```
+
+- **Interim:** nothing waits on this. The failures stay roadmap work until these outputs arrive.
+- **If the answer differs:** if the versions explain nothing, that group goes back to diagnosis.
+- **Answer (2026-12-08):** run; outputs in `.bats/q439-*.out` and, from a follow-up probe, `.bats/q439b.out`. Board passes on git 2.55; zsh installed; the exit-scan failures were the host's global git config (fixed on `fix/q439-hermetic-git`); auto-approve's are the host's older shfmt. Roadmap "Agent: Q-429 host-run failures" holds the rest.
 
 
