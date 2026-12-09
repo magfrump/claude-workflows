@@ -69,6 +69,7 @@ counts() { cd "$P" && run bash "$QS" counts "$@"; }
     [[ "$output" == *"Sittings: 3 (distinct commits recording a judgment answer); distinct answer dates: 2"* ]] \
         || { echo "$output"; return 1; }
     [[ "$output" == *"Not counted (answered in the window, not an owner route): none"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"No wait (answered before its Opened; counted, but not in the waits): none"* ]] || { echo "$output"; return 1; }
 }
 
 @test "counts lists an answered entry with no archive commit as undated, by ID" {
@@ -111,8 +112,9 @@ counts() { cd "$P" && run bash "$QS" counts "$@"; }
 }
 
 @test "counts an entry answered before its Opened date, without its wait, and names it on stderr" {
-    # Q-020's Opened was written a day past its answer's author date (a local
-    # date after UTC midnight); Q-021 is a normal entry in the same class.
+    # Q-020's Opened is a day past its answer's author date (as when the UTC
+    # date is written while the author's local date is the day before);
+    # Q-021 is a normal entry in the same class.
     commit 2026-11-12 Q-020 'you: judgment' 2026-11-13 pick-early 'Q-020: [1]' \
                       Q-021 'you: judgment' 2026-11-10 pick-normal 'Q-021: [2]'
     cd "$P" && run --separate-stderr bash "$QS" counts --since 2026-11-10 --until 2026-11-13
@@ -122,6 +124,7 @@ counts() { cd "$P" && run bash "$QS" counts "$@"; }
     [[ "$stderr" == *"Q-020: answered 2026-11-12, before its Opened 2026-11-13;"* ]] || { echo "$stderr"; return 1; }
     [[ "$stderr" != *"Q-021"* && "$stderr" != *"nothing counted"* ]] || { echo "$stderr"; return 1; }
     [ "$(grep -c 'Q-020' <<<"$stderr")" -eq 1 ] || { echo "$stderr"; return 1; }
+    [[ "$output" == *"No wait (answered before its Opened; counted, but not in the waits): Q-020"* ]] || { echo "$output"; return 1; }
 }
 
 @test "counts refuses a missing or malformed --since" {
