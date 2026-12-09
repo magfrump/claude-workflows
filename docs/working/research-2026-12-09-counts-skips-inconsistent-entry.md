@@ -12,13 +12,13 @@ Brief: `docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md` (at 9
 
 ## Plan (done)
 
-1. In `cmd_counts`, append the wait only when it is >= 0; otherwise print one `⚠` line on stderr naming the ID and both dates, list the ID on a new stdout line `No wait (answered before its Opened; counted, but not in the waits):` (` none` when empty), and go on. `ans[class]`, the Opened count, sittings, answer dates and the first-option read are unchanged for that entry, as acceptance criterion 1 asks ("still counts as opened and answered").
+1. In `cmd_counts`, append the wait only when it is >= 0; otherwise print one `⚠` line on stderr naming the ID and both dates, list the ID on a new stdout line `No wait (answered before its Opened; counted, but not in the median or max wait):` (` none` when empty), and go on. `ans[class]`, the Opened count, sittings, answer dates and the first-option read are unchanged for that entry, as acceptance criterion 1 asks ("still counts as opened and answered").
 2. Usage text and the counts header comment say how such an entry is treated (criterion 4).
 3. New bats case (criterion 2); the existing "refuses a malformed Needs line" case stays as is and green.
 
 ## Design choices (none with 3+ viable options)
 
-- Where the entry is named: on stderr, as the brief specifies, and also on a stdout list line (added after review pass 1, api-consistency F1). Every other caveat kind in `counts` is a labelled stdout line ending in ` none`, and the digest step says only "paste the output" (`skills/dev-cycle/SKILL.md:1122`), so a stdout-only capture would otherwise show a Median/Max over fewer entries than Answered with no marker. Doing both keeps the brief's stderr line and the file's convention; it dominates either alone (Path A).
+- Where the entry is named: on stderr, as the brief specifies, and also on a stdout list line (added after review pass 1, api-consistency F1). Every other caveat kind in `counts` is a labelled stdout line ending in ` none`, and the digest step says only "paste the output" (`skills/dev-cycle/SKILL.md:1122`), so a stdout-only capture would otherwise show a Median/Max over fewer entries than Answered with no marker. Doing both keeps the brief's stderr line and the file's convention; it dominates either alone (a two-option choice, so no divergent-design run).
 - Sittings and first option still count the entry: it was answered, and only its wait is unknowable. The brief's "counts as opened and answered" reads that way.
 - Clamping the wait to 0 instead of skipping it: rejected, the brief says "adds no wait", and a clamp would pull the median down with an invented number.
 
@@ -42,3 +42,4 @@ H2 (fail closed and loudly): narrowed, not dropped. The refusal for a malformed 
 ## Review log
 
 - Loop pass 1 (`/code-review --loop-pass`, k=1 fact-check, security, performance, api-consistency): 0 red, 2 amber. Rubric: `docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md`. A1 (the Q-416 cause written backwards in the code comment, test comment and this doc) and A2 (stderr-only naming, unlike the file's stdout caveat lines) fixed; C1 and C6 fixed in this doc; C2-C5 informational, no change.
+- Loop pass 2 (`92476c21..a9593b43`, k=1 fact-check and the same three critics): 0 red, 0 amber. Fixed after it: "Path A" reworded (fact-check, mostly accurate) and the stdout gloss now names the median and max wait columns (api-consistency, informational).

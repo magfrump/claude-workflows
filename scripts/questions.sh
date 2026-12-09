@@ -1015,7 +1015,7 @@ cmd_counts() {
     printf 'Not read as an option (counted as not first option):%s\n' "${unread:- none}"
     printf 'Undated (answered, but no commit adds it to the archive):%s\n' "${undated:- none}"
     printf 'Not counted (answered in the window, not an owner route):%s\n' "${other:- none}"
-    printf 'No wait (answered before its Opened; counted, but not in the waits):%s\n' "${nowait:- none}"
+    printf 'No wait (answered before its Opened; counted, but not in the median or max wait):%s\n' "${nowait:- none}"
 }
 
 case "${1:-}" in

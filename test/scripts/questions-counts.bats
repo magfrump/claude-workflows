@@ -69,7 +69,7 @@ counts() { cd "$P" && run bash "$QS" counts "$@"; }
     [[ "$output" == *"Sittings: 3 (distinct commits recording a judgment answer); distinct answer dates: 2"* ]] \
         || { echo "$output"; return 1; }
     [[ "$output" == *"Not counted (answered in the window, not an owner route): none"* ]] || { echo "$output"; return 1; }
-    [[ "$output" == *"No wait (answered before its Opened; counted, but not in the waits): none"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"No wait (answered before its Opened; counted, but not in the median or max wait): none"* ]] || { echo "$output"; return 1; }
 }
 
 @test "counts lists an answered entry with no archive commit as undated, by ID" {
@@ -124,7 +124,7 @@ counts() { cd "$P" && run bash "$QS" counts "$@"; }
     [[ "$stderr" == *"Q-020: answered 2026-11-12, before its Opened 2026-11-13;"* ]] || { echo "$stderr"; return 1; }
     [[ "$stderr" != *"Q-021"* && "$stderr" != *"nothing counted"* ]] || { echo "$stderr"; return 1; }
     [ "$(grep -c 'Q-020' <<<"$stderr")" -eq 1 ] || { echo "$stderr"; return 1; }
-    [[ "$output" == *"No wait (answered before its Opened; counted, but not in the waits): Q-020"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"No wait (answered before its Opened; counted, but not in the median or max wait): Q-020"* ]] || { echo "$output"; return 1; }
 }
 
 @test "counts refuses a missing or malformed --since" {
