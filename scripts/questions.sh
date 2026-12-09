@@ -879,9 +879,10 @@ cmd_init() {
 # with no archive commit is listed as undated, and a file it cannot read or
 # that holds a \037 byte (its field separator), a duplicate ID, a missing
 # slug or a Needs line with a route outside ROUTES, an Opened that is not a
-# date or a Status other than OPEN or ANSWERED stops the count, by ID (`check` names the other problems). An answer date before the
-# entry's Opened is not one of them: the entry counts, its wait does not, and
-# it is named on stderr and on the "No wait" line.
+# date or a Status other than OPEN or ANSWERED stops the count, by ID
+# (`check` names the other problems). An answer date before the entry's
+# Opened is not one of them: the entry counts, its wait does not, and it is
+# named on stderr and on the "No wait" line.
 
 # archive_dates: "ID<TAB>date<TAB>commit" per heading ever added to the
 # archive: its earliest author date (in the author's own offset, the
