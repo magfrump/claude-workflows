@@ -197,7 +197,8 @@ counts() { cd "$P" && run bash "$QS" counts "$@"; }
         >> "$P/docs/working/questions.md"
     counts --since 2026-11-01
     [ "$status" -eq 1 ] || { echo "$output"; return 1; }
-    [[ "$output" == *"questions.md holds a \\037 byte, counts' field separator; nothing counted"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"Q-022: a \\037 byte, counts' field separator, in its heading, Needs line or summary in $P/docs/working/questions.md; nothing counted"* ]] \
+        || { echo "$output"; return 1; }
     [[ "$output" != *"| merge |"* ]] || { echo "$output"; return 1; }
 }
 
