@@ -33,126 +33,38 @@ The index below is generated — edit entries, not the table.
 | [Q-435](#q-435--blocked-2026-12-04-first-open-check-build-2) | you: judgment | Brief 2026-12-04-first-open-check-build's build loop asks: how should the first-open check land? | 2026-12-07 |
 | [Q-436](#q-436--s3-reuse-over-s8-small-units) | you: judgment | How should constraint S3 (reuse the existing reviewed mechanism) rank against S8 (keep units small; one `gi... | 2026-12-07 |
 | [Q-437](#q-437--blocked-2026-12-07-git-exec-state-c2-3) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three ... | 2026-12-08 |
-| [Q-441](#q-441--merge-gate-2026-12-09-counts-skips-inconsistent-entry-3a5da58710e9) | you: judgment | Q-441: [1] | 2026-12-09 |
-| [Q-442](#q-442--merge-2026-12-09-post-hoc-review-test-run-resume-48baf40f54c7) | you: judgment | Q-442: [1] | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-440](#q-440--q429-host-shfmt-and-recheck) | you: terminal | On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explain... | 2026-12-08 |
+| [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries the `questions.sh counts` fix you approved in Q-441: `counts` keeps counti... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
 
-### Q-442 · merge-2026-12-09-post-hoc-review-test-run-resume-48baf40f54c7
-**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** ANSWERED
-Q-442: [1]
+### Q-443 · image-lag
+**Needs:** you: terminal · **Opened:** 2026-12-09 · **Status:** OPEN
 
-Merge the after-the-fact review of the hand-merged test-run resume change (f975ba97), which found nothing to fix in code?
+Install the release that carries the `questions.sh counts` fix you approved in Q-441: `counts` keeps counting when an entry's answer date reads earlier than its Opened date.
 
-**If you say no:** nothing merges; the review stays on its branch, and the gate still cannot read row A11 of the 2026-12-08 rubric of `feat/test-run-resume`, so any later check of that merge reports it unread.
+**If you say no:** the image's gate (built from ad272301c119, the release you installed for Q-432) keeps running: `questions.sh counts` still refuses any window holding Q-416, Q-417 or Q-418 with "nothing counted", so the weekly digest's ask counter and watch Q-381 (how many asks reach you) read nothing.
 
-f975ba97 reached main by a hand merge on 2026-12-08, outside a build loop, changing `scripts/run-tests.sh`, `scripts/test-run-report.sh` and `scripts/lib/run-log.sh`. The cycle's digest could not read one row of its review rubric. This branch is docs only: the loop checked each of that rubric's 4 red and 24 amber rows against main's code (all fixed, cited by file and line in its research doc), escaped the two pipes that split row A11 so it parses (no verdict changed; a dated correction line under it), and ran one `/code-review` pass over the merge's change, which found no red. No script or test changed.
+- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `697ac7ff56bd35160a7e6539d2127fbfe4e3603b`
+- **Merged without your review:** none (no subject ends `(build-loop self-merge)`).
+- **What changes for you:**
+  - `f32e3bff` (Q-441 [1]): `scripts/questions.sh counts` counts an entry answered "before" its Opened date (a UTC-versus-local date slip) as opened and answered, adds no wait for it to the median or max, and names it on a new stdout line `No wait (answered before its Opened; ...)`. Every other "nothing counted" refusal stays. One new bats case.
+  - `697ac7ff` (Q-442 [1]): docs only, the after-the-fact review of the hand-merged test-run resume change; no script or test changed.
+- Routine: 2 cycle lands (`87ffc3e2`, `dafb08b9`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..697ac7ff56bd35160a7e6539d2127fbfe4e3603b`
+- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 20 paths.
 
-- **Recorded, not fixed (filed as roadmap Ideas):** amber A2, the gate-code pattern covers all of `scripts/lib/`, so libraries no gate uses (`run-log.sh` and at least four others) cannot self-merge and count as gate drift at a release; C13, `scripts/run-tests.sh` is now 538 lines, past the 500 at which constraint S8 (keep units small) lists files that must not grow, though it is not on that list.
+**Also at this release:** these are the watches' own asks, not checked as the paste is.
+- Ask: only if the install re-blesses (it does when a release changes a file under `devcontainer-config/` or `hooks/`; this one changes neither, so it should not), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install)
+- Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-432 release)
 
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md`, 0 red and 5 amber rows, none open, and the corrected `docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md`, 4 red and 24 amber rows, none open; fact-check runs per pass: 1, 3 and 3, 3, 3, 3, 3 respectively (the loops' own counts, not checked).
+```
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "697ac7ff56bd35160a7e6539d2127fbfe4e3603b:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 697ac7ff56bd35160a7e6539d2127fbfe4e3603b: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+```
 
-Paths self-merge's floor would refuse: `docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md`, another branch's review record. No instruction file, dot path or gate code.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The gate merges branch tip 48baf40f | Reading this entry | A wording slip in a review record; one `git revert` undoes it |
-| **[2] drop** | The brief closes; A11 stays unreadable | None | Later checks of f975ba97 keep reporting its rubric unread |
-| **[3] changes needed** | Your note goes back to the loop, which rebuilds | A note | One more loop run and merge entry |
-
-- **Read:** `docs/working/research-2026-12-09-post-hoc-review-test-run-resume.md` and the new rubric, both on branch `review/post-hoc-test-run-resume`.
-- **Blocks:** roadmap In flight "Post-hoc review of f975ba97cb2c".
-- **Interim:** nothing merges.
-
-Tip: 48baf40f54c732b613904976d296da58f762e8dc
-
-`--check`'s lines:
-
-> ok docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md 48baf40f54c732b613904976d296da58f762e8dc f1954da9bc26ead29814c5d0f63677a59cf97269
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/api-consistency-review-2026-12-09-post-hoc-test-run-resume-p1.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/architecture-review-2026-12-09-post-hoc-test-run-resume-p1.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-final-r1.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-final-r2.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-final-r3.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-final.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-p1.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md M docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/performance-review-2026-12-09-post-hoc-test-run-resume-p1.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/security-review-2026-12-09-post-hoc-test-run-resume-p1.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/reviews/tech-debt-triage-review-2026-12-09-post-hoc-test-run-resume-p1.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md M docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md
-> path docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md A docs/working/research-2026-12-09-post-hoc-review-test-run-resume.md
-> rubric docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md: clean docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md: 4 red and 24 amber rows, none open
-> rubric docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-08-feat-test-run-resume.md: 3, 3, 3, 3, 3 (the loop's own count, not checked)
-> rubric docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md: clean docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md: 0 red and 5 amber rows, none open
-> rubric docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md: 1, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (the loop's own words):
-
-> ok docs/working/briefs/2026-12-09-post-hoc-review-test-run-resume.md 48baf40f54c732b613904976d296da58f762e8dc
-> No question blocks this branch; one item is for the cycle to route.
-> The post-hoc review of the hand merge f975ba97cb2c (scripts/run-tests.sh --resume and scripts/test-run-report.sh) found no red.
-> Every red and amber row of its 2026-12-08 rubric is fixed on main. Row A11 now parses (9 cells).
-> To route: amber A2 in docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md.
-> GATE_CODE, the pattern in scripts/lib/dev-cycle-read.sh that marks the gate's own code, covers all of scripts/lib/.
-> So scripts/lib/run-log.sh, which no gate uses, counts as gate code: its fixes cannot self-merge, and the image check counts it as gate drift.
-> At least four other non-gate libraries there share this. Moving the file or narrowing GATE_CODE was outside this brief.
-
-### Q-441 · merge-gate-2026-12-09-counts-skips-inconsistent-entry-3a5da58710e9
-**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** ANSWERED
-Q-441: [1]
-
-Merge the fix that lets `questions.sh counts` keep counting when an entry's answer date is before its Opened date?
-
-**If you say no:** nothing merges; `counts` keeps exiting "nothing counted" for any window that holds Q-416, Q-417 or Q-418, so the weekly digest's ask counter and watch Q-381's conditions 2 and 4 (how many asks reach you) read nothing.
-
-The weekly digest written this morning could not paste its ask counter: `counts` refused the whole count because Q-416 (an archived merge entry) shows an answer date of 2026-12-02 and an Opened date of 2026-12-03. The loop found the cause: Opened is written from the cycle's UTC iteration stamp, and the answer date is the archiving commit's local (-0800) date, so an entry filed and answered in the same Pacific evening can read answered the day before. Q-417 and Q-418 have the same shape.
-
-The change: such an entry still counts as opened and answered, adds no wait to the median or max, and is named on stderr and on a new stdout line `No wait (answered before its Opened; counted, but not in the median or max wait): IDs`. Every other "nothing counted" refusal stays. `scripts/questions.sh` +19 / -5 lines, one new bats case that fails on main's script; the loop reports 73 of 73 tests passing in the two counts suites.
-
-- **Beyond the brief:** the stdout line. The brief (written by this cycle) asked for stderr only; review pass 1 asked for the line because the digest pastes stdout, where a median over fewer entries than Answered would otherwise show no caveat.
-- **Left for the cycle (filed as roadmap agent work):** rubric row C11, the missing-slug refusal in `counts` rarely fires; row C12, a comment in `archive_dates` says Opened is a local date, when it is UTC.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md`, 0 red and 4 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
-
-**What an attacker would want here:** nothing new: `counts` is a read-only report over the questions files, and the change narrows one refusal into a named, counted caveat; no input reaches a shell.
-
-Gate code: `scripts/questions.sh` is in the gate's own code (GATE_CODE), which self-merge's floor would refuse. It takes effect at the next image release.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The gate merges branch tip 3a5da587 | Reading this entry; the next release paste installs it | A count is off by the few such entries; one `git revert` undoes it |
-| **[2] drop** | The brief closes; `counts` keeps refusing | None now | The weekly ask counter stays empty |
-| **[3] changes needed** | Your note goes back to the loop, which rebuilds | A note | One more loop run and merge entry |
-
-- **Read:** the loop's research doc `docs/working/research-2026-12-09-counts-skips-inconsistent-entry.md` and the rubric above, both on branch `fix/counts-skips-inconsistent-entry`.
-- **Blocks:** roadmap In flight "`questions.sh counts` skips, and names, an entry answered before its Opened date".
-- **Interim:** nothing merges.
-
-Tip: 3a5da58710e90500ac83a0c7ed37baa3f5ef28e1
-
-`--check`'s lines:
-
-> ok docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md 3a5da58710e90500ac83a0c7ed37baa3f5ef28e1 ae1dc26d7a3534eccb7bb9e37ccfbc5355db9eb9
-> path docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md A docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md
-> path docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md M docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md
-> path docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md A docs/working/research-2026-12-09-counts-skips-inconsistent-entry.md
-> path docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md M scripts/questions.sh
-> path docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md M test/scripts/questions-counts.bats
-> rubric docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md: clean docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md: 0 red and 4 amber rows, none open
-> rubric docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md: 1, 1, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (the loop's own words):
-
-> ok docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md 3a5da58710e90500ac83a0c7ed37baa3f5ef28e1
-> questions.sh counts now counts an entry answered before its Opened date (Q-416, Q-417, Q-418 in the real archive) instead of exiting with "nothing counted": it adds no wait and is named on stderr and on a new stdout line, "No wait (...)".
-> The stdout line goes beyond the brief, which asked for stderr only; review pass 1 asked for it because every other caveat in counts is a stdout line and the digest pastes stdout.
-> Review: three /code-review passes, rubric docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md, no red, all ambers fixed or acknowledged with a revisit trigger.
-> Two older issues the review found are left for the cycle (rubric rows C11 and C12): the missing-slug refusal rarely fires, and a comment in archive_dates says Opened is a local date.
+Run it on the host, then start a new sandbox. Interim: the image's gate runs.
 
 ### Q-440 · q429-host-shfmt-and-recheck
 **Needs:** you: terminal · **Opened:** 2026-12-08 · **Status:** OPEN
