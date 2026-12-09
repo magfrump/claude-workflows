@@ -171,7 +171,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   for c in '/usr/local/bin/tool' 'node -e 1' 'https://example.com/x.sh' 'run.py' 'npx some-tool' 'echo hi' 'npx ./x.js'; do
     hook_settings "$WS/.claude/settings.json" "$c"
     launch; narrowed
-    grep -q 'not an in-checkout path with a slash, nor a reviewed interpreter' "$OUT" || { echo "wrong reason: $c"; return 1; }
+    grep -q 'not an in-checkout file named by a path with a slash, nor a reviewed interpreter' "$OUT" || { echo "wrong reason: $c"; return 1; }
     run ! grep -q 'relative path' "$OUT"
   done
   jq -n '{statusLine: {type: "command", command: "./run.py"}}' > "$WS/.claude/settings.json"
@@ -193,7 +193,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   jq -n '{mcpServers: {x: {command: "uvx", args: ["pkg"]}}}' > "$WS/.mcp.json"
   launch; grep -q 'Cannot be acknowledged' "$OUT"
   printf 'x\n' > "$WS/inspect"; jq -n '{mcpServers: {d: {command: "node", args: ["inspect", "tools/srv.js"]}}}' > "$WS/.mcp.json"
-  launch; grep -q 'MCP server d (.mcp.json): node inspect tools/srv.js  (not an in-checkout path' "$OUT"
+  launch; grep -q 'MCP server d (.mcp.json): node inspect tools/srv.js  (not an in-checkout file' "$OUT"
 }
 
 @test "each H2 path keeps settings off and names the gap" {
@@ -240,10 +240,10 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
 
 @test "a configuration name in another case or spelling is walked and cannot be acknowledged" {
   printf 'x\n' > "$WS/.MCP.json"; launch; narrowed; grep -q '.MCP.json (matched by the walk, not modelled' "$OUT"  # alone: counted
-  mkdir -p "$WS/.claude/Workflows" "$WS/.Claude/skills/s" "$WS/.claude/ſkills/s" "$WS/.claude/w/.claude/agents"; printf 'x\n' | tee "$WS/.Claude/skills/s/SKILL.md" "$WS/.claude/Settings.json" "$WS/.claude/Workflows/w.js" "$WS/.claude/ſkills/s/SKILL.md" "$WS/.mcp.jſon" "$WS/.claude/w/.MCP.json" "$WS/.claude/w/.claude/agents/a.md" > /dev/null
+  mkdir -p "$WS/.claude/Workflows" "$WS/.Claude/skills/s" "$WS/.claude/ſkills/s" "$WS/.claude/w/.claude/agents" "$WS/.claude/w/docs"; printf 'x\n' | tee "$WS/.Claude/skills/s/SKILL.md" "$WS/.claude/Settings.json" "$WS/.claude/Workflows/w.js" "$WS/.claude/ſkills/s/SKILL.md" "$WS/.mcp.jſon" "$WS/.claude/w/.MCP.json" "$WS/.claude/w/.claude/agents/a.md" "$WS/.claude/w/docs/café.md" > /dev/null
   launch; narrowed; run ! grep -q -- '--trust-config' "$OUT"; grep -q '.Claude/skills/s/SKILL.md (matched by' "$OUT"; grep -q '.mcp.j.*on (matched by' "$OUT"
   for f in Settings.json Workflows/w.js '.*kills/s/SKILL.md' w/.MCP.json; do grep -q "\.claude/$f (another case or spelling of a configuration name" "$OUT"; done
-  run ! grep -q 'agents/a.md (another' "$OUT"  # an exact name under a nested .claude is not a variant
+  run ! grep -Eq '(agents/a|docs/caf.*)\.md \(another' "$OUT"  # an exact name under a nested .claude, or a worktree's own file, is not one
 }
 
 @test "a matched file over FO_MAX_READ is never read whole: settings stay off and the gap is named" {
