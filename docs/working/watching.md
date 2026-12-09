@@ -216,6 +216,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-09 (iteration 2026-12-09-0910 UTC):** `scanned dd039a42712e87c4950a5b31020042db6fcc17d5..f1def2670c419c447795bd9b743a1978ab0e1112 commits=87 missing=0 next-cursor=f1def2670c419c447795bd9b743a1978ab0e1112`. Not met.
 - **2026-12-09 (iteration 2026-12-09-1920 UTC):** `scanned f1def2670c419c447795bd9b743a1978ab0e1112..e72e38b40c0aa2d8c830ee6eef4253832a7b69f3 commits=30 missing=0 next-cursor=e72e38b40c0aa2d8c830ee6eef4253832a7b69f3`. Not met.
 - **2026-12-09 (iteration 2026-12-09-2122 UTC):** `scanned e72e38b40c0aa2d8c830ee6eef4253832a7b69f3..84bd18dbb2ed59dd437866670686c9deac13e259 commits=18 missing=0 next-cursor=84bd18dbb2ed59dd437866670686c9deac13e259`. Not met.
+- **2026-12-09 (iteration 2026-12-09-2207 UTC):** `scanned 84bd18dbb2ed59dd437866670686c9deac13e259..26b532af8d2cf7f5a0f15e9b0f60e1b17feba7f9 commits=4 missing=0 next-cursor=26b532af8d2cf7f5a0f15e9b0f60e1b17feba7f9`. Not met.
 
 ### Q-393 · gradle-fronting-host-probe
 **Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -255,6 +256,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **Interim:** the carry is not built; an approved branch that comes back for a conflict gets a new merge entry, as today.
 - **2026-12-09 (iteration 2026-12-09-1920 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0` (Q-430 re-asked Q-425 after the change against main differed). Not met.
 - **2026-12-09 (iteration 2026-12-09-2122 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0` (Q-430 re-asked Q-425). Not met.
+- **2026-12-09 (iteration 2026-12-09-2207 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
