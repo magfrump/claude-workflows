@@ -3,7 +3,7 @@
 # NOT YET WIRED: nothing sources or runs it and install.sh does not ship it. The
 # second unit (Q-435 [3]; research doc §9) makes it a host tool (decision log row 71):
 # installed by PAYLOAD, hashed by the bless, checked by cc-isolated.sh before sourcing.
-# Design: docs/working/research-2026-12-03-foreign-repo-first-open-check.md §5, -12-04-first-open-check-build.md.
+# Design, in docs/working/: research-2026-12-03-foreign-repo-first-open-check.md §5, research-2026-12-04-first-open-check-build.md.
 # shellcheck shell=bash
 # WHAT IT DOES. Before a launch, on the host, it reads the checkout with plain file
 # reads, find and jq (no git, no project code), and decides whether the session
