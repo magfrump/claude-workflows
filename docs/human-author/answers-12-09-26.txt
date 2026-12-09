@@ -1,0 +1,18 @@
+Q-445: [1]
+
+Q-444: [2]
+
+Q-440: done
+```
+$ cd "$(mktemp -d)" && wget -q https://github.com/mvdan/sh/releases/download/v3.13.1/shfmt_v3.13.1_linux_amd64 -O shfmt && echo "fb096c5d1ac6beabbdbaa2874d025badb03ee07929f0c9ff67563ce8c75398b1  shfmt" | sha256sum -c - && mkdir -p ~/.local/bin && install -m 0755 shfmt ~/.local/bin/shfmt && cd /home/magfrump/claude-workflows && { command -v shfmt; shfmt --version; git config --show-origin --get-all init.templateDir; echo "GIT_TEMPLATE_DIR=${GIT_TEMPLATE_DIR-unset}"; bats test/cc-isolated-functions.bats test/auto-approve-allowed-commands.bats; } > .bats/q440.out 2>&1; tail -3 .bats/q440.out
+shfmt: OK
+ok 243 the hook's builtin list matches this bash's compgen -b
+ok 244 the approvable shapes are still approved
+ok 245 the parse_commands extractor still lists commands the hook refuses to approve
+```
+
+Q-435: [3]
+
+Q-436: [1]
+
+Q-437: [1]
