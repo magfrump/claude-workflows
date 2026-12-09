@@ -35,6 +35,7 @@ The index below is generated — edit entries, not the table.
 | [Q-437](#q-437--blocked-2026-12-07-git-exec-state-c2-3) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three ... | 2026-12-08 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-432](#q-432--image-lag) | you: terminal | Install the release that carries the filter-driver fix you approved in Q-430: the gate no longer runs a rep... | 2026-12-07 |
+| [Q-439](#q-439--q429-host-followups) | you: terminal | On the host, check the reftable test fix and collect what the remaining Q-429 failures need. | 2026-12-08 |
 <!-- index:end -->
 
 ## Open
@@ -170,9 +171,36 @@ cd /home/magfrump/claude-workflows && scripts/confine-tests.sh -- scripts/run-te
 ```
 
 - **Partial results, 2026-12-08:** two attempts each recorded about 1,200 of the 2,807 tests, with the same 23 failures: 3 in `auto-approve-allowed-commands.bats`, 6 "exit scan" tests in `cc-isolated-functions.bats`, 13 in `guides-paste-check.bats`, 1 in `scripts/board.bats`. The first run also failed `build-loop-check.bats` "floor fails closed when main's walk fails…", and the second sat on that same test for 15+ minutes. It passes in about a second without confinement, so it may hang under confinement.
+- **Diagnosis, 2026-12-08** (third attempt, and a re-run under the wrapper of the four failing files, with full output; host: bwrap 0.6.1, git 2.55.0, no zsh): the same 23 failures, and none is a test reaching the network. The hang was the test's own `rm` on a read-only git object, which asks for confirmation when stdin is a terminal. It is fixed at ab3c4407, together with the `board.bats` reftable fixture that git 2.55 refuses. The rest are host-tool differences: zsh is missing (13 in `guides-paste-check.bats`), git 2.55 probably handles hooks differently (6 in `cc-isolated-functions.bats`), and 3 in `auto-approve-allowed-commands.bats` have no known cause yet. They are tracked as the roadmap's Now item "Agent: Q-429 host-run failures". Q-439 holds the commands that settle them.
 
 - **Interim:** the merge stands; nothing waits on this run.
 - **If the answer differs:** a failing test becomes a roadmap fix item.
+
+### Q-439 · q429-host-followups
+**Needs:** you: terminal · **Opened:** 2026-12-08 · **Status:** OPEN
+
+On the host, check the reftable test fix and collect what the remaining Q-429 failures need.
+
+- **Why it's yours:** these need the host's git 2.55, shfmt, jq and packages; this container has git 2.39 and no network.
+- **Read:** Q-429's diagnosis line, above; the roadmap's Now item "Agent: Q-429 host-run failures".
+
+What each line does:
+1. The `board.bats` run checks the new reftable branch (fix at ab3c4407). Only git 2.48 or later takes that branch.
+2. The versions line shows whether `shfmt` or `jq` explains the 3 `auto-approve-allowed-commands.bats` failures.
+3. The single-test run gives the full output of one `cc-isolated-functions.bats` "exit scan" failure.
+4. `sudo apt install zsh` installs the shell that `guides-paste-check.bats` tests. It asks for your password. If you would rather not install zsh, drop that line and say so.
+
+Everything lands in `.bats/`, which the container reads.
+
+```
+cd /home/magfrump/claude-workflows && bats test/scripts/board.bats > .bats/q439-board.out 2>&1
+{ shfmt --version; jq --version; bash --version | head -1; } > .bats/q439-versions.txt 2>&1
+scripts/confine-tests.sh -- bats --print-output-on-failure -f 'exit scan relremote' test/cc-isolated-functions.bats > .bats/q439-exitscan.out 2>&1
+sudo apt install zsh
+```
+
+- **Interim:** nothing waits on this. The failures stay roadmap work until these outputs arrive.
+- **If the answer differs:** if the versions explain nothing, that group goes back to diagnosis.
 
 ### Q-422 · s1-names-other-authors
 **Needs:** you: judgment · **Opened:** 2026-12-03 · **Status:** OPEN
