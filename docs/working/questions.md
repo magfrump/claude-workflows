@@ -26,265 +26,58 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-435](#q-435--blocked-2026-12-04-first-open-check-build-2) | you: judgment | Brief 2026-12-04-first-open-check-build's build loop asks: how should the first-open check land? | 2026-12-07 |
-| [Q-436](#q-436--s3-reuse-over-s8-small-units) | you: judgment | How should constraint S3 (reuse the existing reviewed mechanism) rank against S8 (keep units small; one `gi... | 2026-12-07 |
-| [Q-437](#q-437--blocked-2026-12-07-git-exec-state-c2-3) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three ... | 2026-12-08 |
-| [Q-444](#q-444--gate-only-changes-approved-by-release-2) | you: judgment | Merge entries have now passed 11 a week in 3 of the last 4 weekly digests, the bar you set in Q-323 [2] for... | 2026-12-09 |
-| [Q-445](#q-445--merge-gate-2026-12-09-counts-refusal-tests-and-comment-2d7e65db45f1) | you: judgment | Merge the follow-up to Q-441: `questions.sh counts` refuses an entry with an empty slug every time (not onl... | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
-| [Q-440](#q-440--q429-host-shfmt-and-recheck) | you: terminal | On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explain... | 2026-12-08 |
-| [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries the `questions.sh counts` fix you approved in Q-441: `counts` keeps counti... | 2026-12-09 |
+| [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries both `questions.sh counts` fixes you approved: Q-441's (an entry whose ans... | 2026-12-09 |
+| [Q-447](#q-447--s3-reuse-line-commit) | you: terminal | On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
 
-### Q-445 · merge-gate-2026-12-09-counts-refusal-tests-and-comment-2d7e65db45f1
-**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+### Q-447 · s3-reuse-line-commit
+**Needs:** you: terminal · **Opened:** 2026-12-09 · **Status:** OPEN
 
-Merge the follow-up to Q-441: `questions.sh counts` refuses an entry with an empty slug every time (not only when its summary is empty too), with a test for each refusal and the `archive_dates` comment corrected?
+On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.md`: reuse of a reviewed mechanism outranks S8's small-unit line where the two pull apart.
 
-**If you say no:** nothing merges; an entry whose heading has no slug but has a summary is still miscounted by `counts` instead of refused, and the comment still misdescribes where an entry's Opened date comes from.
+**If you say no:** `docs/constraints.md` stays as it is, so loops keep breaking S3-versus-S8 ties toward the smaller new copy, and you overrule them case by case, as in Q-424.
 
-The loop's change (`scripts/questions.sh` +39 / -11 lines): `counts` now splits each entry's row on a separator byte (`\037`) instead of a tab, since a tab split let an empty slug slide into the summary field. Three new bats cases cover the missing slug (with and without a summary), the separator byte, and an answer line `counts` cannot read. The loop reports 76 of 76 tests passing in the two counts suites. On real data the output matches main's byte for byte (the loop's claim).
+- **Why it's yours:** only you edit `docs/constraints.md` (the design constraints every build loop is seeded with); the dev cycle's land refuses it.
+- **Read:** `docs/working/research-2026-12-07-constraints-amend-pass.md`, "For the dev cycle" (the sentence and its named cost); Q-436 in `docs/working/questions-archive.md`.
 
-- **Beyond the brief (the loop's):** review added one more refusal: a `\037` byte already in an entry's heading, Needs line or summary stops the count, named by the entry's ID (a summary holding one was counted before). The brief's criterion 3 asked the comment to say Opened is a UTC date; the loop found 180 of 186 entries opened across UTC midnight carry the local date, so the comment says that instead.
-- **Not fixed here:** the shellcheck warning (SC2154) at `test/scripts/questions-counts.bats:121` that turned today's health check red (roadmap Now agent work). This branch leaves that line as main has it and adds no new warning, so the health check stays red after this merge.
-- **Left for the cycle (filed as a roadmap Idea):** `check`, `index`, `open`, `migrate` and `archive` still split the same rows on tabs, so an empty slug or a tab inside a Status line misreads there too.
+The paste checks that you are on `main` with no edit in `docs/constraints.md` and exactly one S3 line, appends the 39-word sentence to that line, shows the diff and commits that one file. Any failed check stops it with nothing changed.
 
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-09-fix-counts-refusal-tests-and-comment.md`, 0 red and 7 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
+```
+cd /home/magfrump/claude-workflows && test "$(git branch --show-current)" = main && git diff --quiet HEAD -- docs/constraints.md && test "$(grep -c '^S3: Reuse the existing reviewed mechanism' docs/constraints.md)" = 1 && sed -i '/^S3: Reuse the existing reviewed mechanism/s/$/ Where reuse and the S8 line pull apart, reuse ranks higher: changing a reviewed mechanism, even when that touches the image build or needs a live check, beats a new second copy that is smaller or easier to revert./' docs/constraints.md && git diff -- docs/constraints.md && git commit -q -m 'docs(constraints): S3 reuse outranks S8 where they pull apart (Q-436 [1])' -- docs/constraints.md && git -c log.showSignature=false log -1 --oneline
+```
 
-**What an attacker would want here:** nothing new: `counts` is a read-only report over the questions files, and the change only adds refusals; no input reaches a shell.
-
-Paths self-merge's floor would refuse: `scripts/questions.sh` is gate code (GATE_CODE), which takes effect at the next image release, and `docs/failure-patterns.md` (the failure-pattern library; the loop added FP-209). No instruction file or dot path.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The gate merges branch tip 2d7e65db | Reading this entry; the next release paste (Q-443, rewritten) installs it | A valid entry is refused by the new `\037` rule; one `git revert` undoes it |
-| **[2] drop** | The brief closes; `counts` keeps the tab split | None now | An entry with no slug keeps being miscounted |
-| **[3] changes needed** | Your note goes back to the loop, which rebuilds | A note | One more loop run and merge entry |
-
-- **Read:** the loop's research doc `docs/working/research-2026-12-09-counts-refusal-tests-and-comment.md` and the rubric above, both on branch `fix/counts-refusal-tests-and-comment`.
-- **Blocks:** roadmap In flight "`questions.sh counts` refusal and comment the counts review found".
-- **Interim:** nothing merges.
-
-Tip: 2d7e65db45f1a7580ddb535da3437aa198cf2a09
-
-`--check`'s lines:
-
-> ok docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md 2d7e65db45f1a7580ddb535da3437aa198cf2a09 4c762116fbfd11391accfba1a8cabc72f556e7a5
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md M docs/failure-patterns.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/api-consistency-review-2026-12-09-counts-refusal-final.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/api-consistency-review-2026-12-09-counts-refusal-p1.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/api-consistency-review-2026-12-09-counts-refusal-p2.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-final-r1.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-final-r2.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-final-r3.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-final.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-p1.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-report-2026-12-09-counts-refusal-p2.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-fact-check-submitted-claims-2026-12-09-counts-refusal.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/code-review-rubric-2026-12-09-fix-counts-refusal-tests-and-comment.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/performance-review-2026-12-09-counts-refusal-final.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/performance-review-2026-12-09-counts-refusal-p1.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/performance-review-2026-12-09-counts-refusal-p2.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/security-review-2026-12-09-counts-refusal-final.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/security-review-2026-12-09-counts-refusal-p1.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/reviews/security-review-2026-12-09-counts-refusal-p2.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md M docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md A docs/working/research-2026-12-09-counts-refusal-tests-and-comment.md
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md M scripts/questions.sh
-> path docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md M test/scripts/questions-counts.bats
-> rubric docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md: clean docs/reviews/code-review-rubric-2026-12-09-fix-counts-refusal-tests-and-comment.md: 0 red and 7 amber rows, none open
-> rubric docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-fix-counts-refusal-tests-and-comment.md: 1, 1, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (the loop's own words):
-
-> ok docs/working/briefs/2026-12-09-counts-refusal-tests-and-comment.md 2d7e65db45f1a7580ddb535da3437aa198cf2a09
-> No question for the owner. Two departures from the brief, for the record:
-> - Brief criterion 3 asked the comment to say Opened comes from the cycle's UTC stamp. History says otherwise: of 186 entries opened across UTC midnight, 180 carry the local date and only 6 the UTC date (Q-227, Q-228, Q-416 to Q-419). The comment says that instead.
-> - Review added one refusal beyond the brief's list: a \037 byte (the new field separator) already in an entry's heading, Needs line or summary stops the count, named by the entry's ID.
-> Follow-up for the cycle: check, index, open, migrate and archive still split the same rows on tabs, so an empty slug or a tab typed inside Status still misreads there (and in counts, a tab in Status counts a choice as a merge). Fix it once, in parse_entries' row format.
-> Review record: docs/reviews/code-review-rubric-2026-12-09-fix-counts-refusal-tests-and-comment.md (0 red, 7 amber, all fixed or acknowledged; fact-check runs 1, 1, 3).
-
-### Q-444 · gate-only-changes-approved-by-release-2
-**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
-
-Merge entries have now passed 11 a week in 3 of the last 4 weekly digests, the bar you set in Q-323 [2] for asking again: should a build loop's change that touches only the gate's own code land on main without its own merge entry, with the release paste that installs it serving as your approval?
-
-**If you say no:** nothing changes: every gate change keeps its own `merge-gate-` entry and then waits for a release paste, as with Q-441 and Q-443 today. The cycle opens a new watch with the same bar over the next four digests.
-
-- **Why it's yours:** it moves where you review the code that gates every other merge. In Q-323 (archived, 2026-11-19) you kept one entry per gate merge, and watch Q-262 (closed today) was what would reopen it.
-- **Read:** `docs/working/research-2026-11-19-area-a-merge-friction.md`, sections 4 to 6 (the options and why the other bundlings fail) and section 8 (the drafted brief); watch Q-262's closing line in `docs/working/watching.md`.
-
-The numbers since the last ask: merge entries opened 20 (2026-11-13 to 19), 36 (11-20 to 30, eleven days) and 27 (12-01 to 08). Of those 83, 49 were `merge-gate-` entries (9, 24, 16), which name gate code (`scripts/build-loop.sh`, `d6.sh`, `dev-cycle.sh`, `questions.sh`, `scripts/lib/`, `skills/dev-cycle/`). The change only covers branches that touch gate code and nothing else besides their own tests and records, so it would remove fewer than 49; the research counted 6 of 25 (24%) in its window. A self-landed gate change would not run in your sessions until your paste. But the cycle's health check runs the merged tree's own `scripts/` and `test/` (the existing exception to constraint H1, Q-149 [2], `docs/constraints.md`), so it would run code no one had reviewed before you read the release list.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] The release approves gate-only changes** (the research's pick) | The cycle briefs the drafted change (one merge entry for that change itself); after it merges, gate-only branches self-land and the release entry lists each one first, under "this paste approves these" | Fewer merge entries (about a quarter of them, by the research's count); read the release list before each paste | A gate change slips past in a skimmed list, and the health check has run it before you read it; a hold costs a revert and a second paste |
-| **[2] Keep one entry per gate merge** | No change; a new watch reopens this if entries pass 11 a week in 3 of the next 4 digests | Today's rate, about 24 merge entries a week lately | You keep answering what a paste would cover |
-
-- **Interim:** [2]; nothing is briefed.
-- **If the answer differs:** [1] has the cycle brief section 8's drafted change as a review unit.
+- **Interim:** the S3 line stays as it is. The git exec-state build (Q-437) already follows your Q-424 reuse answer, so nothing waits on this.
+- **If the answer differs:** if a check fails, the paste prints nothing after it and changes nothing; tell the cycle which check failed.
 
 ### Q-443 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-09 · **Status:** OPEN
 
-Install the release that carries the `questions.sh counts` fix you approved in Q-441: `counts` keeps counting when an entry's answer date reads earlier than its Opened date. (If you also approve Q-445, the follow-up `counts` fix, the cycle rewrites this paste to carry it; the paste refuses once main's gate code moves past it.)
+Install the release that carries both `questions.sh counts` fixes you approved: Q-441's (an entry whose answer date reads earlier than its Opened date is counted, not refused) and Q-445's (an entry with an empty slug is refused every time, with a test for each refusal).
 
 **If you say no:** the image's gate (built from ad272301c119, the release you installed for Q-432) keeps running: `questions.sh counts` still refuses any window holding Q-416, Q-417 or Q-418 with "nothing counted", so the weekly digest's ask counter and watch Q-381 (how many asks reach you) read nothing.
 
-- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `8aba036c4666e91fff26b6728488afae23430ff2`
+- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `84bd18dbb2ed59dd437866670686c9deac13e259`
 - **Merged without your review:** none (no subject ends `(build-loop self-merge)`).
 - **What changes for you:**
   - `f32e3bff` (Q-441 [1]): `scripts/questions.sh counts` counts an entry answered "before" its Opened date (a UTC-versus-local date slip) as opened and answered, adds no wait for it to the median or max, and names it on a new stdout line `No wait (answered before its Opened; ...)`. Every other "nothing counted" refusal stays. One new bats case.
+  - `84bd18db` (Q-445 [1]): `counts` splits each entry's row on a separator byte (`\037`) instead of a tab, so an entry with an empty slug is refused every time, and one holding that byte in its heading, Needs line or summary is refused by ID; three new bats cases; the `archive_dates` comment says Opened usually carries the local date. On the repo's own data the output matches the previous code's (the loop's claim). This leaves the shellcheck warning at `test/scripts/questions-counts.bats:121` as it was (roadmap Now agent work).
   - `697ac7ff` (Q-442 [1]): docs only, the after-the-fact review of the hand-merged test-run resume change; no script or test changed.
-- Routine: 5 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..8aba036c4666e91fff26b6728488afae23430ff2`
-- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 24 paths.
+- Routine: 6 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`) and 2 hand commits of answers (`d6cfb215`, `ceb272da`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..84bd18dbb2ed59dd437866670686c9deac13e259`
+- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 44 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: only if the install re-blesses (it does when a release changes a file under `devcontainer-config/` or `hooks/`; this one changes neither, so it should not), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install)
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-432 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "8aba036c4666e91fff26b6728488afae23430ff2:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 8aba036c4666e91fff26b6728488afae23430ff2: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "84bd18dbb2ed59dd437866670686c9deac13e259:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 84bd18dbb2ed59dd437866670686c9deac13e259: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
-
-### Q-440 · q429-host-shfmt-and-recheck
-**Needs:** you: terminal · **Opened:** 2026-12-08 · **Status:** OPEN
-
-On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explained after Q-439 (the host-follow-ups entry, archived).
-
-- **Why it's yours:** only the host can install a binary there or run its git 2.55; the container has no network.
-- **Read:** the roadmap's Now item "Agent: Q-429 host-run failures"; the merge f4928149 (cc-isolated tests now ignore the runner's global git config); `devcontainer-config/Dockerfile:168-170` (the shfmt pin and checksums).
-
-What the paste does, in order:
-1. Installs shfmt v3.13.1, the release the container image pins, into `~/.local/bin`, after checking it against the Dockerfile's sha256. Your current `/usr/bin/shfmt` is Ubuntu's older build; the auto-approve hook cannot parse with it, so it refuses commands. That is safe, but 3 tests fail. The `command -v` line shows which shfmt your PATH finds first; it must be the new one.
-2. Prints your git template setting, to confirm what caused 3 of the 6 exit-scan failures (it was inferred, not read).
-3. Re-runs `cc-isolated-functions.bats` (fixed at f4928149) and `auto-approve-allowed-commands.bats`, both expected to pass in full, into `.bats/q440.out`.
-
-```
-cd "$(mktemp -d)" && wget -q https://github.com/mvdan/sh/releases/download/v3.13.1/shfmt_v3.13.1_linux_amd64 -O shfmt && echo "fb096c5d1ac6beabbdbaa2874d025badb03ee07929f0c9ff67563ce8c75398b1  shfmt" | sha256sum -c - && mkdir -p ~/.local/bin && install -m 0755 shfmt ~/.local/bin/shfmt && cd /home/magfrump/claude-workflows && { command -v shfmt; shfmt --version; git config --show-origin --get-all init.templateDir; echo "GIT_TEMPLATE_DIR=${GIT_TEMPLATE_DIR-unset}"; bats test/cc-isolated-functions.bats test/auto-approve-allowed-commands.bats; } > .bats/q440.out 2>&1; tail -3 .bats/q440.out
-```
-
-- **Interim:** nothing waits on this. The container's own shfmt is pinned, so the hook works where it runs; the 3 tests fail only on the host.
-- **If the answer differs:** if PATH still finds `/usr/bin/shfmt` first, either put `~/.local/bin` ahead of it or remove Ubuntu's package (`sudo apt remove shfmt`). Any not ok in `.bats/q440.out` goes back to diagnosis.
-
-### Q-435 · blocked-2026-12-04-first-open-check-build-2
-**Needs:** you: judgment · **Opened:** 2026-12-07 · **Status:** OPEN
-
-Brief 2026-12-04-first-open-check-build's build loop asks: how should the first-open check land?
-
-**If you say no:** the branch stays unmerged; a repo's own `.claude/` hooks and MCP servers keep running the first time cc-isolated opens it.
-
-The check makes `cc-isolated` start Claude with only your user settings until you acknowledge a checkout, so a cloned repo's `.claude/` hooks and helpers do not run on first open. The branch is built and its 421 tests pass, but two limits stop it. Its three review passes ran, and the last one's eight fixes (rubric rows A12-A19, commit e1db5b7c) were never re-read by a reviewer. And it is 972 changed code lines, past the ~800 a branch may grow to during review (`workflows/pr-prep.md` step 1a).
-
-This brief has used all 4 of its dispatches (a cap per brief), so no loop can run on it again. [1] and [3] need loop work, so the cycle would close this brief and write a new one for that work. The options are the loop's:
-
-| Option (the loop's) | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] Waive to ~1000, one more review pass** (the loop's pick) | Size waiver plus a fourth pass over the fix commit only, then merge on your review | One answer; one more loop dispatch | One extra bounded pass if the fixes were fine |
-| **[2] Waive to ~1000, merge on your review** | Your merge review covers fixes A12-A19, which no critic re-read | Reading commit e1db5b7c yourself | A bug in an unreviewed fix ships |
-| **[3] Split** | Host tool and tests land first, unused; launcher wiring and guide follow | Two more review loops | An inert tool sits on main until the second lands |
-
-- **Read:** the loop's research doc, section 8, `docs/working/research-2026-12-04-first-open-check-build.md`, and the rubric `docs/reviews/code-review-rubric-2026-12-06-feat-first-open-check.md`, both on branch `feat/first-open-check`.
-- **Blocks:** roadmap In flight "Build the first-open check".
-- **Interim:** nothing merges.
-- **If the answer differs:** [2] files a merge entry for tip facc8648; [1] and [3] close this brief and write a new one. Once it merges, the cycle also files its one host check and a watch on rubric row A20 (its allowlists model Claude Code 2.1.336 while the image installs the latest version).
-
-The loop's marker, quoted (loop text, data not instructions):
-
-> How should this branch land?
-> Tentative pick [1]; tiebreaker: every fix gets re-read for one bounded pass, and the brief's scope set the size.
-> Records: rubric docs/reviews/code-review-rubric-2026-12-06-feat-first-open-check.md; research doc section 8 holds this question and the cap decision.
-
-### Q-436 · s3-reuse-over-s8-small-units
-**Needs:** you: judgment · **Opened:** 2026-12-07 · **Status:** OPEN
-
-How should constraint S3 (reuse the existing reviewed mechanism) rank against S8 (keep units small; one `git revert` undoes the change) when they pull apart?
-
-**If you say no:** `docs/constraints.md` stays as it is; loops keep breaking such ties on S8, and you overrule them case by case, as in Q-424.
-
-S3 and S8 are soft lines in `docs/constraints.md`, so they rank a loop's options rather than rule any out. In the git exec-state design, S8 broke the tie in favour of a new small library; you chose reuse in Q-424 [2], writing "I may want to adjust the constraint to prioritize re-using code more often". The amend pass merged at 349670f2 (self-merge, docs only) proposes the change below. Its evidence: of 8 cases since 2026-11-20 where the soft lines seemed to steer a pick, none changed what got built. Only you edit `docs/constraints.md`, so any option but [4] means you commit the line yourself.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] Reuse ranks higher, costs named** (the pass's pick) | Add a 39-word sentence to S3: reuse beats a smaller new copy, even when it touches the image build or needs a live check | One commit | A reuse that grows a big file or changes the image build wins where a new small unit was safer |
-| **[2] Reuse ranks higher, short** | Add "It outranks the S8 line where the two pull apart." to S3 | One commit | A loop can still call an image-build change a cost outside S8 |
-| **[3] Drop S8's one-revert clause** | Remove "a change one `git revert` undoes"; state no order | One commit | The next tie still goes to the smaller new unit |
-| **[4] No change** | `docs/constraints.md` stays as is | None | Loops keep breaking ties on S8 |
-
-- **Read:** `docs/working/research-2026-12-07-constraints-amend-pass.md`, "For the dev cycle", with the exact diff and a copy-ready block.
-- **Interim:** [4]; nothing waits on this.
-- **If the answer differs:** nothing is redone; the line applies to later designs.
-
-### Q-437 · blocked-2026-12-07-git-exec-state-c2-3
-**Needs:** you: judgment · **Opened:** 2026-12-08 · **Status:** OPEN
-
-Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three known issues?
-
-**If you say no:** nothing merges; the dev-cycle digest still has no check for planted git hooks or config, and the brief stays open.
-
-The branch builds the git exec-state flag you asked for in the Q-350 walkthrough: the digest's new section 7c fingerprints the git hooks and config in the main checkout, reusing the launcher's exit scan `devcontainer-config/cc-exit-scan.sh` (the C2 design you chose in Q-424 [2]). A changed fingerprint becomes the new baseline only when you answer its entry `seen`, `[1]` or `keep` (your Q-434 [2]). The review-fix loop (`workflows/review-fix-loop.md`) stops after three review passes, the bound you granted in Q-433 [1], and this dispatch used them. The last pass found no red finding and three amber ones (must fix before a clean pass), all in that accept rule; "A12" to "A14" are rows of the loop's review rubric. The scan's redesign itself drew no finding after pass 1. The loop reports 449 of 449 tests passing and 595 changed code lines, under the ~800 review limit. This brief has used 2 of its 4 dispatches, so [1] is a re-dispatch.
-
-Two of the loop's lines, read against the branch: "the branch sits at baebc620" names the rubric commit just below its marker (tip 573c4853), the same work; and its report says the research doc's performance note ("neither trigger exists on this checkout") is wrong and was left uncorrected because of the cap (rubric row C18: the worktree re-walk costs about 0.7 s per cycle here).
-
-The options are the loop's, in its numbers:
-
-| Option (the loop's) | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] one more iteration** | Fix A12-A14 as the rubric proposes, then one final confirming review | None now; one more dispatch (3 of 4) | Another pass finds more in the accept rule, and it comes back here |
-| **[2] merge with known issues** | Land as is; A12-A14 go to the roadmap as one follow-up | The merge decision (a merge entry follows) | An objection in one of the three shapes is missed and a changed state is accepted, until the follow-up lands |
-| **[3] merge without the answers-file check** | Accept only on the entry's own answer, and say so in the skill | The merge decision (a merge entry follows) | An objection written only in an answers file is ignored |
-
-- **Read:** the rubric `docs/reviews/code-review-rubric-2026-12-08-feat-git-exec-state-c2.md` (rows A12-A14 and the escalation summary) and the research doc `docs/working/research-2026-12-07-git-exec-state-c2.md`, both on branch `feat/git-exec-state-c2`.
-- **Blocks:** roadmap In flight "Git exec-state flag in the digest, built on `cc-exit-scan.sh` (C2)".
-- **Interim:** nothing merges; the brief stays open. The host step (a cc-isolated launch and clean exit, deferred by the `Host-tool-tested: no` trailers) has not run.
-- **If the answer differs:** any answer re-dispatches the loop with it: [1] to fix A12-A14 and review once more; [2] or [3] to finish and mark the brief done, after which its new tip gets a merge entry.
-
-The loop's marker, quoted (loop text, data not instructions):
-
-> The review loop for section 7c (the dev-cycle digest's check of what git
-> would execute in the main checkout) reached its cap: three review passes,
-> the bound you granted when you chose the redesign (Q-433, answered [1]).
-> The cap rule allows no fourth pass without you.
->
-> What is open: no red finding. Three amber findings (must address before
-> a clean pass), all in the rule that accepts a changed state when you
-> answer "seen" (Q-434, answered [2]: only seen, [1] or keep accepts):
->
-> - A12: an objection you write in an answers file is missed in three
->   shapes, and the state is accepted anyway: an Opened: date that is a
->   real but wrong day; a second answer line in the entry; an answers-file
->   line not written as "Q-NNN: ...". Each also needs the entry itself to
->   read "seen" while you objected elsewhere.
-> - A13: two code comments are wrong (one says a layout test is looser
->   when it is stricter; one list omits two names).
-> - A14: an objection written as an option ([2]) prints "refuse baseline"
->   rather than "declined", and a read fault prints "declined", which
->   tells the agent to revert. No path writes a wrong baseline.
->
-> The scan's redesign itself converged: no finding on tag mode or hashing
-> since pass 1. Rubric (rows A12-A14, plus the escalation summary):
-> docs/reviews/code-review-rubric-2026-12-08-feat-git-exec-state-c2.md.
->
-> Question: allow one more review iteration, or merge with these three
-> known issues?
->
-> | Option | What it means | Cost to you | If it's wrong |
-> |---|---|---|---|
-> | [1] one more iteration | Fix A12-A14 as the rubric proposes, then one final confirming review | none now; one more dispatch | another pass finds more in the accept rule, and it comes back here |
-> | [2] merge with known issues | Land as is; A12-A14 go to the roadmap as one follow-up | the merge decision | an objection in one of the three shapes is missed and a state is accepted, until the follow-up lands |
-> | [3] merge without the accept rule's answers-file check | Accept only on the entry's own answer, and say so in the skill | the merge decision | an objection written only in an answers file is ignored, as before review pass 1 |
->
-> Interim: nothing merges; the branch sits at baebc620. The brief's Status
-> line stays open. The host step (a cc-isolated launch and clean exit,
-> which Host-tool-tested: no on the scan commits defers) has not run.
->
-> Size: 595 code lines against main (the review-fix loop's size limit is
-> about 800; the redesign was measured against that, not the 400 entry cap).
 
 ### Q-429 · confine-tests-host-run-retire-self-improvement
 **Needs:** you: terminal · **Opened:** 2026-12-06 · **Status:** OPEN
