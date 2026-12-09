@@ -46,6 +46,18 @@ REV="a review record (only an added review named STEM.md or NAME-STEM.md lands)"
 READWHY="could not be read, is larger than 4 MiB or not valid UTF-8, or names ~/ while HOME is not an absolute path"
 LINKWHY="is a symlink or lies below one, which the walk does not follow"
 
+
+# drop_loose SHA: delete the loose object SHA from the current repository.
+# The file is read-only, so -f: a plain rm asks when stdin is a terminal and
+# waits there. The object must be loose and no pack may exist, or the
+# deletion would be a no-op the test could not see. (No git lookup checks it:
+# in a partial clone that lookup would itself fetch.)
+drop_loose() {
+    local f=".git/objects/${1:0:2}/${1:2}" packs=(.git/objects/pack/*.pack)
+    [ -e "$f" ] || { echo "drop_loose: $1 is not a loose object"; return 1; }
+    rm -f -- "$f"
+    [ ! -e "${packs[0]}" ] || { echo "drop_loose: a pack may still hold $1"; return 1; }
+}
 @test "both walks read plain @path imports, direct and transitive: a token ends at a blank, trailing punctuation is also stripped, and .. or absolute names that land in the repo count; a name outside it is dropped (brief 2026-11-03-import-walk-plain)" {
     mkdir -p docs/sub
     printf 'Rules: @docs/a.md, and (see @docs/sub/b.md).\nmail t@example.invalid\n' > CLAUDE.md
@@ -316,12 +328,12 @@ tree still failed" ] || { echo "$output $stderr"; return 1; }
     [ "$output" = "skip docs/b.md: the path could not be lower-cased; file it instead" ] || { echo "$output $stderr"; return 1; }
     # The instruction file's blob is missing from the object store.
     o="$(git rev-parse main:CLAUDE.md)"
-    rm -f ".git/objects/${o:0:2}/${o:2}"
+    drop_loose "$o"
     floors 2026-10-01-x M scripts/other.sh docs/b.md
     for p in scripts/other.sh docs/b.md; do want "$p" "$WALKFAIL: CLAUDE.md $READWHY"; done
     # A name outside pathform's characters prints as ? (i1 security 1): a start whose blob is missing.
     git hash-object -w CLAUDE.md > /dev/null; mkdir 'a b' && printf 'y\n' > 'a b/CLAUDE.md' && commit_all crafted
-    o="$(git rev-parse 'main:a b/CLAUDE.md')"; rm -f ".git/objects/${o:0:2}/${o:2}"
+    o="$(git rev-parse 'main:a b/CLAUDE.md')"; drop_loose "$o"
     floors 2026-10-01-x M scripts/other.sh
     want scripts/other.sh "$WALKFAIL: ? $READWHY"
     # No default branch found by name: nothing is read, everything refuses.
@@ -633,7 +645,7 @@ path $x A work-feat-x.txt" ] || { show; return 1; }
     git config remote.origin.promisor true
     git config extensions.partialClone origin
     # main's tip commit: resolve_main reads it, so the gate must run before resolve_main.
-    o="$(git rev-parse main)"; rm -f ".git/objects/${o:0:2}/${o:2}"
+    o="$(git rev-parse main)"; drop_loose "$o"
     chk "$B"
     [ "$status" -eq 2 ] && [ "$output" = "refuse state remote.origin.promisor: set in config, a partial clone, whose missing objects the gate cannot read
 refuse state extensions.partialclone: set in config, a partial clone, whose missing objects the gate cannot read" ] || { echo "$status $output $stderr"; return 1; }
@@ -838,7 +850,7 @@ NBRIEF="this brief: only its first Status: line outside a fence may change, from
     # merge-tree reads a missing top-level tree as empty and warns, exiting 0 when that merge is otherwise
     # clean (a missing subtree or blob it must read is fatal; one it passes by id is silent: the case below).
     onx 'echo b > b.txt'; echo m > m.txt && commit_all m
-    o="$(git rev-parse "main~1^{tree}")"; rm -f ".git/objects/${o:0:2}/${o:2}"
+    o="$(git rev-parse "main~1^{tree}")"; drop_loose "$o"
     chk "$B"
     [ "$status" -eq 2 ] && [ "$output" = "refuse $B: the merge of feat/x could not be computed" ] || { show; return 1; }
     # A blob the store lacks, which merge-tree passes by id without reading (security F2).
