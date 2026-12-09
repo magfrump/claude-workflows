@@ -12,14 +12,17 @@
 
 bats_require_minimum_version 1.5.0
 
-# The exit-scan tests plant hooks and expect git to run them; a runner's global
-# core.hooksPath or init.templateDir with hooks in it changes both (Q-439).
+# The exit-scan tests plant hooks, then check what the scan reports and, in a
+# few, that git runs them. A runner's global core.hooksPath stops git running a
+# repository's own hooks, and an init.templateDir holding hooks makes a planted
+# one read as changed, not new (Q-439): neither of the runner's settings applies.
 load hooks/hermetic-git
 
 setup() {
   pin_hermetic_git
-  # Keep git's stock templates: these tests expect .git/hooks and its *.sample
-  # hooks. The runner's init.templateDir is already gone with its global config.
+  # Keep git's stock templates: these tests expect a .git/hooks directory in
+  # every new repository, which the helper's empty template dir leaves out. The
+  # runner's init.templateDir is already gone with its global config.
   unset GIT_TEMPLATE_DIR
   CONFIG_SRC="$BATS_TEST_DIRNAME/../devcontainer-config"
 

@@ -4,6 +4,7 @@
 #
 #   load hermetic-git
 #
+# or from elsewhere in test/ with `load hooks/hermetic-git` (several suites do).
 # and call `pin_hermetic_git` in setup(), before the suite's first git command.
 #
 # A suite that builds a repository, or runs a hook that calls git, otherwise
