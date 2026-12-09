@@ -42,7 +42,10 @@
 #                                             lines under it, and name each entry left outside `## Open`
 #   ~/.claude/scripts/questions.sh init       create empty live/archive/watching files if absent
 #   ~/.claude/scripts/questions.sh counts --since YYYY-MM-DD [--until YYYY-MM-DD]
-#                                             the weekly digest's ask counter for that window
+#                                             the weekly digest's ask counter for that window; an entry
+#                                             answered before its Opened date is counted as opened and
+#                                             answered, adds no wait, and is named on stderr and on
+#                                             the "No wait" line
 #   (In claude-workflows, scripts/questions.sh is the same file.)
 #
 # Which files: the docs/working/ of the git repo you run it FROM (the toplevel
@@ -876,7 +879,9 @@ cmd_init() {
 # with no archive commit is listed as undated, and a file it cannot read, a
 # duplicate ID, a missing slug or a Needs line with a route outside ROUTES, an
 # Opened that is not a date or a Status other than OPEN or ANSWERED stops the
-# count, by ID (`check` names the other problems).
+# count, by ID (`check` names the other problems). An answer date before the
+# entry's Opened is not one of them: the entry counts, its wait does not, and
+# it is named on stderr and on the "No wait" line.
 
 # archive_dates: "ID<TAB>date<TAB>commit" per heading ever added to the
 # archive: its earliest author date (in the author's own offset, as the dev
@@ -937,7 +942,7 @@ cmd_counts() {
     need_lib counts "its ANSWER_AWK reads the answers" "nothing counted"
 
     local -A dated=() sha=() opn=() ans=() first=() waits=() sittings=() days=()
-    local undated="" unread="" other="" history
+    local undated="" unread="" other="" nowait="" history
     # Into a variable first: a die inside < <(...) would end only that subshell.
     history="$(archive_dates)" || die "cannot read the git history of $ARCHIVE; nothing counted"
     while IFS=$'\t' read -r id date commit; do
@@ -968,8 +973,16 @@ cmd_counts() {
             if [[ -z "$class" ]]; then other="$other $id"; continue; fi
             ans[$class]=$(( ${ans[$class]:-0} + 1 ))
             wait="$(days_between "$opened" "$date")"
-            (( wait >= 0 )) || die "$id: answered $date, before its Opened $opened; nothing counted"
-            waits[$class]="${waits[$class]:-} $wait"
+            # An Opened written as the UTC date while the author's local date
+            # (which %as gives for the answer) was still the day before can sit
+            # a day past the answer date (Q-416): count the entry, not its
+            # wait, and name it.
+            if (( wait >= 0 )); then
+                waits[$class]="${waits[$class]:-} $wait"
+            else
+                nowait="$nowait $id"
+                echo "  ⚠ questions.sh: $id: answered $date, before its Opened $opened; counted, but its wait is not" >&2
+            fi
             [[ "$route" == "${ROUTES[0]}" ]] || continue
             sittings[${sha[$id]}]=1; days[$date]=1
             r="$(awk -v id="$id" "$FENCE_AWK$ANSWER_AWK" "$ARCHIVE")" || r=""
@@ -1002,6 +1015,7 @@ cmd_counts() {
     printf 'Not read as an option (counted as not first option):%s\n' "${unread:- none}"
     printf 'Undated (answered, but no commit adds it to the archive):%s\n' "${undated:- none}"
     printf 'Not counted (answered in the window, not an owner route):%s\n' "${other:- none}"
+    printf 'No wait (answered before its Opened; counted, but not in the median or max wait):%s\n' "${nowait:- none}"
 }
 
 case "${1:-}" in
