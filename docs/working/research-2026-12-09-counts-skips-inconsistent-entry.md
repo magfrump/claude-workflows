@@ -1,0 +1,40 @@
+# Research: `questions.sh counts` skips an inconsistent entry's wait
+
+Brief: `docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md` (at 92e1dc6c). Branch: `fix/counts-skips-inconsistent-entry`. Build loop dispatch 1.
+
+## What the code does
+
+`cmd_counts` in `scripts/questions.sh` walks every entry of the live and archive files once (a duplicate ID dies first, so each entry is visited once). For an answered, dated, in-window entry with an owner route it adds 1 to `ans[class]`, computes `wait = days_between(Opened, answer date)`, then `die`d when the wait was negative. The answer date is the earliest author date (`%as`, the author's own offset) of a commit adding the heading to the archive; `Opened:` is hand-written. Q-416 was opened after local midnight with a date one day past the archiving commit's author date, so every window holding Q-416 refused.
+
+## Reproduction
+
+`bats test/scripts/questions-counts.bats -f 'answered before its Opened'` against the pre-fix `scripts/questions.sh` fails with `✗ questions.sh: Q-020: answered 2026-11-12, before its Opened 2026-11-13; nothing counted` (exit 1); with the fix it passes.
+
+## Plan (done)
+
+1. In `cmd_counts`, append the wait only when it is >= 0; otherwise print one `⚠` line on stderr naming the ID and both dates, and go on. `ans[class]`, the Opened count, sittings, answer dates and the first-option read are unchanged for that entry, as acceptance criterion 1 asks ("still counts as opened and answered").
+2. Usage text and the counts header comment say how such an entry is treated (criterion 4).
+3. New bats case (criterion 2); the existing "refuses a malformed Needs line" case stays as is and green.
+
+## Design choices (none with 3+ viable options)
+
+- Where the entry is named: stderr only, as the brief specifies. A stdout list line (like "Undated:") was the other option; the brief chose stderr, and the weekly digest records the command's terminal output, which carries both streams.
+- Sittings and first option still count the entry: it was answered, and only its wait is unknowable. The brief's "counts as opened and answered" reads that way.
+- Clamping the wait to 0 instead of skipping it: rejected, the brief says "adds no wait", and a clamp would pull the median down with an invented number.
+
+## Constraints
+
+H2 (fail closed and loudly): narrowed, not dropped. The refusal for a malformed line, unreadable file, duplicate ID, missing slug or unreadable answer stays; the one fault now tolerated is named on stderr, and it only removes a data point. S3: no new mechanism. S8: about 30 lines.
+
+## Gotchas
+
+- Failure-pattern grep: FP-018, FP-063, FP-079, FP-200
+  - grep: `grep -inE 'questions\.sh|ask-counter|nothing-counted|answer-date|opened|timezone|utc|local-date|over-strict|whole-run|one-bad|aborts' docs/failure-patterns.md`. The four hits match on "aborts" or "opened" (ipset add, a tmpdir mktemp, a grep pipeline in a harvest, a page-writing subcommand); none touches the ask counter or a date mismatch, so none changes the plan.
+- Failure-pattern skip: the fault is in the data (an Opened date written in local time), and the code change narrows a deliberate refusal the brief asked to narrow; no code misbehaved against its own spec, so no new FP entry.
+- `bats run` merges stderr into `$output` unless `--separate-stderr`; the new case uses it to prove the name goes to stderr.
+
+## Verification
+
+- `scripts/run-tests.sh test/scripts/questions-counts.bats test/questions-doc.bats`: 73 of 73 ok.
+- Mutation: the new case fails against the pre-fix `scripts/questions.sh` (exit 1, "nothing counted").
+- `scripts/confine-tests.sh --probe` exit 3, first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the run rests on `scripts/run-tests.sh` plus `scripts/hermeticity-lint --root .` (exit 0).
