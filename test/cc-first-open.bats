@@ -239,10 +239,10 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
 }
 
 @test "a configuration name in another case or spelling is walked and cannot be acknowledged" {
-  printf 'x\n' > "$WS/.MCP.json"; launch; narrowed; grep -q '.MCP.json (matched by the walk, not modelled' "$OUT"  # alone: counted
-  mkdir -p "$WS/.claude/Workflows" "$WS/.Claude/skills/s" "$WS/.claude/ſkills/s" "$WS/.claude/w/.claude/agents" "$WS/.claude/w/docs"; printf 'x\n' | tee "$WS/.Claude/skills/s/SKILL.md" "$WS/.claude/Settings.json" "$WS/.claude/Workflows/w.js" "$WS/.claude/ſkills/s/SKILL.md" "$WS/.mcp.jſon" "$WS/.claude/w/.MCP.json" "$WS/.claude/w/.claude/agents/a.md" "$WS/.claude/w/docs/café.md" > /dev/null
-  launch; narrowed; run ! grep -q -- '--trust-config' "$OUT"; grep -q '.Claude/skills/s/SKILL.md (matched by' "$OUT"; grep -q '.mcp.j.*on (matched by' "$OUT"
-  for f in Settings.json Workflows/w.js '.*kills/s/SKILL.md' w/.MCP.json; do grep -q "\.claude/$f (another case or spelling of a configuration name" "$OUT"; done
+  printf 'x\n' > "$WS/.MCP.json"; launch; narrowed; grep -q '.MCP.json (another case or spelling of a configuration name' "$OUT"  # alone: counted
+  mkdir -p "$WS/.claude/Workflows" "$WS/.Claude/skills/s" "$WS/.claude/ſkills/s" "$WS/.claude/w/.claude/agents" "$WS/.claude/w/docs" "$WS/.claude/w/.Claude"; printf 'x\n' | tee "$WS/.Claude/skills/s/SKILL.md" "$WS/.claude/Settings.json" "$WS/.claude/Workflows/w.js" "$WS/.claude/ſkills/s/SKILL.md" "$WS/.mcp.jſon" "$WS/.claude/w/.MCP.json" "$WS/.claude/w/.claude/agents/a.md" "$WS/.claude/w/docs/café.md" "$WS/.claude/w/.Claude/ſettings.json" "$WS/.claude/w/.mcp.jſon" > /dev/null
+  launch; narrowed; run ! grep -q -- '--trust-config' "$OUT"; grep -q '.Claude/skills/s/SKILL.md (another case or spelling of a configuration name' "$OUT"; grep -q '.mcp.j.*on (another case or spelling of a configuration name' "$OUT"
+  for f in Settings.json Workflows/w.js '.*kills/s/SKILL.md' w/.MCP.json 'w/.Claude/.*ettings.json' 'w/.mcp.j.*on'; do grep -q "\.claude/$f (another case or spelling of a configuration name" "$OUT"; done
   run ! grep -Eq '(agents/a|docs/caf.*)\.md \(another' "$OUT"  # an exact name under a nested .claude, or a worktree's own file, is not one
 }
 

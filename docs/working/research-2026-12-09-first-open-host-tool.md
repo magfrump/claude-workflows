@@ -42,7 +42,7 @@ Rubric: `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md
 - R1 (security #1): configuration names matched case-sensitively, so `.MCP.json` read as "no configuration". The walk now matches those names in any case; a variant counts as configuration and cannot be acknowledged; the walk's fall-through arm counts too, so it can no longer leave settings on.
 - A1 (security #2): `node inspect tools/x.js` digested a root file `inspect`; an interpreter's script argument must now hold a slash.
 - A2 (performance #1): per-match loops had no cap; at most FO_SHOW matches per file are kept, each cut to 500 bytes. C1 (performance #2): a final `fo_due` reports an overrun in the last file.
-- A6 (fact-check 17, api F4): the anchoring reason is printed only for a path with a slash or an interpreter's script.
+- A6 (fact-check 17, api F4): the anchoring reason is printed only for a relative path or an interpreter's script.
 - A3, A4, A7: doc and comment corrections. A5: acknowledged, with §9's to-do list extended for the second unit.
 - Each fix has a test that fails on 90b2e60d's tool (run with this branch's tests against that tool; the timing cases 12 and 13 are load-sensitive there).
 - Declined findings: ten override-log rows dated 2026-12-09.
@@ -55,5 +55,13 @@ Rubric: `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md
 - Six override-log rows dated 2026-12-09 for the declined findings.
 
 **Pass 3** (`/code-review --loop-pass`, scope d5079cdb..ce4da075, fact-check k=1). Both reds held under `LC_ALL=C` and `C.UTF-8`. Four Incorrect claims, all in the new text: the allowlist reason was false for an anchored path to a missing file or a directory; the `fo_cmd` comment said quoted-and-braced is never modelled (a wholly quoted `"${CLAUDE_PROJECT_DIR}/x"` is); the non-ASCII refusal reached every path under any `.claude/`, so a worktree there holding `docs/café.md` became unacknowledgeable, against the stated intent; and the rubric and commit ce4da075 said so too. The pass short-circuited (the loop's one short-circuit) and the fixes followed: the reason says "file named by a path with a slash", the comment names the one refused shape, and the non-ASCII refusal applies only to the path segment right after a `.claude/` (a worktree's own files are still walked and counted, not refused; a case pins that). The header lists what the walk counts again, including linked instruction files. The owner's checkout still scans as 34 counted, none refused.
+
+**Pass 4** (`/code-review` without `--loop-pass`, the second attempt at a final confirming pass: full branch at bee9faa8, fact-check k=3, all five critics). No red; four ambers it does not close without a change, so it does not close the loop either:
+
+- Security #1 and architecture #1 (one defect): pass 3's narrowing reopened part of R2. Below a `.claude/` deeper in the path, `.Claude/ſettings.json` or `.mcp.jſon` was counted and digested but neither refused nor modelled nor shown. The generic arm now tests the lowercase path for a non-ASCII character in the segment after any `.claude/`, and refuses any `.mcp.j…on` that reaches it (an exact `.mcp.json` leaves at the first arm); two fixtures in the case-and-spelling case pin it, and both were acknowledgeable at bee9faa8.
+- The three fact-check replicates: the header's settings-on list claimed every file under `.claude/` counts; it is the enumerated list again, and pass 3's paragraph above (and commit bee9faa8) overstated it.
+- Tech-debt D5 and the security critic's Turkish-locale candidate: `fo_scan` runs with `LC_ALL=C`, so the byte ranges and `${p,,}` do not depend on the host's locale; the suite passes under `C` and `C.UTF-8`.
+- API F1 and F3: one refusal text for every variant, and no anchoring advice when the interpreter's script is already anchored (`node inspect x.js` unanchored still gets it: a residual).
+- Deferred to the second unit with A9: performance #1 and architecture #2 (every non-ASCII-named file inside a worktree under `.claude/` is walked and counted, so it slows the check and churns the digest; fails closed). §9 of the 12-04 doc now lists the deferred items (tech-debt D1).
 
 Failure-pattern entry: FP-210 (a configuration name matched in one case while its consumer may match in any). Pass 2's R2 and R3 are the same pattern (the walk's fold and the case arms' differ from the filesystem's), so no new entry. The other fixes close gaps in this tool's own bounds and allowlist that FP-036 and FP-118 already describe.

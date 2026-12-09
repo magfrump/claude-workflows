@@ -11,12 +11,12 @@
 # `--setting-sources user`, which drops the project's settings files (hooks, env,
 # helpers, status line, permission rules), .mcp.json servers, skills, subagents,
 # rules and CLAUDE.md, in the session and in every subagent it starts (probed on
-# Claude Code 2.1.336, which the lists below model). On: no flag. Settings are on when the walk
-# counts nothing (in any spelling: .mcp.json, or a file under .claude but its rules and CLAUDE.md;
-# a linked instruction file; a file that is not regular), or when the owner acknowledged
+# Claude Code 2.1.336, which the lists below model). On: no flag. Settings are on when the walk counts nothing
+# (no settings file, .mcp.json, skill, subagent, command or workflow in any case or spelling, no link or non-ASCII
+# name under .claude, no linked instruction file, no file that is not regular), or when the owner acknowledged
 # the digest of exactly what it holds now (cc-isolated --trust-config DIGEST [REPO]).
 # Anything in those files the check cannot model, or cannot read, keeps them off
-# and is named (H2); instruction files and their @ imports are listed, not gated.
+# and is named (H2); instruction files (unless linked) and imports that may leave the checkout are listed, not gated.
 # Needs scan_vis (cc-exit-scan.sh) and projects_dir (cc-isolated.sh) defined.
 
 FO_MAX_DEPTH="${FO_MAX_DEPTH:-40}"      # directory levels the walk reads
@@ -110,7 +110,7 @@ fo_cmd() {
   # script anchored at the project root resolves to the file digested.
   t="${out[0]}"; [[ "$t" == */* || "$FO_INTERP" != *" $t "* ]] || t="${out[1]:-}"
   if [[ "$t" != @R/* && "$t" != /workspace/* ]]; then
-    if [[ -n "$t" && "$t" != [-/@]* && "$t" != *://* && ( "$t" == */* || "$t" != "${out[0]}" ) ]]; then FO_BAD+=("$2: $3 (a relative path follows the session's current directory; anchor it at \"\$CLAUDE_PROJECT_DIR\")")
+    if [[ -n "$t" && "$t" != [-/@]* && "$t" != *://* && ( "$t" == */* || ( "$t" != "${out[0]}" && "${out[2]:-}" != @R/* && "${out[2]:-}" != /workspace/* ) ) ]]; then FO_BAD+=("$2: $3 (a relative path follows the session's current directory; anchor it at \"\$CLAUDE_PROJECT_DIR\")")
     else FO_BAD+=("$2: $3 (not an in-checkout file named by a path with a slash, nor a reviewed interpreter running one)"); fi; return 0; fi
   fo_prog "$1" "$2" "$3" "${out[@]}"
 }
@@ -223,7 +223,7 @@ fo_due() { [ "$SECONDS" -le "${FO_END:-$SECONDS}" ] || FO_ERR="${FO_ERR:-reading
 # fo_scan WS: fill the groups, FO_REC and FO_ERR from the checkout's files.
 fo_scan() {
   FO_WS="$1"; FO_WSR="$(readlink -f -- "$1")"; FO_END=""
-  local list err rc p d deep
+  local list err rc p d deep LC_ALL=C  # byte ranges and ${p,,} must not depend on the host's locale
   list="$(mktemp)"; err="$(mktemp)"
   rc=0
   ( cd -- "$FO_WS" && timeout "$FO_TIMEOUT" find . -maxdepth "$FO_MAX_DEPTH" \( -name .git ! -ipath '*/.claude/*' \) -prune -o \
@@ -264,7 +264,7 @@ fo_scan() {
       */.claude/rules/*|*/.claude/CLAUDE.md) FO_INSTR+=("$p"); fo_linked "$p" ;;
       */.claude/skills/*|*/.claude/agents/*|*/.claude/commands/*|*/.claude/workflows/*|*/.claude|*/.claude/*)
         FO_NCONF=$((FO_NCONF + 1)); fo_rec "$p" || continue
-        if [[ "/$p" == */.claude/*([!/])[!\ -~]* ]] || { [[ "/${p,,}" =~ (/\.claude/(settings(\.local)?\.json$|skills/|agents/|commands/|workflows/)|/\.mcp\.json$) ]] &&
+        if [[ "/${p,,}" == */.claude/*([!/])[!\ -~]* || "/${p,,}" == */.mcp.j*([!/])on ]] || { [[ "/${p,,}" =~ (/\.claude/(settings(\.local)?\.json$|skills/|agents/|commands/|workflows/)|/\.mcp\.json$) ]] &&
              [[ "/$p" != *"${BASH_REMATCH[1]}"* ]]; }; then FO_BAD+=("$p (another case or spelling of a configuration name, or a non-ASCII name where one stands: not modelled)")
         elif [[ "/$p" == */.claude/workflows/* ]]; then FO_RUN+=("workflow script, runs when workflows are on: $p")
         elif [ -f "$FO_WS/$p" ] && fo_frontmatter_runs "$FO_WS/$p"; then FO_BAD+=("$p (front matter names hooks or mcpServers)")
@@ -280,7 +280,7 @@ fo_scan() {
         while IFS= read -r d; do FO_GIT+=("  $d"); done < <(grep -m "$FO_SHOW" -iE '^[[:space:]]*url[[:space:]]*=' "$FO_WS/$p" 2>/dev/null | cut -c1-500 || true) ;;
       */.devcontainer) FO_UNUSED+=("$p (cc-isolated builds its own container)") ;;
       */.vscode/tasks.json|*/.envrc) FO_HOST+=("$p") ;;
-      *) FO_NCONF=$((FO_NCONF + 1)); FO_BAD+=("$p (matched by the walk, not modelled: another case of a configuration name?)") ;;
+      *) FO_NCONF=$((FO_NCONF + 1)); FO_BAD+=("$p (another case or spelling of a configuration name: not modelled)") ;;
     esac
   done < "$list"
   rm -f "$list"
