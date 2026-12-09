@@ -45,6 +45,7 @@ Built by hand, each on its own branch, or briefed this cycle (cycle 2026-10-26-0
   (c) `auto-approve-allowed-commands.bats`, 3 failures: shapes are refused or approved differently, likely because of a `shfmt` or `jq` version.
   (d) `board.bats` test 24 (a symlink case), outside any diff, failed once in five runs here: a flaky test to track down.
   First step: Q-439's outputs, which give the versions and the full output for (b).
+  2026-12-08 (Q-439 outputs and the follow-up probe, `.bats/q439b.out`): the host's board.bats ran 74 of 74 on git 2.55, so the reftable fix is confirmed. (a) is done: zsh is installed and all 13 pass. (b) is fixed on `fix/q439-hermetic-git`. The cause was not git 2.55 but the owner's `~/.gitconfig`: its `core.hooksPath` and (inferred) `init.templateDir` reached the tests, which now ignore the runner's global git config; a hostile-caller case in `test/hooks/hermetic-git.bats` now covers this. (c) is the host's `shfmt`, Ubuntu's go1.17.3 build where the image pins v3.13.1: the hook's parse fails and it refuses, which is safe. The fix is the owner installing the pinned release (the command is in that session's final message). Still open: (d), and two coverage gaps from the security review (rubric `docs/reviews/code-review-rubric-2026-12-08-fix-q439-hermetic-git.md` C4). No test models a global `core.hooksPath` outside the checkout, and none sets `GIT_CONFIG_SYSTEM`, though `devcontainer-config/cc-exit-scan.sh:599` says the scan reads it.
 
 ## In flight
 
