@@ -31,7 +31,7 @@ One line added at `test/scripts/questions-counts.bats:121`; no assertion changed
 - `bats test/scripts/questions-counts.bats`: 16/16 ok.
 - Acceptance 2: with `scripts/questions.sh` temporarily replaced by `f32e3bff^1:scripts/questions.sh`, the test fails (`not ok 1 ... line 122`, stderr `Q-020: answered 2026-11-12, before its Opened 2026-11-13; nothing counted`); restored to main's, it passes.
 - `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the run relies on `scripts/run-tests.sh` (inside the health check) plus `scripts/hermeticity-lint --root .` (exit 0).
-- Health check: HEALTH_PLACEHOLDER
+- Health check (`scripts/health-check.sh` at 0a068d93, under `timeout 2400`; a first run capped at 580 s timed out in the test gate, exit 124): exit 0. Gate 6 printed `✓ test/scripts/questions-counts.bats`, and the last lines were `✓ No semantic divergence detected across MD files`, `── Running questions ──`, `✓ questions: structure valid, indexes current`, `All checks passed.`
 
 ## Docs
 
