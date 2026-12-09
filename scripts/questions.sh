@@ -889,7 +889,8 @@ cmd_init() {
 # newest first). An entry's Opened is written from the cycle's UTC iteration
 # stamp instead, so the two can disagree by a day (cmd_counts names such an
 # entry rather than counting a negative wait). A merge is diffed against its
-# first parent: a heading added while resolving a conflict exists only there. Hardened with the lib's HARDEN.
+# first parent: a heading added while resolving a conflict exists only there.
+# Hardened with the lib's HARDEN.
 # Exits non-zero when git cannot read the archive's history.
 archive_dates() {
     local log h; local -a cfg=()
