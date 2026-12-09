@@ -884,10 +884,12 @@ cmd_init() {
 # it is named on stderr and on the "No wait" line.
 
 # archive_dates: "ID<TAB>date<TAB>commit" per heading ever added to the
-# archive: its earliest author date (in the author's own offset, as the dev
-# cycle's local `date +%F`), the older commit on a tie (git log lists newest
-# first). A merge is diffed against its first parent: a heading added while
-# resolving a conflict exists only there. Hardened with the lib's HARDEN.
+# archive: its earliest author date (in the author's own offset, the
+# archiving commit's local date), the older commit on a tie (git log lists
+# newest first). An entry's Opened is written from the cycle's UTC iteration
+# stamp instead, so the two can disagree by a day (cmd_counts names such an
+# entry rather than counting a negative wait). A merge is diffed against its
+# first parent: a heading added while resolving a conflict exists only there. Hardened with the lib's HARDEN.
 # Exits non-zero when git cannot read the archive's history.
 archive_dates() {
     local log h; local -a cfg=()
@@ -953,7 +955,11 @@ cmd_counts() {
     for file in "$LIVE" "$ARCHIVE"; do
         # Into a variable too: a failed read must stop the count, not empty it.
         if [[ ! -r "$file" ]] || ! entries="$(parse_entries "$file")"; then die "cannot read $file; nothing counted"; fi
-        while IFS=$'\t' read -r id route opened status slug _; do
+        # A tab is IFS whitespace, so read would collapse an empty field (a
+        # missing slug) and shift the summary into it; the unit separator
+        # (\037) is not whitespace, so each field keeps its place.
+        entries="${entries//$'\t'/$'\037'}"
+        while IFS=$'\037' read -r id route opened status slug _; do
             [[ -n "$id" ]] || continue
             if [[ ! "$id" =~ ^Q-[0-9]+$ || ! "$route" =~ ^($VALID_ROUTES)$ || ! "$status" =~ ^(OPEN|ANSWERED)$ \
                   || ! "$opened" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || ! date -u -d "$opened" >/dev/null 2>&1; then

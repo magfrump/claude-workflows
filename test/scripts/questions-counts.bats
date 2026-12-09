@@ -173,6 +173,35 @@ counts() { cd "$P" && run bash "$QS" counts "$@"; }
     [ "$status" -eq 1 ] && [[ "$output" == *"Q-005: malformed Needs line (route 'you: fyi', Opened '2026-11-99'"* ]] || { echo "$output"; return 1; }
 }
 
+@test "counts refuses an entry with no slug by its ID, whether or not it has a summary" {
+    cp "$P/docs/working/questions.md" "$BATS_TEST_TMPDIR/live.before"
+    # A summary line under the heading: a tab-separated read shifted it into
+    # the empty slug's place, and the entry was counted.
+    live Q-020 'you: judgment' 2026-11-03 OPEN '' 'Q-020 has a summary.'
+    counts --since 2026-11-01
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"Q-020: no slug in its heading; nothing counted"* ]] || { echo "$output"; return 1; }
+    [[ "$output" != *"| merge |"* ]] || { echo "$output"; return 1; }
+    # No summary either: the heading and Needs line alone.
+    cp "$BATS_TEST_TMPDIR/live.before" "$P/docs/working/questions.md"
+    printf '### Q-021 · \n**Needs:** you: judgment · **Opened:** 2026-11-03 · **Status:** OPEN\n\n' >> "$P/docs/working/questions.md"
+    counts --since 2026-11-01
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"Q-021: no slug in its heading; nothing counted"* ]] || { echo "$output"; return 1; }
+}
+
+@test "counts refuses an archive whose answers it cannot read, naming the entry" {
+    # A fence that never closes: the answer reader (ANSWER_AWK) reads no
+    # entry of the file ("unbalanced"), so Q-001, the first judgment answer
+    # in the window, cannot be classed.
+    printf '```\nunclosed\n' >> "$P/docs/working/questions-archive.md"
+    counts --since 2026-11-01
+    [ "$status" -eq 1 ] || { echo "$output"; return 1; }
+    [[ "$output" == *"questions-archive.md cannot be read for Q-001's answer (unbalanced "*"); nothing counted"* ]] \
+        || { echo "$output"; return 1; }
+    [[ "$output" != *"| merge |"* ]] || { echo "$output"; return 1; }
+}
+
 @test "counts lists an answered entry with no answer line as not read, and a non-owner route as not counted" {
     commit 2026-11-06 Q-015 'you: judgment' 2026-11-06 no-answer-line 'The owner said nothing recordable.' \
                       Q-016 agent 2026-11-06 agent-work 'Done by the loop.'
