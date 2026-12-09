@@ -25,7 +25,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Q-382: met — `docs/working/questions-archive.md` on main (8532febe) holds the heading for Q-377, and the ... | 2026-11-25 |
 | [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the Android egress profile allows... | 2026-12-01 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
-| [Q-262](#q-262--merge-approval-revisit) | trigger | Should merge approval be reopened? The design record picked no change on 2026-11-06, and this watch holds i... | 2026-11-06 |
+| [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
 | [Q-275](#q-275--self-answer-plan-after-q272) | trigger | Q-275: met — the owner answered Q-272 on 2026-11-11 with [1] "to start" (run and warn). The exception is ... | 2026-11-11 |
 | [Q-301](#q-301--test-confinement-fallback-reachable) | trigger | Bring the test-confinement script's run-or-refuse question (`scripts/confine-tests.sh`: run under `unshare`... | 2026-11-18 |
@@ -72,15 +72,6 @@ Ship a global `permissions.allow` in `hooks/wiring.json` once cc-isolated has a 
 - **2026-11-11, later:** the live check ran on the owner's host and failed (Q-273). The trigger's second half is not met: a sandboxed command still running when the credential is replaced by rename, as a token refresh does, read the new file (`X4-cred-across-rename FAIL`). Reads before a rename and writes to the user settings files were refused, by the verdict's count. No list ships until the roadmap item "a sandboxed command can read the credential after a token refresh" is closed and the check passes, whatever the owner answers to Q-277 (install with the gaps, or hold).
 - **2026-11-12, later:** the owner chose to keep no sandbox (decision-log row 88: "worktree usage is too important"). This watch is dormant: nothing is expected to meet it unless a sandbox is proposed again.
 - **2026-11-12:** Q-277 was answered [3] and main rolled the sandbox back (7caea26d), so no sandbox exists to meet the trigger. It now waits for the sandbox's return, which needs worktree creation under it as well as the two gaps closed (research brief `docs/working/briefs/2026-11-12-sandbox-return-research.md`).
-
-### Q-262 · merge-approval-revisit
-**Needs:** trigger · **Opened:** 2026-11-06 · **Status:** OPEN
-
-Should merge approval be reopened? The design record picked no change on 2026-11-06, and this watch holds its revisit triggers.
-
-- **Read:** `docs/working/research-2026-11-06-merge-friction-design.md`, section 11.
-- **Interim:** merge entries stay as they are. The conditions are that section's list: the owner names merge entries or approvals as a blocker; merge entries exceed 11 a week in 3 of the next 4 weekly digests, which reopens the record's candidate [5]; or the record's median-wait trigger.
-- **2026-11-19, iteration 0331 UTC:** the record's section 11 lists five conditions; this watch held three. The other two: an approved merge is reverted (which goes first to the entry's wording, area B's B7, then here), and a T5 sample reply is recorded. The revert condition fired on 2026-11-12 (the sandbox merge 3cd6d9bb, reverted by 7caea26d), and area A's research (e9fb762c) reopened the question; it is asked in Q-323. The watch stays open for the remaining conditions.
 
 ### Q-301 · test-confinement-fallback-reachable
 **Needs:** trigger · **Opened:** 2026-11-18 · **Status:** OPEN
@@ -185,6 +176,7 @@ Reopen the question of how many asks reach the owner if one of the four conditio
 - **When it fires:** file one agent work item on the roadmap: rerun the second doc's sections 3, 4 and 6, with the same commands, on the window of the digest whose reading met the condition. For condition 1 the window is that of the latest weekly digest on main together with the days after it up to the sentence's date, and the item quotes the owner's sentence. The item carries this entry's Interim until the rerun lands.
 - **Interim:** while this watch is open, its four conditions stand in for decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" (decision 040: the questions doc holds only what waits on the owner). The cycle's pass over revisit triggers (its step 2) records that trigger as answered by the two research docs and this watch, even on days with more than five asks, and does not reopen the decision on it. Watch Q-262 (merge entries per weekly digest) is separate and stays as it is.
 - **2026-12-01 (iteration 2026-12-02-0003 UTC), reading of `docs/working/weekly/2026-12-01.md`:** C 639ad062c866792b5baae7d5ca6c79e24b43b3ab, T c6afa8bad87383ef1da3f0df1827a012e3df5905 (author date 2026-12-01, after D2), D1 2026-11-20, D2 2026-11-30. M 36, L 56 (36/56 = 0.64, not over 0.75): condition 2 not met. R 10, not over M: condition 4 not met. B 0 (Q-388 has a Blocks line but opened 2026-11-26, after 2026-11-25; Q-389 has none): condition 3 not met. Condition 1: no answers file under `docs/human-author/` dated on or after 2026-11-25, and no owner sentence on main since: not met. Not met.
+- **2026-12-09 (iteration 2026-12-09-1920 UTC), reading of `docs/working/weekly/2026-12-09.md`:** C 92e1dc6c04258ae6a0fac288d65b595b5346af55, T e72e38b40c0aa2d8c830ee6eef4253832a7b69f3 (author date 2026-12-09, after D2), D1 2026-12-01, D2 2026-12-08. The digest itself could not print its ask counter (`counts` refused on Q-416, fixed at f32e3bff), so M and R come from `questions.sh counts --since 2026-12-01 --until 2026-12-08` run today. M 27, L 40 (27/40 = 0.675, not over 0.75): condition 2 not met. R 9, not over M: condition 4 not met. B 1 (Q-424): condition 3 not met. Condition 1: not met. Not met.
 
 ### Q-387 · live-verify-trailer-gap
 **Needs:** trigger · **Opened:** 2026-11-26 · **Status:** OPEN
@@ -221,6 +213,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-06 (iteration 2026-12-06-2013 UTC):** `scanned 58188bfc5981e72b16beb4956cfc15d76a4ab291..c72cfe66419040dd29dbb7bedcd43399f82a5de3 commits=53 missing=0 next-cursor=c72cfe66419040dd29dbb7bedcd43399f82a5de3`. Not met.
 - **2026-12-06 (iteration 2026-12-07-0501 UTC):** `scanned c72cfe66419040dd29dbb7bedcd43399f82a5de3..dd039a42712e87c4950a5b31020042db6fcc17d5 commits=35 missing=0 next-cursor=dd039a42712e87c4950a5b31020042db6fcc17d5`. Not met (dc54a442 changed `hooks/log-usage.sh` and carries its trailer).
 - **2026-12-09 (iteration 2026-12-09-0910 UTC):** `scanned dd039a42712e87c4950a5b31020042db6fcc17d5..f1def2670c419c447795bd9b743a1978ab0e1112 commits=87 missing=0 next-cursor=f1def2670c419c447795bd9b743a1978ab0e1112`. Not met.
+- **2026-12-09 (iteration 2026-12-09-1920 UTC):** `scanned f1def2670c419c447795bd9b743a1978ab0e1112..e72e38b40c0aa2d8c830ee6eef4253832a7b69f3 commits=30 missing=0 next-cursor=e72e38b40c0aa2d8c830ee6eef4253832a7b69f3`. Not met.
 
 ### Q-393 · gradle-fronting-host-probe
 **Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -258,8 +251,19 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-08 (iteration 2026-12-08-0825 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-09 (iteration 2026-12-09-0910 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **Interim:** the carry is not built; an approved branch that comes back for a conflict gets a new merge entry, as today.
+- **2026-12-09 (iteration 2026-12-09-1920 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0` (Q-430 re-asked Q-425 after the change against main differed). Not met.
 
 ## Closed
+
+### Q-262 · merge-approval-revisit
+**Needs:** trigger · **Opened:** 2026-11-06 · **Status:** ANSWERED
+Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-13 digest), 20 (2026-11-20), 37 over 11 days (2026-12-01) and 27 over 8 days (2026-12-09, whose counter could not print; counted 2026-12-09 with `questions.sh counts --since 2026-12-01 --until 2026-12-08` after f32e3bff). Released: Q-444, reopening Q-323's question
+
+Should merge approval be reopened? The design record picked no change on 2026-11-06, and this watch holds its revisit triggers.
+
+- **Read:** `docs/working/research-2026-11-06-merge-friction-design.md`, section 11.
+- **Interim:** merge entries stay as they are. The conditions are that section's list: the owner names merge entries or approvals as a blocker; merge entries exceed 11 a week in 3 of the next 4 weekly digests, which reopens the record's candidate [5]; or the record's median-wait trigger.
+- **2026-11-19, iteration 0331 UTC:** the record's section 11 lists five conditions; this watch held three. The other two: an approved merge is reverted (which goes first to the entry's wording, area B's B7, then here), and a T5 sample reply is recorded. The revert condition fired on 2026-11-12 (the sandbox merge 3cd6d9bb, reverted by 7caea26d), and area A's research (e9fb762c) reopened the question; it is asked in Q-323. The watch stays open for the remaining conditions.
 
 ### Q-338 · parked-shell-removal-observable
 **Needs:** trigger · **Opened:** 2026-11-20 · **Status:** ANSWERED

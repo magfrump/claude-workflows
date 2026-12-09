@@ -33,12 +33,33 @@ The index below is generated — edit entries, not the table.
 | [Q-435](#q-435--blocked-2026-12-04-first-open-check-build-2) | you: judgment | Brief 2026-12-04-first-open-check-build's build loop asks: how should the first-open check land? | 2026-12-07 |
 | [Q-436](#q-436--s3-reuse-over-s8-small-units) | you: judgment | How should constraint S3 (reuse the existing reviewed mechanism) rank against S8 (keep units small; one `gi... | 2026-12-07 |
 | [Q-437](#q-437--blocked-2026-12-07-git-exec-state-c2-3) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three ... | 2026-12-08 |
+| [Q-444](#q-444--gate-only-changes-approved-by-release-2) | you: judgment | Merge entries have now passed 11 a week in 3 of the last 4 weekly digests, the bar you set in Q-323 [2] for... | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-440](#q-440--q429-host-shfmt-and-recheck) | you: terminal | On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explain... | 2026-12-08 |
 | [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries the `questions.sh counts` fix you approved in Q-441: `counts` keeps counti... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
+
+### Q-444 · gate-only-changes-approved-by-release-2
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+
+Merge entries have now passed 11 a week in 3 of the last 4 weekly digests, the bar you set in Q-323 [2] for asking again: should a build loop's change that touches only the gate's own code land on main without its own merge entry, with the release paste that installs it serving as your approval?
+
+**If you say no:** nothing changes: every gate change keeps its own `merge-gate-` entry and then waits for a release paste, as with Q-441 and Q-443 today. The cycle opens a new watch with the same bar over the next four digests.
+
+- **Why it's yours:** it moves where you review the code that gates every other merge. In Q-323 (archived, 2026-11-19) you kept one entry per gate merge, and watch Q-262 (closed today) was what would reopen it.
+- **Read:** `docs/working/research-2026-11-19-area-a-merge-friction.md`, sections 4 to 6 (the options and why the other bundlings fail) and section 8 (the drafted brief); watch Q-262's closing line in `docs/working/watching.md`.
+
+The numbers since the last ask: merge entries opened 20 (2026-11-13 to 19), 36 (11-20 to 30, eleven days) and 27 (12-01 to 08). Of those 83, 49 were `merge-gate-` entries (9, 24, 16), which name gate code (`scripts/build-loop.sh`, `d6.sh`, `dev-cycle.sh`, `questions.sh`, `scripts/lib/`, `skills/dev-cycle/`). The change only covers branches that touch gate code and nothing else besides their own tests and records, so it would remove fewer than 49; the research counted 6 of 25 (24%) in its window. A self-landed gate change would not run in your sessions until your paste. But the cycle's health check runs the merged tree's own `scripts/` and `test/` (the existing exception to constraint H1, Q-149 [2], `docs/constraints.md`), so it would run code no one had reviewed before you read the release list.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] The release approves gate-only changes** (the research's pick) | The cycle briefs the drafted change (one merge entry for that change itself); after it merges, gate-only branches self-land and the release entry lists each one first, under "this paste approves these" | Fewer merge entries (about a quarter of them, by the research's count); read the release list before each paste | A gate change slips past in a skimmed list, and the health check has run it before you read it; a hold costs a revert and a second paste |
+| **[2] Keep one entry per gate merge** | No change; a new watch reopens this if entries pass 11 a week in 3 of the next 4 digests | Today's rate, about 24 merge entries a week lately | You keep answering what a paste would cover |
+
+- **Interim:** [2]; nothing is briefed.
+- **If the answer differs:** [1] has the cycle brief section 8's drafted change as a review unit.
 
 ### Q-443 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -47,21 +68,21 @@ Install the release that carries the `questions.sh counts` fix you approved in Q
 
 **If you say no:** the image's gate (built from ad272301c119, the release you installed for Q-432) keeps running: `questions.sh counts` still refuses any window holding Q-416, Q-417 or Q-418 with "nothing counted", so the weekly digest's ask counter and watch Q-381 (how many asks reach you) read nothing.
 
-- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `697ac7ff56bd35160a7e6539d2127fbfe4e3603b`
+- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `e72e38b40c0aa2d8c830ee6eef4253832a7b69f3`
 - **Merged without your review:** none (no subject ends `(build-loop self-merge)`).
 - **What changes for you:**
   - `f32e3bff` (Q-441 [1]): `scripts/questions.sh counts` counts an entry answered "before" its Opened date (a UTC-versus-local date slip) as opened and answered, adds no wait for it to the median or max, and names it on a new stdout line `No wait (answered before its Opened; ...)`. Every other "nothing counted" refusal stays. One new bats case.
   - `697ac7ff` (Q-442 [1]): docs only, the after-the-fact review of the hand-merged test-run resume change; no script or test changed.
-- Routine: 2 cycle lands (`87ffc3e2`, `dafb08b9`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..697ac7ff56bd35160a7e6539d2127fbfe4e3603b`
-- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 20 paths.
+- Routine: 4 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..e72e38b40c0aa2d8c830ee6eef4253832a7b69f3`
+- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 22 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: only if the install re-blesses (it does when a release changes a file under `devcontainer-config/` or `hooks/`; this one changes neither, so it should not), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install)
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-432 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "697ac7ff56bd35160a7e6539d2127fbfe4e3603b:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 697ac7ff56bd35160a7e6539d2127fbfe4e3603b: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "e72e38b40c0aa2d8c830ee6eef4253832a7b69f3:$p")"; then n=$((n+1)); else echo "release refused: $p changed after e72e38b40c0aa2d8c830ee6eef4253832a7b69f3: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
