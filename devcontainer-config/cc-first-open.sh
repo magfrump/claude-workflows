@@ -1,7 +1,8 @@
-# cc-first-open.sh — cc-isolated's first-open check, sourced by cc-isolated.sh from
-# the directory it is installed in; not run on its own. It defines functions and defaults.
-# A host tool (decision log row 71): install.sh's PAYLOAD installs it, the bless
-# hashes it into host-tools.sha256, and cc-isolated.sh checks it before sourcing it.
+# cc-first-open.sh — cc-isolated's first-open check, to be sourced by cc-isolated.sh
+# from the directory it is installed in; not run on its own. It defines functions and defaults.
+# NOT YET WIRED: nothing sources or runs it and install.sh does not ship it. The
+# second unit (Q-435 [3]; research doc §9) makes it a host tool (decision log row 71):
+# installed by PAYLOAD, hashed by the bless, checked by cc-isolated.sh before sourcing.
 # Design: docs/working/research-2026-12-03-foreign-repo-first-open-check.md §5 (B+E)
 # and docs/working/research-2026-12-04-first-open-check-build.md.
 # shellcheck shell=bash

@@ -153,3 +153,21 @@ How should this branch land, given the 3-pass review cap is reached and it is 97
 | **[3] Split** | Host tool and tests land first, inert; launcher wiring and guide follow on a new branch | Two more review loops | The inert tool sits on main until the second unit lands |
 
 Tentative pick [1]; tiebreaker: it keeps the "every fix re-reviewed" property at the cost of one bounded pass, and the brief's own scope set the size.
+
+## 9. Unit 1 of the split: the host tool alone (brief 2026-12-09-first-open-host-tool)
+
+The owner answered the §8 question with [3], split (Q-435, `docs/human-author/answers-12-09-26.txt:14`). Branch `feat/first-open-host-tool`, from main at b716675e, brings over from facc8648 only `devcontainer-config/cc-first-open.sh`, `test/cc-first-open.bats`, this doc, the review records it cites (the 2026-12-06 rubric and pass reports) and the override-log rows for `feat/first-open-check`.
+
+**Inert on main.** Nothing sources or runs `cc-first-open.sh`: `cc-isolated.sh` does not source it, `install.sh`'s PAYLOAD does not ship it, the bless does not hash it, and no `claude` gets `FO_CLAUDE`. The tool's header comment says so. Its tests source `cc-isolated.sh` for `scan_vis` and `projects_dir`, then the tool itself, the order the wiring will use; the 24 cases are otherwise as at facc8648.
+
+**The hook's host-tool pattern stays with the wiring.** `test/hooks/live-verify-gate.bats` ("the hook's host_tools regex names exactly host_tool_files, no more") pins `hooks/live-verify-gate.sh`'s `host_tools` regex to `cc-isolated.sh`'s `host_tool_files()`, and this unit may not touch `cc-isolated.sh`. Adding the name to the hook alone fails that pin, and loosening the pin would weaken the test that keeps the two lists together. The hook that gates commits is also the installed copy (constraint H1), so a branch edit would not have asked this unit's own commits for the trailer; they carry `Host-tool-tested: no` by hand.
+
+**What the second unit wires** (all at facc8648, `git diff 22e0d3bb facc8648 -- <path>`):
+
+- `devcontainer-config/cc-isolated.sh` (+16 / -5): `cc-first-open.sh` in `host_tool_files()`, in both `verify_host_tools` calls (launch and `--list`), and sourced after `cc-exit-scan.sh`; `--trust-config DIGEST [WS]` in usage, argument parsing and dispatch to `fo_trust`; `fo_launch` before `devcontainer up`; `"${FO_CLAUDE[@]}"` on the `claude` exec; the refusal text names "acknowledge"; `--list` counts only `*.profile` files (rubric A5).
+- `devcontainer-config/install.sh`: `cc-first-open.sh` in PAYLOAD.
+- `hooks/live-verify-gate.sh`: `cc-first-open.sh` in `host_tools` and its header list.
+- Tests: `test/cc-isolated-functions.bats` (stub file in setup, the host list pins, `--list` output, `--trust-config` cases), `test/cc-verify.bats` (the self-check copy), `test/install-host.bats` (the payload list).
+- `guides/cc-isolated-usage.md`: the section "Project settings: the first-open check" and the refusal row (rubric A13).
+- `test/cc-first-open.bats`: drop the direct `source` of the tool in setup and in the device-link case's `bash -c` once `cc-isolated.sh` sources it, and the header sentence saying nothing wires it.
+- Then the owner's one host check, §5 "Live", which pays this unit's `Host-tool-tested: no`.

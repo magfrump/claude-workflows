@@ -1,7 +1,9 @@
 #!/usr/bin/env bats
 # @category fast
-# The first-open check (devcontainer-config/cc-first-open.sh), sourced through
-# cc-isolated.sh as the launcher sources it. Fixture checkouts are plain
+# The first-open check (devcontainer-config/cc-first-open.sh). Nothing wires it
+# into the launcher yet, so each test sources cc-isolated.sh for the two functions
+# the tool needs (scan_vis, projects_dir), then the tool itself, which is the order
+# the launcher will use once the second unit wires it. Fixture checkouts are plain
 # directories; the check must read them without running git, npm, python3 or
 # claude, so each of those is a PATH shim that records the call, and teardown
 # fails the test if any shim ran. What `--setting-sources user` does inside
@@ -24,6 +26,8 @@ setup() {
   # shellcheck source=../devcontainer-config/cc-isolated.sh
   source "$CONFIG_SRC/cc-isolated.sh"
   [ -z "$HOST_TOOLS_ERR" ] || { echo "host tools not loaded: $HOST_TOOLS_ERR"; return 1; }
+  # shellcheck source=../devcontainer-config/cc-first-open.sh
+  source "$CONFIG_SRC/cc-first-open.sh"
   WS="$TEST_TMPDIR/ws"
   mkdir -p "$WS"
   OUT="$TEST_TMPDIR/out"
@@ -253,7 +257,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   ln -s /dev/zero "$WS/.mcp.json"
   # Under timeout, which signals its whole process group, so a hung read dies too.
   # shellcheck disable=SC2016  # a static body; values arrive as $1 and $2
-  timeout 20 bash -c 'source "$1/cc-isolated.sh" && fo_launch "$2" pid123' _ "$CONFIG_SRC" "$WS" > "$OUT" 2>&1 \
+  timeout 20 bash -c 'source "$1/cc-isolated.sh" && source "$1/cc-first-open.sh" && fo_launch "$2" pid123' _ "$CONFIG_SRC" "$WS" > "$OUT" 2>&1 \
     || { echo "the check failed or hung on a link to /dev/zero"; cat "$OUT"; return 1; }
   grep -q '.mcp.json (not a regular file)' "$OUT"
   grep -q 'Project settings: OFF' "$OUT"
