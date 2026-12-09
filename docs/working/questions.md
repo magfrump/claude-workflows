@@ -33,12 +33,64 @@ The index below is generated — edit entries, not the table.
 | [Q-435](#q-435--blocked-2026-12-04-first-open-check-build-2) | you: judgment | Brief 2026-12-04-first-open-check-build's build loop asks: how should the first-open check land? | 2026-12-07 |
 | [Q-436](#q-436--s3-reuse-over-s8-small-units) | you: judgment | How should constraint S3 (reuse the existing reviewed mechanism) rank against S8 (keep units small; one `gi... | 2026-12-07 |
 | [Q-437](#q-437--blocked-2026-12-07-git-exec-state-c2-3) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with three ... | 2026-12-08 |
+| [Q-441](#q-441--merge-gate-2026-12-09-counts-skips-inconsistent-entry-3a5da58710e9) | you: judgment | Merge the fix that lets `questions.sh counts` keep counting when an entry's answer date is before its Opene... | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-432](#q-432--image-lag) | you: terminal | Install the release that carries the filter-driver fix you approved in Q-430: the gate no longer runs a rep... | 2026-12-07 |
 | [Q-440](#q-440--q429-host-shfmt-and-recheck) | you: terminal | On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explain... | 2026-12-08 |
 <!-- index:end -->
 
 ## Open
+
+### Q-441 · merge-gate-2026-12-09-counts-skips-inconsistent-entry-3a5da58710e9
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+
+Merge the fix that lets `questions.sh counts` keep counting when an entry's answer date is before its Opened date?
+
+**If you say no:** nothing merges; `counts` keeps exiting "nothing counted" for any window that holds Q-416, Q-417 or Q-418, so the weekly digest's ask counter and watch Q-381's conditions 2 and 4 (how many asks reach you) read nothing.
+
+The weekly digest written this morning could not paste its ask counter: `counts` refused the whole count because Q-416 (an archived merge entry) shows an answer date of 2026-12-02 and an Opened date of 2026-12-03. The loop found the cause: Opened is written from the cycle's UTC iteration stamp, and the answer date is the archiving commit's local (-0800) date, so an entry filed and answered in the same Pacific evening can read answered the day before. Q-417 and Q-418 have the same shape.
+
+The change: such an entry still counts as opened and answered, adds no wait to the median or max, and is named on stderr and on a new stdout line `No wait (answered before its Opened; counted, but not in the median or max wait): IDs`. Every other "nothing counted" refusal stays. `scripts/questions.sh` +19 / -5 lines, one new bats case that fails on main's script; the loop reports 73 of 73 tests passing in the two counts suites.
+
+- **Beyond the brief:** the stdout line. The brief (written by this cycle) asked for stderr only; review pass 1 asked for the line because the digest pastes stdout, where a median over fewer entries than Answered would otherwise show no caveat.
+- **Left for the cycle (filed as roadmap agent work):** rubric row C11, the missing-slug refusal in `counts` rarely fires; row C12, a comment in `archive_dates` says Opened is a local date, when it is UTC.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md`, 0 red and 4 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** nothing new: `counts` is a read-only report over the questions files, and the change narrows one refusal into a named, counted caveat; no input reaches a shell.
+
+Gate code: `scripts/questions.sh` is in the gate's own code (GATE_CODE), which self-merge's floor would refuse. It takes effect at the next image release.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges branch tip 3a5da587 | Reading this entry; the next release paste installs it | A count is off by the few such entries; one `git revert` undoes it |
+| **[2] drop** | The brief closes; `counts` keeps refusing | None now | The weekly ask counter stays empty |
+| **[3] changes needed** | Your note goes back to the loop, which rebuilds | A note | One more loop run and merge entry |
+
+- **Read:** the loop's research doc `docs/working/research-2026-12-09-counts-skips-inconsistent-entry.md` and the rubric above, both on branch `fix/counts-skips-inconsistent-entry`.
+- **Blocks:** roadmap In flight "`questions.sh counts` skips, and names, an entry answered before its Opened date".
+- **Interim:** nothing merges.
+
+Tip: 3a5da58710e90500ac83a0c7ed37baa3f5ef28e1
+
+`--check`'s lines:
+
+> ok docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md 3a5da58710e90500ac83a0c7ed37baa3f5ef28e1 ae1dc26d7a3534eccb7bb9e37ccfbc5355db9eb9
+> path docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md A docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md
+> path docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md M docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md
+> path docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md A docs/working/research-2026-12-09-counts-skips-inconsistent-entry.md
+> path docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md M scripts/questions.sh
+> path docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md M test/scripts/questions-counts.bats
+> rubric docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md: clean docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md: 0 red and 4 amber rows, none open
+> rubric docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md: 1, 1, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (the loop's own words):
+
+> ok docs/working/briefs/2026-12-09-counts-skips-inconsistent-entry.md 3a5da58710e90500ac83a0c7ed37baa3f5ef28e1
+> questions.sh counts now counts an entry answered before its Opened date (Q-416, Q-417, Q-418 in the real archive) instead of exiting with "nothing counted": it adds no wait and is named on stderr and on a new stdout line, "No wait (...)".
+> The stdout line goes beyond the brief, which asked for stderr only; review pass 1 asked for it because every other caveat in counts is a stdout line and the digest pastes stdout.
+> Review: three /code-review passes, rubric docs/reviews/code-review-rubric-2026-12-09-fix-counts-skips-inconsistent-entry.md, no red, all ambers fixed or acknowledged with a revisit trigger.
+> Two older issues the review found are left for the cycle (rubric rows C11 and C12): the missing-slug refusal rarely fires, and a comment in archive_dates says Opened is a local date.
 
 ### Q-440 · q429-host-shfmt-and-recheck
 **Needs:** you: terminal · **Opened:** 2026-12-08 · **Status:** OPEN
@@ -398,7 +450,7 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
 
 **If you say no:** the image's gate (built from 59eca0ede082, the release you installed for Q-426) keeps running: a filter named in a checkout's git config still runs in all seven of the gate's calls that touch a work tree.
 
-- C (the image): `59eca0ede0826c195bb65b570f34b6b969ffdcc5`; M (main): `f1def2670c419c447795bd9b743a1978ab0e1112`
+- C (the image): `59eca0ede0826c195bb65b570f34b6b969ffdcc5`; M (main): `b8e474a9e4409a112af6c29dd30dd0af6f29055e`
 - **Merged without your review:** this self-merged under the build-loop policy (the subject flag is a pointer, not proof):
   - `349670f2 Merge branch 'docs/constraints-amend-pass' (build-loop self-merge)`
 
@@ -408,8 +460,8 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
   - `35122421` (Q-431 [1]): comment and record corrections only (a `scripts/hermeticity-lint` docstring, a `hooks/log-usage-post.sh` comment, decision-log row 93's line count); no behaviour change.
   - `f975ba97` (feat/test-run-resume, merged by hand): `scripts/run-tests.sh` keeps a run log under `.bats/` as each test ends, `--resume` continues a stopped run, and `scripts/test-run-report.sh` reports the results so far (the Q-429 paste uses both).
   - `ab3c4407` and `f4928149` (merged by hand, Q-429 and Q-439 follow-ups): test fixes only. A `build-loop-check.bats` hang under a terminal and a `board.bats` fixture git 2.55 refuses are fixed, and the cc-isolated tests ignore the runner's global git config (`guides/test-hermeticity.md` says how).
-- Routine: 8 cycle lands, 2 hand commits of your answers files (`ead0dfff`, `c89d233a`) and 3 roadmap or questions commits by hand (`b58e38e0`, `0ca92e71`, `f1def267`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 59eca0ede082..f1def2670c419c447795bd9b743a1978ab0e1112`
+- Routine: 10 cycle lands, 2 hand commits of your answers files (`ead0dfff`, `c89d233a`) and 3 roadmap or questions commits by hand (`b58e38e0`, `0ca92e71`, `f1def267`).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 59eca0ede082..b8e474a9e4409a112af6c29dd30dd0af6f29055e`
 - Paths changed outside `docs/`: `guides/test-hermeticity.md`, `hooks/log-usage-post.sh`, `scripts/build-loop.sh`, `scripts/hermeticity-lint`, `scripts/lib/run-log.sh`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`; under `test/`: 10 paths; under `docs/`: 106 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -417,7 +469,7 @@ Install the release that carries the filter-driver fix you approved in Q-430: th
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-426 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "f1def2670c419c447795bd9b743a1978ab0e1112:$p")"; then n=$((n+1)); else echo "release refused: $p changed after f1def2670c419c447795bd9b743a1978ab0e1112: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "b8e474a9e4409a112af6c29dd30dd0af6f29055e:$p")"; then n=$((n+1)); else echo "release refused: $p changed after b8e474a9e4409a112af6c29dd30dd0af6f29055e: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
