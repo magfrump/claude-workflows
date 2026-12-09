@@ -1,9 +1,10 @@
-Commit: 8289e352
-Fact-check runs: 1
+Commit: f70d17e1
+Loop closed at f70d17e1
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** `--range f975ba97cb2c^1..f975ba97cb2c` (post-hoc review of the hand merge of `feat/test-run-resume`), limited to `scripts/`, `test/`, `guides/test-hermeticity.md` and the Q-429 hunk of `docs/working/questions.md`; the merge's `docs/reviews/*` files are earlier review records, context only. Loop pass 1 (`--loop-pass`, k=1), delivery mode self-read. | **Reviewed:** 2026-12-09 | **Status: 🟡 PASSES WITH CONCERNS** — 0 red, 2 amber, both with a revisit trigger (single-sample review; absence of findings is not an attestation)
+**Scope:** `--range f975ba97cb2c^1..f975ba97cb2c` (post-hoc review of the hand merge of `feat/test-run-resume`), limited to `scripts/`, `test/`, `guides/test-hermeticity.md` and the Q-429 hunk of `docs/working/questions.md`; the merge's `docs/reviews/*` files are earlier review records, context only. Loop pass 1 (`--loop-pass`, k=1, at 8289e352), delivery mode self-read; final confirming pass over `main...HEAD` at f70d17e1 (k=3, docs-only diff). | **Reviewed:** 2026-12-09 | **Status: 🟡 PASSES WITH CONCERNS** — 0 red, 5 amber: A1, A2 with a revisit trigger; A3-A5 (wording found by the confirming pass) fixed in the closing commit, doc-only (single-sample review; absence of findings is not an attestation)
 
 ---
 
@@ -20,7 +21,10 @@ Fact-check runs: 1
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
 | A1 | The `--resume` help (`scripts/run-tests.sh:39-40`) says it runs "only the tests of its files its log holds no result for". A test whose only line is an unresolved `status-filtered failed` line is counted as a result (a pass) by the runner and the report, but bats' `missed` filter ignores other filters' lines (`bats-exec-suite:250`) and re-runs it. Executed (E6). Reachable only after a log of the chain is deleted by hand; the cost is one re-run of a test that passed. The same seam is api-consistency F4, architecture F3, tech-debt TD2. | Docs | Mostly accurate (help text) | Fact-check Claim 13a | for-author | — | Acknowledged | Revisit trigger: fix the help clause with the C21 change (the rubric of 2026-12-08 defers it to the next change of the partial rule or the last-run format), or when `run-tests.sh`'s `--resume` help is next edited. |
-| A2 | `GATE_CODE` (`scripts/lib/dev-cycle-read.sh:1063`) matches all of `^scripts/lib/`, so `scripts/lib/run-log.sh`, used only by the test runner and the report, counts as the gate's own code: a later fix to it is refused self-merge (`floor()`, `FLOOR_WHY=gate`) and the image check counts it as gate drift (Q-432's text was rewritten for it, `docs/working/cycles/cycle-2026-12-09.md:9`). `log-format.sh`, `md-utils.sh` and `skill-paths.sh` already have the same mismatch. | Architecture | Coupling | architecture-review F1 | for-author | — | Acknowledged | Out of this brief (its Out of scope excludes redesign; moving the file or narrowing GATE_CODE is a choice for the cycle). Revisit trigger: the next change to `scripts/lib/run-log.sh`, or the next edit of GATE_CODE; named in this branch's handoff marker for the cycle to route. |
+| A2 | `GATE_CODE` (`scripts/lib/dev-cycle-read.sh:1063`) matches all of `^scripts/lib/`, so `scripts/lib/run-log.sh`, used only by the test runner and the report, counts as the gate's own code: a later fix to it is refused self-merge (`floor()`, `FLOOR_WHY=gate`) and the image check counts it as gate drift (Q-432's text was rewritten for it, `docs/working/cycles/cycle-2026-12-09.md:9`). `log-format.sh`, `md-utils.sh`, `skill-paths.sh` and `preflight.sh` already have the same mismatch (eight with the `board-*` libraries, if `scripts/board.sh` is not gate code; corrected after the confirming pass, A5). | Architecture | Coupling | architecture-review F1 | for-author | — | Acknowledged | Out of this brief (its Out of scope excludes redesign; moving the file or narrowing GATE_CODE is a choice for the cycle). Revisit trigger: the next change to `scripts/lib/run-log.sh`, or the next edit of GATE_CODE; named in this branch's handoff marker for the cycle to route. |
+| A3 | The research doc and f70d17e1's body give pass 1's fact-check as "33 claims: 30 Verified", its report's header; its body holds 35 sections (13a-c, 27a-b): 32 Verified, 1 Mostly accurate, 2 Unverifiable. | Records | Mostly accurate | Fact-check final pass (Claim 1; r1, r2, r3 all MA) | for-author | — | Fixed (research doc, closing commit, doc-only); Accepted-immutable (f70d17e1's body) | — |
+| A4 | The research doc said the escaped A11 cell "renders the same in GitHub Markdown"; it renders as `\|\| true`, which the unescaped row did not. | Docs | Mostly accurate | Fact-check final pass (Claim 2; r2 MA, r1 and r3 V) | for-author | — | Fixed (research doc, closing commit, doc-only) | — |
+| A5 | A2's "three other libraries" share the GATE_CODE mismatch; `preflight.sh` is a fourth (eight with the `board-*` libraries). | Docs | Mostly accurate | Fact-check final pass (Claim 3; r3 MA, r1 and r2 V) | for-author | — | Fixed (A2 row and research doc, closing commit, doc-only) | — |
 
 ---
 
@@ -43,6 +47,7 @@ Fact-check runs: 1
 | C13 | `scripts/run-tests.sh` grew from 453 to 538 lines, past the 500 at which constraint S8 lists files that must not grow; it is not on that list. | tech-debt TD4 | Informational | for-author | C12 of 2026-12-08 | 🟢 Open |
 | C14 | The test helper `report()` copies `in_runner`'s PATH scrub, and `hang_fixture` is a conditional copy of `sleeper_fixture`. | tech-debt TD5 | Informational | for-author | — | 🟢 Open |
 | C15 | Two residues of the fact-check: the report encodes non-ASCII failed names in its own locale, so under another locale than the run's they show encoded (Claims 11, 22); the Q-429 command fails on a checkout with no `.bats/` yet (Claim 28; the host checkout has it). | Fact-check (Scope residues) | Informational | for-author | — | 🟢 Open |
+| C17 | `scripts/run-tests.sh:69` still says the runner's own single `bats --count` "adds about 5 s to a full run"; it predates the merge and is not what the 2026-12-08 row A8 named, but the research doc's case-sensitive `rg 'About 5'` did not see it. | Fact-check final pass (annotation, r1+r2+r3) | Informational | for-author | — | 🟢 Open (research doc's A8 row reworded) |
 | C16 | The report measured 4.87 s on a fixture with failures over many files, not C17's 2.4 s; bounded near 6 s by the file count. | performance (Overall Assessment) | Informational | for-author | C17 of 2026-12-08 (Won't-Fix) | 🟢 Open (number for C17; decision stands) |
 
 ---
@@ -82,7 +87,14 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran; no skips applied.
+Pass 1: all core critics ran. Final confirming pass (f70d17e1): security-reviewer, performance-reviewer and api-consistency-reviewer skipped, and the contextual tech-debt-triage (diff over 500 lines) not dispatched.
+
+| Critic | Reason | Signal |
+|---|---|---|
+| security-reviewer | Diff is copy-only; no string in a shell, path, auth or error context | `git diff --stat main...HEAD`: only `docs/reviews/*.md` and the research doc; no fact-check claim in the domain |
+| performance-reviewer | Diff is copy-only with no logic changes | same |
+| api-consistency-reviewer | No public surface touched | same |
+| tech-debt-triage (contextual) | Its line count is review records and a research doc; it reviewed the code in pass 1 | same |
 
 ## 🧩 Composition check
 
@@ -90,6 +102,7 @@ All core critics ran; no skips applied.
 |---|---|---|---|
 | 1 | `scripts/run-tests.sh:39-40, 316-317`, `scripts/test-run-report.sh:68-69` | FC Claim 13a (A1), api-consistency F4, architecture F3 (C6), tech-debt TD2 | distinct defects: architecture F3 already states the shared seam (raw states out of the library); the others are its symptom in help text |
 | 2 | `scripts/run-tests.sh:35-43` | api-consistency F1 (C1), FC Claim 13b | distinct defects: 13b verifies `--resume`'s list; F1 is `--failed`'s list |
+| 3 | `docs/working/research-2026-12-09-post-hoc-review-test-run-resume.md:52-61` (final pass) | final FC Claims 1-3 | distinct defects: three unrelated wording errors, one source |
 
 To pass review: all 🔴 items must be resolved. All 🟡 items must be either fixed or
 carry a qualifying author note (a discoverable TODO or a concrete revisit trigger; see

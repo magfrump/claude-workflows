@@ -26,7 +26,7 @@ Every red and amber row of `docs/reviews/code-review-rubric-2026-12-08-feat-test
 | A4, A5 fold wording | the "changes no outcome" and "holds every test's result" sentences are gone (`rg` finds neither); `scripts/run-tests.sh:84-90` |
 | A6 run_log_newest wording | `scripts/lib/run-log.sh:10-13` |
 | A7 carry-over wording | `scripts/lib/run-log.sh:5-8`, `:19-21` |
-| A8 "about 5 s" | gone (`rg 'About 5'` finds nothing); report header `scripts/test-run-report.sh:14-16` |
+| A8 "about 5 s" | the report's per-file `bats --count` and its "About 5 s" are gone; report header `scripts/test-run-report.sh:14-16` (the runner's own older "about 5 s" for its single count, `scripts/run-tests.sh:69`, is another subject) |
 | A9 exit 2 | `scripts/test-run-report.sh:18-19` |
 | A10 kill_hung_run comment | `test/scripts/run-tests.bats:537-540` ("with <args>") |
 | A11 leaf-kill advice | `scripts/test-run-report.sh:138` "recording it as the test returns (usually failed)"; same in the Q-429 entry |
@@ -49,17 +49,21 @@ Test baseline before any change: `scripts/run-tests.sh test/scripts/run-tests.ba
 
 ### Row A11 (acceptance criterion 2)
 
-Cause: the Finding cell holds the code span `` `|| true` ``, whose two pipes split the row into 11 cells. `rubric-check.sh`'s `cells` turns `\|` into `/` before splitting, so escaping them as `\|\| true` keeps the row at 9 cells and renders the same in GitHub Markdown. No verdict or claim changed; a dated correction line sits under the rubric. Commit 8289e352.
+Cause: the Finding cell holds the code span `` `|| true` ``, whose two pipes split the row into 11 cells. `rubric-check.sh`'s `cells` turns `\|` into `/` before splitting, so escaping them as `\|\| true` keeps the row at 9 cells and GitHub Markdown renders it as `|| true`. No verdict or claim changed; a dated correction line sits under the rubric. Commit 8289e352.
 
 ### Review pass (acceptance criterion 3)
 
-One `/code-review --loop-pass --range f975ba97cb2c^1..f975ba97cb2c` pass at 8289e352, limited to the merge's code and prose (the `docs/reviews/*` files it carried are the earlier review's records). Rubric: `docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md`. Fact-check k=1 (33 claims: 30 Verified, most executed against bats 1.8.2's source and hermetic runs; 1 Mostly accurate; 2 Unverifiable, both host results) and all five critics (security, performance, api-consistency, architecture, tech-debt-triage).
+One `/code-review --loop-pass --range f975ba97cb2c^1..f975ba97cb2c` pass at 8289e352, limited to the merge's code and prose (the `docs/reviews/*` files it carried are the earlier review's records). Rubric: `docs/reviews/code-review-rubric-2026-12-09-review-post-hoc-test-run-resume.md`. Fact-check k=1 (35 claim sections, its header says 33: 32 Verified, most executed against bats 1.8.2's source and hermetic runs; 1 Mostly accurate; 2 Unverifiable, both host results) and all five critics (security, performance, api-consistency, architecture, tech-debt-triage).
 
 - Red: none. Nothing to fix, so no code or test changed on this branch.
 - Amber, recorded with a revisit trigger (the brief says to record ambers):
   - A1: the `--resume` help (`scripts/run-tests.sh:39-40`) says it runs only tests with no result; a test whose only line is an unresolved `status-filtered failed` line is counted as a pass yet re-run by bats. Needs a log deleted by hand; costs one re-run of a passed test. Goes with the deferred C21 change of the 2026-12-08 rubric.
-  - A2: `GATE_CODE` (`scripts/lib/dev-cycle-read.sh:1063`) covers all of `scripts/lib/`, so `run-log.sh`, which no gate uses, counts as gate code: its fixes are refused self-merge and the image check counts it as gate drift. Three other libraries already share the mismatch. A choice for the cycle (move the file, or narrow GATE_CODE, an enforcement-file change); outside this brief.
+  - A2: `GATE_CODE` (`scripts/lib/dev-cycle-read.sh:1063`) covers all of `scripts/lib/`, so `run-log.sh`, which no gate uses, counts as gate code: its fixes are refused self-merge and the image check counts it as gate drift. At least four other libraries already share the mismatch (`log-format.sh`, `md-utils.sh`, `skill-paths.sh`, `preflight.sh`; eight if `board.sh` is not gate code). A choice for the cycle (move the file, or narrow GATE_CODE, an enforcement-file change); outside this brief.
 - Green: 16 rows (help wording, banners, a path join with no basename check that only a hand edit reaches, unpinned bats version, `run-tests.sh` past 500 lines, the report at 4.87 s against C17's 2.4 s).
+
+### Final confirming pass
+
+`/code-review` without `--loop-pass` over `main...HEAD` at f70d17e1: k=3 fact-check (`docs/reviews/code-fact-check-report-2026-12-09-post-hoc-test-run-resume-final.md`), 0 Incorrect, 3 Mostly accurate, all wording in this doc and the rubric: the pass-1 claim count, the GitHub rendering sentence and the count of other libraries under `scripts/lib/` no gate uses. Fixed in this doc and the rubric in the closing commit; f70d17e1's body keeps "33 claims" (history is not rewritten). Security, performance and api-consistency were skipped (docs-only diff), and tech-debt-triage was not dispatched (review records, no code).
 
 ### Tests and docs (acceptance criteria 4, 5)
 
