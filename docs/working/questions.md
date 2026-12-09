@@ -36,7 +36,6 @@ The index below is generated — edit entries, not the table.
 | [Q-441](#q-441--merge-gate-2026-12-09-counts-skips-inconsistent-entry-3a5da58710e9) | you: judgment | Merge the fix that lets `questions.sh counts` keep counting when an entry's answer date is before its Opene... | 2026-12-09 |
 | [Q-442](#q-442--merge-2026-12-09-post-hoc-review-test-run-resume-48baf40f54c7) | you: judgment | Merge the after-the-fact review of the hand-merged test-run resume change (f975ba97), which found nothing t... | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
-| [Q-432](#q-432--image-lag) | you: terminal | Install the release that carries the filter-driver fix you approved in Q-430: the gate no longer runs a rep... | 2026-12-07 |
 | [Q-440](#q-440--q429-host-shfmt-and-recheck) | you: terminal | On the host, install the pinned shfmt, then re-run the two suites whose host failures were fixed or explain... | 2026-12-08 |
 <!-- index:end -->
 
@@ -503,35 +502,4 @@ Tip: 595f91fab7ef8e9dd69d376c908ef987e724eaa4
 `--marker`'s lines (the loop's own words):
 
 > ok docs/working/briefs/2026-12-06-removal-followup-corrections.md 595f91fab7ef8e9dd69d376c908ef987e724eaa4
-
-### Q-432 · image-lag
-**Needs:** you: terminal · **Opened:** 2026-12-07 · **Status:** OPEN
-
-Install the release that carries the filter-driver fix you approved in Q-430: the gate no longer runs a repository's filter drivers in its four read-only git calls.
-
-**If you say no:** the image's gate (built from 59eca0ede082, the release you installed for Q-426) keeps running: a filter named in a checkout's git config still runs in all seven of the gate's calls that touch a work tree.
-
-- C (the image): `59eca0ede0826c195bb65b570f34b6b969ffdcc5`; M (main): `4752f025a20e24d74df56d8b87874b49f6867ef9`
-- **Merged without your review:** this self-merged under the build-loop policy (the subject flag is a pointer, not proof):
-  - `349670f2 Merge branch 'docs/constraints-amend-pass' (build-loop self-merge)`
-
-  It adds one research doc and its review records only (the proposal behind Q-436); no behaviour.
-- **What changes for you:**
-  - `999a9f3e` (Q-430 [1]): `scripts/build-loop.sh` pins every configured filter off (`fgit`) in the four gate calls that only read a work tree, and refuses, saying why, when it cannot read the filter names. The three calls that write a checkout are unchanged, so git-lfs content still reaches your main checkout.
-  - `35122421` (Q-431 [1]): comment and record corrections only (a `scripts/hermeticity-lint` docstring, a `hooks/log-usage-post.sh` comment, decision-log row 93's line count); no behaviour change.
-  - `f975ba97` (feat/test-run-resume, merged by hand): `scripts/run-tests.sh` keeps a run log under `.bats/` as each test ends, `--resume` continues a stopped run, and `scripts/test-run-report.sh` reports the results so far (the Q-429 paste uses both).
-  - `ab3c4407` and `f4928149` (merged by hand, Q-429 and Q-439 follow-ups): test fixes only. A `build-loop-check.bats` hang under a terminal and a `board.bats` fixture git 2.55 refuses are fixed, and the cc-isolated tests ignore the runner's global git config (`guides/test-hermeticity.md` says how).
-- Routine: 11 cycle lands, 2 hand commits of your answers files (`ead0dfff`, `c89d233a`) and 3 roadmap or questions commits by hand (`b58e38e0`, `0ca92e71`, `f1def267`).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 59eca0ede082..4752f025a20e24d74df56d8b87874b49f6867ef9`
-- Paths changed outside `docs/`: `guides/test-hermeticity.md`, `hooks/log-usage-post.sh`, `scripts/build-loop.sh`, `scripts/hermeticity-lint`, `scripts/lib/run-log.sh`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`; under `test/`: 10 paths; under `docs/`: 106 paths.
-
-**Also at this release:** these are the watches' own asks, not checked as the paste is.
-- Ask: only if the install re-blesses (this release changes a comment in `hooks/log-usage-post.sh`, so it may), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install; not sent back at the Q-426 release, so still owed)
-- Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-426 release)
-
-```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "4752f025a20e24d74df56d8b87874b49f6867ef9:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 4752f025a20e24d74df56d8b87874b49f6867ef9: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
-```
-
-Run it on the host, then start a new sandbox. Interim: the image's gate runs.
 
