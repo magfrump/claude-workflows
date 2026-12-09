@@ -12,7 +12,15 @@
 
 bats_require_minimum_version 1.5.0
 
+# The exit-scan tests plant hooks and expect git to run them; a runner's global
+# core.hooksPath or init.templateDir with hooks in it changes both (Q-439).
+load hooks/hermetic-git
+
 setup() {
+  pin_hermetic_git
+  # Keep git's stock templates: these tests expect .git/hooks and its *.sample
+  # hooks. The runner's init.templateDir is already gone with its global config.
+  unset GIT_TEMPLATE_DIR
   CONFIG_SRC="$BATS_TEST_DIRNAME/../devcontainer-config"
 
   # Source for functions only; the main-execution guard prevents launch.
