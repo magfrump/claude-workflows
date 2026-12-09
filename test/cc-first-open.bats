@@ -1,9 +1,7 @@
 #!/usr/bin/env bats
 # @category fast
-# The first-open check (devcontainer-config/cc-first-open.sh). Nothing wires it
-# into the launcher yet, so each test sources cc-isolated.sh for the two functions
-# the tool needs (scan_vis, projects_dir), then the tool itself, which is the order
-# the launcher will use once the second unit wires it. Fixture checkouts are plain
+# The first-open check (devcontainer-config/cc-first-open.sh), not yet wired: tests
+# source cc-isolated.sh (scan_vis, projects_dir), then the tool. Fixture checkouts are plain
 # directories; the check must read them without running git, npm, python3 or
 # claude, so each of those is a PATH shim that records the call, and teardown
 # fails the test if any shim ran. What `--setting-sources user` does inside
@@ -169,8 +167,8 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
     launch; narrowed
     grep -q "relative path follows the session's current directory" "$OUT" || { echo "acknowledgeable: $c"; return 1; }
   done
-  # Not relative, so not told to anchor: the reason is the allowlist's.
-  for c in '/usr/local/bin/tool' 'node -e 1' 'https://example.com/x.sh' 'run.py'; do
+  # Not relative, or not an interpreter's script, so not told to anchor: the reason is the allowlist's.
+  for c in '/usr/local/bin/tool' 'node -e 1' 'https://example.com/x.sh' 'run.py' 'npx some-tool' 'echo hi' 'npx ./x.js'; do
     hook_settings "$WS/.claude/settings.json" "$c"
     launch; narrowed
     grep -q 'not an in-checkout file, nor a reviewed interpreter' "$OUT" || { echo "wrong reason: $c"; return 1; }
@@ -196,6 +194,8 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   jq -n '{mcpServers: {x: {command: "uvx", args: ["pkg"]}}}' > "$WS/.mcp.json"
   launch
   grep -q 'Cannot be acknowledged' "$OUT"
+  printf 'x\n' > "$WS/inspect"; jq -n '{mcpServers: {d: {command: "node", args: ["inspect", "tools/srv.js"]}}}' > "$WS/.mcp.json"
+  launch; grep -q 'MCP server d (.mcp.json): node inspect tools/srv.js  (not an in-checkout file' "$OUT"
 }
 
 @test "each H2 path keeps settings off and names the gap" {
@@ -220,6 +220,8 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   fo_jq() { sleep 2; }  # a slow read; the deadline is checked before the next file
   FO_TIMEOUT=1 launch; narrowed
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
+  rm -r "$WS/b"; FO_TIMEOUT=1 launch; narrowed  # the only file: a final check sees the overrun
+  grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
 }
 
 @test "the deadline holds inside one file's records and over the named scripts" {
@@ -236,6 +238,13 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   fo_rec() { [[ "$1" != *a.sh ]] || sleep 2; FO_REC+=(x); }  # the named script slow to hash
   FO_TIMEOUT=1 launch; narrowed
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
+}
+
+@test "a configuration name in another case is walked and cannot be acknowledged" {
+  mkdir -p "$WS/.claude" "$WS/.Claude/skills/s"; printf 'x\n' | tee "$WS/.Claude/skills/s/SKILL.md" "$WS/.MCP.json" "$WS/.claude/Settings.json" > /dev/null
+  launch; narrowed; run ! grep -q -- '--trust-config' "$OUT"
+  grep -q '.MCP.json (matched by the walk, not modelled' "$OUT"; grep -q '.Claude/skills/s/SKILL.md (matched by' "$OUT"
+  grep -q '.claude/Settings.json (another case of a settings file name' "$OUT"
 }
 
 @test "a matched file over FO_MAX_READ is never read whole: settings stay off and the gap is named" {
@@ -389,4 +398,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   grep -q '.devcontainer (cc-isolated builds its own container)' "$OUT"
   grep -q 'imports @~/secret.md' "$OUT"
   grep -q 'imports @../up.md' "$OUT"
+  seq -f '@/x%g' 200 > "$WS/AGENTS.md"; { seq -f 'f%g binary' 200; printf 'g%0900d -diff\n' 0; } > "$WS/.gitattributes"
+  fo_check "$WS" pid123; [ "${#FO_INSTR[@]}" -eq 24 ]; [ "${#FO_HIDE[@]}" -eq 20 ]  # 2 files + 2 + 20 imports kept
+  printf 'g%0900d -diff\n' 0 > "$WS/.gitattributes"; fo_check "$WS" pid123; [ "${#FO_HIDE[0]}" -le 520 ]
 }

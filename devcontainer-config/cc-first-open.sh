@@ -3,10 +3,8 @@
 # NOT YET WIRED: nothing sources or runs it and install.sh does not ship it. The
 # second unit (Q-435 [3]; research doc §9) makes it a host tool (decision log row 71):
 # installed by PAYLOAD, hashed by the bless, checked by cc-isolated.sh before sourcing.
-# Design: docs/working/research-2026-12-03-foreign-repo-first-open-check.md §5 (B+E)
-# and docs/working/research-2026-12-04-first-open-check-build.md.
+# Design: docs/working/research-2026-12-03-foreign-repo-first-open-check.md §5, -12-04-first-open-check-build.md.
 # shellcheck shell=bash
-#
 # WHAT IT DOES. Before a launch, on the host, it reads the checkout with plain file
 # reads, find and jq (no git, no project code), and decides whether the session
 # loads the project's own Claude Code configuration. Off: claude starts with
@@ -14,8 +12,8 @@
 # helpers, status line, permission rules), .mcp.json servers, skills, subagents,
 # rules and CLAUDE.md, in the session and in every subagent it starts (probed on
 # Claude Code 2.1.336, which the lists below model). On: no flag. Settings are on
-# when the checkout holds no settings file, .mcp.json, skill, subagent, command or
-# workflow (instruction files alone do not count), or when the owner acknowledged
+# when the checkout holds no settings file, .mcp.json, skill, subagent, command, workflow
+# or link under .claude (plain instruction files do not count), or when the owner acknowledged
 # the digest of exactly what it holds now (cc-isolated --trust-config DIGEST [REPO]).
 # Anything in those files the check cannot model, or cannot read, keeps them off
 # and is named (H2); instruction files and their @ imports are listed, not gated.
@@ -24,9 +22,9 @@
 FO_MAX_DEPTH="${FO_MAX_DEPTH:-40}"      # directory levels the walk reads
 FO_MAX_FILES="${FO_MAX_FILES:-5000}"    # matching files
 FO_MAX_BYTES="${FO_MAX_BYTES:-1048576}" # size of one settings or .mcp.json file
-FO_MAX_READ="${FO_MAX_READ:-67108864}"  # size of any other file the check reads
-FO_TIMEOUT="${FO_TIMEOUT:-60}"          # seconds for each walk, and for the reads after
-# them (checked between files and records; FO_MAX_READ bounds any single read)
+FO_MAX_READ="${FO_MAX_READ:-67108864}"  # size of any checkout file the check reads
+FO_TIMEOUT="${FO_TIMEOUT:-60}"          # seconds for each walk, and for the check's reads
+# after them (checked per file, record and named script; the screen's print is not)
 FO_JQ="${FO_JQ:-jq}"
 # Project env keys that may be acknowledged: none of them changes what a command
 # resolves to or loads (PATH, BASH_ENV, NODE_OPTIONS, LD_PRELOAD, PYTHONPATH and
@@ -41,9 +39,8 @@ FO_INTERP=' bash sh node python3 python '   # reviewed interpreters: `I script [
 FO_SHOW=20                                  # lines shown per group
 FO_CLAUDE=(--setting-sources user)          # narrowed until fo_launch widens it
 
-# fo_vis STRING: one visible line. Backslash, newline and CR are escaped first, so
-# a value from the checkout cannot start a line of its own; scan_vis (cc-exit-scan.sh)
-# then turns every other non-printing byte into '?'.
+# fo_vis STRING: one visible line. Backslash, newline and CR are escaped first, so a value from
+# the checkout cannot start a line of its own; scan_vis then turns other non-printing bytes into '?'.
 fo_vis() {
   local s="$1"
   s="${s//\\/\\\\}"; s="${s//$'\n'/\\n}"; s="${s//$'\r'/\\r}"
@@ -52,8 +49,7 @@ fo_vis() {
 
 fo_reset() {
   FO_STATE=off FO_DIGEST="" FO_ERR="" FO_NCONF=0
-  FO_RUN=() FO_BAD=() FO_FETCH=() FO_INSTR=() FO_INSTALL=() FO_UNUSED=() FO_HOST=()
-  FO_HIDE=() FO_GIT=() FO_SETTINGS=() FO_REC=() FO_NAMED=()
+  FO_RUN=() FO_BAD=() FO_FETCH=() FO_INSTR=() FO_INSTALL=() FO_UNUSED=() FO_HOST=() FO_HIDE=() FO_GIT=() FO_SETTINGS=() FO_REC=() FO_NAMED=()
 }
 
 # fo_target ROOT TOKEN: set FO_T to the checkout-relative path of the regular file
@@ -75,12 +71,12 @@ fo_target() {
 }
 
 # fo_prog ROOT LABEL SHOWN WORD... : the allowlist. A command is acknowledgeable
-# only as an in-checkout file (a path with a slash), or a reviewed interpreter
-# whose first argument is an in-checkout file. Everything else is named in FO_BAD.
+# only as an in-checkout file (a path with a slash), or a reviewed interpreter whose
+# first argument is one (`node inspect x.js` names none). Everything else is in FO_BAD.
 fo_prog() {
   local root="$1" label="$2" shown="$3"; shift 3
   if [[ "${1:-}" == */* ]] && fo_target "$root" "$1"; then :
-  elif [[ "$FO_INTERP" == *" ${1:-} "* ]] && [ $# -ge 2 ] && fo_target "$root" "$2"; then :
+  elif [[ "$FO_INTERP" == *" ${1:-} "* ]] && [[ "${2:-}" == */* ]] && fo_target "$root" "$2"; then :
   else
     FO_BAD+=("$label: $shown (not an in-checkout file, nor a reviewed interpreter running one)")
     return 0
@@ -90,11 +86,11 @@ fo_prog() {
 }
 
 # fo_cmd ROOT LABEL COMMAND: a shell-string command (hooks, helpers, status line).
-# Only "$CLAUDE_PROJECT_DIR" and plain words are modelled: any other shell syntax
-# (a variable, quoting inside a word, sh -c, a pipe, a newline) cannot be resolved
-# statically and is unacknowledgeable. A literal @ is refused before @R stands in
-# for the variable, so a path the shell reads as ./@R/x is never digested as ./x,
-# and so is a first word holding =, which the shell runs as an assignment.
+# Only $CLAUDE_PROJECT_DIR (quoted, braced or bare) and plain or wholly double-quoted words
+# are modelled: other shell syntax (a variable, quoting inside a word, sh -c, a pipe, a
+# newline) is unacknowledgeable. A literal @ is refused before @R stands in for the
+# variable, so a path the shell reads as ./@R/x is never digested as ./x, and so is a
+# first word holding =, which the shell runs as an assignment.
 fo_cmd() {
   local c="$3" t w=() out=()
   if [[ "$c" == *@* ]]; then FO_BAD+=("$2: $3 (an @ the check does not model)"); return 0; fi
@@ -110,11 +106,11 @@ fo_cmd() {
     out+=("$t")
   done
   [ "${#out[@]}" -gt 0 ] || { FO_BAD+=("$2: empty command"); return 0; }
-  # Claude Code runs these in the session's current directory, which a cd moves:
-  # only a script anchored at the project root resolves to the file digested.
-  t="${out[0]}"; [[ "$t" == */* ]] || t="${out[1]:-}"
+  # Claude Code runs these in the session's current directory, which a cd moves: only a
+  # script anchored at the project root resolves to the file digested.
+  t="${out[0]}"; [[ "$t" == */* || "$FO_INTERP" != *" $t "* ]] || t="${out[1]:-}"
   if [[ "$t" != @R/* && "$t" != /workspace/* ]]; then
-    if [[ -n "$t" && "$t" != [-/@]* && "$t" != *://* ]]; then FO_BAD+=("$2: $3 (a relative path follows the session's current directory; anchor it at \"\$CLAUDE_PROJECT_DIR\")")
+    if [[ -n "$t" && "$t" != [-/@]* && "$t" != *://* && ( "$t" == */* || "$t" != "${out[0]}" ) ]]; then FO_BAD+=("$2: $3 (a relative path follows the session's current directory; anchor it at \"\$CLAUDE_PROJECT_DIR\")")
     else FO_BAD+=("$2: $3 (not an in-checkout file, nor a reviewed interpreter running one)"); fi; return 0; fi
   fo_prog "$1" "$2" "$3" "${out[@]}"
 }
@@ -230,11 +226,11 @@ fo_scan() {
   local list err rc p d deep
   list="$(mktemp)"; err="$(mktemp)"
   rc=0
-  ( cd -- "$FO_WS" && timeout "$FO_TIMEOUT" find . -maxdepth "$FO_MAX_DEPTH" \( -name .git ! -path '*/.claude/*' \) -prune -o \
-      \( -path '*/.claude/settings.json' -o -path '*/.claude/settings.local.json' -o -path '*/.claude/skills/*' \
-         -o -path '*/.claude/agents/*' -o -path '*/.claude/commands/*' -o -path '*/.claude/workflows/*' \
-         -o -path '*/.claude/rules/*' -o -path '*/.claude/CLAUDE.md' -o \( \( -name .claude -o -path '*/.claude/*' \) -type l \) \
-         -o -name .mcp.json -o -name CLAUDE.md -o -name CLAUDE.local.md -o -name AGENTS.md -o -name .gitattributes \
+  ( cd -- "$FO_WS" && timeout "$FO_TIMEOUT" find . -maxdepth "$FO_MAX_DEPTH" \( -name .git ! -ipath '*/.claude/*' \) -prune -o \
+      \( -ipath '*/.claude/settings.json' -o -ipath '*/.claude/settings.local.json' -o -ipath '*/.claude/skills/*' \
+         -o -ipath '*/.claude/agents/*' -o -ipath '*/.claude/commands/*' -o -ipath '*/.claude/workflows/*' \
+         -o -path '*/.claude/rules/*' -o -path '*/.claude/CLAUDE.md' -o \( \( -iname .claude -o -ipath '*/.claude/*' \) -type l \) \
+         -o -iname .mcp.json -o -name CLAUDE.md -o -name CLAUDE.local.md -o -name AGENTS.md -o -name .gitattributes \
          -o -name .gitmodules -o -name .lfsconfig -o -path '*/.vscode/tasks.json' -o -name .envrc -o -name .devcontainer \) \
       \( ! -type d -o -name .devcontainer \) -print0 ) > "$list" 2> "$err" || rc=$?
   if [ "$rc" = 124 ]; then FO_ERR="the walk took longer than FO_TIMEOUT (${FO_TIMEOUT}s)"
@@ -268,21 +264,22 @@ fo_scan() {
       */.claude/rules/*|*/.claude/CLAUDE.md) FO_INSTR+=("$p"); fo_linked "$p" ;;
       */.claude/skills/*|*/.claude/agents/*|*/.claude/commands/*|*/.claude/workflows/*|*/.claude|*/.claude/*)
         FO_NCONF=$((FO_NCONF + 1)); fo_rec "$p" || continue
-        if [[ "/$p" == */.claude/workflows/* ]]; then FO_RUN+=("workflow script, runs when workflows are on: $p")
+        if [[ "/${p,,}" =~ /\.claude/settings(\.local)?\.json$ ]]; then FO_BAD+=("$p (another case of a settings file name: not modelled)")
+        elif [[ "/$p" == */.claude/workflows/* ]]; then FO_RUN+=("workflow script, runs when workflows are on: $p")
         elif [ -f "$FO_WS/$p" ] && fo_frontmatter_runs "$FO_WS/$p"; then FO_BAD+=("$p (front matter names hooks or mcpServers)")
         elif [ -f "$FO_WS/$p" ] && grep -q '!`' "$FO_WS/$p" 2>/dev/null; then FO_RUN+=("shell line, runs when invoked: $p")
         fi ;;
       */CLAUDE.md|*/CLAUDE.local.md|*/AGENTS.md) FO_INSTR+=("$p"); fo_linked "$p"
         # @ imports that may resolve outside the checkout: named, never read.
         while IFS= read -r d; do FO_INSTR+=("  imports ${d#"${d%%@*}"} (may resolve outside the checkout; not read)"); done \
-          < <(grep -oE '(^|[[:space:]])@(~|/|[^[:space:]]*\.\./)[^[:space:]]*' "$FO_WS/$p" 2>/dev/null || true) ;;
+          < <(grep -oE '(^|[[:space:]])@(~|/|[^[:space:]]*\.\./)[^[:space:]]*' "$FO_WS/$p" 2>/dev/null | head -n "$FO_SHOW" | cut -c1-500 || true) ;;
       */.gitattributes) while IFS= read -r d; do FO_HIDE+=("$p: $d"); done \
-                          < <(grep -E '(^|[[:space:]])(-diff|binary)([[:space:]]|$)' "$FO_WS/$p" 2>/dev/null || true) ;;
+                          < <(grep -m "$FO_SHOW" -E '(^|[[:space:]])(-diff|binary)([[:space:]]|$)' "$FO_WS/$p" 2>/dev/null | cut -c1-500 || true) ;;
       */.gitmodules|*/.lfsconfig) FO_GIT+=("$p")
-        while IFS= read -r d; do FO_GIT+=("  $d"); done < <(grep -iE '^[[:space:]]*url[[:space:]]*=' "$FO_WS/$p" 2>/dev/null || true) ;;
+        while IFS= read -r d; do FO_GIT+=("  $d"); done < <(grep -m "$FO_SHOW" -iE '^[[:space:]]*url[[:space:]]*=' "$FO_WS/$p" 2>/dev/null | cut -c1-500 || true) ;;
       */.devcontainer) FO_UNUSED+=("$p (cc-isolated builds its own container)") ;;
       */.vscode/tasks.json|*/.envrc) FO_HOST+=("$p") ;;
-      *) FO_BAD+=("$p (matched by the walk, not modelled)") ;;
+      *) FO_NCONF=$((FO_NCONF + 1)); FO_BAD+=("$p (matched by the walk, not modelled: another case of a configuration name?)") ;;
     esac
   done < "$list"
   rm -f "$list"
@@ -291,7 +288,7 @@ fo_scan() {
            setup.py pyproject.toml noxfile.py build.rs .cargo/config.toml Makefile justfile gradlew mise.toml; do
     [ -e "$FO_WS/$p" ] && FO_INSTALL+=("$p")
   done
-  return 0
+  fo_due || true  # an overrun in the last file, record or script is reported too
 }
 
 # fo_group TITLE ITEM...: one titled group, FO_SHOW lines at most, the rest counted.

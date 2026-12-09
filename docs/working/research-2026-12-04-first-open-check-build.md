@@ -62,7 +62,7 @@ Other choices, one line each (fewer than three viable options, or one dominant):
 ## 3. Plan as built
 
 1. `devcontainer-config/cc-first-open.sh` (new host tool, under 400 lines): walk, model, digest, screen, launch decision, acknowledgement.
-2. `devcontainer-config/cc-isolated.sh` (+16 / -5 against main after the review fixes): host-tool list and check, source, `--trust-config`, the call before `devcontainer up`, the flags on the `claude` exec, usage, `--list`.
+2. `devcontainer-config/cc-isolated.sh` (+19 / -8 against its merge base after the pass-3 fixes): host-tool list and check, source, `--trust-config`, the call before `devcontainer up`, the flags on the `claude` exec, usage, `--list`.
 3. `devcontainer-config/install.sh` (one line changed): PAYLOAD. `hooks/live-verify-gate.sh` (one line changed, and its header comment): host-tool pattern.
 4. `scripts/self-improvement.sh`: `claude_headless_flags()` adds `--setting-sources user` without the mark, and takes `--read-only`. (Deleted on main; dropped in dispatch 3, §7.)
 5. Own commit: the four direct `claude -p` calls (`self-improvement.sh` PROBLEMS, OVERLAP, SOLVED; `si-morning-summary.sh` the contrastive pair) through the helper. (Same.)
@@ -158,16 +158,17 @@ Tentative pick [1]; tiebreaker: it keeps the "every fix re-reviewed" property at
 
 The owner answered the §8 question with [3], split (Q-435, `docs/human-author/answers-12-09-26.txt:14`). Branch `feat/first-open-host-tool`, from main at b716675e, brings over from facc8648 only `devcontainer-config/cc-first-open.sh`, `test/cc-first-open.bats`, this doc, the review records it cites (the 2026-12-06 rubric and pass reports) and the override-log rows for `feat/first-open-check`.
 
-**Inert on main.** Nothing sources or runs `cc-first-open.sh`: `cc-isolated.sh` does not source it, `install.sh`'s PAYLOAD does not ship it, the bless does not hash it, and no `claude` gets `FO_CLAUDE`. The tool's header comment says so. Its tests source `cc-isolated.sh` for `scan_vis` and `projects_dir`, then the tool itself, the order the wiring will use; the 24 cases are otherwise as at facc8648.
+**Inert on main.** Nothing sources or runs `cc-first-open.sh`: `cc-isolated.sh` does not source it, `install.sh`'s PAYLOAD does not ship it, the bless does not hash it, and no `claude` gets `FO_CLAUDE`. The tool's header comment says so. Its tests source `cc-isolated.sh` for `scan_vis` and `projects_dir`, then the tool itself, the order the wiring will use; the cases are otherwise as at facc8648, except the device-link case's `bash -c`, which sources the tool too. This unit's own review-fix loop then changed the tool and added cases: `docs/working/research-2026-12-09-first-open-host-tool.md` lists them.
 
 **The hook's host-tool pattern stays with the wiring.** `test/hooks/live-verify-gate.bats` ("the hook's host_tools regex names exactly host_tool_files, no more") pins `hooks/live-verify-gate.sh`'s `host_tools` regex to `cc-isolated.sh`'s `host_tool_files()`, and this unit may not touch `cc-isolated.sh`. Adding the name to the hook alone fails that pin, and loosening the pin would weaken the test that keeps the two lists together. The hook that gates commits is also the installed copy (constraint H1), so a branch edit would not have asked this unit's own commits for the trailer; they carry `Host-tool-tested: no` by hand.
 
 **What the second unit wires** (all at facc8648, `git diff 22e0d3bb facc8648 -- <path>`):
 
-- `devcontainer-config/cc-isolated.sh` (+16 / -5): `cc-first-open.sh` in `host_tool_files()`, in both `verify_host_tools` calls (launch and `--list`), and sourced after `cc-exit-scan.sh`; `--trust-config DIGEST [WS]` in usage, argument parsing and dispatch to `fo_trust`; `fo_launch` before `devcontainer up`; `"${FO_CLAUDE[@]}"` on the `claude` exec; the refusal text names "acknowledge"; `--list` counts only `*.profile` files (rubric A5).
+- `devcontainer-config/cc-isolated.sh` (+19 / -8): `cc-first-open.sh` in `host_tool_files()`, in both `verify_host_tools` calls (launch and `--list`), and sourced after `cc-exit-scan.sh`; `--trust-config DIGEST [WS]` in usage, argument parsing and dispatch to `fo_trust`; `fo_launch` before `devcontainer up`; `"${FO_CLAUDE[@]}"` on the `claude` exec; the refusal text names "acknowledge"; `--list` counts only `*.profile` files (rubric A5).
 - `devcontainer-config/install.sh`: `cc-first-open.sh` in PAYLOAD.
 - `hooks/live-verify-gate.sh`: `cc-first-open.sh` in `host_tools` and its header list.
 - Tests: `test/cc-isolated-functions.bats` (stub file in setup, the host list pins, `--list` output, `--trust-config` cases), `test/cc-verify.bats` (the self-check copy), `test/install-host.bats` (the payload list).
 - `guides/cc-isolated-usage.md`: the section "Project settings: the first-open check" and the refusal row (rubric A13).
 - `test/cc-first-open.bats`: drop the direct `source` of the tool in setup and in the device-link case's `bash -c` once `cc-isolated.sh` sources it, and the header sentence saying nothing wires it.
+- `devcontainer-config/cc-first-open.sh` itself, which facc8648's diff does not touch: replace the "NOT YET WIRED" header lines, and check that the present-tense caller comments (`fo_launch` "called by the launch action", `FO_CLAUDE` "read by cc-isolated.sh", `fo_trust` "the launcher calls this") are true of the wiring as built (rubric A5 of `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md`).
 - Then the owner's one host check, §5 "Live", which pays this unit's `Host-tool-tested: no`.
