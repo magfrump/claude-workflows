@@ -290,6 +290,17 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   grep -q 'AGENTS.md (not a regular file)' "$OUT"
 }
 
+@test "called as the launcher calls it (errexit off), a walk list that vanishes keeps settings off" {
+  with_hook
+  # The depth walk is the step between writing the list and reading it: this timeout removes the list there.
+  export TMPDIR="$TEST_TMPDIR/t"; mkdir -p "$TMPDIR"
+  printf '#!/bin/sh\ncase " $* " in *" -mindepth "*) rm -f "%s"/tmp.* ;; esac\nexec %s "$@"\n' "$TMPDIR" "$(command -v timeout)" > "$TEST_TMPDIR/bin/timeout"
+  chmod +x "$TEST_TMPDIR/bin/timeout"
+  fo_launch "$WS" pid123 > "$OUT" 2>&1 || true
+  narrowed
+  grep -q "could not read the walk's list" "$OUT"
+}
+
 @test "--trust-config says so and records nothing when the record cannot be written" {
   with_hook
   launch

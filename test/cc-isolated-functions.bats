@@ -1620,6 +1620,8 @@ h6_probe() {
   [ "$status" -eq 2 ]; [[ "$output" == *"--trust-config needs the digest"* ]]
   run bash "$CONFIG_SRC/cc-isolated.sh" --trust-config nothex "$TEST_TMPDIR/proj"
   [ "$status" -eq 2 ]; [ ! -e "$(projects_dir)/$(project_id "$TEST_TMPDIR/proj").first-open" ]
+  run bash "$CONFIG_SRC/cc-isolated.sh" --trust-config abc123 "$TEST_TMPDIR/proj"   # hex, but short
+  [ "$status" -eq 2 ]; [[ "$output" == *"64-hex digest a launch printed, not abc123."* ]]; [ ! -e "$(projects_dir)/$(project_id "$TEST_TMPDIR/proj").first-open" ]
   # A pasted '# note' after the flag is refused at parse time, so its words never act as flags.
   local m0; m0="$(cat "$(manifest_path)")"
   run bash "$CONFIG_SRC/cc-isolated.sh" --trust-config '#' --bless

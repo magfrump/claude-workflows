@@ -41,8 +41,9 @@ no note (see the paragraph after it).
 
 `cc-push` takes one checkout (`cc-push A B` and `cc-push A -- B` are usage
 errors), and `cc-isolated` one workspace, under the same rule. Before `--`,
-`cc-isolated` also refuses a word starting with `#`, and a `--profile` value
-starting with `#` or `-`. Copy the command, not a `# …` note after it or a `#`
+`cc-isolated` also refuses a word starting with `#`, a `--profile` value
+starting with `#` or `-`, and a `--trust-config` value that is not the 64-hex
+digest a launch printed. Copy the command, not a `# …` note after it or a `#`
 line above it: unless `setopt interactive_comments` is on, interactive zsh passes
 the note as arguments and tries to run a `#` line as a command. The launcher used
 to take the note's last word as the workspace; now a `cc-isolated` line that
@@ -274,7 +275,8 @@ change between reading and acknowledging is never recorded as seen), in
 bind mount. The digest covers path, resolved path, executable bit and content of
 everything the check counts (every settings file, `.mcp.json`, skill, subagent,
 command and workflow file, link or other counted name under a `.claude/`, linked
-instruction file) and of every in-checkout script a command names.
+instruction file) and of every in-checkout script a command names. A counted path it refuses (another
+spelling, a device, a link leaving the checkout) has no record, and keeps the digest unacknowledgeable.
 
 **What cannot be acknowledged** (settings stay off, and the screen says why): a
 command that is not an in-checkout file or `bash`/`sh`/`node`/`python3`/`python`

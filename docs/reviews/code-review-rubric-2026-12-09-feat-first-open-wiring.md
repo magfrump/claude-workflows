@@ -1,7 +1,24 @@
-Commit: 04852f1b
+Commit: 63b878a1
 Loop-pass short-circuit: used at 2dbe0ada
-Fact-check runs: 1, 3
+Fact-check runs: 1, 3, 1, 3
 # Code Review Rubric
+
+**Pass 3 (final confirming pass, no `--loop-pass`, full branch at 63b878a1; the loop's third and last pass):** fact-check k=3 (r1 saved as `code-fact-check-report-2026-12-09-first-open-wiring-pass3-r1.md`; r2 and r3 came back as agent messages and are summarized here): no behavioural Incorrect; every pass-2 fix verified by execution. All four critics ran. Status at 63b878a1: 🔴 — one red (P3-R1), fixed in the pass-3 fix commit after the loop's last pass, so no review pass has seen that commit; the fix is pinned by a test that fails on 63b878a1.
+
+| # | Finding | Source | Severity | Legibility-target | Status |
+|---|---|---|---|---|---|
+| P3-R1 | With errexit off (pass 2's P2-A4 fix), a walk list that could not be opened left nothing counted, and fo_check turned settings on for a checkout holding configuration (executed: `.mcp.json` with an `npx` server, list removed during the depth walk) | security #1 | Medium (🔴) | for-author | Fixed (pass-3 fix): fo_scan and fo_jq open their temp file onto a descriptor first and set FO_ERR on failure; new test "called as the launcher calls it (errexit off), a walk list that vanishes keeps settings off" fails on 63b878a1, passes after |
+| P3-A1 | Wording: fo_tree comment (non-ASCII refused only where a configuration name stands; "a configuration name" spelled another way); research doc sizes (install.sh 1514, tool 416, 1038th line from the parse check), pre-mortem 5, header line, nested `.claude` link; guide digest coverage; cc-host-tool-sources.bats header | fact-check r1, r2, r3 | Incorrect (doc) / Stale / Mostly accurate | for-author | Fixed (pass-3 fix) |
+| P3-A2 | Guide's parse-time refusal list omits `--trust-config`; `--help` line 130 columns and "64 hex digits"; no test of a wrong-length hex digest | api #1-#3 | Minor | for-author | Fixed (pass-3 fix): guide sentence, rewrapped `--help` and parser comment, launcher test passes `abc123` |
+| P3-C1 | The errexit-off contract of fo_launch was pinned by no test | arch #1 | Minor | for-author | Fixed (pass-3 fix): the vanished-list test calls fo_launch `\|\| true` |
+| P3-C2 | Containment rested on an unchecked `FO_WSR` assignment | arch #2 | Informational | for-author | Fixed (pass-3 fix): fo_scan sets FO_ERR when the checkout path cannot be resolved |
+| P3-C3 | Routing prose drifts in function comments too | arch #3 | Informational | for-orchestrator-synthesis | Supports residual P2-C1 |
+| P3-C4 | `--list` shows registrations but not acknowledgements | api #4 | Informational | for-author | Won't-Fix this unit (later enhancement) |
+| P3-C5 | Locale ranges in the parse regex under a non-C UTF-8 locale untested | security (untested candidate) | Informational | for-author | Bounded: fo_trust compares exactly to the digest before writing |
+
+Stage 2.5 was not run on pass 3: with a red open, no Confirmed Good row is asserted, and the security critic's routed claims (the parse check's refusals, mktemp failures failing closed) stay pending. Performance: no findings. Size after the pass-3 fixes: 424 changed code lines (pr-prep step 1a's count), over the 400 cap by review fixes and under the ~800 re-check limit. The fix-commit drift check (`lite-review.py`) was not run: lite review is deferred in this repo.
+
+## Pass 2 (at 04852f1b)
 
 **Pass 2 (final confirming pass, no `--loop-pass`, full branch at 04852f1b):** fact-check k=3 (reports `code-fact-check-report-2026-12-09-first-open-wiring-final-r1.md`, `-r2.md`, `-r3.md`, merged most-severe-wins): no Incorrect, no Stale; every pass-1 fix (R1, A1, A2, C1, C4) verified by execution in all three. All four core and structural critics ran (security, performance, api-consistency, architecture); Stage 2.5 ran one fact-check on the security critic's four endorsement claims (all Verified, executed). Status at 04852f1b: 🟡 — no red; the amber rows P2-A1 to P2-A4 below were fixed in the pass-2 fix commit, so a further confirming pass reviews that commit.
 

@@ -110,7 +110,7 @@ fo_cmd() {
 # fo_jq ROOT FILE KIND: parse one settings or .mcp.json file into NUL-separated
 # (kind, label, value) records and model each.
 fo_jq() {
-  local root="$1" f="$2" kind="$3" k l v a=() prog recs argv
+  local root="$1" f="$2" kind="$3" k l v a=() prog recs argv fd
   if [ "$(wc -c < "$FO_WS/$f")" -gt "$FO_MAX_BYTES" ]; then FO_ERR="$f is larger than FO_MAX_BYTES ($FO_MAX_BYTES)"; return 1; fi
   if [ "$("$FO_JQ" -s length "$FO_WS/$f" 2>/dev/null)" != 1 ]; then FO_ERR="$f is not one valid JSON value"; return 1; fi
   # Never a jq `.` followed by a blank after `|`, `(`, `;`, `{` or a word such
@@ -154,6 +154,8 @@ fo_jq() {
          "$prog"' | .[] | gsub("\u0000"; "\\0"), "\u0000"' "$FO_WS/$f" > "$recs" 2>/dev/null; then
     rm -f "$recs"; FO_ERR="jq could not read $f"; return 1
   fi
+  # Opened first and checked: errexit is off here, and an unread list must be an error, never no records (H2).
+  exec {fd}< "$recs" || { rm -f "$recs"; FO_ERR="could not read the records of $f"; return 1; }
   while IFS= read -r -d '' k && IFS= read -r -d '' l && IFS= read -r -d '' v; do
     ! fo_due || break; case "$k" in
       CMD) fo_cmd "$root" "$l ($f)" "$v" ;;
@@ -169,8 +171,8 @@ fo_jq() {
       FETCH) FO_FETCH+=("$l ($f): $v") ;;
       *) FO_BAD+=("$l ($f)") ;;
     esac
-  done < "$recs"
-  rm -f "$recs"
+  done <&"$fd"
+  exec {fd}<&-; rm -f "$recs"
 }
 
 # fo_rec PATH: a digest record — path, resolved path, executable bit and content hash — for a
@@ -227,8 +229,8 @@ fo_variant() {
 
 # fo_tree PATH: a file in a skill, subagent, command or workflow tree, or another path the walk took under a .claude/
 # (fo_scan's case arms say which): counted, and digested unless fo_rec refuses it (a link leaving the checkout, not a
-# file); refused when a name in it is spelled another way or is non-ASCII, or its front matter names hooks or
-# mcpServers; listed if it is a workflow or holds a shell line.
+# file); refused when a configuration name in it is spelled another way, a non-ASCII name stands where one would, or
+# its front matter names hooks or mcpServers; listed if it is a workflow or holds a shell line.
 fo_tree() {
   local p="$1"
   FO_NCONF=$((FO_NCONF + 1)); fo_rec "$p" || return 0
@@ -242,8 +244,10 @@ fo_tree() {
 
 # fo_scan WS: fill the groups, FO_REC and FO_ERR from the checkout's files.
 fo_scan() {
-  FO_WS="$1"; FO_WSR="$(readlink -f -- "$1")"; FO_END=""
-  local list err rc p d deep; local -x LC_ALL=C  # exported: find's folding and ranges, ${p,,}, grep, awk and jq ignore the host's locale
+  FO_WS="$1"; FO_END=""
+  local list err rc p d deep fd; local -x LC_ALL=C  # exported: find's folding and ranges, ${p,,}, grep, awk and jq ignore the host's locale
+  # Every containment test compares against FO_WSR: an empty one would accept any path.
+  FO_WSR="$(readlink -f -- "$1")" && [ -n "$FO_WSR" ] || { FO_ERR="the checkout's path could not be resolved"; return 0; }
   list="$(mktemp)"; err="$(mktemp)"
   rc=0
   ( cd -- "$FO_WS" && timeout "$FO_TIMEOUT" find . -maxdepth "$FO_MAX_DEPTH" \( -name .git ! -ipath '*/.claude/*' \) -prune -o \
@@ -265,6 +269,8 @@ fo_scan() {
   fi
   rm -f "$err"
   [ -z "$FO_ERR" ] || { rm -f "$list"; return 0; }
+  # Opened first and checked: errexit is off here, and an unread list must not count as nothing to count (H2).
+  exec {fd}< "$list" || { rm -f "$list"; FO_ERR="could not read the walk's list of matching files"; return 0; }
   FO_END=$((SECONDS + FO_TIMEOUT))
   while IFS= read -r -d '' p; do
     p="${p#./}"
@@ -301,8 +307,8 @@ fo_scan() {
       */.claude|*/.claude/*) fo_tree "$p" ;;  # any other path the walk took under a .claude/
       *) FO_NCONF=$((FO_NCONF + 1)); FO_BAD+=("$p (another case or spelling of a configuration name: not modelled)") ;;
     esac
-  done < "$list"
-  rm -f "$list"
+  done <&"$fd"
+  exec {fd}<&-; rm -f "$list"
   for p in "${FO_NAMED[@]}"; do ! fo_due || break; fo_rec "$p" || true; done
   for p in package.json .npmrc .yarnrc .yarnrc.yml bunfig.toml pnpm-workspace.yaml conftest.py pytest.ini tox.ini \
            setup.py pyproject.toml noxfile.py build.rs .cargo/config.toml Makefile justfile gradlew mise.toml; do

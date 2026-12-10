@@ -27,7 +27,8 @@
 # One workspace per run: a second workspace is bad usage, exit 2, and so, before
 # `--`, is a word starting with '#' (a pasted '# note': interactive zsh passes it
 # as words unless interactive_comments is set), a --profile value starting
-# with '#' or '-', or a --trust-config value that is not 64 hex digits. After `--`, one word only, and only when no workspace came
+# with '#' or '-', or a --trust-config value that is not the 64-hex digest a
+# launch printed. After `--`, one word only, and only when no workspace came
 # before it. Name a directory called '#x' as ./#x or -- '#x'.
 # Push a session's commits with cc-push, never with host git in the checkout.
 #
@@ -769,9 +770,10 @@ usage() {
 # `setopt interactive_comments`, which is off by default. The parser used to keep
 # the LAST positional, so the note's last word became the workspace. Now a second
 # workspace, a word starting with '#', a --profile value starting with '#' or
-# '-', or a --trust-config value that is not a 64-hex digest is a usage error raised while parsing, before main's first refusal (the
-# host-tool check) or any action. Values are printed with %q: they are untrusted
-# text going to a terminal. $1: the message; the remaining arguments: hint lines.
+# '-', or a --trust-config value that is not a 64-hex digest is a usage error
+# raised while parsing, before main's first refusal (the host-tool check) or
+# any action. Values are printed with %q: they are untrusted text going to a
+# terminal. $1: the message; the remaining arguments: hint lines.
 arg_usage_error() {
   printf 'ERROR: %s\n' "$1" >&2
   shift
