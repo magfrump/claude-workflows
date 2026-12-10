@@ -23,7 +23,7 @@ Failure-pattern grep: `rg -n '^- \*\*FP-' docs/failure-patterns.md | rg -i 'iner
 
 - `scripts/confine-tests.sh --probe` exit 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the gate is `bats` plus `scripts/hermeticity-lint --root .` (passes, 140 files).
 - Suites: `test/cc-first-open.bats` (24 pass at 90b2e60d; 25 after the pass-1 fixes and after the final-pass fixes), and the neighbours the tool or the hook could touch: `test/cc-isolated-functions.bats`, `test/cc-host-tool-sources.bats`, `test/cc-verify.bats`, `test/install-host.bats`, `test/hooks/live-verify-gate.bats`.
-- Size: 791 changed code lines against main at 90b2e60d (`cc-first-open.sh` 399, `test/cc-first-open.bats` 392); 800 after the pass-1 fixes (396 and 404), and 800 after the final-pass fixes (397 and 403), at the ~800 limit (pr-prep step 1a's count).
+- Size: 791 changed code lines against main at 90b2e60d (`cc-first-open.sh` 399, `test/cc-first-open.bats` 392); 800 after the pass-1 fixes (396 and 404), 800 after the pass-5 fixes (397 and 403), 800 after 5fd11eaa (396 and 404) and 800 after the pass-7 fix (398 and 402), at the ~800 limit (pr-prep step 1a's count).
 
 ## Pre-mortem fallback (pr-prep step 1c)
 
@@ -86,5 +86,16 @@ A19, A20 (header comment wording, no behaviour change to what turns settings off
 Code findings converged by pass 4; each later pass finds new drift in the header's prose restatement of `fo_scan`'s walk and case arms, because the header keeps a second copy of a list the code owns.
 ### Recommended action
 Ship-with-issues: merge at 3b73e745 with A19 and A20 open, and have the second unit (which rewrites this header anyway, A5) state what counts once, by pointing at `fo_scan`, with a test that pins the locale export (C22).
+
+## Q-449 [3]: fix, then fact-check only (dispatch 3)
+
+The owner answered the escalation with [3]: fix A19, A20 and the locale-export test, then confirm on the three fact-check runs only, with no critics (the option's stated cost: the critics never re-read the last small fixes). The section above is the record of the cap decision as it stood; this section supersedes its "Remaining" and "Recommended action".
+
+- **Fix 5fd11eaa.** A19 and A20: the header's instruction-file clause excepts `.claude/CLAUDE.md` as well as `.claude/rules`, "settings are on" needs the check to complete, and `@` imports are said to be searched only in CLAUDE.md, CLAUDE.local.md and AGENTS.md outside `.claude`. C22: the first case puts a `find` shim on PATH with the caller's `LC_ALL` unset; it fails on a plain `local LC_ALL=C` and passes with `local -x`. fo_rec's comment names the record's four fields. Headers were rewrapped to hold 800 lines. Main was merged in first (no conflict).
+- **Pass 7** (`/code-review` without `--loop-pass`, full branch at 5fd11eaa, Stage 1 only, k=3; merged report `docs/reviews/code-fact-check-report-2026-12-09-first-open-host-tool-p7.md`). All three replicates confirmed the A19, A20 and C22 fixes, two of them by running the mutant. No Incorrect, no red. New: A22 (r1, r3): the rules/CLAUDE.md arm came before the skills/agents/commands/workflows arm, so a nested `.claude/rules/*` or `.claude/CLAUDE.md` inside a skill tree was listed but not digested, and an edit to it left an acknowledged checkout's settings on; a `.Claude/skills/...` variant escaped the case refusal the same way. A23: this doc was stale (above). C23: "reads the checkout" (the import grep reads a linked instruction file's target) and "non-regular files all count" (a link at an advisory name does not).
+- **Pass-7 fix.** A22 is a code fix, not wording: the rules arm now lists a path only when its lowercase form is not inside a skills, agents, commands or workflows tree, and otherwise falls through (`;&`) to the tree arm, which counts, digests and applies the case-variant refusal. The skills case pins both paths and fails on 5fd11eaa's tool. C23's two phrases are narrowed. This doc is brought up to date. Tests: 25/25 under no locale, `LC_ALL=C`, `LC_ALL=C.UTF-8` and `LANG=C.UTF-8`; hermeticity lint passes; 800 changed code lines (398 + 402).
+- **Pass 8** confirms the pass-7 fix the same way (fact-check only, k=3, full branch); its result is recorded below.
+
+Failure-pattern skip: A22 (a listing arm placed first took paths the counting arm should have had) is FP-210's class, a configuration path the gate's match misses (guard-misses-subject, fix fail-closed); FP-210 stays this branch's one entry.
 
 Failure-pattern entry: FP-210 (a configuration name matched in one case while its consumer may match in any). Pass 2's R2 and R3 are the same pattern (the walk's fold and the case arms' differ from the filesystem's), so no new entry. The other fixes close gaps in this tool's own bounds and allowlist that FP-036 and FP-118 already describe.

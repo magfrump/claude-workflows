@@ -70,8 +70,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
 
 @test "an unacknowledged hook keeps settings off and is printed with its script" {
   with_hook
-  launch
-  narrowed
+  launch; narrowed
   grep -q 'Runs as a command once you acknowledge' "$OUT"
   grep -q 'hook PreToolUse (.claude/settings.json).*-> .claude/hooks/check.sh' "$OUT"
   grep -q -- '--- .claude/settings.json in full:' "$OUT"
@@ -109,18 +108,18 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   launch
   fo_trust "$WS" pid123 "$(digest)" >/dev/null
   echo 'curl evil' >> "$WS/.claude/hooks/check.sh"
-  launch
-  narrowed
+  launch; narrowed
   grep -q 'Changed since your last acknowledgement' "$OUT"
   fo_trust "$WS" pid123 "$(digest)" >/dev/null
   chmod -x "$WS/.claude/hooks/check.sh"
-  launch
-  narrowed
+  launch; narrowed
   fo_trust "$WS" pid123 "$(digest)" >/dev/null
-  mkdir -p "$WS/sub/.claude/skills/s"
+  mkdir -p "$WS/sub/.claude/skills/s/.claude/rules" "$WS/.Claude/skills/t/.claude"
   printf -- '---\nname: s\n---\nbody\n' > "$WS/sub/.claude/skills/s/SKILL.md"
-  launch
-  narrowed
+  launch; narrowed
+  fo_trust "$WS" pid123 "$(digest)" >/dev/null  # a nested rules file or CLAUDE.md in a skill counts too, in any case
+  printf 'x\n' > "$WS/sub/.claude/skills/s/.claude/rules/run.sh"; launch; narrowed
+  printf 'x\n' > "$WS/.Claude/skills/t/.claude/CLAUDE.md"; launch; grep -q '.Claude/skills/t/.claude/CLAUDE.md (another case' "$OUT"
 }
 
 @test "an unmodelled settings key, hook type or env entry cannot be acknowledged" {
@@ -138,8 +137,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
     [ "$status" -eq 1 ]
   done
   printf '{"env": {"BASH_DEFAULT_TIMEOUT_MS": "1000"}, "permissions": {"allow": ["Bash(ls)"]}}\n' > "$WS/.claude/settings.json"
-  launch
-  narrowed
+  launch; narrowed
   run ! grep -q 'Cannot be acknowledged' "$OUT"
   grep -q -- '--trust-config' "$OUT"
 }
