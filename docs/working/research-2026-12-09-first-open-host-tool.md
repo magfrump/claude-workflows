@@ -64,4 +64,10 @@ Rubric: `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md
 - API F1 and F3: one refusal text for every variant, and no anchoring advice when the interpreter's script is already anchored (`node inspect x.js` unanchored still gets it: a residual).
 - Deferred to the second unit with A9: performance #1 and architecture #2 (every non-ASCII-named file inside a worktree under `.claude/` is walked and counted, so it slows the check and churns the digest; fails closed). §9 of the 12-04 doc now lists the deferred items (tech-debt D1).
 
+**Pass 5** (`/code-review` without `--loop-pass`, the third attempt at a final confirming pass: full branch at 1fd5b8e8, fact-check k=3, all five critics). No red; ambers that needed a change:
+
+- The pass-4 locale pin was not exported (`local LC_ALL=C`), so the walk's `find` (its case folding and `[! -~]` range), `grep`, `awk` and `jq` still followed the host's locale when the caller had not exported `LC_ALL`; the pass-4 bullet above, rubric C19 and commit 1fd5b8e8's Notes overstated it (fact-check replicates 2 and 3; security, performance, architecture, api-consistency and tech-debt all found it). Now `local -x LC_ALL=C`. On a UTF-8 host this also halves the walk's time (performance: 5.0-5.8 s to 3.4 s on the owner's checkout under bfs). Under a dotless-i locale the old walk might have missed `.claude/SKILLS/` (inferred; no such locale here).
+- The header's settings-on list again disagreed with the arms (`.claude/AGENTS.md` is counted; `.claude/rules/café.md` is not); it now points at the walk and case arms as the list and names what counts without claiming the list is complete. The instruction-file clause names the exception.
+- Two refusal texts remain, sharing their lead (rubric C17 said one); the record is corrected.
+
 Failure-pattern entry: FP-210 (a configuration name matched in one case while its consumer may match in any). Pass 2's R2 and R3 are the same pattern (the walk's fold and the case arms' differ from the filesystem's), so no new entry. The other fixes close gaps in this tool's own bounds and allowlist that FP-036 and FP-118 already describe.

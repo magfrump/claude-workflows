@@ -11,12 +11,12 @@
 # `--setting-sources user`, which drops the project's settings files (hooks, env,
 # helpers, status line, permission rules), .mcp.json servers, skills, subagents,
 # rules and CLAUDE.md, in the session and in every subagent it starts (probed on
-# Claude Code 2.1.336, which the lists below model). On: no flag. Settings are on when the walk counts nothing
-# (no settings file, .mcp.json, skill, subagent, command or workflow in any case or spelling, no link or non-ASCII
-# name under .claude, no linked instruction file, no file that is not regular), or when the owner acknowledged
+# Claude Code 2.1.336, which the lists below model). On: no flag. Settings are on when fo_scan counts nothing (its
+# walk and case arms are the list: settings files, .mcp.json, skills, subagents, commands and workflows in any case
+# or spelling, links under .claude, linked instruction files and non-regular files all count), or when the owner acknowledged
 # the digest of exactly what it holds now (cc-isolated --trust-config DIGEST [REPO]).
 # Anything in those files the check cannot model, or cannot read, keeps them off
-# and is named (H2); instruction files (unless linked) and imports that may leave the checkout are listed, not gated.
+# and is named (H2); instruction files (unless linked, or under .claude outside its rules) and imports that may leave the checkout are listed, not gated.
 # Needs scan_vis (cc-exit-scan.sh) and projects_dir (cc-isolated.sh) defined.
 
 FO_MAX_DEPTH="${FO_MAX_DEPTH:-40}"      # directory levels the walk reads
@@ -223,7 +223,7 @@ fo_due() { [ "$SECONDS" -le "${FO_END:-$SECONDS}" ] || FO_ERR="${FO_ERR:-reading
 # fo_scan WS: fill the groups, FO_REC and FO_ERR from the checkout's files.
 fo_scan() {
   FO_WS="$1"; FO_WSR="$(readlink -f -- "$1")"; FO_END=""
-  local list err rc p d deep LC_ALL=C  # byte ranges and ${p,,} must not depend on the host's locale
+  local list err rc p d deep; local -x LC_ALL=C  # exported: find's folding and ranges, ${p,,}, grep, awk and jq ignore the host's locale
   list="$(mktemp)"; err="$(mktemp)"
   rc=0
   ( cd -- "$FO_WS" && timeout "$FO_TIMEOUT" find . -maxdepth "$FO_MAX_DEPTH" \( -name .git ! -ipath '*/.claude/*' \) -prune -o \
