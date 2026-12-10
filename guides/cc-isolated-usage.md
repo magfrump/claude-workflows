@@ -239,11 +239,14 @@ skills, subagents, commands or workflows, no link under a `.claude/` and no
 `.mcp.json` at any depth (in any letter case; the check's code is the full list):
 there is nothing to run, so its `CLAUDE.md`, `.claude/CLAUDE.md` and
 `.claude/rules/` load as before, with no screen. A checkout nested under
-`.claude/worktrees/` counts its configuration (and a linked instruction file) like
-any checkout; links, non-ASCII names and instruction or advisory files elsewhere in
-it (installed packages, say) do not. Instruction files and their `@` imports are not gated
-(the screen lists them when one prints), except one that is a link: it counts as
-configuration, is digested, and cannot be acknowledged if it leaves the checkout.
+`.claude/worktrees/` counts its configuration (any `.claude/` or `.mcp.json` in it,
+and a linked instruction file) like any checkout; links, non-ASCII names and
+instruction or advisory files elsewhere in it (installed packages, say) do not.
+Instruction files and their `@` imports are not gated (the screen lists them when
+one prints), except one that is a link, one in a skill, subagent, command or
+workflow tree, or one under a `.claude/` other than its `rules/` and `CLAUDE.md`
+(outside a nested checkout's other files): those count as configuration and are
+digested, and a link leaving the checkout cannot be acknowledged.
 
 **What a launch prints otherwise.** Before `devcontainer up`, on the host, the
 check (`cc-first-open.sh`, a hash-checked host tool) reads the checkout with plain
@@ -255,7 +258,7 @@ fetched from outside and not inspected (plugins, marketplaces, remote MCP
 servers), the instruction files, the install/build/test files at the root
 (advisory), `.devcontainer/` (unused), `.vscode/tasks.json` and `.envrc` (act on
 the host), `-diff`/`binary` attributes, submodule and LFS URLs, every settings
-file in full (up to 200 lines each), then a digest and the command to acknowledge it. Every string from
+file in full (up to 200 lines each), then a digest and, when nothing in it is unacknowledgeable, the command to acknowledge it. Every string from
 the checkout is escaped to one line. The session still starts, narrowed.
 
 **Acknowledging.** After reading the screen, run the command it printed, which has
@@ -268,9 +271,10 @@ cc-isolated --trust-config <digest> <repo>
 It re-reads the checkout and records the digest only if it still matches (so a
 change between reading and acknowledging is never recorded as seen), in
 `~/.config/claude-devcontainer/projects/<project-id>.first-open`, outside every
-bind mount. The digest covers path, executable bit and content of every settings
-file, `.mcp.json`, skill, subagent, command and workflow file, and every
-in-checkout script a command names.
+bind mount. The digest covers path, resolved path, executable bit and content of
+everything the check counts (every settings file, `.mcp.json`, skill, subagent,
+command and workflow file, link or other counted name under a `.claude/`, linked
+instruction file) and of every in-checkout script a command names.
 
 **What cannot be acknowledged** (settings stay off, and the screen says why): a
 command that is not an in-checkout file or `bash`/`sh`/`node`/`python3`/`python`
@@ -304,8 +308,8 @@ loads the new settings until the next launch, and code an acknowledged script
 imports, sources or reads is not in the digest. A hook planted in the
 per-project user-level `~/.claude/settings.json` by code that did run: the flag
 keeps loading user settings. A `claude` started by hand in a second `devcontainer
-exec` shell does not carry the flag. A link to a directory outside every `.claude/` (in a nested checkout's
-own files too) is not followed, so what lies behind it is not walked. Plugin content is never
+exec` shell does not carry the flag. A link to a directory outside every `.claude/` (in a nested checkout,
+outside its `.claude/` directories) is not followed, so what lies behind it is not walked. Plugin content is never
 inspected, and host-side routes (opening the checkout in an editor) are listed
 only.
 
@@ -1174,7 +1178,7 @@ different hostname). Add the exact name to the profile.
 |---------|-------------|
 | `devcontainer CLI not found` | `npm install -g @devcontainers/cli` on the host. |
 | `no blessed manifest` / `installed config changed` | Review `~/.config/claude-devcontainer/` by hand, then `cc-isolated --bless`. Re-run `install.sh` after any canonical-config change. |
-| `ERROR: host-tool check failed — refusing to launch, probe, register or acknowledge` | A host tool the launcher runs or sources (`cc-exit-scan.sh`, `cc-gitdir.sh` or `cc-first-open.sh`) changed since the last bless, or `host-tools.sha256` is missing, unreadable or malformed (the indented lines say which); the launcher will not source the scan. Review the named files, then run the bless command the message prints (it names the dir). If the boundary config changed too, its diff is shown above: review that as well. `--list` shows which entry points refuse. |
+| `ERROR: host-tool check failed — refusing to launch, probe, register or acknowledge` | A host tool the launcher runs or sources (`cc-exit-scan.sh`, `cc-gitdir.sh` or `cc-first-open.sh`) changed since the last bless, or `host-tools.sha256` is missing, unreadable or malformed (the indented lines say which); the launcher sources neither the scan nor the first-open check. Review the named files, then run the bless command the message prints (it names the dir). If the boundary config changed too, its diff is shown above: review that as well. `--list` shows which entry points refuse. |
 | `ERROR: cc-push refuses to run:` … `no host-tool manifest`, right after upgrading | Expected once on an install that predates host-tools.sha256 (decision log row 71): re-run `install.sh`, or review the tools and run the bless command cc-push prints. |
 | `WARNING: … cc-push.sh changed since the last bless` at launch | The launch goes on (the launcher does not run cc-push), but do not run `cc-push` until you have reviewed it and re-blessed. |
 | `host-tool manifest … is unreadable or malformed` | `host-tools.sha256` itself is the anomaly. Inspect it before any bless overwrites it; re-run `install.sh` to restore it. |

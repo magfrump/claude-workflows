@@ -9,7 +9,7 @@
 # subagents, rules and CLAUDE.md, in the session and its subagents (probed on Claude Code 2.1.336). On: no flag, when
 # the check completes and counts nothing, or the owner acknowledged the digest of what it counts now (cc-isolated
 # --trust-config DIGEST [REPO]). What counts, is listed or cannot be acknowledged is the code's, not restated here:
-# fo_scan's walk and case arms, fo_tree and fo_jq. Anything counted it cannot model or read keeps settings off (H2).
+# fo_scan's walk and case arms, fo_tree, fo_variant, fo_jq and fo_cmd. Anything counted it cannot model or read keeps settings off (H2).
 
 FO_MAX_DEPTH="${FO_MAX_DEPTH:-40}"      # directory levels the walk reads
 FO_MAX_FILES="${FO_MAX_FILES:-5000}"    # matching files
@@ -226,7 +226,9 @@ fo_variant() {
 }
 
 # fo_tree PATH: a file in a skill, subagent, command or workflow tree, or another path the walk took under a .claude/
-# (fo_scan's case arms say which): counted and digested; refused when a configuration name in it is spelled another way, else listed by what it runs.
+# (fo_scan's case arms say which): counted, and digested unless fo_rec refuses it (a link leaving the checkout, not a
+# file); refused when a name in it is spelled another way or is non-ASCII, or its front matter names hooks or
+# mcpServers; listed if it is a workflow or holds a shell line.
 fo_tree() {
   local p="$1"
   FO_NCONF=$((FO_NCONF + 1)); fo_rec "$p" || return 0
@@ -282,7 +284,7 @@ fo_scan() {
         esac ;;
       */.claude/skills/*|*/.claude/agents/*|*/.claude/commands/*|*/.claude/workflows/*) fo_tree "$p" ;;
       # Listed names count (fo_tree) in a configuration tree of any case, and under a .claude/ but for its rules and
-      # CLAUDE.md and a nested checkout's other files (below .claude/worktrees/NAME/, outside its own .claude/).
+      # CLAUDE.md and a nested checkout's other files (below .claude/worktrees/NAME/, outside any .claude/ in it).
       */.claude/rules/*|*/.claude/CLAUDE.md|*/CLAUDE.md|*/CLAUDE.local.md|*/AGENTS.md|*/.gitattributes|*/.gitmodules|*/.lfsconfig|*/.devcontainer|*/.vscode/tasks.json|*/.envrc)
         if [[ "/${p,,}" == */.claude/@(skills|agents|commands|workflows)/* ]] || { [[ "/$p" == */.claude/* && "/$p" != */.claude/@(rules/*|CLAUDE.md) ]] &&
              [[ "/$p" != */.claude/worktrees/*/* || "/${p,,}" == */.claude/worktrees/*/.claude/* ]]; }; then fo_tree "$p"; continue; fi ;;&
@@ -389,7 +391,7 @@ fo_launch() {
 # checkout has now and only when everything in it is modelled.
 fo_trust() {
   local rec tmp=""
-  [[ "$3" =~ ^[0-9a-f]{64}$ ]] || { echo "ERROR: --trust-config needs the 64-hex digest the launch printed." >&2; return 2; }
+  [[ "$3" =~ ^[0-9a-f]{64}$ ]] || { echo "ERROR: --trust-config needs the 64-hex digest a launch printed." >&2; return 2; }
   fo_check "$1" "$2"
   if [ -n "$FO_ERR" ]; then echo "ERROR: the check could not complete: $(fo_vis "$FO_ERR"). Nothing recorded." >&2; return 1; fi
   if [ "$FO_NCONF" = 0 ]; then echo "Nothing to acknowledge: the checkout holds no project configuration; settings are already on."; return 0; fi

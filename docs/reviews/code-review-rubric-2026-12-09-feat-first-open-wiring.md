@@ -1,7 +1,29 @@
-Commit: 2dbe0ada
+Commit: 04852f1b
 Loop-pass short-circuit: used at 2dbe0ada
-Fact-check runs: 1
+Fact-check runs: 1, 3
 # Code Review Rubric
+
+**Pass 2 (final confirming pass, no `--loop-pass`, full branch at 04852f1b):** fact-check k=3 (reports `code-fact-check-report-2026-12-09-first-open-wiring-final-r1.md`, `-r2.md`, `-r3.md`, merged most-severe-wins): no Incorrect, no Stale; every pass-1 fix (R1, A1, A2, C1, C4) verified by execution in all three. All four core and structural critics ran (security, performance, api-consistency, architecture); Stage 2.5 ran one fact-check on the security critic's four endorsement claims (all Verified, executed). Status at 04852f1b: 🟡 — no red; the amber rows P2-A1 to P2-A4 below were fixed in the pass-2 fix commit, so a further confirming pass reviews that commit.
+
+| # | Finding | Source | Severity | Legibility-target | Status |
+|---|---|---|---|---|---|
+| P2-A1 | Guide, fo_tree and guard comments, research decision 1 / pre-mortem 3: wording on what counts (instruction names under a `.claude/`, any `.claude/` in a nested checkout, digest coverage, the acknowledge command printed only when acknowledgeable, "applied as is") | fact-check r1 6, 25, 36, 38, 39b, 42; r2 7, 24, 25, 33, 34; r3 6, 7, 19, 20, 28 | Mostly accurate (🟡) | for-author | Fixed (pass-2 fix) |
+| P2-A2 | `guides/devcontainer-setup.md` says the launcher checks two host tools; its list omits `cc-first-open.sh` (and `cc-verify.sh`); troubleshooting row and hook-test comment also stale; launcher comment "Both it and the cc-gitdir.sh" | api #1, #5; arch #3; fact-check r3 14 | Minor | for-author | Fixed (pass-2 fix) |
+| P2-A3 | `--help` and the parser comment describe the parse-time value check only for `--profile`; a wrong-length lower-hex digest passed the parse; two wordings ("a launch" / "the launch") | api #2, #3 | Minor / Informational | for-author | Fixed (pass-2 fix): parse arm tests `^[0-9a-f]{64}$` and prints the value with %q; one wording |
+| P2-A4 | `fo_launch` ran under errexit (right of `\|\|`) while `fo_trust` did not, so an unguarded failure inside the tool ended a launch silently | arch #1 (probed) | Minor | for-author | Fixed (pass-2 fix): `if [ "$action" = "launch" ]; then fo_launch ... \|\| true; fi`; FO_CLAUDE stays narrowed (set at source time and first in fo_launch) |
+| P2-C1 | Header pointer named only fo_scan, fo_tree, fo_jq; the guide still restates the routing | arch #2 | Minor | for-author | Partly fixed: pointer names fo_variant and fo_cmd; guide trimmed only where it drifted. Residual: replace the guide's exhaustive lists with a pointer (research doc, Residuals) |
+| P2-C2 | `install.sh` comment says `projects/` holds egress registrations only | arch #4 | Informational | for-author | Fixed (pass-2 fix) |
+| P2-C3 | Advisory files in a nested checkout still pay ~5 forks each (fo_own new, ~2.8 ms) for lines past FO_SHOW the screen never shows; 52 s at 4,800 files (main fails the same fixture) | perf #1 | Low | for-author | Deferred: residual in the research doc (cap reads at FO_SHOW per group); fails closed, strict improvement on main |
+| P2-C4 | Launch prints nothing during the scan (5.8 s on a 457k-entry tree) | perf #2 | Informational | for-author | Won't-Fix this unit (cosmetic; residual) |
+| P2-C5 | fo_tree's extglob arm ~O(L^2) on paths repeating `/.claude/` (455 ms at 10 KB), carried from main | perf #3 | Informational | for-orchestrator-synthesis | Won't-Fix: bounded, fails closed |
+| P2-C6 | Guard tests `.claude/` in exact case, find's link predicates in any case (as on main) | arch #5 | Informational | for-orchestrator-synthesis | Residual: table-driven test |
+| P2-C7 | cc-first-open.sh at 414+ lines meets the 2026-12-09 C10 revisit trigger (tool past 400) | arch #6 | Informational | for-orchestrator-synthesis | For the dev cycle (research doc) |
+| P2-C8 | A revert leaves `projects/*.first-open` files that main's `--list` misreads | arch #7 | Informational | for-orchestrator-synthesis | Note: a revert's commit body says `rm ~/.config/claude-devcontainer/projects/*.first-open` |
+| P2-C9 | API: "on" line's "a nested checkout's other files aside" | api #4 | Informational | for-author | Won't-Fix: accurate, pinned, explained in the guide |
+
+Pass-2 Confirmed Good (Stage 2.5, executed): advisory greps never print an outside link target's contents (fo_own); fo_variant refuses a non-leftmost case variant and compares glob metacharacters literally; `--trust-config` refuses `#`, empty, non-hex and flag values with exit 2 before any action; the launcher's sourcing passes `source_lines_ok` and `verify_host_tools` refuses a manifest with no `cc-first-open.sh` entry. Security critic: no findings. Unverifiable (all replicates): what `--setting-sources user` drops inside Claude Code — the owner's host check.
+
+## Pass 1 (at 2dbe0ada, `--loop-pass`)
 
 **Scope:** feat/first-open-wiring, full branch `git diff refs/heads/main...HEAD` (pass 1, `--loop-pass`, at 2dbe0ada; no earlier rubric for this branch, so full scope). Delivery mode: self-read (the diff alone, about 14k tokens, saved once to a shared file every agent read; enclosing files read by each agent). | **Reviewed:** 2026-12-09 | **Status: 🔴 DOES NOT PASS** — 1 red item unresolved as reviewed (R1, fixed in the pass-1 fix commit, to be re-reviewed)
 

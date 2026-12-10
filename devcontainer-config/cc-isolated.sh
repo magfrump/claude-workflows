@@ -26,8 +26,8 @@
 #       this text
 # One workspace per run: a second workspace is bad usage, exit 2, and so, before
 # `--`, is a word starting with '#' (a pasted '# note': interactive zsh passes it
-# as words unless interactive_comments is set) or a --profile value starting
-# with '#' or '-'. After `--`, one word only, and only when no workspace came
+# as words unless interactive_comments is set), a --profile value starting
+# with '#' or '-', or a --trust-config value that is not 64 hex digits. After `--`, one word only, and only when no workspace came
 # before it. Name a directory called '#x' as ./#x or -- '#x'.
 # Push a session's commits with cc-push, never with host git in the checkout.
 #
@@ -743,9 +743,9 @@ probe_boundary() {
 # The session-exit scan (git_exec_snapshot, git_exit_scan, scan_interrupted,
 # logical_workspace and their helpers) lives in cc-exit-scan.sh, next to this
 # file. readlink -f: the command on PATH is a symlink to the installed copy.
-# Both it and the cc-gitdir.sh it sources are host tools, checked against
-# host-tools.sha256 first: sourcing runs a file's top level. When the check fails
-# the scan is not loaded, and main refuses every action but --bless and --list
+# It, the cc-gitdir.sh it sources and the first-open check (cc-first-open.sh) are
+# host tools, checked against host-tools.sha256 first: sourcing runs a file's top
+# level. When the check fails neither is loaded, and main refuses every action but --bless and --list
 # (--help and usage errors are answered first; neither touches the scan).
 CC_ISOLATED_DIR="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
 HOST_TOOLS_ERR=""
@@ -768,8 +768,8 @@ usage() {
 # the launcher as extra words: interactive zsh treats '#' as a comment only under
 # `setopt interactive_comments`, which is off by default. The parser used to keep
 # the LAST positional, so the note's last word became the workspace. Now a second
-# workspace, a word starting with '#', or a --profile value starting with '#' or
-# '-' is a usage error raised while parsing, before main's first refusal (the
+# workspace, a word starting with '#', a --profile value starting with '#' or
+# '-', or a --trust-config value that is not a 64-hex digest is a usage error raised while parsing, before main's first refusal (the
 # host-tool check) or any action. Values are printed with %q: they are untrusted
 # text going to a terminal. $1: the message; the remaining arguments: hint lines.
 arg_usage_error() {
@@ -802,7 +802,8 @@ main() {
       --list)       action="list"; shift ;;
       --trust-config) [ $# -ge 2 ] || arg_usage_error "--trust-config needs the digest a launch printed."
                     # Checked here, as --profile's value is: a note's later words must never act as flags.
-                    case "$2" in \#*) pasted_note_error "$2" "a digest" ;; *[!0-9a-f]*|'') arg_usage_error "--trust-config needs the 64-hex digest a launch printed." ;; esac
+                    case "$2" in \#*) pasted_note_error "$2" "a digest" ;; esac
+                    [[ "$2" =~ ^[0-9a-f]{64}$ ]] || arg_usage_error "$(printf -- '--trust-config needs the 64-hex digest a launch printed, not %q.' "$2")"
                     action="trust"; fo_digest="$2"; shift 2 ;;
       --profile)
         # A bare trailing --profile used to die silently in `shift 2` under set -e.
@@ -926,7 +927,7 @@ main() {
             --id-label "cc-project=$pid")
 
   # The first-open check (cc-first-open.sh): before `devcontainer up` and the baseline.
-  [ "$action" != "launch" ] || fo_launch "$ws" "$pid"
+  if [ "$action" = "launch" ]; then fo_launch "$ws" "$pid" || true; fi  # errexit off, as for fo_trust; FO_CLAUDE stays narrowed
   # Baseline for the exit scan, taken before the container is (re)started. A repo
   # whose .git cannot be read here could not be scanned at exit either, so refuse.
   # The reason can name files an earlier session chose, so it goes through scan_vis.
