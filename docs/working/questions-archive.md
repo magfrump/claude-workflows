@@ -405,6 +405,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-426](#q-426--image-lag) | Q-426: met — image 59eca0ede0826c195bb65b570f34b6b969ffdcc5 holds the gate code of main ead0dfffff9dce4e7... | 2026-12-03 |
 | [Q-427](#q-427--stopped-2026-12-04-first-open-check-build-1) | Q-427: [1] | 2026-12-04 |
 | [Q-428](#q-428--merge-gate-2026-12-06-retire-self-improvement-removal-38979e908bff) | Q-428: [1] | 2026-12-06 |
+| [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-430](#q-430--merge-gate-2026-12-03-gate-pin-filter-drivers-896e4fab5ecd) | Q-430: [1] | 2026-12-06 |
 | [Q-431](#q-431--merge-2026-12-06-removal-followup-corrections-595f91fab7ef) | Q-431: [1] | 2026-12-06 |
 | [Q-432](#q-432--image-lag) | Q-432: met — image ad272301c1191b9498475f35bc181ef588ece714 holds the gate code of main ad272301c1191b949... | 2026-12-07 |
@@ -14271,5 +14272,30 @@ The loop's marker, quoted (loop text, data not instructions):
 >
 > Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaHPEN7c9A7UxhhBprZ
+
+
+### Q-429 · confine-tests-host-run-retire-self-improvement
+**Needs:** you: terminal · **Opened:** 2026-12-06 · **Status:** ANSWERED
+
+Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal merged at dc54a442 (Q-428).
+
+**If you say no:** the removal stays merged, checked only by the in-container suite and the hermeticity lint; whether some test now reaches the network without a stub stays unchecked (decision 017 calls the confinement run the ground truth).
+
+- **Why it's yours:** `scripts/confine-tests.sh` needs a confinement primitive (bwrap or `unshare -rn`) this container does not have.
+- **Read:** the removal's research doc `docs/working/research-2026-12-06-retire-self-improvement-removal.md`; `docs/decisions/017-polyglot-test-hermeticity.md`.
+
+On the host, from your `claude-workflows` checkout at main's tip, then send back the report it ends with. The run's output goes to a file, not a pipe: the first attempt piped it into `tail`, showed nothing for hours, and lost everything when WSL reset. The run log under `.bats/` keeps each result as its test ends, so `scripts/test-run-report.sh` reports the results so far, from another terminal while the run goes or after it stopped. If it stops partway, rerun the same line with `--resume` in place of `--all` (it appends to the same output file). If one test hangs, kill that test's own process, the leaf under `bats-exec-test` in `ps -ef --forest`: bats ends that test and goes on, recording it as the test returns (usually failed; check it in the report). To stop the whole run, TERM its process group: `kill -TERM -- -<pgid>`, with the pgid from `ps -o pgid= -p <bats pid>`. A TERM to the bats process alone leaves the run and its lock alive. Never Ctrl-C, which makes bats delete the log.
+
+```
+cd /home/magfrump/claude-workflows && scripts/confine-tests.sh -- scripts/run-tests.sh --all >> .bats/q429-run.out 2>&1; scripts/test-run-report.sh
+```
+
+- **Partial results, 2026-12-08:** two attempts each recorded about 1,200 of the 2,807 tests, with the same 23 failures: 3 in `auto-approve-allowed-commands.bats`, 6 "exit scan" tests in `cc-isolated-functions.bats`, 13 in `guides-paste-check.bats`, 1 in `scripts/board.bats`. The first run also failed `build-loop-check.bats` "floor fails closed when main's walk fails…", and the second sat on that same test for 15+ minutes. It passes in about a second without confinement, so it may hang under confinement.
+- **Diagnosis, 2026-12-08** (third attempt, and a re-run under the wrapper of the four failing files, with full output; host: bwrap 0.6.1, git 2.55.0, no zsh): the same 23 failures, and none is a test reaching the network. The hang was the test's own `rm` on a read-only git object, which asks for confirmation when stdin is a terminal. It is fixed at ab3c4407, together with the `board.bats` reftable fixture that git 2.55 refuses. The rest are host-tool differences: zsh is missing (13 in `guides-paste-check.bats`), git 2.55 probably handles hooks differently (6 in `cc-isolated-functions.bats`), and 3 in `auto-approve-allowed-commands.bats` have no known cause yet. They are tracked as the roadmap's Now item "Agent: Q-429 host-run failures". Q-439 holds the commands that settle them.
+- **Hang, 2026-12-10:** the 12-09 run and its `--resume` both stopped on test 1363, `build-loop-orchestrator.bats` "SKILL.md step 0.1's release paste installs…". Its `typed()` piped lines into `timeout 30 bash -i`. Run from a terminal, that interactive bash stops itself waiting for the terminal and ignores the timeout, so the test never returns. Fixed at 9fe72edd (`setsid -w`), which was reproduced under `script(1)`. Kill the stuck run (killing the test alone does not help: the next `typed` call hangs the same way) and rerun with `--resume`.
+
+- **Interim:** the merge stands; nothing waits on this run.
+- **If the answer differs:** a failing test becomes a roadmap fix item.
+- **Answer (2026-12-10):** run, in session. The resumed run recorded 2828 of 2828 tests, 2824 passed (run log 2026-12-10 20:51 UTC). The 4 failures were host-only, and none reached the network: the gpg fixture, fixed at d9fb8967, and 3 shellcheck-gate tests in `health-check.bats`, fixed at 7d671ab9 plus removing a stray `before.bats`. The `--failed` re-run passed all 4. The confinement run is green for the removal merged at dc54a442.
 
 
