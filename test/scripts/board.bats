@@ -444,10 +444,11 @@ refused() {
             packed) git -C "$c/.." pack-refs --all; mv "$c/packed-refs" "$BATS_TEST_TMPDIR/out/p"; ln -s "$BATS_TEST_TMPDIR/out/p" "$c/packed-refs"; want="packed-refs" ;;
         esac
         [ -L "$c/$want" ] || { echo "$k: setup did not plant a symlink at $want"; false; }
-        # Epoch times, not ls's default: that prints a time only for an mtime not
-        # in the future, so a clock that steps back (seen under WSL2) turned an
-        # unchanged entry's "13:17" into "2026"; and it hides a write within the
-        # minute. The three listings in this file share this style.
+        # Epoch times, not ls's default: that prints a time of day only for an
+        # mtime in the last six months and not in the future, so a clock that
+        # steps back (seen under WSL2) turned an unchanged entry's "13:17" into
+        # "2026"; and it hides a write within the minute. The three listing
+        # pairs in this file share this style.
         ls -lR --time-style=+%s.%N "$BATS_TEST_TMPDIR/out" > "$BATS_TEST_TMPDIR/out.before"
         ans alpha Q-001 x; refused alpha "$want in the git directory is a symlink or leaves it"
         ls -lR --time-style=+%s.%N "$BATS_TEST_TMPDIR/out" | cmp -s - "$BATS_TEST_TMPDIR/out.before" || { echo "$k: a write landed outside"; false; }

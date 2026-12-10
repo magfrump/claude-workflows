@@ -2161,8 +2161,9 @@ not_root() {
 }
 
 # The two C4 cases below (docs/reviews/code-review-rubric-2026-12-08-fix-q439-hermetic-git.md)
-# shim the network tools themselves, so neither depends on setup() doing it:
-# each records that it ran and fails, and the case wants no record.
+# shim the network tools in their own body, not in setup() as CLAUDE.md asks,
+# so the rest of this suite is unchanged: each shim records that it ran and
+# fails, and the case wants no record.
 net_shims() {
   local b
   mkdir -p "$TEST_TMPDIR/netshim"
@@ -2172,7 +2173,7 @@ net_shims() {
   done
   PATH="$TEST_TMPDIR/netshim:$PATH"
 }
-no_net() { [ ! -e "$TEST_TMPDIR/network-called" ] || { echo "a network tool ran:"; cat "$TEST_TMPDIR/network-called"; return 1; }; }
+no_net() { [ ! -e "$TEST_TMPDIR/network-called" ] || { echo "a network tool was called:"; cat "$TEST_TMPDIR/network-called"; return 1; }; }
 
 @test "exit scan C4: YOUR absolute global core.hooksPath outside the checkout does not hide a hook planted in .git/hooks" {
   # The owner's host shape (Q-439): with it git skips .git/hooks, but a plant
@@ -2182,6 +2183,7 @@ no_net() { [ ! -e "$TEST_TMPDIR/network-called" ] || { echo "a network tool ran:
   mkdir -p "$TEST_TMPDIR/owner-hooks"
   export GIT_CONFIG_GLOBAL="$TEST_TMPDIR/host.gitconfig"
   git config --global core.hooksPath "$TEST_TMPDIR/owner-hooks"
+  [ "$(git -C "$SCAN_WS" config --show-scope core.hooksPath)" = "global	$TEST_TMPDIR/owner-hooks" ]
   local before; before="$(git_exec_snapshot "$SCAN_WS")"
   plant_hook "$SCAN_WS/.git/hooks" pre-push
   run git_exit_scan "$SCAN_WS" "$before"
