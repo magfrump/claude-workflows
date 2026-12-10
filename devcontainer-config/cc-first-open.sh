@@ -225,8 +225,8 @@ fo_variant() {
   done; return 1
 }
 
-# fo_tree PATH: a file in a skill, subagent, command or workflow tree, or a link or non-ASCII name under a .claude/:
-# counted and digested; refused when a configuration name in it is spelled another way, else listed by what it runs.
+# fo_tree PATH: a file in a skill, subagent, command or workflow tree, or another path the walk took under a .claude/
+# (fo_scan's case arms say which): counted and digested; refused when a configuration name in it is spelled another way, else listed by what it runs.
 fo_tree() {
   local p="$1"
   FO_NCONF=$((FO_NCONF + 1)); fo_rec "$p" || return 0
@@ -248,7 +248,7 @@ fo_scan() {
       \( -ipath '*/.claude/settings.json' -o -ipath '*/.claude/settings.local.json' -o -ipath '*/.claude/skills/*' \
          -o -ipath '*/.claude/agents/*' -o -ipath '*/.claude/commands/*' -o -ipath '*/.claude/workflows/*' \
          -o -path '*/.claude/rules/*' -o -path '*/.claude/CLAUDE.md' -o -iname '.mcp.j*on' -o \( -iname .claude -type l \) \
-         -o \( \( -type l -ipath '*/.claude/*' -o -ipath '*/.claude/*[! -~]*' \) \( ! -ipath '*/.claude/worktrees/*/*' -o -ipath '*/.claude/worktrees/*/.claude/*' \) \) \
+         -o \( \( -type l -ipath '*/.claude/*' -o -ipath '*/.claude/*[! -~]*' \) \( ! -path '*/.claude/worktrees/*/*' -o -ipath '*/.claude/worktrees/*/.claude/*' \) \) \
          -o -name CLAUDE.md -o -name CLAUDE.local.md -o -name AGENTS.md -o -name .gitattributes \
          -o -name .gitmodules -o -name .lfsconfig -o -path '*/.vscode/tasks.json' -o -name .envrc -o -name .devcontainer \) \
       \( ! -type d -o -name .devcontainer \) -print0 ) > "$list" 2> "$err" || rc=$?
@@ -281,9 +281,11 @@ fo_scan() {
           *) d="${d%.claude}"; d="${d%/}"; fo_jq "$d" "$p" settings || break ;;
         esac ;;
       */.claude/skills/*|*/.claude/agents/*|*/.claude/commands/*|*/.claude/workflows/*) fo_tree "$p" ;;
-      # Listed names: counted in a configuration tree of any case; elsewhere, a nested checkout under .claude too, listed.
+      # Listed names count (fo_tree) in a configuration tree of any case, and under a .claude/ but for its rules and
+      # CLAUDE.md and a nested checkout's other files (below .claude/worktrees/NAME/, outside its own .claude/).
       */.claude/rules/*|*/.claude/CLAUDE.md|*/CLAUDE.md|*/CLAUDE.local.md|*/AGENTS.md|*/.gitattributes|*/.gitmodules|*/.lfsconfig|*/.devcontainer|*/.vscode/tasks.json|*/.envrc)
-        [[ "/${p,,}" != */.claude/@(skills|agents|commands|workflows)/* ]] || { fo_tree "$p"; continue; } ;;&
+        if [[ "/${p,,}" == */.claude/@(skills|agents|commands|workflows)/* ]] || { [[ "/$p" == */.claude/* && "/$p" != */.claude/@(rules/*|CLAUDE.md) ]] &&
+             [[ "/$p" != */.claude/worktrees/*/* || "/${p,,}" == */.claude/worktrees/*/.claude/* ]]; }; then fo_tree "$p"; continue; fi ;;&
       */.claude/rules/*|*/CLAUDE.md|*/CLAUDE.local.md|*/AGENTS.md) FO_INSTR+=("$p"); fo_linked "$p"
         # @ imports that may resolve outside the checkout: named, never read.
         while IFS= read -r d; do FO_INSTR+=("  imports ${d#"${d%%@*}"} (may resolve outside the checkout; not read)"); done \
@@ -294,7 +296,7 @@ fo_scan() {
         while IFS= read -r d; do FO_GIT+=("  $d"); done < <(grep -m "$FO_SHOW" -iE '^[[:space:]]*url[[:space:]]*=' "$(fo_own "$p")" 2>/dev/null | cut -c1-500 || true) ;;
       */.devcontainer) FO_UNUSED+=("$p (cc-isolated builds its own container)") ;;
       */.vscode/tasks.json|*/.envrc) FO_HOST+=("$p") ;;
-      */.claude|*/.claude/*) fo_tree "$p" ;;  # a link or a non-ASCII name under a .claude/, outside a nested checkout
+      */.claude|*/.claude/*) fo_tree "$p" ;;  # any other path the walk took under a .claude/
       *) FO_NCONF=$((FO_NCONF + 1)); FO_BAD+=("$p (another case or spelling of a configuration name: not modelled)") ;;
     esac
   done < "$list"
@@ -364,7 +366,7 @@ fo_launch() {
   if [ "$FO_STATE" = on ]; then
     FO_CLAUDE=()
     if [ -n "$FO_DIGEST" ]; then echo "Project settings: on (you acknowledged digest $FO_DIGEST)."
-    else echo "Project settings: on (no settings file, .mcp.json, skill, subagent, command, workflow or link under .claude)."; fi
+    else echo "Project settings: on (no settings file, .mcp.json, skill, subagent, command, workflow or link under .claude, a nested checkout's other files aside)."; fi
     return 0
   fi
   if [ -n "$FO_ERR" ]; then

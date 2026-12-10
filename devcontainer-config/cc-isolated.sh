@@ -801,6 +801,8 @@ main() {
       --register)   action="register"; shift ;;
       --list)       action="list"; shift ;;
       --trust-config) [ $# -ge 2 ] || arg_usage_error "--trust-config needs the digest a launch printed."
+                    # Checked here, as --profile's value is: a note's later words must never act as flags.
+                    case "$2" in \#*) pasted_note_error "$2" "a digest" ;; *[!0-9a-f]*|'') arg_usage_error "--trust-config needs the 64-hex digest a launch printed." ;; esac
                     action="trust"; fo_digest="$2"; shift 2 ;;
       --profile)
         # A bare trailing --profile used to die silently in `shift 2` under set -e.
@@ -1015,7 +1017,7 @@ main() {
   # default in the child, so claude still gets its own Ctrl-C).
   local rc=0
   trap ':' INT
-  devcontainer exec "${dc[@]}" claude "${FO_CLAUDE[@]}" || rc=$?
+  devcontainer exec "${dc[@]}" claude ${FO_CLAUDE[@]+"${FO_CLAUDE[@]}"} || rc=$?
   # A Ctrl-C during the scan (it can take a while on a large or hostile checkout)
   # ends it; an unfinished scan is no scan, so say so and exit 4, never 0.
   trap scan_interrupted INT

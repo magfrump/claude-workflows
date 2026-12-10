@@ -1620,6 +1620,12 @@ h6_probe() {
   [ "$status" -eq 2 ]; [[ "$output" == *"--trust-config needs the digest"* ]]
   run bash "$CONFIG_SRC/cc-isolated.sh" --trust-config nothex "$TEST_TMPDIR/proj"
   [ "$status" -eq 2 ]; [ ! -e "$(projects_dir)/$(project_id "$TEST_TMPDIR/proj").first-open" ]
+  # A pasted '# note' after the flag is refused at parse time, so its words never act as flags.
+  local m0; m0="$(cat "$(manifest_path)")"
+  run bash "$CONFIG_SRC/cc-isolated.sh" --trust-config '#' --bless
+  [ "$status" -eq 2 ]; [[ "$output" == *"looks like a pasted comment"* ]]; [ "$(cat "$(manifest_path)")" = "$m0" ]
+  run bash "$CONFIG_SRC/cc-isolated.sh" --trust-config --bless
+  [ "$status" -eq 2 ]; [ "$(cat "$(manifest_path)")" = "$m0" ]
   run bash "$CONFIG_SRC/cc-isolated.sh" "$TEST_TMPDIR/proj"
   [ "$status" -eq 0 ]
   local dg; dg="$(sed -n 's/^Digest: //p' <<< "$output")"; [[ "$dg" =~ ^[0-9a-f]{64}$ ]]

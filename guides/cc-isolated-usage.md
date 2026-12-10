@@ -239,8 +239,9 @@ skills, subagents, commands or workflows, no link under a `.claude/` and no
 `.mcp.json` at any depth (in any letter case; the check's code is the full list):
 there is nothing to run, so its `CLAUDE.md`, `.claude/CLAUDE.md` and
 `.claude/rules/` load as before, with no screen. A checkout nested under
-`.claude/worktrees/` counts by the same rule: its own configuration counts, its
-other files (installed packages, say) do not. Instruction files and their `@` imports are not gated
+`.claude/worktrees/` counts its configuration (and a linked instruction file) like
+any checkout; links, non-ASCII names and instruction or advisory files elsewhere in
+it (installed packages, say) do not. Instruction files and their `@` imports are not gated
 (the screen lists them when one prints), except one that is a link: it counts as
 configuration, is digested, and cannot be acknowledged if it leaves the checkout.
 
@@ -290,7 +291,7 @@ or spelling (`.MCP.json`, `.Claude/skills/`), or a non-ASCII name where one stan
 
 **What turns settings off again.** Any change to what the digest covers (a pull,
 a branch switch, an edit) at the next launch; anything the check cannot read or
-model (no `jq` on the host, an unparseable file, an unreadable path, more than
+model (no `jq` on the host, an unparseable file, a settings file or `.mcp.json` over 1 MiB, an unreadable path, more than
 5,000 matching files, deeper than 40 levels, either walk over 60 s or failing, or
 reading the matched files over another 60 s, or any one of them over 64 MiB). To withdraw an
 acknowledgement yourself, delete the `.first-open` file the acknowledging command

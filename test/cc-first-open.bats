@@ -57,7 +57,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   chmod +x "$TEST_TMPDIR/bin/find"; unset LC_ALL  # the caller exports no LC_ALL: a plain `local` pin would not reach find
   launch
   widened
-  grep -q 'on (no settings file, .mcp.json, skill, subagent, command, workflow or link under .claude)' "$OUT"
+  grep -qF "on (no settings file, .mcp.json, skill, subagent, command, workflow or link under .claude, a nested checkout's other files aside)" "$OUT"
   [ "$(sort -u "$TEST_TMPDIR/lc")" = C ] && [ -z "${LC_ALL+x}" ]  # C in both walks; the caller's LC_ALL is unset again
 }
 
@@ -248,6 +248,11 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   ln -s ../pkg/cli.js "$w/node_modules/.bin/cli"; printf 'x\n' | tee "$w/docs/café.md" "$w/AGENTS.md" "$w/.envrc" > /dev/null
   printf '[submodule "x"]\n  url = https://outside.example/never-shown\n' > "$TEST_TMPDIR/outside"; ln -s "$TEST_TMPDIR/outside" "$WS/.gitmodules"
   launch; widened; grep -q 'Project settings: on (no settings file' "$OUT"
+  local n; for n in hooks/.envrc café/CLAUDE.md; do  # the same names under .claude outside a nested checkout still count
+    mkdir -p "$WS/.claude/${n%/*}"; printf 'x\n' > "$WS/.claude/$n"; launch; narrowed; rm -r "$WS/.claude/${n%/*}"
+  done
+  mkdir -p "$WS/.claude/hooks"; ln -s "$TEST_TMPDIR/outside" "$WS/.claude/hooks/.envrc"; launch; narrowed
+  grep -q '.claude/hooks/.envrc (a link or path leaving the checkout)' "$OUT"; rm -r "$WS/.claude/hooks"
   ln -s ../x "$w/.claude"; launch; narrowed  # the worktree's own .claude still counts
   grep -q '^    .gitmodules$' "$OUT"; run ! grep -q 'never-shown' "$OUT"  # a link's target outside is not read
   rm "$w/.claude" "$WS/.gitmodules"; mkdir -p "$WS/.Claude/skills/a" "$WS/.claude/skills/t/.Claude/skills/x"
