@@ -5,18 +5,17 @@
 # installed by PAYLOAD, hashed by the bless, checked by cc-isolated.sh before sourcing.
 # Design, in docs/working/: research-2026-12-03-foreign-repo-first-open-check.md §5, research-2026-12-04-first-open-check-build.md.
 # shellcheck shell=bash
-# WHAT IT DOES. Before a launch, on the host, it reads the checkout with plain file
-# reads, find and jq (no git, no project code), and decides whether the session
-# loads the project's own Claude Code configuration. Off: claude starts with
-# `--setting-sources user`, which drops the project's settings files (hooks, env,
-# helpers, status line, permission rules), .mcp.json servers, skills, subagents,
-# rules and CLAUDE.md, in the session and in every subagent it starts (probed on
-# Claude Code 2.1.336, which the lists below model). On: no flag. Settings are on when fo_scan counts nothing (its
-# walk and case arms are the list: settings files, .mcp.json, skills, subagents, commands and workflows in any case
-# or spelling, links under .claude, linked instruction files and non-regular files all count), or when the owner acknowledged
-# the digest of exactly what it holds now (cc-isolated --trust-config DIGEST [REPO]).
-# Anything in those files the check cannot model, or cannot read, keeps them off
-# and is named (H2); instruction files (unless linked, or under .claude outside its rules) and imports that may leave the checkout are listed, not gated.
+# WHAT IT DOES. Before a launch, on the host, it reads the checkout with plain file reads, find and jq (no git, no
+# project code), and decides whether the session loads the project's own Claude Code configuration. Off: claude starts
+# with `--setting-sources user`, which drops the project's settings files (hooks, env, helpers, status line, permission
+# rules), .mcp.json servers, skills, subagents, rules and CLAUDE.md, in the session and in every subagent it starts
+# (probed on Claude Code 2.1.336, which the lists below model). On: no flag. Settings are on when the check completes
+# and fo_scan counts nothing (its walk and case arms are the list: settings files, .mcp.json, skills, subagents, commands
+# and workflows in any case or spelling, links under .claude, linked instruction files and non-regular files all
+# count), or when the owner acknowledged the digest of exactly what it holds now (cc-isolated --trust-config DIGEST
+# [REPO]). Anything in those files the check cannot model, or cannot read, keeps them off and is named (H2).
+# Instruction files (unless linked, or under .claude other than its rules and CLAUDE.md) are listed, not gated, as are
+# @ imports that may leave the checkout, searched for only in CLAUDE.md, CLAUDE.local.md and AGENTS.md outside .claude.
 # Needs scan_vis (cc-exit-scan.sh) and projects_dir (cc-isolated.sh) defined.
 
 FO_MAX_DEPTH="${FO_MAX_DEPTH:-40}"      # directory levels the walk reads
@@ -181,7 +180,7 @@ fo_jq() {
   rm -f "$recs"
 }
 
-# fo_rec PATH: a digest record — path, executable bit and content hash — for a
+# fo_rec PATH: a digest record — path, resolved path, executable bit and content hash — for a
 # checkout-relative path that must resolve to a regular file inside the checkout.
 fo_rec() {
   local r x=- q h

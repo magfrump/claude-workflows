@@ -1,12 +1,10 @@
 #!/usr/bin/env bats
 # @category fast
-# The first-open check (devcontainer-config/cc-first-open.sh), not yet wired: tests
-# source cc-isolated.sh (scan_vis, projects_dir), then the tool. Fixture checkouts are plain
-# directories; the check must read them without running git, npm, python3 or
-# claude, so each of those is a PATH shim that records the call, and teardown
-# fails the test if any shim ran. What `--setting-sources user` does inside
-# Claude Code is the probe's (docs/working/research-2026-12-04-first-open-check-build.md
-# §1), not these tests'.
+# The first-open check (devcontainer-config/cc-first-open.sh), not yet wired: tests source cc-isolated.sh
+# (scan_vis, projects_dir), then the tool. Fixture checkouts are plain directories; the check must read them without
+# running git, npm, python3 or claude, so each of those is a PATH shim that records the call, and teardown fails the
+# test if any shim ran. What `--setting-sources user` does inside Claude Code is the probe's
+# (docs/working/research-2026-12-04-first-open-check-build.md §1), not these tests'.
 
 bats_require_minimum_version 1.5.0
 
@@ -56,11 +54,14 @@ narrowed() { [ "${FO_CLAUDE[*]}" = "--setting-sources user" ]; }
 widened() { [ "${#FO_CLAUDE[@]}" -eq 0 ]; }
 digest() { sed -n 's/^Digest: //p' "$OUT"; }
 
-@test "a checkout with no project configuration keeps settings on" {
+@test "a checkout with no project configuration keeps settings on; every find runs with LC_ALL=C exported" {
   printf 'notes\n' > "$WS/CLAUDE.md"
+  printf '#!/bin/sh\necho "${LC_ALL-unset}" >> "%s/lc"\nexec %s "$@"\n' "$TEST_TMPDIR" "$(command -v find)" > "$TEST_TMPDIR/bin/find"
+  chmod +x "$TEST_TMPDIR/bin/find"; unset LC_ALL  # the caller exports no LC_ALL: a plain `local` pin would not reach find
   launch
   widened
   grep -q 'on (no settings file, .mcp.json, skill, subagent, command, workflow or link under .claude)' "$OUT"
+  [ "$(sort -u "$TEST_TMPDIR/lc")" = C ] && [ -z "${LC_ALL+x}" ]  # C in both walks; the caller's LC_ALL is unset again
 }
 
 @test "FO_CLAUDE starts narrowed once the tool is sourced, before any launch" {
