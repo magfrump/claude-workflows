@@ -32,3 +32,4 @@ Paths: test/scripts/board.bats test/hooks/hermetic-git.bats test/hooks/hermetic-
 - Any change outside the paths above: `scripts/`, `hooks/`, `devcontainer-config/` (enforcement files and gate code) are reported, not edited.
 - Re-running the confined host run (Q-429 is answered).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
