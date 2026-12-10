@@ -23,13 +23,13 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|anti-forg|check-answer
 
 - `docs/working/feedback/behemoth-arsenal.md`, F-002 (lines 16-22), F-005 (41-47) and F-006 (49-55).
 - `docs/working/feedback/philosophy-research.md`, F-004 (29-35) and F-005 (37-43).
-- `skills/dev-cycle/SKILL.md`, step 7 (lines 988-1031) and step 9, land steps 3-4 (1310-1346).
+- `skills/dev-cycle/SKILL.md`, step 7 (it starts at line 837; its answers part is 988-1031) and step 9, land steps 3-4 (1310-1354).
 - `scripts/lib/dev-cycle-read.sh`: `check_answer`'s contract table and its notes (1330-1404),
-  `answer_word` (1398-1401) and `check_answer` itself (1405 on).
+  `answer_word` (1400-1402) and `check_answer` itself (1405 on).
 - `scripts/build-loop.sh`: `--cycle-diff`'s header (220-237), `--land-cycle`'s (305-320),
   the argument parsing (893-896), `--merge --approved`'s call to `check_answer` (1960-1972),
-  `QKEYS_AWK`/`QDIFF_AWK` with the image-lag `cleared()` exception (2611-2700),
-  `image_cleared` (2964-2981) and the refusal messages (3028-3036).
+  `QKEYS_AWK`/`QDIFF_AWK` with the image-lag `cleared()` exception (2605-2694),
+  `image_cleared` (2964-2978) and the refusal messages (3028-3036).
 - `scripts/questions.sh` `cmd_archive` (591-612): it moves every entry with
   `Status: ANSWERED` from the live file to the archive.
 - `docs/constraints.md` (quoted in the dispatch prompt; the H and S numbers below are its lines).
@@ -65,8 +65,10 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|anti-forg|check-answer
   pass, `questions.sh archive` adds nothing for the gate to check.
 - **After the entry is closed.** `check_answer` reads an ANSWERED entry whose answer
   agrees with every file line as that answer (contract row 21). An entry closed with a
-  different option than its file line becomes a `skip` naming both (row 19). So if the
-  recorded line and the file ever disagree, the next read shows it, loudly.
+  different option than its file line becomes a `skip` naming both (row 19). So a file
+  line that later reads a different keep, drop or done shows at the next read, loudly. A
+  file line changed to prose or `[4]` (read `unrecognized`), or deleted, is silent: row 21
+  keeps the recorded answer.
 - **Existing write path.** The host tool `board.sh answer` (and `answer-file`, which reads
   the board's own listing format, not `Q-NNN: [N]` files) already writes an owner answer
   with `Status: ANSWERED` to main as an answers-class commit, run by the owner.
@@ -76,16 +78,18 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|anti-forg|check-answer
 Commands (from the repository root):
 
 ```
-git log --format='%h %ad %s' --date=short --since=2026-11-20 -- 'docs/human-author/answers-*'
+git log --format='%h %ad %s' --date=short --since='2026-11-20 00:00' -- 'docs/human-author/answers-*'
 grep -n -o -E '^Q-[0-9]+:.{0,30}' docs/human-author/answers-11-23-26.txt docs/human-author/answers-12-7-26.txt docs/human-author/answers-12-09-26.txt
 rg -n 'human-author/answers' docs/working/cycles/cycle-2026-11-2*.md docs/working/cycles/cycle-2026-12-*.md
 rg -n '^## Iteration|^7\. ' docs/working/cycles/cycle-2026-12-0[789].md
 for q in Q-422 Q-424 Q-426 Q-430 Q-431; do git log --first-parent main --format='%h %ad %s' --date=iso-local -S "### $q " -- docs/working/questions.md | head -2; done
 ```
 
-Committed answers files since 2026-11-20: cde633de (11-23), ead0dfff (12-7), ceb272da
+Committed answers files since 2026-11-20: 7df4654d (11-20, before the read route merged
+at 3422221b that night, so read as `other`), cde633de (11-23), ead0dfff (12-7), ceb272da
 (12-09), and c89d233a (12-07, six older files committed late; no step-7 line reads an
-answer from them).
+answer from them). Note `--since` needs the `00:00`: without it git starts at the current
+time of day and misses 7df4654d.
 
 | Batch | Entries the cycle acted on from the file | Left OPEN by the cycle | How long open | Closed by |
 |---|---|---|---|---|
@@ -167,7 +171,7 @@ the owner's attention last):
 
    #    approach              effort        risk     coverage    key downside
   ───  ───────────────────  ────────────  ───────  ──────────  ─────────────────────────────
-   C  ★ gate-checked close   ◐ ~190 lines   ● low    ● 4/4 hard  ◐ gate code: owner merge + release
+   C  ★ gate-checked close   ◐ ~250 lines   ● low    ● 4/4 hard  ◐ gate code: owner merge + release
    E    confirm group         ● ~8 lines     ● low    ● 4/4 hard  ○ one owner word per batch, in session
    B    prose --answered      ● ~6 lines     ◐ med    ◐ 4/4 ~     ○ no re-check; the rule against answers from repo text becomes prose
    D2   board answer-file     ◐ ~60 lines    ◐ med    ● 4/4 hard  ○ the owner must change habit and run a host command per batch
@@ -177,7 +181,7 @@ the owner's attention last):
 
 ```
 ╭─ [C] gate-checked close   ★ recommended ───────────────────────────────────╮
-│ effort    ~190 lines (gate ~60, skill ~8, bats ~120)    risk   low         │
+│ effort    ~250 lines (gate ~100, skill ~8, bats ~140)   risk   low         │
 │ coverage  4/4 hard · S3 ● S4 ● S8 ● S10 ●                                  │
 │ hypothesis  If chosen, the next committed answers file after the release   │
 │             leaves no acted-on entry OPEN past the iteration that acted;   │
@@ -216,42 +220,78 @@ Smaller choices (one line each):
 
 ## Recommendation (criterion 4)
 
-**What it changes** (a unit of about 190 lines, under the roughly 400-line cap, log row 62):
+**What it changes** (a unit of about 250 lines, under the roughly 400-line cap, log row 62):
 
 - `scripts/build-loop.sh`: parse `--file-answered Q-NNN` for `--cycle-diff` and
-  `--land-cycle` (~4 lines). Add a `QDIFF_AWK` function beside `cleared()`, accepting
-  only that shape for a flagged ID and printing `ID F file N PATH:LINE` (~25). Add a
-  bash check beside `image_cleared` that runs `check_answer ID`, applies the lib's
-  `answer_word`, and compares option, path and line (~20). Extend the header comments
-  (~12).
-- `skills/dev-cycle/SKILL.md`: step 7 says to write the closing line for each
+  `--land-cycle`, and refuse an ID given to both it and `--answered` (~8 lines). Add a
+  `QDIFF_AWK` function beside `cleared()` that accepts only the closing shape for a
+  flagged ID and prints the whole added line (~25). Add a bash check beside
+  `image_cleared` (~30) that:
+  - builds the expected line from `check_answer ID`'s output, the way `approval()` does
+    (`answer_word` for the option, the text after ` from ` for the source), and compares
+    the two strings exactly, with no second parser of the suffix (FP-208);
+  - checks the result: `ANSWER_AWK` run on the merged questions files must read the
+    same option for the ID. An entry on main that already holds an answer-labelled line
+    would otherwise be read by that earlier line, not by the closing one.
+  Extend the header comments (~15).
+- `scripts/lib/dev-cycle-read.sh`: one `check_answer` contract row (~20). A recorded
+  `Q-NNN: [N] (from PATH:LINE)` whose cited line on main no longer reads option N
+  (deleted, or changed to prose or `[4]`) is a `skip` naming both. This keeps the
+  owner's edit of their own file loud after the close (bypass family 5).
+- `skills/dev-cycle/SKILL.md`: step 7 writes the closing line for each
   `OPTION Q-NNN from PATH:LINE` it acted on with OPTION keep, drop or done. Step 9 passes
-  those IDs as `--file-answered` and runs `questions.sh archive`. About 8 lines; the
-  "never from repo text" sentence then names this one exception.
-- `test/scripts/build-loop-orchestrator.bats` (or `dev-cycle.bats`): about six cases.
-  A correct close lands. It is refused for: a different option, a wrong PATH:LINE, an
-  answers file only on the side, an ID the flag does not name, and an extra changed line.
-  Every refusal names its gap (H2).
-- A decision-log row amending D8 and row 82 (`docs/decisions/log.md`).
+  those IDs as `--file-answered` (never as `--answered`) and runs `questions.sh archive`.
+  About 8 lines; the "never from repo text" sentence then names this one exception.
+- Tests in `test/scripts/build-loop-orchestrator.bats` and `dev-cycle.bats`, about ten
+  cases. A correct close lands. It is refused for:
+  - a different option;
+  - a wrong PATH:LINE;
+  - an answers file only on the side;
+  - an ID the flag does not name;
+  - an extra changed line;
+  - an ID in both `--answered` and `--file-answered`;
+  - an OPEN entry on main that already holds an answer-labelled line;
+  - an answers-file name holding `)` or ` from ` (the exact compare must still hold).
+  Every refusal names its gap (H2). A further case covers the new `check_answer` row.
+- A decision-log row amending D8 and row 82 (`docs/decisions/log.md`). It states the
+  residual of family 1 below verbatim, so the relaxation is explicit (S1).
 
 **Bypass families** (H1, H2): what a commit under `docs/human-author/` not written by the
-owner could close.
+owner could close, and how the close itself could go wrong.
 
 1. A hand session or a prompt-injected session commits an `answers-*` file to main.
    Already today the cycle acts on it, even merging (Q-358's stated residual). C adds
-   only that the entry also leaves the live file. Residual: a forged answer is less
-   visible. It is still named in the final message (with PATH:LINE), in `--main-log`'s
-   `answers` line and in the archive's cited line.
+   no new action, but the entry also leaves the live file. Residual: a forged answer is
+   less visible. For a `you: judgment` entry that is not a merge, an OPEN entry is the
+   owner's plainest sign that they never answered it, and C removes that sign. What
+   remains are detectors that do not identify the author: the final message (with
+   PATH:LINE), `--main-log`'s `answers` line (which trusts content, not authorship) and
+   the archive's cited line. A deliberately hostile author is out of scope (S1); an
+   injection chain from outside text is in scope, and C makes it quieter, not more
+   powerful.
 2. A build loop: the self-merge floor refuses `docs/human-author/`, and on a
    review-policy branch the owner sees the file in the diff.
 3. The cycle itself: `--cycle-diff` refuses `docs/human-author/` paths, and the re-check
    reads main, not the land's side. So the cycle cannot write the file it closes from.
 4. An old file whose Q-NNN now names another question: handled by `check_answer`'s
    `Opened:` window (rows 12-17), which is reused, not copied.
-5. The file changed after the close: the next read is a row-19 `skip`, loud.
+5. The owner edits or deletes the file line after the close. Without the new row, only a
+   different keep, drop or done is loud (a row-19 `skip`). A change to prose or `[4]`, or
+   a deleted line, would read silently as the recorded answer (row 21), and that
+   narrows the owner's informal retraction. The new `check_answer` row makes each of
+   these a `skip`, so they stay loud.
 6. A symlink, executable or non-regular answers file, or one on a branch: not read
    (`check_answer`'s 100644 and main-only rules).
-7. Unchanged: `--answered` itself stays an honour-system flag for session answers.
+7. The `--answered` short-cut. `QDIFF_AWK` skips every check for an `--answered` ID
+   (`if ((id in ok) || ...) continue`). A file-acted ID passed there by slip would
+   bypass the re-check without a word. The gate refuses an ID in both lists, and step 9
+   says a file-read ID goes only to `--file-answered`. `--answered` stays an honour-system
+   flag for session answers, as today.
+8. A stale earlier answer line in the entry: answered by the post-condition read above.
+9. Not traced, because the code is unwritten: an ID in both `--migrated` and
+   `--file-answered` (rule order in `QDIFF_AWK`'s END loop decides); and `--cycle-diff`
+   alone reading the current main while its base is the merge-base (`--land-cycle` pins
+   both to M, so it is the authority). The build's pre-mortem must settle both.
 
 **Owner call.** No question needs filing before the build. Q-358 [1] made a committed
 file count as the owner's answer for acting on, and F-006 quotes the owner asking for
@@ -276,14 +316,22 @@ Proposed build brief (the cycle writes it; this loop does not):
 > Motive: behemoth-arsenal F-005 and F-006; in this repo, four entries (Q-422, Q-424,
 > Q-430, Q-431) stayed OPEN for 13 iterations until hand commit d6cfb215. Design:
 > `docs/working/research-2026-12-09-answers-file-marks-answered.md`, candidate C.
-> Acceptance criteria: (1) `--cycle-diff` and `--land-cycle` take `--file-answered Q-NNN`
-> and accept for that ID only Status OPEN to ANSWERED plus one line
-> `Q-NNN: [N] (from PATH:LINE)`, N in 1-3, where `check_answer` on main prints the
-> matching `OPTION Q-NNN from PATH:LINE`; anything else refuses with a line naming the
-> gap. (2) SKILL.md steps 7 and 9 write that line, pass the flag and archive; prose and
-> [4] answers and skips stay open. (3) bats cases for the accepted shape and each
-> refusal (see the research doc), hermetic; `scripts/hermeticity-lint --root .` passes.
-> (4) A decision-log row amending D8 and row 82.
-> Policy: review (gate code). Paths: scripts/build-loop.sh skills/dev-cycle/SKILL.md
-> test/scripts/build-loop-orchestrator.bats docs/decisions/log.md
-> Pre-mortem: the bypass families in the research doc's Recommendation.
+> Acceptance criteria:
+> (1) `--cycle-diff` and `--land-cycle` take `--file-answered Q-NNN` and accept for that ID
+> only Status OPEN to ANSWERED plus one line `Q-NNN: [N] (from PATH:LINE)`, N in 1-3.
+> The line must equal, as an exact string, the one built from `check_answer` on main's
+> `OPTION Q-NNN from PATH:LINE`, and `ANSWER_AWK` on the result must read OPTION. An ID
+> in both `--answered` and `--file-answered` refuses. Anything else refuses with a line
+> naming the gap.
+> (2) A `check_answer` row: a recorded closing line whose cited PATH:LINE on main no
+> longer reads its option is a `skip` naming both.
+> (3) SKILL.md steps 7 and 9 write that line, pass the flag (never `--answered`) and
+> archive; prose and [4] answers and skips stay open.
+> (4) bats cases for the accepted shape and each refusal listed in the research doc,
+> hermetic; `scripts/hermeticity-lint --root .` passes.
+> (5) A decision-log row amending D8 and row 82, stating bypass family 1's residual.
+> Policy: review (gate code). Paths: scripts/build-loop.sh scripts/lib/dev-cycle-read.sh
+> skills/dev-cycle/SKILL.md test/scripts/build-loop-orchestrator.bats
+> test/scripts/dev-cycle.bats docs/decisions/log.md
+> Pre-mortem: the nine bypass families in the research doc's Recommendation, settling
+> family 9's two untraced orders.
