@@ -1006,7 +1006,9 @@ its file and line. When OPTION is `keep`, `drop` or `done` and the ID goes on an
 line below, close the entry in WT: its `Status` OPEN to ANSWERED and, under its `**Needs:**`
 line, `Q-NNN: [N] (from PATH:LINE)`, N the option's number and PATH:LINE as printed, nothing
 else; step 9 lands it with `--file-answered`, which rebuilds that line from main and refuses
-any other. An `unrecognized` answer (prose or a [4]) and a `skip` stay open. A file answer that disagrees with another or with the entry's own
+any other. An `unrecognized` answer (prose or a [4]) and a `skip` stay open, and so does every
+file answer while `grep -qF -- --file-answered /opt/claude-workflows/scripts/build-loop.sh`
+exits non-zero (an image older than this rule, whose usage line would stop step 9). A file answer that disagrees with another or with the entry's own
 answer, an open entry with no `Opened:` date (a real day) that a file names, or a file it
 cannot read in the entry's window, prints a `skip` naming both or the file. A bare `Q-NNN:` line reads as prose; an option
 starting its next line is used only to refuse: one other than the entry's recorded keep,

@@ -1284,7 +1284,7 @@ drop Q-002" ] || { show; return 1; }
     want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
     for f in "When OPTION is ${q}keep${q}, ${q}drop${q} or ${q}done${q} and the ID goes on an ${q}Applied:${q} line below, close the entry in WT" \
         "${q}Q-NNN: [N] (from PATH:LINE)${q}, N the option's number and PATH:LINE as printed, nothing else" \
-        "An ${q}unrecognized${q} answer (prose or a [4]) and a ${q}skip${q} stay open." \
+        "An ${q}unrecognized${q} answer (prose or a [4]) and a ${q}skip${q} stay open, and so does every file answer while ${q}grep -qF -- --file-answered /opt/claude-workflows/scripts/build-loop.sh${q} exits non-zero" \
         "first ${q}questions.sh archive${q} through d6 from WT when step 7 closed a file answer" \
         "${q}--file-answered Q-NNN${q} for each entry step 7 closed from an answers file (never ${q}--answered${q}, which skips the re-check; both refuses)" \
         "with the same ${q}--answered${q}, ${q}--file-answered${q} and ${q}--migrated${q}" \
