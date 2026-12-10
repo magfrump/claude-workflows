@@ -716,7 +716,10 @@ shim() {
     # checkout. Earlier pastes on this branch did: `exit 1` broken between its two words; then `( … ) && INSTALLER`,
     # where a syntax error dropped the checks and left the installer alone on the last line; then a CR after `&&`.
     # HISTFILE is unset: an interactive bash would write these lines into the caller's history file.
-    typed() { rm -f "$I"; printf '%s\n' "$1" | timeout 30 env -u HISTFILE bash --norc --noprofile -i > /dev/null 2>&1 || true; }
+    # setsid -w: run the shell with no controlling terminal. When the suite runs from a terminal, timeout puts bash
+    # in a background process group; interactive bash opens /dev/tty, stops itself with SIGTTIN until it is in the
+    # foreground, and ignores timeout's TERM, so the test hung for good (Q-429's host run, three times).
+    typed() { rm -f "$I"; printf '%s\n' "$1" | timeout -k 5 30 setsid -w env -u HISTFILE bash --norc --noprofile -i > /dev/null 2>&1 || true; }
     piped() { rm -f "$I"; printf '%s\n' "$1" | sed 's/$/\r/' | timeout 30 sh -s > /dev/null 2>&1 || true; }
     paste "$R" "$M"
     typed "$c"; [ "$(cat "$I")" = ran ] || { echo "typed whole at main's tip, the paste did not install"; return 1; }
