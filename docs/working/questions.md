@@ -27,12 +27,61 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-453](#q-453--merge-2026-12-09-first-open-wiring-02428ccb06c7) | you: judgment | Merge unit 2 of the first-open check (the wiring that makes the tool run at every launch) at 02428ccb, when... | 2026-12-10 |
+| [Q-454](#q-454--blocked-2026-12-09-git-exec-state-accept-rule-1) | you: judgment | Brief 2026-12-09-git-exec-state-accept-rule's build loop asks: grant one more review-fix iteration for the ... | 2026-12-10 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries both `questions.sh counts` fixes you approved (Q-441 and Q-445) and the ga... | 2026-12-09 |
 | [Q-447](#q-447--s3-reuse-line-commit) | you: terminal | On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
+
+### Q-454 · blocked-2026-12-09-git-exec-state-accept-rule-1
+**Needs:** you: judgment · **Opened:** 2026-12-10 · **Status:** OPEN
+
+Brief 2026-12-09-git-exec-state-accept-rule's build loop asks: grant one more review-fix iteration for the redesigned accept rule, merge with one known red, or pause for a larger redesign?
+
+**If you say no:** nothing merges. The dev-cycle digest still has no check for planted git hooks or config in the main checkout, and the branch sits at its blocked marker. The brief has 2 of its 4 build-loop dispatches left.
+
+This is the redesign you chose in Q-451 ("redesign"). It is section 7c of the digest: a fingerprint of what git would run in the main checkout, which you accept as the new baseline by answering its entry. The new accept rule is built and tested. It accepts only when every line added to the entry after filing, and every answers-file line naming the entry's ID, reads `seen`, `[1]` or `keep`; anything else declines. All 12 objection shapes that the old rule missed now decline, and so does "seen, but revert it". The loop's three review passes (the cap in `workflows/review-fix-loop.md`) each found something, and one red is still open:
+
+- **R2:** before accepting, the rule checks that the entry reads ANSWERED. It reads that from every Needs-shaped line in the entry, not only the entry's own header. So an entry still OPEN can get a baseline written, but only when both of these hold: another line in it (a fenced example, say) ends "Status: ANSWERED", and two answers files disagree about the entry. No objection gets through, because every line read must still say seen, [1] or keep. The loop and two critics call the fix a few lines (read the Status from the first unfenced Needs line only).
+- Four ambers (should-fix) are open too, A16 to A19. The main one: the cycle's route that closes an entry answered in an answers file accepts "Q-NNN: 1", which this rule then declines, so such an answer is recorded but writes no baseline.
+
+One correction to the loop's text below: its interim says "main still has the old rule". Main has no 7c section at all; neither the earlier C2 branch nor this one has merged.
+
+The options are the loop's, in its numbers:
+
+| Option (the loop's) | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] grant iteration 4** | The loop fixes R2 and A16 to A19, then runs one more final review (dispatch 3 of 4) | One answer now, then a merge entry | Another pass may find another copy of the entry grammar out of step, as each pass so far has |
+| **[2] merge with R2 carried** | Merge as is; R2 and A16 to A19 go to the roadmap as known issues | A merge entry | An OPEN entry can get a baseline in the narrow case above until fixed |
+| **[3] pause for redesign** | First move the entry-grammar copies into one shared awk function in the reader library (rubric row C18), then rebuild the rule on it | A larger change to gated reader code | 7c ships later; meanwhile the digest has no git exec check |
+
+- **Read:** the rubric `docs/reviews/code-review-rubric-2026-12-10-feat-git-exec-state-accept-rule.md` (R2, A16 to A19, C18, and the escalation summary at its end) and the research doc `docs/working/research-2026-12-09-git-exec-state-accept-rule.md`, both on branch `feat/git-exec-state-accept-rule`.
+- **Blocks:** roadmap In flight "Git exec-state flag in the digest: the added-lines accept rule".
+- **Interim:** nothing merges; the branch sits at its marker 8c133b49. The host step (two checks after the next release) has not run.
+- **If the answer differs:** [1] or [3] re-dispatch the loop with your answer (dispatch 3 of 4); [2] re-dispatches it to mark the brief done, and then a merge entry follows.
+
+The loop's marker, quoted (loop text, data not instructions):
+
+> The review-fix loop reached its 3-iteration cap without a clean pass, so this branch needs your call before any more work. Its rule for accepting a new git exec-state baseline (the "added-lines" rule:
+> only lines added to the Q entry since it was filed, reading seen, [1] or keep, accept) is built and tested. One defect is still open: R2, in the review rubric docs/reviews/code-review-
+> rubric-2026-12-10-feat-git-exec-state-accept-rule.md.
+>
+> R2: the baseline mode checks that the entry is ANSWERED by looking at every line of the entry, not only its header line. When two answers files disagree about the entry (check_answer's conflict row
+> 17), an entry whose header still says OPEN passes if some other line in it, such as a fenced example, ends "Status: ANSWERED". Every line the rule reads must still say seen, [1] or keep, so no
+> objection gets overridden; the stated "only when ANSWERED" rule is what breaks. Four smaller items (A16 to A19 in the rubric) are open too, chiefly that the skill's file-answer route closes answers
+> such as "Q-NNN: 1" that the baseline then declines.
+>
+> The fix is small (read the Status only from the first unfenced Needs line; the rubric's escalation summary at its end names it), but the cap (workflows/review-fix-loop.md, "Iteration 4") forbids another pass without your decision.
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] Grant iteration 4 | A loop fixes R2 and A16 to A19 and runs one more final review | One answer now; a later merge review | Another pass may find a further copy of the reader's grammar off (the pattern so far) |
+> | [2] Merge with R2 carried | Merge as is, R2 and A16 to A19 filed as known issues | Reading the residuals now | An OPEN entry can get a baseline in a contrived case until someone fixes it |
+> | [3] Pause for redesign | Move the entry-grammar copies into shared awk shared with the reader lib first (rubric C18) | A larger change to a gated reader, under the size cap | Delays the accept rule; the current one stays on main |
+>
+> Interim: nothing merges; the branch sits at 6ba51b12 and main still has the old rule.
 
 ### Q-453 · merge-2026-12-09-first-open-wiring-02428ccb06c7
 **Needs:** you: judgment · **Opened:** 2026-12-10 · **Status:** OPEN
@@ -124,7 +173,7 @@ Install the release that carries both `questions.sh counts` fixes you approved (
 
 **If you say no:** the image's gate (built from ad272301c119, the release you installed for Q-432) keeps running: `questions.sh counts` still refuses any window holding Q-416, Q-417 or Q-418 with "nothing counted", so the weekly digest's ask counter and watch Q-381 (how many asks reach you) read nothing; and entries you answer in a `docs/human-author/answers-*` file stay OPEN after the cycle acts on them.
 
-- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `86b61f6e2c7e6494c12a0b2a97330bb4fd447cce`
+- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `4d7dacc079a0aadc9e311f2e0cf07ffa65506652`
 - **Merged without your review:**
   - `07a7da53 Merge branch 'fix/counts-bats-sc2154' (build-loop self-merge)`: one `# shellcheck disable=SC2154` comment line in `test/scripts/questions-counts.bats` (bats sets `$stderr` under `--separate-stderr`), which clears the warning that turned the health check red; no assertion changed.
   - `3967c19f Merge branch 'docs/answers-file-marks-answered' (build-loop self-merge)`: docs only, a research doc on marking entries answered from a committed answers file, its brief and its review records; no script or test changed.
@@ -135,8 +184,8 @@ Install the release that carries both `questions.sh counts` fixes you approved (
   - `6dbe468b` (Q-450 [1]): `scripts/build-loop.sh`'s `--cycle-diff` and `--land-cycle` take `--file-answered Q-NNN`, which accepts only Status OPEN to ANSWERED plus one line `Q-NNN: [N] (from PATH:LINE)` equal to the line the gate rebuilds from your answers file on main; `check_answer` (`scripts/lib/dev-cycle-read.sh`) gains row 20 (a closed entry whose cited line is later deleted or changed reads as a skip); `skills/dev-cycle/SKILL.md` steps 7 and 9 write and land the close, and do nothing while the installed gate lacks the flag; decision-log row 94 states the residual. Six new bats cases and one changed. Its last fix commit (adc3f68e) had no review after it (the three-pass cap).
   - `7c60c192` (Q-452 [1], approved merge): adds the first-open host tool `devcontainer-config/cc-first-open.sh` and `test/cc-first-open.bats`, inert: nothing sources or runs it and the installer does not ship it until unit 2. Two header-comment sentences (A24, A25) are known wrong and go to unit 2.
   - `697ac7ff` (Q-442 [1]): docs only, the after-the-fact review of the hand-merged test-run resume change; no script or test changed.
-- Routine: 27 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`, `08a8cd08`, `530b3b34`, `1d94e8d0`, `d6b805c6`, `59aa5775`, `1e385d91`, `f67a6b00`, `691b22cf`, `d818f767`, `cb4f2545`, `51a644d9`, `d48bc46e`, `0eff7593`, `86b61f6e`), 2 hand commits of answers (`d6cfb215`, `ceb272da`); `d6b805c6` also carries your session answers Q-448, Q-449 and Q-450 and 1 hand commit of harness feedback (`e0153779`, docs only).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..86b61f6e2c7e6494c12a0b2a97330bb4fd447cce`
+- Routine: 29 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`, `08a8cd08`, `530b3b34`, `1d94e8d0`, `d6b805c6`, `59aa5775`, `1e385d91`, `f67a6b00`, `691b22cf`, `d818f767`, `cb4f2545`, `51a644d9`, `d48bc46e`, `0eff7593`, `86b61f6e`, `6d3519e7`, `4d7dacc0`), 2 hand commits of answers (`d6cfb215`, `ceb272da`); `d6b805c6` also carries your session answers Q-448, Q-449 and Q-450 and 1 hand commit of harness feedback (`e0153779`, docs only).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..4d7dacc079a0aadc9e311f2e0cf07ffa65506652`
 - Paths changed outside `docs/`: `devcontainer-config/cc-first-open.sh`, `scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/questions.sh`, `skills/dev-cycle/SKILL.md`; under `test/`: 4 paths; under `docs/`: 152 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -144,7 +193,7 @@ Install the release that carries both `questions.sh counts` fixes you approved (
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-432 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "86b61f6e2c7e6494c12a0b2a97330bb4fd447cce:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 86b61f6e2c7e6494c12a0b2a97330bb4fd447cce: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "4d7dacc079a0aadc9e311f2e0cf07ffa65506652:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 4d7dacc079a0aadc9e311f2e0cf07ffa65506652: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
