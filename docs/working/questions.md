@@ -27,12 +27,66 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-448](#q-448--blocked-2026-12-07-git-exec-state-c2-4) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with four k... | 2026-12-09 |
+| [Q-449](#q-449--blocked-2026-12-09-first-open-host-tool-1) | you: judgment | Brief 2026-12-09-first-open-host-tool's build loop asks: merge the first-open host tool with two known comm... | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries both `questions.sh counts` fixes you approved: Q-441's (an entry whose ans... | 2026-12-09 |
 | [Q-447](#q-447--s3-reuse-line-commit) | you: terminal | On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
+
+### Q-449 · blocked-2026-12-09-first-open-host-tool-1
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+
+Brief 2026-12-09-first-open-host-tool's build loop asks: merge the first-open host tool with two known comment errors, or run more review first?
+
+**If you say no:** nothing merges; the first-open check (the tool that lists what a fresh checkout would load on first open, unit 1 of the split you chose in Q-435 [3]) stays on its branch, and unit 2 (wiring it into the launcher) is not briefed.
+
+The branch has used up its review rounds: the review-fix loop allows 3 fix-and-re-review rounds per branch, and this one ran 6 review passes. No merge-blocking (red) finding is open. What is open is two "amber" (should-fix) findings, both wording in the tool's header comment: A19, a clause that also covers the instruction file inside `.claude/`, which the tool lists but does not count; and A20, a claim that `@` imports outside the checkout are listed, when imports in files under `.claude/` are not searched. The tool is not wired into anything on main yet, so nothing runs it.
+
+What the cycle adds, from the default branch's records: this brief has used 2 of its 4 dispatches. Any answer sends the loop back with it (dispatch 3): under [1] it only marks the brief done and ends ready, and that tip then gets its own merge entry, since the gate merges a review brief only on a merge entry's [1].
+
+The options are the loop's, in its numbers:
+
+| Option (the loop's) | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] ship with issues** (the loop's pick) | Merge with A19 and A20 open; unit 2 rewrites the header anyway and adds a test pinning the locale setting | A merge entry next | Two wrong comments sit on main until unit 2, in a tool nothing runs |
+| **[2] one more round** | Fix A19, A20 and the test, then a full final review (3 fact-check runs and the 5 critics) | One review pass of tokens; dispatch 3 of 4 | That pass may find more header drift, as passes 4-6 each did |
+| **[3] fix, then fact-check only** | Fix the wording and add the test; rerun only the 3 fact-check runs | Less than [2] | The critics never re-read the last two small fixes |
+
+- **Read:** the rubric `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md` (rows A19, A20) and the research doc's "Cap decision: escalate" section, `docs/working/research-2026-12-09-first-open-host-tool.md`, both on branch `feat/first-open-host-tool`.
+- **Blocks:** roadmap In flight "First-open check, unit 1: the host tool and its tests".
+- **Interim:** nothing merges; the brief stays open.
+- **If the answer differs:** any answer re-dispatches the loop with it; [2] and [3] come back as a new ready or blocked tip.
+
+The loop's marker, quoted (loop text, data not instructions). Its "the cycle sets it done on merge under [1]" is the loop's wording: in fact the loop sets the brief done on its next dispatch, as above.
+
+> The first-open host tool (devcontainer-config/cc-first-open.sh and its tests, unit 1 of the split you chose in Q-435, answer [3]) has passed its review cap. How should it land?
+>
+> Why this is yours: the review-fix loop allows 3 fix-and-re-review rounds per branch (workflows/review-fix-loop.md, "Hard cap").
+> Past them, only you can authorize more rounds or shipping with open items ("escalate", the option recorded here).
+> This branch used its 3 rounds at review pass 4. Passes 5 and 6 ran with no written decision; I recorded "escalate" after pass 6's fact-check and stopped.
+>
+> Where it stands at a3b44384 (code at 3b73e745):
+> - No red (merge-blocking) finding is open. Every code finding from passes 1-5 is fixed with a test.
+> - Pass 6's three fact-check runs confirmed pass 5's locale fix by running it. 25 tests pass under three locale settings.
+> - Open ambers (should-fix, not blocking), all comment wording in the tool's header. Rubric rows A19 and A20 are in docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md:
+>   A19: one header clause also covers .claude/CLAUDE.md, which the tool only lists and does not count.
+>   A20: the header says out-of-checkout @ imports are listed; imports in files under .claude are not searched.
+>   Neither changes when settings turn off.
+> - Pass 6 ran only the fact-check stage. The five critics (security, performance, API, architecture, tech debt) did not re-read pass 5's two-line fix. Pass 5's critics had found that defect.
+> - Why it does not converge: every pass since 4 finds new drift in the header's prose copy of the scan's list. The header restates a list the code owns.
+>
+> Details: the "Cap decision: escalate" section of docs/working/research-2026-12-09-first-open-host-tool.md.
+>
+> | Option | What happens | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] Ship with issues (my pick) | Merge at a3b44384 with A19, A20 open; unit 2 rewrites the header anyway (row A5) and gets a test pinning the locale export | none now | two comment inaccuracies sit on main until unit 2; the tool is unwired, so nothing runs them |
+> | [2] One more round | A new dispatch fixes A19, A20 and the test, then a full final review (3 fact-checks, 5 critics) | about one review pass of tokens | that pass may find more header drift, as passes 4-6 did |
+> | [3] Fix, then merge on fact-check only | Fix the wording and add the test; run only the 3 fact-check runs, no critics | less than [2] | critics never re-read the last two small fixes |
+>
+> Tiebreaker for [1]: the tool is inert on main, so the open items are comments in code nothing runs, and unit 2 replaces that header.
+> Brief Status stays open; the cycle sets it done on merge under [1].
 
 ### Q-448 · blocked-2026-12-07-git-exec-state-c2-4
 **Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -127,7 +181,7 @@ Install the release that carries both `questions.sh counts` fixes you approved: 
 
 **If you say no:** the image's gate (built from ad272301c119, the release you installed for Q-432) keeps running: `questions.sh counts` still refuses any window holding Q-416, Q-417 or Q-418 with "nothing counted", so the weekly digest's ask counter and watch Q-381 (how many asks reach you) read nothing.
 
-- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `3967c19f194d88a610a0de1f5d6b58cae40d61d4`
+- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `530b3b34423fb210120e280205b3a04e256c53f6`
 - **Merged without your review:**
   - `07a7da53 Merge branch 'fix/counts-bats-sc2154' (build-loop self-merge)`: one `# shellcheck disable=SC2154` comment line in `test/scripts/questions-counts.bats` (bats sets `$stderr` under `--separate-stderr`), which clears the warning that turned the health check red; no assertion changed.
   - `3967c19f Merge branch 'docs/answers-file-marks-answered' (build-loop self-merge)`: docs only, a research doc on marking entries answered from a committed answers file, its brief and its review records; no script or test changed.
@@ -135,16 +189,16 @@ Install the release that carries both `questions.sh counts` fixes you approved: 
   - `f32e3bff` (Q-441 [1]): `scripts/questions.sh counts` counts an entry answered "before" its Opened date (a UTC-versus-local date slip) as opened and answered, adds no wait for it to the median or max, and names it on a new stdout line `No wait (answered before its Opened; ...)`. Every other "nothing counted" refusal stays. One new bats case.
   - `84bd18db` (Q-445 [1]): `counts` splits each entry's row on a separator byte (`\037`) instead of a tab, so an entry with an empty slug is refused every time, and one holding that byte in its heading, Needs line or summary is refused by ID; three new bats cases; the `archive_dates` comment says Opened usually carries the local date. On the repo's own data the output matches the previous code's (the loop's claim). This leaves the shellcheck warning at `test/scripts/questions-counts.bats:121` as it was (roadmap Now agent work).
   - `697ac7ff` (Q-442 [1]): docs only, the after-the-fact review of the hand-merged test-run resume change; no script or test changed.
-- Routine: 13 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`), 2 hand commits of answers (`d6cfb215`, `ceb272da`) and 1 hand commit of harness feedback (`e0153779`, docs only).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..3967c19f194d88a610a0de1f5d6b58cae40d61d4`
-- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 63 paths.
+- Routine: 15 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`, `08a8cd08`, `530b3b34`), 2 hand commits of answers (`d6cfb215`, `ceb272da`) and 1 hand commit of harness feedback (`e0153779`, docs only).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..530b3b34423fb210120e280205b3a04e256c53f6`
+- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 64 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: only if the install re-blesses (it does when a release changes a file under `devcontainer-config/` or `hooks/`; this one changes neither, so it should not), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install)
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-432 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "3967c19f194d88a610a0de1f5d6b58cae40d61d4:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 3967c19f194d88a610a0de1f5d6b58cae40d61d4: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "530b3b34423fb210120e280205b3a04e256c53f6:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 530b3b34423fb210120e280205b3a04e256c53f6: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
