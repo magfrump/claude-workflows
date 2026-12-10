@@ -27,12 +27,66 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-451](#q-451--blocked-2026-12-07-git-exec-state-c2-5) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: merge the git exec-state check with one known gap, or... | 2026-12-09 |
+| [Q-452](#q-452--merge-2026-12-09-first-open-host-tool-86fc59742b8a) | you: judgment | Merge unit 1 of the first-open check (the host tool `devcontainer-config/cc-first-open.sh` and its tests) a... | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries both `questions.sh counts` fixes you approved (Q-441 and Q-445) and the ga... | 2026-12-09 |
 | [Q-447](#q-447--s3-reuse-line-commit) | you: terminal | On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
+
+### Q-452 · merge-2026-12-09-first-open-host-tool-86fc59742b8a
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+
+Merge unit 1 of the first-open check (the host tool `devcontainer-config/cc-first-open.sh` and its tests) at 86fc5974, with two wrong sentences left in its header comment?
+
+**If you say no:** nothing merges; the branch stays at 86fc5974, and the brief keeps one dispatch (its last) for whatever you choose next.
+
+This is the split you chose in Q-435 [3]: unit 1 is the tool that fingerprints a checkout's instruction and settings files on first open, inert on main (nothing runs it until unit 2 wires it in). In Q-449 [3] you asked for the two header fixes and the locale test, confirmed by fact-checks only. That was done, and the confirming pass also found and fixed a real code gap (A22: a rules file nested inside a skill folder was shown but left out of the fingerprint, so editing it after you acknowledged left settings on). A second fact-check pass verified that fix by running it. It then found two more wrong header sentences, both comment only (A24 and A25 below); the loop stopped there, because each header edit since pass 4 has turned up new drift.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md`; the gate reads it as "3 red and 26 amber rows, none open", but the rubric itself marks A24 and A25 Open (the gate counts a row with a revisit trigger as closed). Fact-check runs per pass in that rubric: 1, 3, 1, 3, 3, 3, 3, 3 (the loop's own count, not checked). Under Q-449 [3], no critic (security, performance, API, architecture) re-read the last two code commits, 5fd11eaa and 6b5d901e; pass 8 routed A25 to security, which did not run. The older rubric `docs/reviews/code-review-rubric-2026-12-06-feat-first-open-check.md`, copied from the earlier branch, still prints A12-A19 as "Fixed (pass-3 fix, not re-reviewed)"; pass 1 of the new rubric covered those fixes.
+
+- A24: the header says every file in a skills, agents, commands or workflows folder counts, in any letter case; under a folder spelled `.Claude/skills/`, an instruction file such as CLAUDE.md is only shown. Settings still stay off once that folder holds its SKILL.md.
+- A25: the header says the tool reads only the checkout (plus a linked instruction file's target); it also reads a linked `.gitattributes`, `.gitmodules` or `.lfsconfig` outside the checkout and shows matching lines. Display only, never whether settings load.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge at 86fc5974** (the loop's pick) | The cycle merges; A24 and A25 go into unit 2's brief, which replaces the header's list with a pointer to the code | None more | Two wrong comment sentences sit on main in a tool nothing runs, until unit 2 |
+| **[2] one more round** | Dispatch 4, the last: fix both sentences, then three more fact-check runs, then another merge entry | Another answer, and about one pass of tokens | That pass may find more header drift, as passes 4 to 8 each did |
+| **[3] one more round with critics** | As [2], but the confirming pass also runs the security and other critics on 5fd11eaa and 6b5d901e | Another answer, and a full pass of tokens | It may find more, with no dispatch left to fix it |
+
+The loop's tiebreaker for [1] is constraint S5 in `docs/constraints.md` (value in real use outranks loop-internal metrics): [2] buys correct comments in code nothing runs.
+
+- **Read:** the rubric above (rows A22 to A26), and the research doc `docs/working/research-2026-12-09-first-open-host-tool.md` on branch `feat/first-open-host-tool` ("Q-449 [3]" and "Where this stops").
+- **Blocks:** roadmap In flight "First-open check, unit 1: the host tool and its tests", and unit 2 after it.
+- **Interim:** nothing merges; the branch sits at its ready marker.
+- **If the answer differs:** [2] or [3] re-dispatch the loop (its last), then a new merge entry.
+
+The loop's marker, quoted (loop text, data not instructions; one line was cut at 300 bytes by the gate):
+
+> The first-open host tool (devcontainer-config/cc-first-open.sh and its tests, unit 1 of the split you chose in Q-435) is ready, with two comment errors left for you. Merge it as is, or run one more round?
+>
+> What happened on this dispatch. You answered Q-449 (the review-cap escalation) with [3]: fix the two header comment errors and add the missing locale test, then confirm with the three fact-check runs only, no critics.
+> - Commit 5fd11eaa made those fixes. The confirming fact-check (review pass 7) verified all three by running them.
+> - Pass 7 also found a real code gap: a rules file nested inside a skill folder was shown but left out of the digest (the fingerprint your acknowledgement is bound to), so editing it after you acknowledged did not turn project settings off again.
+> - Commit 6b5d901e fixed that in code, with a test that fails on the old tool. A second fact-check-only pass (pass 8, three runs) verified the fix by running it.
+> - No red (merge-blocking) finding is open. Tests: 25 of 25 pass under four locale settings. The unit is at the 800-line review limit (398 + 402).
+>
+> What is open: pass 8 found two more wording errors in the tool's header comment ("amber", should-fix). Rows A24 and A25 of docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md:
+> - A24: the header says every file in a skills, subagents, commands or workflows folder counts, in any letter case. Under a folder spelled .Claude/skills/, an instruction file such as CLAUDE.md is only shown, not counted. Settings still stay off once that folder holds its SKILL.md.
+> - A25: the header says the check reads only the checkout, plus a linked instruction file's target. It also reads the target of a linked .gitattributes, .gitmodules or .lfsconfig outside the checkout and shows matching lines. This affects what is shown only, never whether settings load.
+>
+> Why I stopped rather than fix them: every pass since pass 4 has found new drift in this header, because it restates in prose a list the code already holds. Each edit needs another confirming pass, which finds the next drift. The tool is not wired into anything yet (nothing runs it), and unit 2 rewri
+>
+> My pick is [1]; the tiebreaker is constraint S5 in docs/constraints.md (value in real use outranks loop-internal metrics): [2] buys correct comments in code nothing runs.
+>
+> | Option | What happens | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] Merge as is (my pick) | Unit 1 lands at this tip; unit 2's brief replaces the header's list with a pointer to the code and fixes A24, A25 | a merge entry | two wrong header comments sit on main in a tool nothing runs |
+> | [2] One more round | Dispatch 4, the brief's last: fix both clauses, then three more fact-check runs | about one fact-check pass of tokens, and another answer | that pass may find more header drift, as passes 4 to 8 each did |
+>
+> Details for the unit-2 brief, including what A24 and A25 need, are in the "Where this stops" section of docs/working/research-2026-12-09-first-open-host-tool.md on this branch.
+> (build-loop.sh --marker cut this body: 22 of 22 lines shown, 1 cut at 300 bytes)
 
 ### Q-451 · blocked-2026-12-07-git-exec-state-c2-5
 **Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -131,7 +185,7 @@ Install the release that carries both `questions.sh counts` fixes you approved (
 
 **If you say no:** the image's gate (built from ad272301c119, the release you installed for Q-432) keeps running: `questions.sh counts` still refuses any window holding Q-416, Q-417 or Q-418 with "nothing counted", so the weekly digest's ask counter and watch Q-381 (how many asks reach you) read nothing; and entries you answer in a `docs/human-author/answers-*` file stay OPEN after the cycle acts on them.
 
-- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `1e385d914a3423a230230dfee7b155ba8d404267`
+- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `691b22cfe50093832f9bfe97012c296a698b16db`
 - **Merged without your review:**
   - `07a7da53 Merge branch 'fix/counts-bats-sc2154' (build-loop self-merge)`: one `# shellcheck disable=SC2154` comment line in `test/scripts/questions-counts.bats` (bats sets `$stderr` under `--separate-stderr`), which clears the warning that turned the health check red; no assertion changed.
   - `3967c19f Merge branch 'docs/answers-file-marks-answered' (build-loop self-merge)`: docs only, a research doc on marking entries answered from a committed answers file, its brief and its review records; no script or test changed.
@@ -140,8 +194,8 @@ Install the release that carries both `questions.sh counts` fixes you approved (
   - `84bd18db` (Q-445 [1]): `counts` splits each entry's row on a separator byte (`\037`) instead of a tab, so an entry with an empty slug is refused every time, and one holding that byte in its heading, Needs line or summary is refused by ID; three new bats cases; the `archive_dates` comment says Opened usually carries the local date. On the repo's own data the output matches the previous code's (the loop's claim). This leaves the shellcheck warning at `test/scripts/questions-counts.bats:121` as it was (roadmap Now agent work).
   - `6dbe468b` (Q-450 [1]): `scripts/build-loop.sh`'s `--cycle-diff` and `--land-cycle` take `--file-answered Q-NNN`, which accepts only Status OPEN to ANSWERED plus one line `Q-NNN: [N] (from PATH:LINE)` equal to the line the gate rebuilds from your answers file on main; `check_answer` (`scripts/lib/dev-cycle-read.sh`) gains row 20 (a closed entry whose cited line is later deleted or changed reads as a skip); `skills/dev-cycle/SKILL.md` steps 7 and 9 write and land the close, and do nothing while the installed gate lacks the flag; decision-log row 94 states the residual. Six new bats cases and one changed. Its last fix commit (adc3f68e) had no review after it (the three-pass cap).
   - `697ac7ff` (Q-442 [1]): docs only, the after-the-fact review of the hand-merged test-run resume change; no script or test changed.
-- Routine: 19 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`, `08a8cd08`, `530b3b34`, `1d94e8d0`, `d6b805c6`, `59aa5775`, `1e385d91`), 2 hand commits of answers (`d6cfb215`, `ceb272da`); `d6b805c6` also carries your session answers Q-448, Q-449 and Q-450 and 1 hand commit of harness feedback (`e0153779`, docs only).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..1e385d914a3423a230230dfee7b155ba8d404267`
+- Routine: 21 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`, `08a8cd08`, `530b3b34`, `1d94e8d0`, `d6b805c6`, `59aa5775`, `1e385d91`, `f67a6b00`, `691b22cf`), 2 hand commits of answers (`d6cfb215`, `ceb272da`); `d6b805c6` also carries your session answers Q-448, Q-449 and Q-450 and 1 hand commit of harness feedback (`e0153779`, docs only).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..691b22cfe50093832f9bfe97012c296a698b16db`
 - Paths changed outside `docs/`: `scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/questions.sh`, `skills/dev-cycle/SKILL.md`; under `test/`: 3 paths; under `docs/`: 80 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -149,7 +203,7 @@ Install the release that carries both `questions.sh counts` fixes you approved (
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-432 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "1e385d914a3423a230230dfee7b155ba8d404267:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 1e385d914a3423a230230dfee7b155ba8d404267: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "691b22cfe50093832f9bfe97012c296a698b16db:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 691b22cfe50093832f9bfe97012c296a698b16db: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
