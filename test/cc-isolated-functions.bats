@@ -2160,6 +2160,66 @@ not_root() {
   [[ "$output" == *"+ hook $SCAN_WS/.githooks/pre-push "* ]]
 }
 
+# The two C4 cases below (docs/reviews/code-review-rubric-2026-12-08-fix-q439-hermetic-git.md)
+# shim the network tools in their own body, not in setup() as CLAUDE.md asks,
+# so the rest of this suite is unchanged: each shim records that it ran and
+# fails, and the case wants no record.
+net_shims() {
+  local b
+  mkdir -p "$TEST_TMPDIR/netshim"
+  for b in claude curl gh wget; do
+    printf '#!/bin/sh\necho "%s $*" >> "%s/network-called"\nexit 97\n' "$b" "$TEST_TMPDIR" > "$TEST_TMPDIR/netshim/$b"
+    chmod +x "$TEST_TMPDIR/netshim/$b"
+  done
+  PATH="$TEST_TMPDIR/netshim:$PATH"
+}
+no_net() { [ ! -e "$TEST_TMPDIR/network-called" ] || { echo "a network tool was called:"; cat "$TEST_TMPDIR/network-called"; return 1; }; }
+
+@test "exit scan C4: YOUR absolute global core.hooksPath outside the checkout does not hide a hook planted in .git/hooks" {
+  # The owner's host shape (Q-439): with it git skips .git/hooks, but a plant
+  # there runs again once the setting goes, so the scan must still name it.
+  net_shims
+  scan_repo
+  mkdir -p "$TEST_TMPDIR/owner-hooks"
+  export GIT_CONFIG_GLOBAL="$TEST_TMPDIR/host.gitconfig"
+  git config --global core.hooksPath "$TEST_TMPDIR/owner-hooks"
+  [ "$(git -C "$SCAN_WS" config --show-scope core.hooksPath)" = "global	$TEST_TMPDIR/owner-hooks" ]
+  local before; before="$(git_exec_snapshot "$SCAN_WS")"
+  plant_hook "$SCAN_WS/.git/hooks" pre-push
+  run git_exit_scan "$SCAN_WS" "$before"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"+ hook $SCAN_WS/.git/hooks/pre-push  file 755 "* ]]
+  [ -z "$(ls -A "$TEST_TMPDIR/ran")" ]
+  no_net
+}
+
+@test "exit scan C4: YOUR system config (GIT_CONFIG_SYSTEM) is read once the pin lets git read it; pinned, it is kept out" {
+  # The scan reads config with a bare `git config --list` from / (cc-exit-scan.sh,
+  # _snap_host_config), so system config counts wherever git reads it. The
+  # helper's GIT_CONFIG_NOSYSTEM=1 keeps a runner's system file out.
+  net_shims
+  scan_repo
+  printf '[core]\n\thooksPath = .githooks\n' > "$TEST_TMPDIR/system.gitconfig"
+  export GIT_CONFIG_SYSTEM="$TEST_TMPDIR/system.gitconfig"
+  # Pinned: git sees no hooksPath, so the scan does not walk .githooks.
+  [ -z "$(git -C "$SCAN_WS" config core.hooksPath)" ]
+  local before; before="$(git_exec_snapshot "$SCAN_WS")"
+  plant_hook "$SCAN_WS/.githooks" pre-push
+  run git_exit_scan "$SCAN_WS" "$before"
+  [ "$status" -eq 0 ] || { echo "pinned: $output"; false; }
+  rm "$SCAN_WS/.githooks/pre-push"
+  # Unpinned: the system file's relative hooksPath is walked inside the checkout.
+  unset GIT_CONFIG_NOSYSTEM
+  [ "$(git -C "$SCAN_WS" config --show-scope core.hooksPath)" = "system	.githooks" ]
+  before="$(git_exec_snapshot "$SCAN_WS")"
+  plant_hook "$SCAN_WS/.githooks" pre-push
+  run git_exit_scan "$SCAN_WS" "$before"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"+ hook $SCAN_WS/.githooks/pre-push "* ]]
+  [ -z "$(ls -A "$TEST_TMPDIR/ran")" ]
+  no_net
+}
+
 @test "exit scan (e): even an inert config change (user.name) is reported, not allowlisted" {
   scan_repo
   local before; before="$(git_exec_snapshot "$SCAN_WS")"

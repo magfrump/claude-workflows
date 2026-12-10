@@ -444,9 +444,14 @@ refused() {
             packed) git -C "$c/.." pack-refs --all; mv "$c/packed-refs" "$BATS_TEST_TMPDIR/out/p"; ln -s "$BATS_TEST_TMPDIR/out/p" "$c/packed-refs"; want="packed-refs" ;;
         esac
         [ -L "$c/$want" ] || { echo "$k: setup did not plant a symlink at $want"; false; }
-        ls -lR "$BATS_TEST_TMPDIR/out" > "$BATS_TEST_TMPDIR/out.before"
+        # Epoch times, not ls's default: that prints a time of day only for an
+        # mtime in the last six months and not in the future, so a clock that
+        # steps back (seen under WSL2) turned an unchanged entry's "13:17" into
+        # "2026"; and it hides a write within the minute. The three listing
+        # pairs in this file share this style.
+        ls -lR --time-style=+%s.%N "$BATS_TEST_TMPDIR/out" > "$BATS_TEST_TMPDIR/out.before"
         ans alpha Q-001 x; refused alpha "$want in the git directory is a symlink or leaves it"
-        ls -lR "$BATS_TEST_TMPDIR/out" | cmp -s - "$BATS_TEST_TMPDIR/out.before" || { echo "$k: a write landed outside"; false; }
+        ls -lR --time-style=+%s.%N "$BATS_TEST_TMPDIR/out" | cmp -s - "$BATS_TEST_TMPDIR/out.before" || { echo "$k: a write landed outside"; false; }
     done
 }
 
@@ -588,10 +593,10 @@ notemp() { local x; for x in "$1"/.questions.*; do [ ! -e "$x" ] || return 1; do
     cmp -s "$BATS_TEST_TMPDIR/qlink" "$BATS_TEST_TMPDIR/orig"; rm "$F"; mv "$BATS_TEST_TMPDIR/qlink" "$F"
     for l in docs docs/working; do
         rm -rf "$BATS_TEST_TMPDIR/out"; mkdir "$BATS_TEST_TMPDIR/out"; mv "$a/$l" "$BATS_TEST_TMPDIR/out/d"; ln -s "$BATS_TEST_TMPDIR/out/d" "$a/$l"
-        ls -lR "$BATS_TEST_TMPDIR/out" > "$BATS_TEST_TMPDIR/out.before"
+        ls -lR --time-style=+%s.%N "$BATS_TEST_TMPDIR/out" > "$BATS_TEST_TMPDIR/out.before"
         ans alpha Q-001 x; refused alpha "$l in main's checkout $R is a symlink"
         q="$BATS_TEST_TMPDIR/out/d/questions.md"; [ "$l" = docs/working ] || q="$BATS_TEST_TMPDIR/out/d/working/questions.md"
-        ls -lR "$BATS_TEST_TMPDIR/out" | cmp -s - "$BATS_TEST_TMPDIR/out.before" && cmp -s "$q" "$BATS_TEST_TMPDIR/orig" || { echo "$l: a write landed outside"; false; }
+        ls -lR --time-style=+%s.%N "$BATS_TEST_TMPDIR/out" | cmp -s - "$BATS_TEST_TMPDIR/out.before" && cmp -s "$q" "$BATS_TEST_TMPDIR/orig" || { echo "$l: a write landed outside"; false; }
         rm "$a/$l"; mv "$BATS_TEST_TMPDIR/out/d" "$a/$l"
     done
     # The control: with each cause undone, the same answer writes.
@@ -613,9 +618,9 @@ notemp() { local x; for x in "$1"/.questions.*; do [ ! -e "$x" ] || return 1; do
             index) link "$c/index"; want="index in the git directory is a symlink" ;;
             log) link "$c/logs/HEAD"; want="logs/HEAD in the git directory is a symlink" ;;
         esac
-        ls -lR "$BATS_TEST_TMPDIR/out" > "$BATS_TEST_TMPDIR/out.before"
+        ls -lR --time-style=+%s.%N "$BATS_TEST_TMPDIR/out" > "$BATS_TEST_TMPDIR/out.before"
         ans alpha Q-001 x; refused alpha "$want"
-        ls -lR "$BATS_TEST_TMPDIR/out" | cmp -s - "$BATS_TEST_TMPDIR/out.before" || { echo "$k: a write landed outside"; false; }
+        ls -lR --time-style=+%s.%N "$BATS_TEST_TMPDIR/out" | cmp -s - "$BATS_TEST_TMPDIR/out.before" || { echo "$k: a write landed outside"; false; }
     done
 }
 
