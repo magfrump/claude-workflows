@@ -54,7 +54,7 @@ Every failure was in `heads`, the case whose out/ entries are newest at listing 
 
 ### Fix
 
-All three `ls -lR` comparisons in `test/scripts/board.bats` (lines 447/449, 591/594, 616/618 before the fix: this case, the in-place docs/ case and the in-place W case, which failed the same way in the 2026-12-06 and 2026-12-09 health checks) now use `ls -lR --time-style=+%s.%N`. That prints the epoch time with nanoseconds whatever the clock says now, so a clock step cannot change it, and a write within the same minute now shows. The case asserts the same things. Prior art: `test/scripts/approval-reask-scan.bats:312` already lists with `--time-style=+%s.%N`. GNU ls is already assumed there and by the board suite's host runs.
+All three `ls -lR` comparisons in `test/scripts/board.bats` (lines 447/449, 591/594, 616/618 before the fix: this case, the in-place docs/ case and the in-place W case; the W case is the one the 2026-12-06 and 2026-12-09 health checks recorded failing with "a write landed outside") now use `ls -lR --time-style=+%s.%N`. That prints the epoch time with nanoseconds whatever the clock says now, so a clock step cannot change it, and a write within the same minute now shows. The case asserts the same things. Prior art: `test/scripts/approval-reask-scan.bats:312` already lists with `--time-style=+%s.%N`. GNU ls is already assumed there and by the board suite's host runs.
 
 ### Result after the fix
 
@@ -63,7 +63,7 @@ All three `ls -lR` comparisons in `test/scripts/board.bats` (lines 447/449, 591/
 | Alone | 60 | 0 |
 | Under `scripts/run-tests.sh --all --jobs 8` (load average 30; that full run itself exited 0) | 60 | 0 |
 
-Pattern for other suites: any test that compares `ls -l` output taken at two times should pass `--time-style=+%s.%N` (or `--full-time`). Today the three board.bats lines were the only `ls -lR` comparisons under `test/` (`rg -n "ls -lR" test/`).
+Pattern for other suites: any test that compares `ls -l` output taken at two times should pass `--time-style=+%s.%N` (or `--full-time`). Today the three board.bats listing pairs were the only `ls -lR` comparisons under `test/` (`rg -n "ls -lR" test/`); the other two-time `ls` comparisons (`test/scripts/approval-reask-scan.bats:312`, `test/scripts/live-verify-trailer-scan.bats:283-285`) already use a full time style.
 
 ## C4: the two git-config gaps
 
@@ -73,14 +73,14 @@ Source: row C4 of `docs/reviews/code-review-rubric-2026-12-08-fix-q439-hermetic-
 
 The brief asks for a hermetic-git.bats case. The security finding behind it asked for a scan case. They pin different things, so both were added:
 
-- `test/hooks/hermetic-git.bats`, "a caller's global core.hooksPath outside the checkout runs no hook in a pinned fixture (C4)". An owner config holds an absolute `core.hooksPath` to `$T/owner/hooks`, whose `post-commit` exits 0 and writes a marker. The control commits with that config and wants the marker. The case then exports the config, calls `pin_hermetic_git` (as a suite's setup() does), commits, and wants no marker. The existing hostile-caller cases used a refusing hook, which shows only as a failed inner case; this one has a hook that does not fail, so only the marker shows that it ran.
+- `test/hooks/hermetic-git.bats`, "a caller's global core.hooksPath outside the checkout runs no hook in a pinned fixture (C4)". An owner config holds an absolute `core.hooksPath` to `$T/owner/hooks`, whose `post-commit` exits 0 and writes a marker. The control commits with that config and wants the marker. The case then exports the config, calls `pin_hermetic_git` (as a suite's setup() does), commits, and wants no marker. The existing hostile-caller cases use a refusing hook, which shows as a failed inner case and in a log that `caller_untouched` checks; this one has a hook that does not fail, so only the marker shows that it ran.
   - Shown to fail without the isolation: with `GIT_CONFIG_GLOBAL=/dev/null` dropped from `hermetic-git.bash`'s export line (local edit, restored with `git checkout --`), it fails: "the owner's global hooksPath hook ran 1 time(s) under the pin".
 - `test/cc-isolated-functions.bats`, "exit scan C4: YOUR absolute global core.hooksPath outside the checkout does not hide a hook planted in .git/hooks". This is the owner's host shape. Git skips `.git/hooks` while that setting is in place, but a hook planted there would run again once the setting goes, so the scan must still name it.
   - A mutant scan that skips `.git/hooks` when a global hooksPath is set (`cc-exit-scan.sh:880`, local edit, restored) fails this case. The existing "a hook planted in .git/hooks is named" case still passes against that mutant, which confirms the gap.
 
 ### Second gap: GIT_CONFIG_SYSTEM
 
-What the code does: `devcontainer-config/cc-exit-scan.sh:612` reads config with `(cd / && git --no-pager config "${src[@]}" --no-includes --show-origin --null --list)`, which has no scope flag. So it reads system config whenever git does, and the comment at `:599` ("your own global and system config") is accurate. The test helper's `GIT_CONFIG_NOSYSTEM=1` (`test/hooks/hermetic-git.bash:40`) keeps a runner's system file away from the scan in the suite.
+What the code does: `devcontainer-config/cc-exit-scan.sh:612` reads config with `(cd / && git --no-pager config "${src[@]}" --no-includes --show-origin --null --list)`, which has no scope flag at the top level (it passes `--file` only when it follows an include). So it reads system config whenever git does, and the comment at `:599` ("your own global and system config") is accurate. The test helper's `GIT_CONFIG_NOSYSTEM=1` (`test/hooks/hermetic-git.bash:42`) keeps a runner's system file away from the scan in the suite.
 
 The case, "exit scan C4: YOUR system config (GIT_CONFIG_SYSTEM) is read once the pin lets git read it; pinned, it is kept out", checks both:
 
