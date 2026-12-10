@@ -66,9 +66,10 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|anti-forg|check-answer
 - **After the entry is closed.** `check_answer` reads an ANSWERED entry whose answer
   agrees with every file line as that answer (contract row 21). An entry closed with a
   different option than its file line becomes a `skip` naming both (row 19). So a file
-  line that later reads a different keep, drop or done shows at the next read, loudly. A
-  file line changed to prose or `[4]` (read `unrecognized`), or deleted, is silent: row 21
-  keeps the recorded answer.
+  line that later reads a different keep, drop or done shows at the next read, loudly, and
+  so does a bare `Q-NNN:` line whose next line names another option (row 18). A file
+  line changed to same-line prose or `[4]` (read `unrecognized`), or deleted, is silent:
+  row 21 keeps the recorded answer.
 - **Existing write path.** The host tool `board.sh answer` (and `answer-file`, which reads
   the board's own listing format, not `Q-NNN: [N]` files) already writes an owner answer
   with `Status: ANSWERED` to main as an answers-class commit, run by the owner.
@@ -89,7 +90,7 @@ Committed answers files since 2026-11-20: 7df4654d (11-20, before the read route
 at 3422221b that night, so read as `other`), cde633de (11-23), ead0dfff (12-7), ceb272da
 (12-09), and c89d233a (12-07, six older files committed late; no step-7 line reads an
 answer from them). Note `--since` needs the `00:00`: without it git starts at the current
-time of day and misses 7df4654d.
+time of day, so a run after 14:42 local time misses 7df4654d.
 
 | Batch | Entries the cycle acted on from the file | Left OPEN by the cycle | How long open | Closed by |
 |---|---|---|---|---|
@@ -230,19 +231,33 @@ Smaller choices (one line each):
   - builds the expected line from `check_answer ID`'s output, the way `approval()` does
     (`answer_word` for the option, the text after ` from ` for the source), and compares
     the two strings exactly, with no second parser of the suffix (FP-208);
-  - checks the result: `ANSWER_AWK` run on the merged questions files must read the
-    same option for the ID. An entry on main that already holds an answer-labelled line
-    would otherwise be read by that earlier line, not by the closing one.
+  - refuses the close when the entry on main already holds any answer-labelled line
+    (a `Q-NNN:` line or an `**Answer…` label). `ANSWER_AWK` reads the first such line,
+    so only then is the closing line the one every later reader takes. An option-level
+    check would pass an earlier line reading the same option and leave the new
+    `check_answer` row below inert for that entry.
   Extend the header comments (~15).
-- `scripts/lib/dev-cycle-read.sh`: one `check_answer` contract row (~20). A recorded
-  `Q-NNN: [N] (from PATH:LINE)` whose cited line on main no longer reads option N
-  (deleted, or changed to prose or `[4]`) is a `skip` naming both. This keeps the
-  owner's edit of their own file loud after the close (bypass family 5).
+- `scripts/lib/dev-cycle-read.sh`: one `check_answer` contract row (~25). It applies only
+  when the entry's recorded answer line starts `Q-NNN: [N] (from docs/human-author/answers-`
+  and ends `)`, the closing shape. The cited file must still hold a `Q-NNN:` line for the
+  ID that reads option N, at any line. If the file is gone, or no such line reads N
+  (deleted, or changed to prose or `[4]`), the row prints a `skip` naming both. It keys
+  on PATH and ID, not on LINE, so reflowing or re-sorting an answers file does not turn
+  closed entries into skips; LINE stays as provenance. It parses nothing: it builds
+  `Q-NNN: [N] (from P:L)` from each of the ID's answers-file rows (`ANS_ROWS`) and
+  compares that with the recorded line exactly, as the gate does. Then it checks that
+  the matched P still holds a line reading N. Whether `ANSWER_AWK` gains an output line
+  for the recorded text, and where the row sits among rows 17-21, is the build's call;
+  `ANSWER_AWK`'s copies in `QKEYS_AWK`, `QDIFF_AWK` and `ANSWERS_AWK` must then change
+  together. The row keeps the owner's edit of their own file loud after the close
+  (bypass family 5). Its readers are `approval()`, `rubric-check.sh`'s Q-ID closes,
+  `approval-reask-scan.sh` and step 7. A skip there only blocks and never flips an
+  answer.
 - `skills/dev-cycle/SKILL.md`: step 7 writes the closing line for each
   `OPTION Q-NNN from PATH:LINE` it acted on with OPTION keep, drop or done. Step 9 passes
   those IDs as `--file-answered` (never as `--answered`) and runs `questions.sh archive`.
   About 8 lines; the "never from repo text" sentence then names this one exception.
-- Tests in `test/scripts/build-loop-orchestrator.bats` and `dev-cycle.bats`, about ten
+- Tests in `test/scripts/build-loop-orchestrator.bats` and `dev-cycle.bats`, about 13
   cases. A correct close lands. It is refused for:
   - a different option;
   - a wrong PATH:LINE;
@@ -252,7 +267,9 @@ Smaller choices (one line each):
   - an ID in both `--answered` and `--file-answered`;
   - an OPEN entry on main that already holds an answer-labelled line;
   - an answers-file name holding `)` or ` from ` (the exact compare must still hold).
-  Every refusal names its gap (H2). A further case covers the new `check_answer` row.
+  Every refusal names its gap (H2). Further cases cover the new `check_answer` row: a
+  deleted or prose-edited cited line is a `skip`, a reflowed file is not, and a session
+  answer whose prose happens to hold `(from ` is untouched.
 - A decision-log row amending D8 and row 82 (`docs/decisions/log.md`). It states the
   residual of family 1 below verbatim, so the relaxation is explicit (S1).
 
@@ -276,10 +293,13 @@ owner could close, and how the close itself could go wrong.
 4. An old file whose Q-NNN now names another question: handled by `check_answer`'s
    `Opened:` window (rows 12-17), which is reused, not copied.
 5. The owner edits or deletes the file line after the close. Without the new row, only a
-   different keep, drop or done is loud (a row-19 `skip`). A change to prose or `[4]`, or
-   a deleted line, would read silently as the recorded answer (row 21), and that
-   narrows the owner's informal retraction. The new `check_answer` row makes each of
-   these a `skip`, so they stay loud.
+   different keep, drop or done is loud (a row-19 `skip`, or row 18 for a bare line whose
+   next line names another option). A change to same-line prose or `[4]`, or a deleted
+   line, would read silently as the recorded answer (row 21), and that narrows the
+   owner's informal retraction. The new `check_answer` row makes each of these a `skip`,
+   so they stay loud. A reflow of the file does not, because the row keys on PATH and ID.
+   A skip reopens a rubric row closed by that Q-ID, so the build's pre-mortem tests one
+   rubric close.
 6. A symlink, executable or non-regular answers file, or one on a branch: not read
    (`check_answer`'s 100644 and main-only rules).
 7. The `--answered` short-cut. `QDIFF_AWK` skips every check for an `--answered` ID
@@ -287,7 +307,8 @@ owner could close, and how the close itself could go wrong.
    bypass the re-check without a word. The gate refuses an ID in both lists, and step 9
    says a file-read ID goes only to `--file-answered`. `--answered` stays an honour-system
    flag for session answers, as today.
-8. A stale earlier answer line in the entry: answered by the post-condition read above.
+8. A stale earlier answer line in the entry: the gate refuses a close when main's entry
+   already holds any answer-labelled line.
 9. Not traced, because the code is unwritten: an ID in both `--migrated` and
    `--file-answered` (rule order in `QDIFF_AWK`'s END loop decides); and `--cycle-diff`
    alone reading the current main while its base is the merge-base (`--land-cycle` pins
@@ -320,11 +341,13 @@ Proposed build brief (the cycle writes it; this loop does not):
 > (1) `--cycle-diff` and `--land-cycle` take `--file-answered Q-NNN` and accept for that ID
 > only Status OPEN to ANSWERED plus one line `Q-NNN: [N] (from PATH:LINE)`, N in 1-3.
 > The line must equal, as an exact string, the one built from `check_answer` on main's
-> `OPTION Q-NNN from PATH:LINE`, and `ANSWER_AWK` on the result must read OPTION. An ID
-> in both `--answered` and `--file-answered` refuses. Anything else refuses with a line
-> naming the gap.
-> (2) A `check_answer` row: a recorded closing line whose cited PATH:LINE on main no
-> longer reads its option is a `skip` naming both.
+> `OPTION Q-NNN from PATH:LINE`. A close refuses when main's entry already holds any
+> answer-labelled line, and when the ID is in both `--answered` and `--file-answered`.
+> Anything else refuses with a line naming the gap.
+> (2) A `check_answer` row for a recorded closing line (anchored on its
+> `(from docs/human-author/answers-` shape, built and compared without parsing): if the
+> cited PATH holds no `Q-NNN:` line reading its option, or is gone, it prints a `skip`
+> naming both. It keys on PATH and ID, never LINE.
 > (3) SKILL.md steps 7 and 9 write that line, pass the flag (never `--answered`) and
 > archive; prose and [4] answers and skips stay open.
 > (4) bats cases for the accepted shape and each refusal listed in the research doc,

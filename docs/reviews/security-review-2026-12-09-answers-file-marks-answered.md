@@ -1,40 +1,42 @@
-# Security Review — docs/answers-file-marks-answered (candidate C design)
+# Security Review — docs/answers-file-marks-answered, pass 2 (candidate C design, pass-1 fixes)
 
-**Scope:** `git diff f359c453..HEAD` (one new file: `docs/working/research-2026-12-09-answers-file-marks-answered.md`), reviewed as a design against `scripts/build-loop.sh` and `scripts/lib/dev-cycle-read.sh` at the worktree's HEAD
+**Scope:** `git diff bd7871e6..34afdab6 -- docs/working/` (the research doc's pass-1 fixes F1-F5), reviewed as a design against `scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/rubric-check.sh` and `scripts/approval-reask-scan.sh` at the worktree's HEAD
 **Date:** 2026-12-09
-**Based on:** Stage 1 code-fact-check (k=1): 0 Incorrect, 0 Stale, 3 Mostly Accurate (claims 1, 7, 9)
+**Based on:** Stage 1 code-fact-check pass 2: 0 Incorrect, 0 Stale, 3 Mostly Accurate (the `--since` time-of-day caveat; "changed to prose is silent" should say "same-line prose", because contract row 18 already makes a bare `Q-NNN:` line whose next line names another option a skip)
 
-Commit: bd7871e6
+Commit: 34afdab6
 
 ## Trust Boundary Map
 
 ```
-B1: [docs/human-author/answers-* on main, any committer]  → [check_answer: answers_index + OPTION_AWK, 100644, Opened: window] → [step 7 action (today) + proposed closing line]
-B2: [cycle agent's chore branch: questions.md / archive]   → [--cycle-diff / --land-cycle QDIFF_AWK + proposed file-close rule] → [main's questions record]
-B3: (new) [--file-answered Q-NNN argv, agent-chosen]        → [gate re-check: check_answer at MAIN_SHA == --main]          → [exception to "no answer line without --answered"]
-B4: [recorded ANSWERED entry + its cited file line]         → [later check_answer reads (rows 19/21)]                      → [future merges, re-dispatches, brief closes]
+B1: [docs/human-author/answers-* on main, any committer]   → [check_answer: answers_index + OPTION_AWK, 100644, Opened: window] → [step 7 action + proposed closing line]
+B2: [cycle agent's chore branch: questions.md / archive]    → [--cycle-diff / --land-cycle QDIFF_AWK + file-close rule + ANSWER_AWK post-condition (F1)] → [main's questions record]
+B3: [--file-answered / --answered Q-NNN argv, agent-chosen] → [gate: exact-string compare to check_answer at M (F4), both-lists refusal (F3)] → [exception to "no answer line without --answered"]
+B4: (moved) [recorded ANSWERED entry + its cited file line] → [check_answer: proposed new row (F2), rows 17-21]                  → [approval(), rubric-check qref closures, approval-reask-scan, step 7]
 ```
 
 Input-source classification:
 
 ```
-S1: answers-* file content on main      — runtime-mutable (any commit to main) — trusted as the owner's answer for acting on (Q-358 [1]);
-                                           UNTRUSTED as proof of owner authorship (--main-log's answers class "trusts content, from anyone")
-S2: --file-answered / --answered IDs     — request-time (agent argv)         — UNTRUSTED: honest-slip-reachable; must be re-checked, never believed
-S3: chore branch's questions files       — request-time (agent-written)      — UNTRUSTED for every answer/Status line (H1: input to the gate)
-S4: main's questions entry (Opened:, existing answer-labelled lines) — runtime-mutable — trusted for the window rule; its pre-existing lines are
-                                           not controlled by the cycle and can change what ANSWER_AWK reads first
-S5: build-loop.sh / dev-cycle-read.sh logic — deploy-time (image payload)    — trusted (H1), effective only after release (D6)
+S1: answers-* file content on main        — runtime-mutable (any commit to main) — trusted as the owner's answer for acting on (Q-358 [1]);
+                                             UNTRUSTED as proof of authorship (family 1 residual, now stated)
+S2: --file-answered / --answered IDs       — request-time (agent argv)           — UNTRUSTED: honest-slip-reachable; re-checked, never believed
+S3: chore branch's questions files         — request-time (agent-written)        — UNTRUSTED for every answer/Status line (H1: input to the gate)
+S4: main's questions entry (Opened:, pre-existing answer-labelled lines) — runtime-mutable — trusted for the window rule; its earlier
+                                             lines decide what ANSWER_AWK reads first
+S5: the recorded closing line's "(from PATH:LINE)" suffix — runtime-mutable (archive text) — UNTRUSTED as a parse input toward the new
+                                             row's file lookup (path text, not a grammar the lib owns)
+S6: build-loop.sh / dev-cycle-read.sh logic — deploy-time (image payload)       — trusted (H1), effective only after release
 ```
 
-The diff is prose only; nothing crosses a boundary yet. The design it recommends moves B2's boundary: an agent-supplied ID (S2) plus an agent-written line (S3) would be accepted when a re-read of S1 on main agrees. The questions below are whether that re-read covers what the closed record will actually say (B4), and whether S2 can bypass it.
+The diff is still prose only; nothing crosses a boundary yet. Pass 2 moves B4: a closed entry's reading now depends on its cited file line (S1) as well as its record. The questions are whether F1's post-condition guarantees that the closing line is the one later reads use, and whether the new row (F2) reads S5 safely, keys on something stable, and has known consumers.
 
 ## Findings
 
-#### 1. The proposed re-check verifies the added line, not the answer the closed entry will read
+#### 1. F1's post-condition checks the option, not the line: a same-option earlier answer line leaves F2's row inert, and the test list asks for a stricter rule than the design
 
 **Severity:** Medium
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:127-131, 279-283`; `scripts/lib/dev-cycle-read.sh:1206-1208`
+**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:233-235, 237-240, 253, 290`
 **Boundary:** B2, B4
 **Move:** 11 (bypass enumeration), 4 (check vs use)
 **Confidence:** Medium
@@ -42,8 +44,12 @@ The diff is prose only; nothing crosses a boundary yet. The design it recommends
 
 **Evidence:**
 ```
-  and `--land-cycle`. The gate accepts exactly Status OPEN to ANSWERED plus one added line
-  `Q-NNN: [N] (from PATH:LINE)`, and only after re-running `check_answer` on main. That
+  - checks the result: `ANSWER_AWK` run on the merged questions files must read the
+    same option for the ID. An entry on main that already holds an answer-labelled line
+    would otherwise be read by that earlier line, not by the closing one.
+```
+```
+  - an OPEN entry on main that already holds an answer-labelled line;
 ```
 ```
 !done {
@@ -51,158 +57,112 @@ The diff is prose only; nothing crosses a boundary yet. The design it recommends
   if (index(line, id ":") == 1) { result = option(substr(line, length(id) + 2)); done = 1; next }
 ```
 
-ANSWER_AWK reads the *first* answer-labelled line in an entry (a `Q-NNN:` line or `**Answer…` label), whether or not the entry is ANSWERED. An OPEN entry on main can already hold such a line (a note, a draft "**Answer (pending):**", a gloss line that slipped the "no line opens with `Q-NNN:`" rule). The proposed rule, modelled on `cleared()` (build-loop.sh 2652-2674, which accepts the fixed line anywhere because it is never read as an option), checks "old lines + exactly one added line" and that the added line agrees with main's file. After the land, `check_answer` reads the pre-existing line as H, not the closing line. If it reads another option, the next read is a row-19 skip (loud, but post-land, with the entry already ANSWERED and archived). If it reads unrecognized while the file reads an option, it is a skip too. So the gate passes a record whose effective answer it never checked. That is an H2 gap: the failure is loud, but only after the gate has let the change through. None of the seven bypass families or the six proposed bats cases covers it.
+ANSWER_AWK (`scripts/lib/dev-cycle-read.sh`) stops at the first answer-labelled line. The design's post-condition only requires that this first line reads the same option. Take an OPEN entry on main that already holds an answer-labelled line reading that option, for example a slipped gloss `Q-422: [3] if the walkthrough agrees`. The post-condition passes. The closed entry's first answer line is then that earlier line, not the `(from PATH:LINE)` closing line. Family 5's new row keys on "a recorded `Q-NNN: [N] (from PATH:LINE)`", so it never fires for this entry: the owner's later deletion, or same-line prose rewrite, of the file line reads silently as the recorded answer (row 21). That is exactly the gap F2 closes, reopened without a word (H2). The bats list (line 253) says such an entry *refuses* whatever its option. Only the stricter rule pass 1 offered as the alternative meets that, so the design text and the acceptance test disagree, and a builder who follows the design text writes a test that fails. Today's main has no OPEN entry with an answer-labelled line (checked), so this is an honest-slip path, not a live one. Confidence is Medium for that reason.
 
-**Recommendation:** Add a post-condition to acceptance criterion (1): run ANSWER_AWK (id Q-NNN) on the side's/merge's copy of the questions files and require it to print OPTION (the same reading `check_answer` printed on main). Or, more simply, refuse a file close when the base entry already holds any answer-labelled line. Add the bats case "an OPEN entry with an earlier answer-labelled line refuses".
+**Recommendation:** Make the post-condition line-exact: ANSWER_AWK (or a sibling output) must report that the line it read *is* the closing line. Or adopt the simpler rule: refuse a file close when the base entry already holds any answer-labelled line. Say which one in the design and in acceptance criterion (1), so it matches the line-253 test.
 
-#### 2. Closing makes a file answer sticky against the owner's retraction; bypass family 5 overstates
+#### 2. The new check_answer row keys on the cited line number, so a benign reflow of an answers file turns every closed entry citing it into a skip, in consumers the doc does not name
 
-**Severity:** Medium
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:66-69, 251`; `scripts/lib/dev-cycle-read.sh:1363, 1406`
+**Severity:** Low
+**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:237-240, 326-327`; consumers `scripts/lib/rubric-check.sh:323-336`, `scripts/approval-reask-scan.sh:297-302`, `scripts/build-loop.sh:1967-1985`
 **Boundary:** B4, B1
-**Move:** 5 (invert the access model)
+**Move:** 5 (invert the access model), 3 (error path)
 **Confidence:** High
 **Legibility-target:** for-orchestrator-synthesis
 
 **Evidence:**
 ```
-5. The file changed after the close: the next read is a row-19 `skip`, loud.
+- `scripts/lib/dev-cycle-read.sh`: one `check_answer` contract row (~20). A recorded
+  `Q-NNN: [N] (from PATH:LINE)` whose cited line on main no longer reads option N
+  (deleted, or changed to prose or `[4]`) is a `skip` naming both.
 ```
 ```
-# 21 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
+            # Closed only by an entry check_answer reads as answered on main
+            # (keep, drop, done, or an answer it cannot read as an option);
+            # open, a skip, empty or failed output leaves the row open.
 ```
 ```
-  if [[ -n "$src" && "$hit" != open && "$hit" != "$fr" && "$fr" != unrecognized ]]; then echo "skip $a: its entry in $where reads $hit but $src reads $fr"; return; fi
-```
-
-This confirms fact-check claim 7 and adds what it means for security. Today the entry stays OPEN, so the file line is the *only* source. If the owner deletes it or rewrites it to prose ("Q-422: wait, not yet") or `[4]`, the next read is `open Q-422` or `unrecognized`, and the cycle stops acting on it. That is a working, if informal, retraction channel for an honest slip (a wrong ID, a wrong option). After candidate C closes the entry, a deleted line or one changed to prose or `[4]` reads silently as the recorded H (row 21). Only a change to another keep/drop/done option is loud. Most of what C adds beyond Q-358 is here: Q-358 let a file answer drive action while it stays on the owner's own page. C turns it into a record that no longer tracks that page. The doc's "does C widen authority" analysis (families 1 and 5) misses this. Action authority is unchanged, but revocation is narrower, and the change applies to every later reader of the entry (`--merge --approved`, re-dispatch, brief closes), not only the iteration that acted.
-
-**Recommendation:** Correct family 5 to say that only a change to a different option (keep/drop/done) is loud, and that deleting the line or changing it to prose or `[4]` is silent. Then either state the narrowed retraction as an accepted residual in the decision-log row, or (better, and cheap because the closing line carries its provenance) add a check_answer row: a recorded `Q-NNN: [N] (from PATH:LINE)` whose cited PATH:LINE on main no longer reads option N is a skip naming both.
-
-#### 3. `--answered` short-circuits every check, so an ID passed there (or in both flags) skips the re-check
-
-**Severity:** Medium
-**Location:** `scripts/build-loop.sh:2684`; `docs/working/research-2026-12-09-answers-file-marks-answered.md:254, 279-283`
-**Boundary:** B3, B2
-**Move:** 5, 11
-**Confidence:** Medium (depends on where the new branch is placed in QDIFF_AWK's END loop)
-**Legibility-target:** for-author
-
-**Evidence:**
-```
-    if ((id in ok) || o[id] == nw[id]) continue
-```
-```
-7. Unchanged: `--answered` itself stays an honour-system flag for session answers.
+  if [[ "$ans" == skip\ * ]]; then cls="cannot-tell: $pid's answer cannot be read (${ans#skip "$pid": })"
 ```
 
-In QDIFF_AWK, `ok[]` (the `--answered` IDs) skips the whole comparison before any `cleared()`-style rule runs. If step 9 passes a file-acted ID as `--answered` by slip (the habit candidate B describes, and the route iteration 2026-12-09-2122 actually took), or passes it in both lists, the gate accepts any change to that entry, and the "re-checked by the gate" property is lost without a word. Family 7 states that `--answered` is unchanged but not how it interacts with the new flag. The brief's acceptance criteria and its six bats cases do not pin it.
+This answers the brief's question "could an edited file now block something it should not". Yes, by line drift, not by a flip. A skip never reads as an option, so the row cannot flip an answer. But it keys on LINE. Suppose the owner inserts a line near the top of an answers file, re-sorts it, or adds a heading. Every closed entry citing a later line of that file then "no longer reads option N" at its cited line, even though the same `Q-NNN: [N]` line is still in the file. Each becomes a skip, with no retraction. The doc says only "the next read". The real readers are: `approval()` (an archived merge approval stops approving), `rubric-check.sh` (a rubric row closed by that Q reopens, which blocks an unrelated loop's self-merge), `approval-reask-scan.sh` (`cannot-tell`) and step 7. It fails closed and loudly, so this is not a security violation, and it is rated Low. But clearing it needs the owner to undo an edit to their own file or hand-edit the archive, which is a new chore (S10). The doc names no remedy for it.
 
-**Recommendation:** Acceptance criterion (1) should refuse an ID given to both `--answered` and `--file-answered`. Step 9's prose should say that an ID step 7 read `from PATH:LINE` goes only to `--file-answered`. Better still, the gate refuses `--answered Q-NNN` when `check_answer` on main prints `… Q-NNN from …` for it (a file answer exists, so use the checked route). Add a bats case for the overlap.
+**Recommendation:** Key the row on PATH plus ID: a skip only when no `Q-NNN:` line for the ID in the cited PATH (from `ANS_ROWS`) reads option N, or the PATH is gone. Keep LINE as provenance only. Name the four consumers in the row's "Why" note and in family 5, so the build's pre-mortem tests one of them (a rubric qref row).
 
-#### 4. Parsing PATH:LINE out of the closing line inside QDIFF_AWK risks a second suffix parser
+#### 3. The new row must read PATH:LINE back out of the entry, which is the second suffix parser F4 removed from the gate, and its trigger shape is unanchored
 
 **Severity:** Low
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:221-225`; `scripts/lib/dev-cycle-read.sh:1398-1401`
-**Boundary:** B3
-**Move:** 2 (implicit sanitization)
+**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:229-231, 237-240, 326-327`
+**Boundary:** B4 (S5)
+**Move:** 2 (implicit sanitization assumption)
 **Confidence:** Medium
 **Legibility-target:** for-author
 
 **Evidence:**
 ```
-  only that shape for a flagged ID and printing `ID F file N PATH:LINE` (~25). Add a
-  bash check beside `image_cleared` that runs `check_answer ID`, applies the lib's
-  `answer_word`, and compares option, path and line (~20). Extend the header comments
+  - builds the expected line from `check_answer ID`'s output, the way `approval()` does
+    (`answer_word` for the option, the text after ` from ` for the source), and compares
+    the two strings exactly, with no second parser of the suffix (FP-208);
 ```
 ```
-answer_word() {
-  case "$1" in "keep $2 from "*|"drop $2 from "*|"done $2 from "*|"unrecognized $2 from "*) printf '%s\n' "${1%% from *}" ;; *) printf '%s\n' "$1" ;; esac
-}
+> (2) A `check_answer` row: a recorded closing line whose cited PATH:LINE on main no
+> longer reads its option is a `skip` naming both.
 ```
 
-The plan has awk split `(from PATH:LINE)` into its parts and print them for a later bash compare. `isanswers` allows any character in NAME except a slash, so a path may contain `)`, `:`, ` · ` or ` from `. An awk split that guesses wrong mostly fails closed (a correct close refused). But a loose split (for example taking the text up to the first `)`) could accept a line whose tail differs from what check_answer printed. FP-208 is about exactly this kind of drift between two parsers of the suffix.
+F4 avoids parsing the suffix in the gate, because answers-file names may hold `)` or ` from ` (line 254 tests that the gate copes). The new row has to do the reverse: it gets PATH:LINE from archive text (S5). ANSWER_AWK prints only the option, heading and Opened today, so the design needs a new output, plus a parse that the doc does not specify. ANSWER_AWK's labels are copied into QKEYS_AWK, QDIFF_AWK and ANSWERS_AWK ("change all of them together"). A naive `(from X:N)` parse has two failure modes. A path holding `)` or `:` selects the wrong cited line, which is either a spurious skip or a match against another line. A session answer whose prose happens to read `Q-300: [1] (from call notes:2)` is treated as provenance and skips. Checked: no archived `Q-NNN:` line on main carries `(from ` today, so nothing changes retroactively.
 
-**Recommendation:** Have awk print the whole added line. Bash builds the expected line from check_answer's output (`answer_word` for the option, `${raw#"$r from "}` for the source, as `approval()` already does at build-loop.sh ~1975) and compares the two strings for exact equality. Add a bats case with a `)` in the answers file's name.
-
-#### 5. The forged-answer residual leans on detectors that do not identify authorship
-
-**Severity:** Informational
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:240-244`; `scripts/build-loop.sh:2478-2481`
-**Boundary:** B1
-**Move:** 1 (trust per consequence)
-**Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:**
-```
-   only that the entry also leaves the live file. Residual: a forged answer is less
-   visible. It is still named in the final message (with PATH:LINE), in `--main-log`'s
-   `answers` line and in the archive's cited line.
-```
-```
-# counts, in any entry and from anyone (a revert restoring an old answer, a
-# loop answering an agent entry): the class trusts content (i2 security F1,
-# F19). The labels are --check-answer's (the lib's ANSWER_AWK, which points
-```
-
-Family 1's description is accurate, but the detectors it lists are an LLM-written final message (a detector, not a gate: H4) and a `--main-log` class that by design does not check authorship. For `you: judgment` entries that are not merges, the OPEN entry in the live file is the owner's most natural signal that "I never answered this". C removes that signal. A deliberately forged file is out of scope (constraints S1). An injection chain from outside text that makes a hand session write an answers file stays in scope, and C makes it quieter, not more powerful. This is consistent with S1's "a relaxation that states its residual risk is a valid design".
-
-**Recommendation:** Put this residual verbatim in the decision-log row the brief requires (criterion 4), so it is a stated relaxation and not an implicit one.
+**Recommendation:** Do it without parsing, as F4 does. For each `ANS_ROWS` row of the ID, build `Q-NNN: [n(H)] (from P:L)` and compare it with the recorded first answer line exactly (or, per finding 2, compare on P and the option). Apply the row only when that line starts with `Q-NNN: [N] (from docs/human-author/answers-` and ends with `)`. Say whether ANSWER_AWK gains an output line, and that its copies need no change.
 
 ## Untested bypass candidates
 
-The guardrail is proposed, not written, so "tested" below means traced against the code it would reuse.
-
-- Traced: bare `Q-NNN:` line with the answer on the next line (HINT). R is `unrecognized`, so check_answer prints no `from` line and the close refuses. Covered.
-- Traced: entry already ANSWERED on main. check_answer prints `H Q-NNN` with no ` from `, so the close refuses. Covered.
-- Traced: the archive move in the same land. QDIFF_AWK keys entries without the file name (2619-2620), so the move is neutral. Covered.
-- Traced: main moves between `--cycle-diff` and `--land-cycle`. Line 3049 requires `LAND_MAIN == MAIN_SHA`, and check_answer reads MAIN_SHA. Covered.
-- Traced: pre-existing answer line in the OPEN entry. This is Finding 1.
-- Traced: overlap with `--answered`. This is Finding 3.
-- Untested: an ID given to both `--migrated` (its ERE matches the entry) and `--file-answered`. The `mk` branch runs before the clear branch in the END loop, and which rule wins depends on implementation order. Not traced because the code is unwritten.
-- Untested: `--cycle-diff` alone. Its base is `merge-base(HEAD, main)`, while check_answer reads the current MAIN_SHA, so the two can differ inside `--cycle-diff`. `--land-cycle` is authoritative and pinned, so this only affects whether the pre-check and the land agree. Not traced.
-- Untested: an answers-file name containing `)` or ` from ` (Finding 4). Depends on the parser not yet written.
+- **An ID in both `--migrated` and `--file-answered`**: rule order in QDIFF_AWK's END loop (`if (id in mk)` is tried before `cleared()`). Not traced: the code is unwritten. The doc lists it as family 9.
+- **`--cycle-diff` alone re-checking against the current main while its base is the merge-base**: not traced. The doc's family 9 makes `--land-cycle` (pinned to M) the authority.
+- **The new row's position in check_answer's first-match order** relative to rows 17-19 and 21 is unspecified. Placed after row 21 it would never be reached, and placed before row 19 it changes which message a changed-option edit gets. Not traced: the code is unwritten.
+- **An answers-file path holding a tab or CR** in the F4 exact compare: `main_entry`'s pathform refuses line breaks only. Not traced to the end, because the compare is unwritten. An exact compare of any bytes should still refuse a mismatch.
 
 ## Endorsement Claims
 
-- **Claim:** `--land-cycle` judges against the exact commit it will compare-and-swap from, so a file-close re-check that runs check_answer there reads the answers file state the land is based on.
-  **Location:** `scripts/build-loop.sh:3049, 3069`
+- **Claim:** F3's refusal of an ID in both lists addresses the `--answered` skip in QDIFF_AWK that pass 1 identified (the `ok` set bypasses every check).
+  **Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:226, 285-289`; `scripts/build-loop.sh` QDIFF_AWK END (`if ((id in ok) || o[id] == nw[id]) continue`)
   **Evidence:** read-static
-  **Verified:** line 3049 refuses unless `LAND_MAIN == MAIN_SHA`; 3069 runs `cycle_rules "$MAIN_SHA" merge`; check_answer reads `$MAIN_SHA:` blobs (dev-cycle-read.sh ~1412).
-  **Not verified:** the CAS step that moves main after the rules pass (land_cycle after 3069).
-- **Claim:** Reusing check_answer and `answer_word`, as the doc proposes, inherits the 100644 mode rule, the main-only rule and the Opened: window instead of copying them (families 4 and 6).
-  **Location:** `scripts/lib/dev-cycle-read.sh:1280-1320, 1405-1470`
+  **Verified:** read QDIFF_AWK's BEGIN/END: `ok` comes only from the `ids` variable. The design keeps `--file-answered` IDs out of it and refuses the overlap.
+  **Not verified:** the step-9 prose that routes IDs, which is unwritten. A file-read ID passed *only* as `--answered` is still unchecked (an honour-system residual the doc names).
+- **Claim:** F4's exact string built from `check_answer` output uses the same split as `approval()`. `answer_word` strips at the first ` from `, and a Q-ID holds none, so a path holding ` from ` yields its full text.
+  **Location:** `scripts/lib/dev-cycle-read.sh` `answer_word`; `scripts/build-loop.sh:1971-1974`
   **Evidence:** read-static
-  **Verified:** answers_index's mode/isanswers checks and check_answer's window loop.
-  **Not verified:** the "wrong but real Opened: day" known limit (lib comment), which C inherits unchanged.
-- **Claim:** Family 3 (the cycle cannot write the file it closes from) depends on `--cycle-diff` refusing `docs/human-author/` paths.
-  **Location:** research doc 247-248, 213-215
-  **Evidence:** read-static (doc only)
-  **Verified:** the doc's statement.
-  **Not verified:** the truth-path rule in cycle_rules (build-loop.sh ~2864-2930) that would enforce it. Not read in this review.
+  **Verified:** read `answer_word` (`${1%% from *}`) and `approval()`'s `${raw#"$r from "}`.
+  **Not verified:** the gate's own construction of `Q-NNN: [N] (from …)`, which is unwritten.
   **route: code-fact-check**
+- **Claim:** F2's row has no retroactive effect on main today: no archived or live `Q-NNN:` line carries a `(from ` suffix, and no OPEN entry holds an answer-labelled line.
+  **Location:** main's `docs/working/questions-archive.md`, `docs/working/questions.md`
+  **Evidence:** executed
+  **Verified:** `git show main:docs/working/questions-archive.md | grep -cE '^(- )?Q-[0-9]+: .*\(from '` → 0; an awk scan of OPEN entries in main's questions.md for answer-labelled lines → none. Q-422/424/430/431 are recorded as bare `Q-NNN: [N]`.
+  **Not verified:** other repos that run this harness (behemoth-arsenal, philosophy-research).
+- **Claim:** F5 is carried into the build brief: acceptance criterion (5) requires the decision-log row to state family 1's residual, and family 1 now says that C removes the OPEN-entry signal.
+  **Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:258-269, 334`
+  **Evidence:** read-static
+  **Verified:** read family 1 and criterion (5).
+  **Not verified:** the log row's wording, which is unwritten.
 
 ## Primitive sweep
 
-Primitive sweep: no dangerous primitives in scope. The diff is one markdown file. The proposed code would run git reads via argv (no shell re-parse), the same as the existing `image_cleared` and `approval`.
+Primitive sweep: no dangerous primitives in scope. The diff is prose. The design's string handling (awk reads of repo text, exact compares) is covered under Findings 1 and 3, not as an exec, fetch or deserialize sink.
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | Re-check verifies the added line, not the answer the entry will read | Medium | B2, B4 | research doc 127-131, 279-283; lib 1206-1208 | Medium |
-| 2 | Closing makes a file answer sticky against retraction; family 5 overstates | Medium | B4, B1 | research doc 251; lib 1363, 1406 | High |
-| 3 | `--answered` short-circuits the re-check (slip or overlap) | Medium | B3, B2 | build-loop.sh 2684; research doc 254 | Medium |
-| 4 | Second parser of the `(from PATH:LINE)` suffix | Low | B3 | research doc 221-225 | Medium |
-| 5 | Forged-answer residual relies on non-authorship detectors | Informational | B1 | research doc 240-244 | High |
+| 1 | F1's post-condition checks the option, not the line. A same-option earlier answer line leaves F2's row inert, and the design contradicts the line-253 test | Medium | B2, B4 | `research-…md:233-235, 253` | Medium |
+| 2 | The new row keys on LINE: a benign reflow turns closed entries into skips in rubric-check, approval-reask-scan and approval(), none of which the doc names | Low | B4, B1 | `research-…md:237-240`; `rubric-check.sh:323-336` | High |
+| 3 | The new row needs a second parser of the `(from PATH:LINE)` suffix (the one F4 removed), and its trigger shape is unanchored | Low | B4 | `research-…md:229-231, 237-240` | Medium |
 
 ## Overall Assessment
 
-The design is sound in direction. Candidate C adds no *action* authority beyond Q-358 [1], because the same file already drives merges and re-dispatches. Pinning the re-check to `--main` (line 3049) closes the main-moved-mid-iteration gap. Two points in the doc's security reasoning are incomplete. First, the record C writes is not the record later readers use: the first answer line wins (Finding 1). Second, C narrows the owner's ability to retract a file answer by editing their own file, which the doc mis-describes as always loud (Finding 2, matching fact-check claim 7). The proposed build brief also omits the `--answered` overlap check (Finding 3). All three can be fixed in place inside the ~190-line unit: one post-condition read, one overlap refusal, and either a new check_answer row or a stated residual. None is architectural. The most important fix is Finding 1's post-condition, because without it the gate certifies a close it did not verify. Within the code paths read there are no blocking findings for merging this research doc itself. The endorsement claims still await execution verification, and Findings 1-3 should go into the build brief before it is dispatched.
+The pass-1 fixes are mostly correct. F3 (refusing an ID in both lists), F4 (exact compare, as `approval()` builds it) and F5 (residual stated in the log row and the brief) close what pass 1 raised. The F2 row cannot flip an answer: a skip only blocks. It does change how every later reader treats a closed entry. F1 is incomplete. Its option-level post-condition lets a same-option earlier answer line become the closed entry's effective line, and then F2's protection silently does not apply. The doc's own test list already asks for the stricter rule (refuse any pre-existing answer-labelled line), so the fix is to make the design text match it. That is the single most important change. Findings 2 and 3 are about how to specify the new row: key it on PATH plus ID, not on LINE, build the comparison without parsing, and anchor the trigger to the `docs/human-author/answers-` shape. All three can be fixed in place in the research doc and brief; none is architectural. Overall: no findings within the code paths read beyond these three; endorsement claims pending execution verification (the code is unwritten).
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): "a markdown report saved to /workspace/.worktrees/wt-2026-12-09-answers-file-marks-answered/docs/reviews/security-review-2026-12-09-answers-file-marks-answered.md, structured per the security-reviewer skill, with a `Commit: <HEAD short sha>` line at the top; also return the full report in your final message."
-- Answered: Are the bypass families complete and correct? No. Family 5 overstates (Finding 2), and there are two missing families: a pre-existing answer line (Finding 1) and the `--answered` overlap (Finding 3). Does C widen authority beyond Q-358? Not for actions. It does narrow the owner's informal retraction and remove the live-queue signal (Findings 2, 5). Does the brief omit a check? Yes: the post-condition read (F1), the overlap refusal (F3) and the exact-string compare (F4).
-- Out of scope: a deliberately forged answers file or hostile branch (constraints S1). The fact-check's line-range drift (claims 1 and 9) is not a security issue.
-- Escalate: none (no HALT pattern). Finding 2's choice (state the narrowed retraction as a residual, or add a check_answer row) is a design call for the build brief's author or the owner's merge review.
+
+- **Success criterion (restated verbatim):** "a markdown report saved to /workspace/.worktrees/wt-2026-12-09-answers-file-marks-answered/docs/reviews/security-review-2026-12-09-answers-file-marks-answered.md (overwrite the pass-1 report), structured per the security-reviewer skill, with `Commit: 34afdab6` at the top; return its Summary Table, Overall Assessment and Goal-Alignment Note in your final message."
+- **Answered:** whether F1-F5 are correct and complete (F3, F4 and F5 yes; F1 no, Finding 1; F2 yes, with the specification gaps in Findings 2 and 3); whether the new check_answer row opens its own gap (it cannot flip an answer, line drift can block, Finding 2; it applies only to provenance lines if anchored, Finding 3; no retroactive effect on main today).
+- **Out of scope:** a deliberately hostile author forging answers files (S1; family 1's residual is stated); bd7871e6's original content, except where pass 2 changed it; the fact-check's non-security wording items (`--since` time of day, "same-line prose").
+- **Escalate:** none. No HALT pattern matched.
