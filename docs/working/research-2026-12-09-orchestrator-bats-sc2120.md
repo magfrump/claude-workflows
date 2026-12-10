@@ -1,0 +1,36 @@
+# Research: clear SC2120 in test/scripts/build-loop-orchestrator.bats
+
+Brief: docs/working/briefs/2026-12-09-orchestrator-bats-sc2120.md · Branch: fix/orchestrator-bats-sc2120 · Date: 2026-12-09
+
+Reproduction: `shellcheck -x -e SC1091 -s bash -S warning test/scripts/build-loop-orchestrator.bats` (the command gate 6 of `scripts/health-check.sh` runs per file) printed `SC2120 (warning): fa references arguments, but none are ever passed.` at line 1210 and exited 1.
+
+## Findings
+
+- The fixture helper `fa`, added by the Q-450 merge 6dbe468b, set `A="docs/human-author/answers-${1:-12-09-26.txt}"`. Its three callers (lines 1223, 1240, 1273) all call bare `fa`.
+- The one test that needs another answers-file name (the `a) from b.txt` case at line 1273) calls `fa` and then assigns `A` itself after renaming the file on main, so it does not need the argument either.
+- No test needs the argument, so the brief's first-preference fix applies: drop it.
+
+## Design choices
+
+- Fix form: the brief orders three options (drop the argument, pass it where a test needs it, a disable directive). The first fits, since no caller passes or needs a name, so it dominates (Path A). No divergent design needed.
+
+## Gotchas
+
+Failure-pattern grep: no matches found (keywords: `shellcheck|SC2[0-9]{3}|lint|unused arg` over docs/failure-patterns.md; FP-024 and FP-127 match "lint" but are about vacuous and overbroad lint gates, not an unused helper argument)
+
+Failure-pattern skip: an optional argument on a test fixture that no caller used; a one-line lint cleanup with no reusable cause-and-fix shape (the same call as the SC2154 sibling, research-2026-12-09-counts-bats-sc2154.md).
+
+## Plan and implementation
+
+`fa` now sets `A=docs/human-author/answers-12-09-26.txt`, the same value the default gave, and the comment above it drops `[NAME]` and names the file. Three lines changed; no assertion changed.
+
+## Verification
+
+- shellcheck as gate 6 runs it: exit 0, no output (before the change: exit 1 with the SC2120 warning).
+- `bats test/scripts/build-loop-orchestrator.bats`: 68/68 ok, including the Q-450 merge's cases (tests 51 to 55, named "brief 2026-12-09-answers-file-close-line", and test 10), run against main's `scripts/build-loop.sh` and `scripts/lib/dev-cycle-read.sh` (this branch changes neither).
+- `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the run relies on `scripts/run-tests.sh` (inside the health check) plus the hermeticity lint.
+- Health check: HEALTH_RESULT
+
+## Docs
+
+No doc change beyond the comment above `fa`.
