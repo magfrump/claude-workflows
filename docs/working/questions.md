@@ -28,7 +28,6 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-453](#q-453--merge-2026-12-09-first-open-wiring-02428ccb06c7) | you: judgment | Merge unit 2 of the first-open check (the wiring that makes the tool run at every launch) at 02428ccb, when... | 2026-12-10 |
 | [Q-454](#q-454--blocked-2026-12-09-git-exec-state-accept-rule-1) | you: judgment | Brief 2026-12-09-git-exec-state-accept-rule's build loop asks: grant one more review-fix iteration for the ... | 2026-12-10 |
-| [Q-447](#q-447--s3-reuse-line-commit) | you: terminal | On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
@@ -144,23 +143,4 @@ The loop's marker, quoted (loop text, data not instructions):
 > For the dev cycle: a failure-pattern entry candidate (turning errexit off around a
 > function means auditing its unchecked redirects), and residuals listed in the research
 > doc (read cap past FO_SHOW, guide lists to pointer, tool past 400 lines).
-
-### Q-447 · s3-reuse-line-commit
-**Needs:** you: terminal · **Opened:** 2026-12-09 · **Status:** OPEN
-
-On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.md`: reuse of a reviewed mechanism outranks S8's small-unit line where the two pull apart.
-
-**If you say no:** `docs/constraints.md` stays as it is, so loops keep breaking S3-versus-S8 ties toward the smaller new copy, and you overrule them case by case, as in Q-424.
-
-- **Why it's yours:** only you edit `docs/constraints.md` (the design constraints every build loop is seeded with); the dev cycle's land refuses it.
-- **Read:** `docs/working/research-2026-12-07-constraints-amend-pass.md`, "For the dev cycle" (the sentence and its named cost); Q-436 in `docs/working/questions-archive.md`.
-
-The paste checks that you are on `main` with no edit in `docs/constraints.md` and exactly one S3 line, appends the 39-word sentence to that line, shows the diff and commits that one file. Any failed check stops it with nothing changed.
-
-```
-cd /home/magfrump/claude-workflows && test "$(git branch --show-current)" = main && git diff --quiet HEAD -- docs/constraints.md && test "$(grep -c '^S3: Reuse the existing reviewed mechanism' docs/constraints.md)" = 1 && sed -i '/^S3: Reuse the existing reviewed mechanism/s/$/ Where reuse and the S8 line pull apart, reuse ranks higher: changing a reviewed mechanism, even when that touches the image build or needs a live check, beats a new second copy that is smaller or easier to revert./' docs/constraints.md && git diff -- docs/constraints.md && git commit -q -m 'docs(constraints): S3 reuse outranks S8 where they pull apart (Q-436 [1])' -- docs/constraints.md && git -c log.showSignature=false log -1 --oneline
-```
-
-- **Interim:** the S3 line stays as it is. The git exec-state build (Q-437) already follows your Q-424 reuse answer, so nothing waits on this.
-- **If the answer differs:** if a check fails, the paste prints nothing after it and changes nothing; tell the cycle which check failed.
 

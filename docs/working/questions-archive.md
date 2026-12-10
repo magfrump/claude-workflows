@@ -422,6 +422,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-443](#q-443--image-lag) | Q-443: met — image 97d22f96697e3fb4d5949a44395ac9257a40c11a holds the gate code of main a405d0f7e4208447c... | 2026-12-09 |
 | [Q-444](#q-444--gate-only-changes-approved-by-release-2) | Q-444: [2] | 2026-12-09 |
 | [Q-445](#q-445--merge-gate-2026-12-09-counts-refusal-tests-and-comment-2d7e65db45f1) | Q-445: [1] | 2026-12-09 |
+| [Q-447](#q-447--s3-reuse-line-commit) | Q-447: done — the paste committed 97d22f96 "docs(constraints): S3 reuse outranks S8 where they pull apart... | 2026-12-09 |
 | [Q-448](#q-448--blocked-2026-12-07-git-exec-state-c2-4) | Q-448: [1] | 2026-12-09 |
 | [Q-449](#q-449--blocked-2026-12-09-first-open-host-tool-1) | Q-449: [3] | 2026-12-09 |
 | [Q-450](#q-450--merge-gate-2026-12-09-answers-file-close-line-6b6eb5182dc1) | Q-450: [1] | 2026-12-09 |
@@ -14332,5 +14333,26 @@ sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git r
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
+
+
+### Q-447 · s3-reuse-line-commit
+**Needs:** you: terminal · **Opened:** 2026-12-09 · **Status:** ANSWERED
+Q-447: done — the paste committed 97d22f96 "docs(constraints): S3 reuse outranks S8 where they pull apart (Q-436 [1])" on main
+
+On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.md`: reuse of a reviewed mechanism outranks S8's small-unit line where the two pull apart.
+
+**If you say no:** `docs/constraints.md` stays as it is, so loops keep breaking S3-versus-S8 ties toward the smaller new copy, and you overrule them case by case, as in Q-424.
+
+- **Why it's yours:** only you edit `docs/constraints.md` (the design constraints every build loop is seeded with); the dev cycle's land refuses it.
+- **Read:** `docs/working/research-2026-12-07-constraints-amend-pass.md`, "For the dev cycle" (the sentence and its named cost); Q-436 in `docs/working/questions-archive.md`.
+
+The paste checks that you are on `main` with no edit in `docs/constraints.md` and exactly one S3 line, appends the 39-word sentence to that line, shows the diff and commits that one file. Any failed check stops it with nothing changed.
+
+```
+cd /home/magfrump/claude-workflows && test "$(git branch --show-current)" = main && git diff --quiet HEAD -- docs/constraints.md && test "$(grep -c '^S3: Reuse the existing reviewed mechanism' docs/constraints.md)" = 1 && sed -i '/^S3: Reuse the existing reviewed mechanism/s/$/ Where reuse and the S8 line pull apart, reuse ranks higher: changing a reviewed mechanism, even when that touches the image build or needs a live check, beats a new second copy that is smaller or easier to revert./' docs/constraints.md && git diff -- docs/constraints.md && git commit -q -m 'docs(constraints): S3 reuse outranks S8 where they pull apart (Q-436 [1])' -- docs/constraints.md && git -c log.showSignature=false log -1 --oneline
+```
+
+- **Interim:** the S3 line stays as it is. The git exec-state build (Q-437) already follows your Q-424 reuse answer, so nothing waits on this.
+- **If the answer differs:** if a check fails, the paste prints nothing after it and changes nothing; tell the cycle which check failed.
 
 
