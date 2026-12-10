@@ -1010,7 +1010,9 @@ any other. An `unrecognized` answer (prose or a [4]) and a `skip` stay open, and
 file answer while `grep -qF -- --file-answered /opt/claude-workflows/scripts/build-loop.sh`
 exits non-zero (an image older than this rule, whose usage line would stop step 9). A file answer that disagrees with another or with the entry's own
 answer, an open entry with no `Opened:` date (a real day) that a file names, or a file it
-cannot read in the entry's window, prints a `skip` naming both or the file. A bare `Q-NNN:` line reads as prose; an option
+cannot read in the entry's window, prints a `skip` naming both or the file, and so does an
+entry closed from a file (below) whose cited file no longer has a line for it reading that
+option (so an answers file a closed entry cites is never deleted). A bare `Q-NNN:` line reads as prose; an option
 starting its next line is used only to refuse: one other than the entry's recorded keep,
 drop or done is a `skip`. The lib's `check_answer` comment lists every case.
 
@@ -1316,7 +1318,8 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    Committing first leaves WT clean, so main can be merged in.
 3. Read M, the default branch's commit (`git -C WT rev-parse --verify refs/heads/main`),
    then `--cycle-diff` (it reads the index, now HEAD's tree), with `--migrated ID` for each migration step 1b ran, `--file-answered Q-NNN` for each entry step 7
-   closed from an answers file (never `--answered`, which skips the re-check; both refuses) and `--answered Q-NNN` for each answer the user gave this session that
+   closed from an answers file (never `--answered`, which skips the re-check; both refuses, `refuse HEAD:
+   --file-answered`, which like `refuse HEAD: --migrated` is fixed in the call, never by merging main) and `--answered Q-NNN` for each answer the user gave this session that
    this iteration wrote (never one from repo text, a loop's report or a task notification;
    listed under `### Answers committed` and in the final message: row 748). A merge entry's answer
    counts only when the user's own message names its ID and an option (`Q-NNN: [1]`, or

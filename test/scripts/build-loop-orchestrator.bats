@@ -1216,18 +1216,19 @@ fa() {
     commit_all questions; git checkout -q -b chore/dev-cycle-2026-10-12
 }
 FL() { echo "$1: [$2] (from $A:$3)"; }
+UF() { echo "refuse docs/working/${2:-questions.md}: $1 is closed as from an answers file (Status ANSWERED and one line \"$1: [N] (from PATH:LINE)\"), which lands only with --file-answered $1, never --answered"; }
 FB() { echo "refuse docs/working/questions.md: $1 is in --file-answered, but its entry changes other than by its one Status OPEN to ANSWERED and one added line \"$1: [N] (from PATH:LINE)\" (N 1, 2 or 3)"; }
 
 @test "--cycle-diff and --land-cycle take a close from an owner's answers file with --file-answered: the line check_answer on main gives, byte for byte, and an archive move after it (brief 2026-12-09-answers-file-close-line)" {
-    fa; close Q-001 "$(FL Q-001 1 2)"; cd_is "$(GONE Q-001)"; cd_is ok --file-answered Q-001
+    fa; close Q-001 "$(FL Q-001 1 2)"; cd_is "$(UF Q-001)"; cd_is ok --file-answered Q-001
     close Q-002 "$(FL Q-002 2 3)"; cd_is ok --file-answered Q-002 --file-answered Q-001 --file-answered Q-001
     # questions.sh archive then moves the closed entries whole; an unused --file-answered ID is ignored, as an unused --answered one.
     sed -n '/^### Q-001/,/^Which?/p; /^### Q-002/,/^Why?/p' docs/working/questions.md >> docs/working/questions-archive.md
     sed -i '/^### Q-001/,/^Which?/d; /^### Q-002/,/^Why?/d' docs/working/questions.md; git add -A; cd_is ok --file-answered Q-001 --file-answered Q-002 --file-answered Q-007
     # --land-cycle judges the merge by the same rule, check_answer reading main's commit.
     git commit -qm close; rec "Branch: chore/dev-cycle-2026-10-12"; M="$(git rev-parse main)"
-    lc_is "$(GONE Q-001 | sed 's/questions\.md/questions-archive.md/')
-$(GONE Q-002 | sed 's/questions\.md/questions-archive.md/')" --main "$M"
+    lc_is "$(UF Q-001 questions-archive.md)
+$(UF Q-002 questions-archive.md)" --main "$M"
     bl --land-cycle --main "$M" --file-answered Q-001 --file-answered Q-002
     [ "$status" -eq 0 ] && [[ "$output" == "landed chore/dev-cycle-2026-10-12 "* ]] || { show; return 1; }
     run --separate-stderr bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-001 Q-002
@@ -1247,9 +1248,11 @@ drop Q-002" ] || { show; return 1; }
     printf 'Q-007: [1]\n' > docs/human-author/answers-side.txt; close Q-007 "Q-007: [1] (from docs/human-author/answers-side.txt:1)"
     bl --cycle-diff --file-answered Q-007; [ "$status" -eq 2 ] && [[ "$output" == *"refuse docs/working/questions.md: Q-007 is in --file-answered, but --check-answer reads \"open Q-007\" on the default branch, not keep, drop or done from an answers file"* ]] \
         && [[ "$output" == *"refuse docs/human-author/answers-side.txt: "* ]] || { show; return 1; }; git reset -q --hard; rm -f docs/human-author/answers-side.txt
-    # An ID the flag does not name; the flag on an ID also in --answered (which would skip every check).
-    close Q-001 "$(FL Q-001 1 2)"; cd_is "$(GONE Q-001)" --file-answered Q-002
-    cd_is "refuse HEAD: Q-001 is in both --answered and --file-answered; an answer read from an answers file goes only to --file-answered, which re-checks it" --answered Q-001 --file-answered Q-001
+    # An ID the flag does not name, the close under --answered alone (which skips every check), the ID in both.
+    close Q-001 "$(FL Q-001 1 2)"; cd_is "$(UF Q-001)" --file-answered Q-002; cd_is "$(UF Q-001)" --answered Q-001
+    cd_is "refuse HEAD: --file-answered Q-001 is also in --answered, which skips every check; an answer read from an answers file goes only to --file-answered" --answered Q-001 --file-answered Q-001
+    # A session answer under --answered whose line only resembles one is the user's, as before.
+    git reset -q --hard; close Q-001 "Q-001: [1] (from the chat)"; cd_is ok --answered Q-001
     # An extra changed key line, the Status flip or the line alone, two closing lines, a list marker or trailing blank, the entry gone.
     sed -i '/^### Q-001/,/^Which/s/you: judgment/you: fyi/' docs/working/questions.md; git add -A; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
     close Q-001 x; sed -i '/^x$/d' docs/working/questions.md; git add -A; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
@@ -1286,7 +1289,7 @@ drop Q-002" ] || { show; return 1; }
         "${q}Q-NNN: [N] (from PATH:LINE)${q}, N the option's number and PATH:LINE as printed, nothing else" \
         "An ${q}unrecognized${q} answer (prose or a [4]) and a ${q}skip${q} stay open, and so does every file answer while ${q}grep -qF -- --file-answered /opt/claude-workflows/scripts/build-loop.sh${q} exits non-zero" \
         "first ${q}questions.sh archive${q} through d6 from WT when step 7 closed a file answer" \
-        "${q}--file-answered Q-NNN${q} for each entry step 7 closed from an answers file (never ${q}--answered${q}, which skips the re-check; both refuses)" \
+        "${q}--file-answered Q-NNN${q} for each entry step 7 closed from an answers file (never ${q}--answered${q}, which skips the re-check; both refuses, ${q}refuse HEAD: --file-answered${q}, which like ${q}refuse HEAD: --migrated${q} is fixed in the call, never by merging main)" \
         "with the same ${q}--answered${q}, ${q}--file-answered${q} and ${q}--migrated${q}" \
         "or lines under it before the next ${q}Q-${q} line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen"; do
         want "$s" "$f" || return 1; done

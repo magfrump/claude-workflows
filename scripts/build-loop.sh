@@ -243,14 +243,23 @@
 #                 path differs. A third, with --file-answered ID (repeatable;
 #                 an answer the dev cycle read from an owner's committed
 #                 answers file, never one the user gave in session; an ID
-#                 also in --answered refuses, "refuse HEAD"): an open entry
-#                 whose BASE copy holds no answer line may change exactly by
-#                 its Status OPEN to ANSWERED and one line "ID: [N] (from
-#                 PATH:LINE)" added, N 1, 2 or 3, which must equal, byte for
-#                 byte, the line built from --check-answer ID run on the
-#                 default branch's commit (check_answer printing "keep",
-#                 "drop" or "done ID from PATH:LINE", N its option's
-#                 number); each other case refuses naming its gap. Each --migrated ID must name a line of the registry
+#                 also in --answered refuses, "refuse HEAD: --file-answered";
+#                 a repeat or an unused one is ignored): an open entry
+#                 whose BASE copy holds no answer line may change, among its
+#                 key lines (heading, **Needs:**, answer lines; other lines
+#                 stay free), only by its Status OPEN to ANSWERED and one line
+#                 "ID: [N] (from PATH:LINE)" added, N 1, 2 or 3, which must
+#                 equal, byte for byte (a trailing CR dropped, as every
+#                 reader drops it), the line built from --check-answer ID run
+#                 on the default branch's commit (check_answer printing
+#                 "keep", "drop" or "done ID from PATH:LINE", N its option's
+#                 number). Each other case refuses: an answer line already on
+#                 BASE, a line other than check_answer's and an answer it does
+#                 not read from a file each name that gap; any other shape
+#                 names the shape required. That close without the flag, or
+#                 under --answered with its line citing
+#                 docs/human-author/answers-, refuses naming --file-answered.
+#                 Each --migrated ID must name a line of the registry
 #                 beside this script (lib/migrations.sh, the image copy
 #                 under D6; unreadable or malformed refuses: "refuse HEAD")
 #                 whose PATH is docs/working/questions.md or docs/roadmap.md
@@ -1974,7 +1983,8 @@ merge_ident() {
 # "merge-gate-STEM-SHA12" when VERDICT[gate] is set; exactly, so an answer
 # for another brief, an older tip or a merge without the gate's code does not
 # carry. Sets MERGE_WHY and returns 1 when it does not; when the answer came
-# from an owner's answers file, MERGE_WHY ends " (from PATH:LINE)".
+# from an owner's answers file and the entry is still open, MERGE_WHY ends
+# " (from PATH:LINE)" (a closed one reads as its recorded line).
 approval() {
   local r raw from="" s="merge-" g=""
   [[ -z "${VERDICT[gate]}" ]] || { s="merge-gate-"; g=" (the merge changes the gate's own code)"; }
@@ -2643,11 +2653,14 @@ NR in mark { print id "\t" f "\tm\t" $0 }
 # so an ID also --migrated is held to keysig and fails closed:
 # - an open entry closed from an owner's answers file: its base copy holds no
 #   answer line, its one Status field OPEN becomes ANSWERED and one line
-#   "ID: [N] (from ...)" (N 1, 2 or 3, ending ")") is added, nothing else
-#   (fileclosed). Printed "ID F file - LINE": questions_rules then rebuilds
+#   "ID: [N] (from ...)" (N 1, 2 or 3, ending ")") is added, no other key
+#   line changing (fileclosed; body lines are not key lines, so stay free). Printed "ID F file - LINE": questions_rules then rebuilds
 #   LINE from check_answer on the default branch (file_cleared). A flagged
 #   entry that fails the shape prints "ID F filebad held" (the base already
-#   holds an answer line) or "ID F filebad shape".
+#   holds an answer line) or "ID F filebad shape". The same shape on an ID
+#   in neither list, or in ok (--answered) with a line citing
+#   docs/human-author/answers-, prints "ID F unflagged": the refusal names
+#   --file-answered, never --answered, which would land it unchecked.
 # shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
 QDIFF_AWK='
 function trim(g) { sub(/^[ \t]+/, "", g); sub(/[ \t]+$/, "", g); return g }
@@ -2721,7 +2734,9 @@ FILENAME == ARGV[2] { nw[id] = nw[id] "\n" k l; nf[id] = $2; in2[id] = 1; if (an
 { mv[id] = mv[id] "\n" k l; in3[id] = 1 }
 END {
   for (id in o) {
-    if ((id in ok) || o[id] == nw[id]) continue
+    if (o[id] == nw[id]) continue
+    # --answered skips every check, so a close citing an answers file is refused there: only --file-answered re-checks it.
+    if (id in ok) { if (!(id in fok) && fileclosed(id) == "" && index(fl, " (from docs/human-author/answers-")) print id " " nf[id] " unflagged"; continue }
     if (id in mk) {
       # A copy in file 3 is held to the base too, even when the entry also stays.
       if ((id in in3) && keysig(o[id]) != keysig(mv[id])) { print id " " ((id in nf) ? nf[id] : of[id]) " gone"; continue }
@@ -2729,6 +2744,7 @@ END {
       if (!(id in in2) && (id in in3)) continue
     } else if (cleared(id)) { print id " " nf[id] " clear " cc " " cm; continue }
     else if (id in fok) { w = fileclosed(id); if (w == "") print id " " nf[id] " file - " fl; else print id " " ((id in nf) ? nf[id] : of[id]) " filebad " w; continue }
+    else if (fileclosed(id) == "") { print id " " nf[id] " unflagged"; continue }
     print id " " ((id in nf) ? nf[id] : of[id]) " gone"
   }
   for (id in nw) if (!(id in o) && !(id in ok) && an[id]) print id " " nf[id] " new"
@@ -2909,7 +2925,7 @@ cycle_rules() {
   # --answered skips every check of its IDs (QDIFF_AWK's ok): a file-read ID there would land unchecked.
   for id in $(printf '%s\n' "${FILE_ANSWERED[@]}" | LC_ALL=C sort -u); do
     for k in "${ANSWERED[@]}"; do
-      [[ "$k" != "$id" ]] || { echo "refuse HEAD: $id is in both --answered and --file-answered; an answer read from an answers file goes only to --file-answered, which re-checks it"; bad=1; break; }
+      [[ "$k" != "$id" ]] || { echo "refuse HEAD: --file-answered $id is also in --answered, which skips every check; an answer read from an answers file goes only to --file-answered"; bad=1; break; }
     done
   done
   for i in "${!RAW_P[@]}"; do
@@ -3096,6 +3112,7 @@ questions_rules() {
     bad=1
     if [[ "$k" == filebad && "$c" == held ]]; then echo "refuse docs/working/$f: $i is in --file-answered, but its entry on the default branch already holds an answer line, which --check-answer would read before a closing line"
     elif [[ "$k" == filebad ]]; then echo "refuse docs/working/$f: $i is in --file-answered, but its entry changes other than by its one Status OPEN to ANSWERED and one added line \"$i: [N] (from PATH:LINE)\" (N 1, 2 or 3)"
+    elif [[ "$k" == unflagged ]]; then echo "refuse docs/working/$f: $i is closed as from an answers file (Status ANSWERED and one line \"$i: [N] (from PATH:LINE)\"), which lands only with --file-answered $i, never --answered"
     elif [[ "$k" == gone ]]; then echo "refuse docs/working/$f: $i's heading, Needs or answer lines changed or are gone, and $i is not in --answered"
     else echo "refuse docs/working/$f: $i is a new entry filed answered (Status ANSWERED or an answer line), and $i is not in --answered"; fi
   done < <(LC_ALL=C sort "$t.w")

@@ -8,6 +8,7 @@ Design source: `docs/working/research-2026-12-09-answers-file-marks-answered.md`
 ## Gotchas
 
 Failure-pattern grep: FP-197, FP-200, FP-207, FP-208
+Failure-pattern skip: the branch's fix commits repair its own unmerged text (an image-version gate in the skill, refusal wording, comments) found by its own review, not a recurring failure on main.
 
 Command: `grep -inE 'answers-file|answers file|cycle-diff|check-answer|check_answer|file-answered|QDIFF' docs/failure-patterns.md`.
 
@@ -18,7 +19,9 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|check-answer|check_ans
 - FP-207 (one skip hid the board's whole listing): the new row is one more per-entry `skip`; the board
   already handles a per-entry skip (`board-collect.sh`'s `UNREADABLE` line), and a closed entry is
   archived in the same land, so the board rarely meets one.
-- FP-197 and FP-200 (owner's answers file dropped or overwritten): nothing here writes the answers files.
+- FP-197 (the board's answers-file parser dropped a typed answer line) and FP-200 (the owner's answers
+  file overwritten): row 20 reuses `answers_index`'s rows and adds no answers-file parser, and nothing
+  here writes the answers files.
 
 ## What was built
 
@@ -27,8 +30,9 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|check-answer|check_ans
   the image-lag close: base copy with no answer line, exactly one Status OPEN to ANSWERED, exactly one
   added line `ID: [N] (from ...)` (N 1-3, ending `)`), nothing else. The bash check `file_cleared` runs
   `check_answer ID` on main's commit and compares the line byte for byte with the one it builds. An ID in
-  both `--answered` and `--file-answered` refuses (`refuse HEAD`). Each failure names its gap.
-- `scripts/lib/dev-cycle-read.sh`: `ANSWER_AWK` prints the first `ID:` answer line as a fourth line only
+  both `--answered` and `--file-answered` refuses (`refuse HEAD: --file-answered`). A shape failure names the
+  shape required; the other refusals name their gap.
+- `scripts/lib/dev-cycle-read.sh`: `ANSWER_AWK` prints the entry's first answer line, when it is an `ID:` line, as a fourth line only
   when called with `-v wantrec=1` (so `board-collect.sh`'s `opened_of`, which reads everything after the
   second line, is unchanged); `check_answer` reads it and gains contract row 20 (old 20 and 21 become 21
   and 22).
@@ -64,15 +68,17 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|check-answer|check_ans
    (t19). A skip leaves a rubric row closed by that Q-ID open: `rubric-check.sh` closes a row only on
    keep, drop, done or unrecognized (read at `scripts/lib/rubric-check.sh:333-334`), so no new test there.
 6. A symlink, executable or branch-only file: not read (`check_answer`'s 100644 and main-only rules).
-7. The `--answered` short-cut: an ID in both flags refuses before any entry is judged. Tested.
+7. The `--answered` short-cut: an ID in both flags refuses (printed before the questions rules run; the
+   verdict stays a refusal whatever they find), and a close citing `docs/human-author/answers-` under
+   `--answered` alone refuses naming `--file-answered`, as does the close with no flag. Tested.
 8. A stale earlier answer line in the entry: `fileclosed` returns `held` when the base copy holds any
    answer-labelled line. Tested (Q-008).
 9. Rule order and timing, the two untraced orders settled:
    - `--migrated` with `--file-answered` on one ID: `fileclosed` sits in the `else` chain after the
      `--migrated` branch, so a marked entry is held to `keysig` (answer lines and Status fields kept) and a
      close fails as `gone`. Tested with `questions.sh migrate`'s real output.
-   - `--answered` with `--file-answered`: the refusal runs in `cycle_rules` before `QDIFF_AWK`, whose `ok`
-     skip would otherwise pass the ID unchecked. Tested.
+   - `--answered` with `--file-answered`: the refusal is printed in `cycle_rules` before the questions
+     rules, whose `ok` skip would otherwise pass the ID unchecked. Tested.
    - Timing (traced, not new): `--cycle-diff` refuses a questions change when main's questions files moved
      since the base, and `--land-cycle` refuses unless `--main` equals `MAIN_SHA`; `check_answer` reads
      `MAIN_SHA`, so every rule reads one commit. The land's fast-forward property is inherited (research

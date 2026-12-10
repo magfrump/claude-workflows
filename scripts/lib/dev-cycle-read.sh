@@ -1359,7 +1359,7 @@ answers_index() {
 # 17 | a file line (D and C before O: passed over, never read) whose R is not R1 | skip ID: SRC reads R1 but P:L reads R | t5 t8
 # 18 | H keep, drop or done, a file line with R unrecognized and HINT an option other than H | skip ID: its entry in W reads H but P:L, a bare ID: line, has HINT on its next line | t7
 # 19 | H answered, R1 keep, drop or done and not H | skip ID: its entry in W reads H but SRC reads R1 | t5 t7
-# 20 | H keep, drop or done, its first ID: line REC starting "ID: [N] (from docs/human-author/answers-" (N 1-3) and ending ")", and no file line P:L (not passed over) with R option N and REC "ID: [N] (from P:" then digits and ")" | skip ID: its entry in W records "REC", but no line of that answers file on the default branch reads that option for ID now (deleted, changed, or the file gone) | t19
+# 20 | H keep, drop or done, its first answer line an ID: line REC (an **Answer...** label line above it hides it) starting "ID: [N] (from docs/human-author/answers-" (N 1-3) and ending ")", and no file line P:L (not passed over) with R option N and REC "ID: [N] (from P:" then digits and ")" | skip ID: its entry in W records "REC", but no line of that answers file on the default branch reads that option for ID now (deleted, changed, or the file gone) | t19
 # 21 | H open, SRC set | R1 ID from SRC | t5 t7
 # 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
 # Every result but a skip sets ANSWER_HEADING (t16, through --approved's heading
@@ -1399,7 +1399,9 @@ answers_index() {
 # Row 20 keeps the owner's later edit of a file line the dev cycle closed an
 # entry from loud: without it, a line deleted or changed to prose or [4] would
 # read silently as the recorded answer (row 22). It keys on the cited path and
-# the ID, never the line number, so a reflow of the file stands.
+# the ID, never the line number, so a reflow of the file stands. So an answers
+# file a closed entry cites stays on main: deleting it turns that entry's
+# reading into this skip for good (archived entries included).
 # answer_word LINE ID: check_answer's line LINE for ID with an answers file's
 # " from PATH:LINE" suffix dropped (the same answer), for a caller that
 # matches the line whole; any other line is printed as it is.
