@@ -70,4 +70,21 @@ Rubric: `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md
 - The header's settings-on list again disagreed with the arms (`.claude/AGENTS.md` is counted; `.claude/rules/café.md` is not); it now points at the walk and case arms as the list and names what counts without claiming the list is complete. The instruction-file clause names the exception.
 - Two refusal texts remain, sharing their lead (rubric C17 said one); the record is corrected.
 
+**Pass 6** (`/code-review` without `--loop-pass`, full branch at 3b73e745, fact-check k=3; Stage 1 only). The pass-5 fix holds, by execution in all three replicates: every child of `fo_scan` sees `LC_ALL=C`, the caller's `LC_ALL` comes back as it was, and 25 cases pass under `C`, `C.UTF-8` and `LANG=C.UTF-8` alone. No red. Open: A19 (the new instruction-file clause also covers `.claude/CLAUDE.md`, which is listed, not counted; one replicate Incorrect, two Mostly accurate), A20 (`@` imports are searched only in the three root-style instruction names, not `.claude/CLAUDE.md` or rules), A21 (commit 3b73e745's "find here is bfs": in bash it is GNU find; immutable), C22 (no test pins the export, and smaller comment points). The pass-5 bullet's "halves" is 1.6-1.7x measured.
+
+## Cap decision: escalate
+
+The review-fix loop's hard cap is 3 iterations per branch (`workflows/review-fix-loop.md`, "Hard cap"). Pass 1 generated; iterations 1 to 3 ended with passes 2, 3 and 4. Passes 5 and 6 ran past the cap with no written decision (dispatch 1 ran pass 5; dispatch 2 dispatched pass 6's fact-check before noticing). Decision recorded now: **escalate**. `split` does not apply (the unit is already the lower half of Q-435's split, a tool and its tests), and `abandon` does not fit a unit with no red. No critic, fix or further pass runs until the owner answers.
+
+### Iterations (6 passes, 5 fix rounds)
+Passes 1-5 as above; pass 6 Stage 1 only.
+### Remaining Must Fix
+None.
+### Remaining Must Address
+A19, A20 (header comment wording, no behaviour change to what turns settings off); A21 (immutable commit note); A5, A9, A15 deferred to the second unit with revisit triggers.
+### Convergence diagnosis (one sentence)
+Code findings converged by pass 4; each later pass finds new drift in the header's prose restatement of `fo_scan`'s walk and case arms, because the header keeps a second copy of a list the code owns.
+### Recommended action
+Ship-with-issues: merge at 3b73e745 with A19 and A20 open, and have the second unit (which rewrites this header anyway, A5) state what counts once, by pointing at `fo_scan`, with a test that pins the locale export (C22).
+
 Failure-pattern entry: FP-210 (a configuration name matched in one case while its consumer may match in any). Pass 2's R2 and R3 are the same pattern (the walk's fold and the case arms' differ from the filesystem's), so no new entry. The other fixes close gaps in this tool's own bounds and allowlist that FP-036 and FP-118 already describe.
