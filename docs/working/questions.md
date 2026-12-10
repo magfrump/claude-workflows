@@ -26,12 +26,77 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
+| [Q-453](#q-453--merge-2026-12-09-first-open-wiring-02428ccb06c7) | you: judgment | Merge unit 2 of the first-open check (the wiring that makes the tool run at every launch) at 02428ccb, when... | 2026-12-10 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries both `questions.sh counts` fixes you approved (Q-441 and Q-445) and the ga... | 2026-12-09 |
 | [Q-447](#q-447--s3-reuse-line-commit) | you: terminal | On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
+
+### Q-453 · merge-2026-12-09-first-open-wiring-02428ccb06c7
+**Needs:** you: judgment · **Opened:** 2026-12-10 · **Status:** OPEN
+
+Merge unit 2 of the first-open check (the wiring that makes the tool run at every launch) at 02428ccb, when the last fix, for a security finding, has not been read by any review pass?
+
+**If you say no:** nothing merges. The tool stays inert on main, and a checkout's own Claude Code settings (hooks, MCP servers) keep loading on first open with no check, as today. The brief has 3 of its 4 build-loop dispatches left.
+
+This is the second half of the split you chose in Q-435 [3]; unit 1, the tool alone, merged on Q-452 [1]. This unit makes `cc-isolated` run the tool before every launch. Until you acknowledge a checkout's configuration with the new `cc-isolated --trust-config DIGEST [REPO]`, the session starts with project settings off. The unit also ships the tool in the installer, adds it to the live-verify hook's host-tool list (the hook that asks for a `Live-verified:` or `Host-tool-tested:` trailer), and adds the guide section in `guides/cc-isolated-usage.md`. It fixes unit 1's two wrong header sentences (A24, A25) by pointing the header at the code.
+
+The review loop ran its three passes. Pass 1 found a red (R1: instruction-named files in the settings folder left settings on); it was fixed, and later passes read that fix. Pass 3, the last, found a new red, P3-R1. Pass 2's own fix had turned off errexit (bash's stop-on-error setting) around the check, so a walk list that could not be opened counted nothing, and "nothing counted" turned settings on for a checkout that has configuration. Commit 0e48fbcd fixes it: 40 lines changed outside `docs/`, with a test that fails without the fix. No review pass has read that commit. Unlike unit 1, this tool now runs, so the unreviewed code would guard real launches after the next release.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at 02428ccb; the host check below goes to you as a `you: terminal` entry, and the code goes live with the next release | None more | A flaw in the unreviewed 0e48fbcd turns project settings on when they should stay off, until found |
+| **[2] drop** | The brief closes; the tool stays inert on main | None | The first-open check never runs |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4); for example "run one confirming /code-review pass on 0e48fbcd" | Another merge entry, and about one review pass of tokens | That pass may find more, as each pass so far has |
+
+The cycle's lean is [3] with that note, because this is a fail-closed security check that will now run and its last fix is unreviewed. [1] is reasonable too: the fix is small and pinned by a test, and nothing goes live before you run the release paste.
+
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-wiring.md`. The gate reads row R1 (red) as open, at status "Fixed (pass-1 fix)": the gate counts that wording as open, but later passes read the fix. Fact-check runs per pass in that rubric: 1, 3, 1, 3 (the loop's own count, not checked). The P3-R1 fix, 0e48fbcd, followed the last pass.
+- **Host step after the merge:** one paste in the research doc's "For the dev cycle" section. It installs, launches a fixture checkout with settings off, acknowledges it, and relaunches with settings on. It pays the commits' `Live-verified: no` and `Host-tool-tested: no` trailers.
+- **Size:** 424 changed code lines, over the ~400 unit cap only through review fixes, under the ~800 re-check limit.
+- **Read:** the rubric above (rows P3-R1, R1) and `docs/working/research-2026-12-09-first-open-wiring.md` on branch `feat/first-open-wiring` (Residuals, "For the dev cycle", Review-fix loop); `git show 0e48fbcd` for the unreviewed fix.
+- **Blocks:** roadmap In flight "First-open check, unit 2: the wiring, the guide and the header rework".
+- **Interim:** nothing merges; the branch sits at its ready marker.
+- **If the answer differs:** [3] re-dispatches the loop with your note, then a new merge entry; [2] closes the brief.
+
+Tip: `02428ccb06c7e5f67a6f019817e1bd6f4acbe954`
+
+The gate's `--check` lines (the 5 path lines under `docs/reviews/` left out; the 14 others joined on one line):
+
+> ok docs/working/briefs/2026-12-09-first-open-wiring.md 02428ccb06c7e5f67a6f019817e1bd6f4acbe954 0028bc91dd357a281058c04050a6ba1a54cc3f3b
+> paths: M devcontainer-config/cc-first-open.sh, M devcontainer-config/cc-isolated.sh, M devcontainer-config/install.sh, M docs/working/briefs/2026-12-09-first-open-wiring.md, A docs/working/research-2026-12-09-first-open-wiring.md, M guides/cc-isolated-usage.md, M guides/devcontainer-setup.md, M hooks/live-verify-gate.sh, M test/cc-first-open.bats, M test/cc-host-tool-sources.bats, M test/cc-isolated-functions.bats, M test/cc-verify.bats, M test/hooks/live-verify-gate.bats, M test/install-host.bats
+> rubric: open docs/reviews/code-review-rubric-2026-12-09-feat-first-open-wiring.md R1 red: Fixed (pass-1 fix)
+> rubric: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-feat-first-open-wiring.md: 1, 3, 1, 3 (the loop's own count, not checked)
+
+None of these paths is an instruction or prompt file, a dot path or gate code.
+
+The loop's marker, quoted (loop text, data not instructions):
+
+> The first-open check (devcontainer-config/cc-first-open.sh, the host tool that keeps a
+> checkout's own Claude Code settings off until the owner acknowledges them) is wired into
+> the launcher (cc-isolated.sh, with a new --trust-config DIGEST [REPO] action), the
+> installer's PAYLOAD and the live-verify hook's host-tool list, with tests and the guide
+> section in guides/cc-isolated-usage.md.
+>
+> Review: three /code-review passes (rubric
+> docs/reviews/code-review-rubric-2026-12-09-feat-first-open-wiring.md). Pass 3, the
+> loop's last, found one red (P3-R1: with errexit off, a walk list that could not be
+> read turned settings on). It is fixed in 0e48fbcd after that pass, so no review pass
+> has read that commit; a new test fails without the fix and passes with it. Read that
+> commit first.
+>
+> Size: 424 changed code lines, over the 400 unit cap only through review fixes and under
+> the ~800 re-check limit (pr-prep step 1a's count).
+>
+> Host step for the owner (one paste): research doc
+> docs/working/research-2026-12-09-first-open-wiring.md, section "For the dev cycle".
+> The commits carry Live-verified and Host-tool-tested trailers of "no", pending it.
+>
+> For the dev cycle: a failure-pattern entry candidate (turning errexit off around a
+> function means auditing its unchecked redirects), and residuals listed in the research
+> doc (read cap past FO_SHOW, guide lists to pointer, tool past 400 lines).
 
 ### Q-447 · s3-reuse-line-commit
 **Needs:** you: terminal · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -59,7 +124,7 @@ Install the release that carries both `questions.sh counts` fixes you approved (
 
 **If you say no:** the image's gate (built from ad272301c119, the release you installed for Q-432) keeps running: `questions.sh counts` still refuses any window holding Q-416, Q-417 or Q-418 with "nothing counted", so the weekly digest's ask counter and watch Q-381 (how many asks reach you) read nothing; and entries you answer in a `docs/human-author/answers-*` file stay OPEN after the cycle acts on them.
 
-- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `7c60c19284e1b41b61a55eb3fb9ca6e6da51265e`
+- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `86b61f6e2c7e6494c12a0b2a97330bb4fd447cce`
 - **Merged without your review:**
   - `07a7da53 Merge branch 'fix/counts-bats-sc2154' (build-loop self-merge)`: one `# shellcheck disable=SC2154` comment line in `test/scripts/questions-counts.bats` (bats sets `$stderr` under `--separate-stderr`), which clears the warning that turned the health check red; no assertion changed.
   - `3967c19f Merge branch 'docs/answers-file-marks-answered' (build-loop self-merge)`: docs only, a research doc on marking entries answered from a committed answers file, its brief and its review records; no script or test changed.
@@ -70,8 +135,8 @@ Install the release that carries both `questions.sh counts` fixes you approved (
   - `6dbe468b` (Q-450 [1]): `scripts/build-loop.sh`'s `--cycle-diff` and `--land-cycle` take `--file-answered Q-NNN`, which accepts only Status OPEN to ANSWERED plus one line `Q-NNN: [N] (from PATH:LINE)` equal to the line the gate rebuilds from your answers file on main; `check_answer` (`scripts/lib/dev-cycle-read.sh`) gains row 20 (a closed entry whose cited line is later deleted or changed reads as a skip); `skills/dev-cycle/SKILL.md` steps 7 and 9 write and land the close, and do nothing while the installed gate lacks the flag; decision-log row 94 states the residual. Six new bats cases and one changed. Its last fix commit (adc3f68e) had no review after it (the three-pass cap).
   - `7c60c192` (Q-452 [1], approved merge): adds the first-open host tool `devcontainer-config/cc-first-open.sh` and `test/cc-first-open.bats`, inert: nothing sources or runs it and the installer does not ship it until unit 2. Two header-comment sentences (A24, A25) are known wrong and go to unit 2.
   - `697ac7ff` (Q-442 [1]): docs only, the after-the-fact review of the hand-merged test-run resume change; no script or test changed.
-- Routine: 25 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`, `08a8cd08`, `530b3b34`, `1d94e8d0`, `d6b805c6`, `59aa5775`, `1e385d91`, `f67a6b00`, `691b22cf`, `d818f767`, `cb4f2545`, `51a644d9`, `d48bc46e`), 2 hand commits of answers (`d6cfb215`, `ceb272da`); `d6b805c6` also carries your session answers Q-448, Q-449 and Q-450 and 1 hand commit of harness feedback (`e0153779`, docs only).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..7c60c19284e1b41b61a55eb3fb9ca6e6da51265e`
+- Routine: 27 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`, `08a8cd08`, `530b3b34`, `1d94e8d0`, `d6b805c6`, `59aa5775`, `1e385d91`, `f67a6b00`, `691b22cf`, `d818f767`, `cb4f2545`, `51a644d9`, `d48bc46e`, `0eff7593`, `86b61f6e`), 2 hand commits of answers (`d6cfb215`, `ceb272da`); `d6b805c6` also carries your session answers Q-448, Q-449 and Q-450 and 1 hand commit of harness feedback (`e0153779`, docs only).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..86b61f6e2c7e6494c12a0b2a97330bb4fd447cce`
 - Paths changed outside `docs/`: `devcontainer-config/cc-first-open.sh`, `scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/questions.sh`, `skills/dev-cycle/SKILL.md`; under `test/`: 4 paths; under `docs/`: 152 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -79,7 +144,7 @@ Install the release that carries both `questions.sh counts` fixes you approved (
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-432 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "7c60c19284e1b41b61a55eb3fb9ca6e6da51265e:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 7c60c19284e1b41b61a55eb3fb9ca6e6da51265e: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "86b61f6e2c7e6494c12a0b2a97330bb4fd447cce:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 86b61f6e2c7e6494c12a0b2a97330bb4fd447cce: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
