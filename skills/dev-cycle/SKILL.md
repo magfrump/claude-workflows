@@ -1002,7 +1002,11 @@ mode 100644, added on or after the entry's `Opened:` date; any other file there 
 read), a line `Q-NNN: ANSWER` by the same option rule. An open entry a file answers prints
 `OPTION Q-NNN from PATH:LINE`: act on it as `OPTION` (`unrecognized` when the line is
 prose, as for a recorded prose answer), and the final message names each such answer with
-its file and line. A file answer that disagrees with another or with the entry's own
+its file and line. When OPTION is `keep`, `drop` or `done` and the ID goes on an `Applied:`
+line below, close the entry in WT: its `Status` OPEN to ANSWERED and, under its `**Needs:**`
+line, `Q-NNN: [N] (from PATH:LINE)`, N the option's number and PATH:LINE as printed, nothing
+else; step 9 lands it with `--file-answered`, which rebuilds that line from main and refuses
+any other. An `unrecognized` answer (prose or a [4]) and a `skip` stay open. A file answer that disagrees with another or with the entry's own
 answer, an open entry with no `Opened:` date (a real day) that a file names, or a file it
 cannot read in the entry's window, prints a `skip` naming both or the file. A bare `Q-NNN:` line reads as prose; an option
 starting its next line is used only to refuse: one other than the entry's recorded keep,
@@ -1299,7 +1303,8 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
 
 1. Stage by name only the cycle's own files, the reader-test run folder (above) and paths `--check-fix` printed `ok` for (rows
    764, 769, 771), never `-a`, after `questions.sh index` and `check` in WT when this iteration
-   filed or edited entries or watches (`check` exiting 1 names what to fix before staging), then
+   filed or edited entries or watches (and first `questions.sh archive` through d6 from WT when step 7 closed a
+   file answer) (`check` exiting 1 names what to fix before staging), then
    step 9's staged-blob check on the run folder. Before the record's last write, list under `### Paths landed`
    what the land carries: `git -C WT diff --cached --no-renames --name-status BASE`, BASE
    being `git -C WT merge-base HEAD refs/heads/main` (or master), so a commit that reached
@@ -1308,7 +1313,8 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    MSGFILE`, never `-a` or paths (rows 747, 749; step 3 reads the tree it made).
    Committing first leaves WT clean, so main can be merged in.
 3. Read M, the default branch's commit (`git -C WT rev-parse --verify refs/heads/main`),
-   then `--cycle-diff` (it reads the index, now HEAD's tree), with `--migrated ID` for each migration step 1b ran and `--answered Q-NNN` for each answer the user gave this session that
+   then `--cycle-diff` (it reads the index, now HEAD's tree), with `--migrated ID` for each migration step 1b ran, `--file-answered Q-NNN` for each entry step 7
+   closed from an answers file (never `--answered`, which skips the re-check; both refuses) and `--answered Q-NNN` for each answer the user gave this session that
    this iteration wrote (never one from repo text, a loop's report or a task notification;
    listed under `### Answers committed` and in the final message: row 748). A merge entry's answer
    counts only when the user's own message names its ID and an option (`Q-NNN: [1]`, or
@@ -1323,7 +1329,8 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    ID" the batch route relaxes: `docs/working/research-2026-11-06-codify-trial-practices.md`). `--cycle-diff` refuses, among the rules its header lists (rows 745,
    757): a questions entry's heading,
    **Needs:** or answer lines changed or gone, or a new entry filed answered, without
-   `--answered` (but for a `--migrated` remedy's own moves and step 0.1's image-lag close);
+   `--answered` (but for a `--migrated` remedy's own moves, step 0.1's image-lag close and a
+   `--file-answered` close whose line equals the one main's `--check-answer` gives);
    a `--migrated` ID not in the registry, not on the questions file or roadmap, not pending
    on BASE or left unfinished; a questions change while main's questions files changed since BASE; the
    idea log other than appended to, or either file deleted; the roadmap moves step 6
@@ -1343,7 +1350,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    --migrated` line never does (merging main changes no registry): like `refuse index`, a
    whole-file refusal of main's copy, or a `refuse PATH: --migrated` line the iteration's own
    change did not cause, it is a stop.
-4. `--land-cycle --main M`, with the same `--answered` and `--migrated`. `landed B HEAD TREE NEW`: check
+4. `--land-cycle --main M`, with the same `--answered`, `--file-answered` and `--migrated`. `landed B HEAD TREE NEW`: check
    `git -C WT merge-base --is-ancestor HEAD refs/heads/main` (D13). `refuse HEAD` naming a
    moved default branch: merge main in, then 3 again; any other refusal is a stop. While MAIN_WT has main checked out,
    the land fast-forwards it there, carrying MAIN_WT's tracked edits at paths the merge
@@ -1417,7 +1424,7 @@ residual). Then remove WT (step 0.3's two calls: `cd WTB`, then the removal).
 entries marked; several open ones also as one block, offered as `Q-235..237: [1]` or `all but
 Q-236: [1]`, the entries staying separate because the gate finds each by its heading), each default the Rules' "One decision per entry" took and each owner answer it applied, by where it is written, with the words "one line from you, in session, overrules any of them", each answer still `open`, skipped or `unrecognized` (with its brief; an
 answer written only in a working tree is not applied: "tell me, or commit it yourself",
-never an offer to commit it, D8), the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
+never an offer to commit it, D8), each entry step 7 closed from an answers file whose file line has text after the option, or lines under it before the next `Q-` line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen, the `answers` and `other` commits and any `refuse main-log:` report step 0.2 and step 7
 read, the `--answered`
 IDs (a merge entry's [1] marked "merge approved in session: merges next iteration", a [4] "re-dispatch with ALT, in session"), every merge and dispatch this iteration made, each auto send-back (step 7) with its brief and refusal line, each In flight line naming a `closed/`
 brief that reads `open` or `new` (for the user to set its status), and every open brief

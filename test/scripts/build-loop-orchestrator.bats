@@ -1204,6 +1204,94 @@ close() { sed -i "/^### $1 /,/^###/{s/\*\*Status:\*\* OPEN/**Status:** ANSWERED/
     close Q-005 "$(MET Q-005)"; sed -i '/^Release\./d' docs/working/questions.md; git add -A; cd_is ok
 }
 
+# fa [NAME]: the questions files on main with open entries Q-001 and Q-002 (answered [1] and drop in the
+# owner's answers file A, docs/human-author/answers-NAME), Q-008 (open but already holding an answer line),
+# Q-009 (a [4] in A) and Q-007 (not in A), then a chore branch. FL ID N LINE: ID's closing line from A:LINE.
+fa() {
+    mkdir -p docs/working docs/human-author; A="docs/human-author/answers-${1:-12-09-26.txt}"
+    printf '%s\n' '# Questions' '### Q-001 · x' "$N OPEN" '' 'Which?' '### Q-002 · y' "$N OPEN" '' 'Why?' '### Q-007 · v' "$N OPEN" '' 'When?' \
+        '### Q-008 · w' "$N OPEN" '' 'Q-008: [1]' 'Who?' '### Q-009 · u' "$N OPEN" '' 'How?' > docs/working/questions.md
+    printf '%s\n' '# Archive' > docs/working/questions-archive.md
+    printf '%s\n' '# answers' 'Q-001: [1]' 'Q-002: drop, see' '  the note below' 'Q-008: [1]' 'Q-009: [4] another way' > "$A"
+    commit_all questions; git checkout -q -b chore/dev-cycle-2026-10-12
+}
+FL() { echo "$1: [$2] (from $A:$3)"; }
+FB() { echo "refuse docs/working/questions.md: $1 is in --file-answered, but its entry changes other than by its one Status OPEN to ANSWERED and one added line \"$1: [N] (from PATH:LINE)\" (N 1, 2 or 3)"; }
+
+@test "--cycle-diff and --land-cycle take a close from an owner's answers file with --file-answered: the line check_answer on main gives, byte for byte, and an archive move after it (brief 2026-12-09-answers-file-close-line)" {
+    fa; close Q-001 "$(FL Q-001 1 2)"; cd_is "$(GONE Q-001)"; cd_is ok --file-answered Q-001
+    close Q-002 "$(FL Q-002 2 3)"; cd_is ok --file-answered Q-002 --file-answered Q-001 --file-answered Q-001
+    # questions.sh archive then moves the closed entries whole; an unused --file-answered ID is ignored, as an unused --answered one.
+    sed -n '/^### Q-001/,/^Which?/p; /^### Q-002/,/^Why?/p' docs/working/questions.md >> docs/working/questions-archive.md
+    sed -i '/^### Q-001/,/^Which?/d; /^### Q-002/,/^Why?/d' docs/working/questions.md; git add -A; cd_is ok --file-answered Q-001 --file-answered Q-002 --file-answered Q-007
+    # --land-cycle judges the merge by the same rule, check_answer reading main's commit.
+    git commit -qm close; rec "Branch: chore/dev-cycle-2026-10-12"; M="$(git rev-parse main)"
+    lc_is "$(GONE Q-001 | sed 's/questions\.md/questions-archive.md/')
+$(GONE Q-002 | sed 's/questions\.md/questions-archive.md/')" --main "$M"
+    bl --land-cycle --main "$M" --file-answered Q-001 --file-answered Q-002
+    [ "$status" -eq 0 ] && [[ "$output" == "landed chore/dev-cycle-2026-10-12 "* ]] || { show; return 1; }
+    run --separate-stderr bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-001 Q-002
+    [ "$output" = "keep Q-001
+drop Q-002" ] || { show; return 1; }
+}
+
+@test "--cycle-diff refuses a --file-answered close of any other shape, naming the gap (brief 2026-12-09-answers-file-close-line)" {
+    fa; G="the one --check-answer's"
+    # Another option, another line or path than the one check_answer reads, a short line.
+    close Q-001 "$(FL Q-001 2 2)"; cd_is "refuse docs/working/questions.md: Q-001's closing line \"$(FL Q-001 2 2)\" is not \"$(FL Q-001 1 2)\", which --check-answer's \"keep Q-001 from $A:2\" on the default branch gives" --file-answered Q-001; git reset -q --hard
+    close Q-001 "$(FL Q-001 1 3)"; cd_is "refuse docs/working/questions.md: Q-001's closing line \"$(FL Q-001 1 3)\" is not \"$(FL Q-001 1 2)\", which --check-answer's \"keep Q-001 from $A:2\" on the default branch gives" --file-answered Q-001; git reset -q --hard
+    close Q-001 "Q-001: [1] (from docs/human-author/answers-x.txt:2)"; cd_is "refuse docs/working/questions.md: Q-001's closing line \"Q-001: [1] (from docs/human-author/answers-x.txt:2)\" is not \"$(FL Q-001 1 2)\", which --check-answer's \"keep Q-001 from $A:2\" on the default branch gives" --file-answered Q-001; git reset -q --hard
+    # An answer check_answer does not read as keep, drop or done from a file: a [4] there, an entry no file answers.
+    close Q-009 "$(FL Q-009 1 6)"; cd_is "refuse docs/working/questions.md: Q-009 is in --file-answered, but --check-answer reads \"unrecognized Q-009 from $A:6\" on the default branch, not keep, drop or done from an answers file" --file-answered Q-009; git reset -q --hard
+    # An answers file only on the side: a truth path, and check_answer reads main, where Q-007 is open.
+    printf 'Q-007: [1]\n' > docs/human-author/answers-side.txt; close Q-007 "Q-007: [1] (from docs/human-author/answers-side.txt:1)"
+    bl --cycle-diff --file-answered Q-007; [ "$status" -eq 2 ] && [[ "$output" == *"refuse docs/working/questions.md: Q-007 is in --file-answered, but --check-answer reads \"open Q-007\" on the default branch, not keep, drop or done from an answers file"* ]] \
+        && [[ "$output" == *"refuse docs/human-author/answers-side.txt: "* ]] || { show; return 1; }; git reset -q --hard; rm -f docs/human-author/answers-side.txt
+    # An ID the flag does not name; the flag on an ID also in --answered (which would skip every check).
+    close Q-001 "$(FL Q-001 1 2)"; cd_is "$(GONE Q-001)" --file-answered Q-002
+    cd_is "refuse HEAD: Q-001 is in both --answered and --file-answered; an answer read from an answers file goes only to --file-answered, which re-checks it" --answered Q-001 --file-answered Q-001
+    # An extra changed key line, the Status flip or the line alone, two closing lines, a list marker or trailing blank, the entry gone.
+    sed -i '/^### Q-001/,/^Which/s/you: judgment/you: fyi/' docs/working/questions.md; git add -A; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
+    close Q-001 x; sed -i '/^x$/d' docs/working/questions.md; git add -A; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
+    sed -i '/^Which?/a '"$(FL Q-001 1 2)" docs/working/questions.md; git add -A; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
+    close Q-001 "$(FL Q-001 1 2)"; sed -i '/^Which?/a '"$(FL Q-001 1 2)" docs/working/questions.md; git add -A; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
+    close Q-001 "- $(FL Q-001 1 2)"; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
+    close Q-001 "$(FL Q-001 1 2) "; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
+    close Q-001 "Q-001: [4] (from $A:2)"; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
+    sed -i '/^### Q-001/,/^Which?/d' docs/working/questions.md; git add -A; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
+    # An open entry on main already holding an answer line: check_answer reads that line first, never the closing one.
+    close Q-008 "$(FL Q-008 1 5)"; cd_is "refuse docs/working/questions.md: Q-008 is in --file-answered, but its entry on the default branch already holds an answer line, which --check-answer would read before a closing line" --file-answered Q-008
+}
+
+@test "--cycle-diff's --file-answered compares the closing line whole: a line padded past its PATH:LINE refuses, and a name holding \")\" or \" from \" is never read, so its close refuses (brief 2026-12-09-answers-file-close-line)" {
+    fa; L="$(FL Q-001 1 2)"
+    close Q-001 "${L%)}:2)"; cd_is "refuse docs/working/questions.md: Q-001's closing line \"${L%)}:2)\" is not \"$L\", which --check-answer's \"keep Q-001 from $A:2\" on the default branch gives" --file-answered Q-001
+    git reset -q --hard; git checkout -q main; printf 'Q-001: [1]\n' > 'docs/human-author/answers-a) from b.txt'; git rm -q "$A"; commit_all odd
+    git checkout -q chore/dev-cycle-2026-10-12; git reset -q --hard main
+    A='docs/human-author/answers-a) from b.txt'; close Q-001 "$(FL Q-001 1 1)"
+    cd_is "refuse docs/working/questions.md: Q-001 is in --file-answered, but --check-answer reads \"skip Q-001: an answers file on or after its Opened: date cannot be read: $A is not an allowed path form\" on the default branch, not keep, drop or done from an answers file" --file-answered Q-001
+}
+
+@test "--cycle-diff's --file-answered never relaxes a --migrated move: a close of a moved entry is refused as the migration rule's (brief 2026-12-09-answers-file-close-line)" {
+    mkdir -p docs/human-author; printf 'Q-004: [1]\n' > docs/human-author/answers-12-09-26.txt; legacy; bash "$QS" migrate > /dev/null
+    sed -i '/^### Q-004/,/^Do y/{s/\*\*Status:\*\* OPEN/**Status:** ANSWERED/; /^\*\*Needs:/a Q-004: [1] (from docs/human-author/answers-12-09-26.txt:1)
+}' docs/working/roadmap-from-questions.md; git add -A
+    cd_is "$(GONE Q-004)" --migrated "$MIG" --file-answered Q-004
+}
+
+@test "SKILL.md step 7 closes an entry acted on from an answers file with the gate's line, step 9 archives and lands it with --file-answered only, and the final message quotes an owner note (brief 2026-12-09-answers-file-close-line)" {
+    K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'; s="$(tr '\n' ' ' < "$K" | tr -s ' ')"
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    for f in "When OPTION is ${q}keep${q}, ${q}drop${q} or ${q}done${q} and the ID goes on an ${q}Applied:${q} line below, close the entry in WT" \
+        "${q}Q-NNN: [N] (from PATH:LINE)${q}, N the option's number and PATH:LINE as printed, nothing else" \
+        "An ${q}unrecognized${q} answer (prose or a [4]) and a ${q}skip${q} stay open." \
+        "first ${q}questions.sh archive${q} through d6 from WT when step 7 closed a file answer" \
+        "${q}--file-answered Q-NNN${q} for each entry step 7 closed from an answers file (never ${q}--answered${q}, which skips the re-check; both refuses)" \
+        "with the same ${q}--answered${q}, ${q}--file-answered${q} and ${q}--migrated${q}" \
+        "or lines under it before the next ${q}Q-${q} line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen"; do
+        want "$s" "$f" || return 1; done
+}
+
 @test "the answer label regex is the same in the lib's ANSWER_AWK, ANSWERS_AWK and QKEYS_AWK (U3c i2 architecture 1)" {
     r='/^\*\*answer(:|ed| \()/'
     [ "$(grep -cF "$r" "$REPO_ROOT/scripts/lib/dev-cycle-read.sh")" -eq 1 ] && [ "$(grep -cF "$r" "$BL")" -eq 2 ]

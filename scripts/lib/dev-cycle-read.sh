@@ -1205,7 +1205,7 @@ heading($0) { count++; inside = (count == 1); header = 0; if (inside) head = sub
 }
 !done {
   line = $0; sub(/^- /, "", line)
-  if (index(line, id ":") == 1) { result = option(substr(line, length(id) + 2)); done = 1; next }
+  if (index(line, id ":") == 1) { result = option(substr(line, length(id) + 2)); rec = line; done = 1; next }
   low = tolower(line)
   if (low !~ /^\*\*answer(:|ed| \()/) next
   rest = substr(line, 3)
@@ -1223,7 +1223,7 @@ END {
   else if (infence) print "unbalanced " fline
   else if (qline) print "quoted " qline
   else if (count > 1) print "dup"
-  else if (count) { print (!answered ? "open" : done ? result : "unrecognized"); print head; print opened }
+  else if (count) { print (!answered ? "open" : done ? result : "unrecognized"); print head; print opened; if (wantrec) print rec }
 }'
 # The owner's answers files (brief 2026-11-20-answers-file-route; Q-345 [1]:
 # the owner chose to have the gate read them): docs/human-author/answers-NAME
@@ -1338,8 +1338,8 @@ answers_index() {
 # first file line not passed over (row 17), R1 its reading.
 # The first row that matches decides, with three qualifiers: rows 3-9 are
 # checked file by file (all of questions.md before the archive); rows 16-18 are
-# checked line by line, each line against all three in order; row 19 after the
-# last line. The last column names the tests that pin the row (the legend below).
+# checked line by line, each line against all three in order; rows 19 and 20
+# after the last line. The last column names the tests that pin the row (the legend below).
 #  1 | ID is not Q- and digits | skip ID: not a question ID (Q- and digits) | t1
 #  2 | no default branch found by name | skip ID: no default branch found by name (origin/HEAD, main or master), or resolve_main has not run | t13
 #  3 | F is not a regular file under plain directories, or the tree is unreadable | skip ID: WHY (entry_why), so no entry in F is read | t12 t14
@@ -1359,8 +1359,9 @@ answers_index() {
 # 17 | a file line (D and C before O: passed over, never read) whose R is not R1 | skip ID: SRC reads R1 but P:L reads R | t5 t8
 # 18 | H keep, drop or done, a file line with R unrecognized and HINT an option other than H | skip ID: its entry in W reads H but P:L, a bare ID: line, has HINT on its next line | t7
 # 19 | H answered, R1 keep, drop or done and not H | skip ID: its entry in W reads H but SRC reads R1 | t5 t7
-# 20 | H open, SRC set | R1 ID from SRC | t5 t7
-# 21 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
+# 20 | H keep, drop or done, its first ID: line REC starting "ID: [N] (from docs/human-author/answers-" (N 1-3) and ending ")", and no file line P:L (not passed over) with R option N and REC "ID: [N] (from P:" then digits and ")" | skip ID: its entry in W records "REC", but no line of that answers file on the default branch reads that option for ID now (deleted, changed, or the file gone) | t19
+# 21 | H open, SRC set | R1 ID from SRC | t5 t7
+# 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
 # Every result but a skip sets ANSWER_HEADING (t16, through --approved's heading
 # check); an answer only in a working tree or on a branch is not read (t17).
 # Tests (test/scripts/; each prefix starts exactly one @test title, which the
@@ -1383,6 +1384,7 @@ answers_index() {
 #   t16  build-loop-merge.bats  --merge --approved refuses an answer other than [1]
 #   t17  dev-cycle.bats  --check-answer reads main's commit
 #   t18  dev-cycle.bats  a fence refusal in a questions file outranks a duplicate heading
+#   t19  dev-cycle.bats  --check-answer holds a closing line from an answers file to that file
 # Why: an old file's Q-NNN may name another question (the ID-collision
 # history), so a file read for an entry dates on or after its Opened:; a bare
 # line's HINT can only refuse, never answer (Q-415 [1] kept that); a recorded
@@ -1394,6 +1396,10 @@ answers_index() {
 # option stands; a HINT that does not start with the option ("I'm inclined
 # toward [2]", "  - [2]", "> [2]") reads unrecognized and refuses nothing; a
 # numbered list ("1. denied") reads as an option, which can only refuse.
+# Row 20 keeps the owner's later edit of a file line the dev cycle closed an
+# entry from loud: without it, a line deleted or changed to prose or [4] would
+# read silently as the recorded answer (row 22). It keys on the cited path and
+# the ID, never the line number, so a reflow of the file stands.
 # answer_word LINE ID: check_answer's line LINE for ID with an answers file's
 # " from PATH:LINE" suffix dropped (the same answer), for a caller that
 # matches the line whole; any other line is printed as it is.
@@ -1403,7 +1409,7 @@ answer_word() {
 ANSWER_HEADING=""
 # shellcheck disable=SC2034  # ANSWER_HEADING is read by the caller
 check_answer() {
-  local - a="$1" f e r hit="" where="" n why head="" opened="" rest row id p l res d c t src="" fr=""; set -o pipefail  # as brief_fields
+  local - a="$1" f e r hit="" where="" n why head="" opened="" rec="" cl="" x row id p l res d c t src="" fr=""; set -o pipefail  # as brief_fields
   ANSWER_HEADING=""
   if [[ ! "$a" =~ ^Q-[0123456789]+$ ]]; then echo "skip ${a//$'\n'/ }: not a question ID (Q- and digits)"; return; fi
   if ! main_by_name; then echo "skip $a: no default branch found by name (origin/HEAD, main or master), or resolve_main has not run"; return; fi
@@ -1415,7 +1421,7 @@ check_answer() {
       *) echo "skip $a: $(entry_why "$e" "$f"), so no entry in $f is read"; return ;;
     esac
     # A failed read is a skip, never a fall-through to the other file.
-    r="$(git cat-file blob "$MAIN_SHA:$f" | env LC_ALL=C awk -v id="$a" "$FENCE_AWK$ANSWER_AWK")" \
+    r="$(git cat-file blob "$MAIN_SHA:$f" | env LC_ALL=C awk -v id="$a" -v wantrec=1 "$FENCE_AWK$ANSWER_AWK")" \
       || { echo "skip $a: $f could not be read from the default branch"; return; }
     [[ -n "$r" ]] || continue
     if [[ "$r" == dup ]]; then echo "skip $a: more than one entry with this heading in $f"; return; fi
@@ -1425,9 +1431,9 @@ check_answer() {
       quoted\ *) echo "skip $a: line ${r#quoted } of $f is a question heading inside a code fence (questions.sh archive splits entries there), so no entry in $f is read"; return ;;
     esac
     if [[ -n "$hit" ]]; then echo "skip $a: an entry with this heading in both $where and $f"; return; fi
-    # Three lines (result, heading, Opened); $(...) drops trailing empty ones.
-    hit="${r%%$'\n'*}"; rest=""; [[ "$r" != *$'\n'* ]] || rest="${r#*$'\n'}"
-    head="${rest%%$'\n'*}"; opened=""; [[ "$rest" != *$'\n'* ]] || opened="${rest#*$'\n'}"; where="$f"
+    # Four lines (result, heading, Opened, the first "ID:" answer line: wantrec); $(...) drops trailing empty ones, read leaves them empty.
+    { IFS= read -r hit; IFS= read -r head; IFS= read -r opened; IFS= read -r rec; } <<<"$r" || :
+    where="$f"
   done
   if [[ -z "$hit" ]]; then echo "skip $a: no such entry in docs/working/questions.md or questions-archive.md on the default branch"; return; fi
   answers_index || { echo "skip $a: $ANS_WHY, so no answers file is read"; return; }
@@ -1457,6 +1463,9 @@ check_answer() {
       [[ "$c" < "$opened" ]] && continue
       [[ "$hit" != open ]] || { echo "skip $a: $p:$l is in a file added before the entry opened ($d) and changed since ($c), so it is not read"; return; }
     fi
+    # Row 20's match: the recorded closing line cites this line's path and option (an exact prefix, then digits and ")").
+    case "$res" in keep) n=1 ;; drop) n=2 ;; done) n=3 ;; *) n="" ;; esac
+    if [[ -n "$n" && "$rec" == "$a: [$n] (from $p:"* ]]; then x="${rec#"$a: [$n] (from $p:"}"; [[ ! "$x" =~ ^[0123456789]+\)$ ]] || cl=1; fi
     if [[ -z "$src" ]]; then fr="$res"; src="$p:$l"
     elif [[ "$res" != "$fr" ]]; then echo "skip $a: $src reads $fr but $p:$l reads $res"; return; fi
     # A bare line's next line (HINT) can only refuse: an option there other than the recorded one is a conflict.
@@ -1466,6 +1475,10 @@ check_answer() {
   done
   # A recorded reading of a prose line (unrecognized in the file) is the recorder's; a different option is a conflict.
   if [[ -n "$src" && "$hit" != open && "$hit" != "$fr" && "$fr" != unrecognized ]]; then echo "skip $a: its entry in $where reads $hit but $src reads $fr"; return; fi
+  # A closing line the dev cycle wrote from an answers file (--file-answered) stands only while a line there still reads its option.
+  if [[ "$hit" =~ ^(keep|drop|done)$ && "$rec" == "$a: ["[123]"] (from docs/human-author/answers-"*")" && -z "$cl" ]]; then
+    echo "skip $a: its entry in $where records \"$rec\", but no line of that answers file on the default branch reads that option for $a now (deleted, changed, or the file gone)"; return
+  fi
   ANSWER_HEADING="$head"
   if [[ -n "$src" && "$hit" == open ]]; then echo "$fr $a from $src"; else echo "$hit $a"; fi
 }
