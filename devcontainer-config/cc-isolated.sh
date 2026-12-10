@@ -19,6 +19,9 @@
 #       self-probe, record it verified live on a pass
 #   cc-isolated --list
 #       registered projects, blessed config, verified?
+#   cc-isolated --trust-config DIGEST [WS]
+#       load WS's own Claude Code settings from the next launch, after reading
+#       the first-open check a launch prints (guides/cc-isolated-usage.md)
 #   cc-isolated --help
 #       this text
 # One workspace per run: a second workspace is bad usage, exit 2, and so, before
@@ -214,6 +217,7 @@ host_tool_files() {
   echo "cc-gitdir.sh"
   echo "cc-push.sh"
   echo "cc-verify.sh"
+  echo "cc-first-open.sh"
 }
 
 host_tools_path() {
@@ -514,8 +518,8 @@ list_projects() {
   else
     echo "No blessed config (run devcontainer-config/install.sh)."
   fi
-  # Each entry point's file list: the launcher refuses on the two files it
-  # executes (and only warns on cc-push); cc-push refuses on itself and
+  # Each entry point's file list: the launcher refuses on the three files it
+  # runs or sources (and only warns on cc-push); cc-push refuses on itself and
   # cc-gitdir.sh. Checked in config_dir(); an entry point checks its own dir,
   # which differs whenever the command run is not the copy in config_dir() (a
   # repo checkout, or CLAUDE_DEVC_CONFIG_DIR naming another dir or unset for a
@@ -524,7 +528,7 @@ list_projects() {
   # Not a bare assignment: readlink -f fails when the dir's parent is missing,
   # and under set -e that would end --list silently.
   cfg_real="$(readlink -f -- "$(config_dir)")" || cfg_real="$(config_dir)"
-  lerr="$(verify_host_tools "$cfg_real" cc-exit-scan.sh cc-gitdir.sh)" || true
+  lerr="$(verify_host_tools "$cfg_real" cc-exit-scan.sh cc-gitdir.sh cc-first-open.sh)" || true
   perr="$(verify_host_tools "$cfg_real" cc-push.sh cc-gitdir.sh)" || true
   if [ ! -e "$(host_tools_path)" ]; then
     echo "No blessed host tools (review them, then run: $(bless_cmd))."
@@ -543,7 +547,7 @@ list_projects() {
   fi
   echo
   pd="$(projects_dir)"
-  if [ ! -d "$pd" ] || [ -z "$(ls -A "$pd" 2>/dev/null)" ]; then
+  if [ ! -d "$pd" ] || ! compgen -G "$pd/*.profile" > /dev/null; then
     echo "No projects registered (all run with the base egress profile)."
     return 0
   fi
@@ -745,9 +749,11 @@ probe_boundary() {
 # (--help and usage errors are answered first; neither touches the scan).
 CC_ISOLATED_DIR="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
 HOST_TOOLS_ERR=""
-if HOST_TOOLS_ERR="$(verify_host_tools "$CC_ISOLATED_DIR" cc-exit-scan.sh cc-gitdir.sh)"; then
+if HOST_TOOLS_ERR="$(verify_host_tools "$CC_ISOLATED_DIR" cc-exit-scan.sh cc-gitdir.sh cc-first-open.sh)"; then
   # shellcheck source=cc-exit-scan.sh
   source "$CC_ISOLATED_DIR/cc-exit-scan.sh"
+  # shellcheck source=cc-first-open.sh
+  source "$CC_ISOLATED_DIR/cc-first-open.sh"
 else
   HOST_TOOLS_ERR="${HOST_TOOLS_ERR:-host-tool check failed}"
 fi
@@ -786,7 +792,7 @@ two_workspaces() {
 }
 
 main() {
-  local ws_arg="" ws_given=0 profiles="" action="launch"
+  local ws_arg="" ws_given=0 profiles="" action="launch" fo_digest="" trc=0
 
   while [ $# -gt 0 ]; do
     case "$1" in
@@ -794,6 +800,8 @@ main() {
       --probe-only) action="probe"; shift ;;
       --register)   action="register"; shift ;;
       --list)       action="list"; shift ;;
+      --trust-config) [ $# -ge 2 ] || arg_usage_error "--trust-config needs the digest a launch printed."
+                    action="trust"; fo_digest="$2"; shift 2 ;;
       --profile)
         # A bare trailing --profile used to die silently in `shift 2` under set -e.
         if [ $# -lt 2 ]; then
@@ -830,7 +838,7 @@ main() {
   fi
 
   if [ -n "$HOST_TOOLS_ERR" ] && [ "$action" != "bless" ] && [ "$action" != "list" ]; then
-    echo "ERROR: host-tool check failed — refusing to launch, probe or register:" >&2
+    echo "ERROR: host-tool check failed — refusing to launch, probe, register or acknowledge:" >&2
     while IFS= read -r line; do printf '  %s\n' "$line"; done <<< "$HOST_TOOLS_ERR" >&2
     # Never let this refusal hide a boundary change: run the boundary check too, and
     # show its diff, before pointing at a bless that would accept both.
@@ -876,6 +884,7 @@ main() {
     register_project "$ws" "$profiles"
     exit 0
   fi
+  if [ "$action" = "trust" ]; then fo_trust "$ws" "$pid" "$fo_digest" || trc=$?; exit "$trc"; fi
 
   # Egress profile is read from HOST-side registration only — never from the repo.
   local eff_profile suggestion
@@ -914,6 +923,8 @@ main() {
             --override-config "$(config_dir)/devcontainer.json"
             --id-label "cc-project=$pid")
 
+  # The first-open check (cc-first-open.sh): before `devcontainer up` and the baseline.
+  [ "$action" != "launch" ] || fo_launch "$ws" "$pid"
   # Baseline for the exit scan, taken before the container is (re)started. A repo
   # whose .git cannot be read here could not be scanned at exit either, so refuse.
   # The reason can name files an earlier session chose, so it goes through scan_vis.
@@ -1004,7 +1015,7 @@ main() {
   # default in the child, so claude still gets its own Ctrl-C).
   local rc=0
   trap ':' INT
-  devcontainer exec "${dc[@]}" claude || rc=$?
+  devcontainer exec "${dc[@]}" claude "${FO_CLAUDE[@]}" || rc=$?
   # A Ctrl-C during the scan (it can take a while on a large or hostile checkout)
   # ends it; an unfinished scan is no scan, so say so and exit 4, never 0.
   trap scan_interrupted INT

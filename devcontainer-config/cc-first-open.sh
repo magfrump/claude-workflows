@@ -1,23 +1,15 @@
-# cc-first-open.sh — cc-isolated's first-open check, to be sourced by cc-isolated.sh
-# from the directory it is installed in; not run on its own. It defines functions and defaults.
-# NOT YET WIRED: nothing sources or runs it and install.sh does not ship it. The
-# second unit (Q-435 [3]; research doc §9) makes it a host tool (decision log row 71):
-# installed by PAYLOAD, hashed by the bless, checked by cc-isolated.sh before sourcing.
-# Design, in docs/working/: research-2026-12-03-foreign-repo-first-open-check.md §5, research-2026-12-04-first-open-check-build.md.
+# cc-first-open.sh — cc-isolated's first-open check, a host tool (decision log row 71): install.sh's PAYLOAD ships it, the
+# bless hashes it, and cc-isolated.sh checks it (verify_host_tools), then sources it after cc-exit-scan.sh, whose scan_vis
+# it needs, as it needs projects_dir. Design, in docs/working/: research-2026-12-03-foreign-repo-first-open-check.md §5,
+# research-2026-12-04-first-open-check-build.md, research-2026-12-09-first-open-wiring.md.
 # shellcheck shell=bash
-# WHAT IT DOES. Before a launch, on the host, it reads the checkout (and a linked instruction file's target, for its
-# @ imports) with plain file reads, find and jq (no git, no project code), and decides whether the session loads the
-# project's own configuration. Off: claude starts with `--setting-sources user`, which drops the project's settings
-# files (hooks, env, helpers, status line, permission rules), .mcp.json servers, skills, subagents, rules and CLAUDE.md,
-# in the session and every subagent it starts (probed on Claude Code 2.1.336, which the lists below model). On: no
-# flag. Settings are on when the check completes and fo_scan counts nothing (its walk and case arms are the list:
-# settings files, .mcp.json, every file in skills, subagents, commands and workflows, in any case or spelling, links
-# under .claude, linked instruction files, and devices, FIFOs and sockets all count), or when the owner acknowledged the
-# digest of exactly what it holds now (cc-isolated --trust-config DIGEST [REPO]). Anything in those files the check
-# cannot model, or cannot read, keeps them off and is named (H2).
-# Instruction files (unless linked, or under .claude other than its rules and CLAUDE.md) are listed, not gated, as are
-# @ imports that may leave the checkout, searched for only in CLAUDE.md, CLAUDE.local.md and AGENTS.md outside .claude.
-# Needs scan_vis (cc-exit-scan.sh) and projects_dir (cc-isolated.sh) defined.
+# Before a launch, on the host, it reads the checkout with plain file reads, find and jq (no git, no project code, no
+# file's contents outside the checkout) and decides whether the session loads the project's own configuration. Off:
+# claude starts with `--setting-sources user`, which drops the project's settings files, .mcp.json servers, skills,
+# subagents, rules and CLAUDE.md, in the session and its subagents (probed on Claude Code 2.1.336). On: no flag, when
+# the check completes and counts nothing, or the owner acknowledged the digest of what it counts now (cc-isolated
+# --trust-config DIGEST [REPO]). What counts, is listed or cannot be acknowledged is the code's, not restated here:
+# fo_scan's walk and case arms, fo_tree and fo_jq. Anything counted it cannot model or read keeps settings off (H2).
 
 FO_MAX_DEPTH="${FO_MAX_DEPTH:-40}"      # directory levels the walk reads
 FO_MAX_FILES="${FO_MAX_FILES:-5000}"    # matching files
@@ -220,6 +212,32 @@ fo_linked() {
 # fo_due: true, with FO_ERR set, once the check has failed or the reads are past FO_END.
 fo_due() { [ "$SECONDS" -le "${FO_END:-$SECONDS}" ] || FO_ERR="${FO_ERR:-reading the matched files took longer than FO_TIMEOUT (${FO_TIMEOUT}s)}"; [ -n "$FO_ERR" ]; }
 
+# fo_own PATH: PATH's resolved file when it is inside the checkout, /dev/null otherwise (the advisory reads).
+fo_own() { local r; r="$(readlink -f -- "$FO_WS/$1")" && [[ "$r" == "$FO_WSR"/* ]] || r=/dev/null; printf '%s\n' "$r"; }
+
+# fo_variant PATH: true when a name right after a .claude/ (settings files, skills, agents, commands, workflows), the
+# .claude/ itself before one, or a .mcp.json is spelled in another case, at any position in PATH.
+fo_variant() {
+  local r="$1/" s prev=""
+  while [ -n "$r" ]; do s="${r%%/*}"; r="${r#*/}"
+    [[ "${prev,,}/${s,,}" != .claude/@(settings.json|settings.local.json|skills|agents|commands|workflows) || "$prev/$s" == ".claude/${s,,}" ]] || return 0
+    [[ "${s,,}" != .mcp.json || "$s" == .mcp.json ]] || return 0; prev="$s"
+  done; return 1
+}
+
+# fo_tree PATH: a file in a skill, subagent, command or workflow tree, or a link or non-ASCII name under a .claude/:
+# counted and digested; refused when a configuration name in it is spelled another way, else listed by what it runs.
+fo_tree() {
+  local p="$1"
+  FO_NCONF=$((FO_NCONF + 1)); fo_rec "$p" || return 0
+  if [[ "/${p,,}" == */.claude/*([!/])[!\ -~]* || "/${p,,}" == */.mcp.j*([!/])on ]] || fo_variant "$p"; then
+    FO_BAD+=("$p (another case or spelling of a configuration name, or a non-ASCII name where one stands: not modelled)")
+  elif [[ "/$p" == */.claude/workflows/* ]]; then FO_RUN+=("workflow script, runs when workflows are on: $p")
+  elif [ -f "$FO_WS/$p" ] && fo_frontmatter_runs "$FO_WS/$p"; then FO_BAD+=("$p (front matter names hooks or mcpServers)")
+  elif [ -f "$FO_WS/$p" ] && grep -q '!`' "$FO_WS/$p" 2>/dev/null; then FO_RUN+=("shell line, runs when invoked: $p")
+  fi
+}
+
 # fo_scan WS: fill the groups, FO_REC and FO_ERR from the checkout's files.
 fo_scan() {
   FO_WS="$1"; FO_WSR="$(readlink -f -- "$1")"; FO_END=""
@@ -229,8 +247,9 @@ fo_scan() {
   ( cd -- "$FO_WS" && timeout "$FO_TIMEOUT" find . -maxdepth "$FO_MAX_DEPTH" \( -name .git ! -ipath '*/.claude/*' \) -prune -o \
       \( -ipath '*/.claude/settings.json' -o -ipath '*/.claude/settings.local.json' -o -ipath '*/.claude/skills/*' \
          -o -ipath '*/.claude/agents/*' -o -ipath '*/.claude/commands/*' -o -ipath '*/.claude/workflows/*' \
-         -o -path '*/.claude/rules/*' -o -path '*/.claude/CLAUDE.md' -o \( \( -iname .claude -o -ipath '*/.claude/*' \) -type l \) \
-         -o -iname '.mcp.j*on' -o -ipath '*/.claude/*[! -~]*' -o -name CLAUDE.md -o -name CLAUDE.local.md -o -name AGENTS.md -o -name .gitattributes \
+         -o -path '*/.claude/rules/*' -o -path '*/.claude/CLAUDE.md' -o -iname '.mcp.j*on' -o \( -iname .claude -type l \) \
+         -o \( \( -type l -ipath '*/.claude/*' -o -ipath '*/.claude/*[! -~]*' \) \( ! -ipath '*/.claude/worktrees/*/*' -o -ipath '*/.claude/worktrees/*/.claude/*' \) \) \
+         -o -name CLAUDE.md -o -name CLAUDE.local.md -o -name AGENTS.md -o -name .gitattributes \
          -o -name .gitmodules -o -name .lfsconfig -o -path '*/.vscode/tasks.json' -o -name .envrc -o -name .devcontainer \) \
       \( ! -type d -o -name .devcontainer \) -print0 ) > "$list" 2> "$err" || rc=$?
   if [ "$rc" = 124 ]; then FO_ERR="the walk took longer than FO_TIMEOUT (${FO_TIMEOUT}s)"
@@ -261,26 +280,21 @@ fo_scan() {
           *.mcp.json) fo_jq "$d" "$p" mcp || break ;;
           *) d="${d%.claude}"; d="${d%/}"; fo_jq "$d" "$p" settings || break ;;
         esac ;;
-      */.claude/rules/*|*/.claude/CLAUDE.md)  # inside a skill, subagent, command or workflow tree: counted, in the next arm
-        if [[ "/${p,,}" != */.claude/@(skills|agents|commands|workflows)/* ]]; then FO_INSTR+=("$p"); fo_linked "$p"; continue; fi ;&
-      */.claude/skills/*|*/.claude/agents/*|*/.claude/commands/*|*/.claude/workflows/*|*/.claude|*/.claude/*)
-        FO_NCONF=$((FO_NCONF + 1)); fo_rec "$p" || continue
-        if [[ "/${p,,}" == */.claude/*([!/])[!\ -~]* || "/${p,,}" == */.mcp.j*([!/])on ]] || { [[ "/${p,,}" =~ (/\.claude/(settings(\.local)?\.json$|skills/|agents/|commands/|workflows/)|/\.mcp\.json$) ]] &&
-             [[ "/$p" != *"${BASH_REMATCH[1]}"* ]]; }; then FO_BAD+=("$p (another case or spelling of a configuration name, or a non-ASCII name where one stands: not modelled)")
-        elif [[ "/$p" == */.claude/workflows/* ]]; then FO_RUN+=("workflow script, runs when workflows are on: $p")
-        elif [ -f "$FO_WS/$p" ] && fo_frontmatter_runs "$FO_WS/$p"; then FO_BAD+=("$p (front matter names hooks or mcpServers)")
-        elif [ -f "$FO_WS/$p" ] && grep -q '!`' "$FO_WS/$p" 2>/dev/null; then FO_RUN+=("shell line, runs when invoked: $p")
-        fi ;;
-      */CLAUDE.md|*/CLAUDE.local.md|*/AGENTS.md) FO_INSTR+=("$p"); fo_linked "$p"
+      */.claude/skills/*|*/.claude/agents/*|*/.claude/commands/*|*/.claude/workflows/*) fo_tree "$p" ;;
+      # Listed names: counted in a configuration tree of any case; elsewhere, a nested checkout under .claude too, listed.
+      */.claude/rules/*|*/.claude/CLAUDE.md|*/CLAUDE.md|*/CLAUDE.local.md|*/AGENTS.md|*/.gitattributes|*/.gitmodules|*/.lfsconfig|*/.devcontainer|*/.vscode/tasks.json|*/.envrc)
+        [[ "/${p,,}" != */.claude/@(skills|agents|commands|workflows)/* ]] || { fo_tree "$p"; continue; } ;;&
+      */.claude/rules/*|*/CLAUDE.md|*/CLAUDE.local.md|*/AGENTS.md) FO_INSTR+=("$p"); fo_linked "$p"
         # @ imports that may resolve outside the checkout: named, never read.
         while IFS= read -r d; do FO_INSTR+=("  imports ${d#"${d%%@*}"} (may resolve outside the checkout; not read)"); done \
-          < <(grep -oE '(^|[[:space:]])@(~|/|[^[:space:]]*\.\./)[^[:space:]]*' "$FO_WS/$p" 2>/dev/null | head -n "$FO_SHOW" | cut -c1-500 || true) ;;
+          < <(grep -oE '(^|[[:space:]])@(~|/|[^[:space:]]*\.\./)[^[:space:]]*' "$(fo_own "$p")" 2>/dev/null | head -n "$FO_SHOW" | cut -c1-500 || true) ;;
       */.gitattributes) while IFS= read -r d; do FO_HIDE+=("$p: $d"); done \
-                          < <(grep -m "$FO_SHOW" -E '(^|[[:space:]])(-diff|binary)([[:space:]]|$)' "$FO_WS/$p" 2>/dev/null | cut -c1-500 || true) ;;
+                          < <(grep -m "$FO_SHOW" -E '(^|[[:space:]])(-diff|binary)([[:space:]]|$)' "$(fo_own "$p")" 2>/dev/null | cut -c1-500 || true) ;;
       */.gitmodules|*/.lfsconfig) FO_GIT+=("$p")
-        while IFS= read -r d; do FO_GIT+=("  $d"); done < <(grep -m "$FO_SHOW" -iE '^[[:space:]]*url[[:space:]]*=' "$FO_WS/$p" 2>/dev/null | cut -c1-500 || true) ;;
+        while IFS= read -r d; do FO_GIT+=("  $d"); done < <(grep -m "$FO_SHOW" -iE '^[[:space:]]*url[[:space:]]*=' "$(fo_own "$p")" 2>/dev/null | cut -c1-500 || true) ;;
       */.devcontainer) FO_UNUSED+=("$p (cc-isolated builds its own container)") ;;
       */.vscode/tasks.json|*/.envrc) FO_HOST+=("$p") ;;
+      */.claude|*/.claude/*) fo_tree "$p" ;;  # a link or a non-ASCII name under a .claude/, outside a nested checkout
       *) FO_NCONF=$((FO_NCONF + 1)); FO_BAD+=("$p (another case or spelling of a configuration name: not modelled)") ;;
     esac
   done < "$list"

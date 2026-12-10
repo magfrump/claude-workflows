@@ -45,6 +45,7 @@ setup() {
   echo '#!/usr/bin/env bash' > "$CLAUDE_DEVC_CONFIG_DIR/cc-isolated.sh"
   echo '#!/usr/bin/env bash' > "$CLAUDE_DEVC_CONFIG_DIR/cc-push.sh"
   echo '#!/usr/bin/env bash' > "$CLAUDE_DEVC_CONFIG_DIR/cc-verify.sh"
+  echo '# shellcheck shell=bash' > "$CLAUDE_DEVC_CONFIG_DIR/cc-first-open.sh"
   echo '# shellcheck shell=bash' > "$CLAUDE_DEVC_CONFIG_DIR/cc-exit-scan.sh"
   echo '# shellcheck shell=bash' > "$CLAUDE_DEVC_CONFIG_DIR/cc-gitdir.sh"
   echo '#!/usr/bin/python3'   > "$CLAUDE_DEVC_CONFIG_DIR/cc-sni-proxy.py"
@@ -848,7 +849,7 @@ fake_install_repo() {
   rm -rf "$root"
   mkdir -p "$root/devcontainer-config/egress"
   cp "$CONFIG_SRC/install.sh" "$root/devcontainer-config/install.sh"
-  for f in devcontainer.json Dockerfile init-firewall.sh cc-sni-proxy.py cc-isolated.sh cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh link-claude-home.sh; do
+  for f in devcontainer.json Dockerfile init-firewall.sh cc-sni-proxy.py cc-isolated.sh cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh cc-first-open.sh link-claude-home.sh; do
     printf 'stub %s\n' "$f" > "$root/devcontainer-config/$f"
   done
   printf 'api.anthropic.com\n' > "$root/devcontainer-config/egress/base.txt"
@@ -948,7 +949,7 @@ fake_payload_and_dest() {
   local root="$1" dest="$BATS_TEST_TMPDIR/installed" f
   local cfg="$root/devcontainer-config"
   rm -rf "$dest"; mkdir -p "$dest"
-  for f in devcontainer.json Dockerfile init-firewall.sh cc-sni-proxy.py cc-isolated.sh cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh link-claude-home.sh egress; do
+  for f in devcontainer.json Dockerfile init-firewall.sh cc-sni-proxy.py cc-isolated.sh cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh cc-first-open.sh link-claude-home.sh egress; do
     cp -r "$cfg/$f" "$dest/$f"
   done
   printf '%s\n' "$dest"
@@ -1027,8 +1028,8 @@ fake_payload_and_dest() {
   # lists are hand-maintained; this pins them together. Directories (egress,
   # claude-home) are covered by globs or deliberately excluded (see the comment
   # above enforcement_files). Decision log row 71: host tools are hashed into their
-  # own file, so the two lists must be disjoint, the host list is exactly the three
-  # tools (moving a boundary file there would drop its Live-verified gate), and no
+  # own file, so the two lists must be disjoint, the host list is exactly the five
+  # tools below (moving a boundary file there would drop its Live-verified gate), and no
   # file the image COPYs may be a host tool.
   local payload_line items item copied enf host
   payload_line="$(grep -m1 '^PAYLOAD=(' "$CONFIG_SRC/install.sh")"
@@ -1036,7 +1037,7 @@ fake_payload_and_dest() {
   items="${payload_line#PAYLOAD=(}"; items="${items%)}"
   enf="$(enforcement_files)"
   host="$(host_tool_files)"
-  [ "$host" = $'cc-exit-scan.sh\ncc-gitdir.sh\ncc-push.sh\ncc-verify.sh' ]
+  [ "$host" = $'cc-exit-scan.sh\ncc-gitdir.sh\ncc-push.sh\ncc-verify.sh\ncc-first-open.sh' ]
   for item in $host; do
     if echo "$enf" | grep -qx "$item"; then echo "in both lists: $item"; return 1; fi
   done
@@ -1059,7 +1060,7 @@ fake_payload_and_dest() {
 @test "bless writes host-tools.sha256; a host-tool edit leaves the boundary manifest and blessed hash alone" {
   bless_manifest >/dev/null
   [ -f "$(host_tools_path)" ]
-  [ "$(awk '{print $2}' "$(host_tools_path)")" = $'cc-exit-scan.sh\ncc-gitdir.sh\ncc-push.sh\ncc-verify.sh' ]
+  [ "$(awk '{print $2}' "$(host_tools_path)")" = $'cc-exit-scan.sh\ncc-gitdir.sh\ncc-push.sh\ncc-verify.sh\ncc-first-open.sh' ]
   if grep -E 'cc-(push|exit-scan|gitdir)\.sh' "$(manifest_path)"; then return 1; fi
   local before
   before="$(blessed_hash)"
@@ -1254,7 +1255,7 @@ fake_payload_and_dest() {
   mkdir -p "$ws"
   bash "$d/cc-isolated.sh" --bless >/dev/null
   run bash "$d/cc-isolated.sh" --list
-  [[ "$output" == *"Host tools — match the bless (cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh)"* ]]
+  [[ "$output" == *"Host tools — match the bless (cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh cc-first-open.sh)"* ]]
   cp "$d/cc-push.sh" "$TEST_TMPDIR/cc-push.blessed"
   echo 'echo x' >> "$d/cc-push.sh"
   run bash "$d/cc-isolated.sh" --list
@@ -1268,6 +1269,11 @@ fake_payload_and_dest() {
   run bash "$d/cc-isolated.sh" --list
   [[ "$output" == *"launches refuse: "*"cc-exit-scan.sh changed"* ]]
   [[ "$output" != *"cc-push: CHANGED"* ]]
+  # The first-open check is sourced by every launch, so --list names it as a refusal too.
+  bash "$d/cc-isolated.sh" --bless >/dev/null
+  echo '# z' >> "$d/cc-first-open.sh"
+  run bash "$d/cc-isolated.sh" --list
+  [[ "$output" == *"launches refuse: "*"cc-first-open.sh changed"* ]]
 }
 
 @test "claude-home files are hashed file by file when present" {
@@ -1467,6 +1473,16 @@ h6_probe() {
   [[ "$output" == *"verified live: yes"* ]]
 }
 
+@test "--list with only first-open acknowledgements in projects/ reports no projects, cleanly" {
+  bless_manifest >/dev/null
+  mkdir -p "$(projects_dir)"
+  printf '%s\t/some/repo\n' "$(printf 'a%.0s' {1..64})" > "$(projects_dir)/abc123.first-open"
+  run list_projects
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"No projects registered"* ]]
+  [[ "$output" != *"No such file"* ]]
+}
+
 @test "devcontainer.json passes CC_CONFIG_HASH as a build arg and the Dockerfile bakes it last" {
   run grep -c '"CC_CONFIG_HASH": "${localEnv:CC_CONFIG_HASH}"' "$CONFIG_SRC/devcontainer.json"
   [ "$output" -eq 1 ]
@@ -1566,6 +1582,54 @@ h6_probe() {
   grep -qxF "CC_CONFIG_HASH=$(blessed_hash)" "$DC_LOG.up-env"
   grep -qxF "CC_PROJECT_ID=$(project_id "$ws")" "$DC_LOG.up-env"
   grep -qxF "CC_PROJECT_NAME=proj" "$DC_LOG.up-env"
+  # The first-open check (cc-first-open.sh): no project configuration, so the
+  # session loads project settings: claude starts with no --setting-sources.
+  grep -q '^devcontainer exec .* claude$' "$DC_LOG"
+  run ! grep -q -- '--setting-sources' "$DC_LOG"
+}
+
+@test "a launch on a checkout with an unacknowledged project hook starts claude narrowed" {
+  make_repo "$TEST_TMPDIR/proj"
+  mkdir -p "$TEST_TMPDIR/proj/.claude"
+  printf '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"./x.sh"}]}]}}\n' > "$TEST_TMPDIR/proj/.claude/settings.json"
+  printf '#!/bin/sh\n' > "$TEST_TMPDIR/proj/x.sh"
+  bless_manifest >/dev/null
+  smart_devcontainer_stub
+  STUB_IMAGE_HASH="$(blessed_hash)"
+  STUB_FP="$(ws_fingerprint "$TEST_TMPDIR/proj")"
+  export STUB_IMAGE_HASH STUB_FP
+  run bash "$CONFIG_SRC/cc-isolated.sh" "$TEST_TMPDIR/proj"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Project settings: OFF for this session"* ]]
+  grep -q '^devcontainer exec .* claude --setting-sources user$' "$DC_LOG"
+  # The check runs before the container starts: its screen precedes the self-probe that follows `up`.
+  [[ "${output%%Project settings: OFF*}" != *"Boundary self-probe passed"* ]]
+}
+
+@test "--trust-config parses its digest, records it with no container, and the next launch starts claude widened" {
+  make_repo "$TEST_TMPDIR/proj"
+  mkdir -p "$TEST_TMPDIR/proj/.claude"
+  printf '{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"\\"$CLAUDE_PROJECT_DIR\\"/x.sh"}]}]}}\n' > "$TEST_TMPDIR/proj/.claude/settings.json"
+  printf '#!/bin/sh\n' > "$TEST_TMPDIR/proj/x.sh"
+  bless_manifest >/dev/null
+  smart_devcontainer_stub
+  STUB_IMAGE_HASH="$(blessed_hash)"
+  STUB_FP="$(ws_fingerprint "$TEST_TMPDIR/proj")"
+  export STUB_IMAGE_HASH STUB_FP
+  run bash "$CONFIG_SRC/cc-isolated.sh" --trust-config
+  [ "$status" -eq 2 ]; [[ "$output" == *"--trust-config needs the digest"* ]]
+  run bash "$CONFIG_SRC/cc-isolated.sh" --trust-config nothex "$TEST_TMPDIR/proj"
+  [ "$status" -eq 2 ]; [ ! -e "$(projects_dir)/$(project_id "$TEST_TMPDIR/proj").first-open" ]
+  run bash "$CONFIG_SRC/cc-isolated.sh" "$TEST_TMPDIR/proj"
+  [ "$status" -eq 0 ]
+  local dg; dg="$(sed -n 's/^Digest: //p' <<< "$output")"; [[ "$dg" =~ ^[0-9a-f]{64}$ ]]
+  : > "$DC_LOG"
+  run bash "$CONFIG_SRC/cc-isolated.sh" --trust-config "$dg" "$TEST_TMPDIR/proj"
+  [ "$status" -eq 0 ]; [[ "$output" == *"Acknowledged $dg"* ]]
+  [ ! -s "$DC_LOG" ]  # acknowledging starts no container
+  run bash "$CONFIG_SRC/cc-isolated.sh" "$TEST_TMPDIR/proj"
+  [ "$status" -eq 0 ]; [[ "$output" == *"Project settings: on (you acknowledged digest $dg)"* ]]
+  grep -q '^devcontainer exec .* claude$' "$DC_LOG"
 }
 
 # Regression (override log, fix/doc-drift-cycle1 A4): in the fail-closed state the
