@@ -1058,6 +1058,40 @@ open Q-10" ] || { echo "$output"; return 1; }
 open Q-8" ] || { echo "$output"; return 1; }
 }
 
+@test "--check-answer holds a closing line from an answers file to that file: a match at any line stands, a deleted, prose or [4] line or a removed file skips, and a session answer is untouched (brief 2026-12-09-answers-file-close-line)" {
+    F=docs/human-author/answers-10-12-26.txt
+    af_entries Q-1 ANSWERED "Q-1: [1] (from $F:2)" Q-2 ANSWERED "- Q-2: [2] (from $F:3)" Q-3 ANSWERED 'Q-3: [1] (from the chat)' \
+        Q-4 ANSWERED "Q-4: [1] (from $F:4)" Q-5 ANSWERED "Q-5: [3] (from $F:5)"
+    printf '%s\n' 'notes' 'Q-1: [1]' 'Q-2: [2], because' 'Q-4: [1]' 'Q-5: done' > "$F"; af_commit 2026-10-12 answers
+    run --separate-stderr bash "$DC" --check-answer Q-1 Q-2 Q-3 Q-4 Q-5
+    [ "$status" -eq 0 ] && [ -z "$stderr" ] && [ "$output" = "keep Q-1
+drop Q-2
+keep Q-3
+keep Q-4
+done Q-5" ] || { echo "$output"; echo "$stderr"; return 1; }
+    # A reflow (lines moved, the option written another way) is no skip: the row keys on the path and the ID.
+    printf '%s\n' 'Q-2: drop' '' 'Q-5: [3]' 'Q-4: [1]' '' 'Q-1: keep' > "$F"; af_commit 2026-10-13 reflow
+    run --separate-stderr bash "$DC" --check-answer Q-1 Q-2 Q-4 Q-5
+    [ "$output" = "keep Q-1
+drop Q-2
+keep Q-4
+done Q-5" ] || { echo "$output"; return 1; }
+    # Q-1's line deleted, Q-2's made prose, Q-4's a [4]; Q-5's another option is row 19's skip; a session answer holding "(from " is untouched.
+    printf '%s\n' 'Q-2: let me think' 'Q-4: [4] something else' 'Q-5: [1]' > "$F"; af_commit 2026-10-14 edit
+    W="but no line of that answers file on the default branch reads that option for"
+    run --separate-stderr bash "$DC" --check-answer Q-1 Q-2 Q-3 Q-4 Q-5
+    [ "$output" = "skip Q-1: its entry in docs/working/questions.md records \"Q-1: [1] (from $F:2)\", $W Q-1 now (deleted, changed, or the file gone)
+skip Q-2: its entry in docs/working/questions.md records \"Q-2: [2] (from $F:3)\", $W Q-2 now (deleted, changed, or the file gone)
+keep Q-3
+skip Q-4: its entry in docs/working/questions.md records \"Q-4: [1] (from $F:4)\", $W Q-4 now (deleted, changed, or the file gone)
+skip Q-5: its entry in docs/working/questions.md reads done but $F:3 reads keep" ] || { echo "$output"; return 1; }
+    # The file gone: a line of another answers file reading the same option does not stand in for it.
+    printf 'Q-1: [1]\n' > docs/human-author/answers-other.txt; git rm -q "$F"; af_commit 2026-10-15 gone
+    run --separate-stderr bash "$DC" --check-answer Q-1 Q-3
+    [ "$output" = "skip Q-1: its entry in docs/working/questions.md records \"Q-1: [1] (from $F:2)\", $W Q-1 now (deleted, changed, or the file gone)
+keep Q-3" ] || { echo "$output"; return 1; }
+}
+
 @test "--check-answer names an answers file it cannot read, unless it predates the entry (brief 2026-11-20-answers-file-route)" {
     af_entries Q-1 OPEN '' Q-2 ANSWERED 'Q-2: [1]'
     ln -s answers-x.txt docs/human-author/answers-link.txt; af_commit 2026-10-11 link
