@@ -1,10 +1,10 @@
-Commit: fbc0b3a1
-Fact-check runs: 1, 3
+Commit: fc38bad5
+Fact-check runs: 1, 3, 3
 # Code Review Rubric
 
-**Scope:** feat/answers-file-close-line, full branch 08a8cd08..16b9326b (pass 1, `--loop-pass`) | **Reviewed:** 2026-12-09 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
+**Scope:** feat/answers-file-close-line, full branch 08a8cd08..fc38bad5 (passes 1-3) | **Reviewed:** 2026-12-09 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-Pass 2 (meant as the confirming pass, k=3, merged report `code-fact-check-report-2026-12-09-answers-file-close-line-final.md`) found an Incorrect and a misdirecting refusal, so it ended at the fact-check and its fixes go to a further confirming pass with the full panel (rows A3-A4, C10-C13). Pass 1 ran a k=1 fact-check, then the security, performance and API-consistency critics in parallel (delivery mode: self-read, the diff saved to the scratch directory). The fixes below land in the commit after 16b9326b and are reviewed by the next pass.
+Pass 3 (confirming, k=3, merged report `code-fact-check-report-2026-12-09-answers-file-close-line-confirm.md`) found one doc Incorrect and five Mostly accurate rows (A5, C14-C17), all fixed in the commit after fc38bad5. That ends iteration 3 of the hard cap (`workflows/review-fix-loop.md`): no red remains and every amber row is resolved, so the loop exits on clean convergence; the post-pass-3 fixes (including the `held` narrowing, a code change with a new test) are not re-reviewed by a fourth pass, and passes 2 and 3 ran no critic panel (pass 1's covered the code before those fixes). Pass 2 (meant as the confirming pass, k=3, merged report `code-fact-check-report-2026-12-09-answers-file-close-line-final.md`) found an Incorrect and a misdirecting refusal, so it ended at the fact-check and its fixes go to a further confirming pass with the full panel (rows A3-A4, C10-C13). Pass 1 ran a k=1 fact-check, then the security, performance and API-consistency critics in parallel (delivery mode: self-read, the diff saved to the scratch directory). The fixes below land in the commit after 16b9326b and are reviewed by the next pass.
 
 ---
 
@@ -22,6 +22,7 @@ None.
 | A2 | The refusal of a close made without `--file-answered` named only `--answered`, which lands the same close unchecked (`scripts/build-loop.sh:3099`, `:2724`) | API / Security | Inconsistent | api-consistency 1 | for-author | — | Fixed | QDIFF_AWK prints `unflagged` for the file-close shape with no flag, and for one under `--answered` alone whose line cites `docs/human-author/answers-`; the refusal names `--file-answered $i, never --answered`. Tests: `cd_is "$(UF Q-001)" --answered Q-001`, and a session line `(from the chat)` under `--answered` still lands. |
 | A3 | SKILL step 7's new skip clause pointed "(below)" to a close described above (`skills/dev-cycle/SKILL.md:1014`) | Docs | Incorrect (doc) | Fact-check pass 2 claim 1 | for-author | — | Fixed | "(above)". |
 | A4 | With no flag, a session-shaped close `(from the chat)` was refused as "closed as from an answers file ... never --answered" (`scripts/build-loop.sh:2747`, `:3115`) | API | Mostly accurate (behavioural message) | Fact-check pass 2 claim 4 | for-author | — | Fixed | The no-flag branch also requires the line to cite `docs/human-author/answers-`; the session-shaped line refuses as `gone` naming `--answered`. Test added. |
+| A5 | The research doc's Tests section pointed to gate output "in the commit log", which no commit holds | Docs | Incorrect (doc) | Fact-check pass 3 claim 1 | for-author | — | Fixed | The section names the rubric and quotes the runs. |
 
 ---
 
@@ -42,6 +43,10 @@ None.
 | C11 | Row 94's "writes no answer line but the two" omitted in-session answers | Fact-check pass 2 claim 3 | Mostly accurate | for-author | — | Fixed |
 | C12 | Header said the no-flag close names `--file-answered`; a `--migrated`-marked entry refuses as `gone` | Fact-check pass 2 claim 5 | Mostly accurate | for-author | — | Fixed in header and awk comment; commit fbc0b3a1's body is history: Won't-Fix (no new commit can edit it) |
 | C13 | Family 7: only the exact step-7 shape is refused under `--answered` alone | Fact-check pass 2 claim 6 | Mostly accurate | for-author | — | Fixed: residual stated (research doc, QDIFF comment) |
+| C14 | `held` fired on another ID's `Q-NNN:` line, which `check_answer` ignores, with a false reason | Fact-check pass 3 claim 2 | Mostly accurate (behavioural, fails closed) | for-author | — | Fixed: `fa` counts only the ID's own line or an answer label; message and test updated |
+| C15 | Family 8 wording, same cause | Fact-check pass 3 claim 3 | Mostly accurate | for-author | — | Fixed |
+| C16 | Step 9 routed `refuse HEAD: --file-answered` "like --migrated", which the remedy sentence makes a stop | Fact-check pass 3 claim 4 | Mostly accurate | for-author | — | Fixed in SKILL; commit fbc0b3a1's body is history: Won't-Fix |
+| C17 | Step 7 did not say an entry already holding its own answer line stays open | Fact-check pass 3 claim 5 | Mostly accurate | for-author | — | Fixed |
 
 ---
 

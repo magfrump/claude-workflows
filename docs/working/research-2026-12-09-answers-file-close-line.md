@@ -74,8 +74,9 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|check-answer|check_ans
    this catches only the exact step-7 shape; any other change under `--answered` (a list-marked closing
    line, the close plus another key-line edit) lands on the session's word, as every `--answered` change
    does today, so the rule against passing a file answer as `--answered` stays in the skill's text.
-8. A stale earlier answer line in the entry: `fileclosed` returns `held` when the base copy holds any
-   answer-labelled line. Tested (Q-008).
+8. A stale earlier answer line in the entry: `fileclosed` returns `held` when the base copy holds an
+   answer line `check_answer` reads for the ID (its own `ID:` line or an answer label; another ID's
+   `Q-NNN:` line is a note). Tested (Q-008, and a `Q-007:` note beside Q-001's close).
 9. Rule order and timing, the two untraced orders settled:
    - `--migrated` with `--file-answered` on one ID: `fileclosed` sits in the `else` chain after the
      `--migrated` branch, so a marked entry is held to `keysig` (answer lines and Status fields kept) and a
@@ -89,4 +90,7 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|check-answer|check_ans
 
 ## Tests
 
-See the review rubric and the final gate output in the commit log.
+Results are in `docs/reviews/code-review-rubric-2026-12-09-feat-answers-file-close-line.md` and the final
+handoff marker's report; the build loop ran `scripts/run-tests.sh --all` (1700 tests, one `board.bats` case
+flaky under parallel load that passes alone) and `scripts/hermeticity-lint --root .` (pass).
+`scripts/confine-tests.sh --probe` exited 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."

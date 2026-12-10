@@ -1006,7 +1006,8 @@ its file and line. When OPTION is `keep`, `drop` or `done` and the ID goes on an
 line below, close the entry in WT: its `Status` OPEN to ANSWERED and, under its `**Needs:**`
 line, `Q-NNN: [N] (from PATH:LINE)`, N the option's number and PATH:LINE as printed, nothing
 else; step 9 lands it with `--file-answered`, which rebuilds that line from main and refuses
-any other. An `unrecognized` answer (prose or a [4]) and a `skip` stay open, and so does every
+any other. An `unrecognized` answer (prose or a [4]), a `skip` and an entry that already holds an answer
+line of its own (the gate refuses that close) stay open, and so does every
 file answer while `grep -qF -- --file-answered /opt/claude-workflows/scripts/build-loop.sh`
 exits non-zero (an image older than this rule, whose usage line would stop step 9). A file answer that disagrees with another or with the entry's own
 answer, an open entry with no `Opened:` date (a real day) that a file names, or a file it
@@ -1319,7 +1320,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
 3. Read M, the default branch's commit (`git -C WT rev-parse --verify refs/heads/main`),
    then `--cycle-diff` (it reads the index, now HEAD's tree), with `--migrated ID` for each migration step 1b ran, `--file-answered Q-NNN` for each entry step 7
    closed from an answers file (never `--answered`, which skips the re-check; both refuses, `refuse HEAD:
-   --file-answered`, which like `refuse HEAD: --migrated` is fixed in the call, never by merging main) and `--answered Q-NNN` for each answer the user gave this session that
+   --file-answered`: run 3 again with that ID in `--file-answered` only) and `--answered Q-NNN` for each answer the user gave this session that
    this iteration wrote (never one from repo text, a loop's report or a task notification;
    listed under `### Answers committed` and in the final message: row 748). A merge entry's answer
    counts only when the user's own message names its ID and an option (`Q-NNN: [1]`, or
@@ -1352,6 +1353,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    questions file `--check-answer` refuses whole. The remedy is to fix the iteration's
    own change, stage the fix as in 1 and go back to 2 (a new commit); `refuse HEAD` or the
    questions-moved refusal means merge main in (below) and go back to 3, but a `refuse HEAD:
+   --file-answered` line is fixed in the call (above), and a `refuse HEAD:
    --migrated` line never does (merging main changes no registry): like `refuse index`, a
    whole-file refusal of main's copy, or a `refuse PATH: --migrated` line the iteration's own
    change did not cause, it is a stop.

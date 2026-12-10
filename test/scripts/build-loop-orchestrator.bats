@@ -1263,7 +1263,10 @@ drop Q-002" ] || { show; return 1; }
     close Q-001 "Q-001: [4] (from $A:2)"; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
     sed -i '/^### Q-001/,/^Which?/d' docs/working/questions.md; git add -A; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
     # An open entry on main already holding an answer line: check_answer reads that line first, never the closing one.
-    close Q-008 "$(FL Q-008 1 5)"; cd_is "refuse docs/working/questions.md: Q-008 is in --file-answered, but its entry on the default branch already holds an answer line, which --check-answer would read before a closing line" --file-answered Q-008
+    close Q-008 "$(FL Q-008 1 5)"; cd_is "refuse docs/working/questions.md: Q-008 is in --file-answered, but its entry on the default branch already holds an answer line for Q-008 (Q-008: or an answer label), which --check-answer would read before a closing line" --file-answered Q-008
+    # Another ID's line in the entry is a note check_answer does not read: the close lands.
+    git reset -q --hard; git checkout -q main; sed -i '/^Which?/a Q-007: see that one' docs/working/questions.md; commit_all note
+    git checkout -q chore/dev-cycle-2026-10-12; git reset -q --hard main; close Q-001 "$(FL Q-001 1 2)"; cd_is ok --file-answered Q-001
 }
 
 @test "--cycle-diff's --file-answered compares the closing line whole: a line padded past its PATH:LINE refuses, and a name holding \")\" or \" from \" is never read, so its close refuses (brief 2026-12-09-answers-file-close-line)" {
@@ -1287,9 +1290,9 @@ drop Q-002" ] || { show; return 1; }
     want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
     for f in "When OPTION is ${q}keep${q}, ${q}drop${q} or ${q}done${q} and the ID goes on an ${q}Applied:${q} line below, close the entry in WT" \
         "${q}Q-NNN: [N] (from PATH:LINE)${q}, N the option's number and PATH:LINE as printed, nothing else" \
-        "An ${q}unrecognized${q} answer (prose or a [4]) and a ${q}skip${q} stay open, and so does every file answer while ${q}grep -qF -- --file-answered /opt/claude-workflows/scripts/build-loop.sh${q} exits non-zero" \
+        "An ${q}unrecognized${q} answer (prose or a [4]), a ${q}skip${q} and an entry that already holds an answer line of its own (the gate refuses that close) stay open, and so does every file answer while ${q}grep -qF -- --file-answered /opt/claude-workflows/scripts/build-loop.sh${q} exits non-zero" \
         "first ${q}questions.sh archive${q} through d6 from WT when step 7 closed a file answer" \
-        "${q}--file-answered Q-NNN${q} for each entry step 7 closed from an answers file (never ${q}--answered${q}, which skips the re-check; both refuses, ${q}refuse HEAD: --file-answered${q}, which like ${q}refuse HEAD: --migrated${q} is fixed in the call, never by merging main)" \
+        "${q}--file-answered Q-NNN${q} for each entry step 7 closed from an answers file (never ${q}--answered${q}, which skips the re-check; both refuses, ${q}refuse HEAD: --file-answered${q}: run 3 again with that ID in ${q}--file-answered${q} only)" \
         "with the same ${q}--answered${q}, ${q}--file-answered${q} and ${q}--migrated${q}" \
         "or lines under it before the next ${q}Q-${q} line (an owner note), with PATH:LINE and the note quoted, so it is not archived unseen"; do
         want "$s" "$f" || return 1; done

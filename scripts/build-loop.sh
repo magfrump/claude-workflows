@@ -2686,14 +2686,16 @@ function keysig(s,   n, i, j, m, ln, out, g) {
 }
 function sha(x) { return (length(x) == 40 || length(x) == 64) && x !~ /[^0123456789abcdef]/ }
 # flip(id): key lines of id on the base, each Status OPEN made ANSWERED;
-# sets fc (how many were flipped), fa (1 when the base holds an answer line)
+# sets fc (how many were flipped), fa (1 when the base holds an answer line
+# for id: its own ID: line or an answer label; a line of another ID is a note)
 # and fslug (the heading text after " · ").
 function flip(id,   n, i, j, m, ln, x, y, e, p) {
   n = split(o[id], ln, "\n"); e = ""; fc = 0; fa = 0; fslug = ""
   for (i = 2; i <= n; i++) {
     x = ln[i]
     if (substr(x, 1, 1) == "h") { p = index(x, " · "); if (p) fslug = substr(x, p + length(" · ")) }
-    if (substr(x, 1, 1) == "a") fa = 1
+    # An answer line check_answer reads for id: its own ID: line or an answer label, not a line of another ID.
+    if (substr(x, 1, 1) == "a") { p = substr(x, 2); sub(/^- /, "", p); if (index(p, id ":") == 1 || p !~ /^Q-[0123456789]+:/) fa = 1 }
     if (substr(x, 1, 1) == "n") {
       m = split(substr(x, 2), fld, " · "); y = ""
       for (j = 1; j <= m; j++) { if (trim(fld[j]) == "**Status:** OPEN") { fc++; sub(/OPEN/, "ANSWERED", fld[j]) } y = y (j > 1 ? " · " : "") fld[j] }
@@ -3113,7 +3115,7 @@ questions_rules() {
     if [[ "$k" == clear ]]; then image_cleared "$i" "$f" "$c" "$m" || bad=1; continue; fi
     if [[ "$k" == file ]]; then file_cleared "$i" "$f" "$m" || bad=1; continue; fi
     bad=1
-    if [[ "$k" == filebad && "$c" == held ]]; then echo "refuse docs/working/$f: $i is in --file-answered, but its entry on the default branch already holds an answer line, which --check-answer would read before a closing line"
+    if [[ "$k" == filebad && "$c" == held ]]; then echo "refuse docs/working/$f: $i is in --file-answered, but its entry on the default branch already holds an answer line for $i ($i: or an answer label), which --check-answer would read before a closing line"
     elif [[ "$k" == filebad ]]; then echo "refuse docs/working/$f: $i is in --file-answered, but its entry changes other than by its one Status OPEN to ANSWERED and one added line \"$i: [N] (from PATH:LINE)\" (N 1, 2 or 3)"
     elif [[ "$k" == unflagged ]]; then echo "refuse docs/working/$f: $i is closed as from an answers file (Status ANSWERED and one line \"$i: [N] (from PATH:LINE)\"), which lands only with --file-answered $i, never --answered"
     elif [[ "$k" == gone ]]; then echo "refuse docs/working/$f: $i's heading, Needs or answer lines changed or are gone, and $i is not in --answered"
