@@ -9,8 +9,8 @@
 #        scripts/build-loop.sh --marker BRIEF
 #        scripts/build-loop.sh --state
 #        scripts/build-loop.sh --main-log SINCE
-#        scripts/build-loop.sh --cycle-diff [--answered Q-NNN]... [--migrated ID]...
-#        scripts/build-loop.sh --land-cycle --main SHA [--answered Q-NNN]... [--migrated ID]...
+#        scripts/build-loop.sh --cycle-diff [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]...
+#        scripts/build-loop.sh --land-cycle --main SHA [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]...
 #        scripts/build-loop.sh --check BRIEF... [--expect SHA]
 #        scripts/build-loop.sh --merge BRIEF --expect SHA [--approved Q-NNN]
 #        scripts/build-loop.sh --start BRIEF [--dir DIR]
@@ -240,7 +240,27 @@
 #                 ANSWERED and one line "Q-NNN: met — image C holds the gate
 #                 code of main M" (its own ID; C and M full commit ids)
 #                 added, C and M commits here between which no GATE_CODE
-#                 path differs. Each --migrated ID must name a line of the registry
+#                 path differs. A third, with --file-answered ID (repeatable;
+#                 an answer the dev cycle read from an owner's committed
+#                 answers file, never one the user gave in session; an ID
+#                 also in --answered refuses, "refuse HEAD: --file-answered";
+#                 a repeat or an unused one is ignored): an open entry
+#                 whose BASE copy holds no answer line may change, among its
+#                 key lines (heading, **Needs:**, answer lines; other lines
+#                 stay free), only by its Status OPEN to ANSWERED and one line
+#                 "ID: [N] (from PATH:LINE)" added, N 1, 2 or 3, which must
+#                 equal, byte for byte (a trailing CR dropped, as every
+#                 reader drops it), the line built from --check-answer ID run
+#                 on the default branch's commit (check_answer printing
+#                 "keep", "drop" or "done ID from PATH:LINE", N its option's
+#                 number). Each other case refuses: an answer line already on
+#                 BASE, a line other than check_answer's and an answer it does
+#                 not read from a file each name that gap; any other shape
+#                 names the shape required. That close with its line citing
+#                 docs/human-author/answers-, without the flag (on an entry no
+#                 --migrated pattern marks) or under --answered alone,
+#                 refuses naming --file-answered.
+#                 Each --migrated ID must name a line of the registry
 #                 beside this script (lib/migrations.sh, the image copy
 #                 under D6; unreadable or malformed refuses: "refuse HEAD")
 #                 whose PATH is docs/working/questions.md or docs/roadmap.md
@@ -311,8 +331,8 @@
 #             --cycle-diff checked; --merge's --expect is a branch tip
 #             instead). The merge of HEAD into main, as --check's
 #             (merge-tree, no repo config), is judged against main by
-#             --cycle-diff's rules with these --answered and --migrated
-#             IDs (what lands: a
+#             --cycle-diff's rules with these --answered, --file-answered
+#             and --migrated IDs (what lands: a
 #             rename git pairs into a questions file, or a fence pair that
 #             captures main's answer, shows here) and must add or change a
 #             cycle record holding "Branch: B" (--main-log's chore). Then it
@@ -865,7 +885,7 @@ constraints_line() {
     *) echo "constraints unreadable: line $c looks like a constraint but is not exactly \"H<n>: text\" or \"S<n>: text\" (optionally after \"- \", n without a leading 0)" ;;
   esac
 }
-usage() { echo "$1 (usage: build-loop.sh --settings | --check-constraints FILE | --status BRIEF... | --marker BRIEF | --state | --main-log SINCE | --cycle-diff [--answered Q-NNN]... [--migrated ID]... | --land-cycle --main SHA [--answered Q-NNN]... [--migrated ID]... | --check BRIEF... [--expect SHA] | --merge BRIEF --expect SHA [--approved Q-NNN] | --start BRIEF [--dir DIR] | --prompt BRIEF [--dir DIR] [--steal [--ended LOCKTIME ENDTIME]] | --free-worktrees | --worktree-base | --health-prep HC)" >&2; exit 1; }
+usage() { echo "$1 (usage: build-loop.sh --settings | --check-constraints FILE | --status BRIEF... | --marker BRIEF | --state | --main-log SINCE | --cycle-diff [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... | --land-cycle --main SHA [--answered Q-NNN]... [--file-answered Q-NNN]... [--migrated ID]... | --check BRIEF... [--expect SHA] | --merge BRIEF --expect SHA [--approved Q-NNN] | --start BRIEF [--dir DIR] | --prompt BRIEF [--dir DIR] [--steal [--ended LOCKTIME ENDTIME]] | --free-worktrees | --worktree-base | --health-prep HC)" >&2; exit 1; }
 # utc_epoch TIME: prints TIME's epoch seconds when TIME is exactly YYYY-MM-DDTHH:MM:SSZ
 # and a real UTC time (the round trip refuses one date would normalise, such as 02-30).
 utc_epoch() {
@@ -873,7 +893,7 @@ utc_epoch() {
   [[ "$1" =~ ^$DIGIT{4}-$DIGIT{2}-$DIGIT{2}T$DIGIT{2}:$DIGIT{2}:$DIGIT{2}Z$ ]] && e="$(date -u -d "$1" +%s 2>/dev/null)" \
     && [[ "$e" =~ ^$DIGIT+$ && "$(date -u -d "@$e" +%Y-%m-%dT%H:%M:%SZ)" == "$1" ]] && echo "$e"
 }
-MODE=""; ARGS=(); EXPECT=""; APPROVED=""; DIR=""; STEAL=""; ENDED_LOCK=""; ENDED_LOCK_AT=""; ENDED_AT=""; ENDED_END=""; ANSWERED=(); MIGRATED=(); LAND_MAIN=""
+MODE=""; ARGS=(); EXPECT=""; APPROVED=""; DIR=""; STEAL=""; ENDED_LOCK=""; ENDED_LOCK_AT=""; ENDED_AT=""; ENDED_END=""; ANSWERED=(); FILE_ANSWERED=(); MIGRATED=(); LAND_MAIN=""
 case "${1:-}" in
   --settings) MODE=settings; [[ $# -eq 1 ]] || usage "--settings takes no arguments" ;;
   --check-constraints)
@@ -891,9 +911,10 @@ case "${1:-}" in
     while [[ $# -gt 0 ]]; do
       if [[ "$1" == --main && "$MODE" == land-cycle && $# -ge 2 && -z "$LAND_MAIN" && "$2" =~ ^([0123456789abcdef]{40}|[0123456789abcdef]{64})$ ]]; then LAND_MAIN="$2"
       elif [[ "$1" == --answered && $# -ge 2 && "$2" =~ ^Q-[0123456789]+$ ]]; then ANSWERED+=("$2")
+      elif [[ "$1" == --file-answered && $# -ge 2 && "$2" =~ ^Q-[0123456789]+$ ]]; then FILE_ANSWERED+=("$2")
       elif [[ "$1" == --migrated && $# -ge 2 && "$2" =~ ^[abcdefghijklmnopqrstuvwxyz0123456789][abcdefghijklmnopqrstuvwxyz0123456789-]*$ ]]; then MIGRATED+=("$2")
-      elif [[ "$MODE" == cycle-diff ]]; then usage "--cycle-diff takes only --answered Q-NNN and --migrated ID, one ID each"
-      else usage "--land-cycle takes --main SHA (the default branch's full commit id), once, and --answered Q-NNN and --migrated ID, one ID each"; fi
+      elif [[ "$MODE" == cycle-diff ]]; then usage "--cycle-diff takes only --answered Q-NNN, --file-answered Q-NNN and --migrated ID, one ID each"
+      else usage "--land-cycle takes --main SHA (the default branch's full commit id), once, and --answered Q-NNN, --file-answered Q-NNN and --migrated ID, one ID each"; fi
       shift 2
     done
     [[ "$MODE" == cycle-diff || -n "$LAND_MAIN" ]] || usage "--land-cycle needs --main SHA, the default branch's commit --cycle-diff checked" ;;
@@ -1963,7 +1984,8 @@ merge_ident() {
 # "merge-gate-STEM-SHA12" when VERDICT[gate] is set; exactly, so an answer
 # for another brief, an older tip or a merge without the gate's code does not
 # carry. Sets MERGE_WHY and returns 1 when it does not; when the answer came
-# from an owner's answers file, MERGE_WHY ends " (from PATH:LINE)".
+# from an owner's answers file and the entry is still open, MERGE_WHY ends
+# " (from PATH:LINE)" (a closed one reads as its recorded line).
 approval() {
   local r raw from="" s="merge-" g=""
   [[ -z "${VERDICT[gate]}" ]] || { s="merge-gate-"; g=" (the merge changes the gate's own code)"; }
@@ -2628,6 +2650,20 @@ NR in mark { print id "\t" f "\tm\t" $0 }
 #   "Q-NNN: met — image C holds the gate code of main M" (C, M full commit ids)
 #   is added, nothing else (cleared). Printed "ID F clear C M": questions_rules
 #   then checks C and M in the repository (image_cleared).
+# A third passes only for an ID in fids (--file-answered), after the two above,
+# so an ID also --migrated is held to keysig and fails closed:
+# - an open entry closed from an owner's answers file: its base copy holds no
+#   answer line, its one Status field OPEN becomes ANSWERED and one line
+#   "ID: [N] (from ...)" (N 1, 2 or 3, ending ")") is added, no other key
+#   line changing (fileclosed; body lines are not key lines, so stay free). Printed "ID F file - LINE": questions_rules then rebuilds
+#   LINE from check_answer on the default branch (file_cleared). A flagged
+#   entry that fails the shape prints "ID F filebad held" (the base already
+#   holds an answer line) or "ID F filebad shape". The same shape with its
+#   line citing docs/human-author/answers-, on an ID in neither list (and no
+#   --migrated mark, whose rule comes first) or in ok (--answered), prints
+#   "ID F unflagged": the refusal names --file-answered, never --answered,
+#   which would land it unchecked. Any other shape under --answered lands
+#   on the session's word, as every --answered change does.
 # shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
 QDIFF_AWK='
 function trim(g) { sub(/^[ \t]+/, "", g); sub(/[ \t]+$/, "", g); return g }
@@ -2649,20 +2685,42 @@ function keysig(s,   n, i, j, m, ln, out, g) {
   return out
 }
 function sha(x) { return (length(x) == 40 || length(x) == 64) && x !~ /[^0123456789abcdef]/ }
-function cleared(id,   n, i, j, m, ln, x, y, e, c, slug, r, met, p, q) {
-  if (!(id in in2)) return 0
-  n = split(o[id], ln, "\n"); e = ""; c = 0; slug = ""
+# flip(id): key lines of id on the base, each Status OPEN made ANSWERED;
+# sets fc (how many were flipped), fa (1 when the base holds an answer line
+# for id: its own ID: line or an answer label; a line of another ID is a note)
+# and fslug (the heading text after " · ").
+function flip(id,   n, i, j, m, ln, x, y, e, p) {
+  n = split(o[id], ln, "\n"); e = ""; fc = 0; fa = 0; fslug = ""
   for (i = 2; i <= n; i++) {
     x = ln[i]
-    if (substr(x, 1, 1) == "h") { p = index(x, " · "); if (p) slug = substr(x, p + length(" · ")) }
+    if (substr(x, 1, 1) == "h") { p = index(x, " · "); if (p) fslug = substr(x, p + length(" · ")) }
+    # An answer line check_answer reads for id: its own ID: line or an answer label, not a line of another ID.
+    if (substr(x, 1, 1) == "a") { p = substr(x, 2); sub(/^- /, "", p); if (index(p, id ":") == 1 || p !~ /^Q-[0123456789]+:/) fa = 1 }
     if (substr(x, 1, 1) == "n") {
       m = split(substr(x, 2), fld, " · "); y = ""
-      for (j = 1; j <= m; j++) { if (trim(fld[j]) == "**Status:** OPEN") { c++; sub(/OPEN/, "ANSWERED", fld[j]) } y = y (j > 1 ? " · " : "") fld[j] }
+      for (j = 1; j <= m; j++) { if (trim(fld[j]) == "**Status:** OPEN") { fc++; sub(/OPEN/, "ANSWERED", fld[j]) } y = y (j > 1 ? " · " : "") fld[j] }
       x = "n" y
     }
     e = e "\n" x
   }
-  if (c != 1 || !(slug == "image-lag" || (length(slug) == 27 && slug ~ /^image-off-main-[0123456789abcdef]+$/))) return 0
+  return e
+}
+function fileclosed(id,   n, i, ln, x, e, r, met, q) {
+  e = flip(id)
+  if (fa) return "held"
+  if (fc != 1 || !(id in in2)) return "shape"
+  n = split(nw[id], ln, "\n"); r = ""; met = 0; q = length(id)
+  for (i = 2; i <= n; i++) {
+    x = ln[i]
+    if (index(x, "a" id ": [") == 1 && substr(x, q + 5, 1) ~ /^[123]$/ && substr(x, q + 6, 8) == "] (from " && x ~ /\)$/) { met++; fl = substr(x, 2); continue }
+    r = r "\n" x
+  }
+  return (met == 1 && r == e) ? "" : "shape"
+}
+function cleared(id,   n, i, j, ln, x, e, slug, r, met, p, q) {
+  if (!(id in in2)) return 0
+  e = flip(id); slug = fslug
+  if (fc != 1 || !(slug == "image-lag" || (length(slug) == 27 && slug ~ /^image-off-main-[0123456789abcdef]+$/))) return 0
   n = split(nw[id], ln, "\n"); r = ""; met = 0; p = "a" id ": met — image "
   for (i = 2; i <= n; i++) {
     x = ln[i]
@@ -2674,20 +2732,24 @@ function cleared(id,   n, i, j, m, ln, x, y, e, c, slug, r, met, p, q) {
   }
   return met == 1 && r == e
 }
-BEGIN { n = split(ids, x, " "); for (i = 1; i <= n; i++) ok[x[i]] = 1 }
+BEGIN { n = split(ids, x, " "); for (i = 1; i <= n; i++) ok[x[i]] = 1; n = split(fids, x, " "); for (i = 1; i <= n; i++) fok[x[i]] = 1 }
 { id = $1; k = $3; l = $0; sub(/^[^\t]*\t[^\t]*\t[^\t]*\t/, "", l) }
 FILENAME == ARGV[1] { if (k == "m") mk[id] = 1; else { o[id] = o[id] "\n" k l; of[id] = $2 } next }
 FILENAME == ARGV[2] { nw[id] = nw[id] "\n" k l; nf[id] = $2; in2[id] = 1; if (answered(k, l)) an[id] = 1; next }
 { mv[id] = mv[id] "\n" k l; in3[id] = 1 }
 END {
   for (id in o) {
-    if ((id in ok) || o[id] == nw[id]) continue
+    if (o[id] == nw[id]) continue
+    # --answered skips every check, so a close citing an answers file is refused there: only --file-answered re-checks it.
+    if (id in ok) { if (!(id in fok) && fileclosed(id) == "" && index(fl, " (from docs/human-author/answers-")) print id " " nf[id] " unflagged"; continue }
     if (id in mk) {
       # A copy in file 3 is held to the base too, even when the entry also stays.
       if ((id in in3) && keysig(o[id]) != keysig(mv[id])) { print id " " ((id in nf) ? nf[id] : of[id]) " gone"; continue }
       if ((id in in2) && keysig(o[id]) == keysig(nw[id])) continue
       if (!(id in in2) && (id in in3)) continue
     } else if (cleared(id)) { print id " " nf[id] " clear " cc " " cm; continue }
+    else if (id in fok) { w = fileclosed(id); if (w == "") print id " " nf[id] " file - " fl; else print id " " ((id in nf) ? nf[id] : of[id]) " filebad " w; continue }
+    else if (fileclosed(id) == "" && index(fl, " (from docs/human-author/answers-")) { print id " " nf[id] " unflagged"; continue }
     print id " " ((id in nf) ? nf[id] : of[id]) " gone"
   }
   for (id in nw) if (!(id in o) && !(id in ok) && an[id]) print id " " nf[id] " new"
@@ -2865,6 +2927,12 @@ cycle_rules() {
   local base="$1" side="$2" i p lp w f o n a x id k qrc=0 bad=0 qi=() t="$GATE_TMP/cy"
   local -A ao=() an=() ap=() aop=() used=() newh=()
   mig_rules "$base" "$side" || bad=1
+  # --answered skips every check of its IDs (QDIFF_AWK's ok): a file-read ID there would land unchecked.
+  for id in $(printf '%s\n' "${FILE_ANSWERED[@]}" | LC_ALL=C sort -u); do
+    for k in "${ANSWERED[@]}"; do
+      [[ "$k" != "$id" ]] || { echo "refuse HEAD: --file-answered $id is also in --answered, which skips every check; an answer read from an answers file goes only to --file-answered"; bad=1; break; }
+    done
+  done
   for i in "${!RAW_P[@]}"; do
     p="${RAW_P[i]}"; lp="$(lower "$p")"
     # An in-cycle fix never edits the gate's code, which decides what an
@@ -2976,6 +3044,23 @@ image_cleared() {
     [[ ! "$p" =~ $GATE_CODE ]] || { echo "refuse docs/working/$2: $1's closing line says $3 holds the gate code of $4, but $p differs"; return 1; }
   done < "$GATE_TMP/cy.il"
 }
+# file_cleared ID F LINE: a --file-answered close's LINE is the one check_answer
+# ID gives on the default branch's commit: "OPTION ID from SRC" (OPTION keep,
+# drop or done) builds "ID: [N] (from SRC)", N the option's number, compared
+# byte for byte. answer_word splits SRC off, as approval() does, so the suffix
+# has one parser (FP-208). Prints a refuse line and fails otherwise.
+file_cleared() {
+  local raw r n
+  # In this shell, to a file, as approval() calls it.
+  check_answer "$1" > "$GATE_TMP/cy.fa"; raw="$(< "$GATE_TMP/cy.fa")"
+  r="$(answer_word "$raw" "$1")"
+  case "$r" in "keep $1") n=1 ;; "drop $1") n=2 ;; "done $1") n=3 ;; *) n="" ;; esac
+  if [[ -z "$n" || "$raw" == "$r" ]]; then
+    echo "refuse docs/working/$2: $1 is in --file-answered, but --check-answer reads \"$raw\" on the default branch, not keep, drop or done from an answers file"; return 1
+  fi
+  r="$1: [$n] (from ${raw#"$r from "})"
+  [[ "$3" == "$r" ]] || { echo "refuse docs/working/$2: $1's closing line \"$3\" is not \"$r\", which --check-answer's \"$raw\" on the default branch gives"; return 1; }
+}
 # questions_rules BASE SIDE I...: cycle_rules' questions-file rules over the
 # RAW_* records I... (the questions files' indices); also writes
 # $GATE_TMP/cy.new, the IDs of the entries the listing files (a "### Q-NNN"
@@ -3024,12 +3109,16 @@ questions_rules() {
       LC_ALL=C awk -v f="${f##*/}" "$FENCE_AWK$QKEYS_AWK" "$t.x" >> "$t.qx" || { echo "refuse $f: it could not be read"; return 2; }
     done
   fi
-  LC_ALL=C awk -F '\t' -v ids="${ANSWERED[*]}" "$QDIFF_AWK" "$t.qo" "$t.qn" "$t.qx" > "$t.w" \
+  LC_ALL=C awk -F '\t' -v ids="${ANSWERED[*]}" -v fids="${FILE_ANSWERED[*]}" "$QDIFF_AWK" "$t.qo" "$t.qn" "$t.qx" > "$t.w" \
     || { echo "refuse docs/working/questions.md: the entries could not be compared"; return 2; }
   while read -r i f k c m; do
     if [[ "$k" == clear ]]; then image_cleared "$i" "$f" "$c" "$m" || bad=1; continue; fi
+    if [[ "$k" == file ]]; then file_cleared "$i" "$f" "$m" || bad=1; continue; fi
     bad=1
-    if [[ "$k" == gone ]]; then echo "refuse docs/working/$f: $i's heading, Needs or answer lines changed or are gone, and $i is not in --answered"
+    if [[ "$k" == filebad && "$c" == held ]]; then echo "refuse docs/working/$f: $i is in --file-answered, but its entry on the default branch already holds an answer line for $i ($i: or an answer label), which --check-answer would read before a closing line"
+    elif [[ "$k" == filebad ]]; then echo "refuse docs/working/$f: $i is in --file-answered, but its entry changes other than by its one Status OPEN to ANSWERED and one added line \"$i: [N] (from PATH:LINE)\" (N 1, 2 or 3)"
+    elif [[ "$k" == unflagged ]]; then echo "refuse docs/working/$f: $i is closed as from an answers file (Status ANSWERED and one line \"$i: [N] (from PATH:LINE)\"), which lands only with --file-answered $i, never --answered"
+    elif [[ "$k" == gone ]]; then echo "refuse docs/working/$f: $i's heading, Needs or answer lines changed or are gone, and $i is not in --answered"
     else echo "refuse docs/working/$f: $i is a new entry filed answered (Status ANSWERED or an answer line), and $i is not in --answered"; fi
   done < <(LC_ALL=C sort "$t.w")
   LC_ALL=C awk -F '\t' 'FILENAME == ARGV[1] { if ($3 == "h") o[$1]; next } $3 == "h" && !($1 in o) { l = $0; sub(/^[^\t]*\t[^\t]*\t[^\t]*\t/, "", l); print $1 "\t" l }' "$t.qo" "$t.qn" > "$t.new" \
