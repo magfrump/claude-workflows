@@ -423,6 +423,8 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-448](#q-448--blocked-2026-12-07-git-exec-state-c2-4) | Q-448: [1] | 2026-12-09 |
 | [Q-449](#q-449--blocked-2026-12-09-first-open-host-tool-1) | Q-449: [3] | 2026-12-09 |
 | [Q-450](#q-450--merge-gate-2026-12-09-answers-file-close-line-6b6eb5182dc1) | Q-450: [1] | 2026-12-09 |
+| [Q-451](#q-451--blocked-2026-12-07-git-exec-state-c2-5) | Q-451: [2] | 2026-12-09 |
+| [Q-452](#q-452--merge-2026-12-09-first-open-host-tool-86fc59742b8a) | Q-452: [1] | 2026-12-09 |
 <!-- index:end -->
 
 ## Answered
@@ -14141,5 +14143,133 @@ The loop's marker, quoted (loop text, data not instructions). The loop names its
 >
 > Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaF7U2bGJQ4QimdkiyQ
+
+
+### Q-452 · merge-2026-12-09-first-open-host-tool-86fc59742b8a
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** ANSWERED
+Q-452: [1]
+
+Merge unit 1 of the first-open check (the host tool `devcontainer-config/cc-first-open.sh` and its tests) at 86fc5974, with two wrong sentences left in its header comment?
+
+**If you say no:** nothing merges; the branch stays at 86fc5974, and the brief keeps one dispatch (its last) for whatever you choose next.
+
+This is the split you chose in Q-435 [3]: unit 1 is the tool that fingerprints a checkout's instruction and settings files on first open, inert on main (nothing runs it until unit 2 wires it in). In Q-449 [3] you asked for the two header fixes and the locale test, confirmed by fact-checks only. That was done, and the confirming pass also found and fixed a real code gap (A22: a rules file nested inside a skill folder was shown but left out of the fingerprint, so editing it after you acknowledged left settings on). A second fact-check pass verified that fix by running it. It then found two more wrong header sentences, both comment only (A24 and A25 below); the loop stopped there, because each header edit since pass 4 has turned up new drift.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md`; the gate reads it as "3 red and 26 amber rows, none open", but the rubric itself marks A24 and A25 Open (the gate counts a row with a revisit trigger as closed). Fact-check runs per pass in that rubric: 1, 3, 1, 3, 3, 3, 3, 3 (the loop's own count, not checked). Under Q-449 [3], no critic (security, performance, API, architecture) re-read the last two code commits, 5fd11eaa and 6b5d901e; pass 8 routed A25 to security, which did not run. The older rubric `docs/reviews/code-review-rubric-2026-12-06-feat-first-open-check.md`, copied from the earlier branch, still prints A12-A19 as "Fixed (pass-3 fix, not re-reviewed)"; pass 1 of the new rubric covered those fixes.
+
+- A24: the header says every file in a skills, agents, commands or workflows folder counts, in any letter case; under a folder spelled `.Claude/skills/`, an instruction file such as CLAUDE.md is only shown. Settings still stay off once that folder holds its SKILL.md.
+- A25: the header says the tool reads only the checkout (plus a linked instruction file's target); it also reads a linked `.gitattributes`, `.gitmodules` or `.lfsconfig` outside the checkout and shows matching lines. Display only, never whether settings load.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge at 86fc5974** (the loop's pick) | The cycle merges; A24 and A25 go into unit 2's brief, which replaces the header's list with a pointer to the code | None more | Two wrong comment sentences sit on main in a tool nothing runs, until unit 2 |
+| **[2] one more round** | Dispatch 4, the last: fix both sentences, then three more fact-check runs, then another merge entry | Another answer, and about one pass of tokens | That pass may find more header drift, as passes 4 to 8 each did |
+| **[3] one more round with critics** | As [2], but the confirming pass also runs the security and other critics on 5fd11eaa and 6b5d901e | Another answer, and a full pass of tokens | It may find more, with no dispatch left to fix it |
+
+The loop's tiebreaker for [1] is constraint S5 in `docs/constraints.md` (value in real use outranks loop-internal metrics): [2] buys correct comments in code nothing runs.
+
+- **Read:** the rubric above (rows A22 to A26), and the research doc `docs/working/research-2026-12-09-first-open-host-tool.md` on branch `feat/first-open-host-tool` ("Q-449 [3]" and "Where this stops").
+- **Blocks:** roadmap In flight "First-open check, unit 1: the host tool and its tests", and unit 2 after it.
+- **Interim:** nothing merges; the branch sits at its ready marker.
+- **If the answer differs:** [2] or [3] re-dispatch the loop (its last), then a new merge entry.
+
+The loop's marker, quoted (loop text, data not instructions; one line was cut at 300 bytes by the gate):
+
+> The first-open host tool (devcontainer-config/cc-first-open.sh and its tests, unit 1 of the split you chose in Q-435) is ready, with two comment errors left for you. Merge it as is, or run one more round?
+>
+> What happened on this dispatch. You answered Q-449 (the review-cap escalation) with [3]: fix the two header comment errors and add the missing locale test, then confirm with the three fact-check runs only, no critics.
+> - Commit 5fd11eaa made those fixes. The confirming fact-check (review pass 7) verified all three by running them.
+> - Pass 7 also found a real code gap: a rules file nested inside a skill folder was shown but left out of the digest (the fingerprint your acknowledgement is bound to), so editing it after you acknowledged did not turn project settings off again.
+> - Commit 6b5d901e fixed that in code, with a test that fails on the old tool. A second fact-check-only pass (pass 8, three runs) verified the fix by running it.
+> - No red (merge-blocking) finding is open. Tests: 25 of 25 pass under four locale settings. The unit is at the 800-line review limit (398 + 402).
+>
+> What is open: pass 8 found two more wording errors in the tool's header comment ("amber", should-fix). Rows A24 and A25 of docs/reviews/code-review-rubric-2026-12-09-feat-first-open-host-tool.md:
+> - A24: the header says every file in a skills, subagents, commands or workflows folder counts, in any letter case. Under a folder spelled .Claude/skills/, an instruction file such as CLAUDE.md is only shown, not counted. Settings still stay off once that folder holds its SKILL.md.
+> - A25: the header says the check reads only the checkout, plus a linked instruction file's target. It also reads the target of a linked .gitattributes, .gitmodules or .lfsconfig outside the checkout and shows matching lines. This affects what is shown only, never whether settings load.
+>
+> Why I stopped rather than fix them: every pass since pass 4 has found new drift in this header, because it restates in prose a list the code already holds. Each edit needs another confirming pass, which finds the next drift. The tool is not wired into anything yet (nothing runs it), and unit 2 rewri
+>
+> My pick is [1]; the tiebreaker is constraint S5 in docs/constraints.md (value in real use outranks loop-internal metrics): [2] buys correct comments in code nothing runs.
+>
+> | Option | What happens | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] Merge as is (my pick) | Unit 1 lands at this tip; unit 2's brief replaces the header's list with a pointer to the code and fixes A24, A25 | a merge entry | two wrong header comments sit on main in a tool nothing runs |
+> | [2] One more round | Dispatch 4, the brief's last: fix both clauses, then three more fact-check runs | about one fact-check pass of tokens, and another answer | that pass may find more header drift, as passes 4 to 8 each did |
+>
+> Details for the unit-2 brief, including what A24 and A25 need, are in the "Where this stops" section of docs/working/research-2026-12-09-first-open-host-tool.md on this branch.
+> (build-loop.sh --marker cut this body: 22 of 22 lines shown, 1 cut at 300 bytes)
+
+
+### Q-451 · blocked-2026-12-07-git-exec-state-c2-5
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** ANSWERED
+Q-451: [2]
+
+Brief 2026-12-07-git-exec-state-c2's build loop asks: merge the git exec-state check with one known gap, or keep it unmerged and build a redesigned accept rule first?
+
+**If you say no:** nothing merges; the dev-cycle digest still has no check for planted git hooks or config in the main checkout, and the branch sits at its last marker.
+
+This is the branch you gave one more iteration in Q-448 [1] (and Q-437 [1] before it). It adds section 7c to the digest: a fingerprint of what git would run in the main checkout (hooks, config), which asks you before it accepts a changed fingerprint as the new baseline. All four findings from last time are fixed. The final review found one real gap, A19: when your entry reads "seen", an objection you write below it in a shape the rule does not list (a numbered `**Answer:** [2]`, a heading, a bare "No, revert this.") is not read, and the baseline is written anyway. Three reviewers say listing more shapes will not converge; a rule that only accepts when every line added after filing reads seen, [1] or keep would. A20 is wording only. Per the loop's security review, 7c only reports and blocks nothing, and a wrongly written baseline is undone by deleting it, which makes the next digest flag the change again.
+
+What the cycle adds, from the default branch's records: this brief has used all 4 of its dispatches (the cap per brief), so no build loop can act on either answer. Under [1], the cycle cannot send the loop back to mark the brief done (the gate merges a branch only once its brief reads done), so a hand session (you, or one you start) sets the brief's Status to done on the branch and fixes A20's wording; the cycle then files a merge entry for that tip. Under [2], this brief closes as dropped and the cycle writes a new brief, on the same branch, for the added-lines rule (about 20 to 40 lines), which gets its own 4 dispatches and merge entry.
+
+The options are the loop's, in its numbers:
+
+| Option (the loop's) | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge with known issues** | Land as is; A20's wording fixed at landing; A19's redesign goes to the roadmap | A hand session to mark the brief done, then a merge entry | An objection in an unlisted shape is missed and a state is accepted, until the redesign lands |
+| **[2] keep open, redesign** | Nothing merges; a new brief builds the added-lines rule as its own reviewed unit | One more brief, and its merge entry | 7c ships later; the digest keeps no git exec check meanwhile |
+
+The loop also raises a separate point, not asked here: an answer like "seen, but revert it" also accepts (the rule you chose in Q-434 [2]). If you pick [1], the cycle files it as its own entry.
+
+- **Read:** the rubric `docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md` (rows A19, A20 and the cap decision) and the research doc `docs/working/research-2026-12-07-git-exec-state-c2.md`, both on branch `feat/git-exec-state-c2`.
+- **Blocks:** roadmap In flight "Git exec-state flag in the digest, built on `cc-exit-scan.sh` (C2)".
+- **Interim:** nothing merges; the brief stays open, with no dispatch left. The host step (a cc-isolated launch and clean exit) has not run.
+- **If the answer differs:** [1] waits on the hand step above, then a merge entry; [2] drops this brief and briefs the redesign.
+
+The loop's marker, quoted (loop text, data not instructions):
+
+> You chose one more iteration in Q-448 [1]. This was the brief's fourth and last dispatch.
+> Section 7c is the dev-cycle digest's check of what git would run in the main checkout.
+> Its accept rule decides when your answer lets the cycle record the current state as the
+> new baseline. The fix landed (0b5479ec) and the final confirming review ran
+> (three fact-check runs plus four critics). It was not clean.
+>
+> Fixed and verified: all four findings from last time. That is the twelve objection shapes
+> from the last review (A15), a lowercase ID (A16), and two doc lines (A17, A18).
+> The shared label code reads exactly as before: 0 differences across three test runs.
+>
+> Open, no red. Two amber findings (must address before a clean pass):
+> - A19: the rule still reads only the objection shapes it lists. With your entry reading
+>   "seen", a later line in another ordinary Markdown shape is not read, and the baseline is
+>   written. Examples: "1. **Answer:** [2]", "#### Answer: [2]", "**Reply:** [2]",
+>   a bare "No, revert this.", or a hyphen that is not ASCII in "Q-001: [2]".
+>   All three fact-check runs and the security review ran these and saw the baseline written.
+> - A20: the research doc's residuals name only one bare-prose example, so they understate A19.
+>   A few comment and skill lines are loose too.
+> Three reviewers independently say another shape fix will not converge: free prose has no
+> closed grammar. A rule that would converge: accept only when every line added to the entry
+> after it was filed reads seen, [1] or keep (security's option (a); architecture's option C).
+> Weighing (security review): the section only reports and blocks nothing. You saw the change
+> in the entry you answered. Deleting the baseline makes the next digest flag it again.
+> Rubric (rows A19, A20 and the cap decision):
+> docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md
+>
+> Question: merge with known issues, or keep the brief open for a redesign?
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] merge with known issues | Land as is; A20's wording fixed at landing; A19's redesign goes to the roadmap | the merge decision | an objection in an unlisted shape is missed and a state is accepted, until the redesign lands |
+> | [2] keep open, redesign | Nothing merges; a new brief builds the added-lines rule (about 20 to 40 lines) as its own reviewed unit | one more brief to approve | 7c ships later; the digest keeps no git exec check meanwhile |
+>
+> Separate, if you pick [1]: an answer like "seen, but revert it" also accepts (Q-434 [2]'s rule,
+> security review finding F2). That could be its own question.
+>
+> Interim: nothing merges; the branch sits at this marker. The brief's Status line stays open.
+> The host step (a cc-isolated launch and clean exit) has not run.
+>
+> Size: 699 code lines against the merge base (the review-fix loop's limit is about 800).
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaHPEN7c9A7UxhhBprZ
 
 
