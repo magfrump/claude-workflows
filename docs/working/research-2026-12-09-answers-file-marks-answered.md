@@ -10,9 +10,10 @@ Failure-pattern grep: FP-197, FP-200, FP-207, FP-208
 
 Command: `grep -inE 'answers-file|answers file|cycle-diff|anti-forg|check-answer|check_answer' docs/failure-patterns.md`.
 
-- FP-197 and FP-200 are about the board's answer writer (`scripts/lib/board-answer-file.sh`).
-  It dropped a typed answer without a word (fail-open), and a mistyped subcommand overwrote
-  the owner's answers file. Lesson for any writer of owner answers: refuse loudly, and never
+- FP-197 is about the board's answers-file parser (`scripts/lib/board-answer-file.sh`),
+  which dropped a typed answer without a word (fail-open). FP-200 is about the board's
+  page writer (`board.sh html`), where a mistyped subcommand overwrote the owner's
+  answers file. Lesson for any writer of owner answers: refuse loudly, and never
   write over the owner's own file.
 - FP-207 and FP-208 are about the board reading `check_answer`'s output: one skip hid the
   whole project, and a second parser of the ` from PATH:LINE` suffix drifted from the lib's
@@ -24,12 +25,12 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|anti-forg|check-answer
 - `docs/working/feedback/behemoth-arsenal.md`, F-002 (lines 16-22), F-005 (41-47) and F-006 (49-55).
 - `docs/working/feedback/philosophy-research.md`, F-004 (29-35) and F-005 (37-43).
 - `skills/dev-cycle/SKILL.md`, step 7 (it starts at line 837; its answers part is 988-1031) and step 9, land steps 3-4 (1310-1354).
-- `scripts/lib/dev-cycle-read.sh`: `check_answer`'s contract table and its notes (1330-1404),
+- `scripts/lib/dev-cycle-read.sh`: `check_answer`'s contract header and table (1320-1396; the table is 1339-1363),
   `answer_word` (1400-1402) and `check_answer` itself (1405 on).
-- `scripts/build-loop.sh`: `--cycle-diff`'s header (220-237), `--land-cycle`'s (305-320),
+- `scripts/build-loop.sh`: `--cycle-diff`'s header (212-305; its questions rule with both exceptions is 219-243), `--land-cycle`'s (306-344),
   the argument parsing (893-896), `--merge --approved`'s call to `check_answer` (1960-1972),
   `QKEYS_AWK`/`QDIFF_AWK` with the image-lag `cleared()` exception (2605-2694),
-  `image_cleared` (2964-2978) and the refusal messages (3028-3036).
+  `image_cleared` (2964-2978) and the refusal messages (3028-3033).
 - `scripts/questions.sh` `cmd_archive` (591-612): it moves every entry with
   `Status: ANSWERED` from the live file to the archive.
 - `docs/constraints.md` (quoted in the dispatch prompt; the H and S numbers below are its lines).
@@ -156,7 +157,7 @@ closed and loudly; H3: tests run in the sandbox; H4: an LLM judgment never enfor
 | B | ✓ | ~ | ✓ | ~ | The gate takes the agent's word that the ID came from a file. A wrong option shows up only at the next read (row 19 skip), after the land. |
 | C | ✓ | ✓ | ✓ | ✓ | It re-checks from main's commit and refuses any other shape. It runs from the image only after a release (D6). |
 | D | ✓ | ✓ | ✓ | ✓ | owner-run, so no gate change |
-| D2 | ✓ | ✓ | ✓ | ✓ | `board.sh` is a host tool: needs a `Host-tool-tested:` trailer |
+| D2 | ✓ | ✓ | ✓ | ✓ | an owner-run host command per batch, outside the gate |
 | E | ✓ | ✓ | ✓ | ✓ | prose only; the answer is still the owner's in-session words |
 
 All six survive, B only partly. Ranked on the soft lines (S3 = reuse one mechanism;
@@ -240,23 +241,34 @@ Smaller choices (one line each):
 - `scripts/lib/dev-cycle-read.sh`: one `check_answer` contract row (~25). It applies only
   when the entry's recorded answer line starts `Q-NNN: [N] (from docs/human-author/answers-`
   and ends `)`, the closing shape. The cited file must still hold a `Q-NNN:` line for the
-  ID that reads option N, at any line. If the file is gone, or no such line reads N
-  (deleted, or changed to prose or `[4]`), the row prints a `skip` naming both. It keys
-  on PATH and ID, not on LINE, so reflowing or re-sorting an answers file does not turn
-  closed entries into skips; LINE stays as provenance. It parses nothing: it builds
-  `Q-NNN: [N] (from P:L)` from each of the ID's answers-file rows (`ANS_ROWS`) and
-  compares that with the recorded line exactly, as the gate does. Then it checks that
-  the matched P still holds a line reading N. Whether `ANSWER_AWK` gains an output line
+  ID that reads option N, at any line. The match is by path, not by row. For each of
+  the ID's current answers-file rows (P, L, N) in `ANS_ROWS`, the row compares the
+  recorded line with the prefix `Q-NNN: [N] (from P:`, followed by digits only and a
+  closing `)`. That is an exact prefix compare plus a digits-only tail, not a second
+  parser of the suffix. If some row matches, the answer stands (row 21), whatever the
+  line number, so a reflow or re-sort is not a skip; LINE stays as provenance. If no
+  row matches, the row prints a `skip` naming the recorded line. That covers a deleted
+  line, a line changed to prose or `[4]`, and a removed file. Whether `ANSWER_AWK` gains an output line
   for the recorded text, and where the row sits among rows 17-21, is the build's call;
   `ANSWER_AWK`'s copies in `QKEYS_AWK`, `QDIFF_AWK` and `ANSWERS_AWK` must then change
   together. The row keeps the owner's edit of their own file loud after the close
-  (bypass family 5). Its readers are `approval()`, `rubric-check.sh`'s Q-ID closes,
-  `approval-reask-scan.sh` and step 7. A skip there only blocks and never flips an
-  answer.
+  (bypass family 5). Its readers are:
+  - `approval()`;
+  - `rubric-check.sh`'s Q-ID closes;
+  - `approval-reask-scan.sh`;
+  - step 7;
+  - the board's listing (`scripts/lib/board-collect.sh:212`, a per-entry `UNREADABLE`
+    line) and `board.sh answer` (`scripts/lib/board-answer.sh:233`, `:281`, which
+    refuses). These reach only a closed entry not yet archived, which is rare because
+    C archives in the same land.
+  A skip there only blocks and never flips an answer.
 - `skills/dev-cycle/SKILL.md`: step 7 writes the closing line for each
   `OPTION Q-NNN from PATH:LINE` it acted on with OPTION keep, drop or done. Step 9 passes
   those IDs as `--file-answered` (never as `--answered`) and runs `questions.sh archive`.
-  About 8 lines; the "never from repo text" sentence then names this one exception.
+  The final message lists each closed file answer that carries an owner note (text after
+  the option, or lines under it before the next `Q-` line; real example:
+  `answers-12-7-26.txt:4` under `Q-424: [2]`), so the note is not archived unseen.
+  About 10 lines; the "never from repo text" sentence then names this one exception.
 - Tests in `test/scripts/build-loop-orchestrator.bats` and `dev-cycle.bats`, about 13
   cases. A correct close lands. It is refused for:
   - a different option;
@@ -309,14 +321,27 @@ owner could close, and how the close itself could go wrong.
    flag for session answers, as today.
 8. A stale earlier answer line in the entry: the gate refuses a close when main's entry
    already holds any answer-labelled line.
-9. Not traced, because the code is unwritten: an ID in both `--migrated` and
-   `--file-answered` (rule order in `QDIFF_AWK`'s END loop decides); and `--cycle-diff`
-   alone reading the current main while its base is the merge-base (`--land-cycle` pins
-   both to M, so it is the authority). The build's pre-mortem must settle both.
+9. Rule order and timing. The final review pass traced both:
+   - **An ID in both `--migrated` and `--file-answered`** fails closed, provided the
+     new rule sits after `QDIFF_AWK`'s `--migrated` branch.
+   - **`--cycle-diff` alone** reads the current main while its base is the merge-base.
+     `--land-cycle` is the authority: it refuses unless `--main` equals `MAIN_SHA`, and
+     every rule, `check_answer` included, reads that one commit.
+   - **When the land moves main** with main checked out in a worktree (as in
+     `/workspace`), the move is a fast-forward checked after the fact, not a
+     compare-and-swap (`land`, `build-loop.sh:2145-2155`). If main were reset to an
+     ancestor in the window between the check and the move, the land would still move
+     main from a commit other than `MAIN_SHA`. Even then, the merge it moves to is
+     built on `MAIN_SHA`, so the answers file the re-check read is in the landed
+     history. This is an existing property of the gate that C inherits, not one it
+     adds.
+   The build's pre-mortem states the rule placement.
 
 **Owner call.** No question needs filing before the build. Q-358 [1] made a committed
-file count as the owner's answer for acting on, and F-006 quotes the owner asking for
-exactly this close. The change touches gate code, which is on the self-merge floor, so
+file count as the owner's answer for acting on, and F-006 quotes the owner asking that
+committed answers files be accepted, the outcome C delivers. F-006's own suggested
+mechanism was B's (pass file answers as `--answered`). C is the same outcome with the
+gate's re-check, so the departure narrows, not widens, what the owner asked for. The change touches gate code, which is on the self-merge floor, so
 its merge entry is the owner's review of this reading in any case. It takes effect only
 at the next release the owner already installs, so it adds no new chore. Until then
 the status quo holds.
@@ -346,10 +371,13 @@ Proposed build brief (the cycle writes it; this loop does not):
 > Anything else refuses with a line naming the gap.
 > (2) A `check_answer` row for a recorded closing line (anchored on its
 > `(from docs/human-author/answers-` shape, built and compared without parsing): if the
-> cited PATH holds no `Q-NNN:` line reading its option, or is gone, it prints a `skip`
-> naming both. It keys on PATH and ID, never LINE.
+> recorded line matches no current row of the ID by the prefix `Q-NNN: [N] (from P:`
+> plus digits and `)`, it prints a `skip` naming it (deleted, prose or `[4]`, file
+> gone); a match at any line stands. bats cases: match, reflow (no skip), deletion (skip).
 > (3) SKILL.md steps 7 and 9 write that line, pass the flag (never `--answered`) and
-> archive; prose and [4] answers and skips stay open.
+> archive; prose and [4] answers and skips stay open. The final message lists each closed
+> file answer whose file line has text after the option, or lines under it before the
+> next `Q-` line (an owner note), so a note is not archived unseen.
 > (4) bats cases for the accepted shape and each refusal listed in the research doc,
 > hermetic; `scripts/hermeticity-lint --root .` passes.
 > (5) A decision-log row amending D8 and row 82, stating bypass family 1's residual.

@@ -1,283 +1,217 @@
 # Code Fact-Check Report
 
-**Repository:** claude-workflows (worktree `.worktrees/wt-2026-12-09-answers-file-marks-answered`, branch `docs/answers-file-marks-answered`)
-**Scope:** changed lines of `docs/working/research-2026-12-09-answers-file-marks-answered.md` in bd7871e6..34afdab6 (review-pass-1 fixes), checked against the scripts at f359c453 (`scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/dev-cycle/SKILL.md`, unchanged at HEAD: `git diff --stat f359c453 HEAD` empty for all three) and git history
-**Commit:** 34afdab6
-**Replication:** k=1 (loop pass, decision 031)
+**Repository:** /workspace (worktree `wt-2026-12-09-answers-file-marks-answered`, branch `docs/answers-file-marks-answered`)
+**Scope:** full branch f359c453..584e9156: `docs/working/research-2026-12-09-answers-file-marks-answered.md` and the brief's Status line (final confirming pass)
+**Commit:** 584e9156
+**Replication:** k=3
 **Checked:** 2026-12-09
-**Total claims checked:** 13
-**Summary:** 10 verified, 3 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
+**Total claims checked:** 7 merged clusters needing attention (r1 30, r2 18, r3 26 claims; every other cluster Verified by each replicate that surfaced it)
+**Summary:** 0 Incorrect behavioural; 1 Incorrect on a doc note; 6 mostly accurate; 0 stale; 0 unverifiable
 
-Hallucination log read (`docs/reviews/hallucination-patterns.md`, 33 lines). No claim below matches a logged pattern; the nearest (a command name asserted without running it) is covered by Claim 5, which was executed. Every claim below is tagged Legibility-target: owner and the next build loop (the research doc's reader and the brief's builder).
+Merged most-severe-wins from `code-fact-check-report-r1-…`, `-r2-…` and `-r3-…` (same directory, all `Commit: 584e9156`). Only clusters that are not Verified are restated here. The Verified clusters are listed in each replicate's report: line citations, the `--answered`/`QDIFF_AWK` mechanism, archive moves, `cleared()`/`image_cleared`, `ANSWER_AWK`'s first line, contract rows 12-21, `--land-cycle` pinning, `approval()`, the `docs/human-author/` refusals, the count table, the Behemoth counts, the records and the lint.
 
 ---
 
-## Claim 1: "`skills/dev-cycle/SKILL.md`, step 7 (it starts at line 837; its answers part is 988-1031) and step 9, land steps 3-4 (1310-1354)"
+## Claim 1: D2's note "`board.sh` is a host tool: needs a `Host-tool-tested:` trailer"
 
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:26`
+**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:159`
 **Type:** Reference
-**Verdict:** Verified
+**Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the three cited ranges' start and end lines in SKILL.md at f359c453/HEAD; does not establish that no other part of step 7 or 9 bears on answers.
-**Legibility-target:** owner, build loop
+**Legibility-target:** for-author
+**Scope:** Covers the trailer rule in `hooks/live-verify-gate.sh`. It does not affect the candidate ranking.
+**Replicate verdicts:** r1=— · r2=— · r3=Incorrect · single-replicate detection
+**Replicate annotations:** r3: "`hooks/live-verify-gate.sh:124` requires that trailer only for `devcontainer-config/cc-{exit-scan,gitdir,push,verify}.sh`; none of the 15 board commits carries it."
 
-`skills/dev-cycle/SKILL.md:837` is `### 7. Collect`; `:988` opens `Then answers, only through \`--check-answer\``; `:1028-1031` is the `Applied:` paragraph ending `... (an approved merge's: its \`Q-NNN=redispatch\`).`, and `:1033` starts the next topic (host step). `:1310` is `3. Read M, the default branch's commit`, and `:1346-1354` is land step 4, ending `... a stop, which the final message explains.`; `:1356` starts "Merging main into WT". The quoted "for each answer the user gave this session ... never one from repo text" sits at `:1311-1312`, as the doc's line 54 says.
+The note is a doc-only claim about a lower-ranked candidate, so it is amber under tier policy T.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:837`, `skills/dev-cycle/SKILL.md:988-1033`, `skills/dev-cycle/SKILL.md:1310-1356`
+**Evidence:** `hooks/live-verify-gate.sh:124`
 
 ---
 
-## Claim 2: "`answer_word` (1400-1402) and `check_answer` itself (1405 on)"
+## Claim 2: FP-197 and FP-200 are "about the board's answer writer"
 
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:28`
+**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:13-16`
 **Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the function bodies' line numbers; the doc-comment for `answer_word` sits at 1397-1399, outside the cited range, which is the function itself.
-
-```sh
-# scripts/lib/dev-cycle-read.sh:1400-1402
-answer_word() {
-  case "$1" in "keep $2 from "*|"drop $2 from "*|"done $2 from "*|"unrecognized $2 from "*) printf '%s\n' "${1%% from *}" ;; *) printf '%s\n' "$1" ;; esac
-}
-```
-
-`scripts/lib/dev-cycle-read.sh:1405` is `check_answer() {`.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1397-1405`
-
----
-
-## Claim 3: "`QKEYS_AWK`/`QDIFF_AWK` with the image-lag `cleared()` exception (2605-2694), `image_cleared` (2964-2978)"
-
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:31-32`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the start and end lines of the two awk programs and of `image_cleared` (comment plus body); does not re-verify the unchanged neighbouring ranges (220-237, 305-320, 3028-3036), which are sub-ranges of their headers/blocks.
-
-`scripts/build-loop.sh:2605` is `QKEYS_AWK='`, `:2632` is `QDIFF_AWK='`, `:2652` is `function cleared(id, ...`, and `:2694` closes QDIFF_AWK's END with `}'`. `:2964` opens `# image_cleared ID F C M: step 0.1's close of ID is what its line says`, `:2967` is `image_cleared() {`, and `:2978` is its closing `}` (`:2979` starts `questions_rules`' comment).
-
-**Evidence:** `scripts/build-loop.sh:2605-2694`, `scripts/build-loop.sh:2964-2979`
-
----
-
-## Claim 4: "Committed answers files since 2026-11-20: 7df4654d (11-20, before the read route merged at 3422221b that night, so read as `other`), cde633de (11-23), ead0dfff (12-7), ceb272da (12-09), and c89d233a (12-07, six older files committed late ...)"
-
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:88-91`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the commit list, dates, 7df4654d's order against 3422221b, its `other` reading by `--main-log` and c89d233a's six answers files; does not re-check "no step-7 line reads an answer from them".
-
-Command (cwd the worktree, 2026-12-09T18:01:07-08:00, exit 0): `git log --format='%h %ad %ai %s' --date=short --since='2026-11-20 00:00' f359c453 -- 'docs/human-author/answers-*'` lists exactly ceb272da, ead0dfff, c89d233a, cde633de, 7df4654d (14:42:39 -0800). 3422221b (`Merge branch 'feat/answers-file-route' (build-loop approved merge)`) is dated 2026-11-20 23:49:47 -0800 and 7df4654d is its ancestor (`git merge-base --is-ancestor` true). The cycle record says `--main-log` read it as `other`: "`--main-log 4cab5ae4`: 4 lines: `other` 7df4654d "answers"" (`docs/working/cycles/cycle-2026-11-20.md:661`). `git show --stat c89d233a` lists six `docs/human-author/answers-*` files plus `feedback-10-20-26.txt` (seven files), so "six older files" is right under the doc's `answers-*` filter.
-
-**Evidence:** `/tmp/claude-1000/s/505321427797/scratchpad/cfc.L8YR/since.txt` (captured output; scratchpad, since the brief allowed writing only this report), `docs/working/cycles/cycle-2026-11-20.md:661`
-
----
-
-## Claim 5: "Note `--since` needs the `00:00`: without it git starts at the current time of day and misses 7df4654d."
-
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:91-92`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers git's date-only `--since` taking the current time of day, observed at 18:01 PST; does not establish a miss when the command is run before 14:42 local time, when the bare date would still include 7df4654d.
-
-Same captured run (cwd the worktree, 2026-12-09T18:01:07-08:00, exit 0): `git log --format='%h %ad' --date=short --since=2026-11-20 f359c453 -- 'docs/human-author/answers-*'` lists ceb272da, ead0dfff, c89d233a, cde633de and omits 7df4654d. The mechanism holds. The miss happens only when the command runs after 14:42:39 local time, because that is 7df4654d's timestamp. A precise version: "without it git uses the current time of day on 11-20, so run after 14:42 it misses 7df4654d". The fix (`00:00`) is correct either way.
-
-**Evidence:** `/tmp/claude-1000/s/505321427797/scratchpad/cfc.L8YR/since.txt`
-
----
-
-## Claim 6: "So a file line that later reads a different keep, drop or done shows at the next read, loudly. A file line changed to prose or `[4]` (read `unrecognized`), or deleted, is silent: row 21 keeps the recorded answer."
-
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:66-71`
-**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers rows 19 and 21 for a single same-line file answer; does not cover the row-18 bare-line case or entries with several file lines for the ID, which the sentence's "silent" overstates.
+**Legibility-target:** for-author
+**Scope:** Covers the two FP entries' symptoms.
+**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=— · single-replicate detection
+**Replicate annotations:** r1: "FP-200 is about the board's page-writing subcommand (`board.sh html`); FP-197 about its answers-file parser."
 
-```
-# scripts/lib/dev-cycle-read.sh:1360-1363
-# 18 | H keep, drop or done, a file line with R unrecognized and HINT an option other than H | skip ID: ... a bare ID: line, has HINT on its next line | t7
-# 19 | H answered, R1 keep, drop or done and not H | skip ID: its entry in W reads H but SRC reads R1 | t5 t7
-# 20 | H open, SRC set | R1 ID from SRC | t5 t7
-# 21 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
-```
-
-`[4]` reads `unrecognized`: `option()` maps only `[1]`-`[3]` and a leading `1|2|3|keep|drop|done` (`scripts/lib/dev-cycle-read.sh:1170-1173`). A deleted line leaves no file line, so row 21's "every file line agreeing" holds vacuously. One exception: a file line changed to a bare `Q-NNN:` with another option on its next line is loud (row 18), not silent. Changing the line to same-line prose stays silent. "Prose" here should read "same-line prose (a bare `Q-NNN:` line whose next line names another option is a row-18 skip)".
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1331-1363`, `scripts/lib/dev-cycle-read.sh:1167-1181`, `scripts/lib/dev-cycle-read.sh:1236-1250`
+**Evidence:** `docs/failure-patterns.md` (FP-197, FP-200)
 
 ---
 
-## Claim 7: "builds the expected line from `check_answer ID`'s output, the way `approval()` does (`answer_word` for the option, the text after ` from ` for the source)"
+## Claim 3: "contract table and its notes (1330-1404)"
 
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:230-232`
+**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:27-28`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Line range only.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate
+**Replicate annotations:** r3: "the header is 1320-1396 (table 1339-1363); 1397-1404 is `answer_word` and `ANSWER_HEADING`."
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1320-1404`
+
+---
+
+## Claim 4: `--cycle-diff`'s header (220-237) and `--land-cycle`'s (305-320)
+
+**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:29-30`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Line ranges only; none points at the wrong unit.
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1: "the questions rules with both exceptions are 219-241" · r2: "`--cycle-diff`'s header runs 212-305, its answer rule 220-241; `--land-cycle` starts at 306; refusals at 3028-3033" · r3: "image-lag exception runs to 243; `--land-cycle`'s header is 306-344."
+
+**Evidence:** `scripts/build-loop.sh:212-344`, `scripts/build-loop.sh:3028-3033`
+
+---
+
+## Claim 5: the new `check_answer` row's readers are `approval()`, `rubric-check.sh`, `approval-reask-scan.sh` and step 7
+
+**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:253-255`
 **Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers how `approval()` splits `check_answer`'s output; does not establish that `approval()` itself compares a whole built line exactly (it compares the option word and the heading; the exact-line compare is the proposal's own).
-
-```sh
-# scripts/build-loop.sh:1972-1975
-check_answer "$1" > "$GATE_TMP/answer"; raw="$(< "$GATE_TMP/answer")"
-r="$(answer_word "$raw" "$1")"  # an answers file's answer names it after " from ": the same answer
-# Its PATH:LINE, for every refusal of such an answer (...)
-[[ "$raw" == "$r" ]] || from=" (from ${raw#"$r from "})"
-```
-(excerpt ends :1975; enclosing `approval()` continues to :1986 — read: a `case` on `$r` and the heading check)
-
-**Evidence:** `scripts/build-loop.sh:1959-1986`
-
----
-
-## Claim 8: "`ANSWER_AWK` run on the merged questions files must read the same option for the ID. An entry on main that already holds an answer-labelled line would otherwise be read by that earlier line, not by the closing one."
-
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:233-235` (also family 8, `:290`, and brief criterion 1, `:323`)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers ANSWER_AWK reading only the first `Q-NNN:` or `**Answer...` line of the entry, and the proposed closing line being readable as option N; does not establish how the unwritten check will feed it the merged files.
-
-```awk
-# scripts/lib/dev-cycle-read.sh:1206-1208
-!done {
-  line = $0; sub(/^- /, "", line)
-  if (index(line, id ":") == 1) { result = option(substr(line, length(id) + 2)); done = 1; next }
-```
-(excerpt ends :1208; the `!done` block continues to :1220 — read: an `**Answer` label also sets `done = 1`, and END prints `result` only when `answered`, :1226)
-
-A proposed `Q-NNN: [N] (from PATH:LINE)` reads as option N because `option()` tests only `substr(s, 1, 3) == "[1]"` etc. (`:1170-1172`).
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1167-1227`
-
----
-
-## Claim 9: "A recorded `Q-NNN: [N] (from PATH:LINE)` whose cited line on main no longer reads option N (deleted, or changed to prose or `[4]`) is a `skip` naming both. This keeps the owner's edit of their own file loud after the close (bypass family 5)." / family 5: "Without the new row, only a different keep, drop or done is loud (a row-19 `skip`). A change to prose or `[4]`, or a deleted line, would read silently as the recorded answer (row 21)"
-
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:237-240`, `:278-282`
-**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the present-day rows 19/21 that family 5 describes; does not verify the proposed row (unwritten code), and has the same row-18 exception as Claim 6.
+**Legibility-target:** for-author
+**Scope:** Covers the callers of `check_answer`. "A skip never flips an answer" holds.
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1+r2+r3: "the list omits the board: `scripts/lib/board-collect.sh:212` shows a skip as UNREADABLE (FP-207's surface) and `scripts/lib/board-answer.sh:233`, `:281` refuses the write."
 
-Same evidence as Claim 6 (`scripts/lib/dev-cycle-read.sh:1360-1363`, quoted there). "Only a different keep, drop or done is loud" leaves out row 18: a bare `Q-NNN:` line whose next line names another option is already a skip today. The proposed row's description matches the gap left by rows 19/21 for every other case.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1360-1363`
+**Evidence:** `scripts/lib/board-collect.sh:212`, `scripts/lib/board-answer.sh:233`, `scripts/lib/board-answer.sh:281`
 
 ---
 
-## Claim 10: "`QDIFF_AWK` skips every check for an `--answered` ID (`if ((id in ok) || ...) continue`). A file-acted ID passed there by slip would bypass the re-check without a word."
+## Claim 6: "F-006 quotes the owner asking for exactly this close"
 
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:285-287`
-**Type:** Behavioral
+**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md` (Owner call)
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers F-006's text.
+**Replicate verdicts:** r1=— · r2=— · r3=Mostly accurate (raised as an escalation) · single-replicate detection
+**Replicate annotations:** r3: "F-006's own suggested fix passes file answers as `--answered` (candidate B's mechanism); the quote asks for the outcome, not C's mechanism."
+
+**Evidence:** `docs/working/feedback/behemoth-arsenal.md:55`
+
+---
+
+## Claim 7: the `--since` note and commit list
+
+**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:86-93`
+**Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers QDIFF_AWK's per-entry checks (gone, clear and new); does not cover `questions_rules`' whole-file checks (e.g. main's questions files changed since BASE), which still apply to every ID.
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Re-run by r1, r2 and r3.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
 
-```awk
-# scripts/build-loop.sh:2677, 2683-2684, 2693
-BEGIN { n = split(ids, x, " "); for (i = 1; i <= n; i++) ok[x[i]] = 1 }
-  for (id in o) {
-    if ((id in ok) || o[id] == nw[id]) continue
-  for (id in nw) if (!(id in o) && !(id in ok) && an[id]) print id " " nf[id] " new"
+**Evidence:** r2: `/tmp/claude-1000/s/505321427797/scratchpad/fc-r2-answers/since-probe.txt`
+
+---
+
+## Submitted Claims
+
+Stage 2.5, k=1, from `code-fact-check-submitted-claims-2026-12-09-answers-file-marks-answered.md`. The security-reviewer submitted one claim, which the checker split in two.
+
+## Claim 8a: "At f359c453, `--land-cycle` compares `--main` with the resolved default-branch commit and refuses on mismatch before any rule runs, so a check that reads `MAIN_SHA` reads the commit the land moves main from"
+
+**Submitted by:** security-reviewer
+**Location:** `scripts/build-loop.sh:3044-3076`
+**Type:** Behavioral / Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the `--main` vs `MAIN_SHA` equality check, where it sits relative to `mig_rules`/`cycle_rules`/`chore_record`, and that every land-cycle read of `MAIN_SHA` (including `check_answer`, which reads `$MAIN_SHA:docs/working/...`) sees that one startup value; does not establish that main still holds that commit when the move happens (see 8b), and does not cover the startup state gates (`state_gate`, `default_gate`, `gate_repo`), which run before the compare but are not cycle rules.
+
+`MAIN_SHA` is resolved once at startup, before the mode dispatch:
+
+```bash
+# scripts/build-loop.sh:1135-1136
+if [[ -n "$GATED" ]]; then state_gate || exit 2; fi
+resolve_main || true
 ```
 
-`ids` is `${ANSWERED[*]}` (`scripts/build-loop.sh:3027`), and `ANSWERED` takes any `^Q-[0-9]+$` with no source (`:893`).
+`resolve_main` sets it to the peeled commit of `refs/heads/<main>` (`scripts/lib/dev-cycle-read.sh:583-587`: `sha="$(git show-ref --verify --hash "refs/heads/$c" ...)"` then `sha="$(git rev-parse --verify --quiet "$sha^{commit}" ...)"` then `MAIN_SHA="$sha"`). In `land_cycle`, the compare is the second statement, after only the branch-name check, and refuses on mismatch:
 
-**Evidence:** `scripts/build-loop.sh:2632-2694`, `scripts/build-loop.sh:3027-3037`, `scripts/build-loop.sh:893`
-
----
-
-## Claim 11: "`--cycle-diff` alone reading the current main while its base is the merge-base (`--land-cycle` pins both to M, so it is the authority)"
-
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:292-294`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the base each mode passes to `cycle_rules` and the `LAND_MAIN == MAIN_SHA` check; does not cover the "untraced" `--migrated`/`--file-answered` order, which the doc itself leaves open.
-
-```sh
-# scripts/build-loop.sh:2775, 2795
-if ! base="$(git merge-base --all HEAD "$MAIN_SHA" 2>/dev/null)" || [[ -z "$base" ]]; then ...
-cycle_rules "$base" index
-# scripts/build-loop.sh:3049, 3069
+```bash
+# scripts/build-loop.sh:3049
 [[ "$LAND_MAIN" == "$MAIN_SHA" ]] || { echo "refuse HEAD: the default branch is at $MAIN_SHA, not --main's $LAND_MAIN; ..."; return 1; }
-cycle_rules "$MAIN_SHA" merge || return 1
 ```
 
-**Evidence:** `scripts/build-loop.sh:2773-2795`, `scripts/build-loop.sh:3044-3075`
+Every rule comes later: `merge_result` (3055), the `diff-tree ... "$MAIN_SHA" "$r"` listing (3064), `cycle_rules "$MAIN_SHA" merge` (3069, which calls `mig_rules` first at 2867), `chore_record` (3070), then `land cycle` (3074) (excerpt ends :3049; enclosing `land_cycle()` continues to :3076 — read). Nothing in `land_cycle` reassigns `MAIN_SHA` (paraphrased — no quote available because the claim covers absence of code: the only assignments of `MAIN_SHA=` are in `resolve_main` and `scripts/lib/board-answer.sh:281`, which is not on the build-loop path). At f359c453 no land-cycle rule calls `check_answer` (its only call in `build-loop.sh` is in `approval`, `scripts/build-loop.sh:1972`, which `--merge` uses); the claim is about a check that would, and `check_answer` reads `git cat-file blob "$MAIN_SHA:$f"` (`scripts/lib/dev-cycle-read.sh:1418`), so it would read the compared commit.
+
+Executed: in a scratch repo where main was one commit ahead of the `--main` value, `--land-cycle` printed the refuse line above and exited 2 before any rule output.
+
+- Command: `timeout 60 bash /workspace/.worktrees/wt-2026-12-09-answers-file-marks-answered/scripts/build-loop.sh --land-cycle --main bbd1219dd7cc08c97e299898019e72bb932abba4`
+- Cwd: a scratch repo under the session scratchpad (`.../scratchpad/c8/r`), HEAD on `chore/dev-cycle-2026-12-09`, main at `f88f2118...`
+- Exit code: 2
+- Timestamp: 2026-12-10T02:18:19Z (UTC)
+
+**Evidence:** `scripts/build-loop.sh:1135-1136`, `scripts/build-loop.sh:3044-3076`, `scripts/build-loop.sh:2864-2867`, `scripts/lib/dev-cycle-read.sh:575-597`, `scripts/lib/dev-cycle-read.sh:1405-1418`, /tmp/claude-1000/s/505321427797/scratchpad/2026-12-09-answers-file-marks-answered/final/claim8-land-cycle-main-mismatch.txt (session scratch, not committed)
 
 ---
 
-## Claim 12: "--answered ... (~8 lines)" parse claim: "`--answered` is a bare list of IDs (build-loop.sh 893)" and the scope of the parser change
+## Claim 8b: "(the later compare-and-swap uses that same commit as its expected old value)"
 
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:225-226` (with unchanged `:58`)
-**Type:** Configuration
-**Verdict:** Verified
+**Submitted by:** security-reviewer
+**Location:** `scripts/build-loop.sh:2131-2156`
+**Type:** Behavioral
+**Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that the parser today accepts only `--main` (land-cycle), `--answered` and `--migrated`, so a new flag needs this loop and its two usage strings; does not judge the ~8-line estimate.
+**Scope:** Covers both move paths in `land` (called as `land cycle`); does not establish whether a concurrent ref move between the checks and the fast-forward is reachable in practice, and I did not run a race.
 
-```sh
-# scripts/build-loop.sh:893-896
-elif [[ "$1" == --answered && $# -ge 2 && "$2" =~ ^Q-[0123456789]+$ ]]; then ANSWERED+=("$2")
-elif [[ "$1" == --migrated && ... ]]; then MIGRATED+=("$2")
-elif [[ "$MODE" == cycle-diff ]]; then usage "--cycle-diff takes only --answered Q-NNN and --migrated ID, one ID each"
-else usage "--land-cycle takes --main SHA (...), once, and --answered Q-NNN and --migrated ID, one ID each"; fi
+`land` moves main in one of two ways. Only one of them is a compare-and-swap. When no worktree has the default branch checked out (`w` empty), it is a CAS with `MAIN_SHA` as the expected old value, as claimed:
+
+```bash
+# scripts/build-loop.sh:2145-2147
+if [[ -z "$w" ]]; then
+  git update-ref --no-deref -m "$msg" "refs/heads/$MAIN" "$NEW" "$MAIN_SHA" 2>/dev/null \
+    || { MERGE_WHY="the default branch moved after the check, or could not be updated; it was left as it is"; return 1; }
 ```
 
-**Evidence:** `scripts/build-loop.sh:889-899`
+When a worktree has main checked out, which is the case for `/workspace` itself (main worktree on `main`), there is no compare-and-swap. The move is a fast-forward from whatever main holds at that moment, followed by a check of the result:
+
+```bash
+# scripts/build-loop.sh:2148-2155
+else
+  ...
+  GIT_REFLOG_ACTION="$msg" git -C "$w" -c gc.auto=0 -c maintenance.auto=false -c "branch.$MAIN.mergeOptions=" merge --ff-only -q "$NEW" > "$GATE_TMP/ff" 2>&1 \
+    || { MERGE_WHY="the fast-forward in $in failed"; return 1; }
+  [[ "$(git rev-parse --verify -q "refs/heads/$MAIN")" == "$NEW" ]] || { MERGE_WHY="the default branch is not at the merge after the fast-forward in $in"; return 1; }
+fi
+```
+
+(excerpt ends :2155; enclosing `land()` ends at :2156 — read). On that path `MAIN_SHA` is compared earlier, not atomically with the move: `"$(git -C "$w" rev-parse --verify -q 'HEAD^{commit}')" == "$MAIN_SHA"` (`scripts/build-loop.sh:2111`). Then come `commit-tree -p "$MAIN_SHA"` (2133) and a re-run of `state_gate && default_gate` (2136). The `default_gate` comment says that re-run deliberately does not compare `MAIN_SHA`: "The ref itself, not MAIN_SHA: land's re-run must leave a moved branch to its own refusal (the compare-and-swap, or the fast-forward in W)" (`scripts/build-loop.sh:1107-1109`). So if main moves forward after the check, the fast-forward refuses, because NEW's first parent is `MAIN_SHA`. But if main is moved to any ancestor of NEW (for example reset back to an ancestor of `MAIN_SHA`), the fast-forward succeeds, and main moves from a commit other than `MAIN_SHA` (paraphrased — no quote available because this follows from `git merge --ff-only` semantics combined with the lines quoted above, not from one snippet). On this path, 8a's conclusion ("the commit the land moves main from") holds only up to that check-to-move window.
+
+**Evidence:** `scripts/build-loop.sh:1104-1110`, `scripts/build-loop.sh:2001-2010`, `scripts/build-loop.sh:2108-2112`, `scripts/build-loop.sh:2131-2156`
 
 ---
 
-## Claim 13: Internal consistency: size ~250 in scorecard, card and Recommendation; ten test cases; brief criteria matching the Recommendation; no leftover ~190 or six-case wording
-
-**Location:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:174`, `:184`, `:223-257`, `:320-337`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement among the doc's own numbers and lists; does not judge whether the estimates are realistic.
-
-The scorecard row reads `◐ ~250 lines` (`:174`) and the card `~250 lines (gate ~100, skill ~8, bats ~140)` (`:184`). The Recommendation's gate parts add to 98 (build-loop.sh 8 + 25 + 30 + 15, plus the `dev-cycle-read.sh` row ~20), close to "gate ~100". The tests list one accepted case, eight refusals and one `check_answer`-row case (`:245-255`), which matches "about ten cases". Brief criteria (1)-(5) (`:320-332`) carry the exact-string compare, the ANSWER_AWK post-condition, the both-flags refusal, the new row, "never `--answered`" and family 1's residual. Its Paths add `scripts/lib/dev-cycle-read.sh` and `test/scripts/dev-cycle.bats`, matching the Recommendation, and its pre-mortem names nine families, matching `:262-294`. An `rg` for `190|six (cases|bats)|about six|~60|~120` finds only D2's unrelated `~60 lines` (paraphrased — no quote available because the claim is an absence: the grep matched nothing else).
-
-**Evidence:** `docs/working/research-2026-12-09-answers-file-marks-answered.md:174`, `:184`, `:223-294`, `:312-337`
-
 ---
 
-## Claims Requiring Attention
+## Escalations
 
-### Incorrect
-(none)
+- `docs/working/research-2026-12-09-answers-file-marks-answered.md:253-255` (r1, r2, r3; addressee: orchestrator and the build brief's pre-mortem): list the board readers.
+- Owner-call paragraph (r3; addressee: orchestrator): F-006's mechanism is B's.
 
-### Stale
-(none)
+## Verdict stability
 
-### Mostly Accurate
-- **Claim 5** (`docs/working/research-2026-12-09-answers-file-marks-answered.md:91-92`): the bare `--since=2026-11-20` misses 7df4654d only when the command runs after 14:42 local time. Tighten to "run after 14:42, it misses 7df4654d".
-- **Claim 6** (`docs/working/research-2026-12-09-answers-file-marks-answered.md:66-71`): "changed to prose ... is silent" leaves out row 18. A bare `Q-NNN:` line whose next line names another option is already a skip. Say "same-line prose".
-- **Claim 9** (`docs/working/research-2026-12-09-answers-file-marks-answered.md:278-282`): family 5's "only a different keep, drop or done is loud" has the same row-18 omission. The proposed row's gap is otherwise described correctly.
-
-### Unverifiable
-(none)
-
-## Goal-Alignment Note
-
-- **Success criterion restated verbatim:** "a fact-check report saved to /workspace/.worktrees/wt-2026-12-09-answers-file-marks-answered/docs/reviews/code-fact-check-report-2026-12-09-answers-file-marks-answered.md (overwrite the pass-1 report there), per the code-fact-check skill, header including `**Commit:** 34afdab6` and `**Replication:** k=1 (loop pass, decision 031)`; also return the report's Claims Requiring Attention section and Goal-Alignment Note in your final message."
-- **Answered:** All five focus claims were checked. (1) Every corrected line range is right at f359c453/HEAD (Claims 1-3). (2) The QDIFF_AWK `--answered` skip and `approval()`'s `answer_word`/" from " split are right (Claims 7, 10). (3) ANSWER_AWK reads the first answer-labelled line, and `--land-cycle` pins to M (Claims 8, 11). (4) The row-19/21 wording is right except for the row-18 bare-line case (Claims 6, 9). (5) The doc is internally consistent at ~250 lines and ten cases, and no ~190 or six-case text is left (Claim 13). The commit-list fix, including 7df4654d, holds when executed (Claim 4).
-- **Out of scope:** the previous pass's review artifacts under `docs/reviews/`; unchanged lines of the research doc (the batch table, the iteration counts, the D8 and row-82 descriptions); whether the design is right; the unwritten code's behaviour (family 9's orders).
-- **Escalate:** nothing. Three wording tightenings, none blocking. Captured execution output is in the scratchpad, not `docs/reviews/execution-logs/`, because the brief allowed writing only this report. No hallucination-log entry was added (no Incorrect verdicts).
+Seven clusters restated here. All reporting replicates agreed on 3 of them (Claims 4, 5 and 7). Four were single-replicate or split: Claim 1 (r3 only), Claim 2 (r1 only), Claim 3 (r1 and r2 Verified, r3 Mostly accurate) and Claim 6 (r3 only). Across all clusters that more than one replicate surfaced, the replicates disagreed only on Claim 3, a line-range precision call. r1's header says 4 mostly accurate, but it lists only three (its own note).
