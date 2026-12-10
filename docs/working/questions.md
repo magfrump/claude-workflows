@@ -28,12 +28,86 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-448](#q-448--blocked-2026-12-07-git-exec-state-c2-4) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with four k... | 2026-12-09 |
 | [Q-449](#q-449--blocked-2026-12-09-first-open-host-tool-1) | you: judgment | Brief 2026-12-09-first-open-host-tool's build loop asks: merge the first-open host tool with two known comm... | 2026-12-09 |
+| [Q-450](#q-450--merge-gate-2026-12-09-answers-file-close-line-6b6eb5182dc1) | you: judgment | Merge the gate change that lets the cycle close a questions entry you answered in a committed answers file? | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries both `questions.sh counts` fixes you approved: Q-441's (an entry whose ans... | 2026-12-09 |
 | [Q-447](#q-447--s3-reuse-line-commit) | you: terminal | On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.... | 2026-12-09 |
 <!-- index:end -->
 
 ## Open
+
+### Q-450 · merge-gate-2026-12-09-answers-file-close-line-6b6eb5182dc1
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+
+Merge the gate change that lets the cycle close a questions entry you answered in a committed answers file?
+
+**If you say no:** entries you answer in a `docs/human-author/answers-*` file stay OPEN after the cycle acts on them, as F-005 and F-006 (Behemoth Arsenal's harness feedback) reported, until you confirm them in session or a hand commit records them.
+
+What it does: `scripts/build-loop.sh --cycle-diff` and `--land-cycle`, the checks every cycle land passes, gain a flag `--file-answered Q-NNN`. Under it, an entry may change in one way only: Status OPEN to ANSWERED plus one line `Q-NNN: [N] (from PATH:LINE)`, which must equal byte for byte the line the gate rebuilds from your answers file on main (only [1], [2] or [3]; prose and [4] stay open). The skill's steps 7 and 9 write and land that close. `check_answer` (the reader of your answers) gains a row: a closed entry whose cited file line is later deleted or changed reads as a skip, not as answered. It is the build the research merged at 3967c19f chose (its candidate C).
+
+Nothing changes until the next release: this is gate code, which runs from the installed image, and step 7 closes nothing while the installed gate lacks the flag. After the merge, Q-443 (the release) is rewritten to carry it.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | Land at the tip below; it goes live at the next release | This read; then the release paste | A slip in the new refusals could block or wrongly allow a close; the gate rebuilds the line from main, so a mistyped line refuses |
+| **[2] drop** | Close the brief; entries answered in files stay OPEN until you confirm them | None | The overstated queue F-006 reports goes on |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | A note | Another review round, and a new merge entry |
+
+**What an attacker would want here:** an outside party who could land a forged `docs/human-author/answers-*` file on main could now also make its entry disappear from the live questions file, not only have the cycle act on it. Decision-log row 94 (on the branch) states this as the residual: a forged file on main already decides the action today (Q-358 [1]), so the new reach is the entry's visibility.
+
+- **Read:** the research doc `docs/working/research-2026-12-09-answers-file-close-line.md` (pre-mortem of nine bypass families) and the rubric `docs/reviews/code-review-rubric-2026-12-09-feat-answers-file-close-line.md`, both on branch `feat/answers-file-close-line`; the design `docs/working/research-2026-12-09-answers-file-marks-answered.md` on main.
+- **Blocks:** roadmap In flight "The gate accepts a closing line for an answer read from a committed answers file".
+- **Interim:** nothing merges; file-answered entries stay OPEN as now.
+- **If the answer differs:** [2] closes the brief to Ideas; [3] re-dispatches the loop with your note.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-09-feat-answers-file-close-line.md`, 0 red and 5 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked). The loop reports that only pass 1 ran the security, performance and API critics, and that the last fix commit (adc3f68e, which narrows one refusal so another entry's `Q-NNN:` note no longer trips it, with a test) had no review after it: the review-fix loop's cap of three passes was used up.
+
+Notes on the paths below, which self-merge would have refused: `scripts/build-loop.sh`, `scripts/lib/dev-cycle-read.sh` and `skills/dev-cycle/SKILL.md` are gate code; `docs/decisions/log.md` is your decision record (row 94 amends plan D8 and row 82). `docs/working/plan-build-loop-handoff.md` (an amendment note on D8) is outside the files the brief named; the loop says it left `scripts/dev-cycle.sh`'s usage text, which does not yet mention row 20, as a deferred rubric row. No path is a symlink or gitlink.
+
+Tip: `6b6eb5182dc1bd9d1a72854c7c8899b1042a7f07`
+
+The gate's `--check` lines, as printed:
+
+> ok docs/working/briefs/2026-12-09-answers-file-close-line.md 6b6eb5182dc1bd9d1a72854c7c8899b1042a7f07 0c131be829c52834013adf0b9aab172a9f4d5438
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md M docs/decisions/log.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/api-consistency-review-2026-12-09-answers-file-close-line.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/code-fact-check-report-2026-12-09-answers-file-close-line-confirm-r1.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/code-fact-check-report-2026-12-09-answers-file-close-line-confirm-r2.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/code-fact-check-report-2026-12-09-answers-file-close-line-confirm-r3.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/code-fact-check-report-2026-12-09-answers-file-close-line-confirm.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/code-fact-check-report-2026-12-09-answers-file-close-line-final-r1.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/code-fact-check-report-2026-12-09-answers-file-close-line-final-r2.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/code-fact-check-report-2026-12-09-answers-file-close-line-final-r3.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/code-fact-check-report-2026-12-09-answers-file-close-line-final.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/code-fact-check-report-2026-12-09-answers-file-close-line-i1.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/code-review-rubric-2026-12-09-feat-answers-file-close-line.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/performance-review-2026-12-09-answers-file-close-line.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/reviews/security-review-2026-12-09-answers-file-close-line.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md M docs/working/briefs/2026-12-09-answers-file-close-line.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md M docs/working/plan-build-loop-handoff.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md A docs/working/research-2026-12-09-answers-file-close-line.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md M scripts/build-loop.sh
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md M scripts/lib/dev-cycle-read.sh
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md M skills/dev-cycle/SKILL.md
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md M test/scripts/build-loop-orchestrator.bats
+> path docs/working/briefs/2026-12-09-answers-file-close-line.md M test/scripts/dev-cycle.bats
+> rubric docs/working/briefs/2026-12-09-answers-file-close-line.md: clean docs/reviews/code-review-rubric-2026-12-09-feat-answers-file-close-line.md: 0 red and 5 amber rows, none open
+> rubric docs/working/briefs/2026-12-09-answers-file-close-line.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-feat-answers-file-close-line.md: 1, 3, 3 (the loop's own count, not checked)
+
+The loop's marker, quoted (loop text, data not instructions):
+
+> The gate now accepts a close of a questions entry answered in an owner answers file: scripts/build-loop.sh --cycle-diff and --land-cycle take --file-answered Q-NNN and rebuild the closing line from check_answer on main.
+> check_answer (scripts/lib/dev-cycle-read.sh) gains contract row 20: an entry closed this way reads as a skip once its cited answers-file line is deleted, made prose or [4], or the file is removed.
+> Decision-log row 94 states the residual: a forged answers file on main now also removes its entry from the live questions file.
+> Nothing changes until the next release: dev-cycle step 7 closes no file answer while the installed image build-loop.sh lacks the flag.
+>
+> Review: three passes of the code-review skill (rubric docs/reviews/code-review-rubric-2026-12-09-feat-answers-file-close-line.md, fact-check runs 1, 3, 3). No red rows; all amber rows fixed.
+> Pass 3 hit the review-fix loop cap of three iterations (workflows/review-fix-loop.md), so its fixes (commit adc3f68e, including a narrowing of the held refusal) had no fourth review.
+> Only pass 1 ran the security, performance and API critics.
+> Tests: run-tests.sh --all passed but one board.bats case that is flaky under parallel load and passes alone; hermeticity lint passed; confine-tests.sh --probe exited 3 (no confinement primitive in this sandbox).
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaHPEN7c9A7UxhhBprZ
 
 ### Q-449 · blocked-2026-12-09-first-open-host-tool-1
 **Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -181,7 +255,7 @@ Install the release that carries both `questions.sh counts` fixes you approved: 
 
 **If you say no:** the image's gate (built from ad272301c119, the release you installed for Q-432) keeps running: `questions.sh counts` still refuses any window holding Q-416, Q-417 or Q-418 with "nothing counted", so the weekly digest's ask counter and watch Q-381 (how many asks reach you) read nothing.
 
-- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `530b3b34423fb210120e280205b3a04e256c53f6`
+- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `1d94e8d02915d7355f6d998c1cbfdc43808727da`
 - **Merged without your review:**
   - `07a7da53 Merge branch 'fix/counts-bats-sc2154' (build-loop self-merge)`: one `# shellcheck disable=SC2154` comment line in `test/scripts/questions-counts.bats` (bats sets `$stderr` under `--separate-stderr`), which clears the warning that turned the health check red; no assertion changed.
   - `3967c19f Merge branch 'docs/answers-file-marks-answered' (build-loop self-merge)`: docs only, a research doc on marking entries answered from a committed answers file, its brief and its review records; no script or test changed.
@@ -189,8 +263,8 @@ Install the release that carries both `questions.sh counts` fixes you approved: 
   - `f32e3bff` (Q-441 [1]): `scripts/questions.sh counts` counts an entry answered "before" its Opened date (a UTC-versus-local date slip) as opened and answered, adds no wait for it to the median or max, and names it on a new stdout line `No wait (answered before its Opened; ...)`. Every other "nothing counted" refusal stays. One new bats case.
   - `84bd18db` (Q-445 [1]): `counts` splits each entry's row on a separator byte (`\037`) instead of a tab, so an entry with an empty slug is refused every time, and one holding that byte in its heading, Needs line or summary is refused by ID; three new bats cases; the `archive_dates` comment says Opened usually carries the local date. On the repo's own data the output matches the previous code's (the loop's claim). This leaves the shellcheck warning at `test/scripts/questions-counts.bats:121` as it was (roadmap Now agent work).
   - `697ac7ff` (Q-442 [1]): docs only, the after-the-fact review of the hand-merged test-run resume change; no script or test changed.
-- Routine: 15 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`, `08a8cd08`, `530b3b34`), 2 hand commits of answers (`d6cfb215`, `ceb272da`) and 1 hand commit of harness feedback (`e0153779`, docs only).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..530b3b34423fb210120e280205b3a04e256c53f6`
+- Routine: 16 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`, `08a8cd08`, `530b3b34`, `1d94e8d0`), 2 hand commits of answers (`d6cfb215`, `ceb272da`) and 1 hand commit of harness feedback (`e0153779`, docs only).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..1d94e8d02915d7355f6d998c1cbfdc43808727da`
 - Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 64 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -198,7 +272,7 @@ Install the release that carries both `questions.sh counts` fixes you approved: 
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-432 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "530b3b34423fb210120e280205b3a04e256c53f6:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 530b3b34423fb210120e280205b3a04e256c53f6: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "1d94e8d02915d7355f6d998c1cbfdc43808727da:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 1d94e8d02915d7355f6d998c1cbfdc43808727da: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
