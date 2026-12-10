@@ -94,7 +94,14 @@ The case, "exit scan C4: YOUR system config (GIT_CONFIG_SYSTEM) is read once the
 
 ## Checks
 
-PLACEHOLDER_CHECKS
+Run at 38555170 (only docs changed after it).
+
+- `bats --jobs 4 test/scripts/board.bats test/hooks/hermetic-git.bats test/cc-isolated-functions.bats`: last lines `ok 292 exit scan A14 caps: many agent worktrees do not multiply absolute remotes into the insteadOf caps`, exit 0, `1..292`, no `not ok`.
+- `scripts/hermeticity-lint --root .`: `hermeticity-lint: 140 test file(s) checked, no unstubbed network spawns.`, exit 0.
+- `scripts/health-check.sh` (output to a file): last lines `✓ questions: structure valid, indexes current` and `All checks passed.`, exit 0.
+- `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So nothing ran confined; the evidence is `scripts/run-tests.sh` plus the hermeticity lint.
+- `scripts/run-tests.sh --all --jobs 8` at d60148b1 (the board fix), run as the load for the loop above: exit 0, 2856 `ok`, no `not ok`.
+- The other two listing cases (in-place docs/ and in-place W), now at nanosecond resolution: 30 of 30 runs passed, so the stricter comparison sees no real write there.
 
 ## For the dev cycle
 
@@ -102,6 +109,7 @@ PLACEHOLDER_CHECKS
 - The clock in this container steps back by a few hundred milliseconds now and then. Any other check that compares a time against "now" can flake the same way.
 - No comment in `cc-exit-scan.sh` turned out wrong.
 - Review follow-ups outside this brief's Paths (rubric `docs/reviews/code-review-rubric-2026-12-10-q429-flake-and-git-config-gaps.md`): C2, the pin's second copy in `test/lib/build-loop-fixtures.bash:15-16` is not run under the owner's global-hooksPath shape; C6, board.bats repeats the listing command six times, and a local helper would stop a seventh copy from dropping the flag.
+- Final-pass API-consistency items, deferred (rubric C10, C11): hermetic-git.bats's control comment "The three cases after this one" (`:93`) was already off by one and now sits beside the new C4 case, which it does not cover; the two C4 scan cases split the `(e)` group in cc-isolated-functions.bats. Both are comment or order edits for the next touch of those suites.
 - The network-shim block is deliberately written twice (rubric C4, Won't-Fix): `test/hooks/hermetic-git.bash` pins git settings, and a network shim is a different concern. A shared shim helper in `test/lib/` would serve every suite, if the cycle wants one.
 
 ## Design notes
