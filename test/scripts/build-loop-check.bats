@@ -712,8 +712,9 @@ path $B A work-feat-x.txt" ] && [ "${#t}" -eq 64 ] || { show; return 1; }
 
 @test "--status runs no gpg.program for a signed brief commit and prints only a full commit id (U2b1a1 final security F1)" {
     brief x "Status: open" "Branch: feat/x"
-    # main's tip, re-signed: a gpgsig header makes log.showSignature call gpg.program.
-    c="$(git cat-file commit main | awk 'NR == 1 { print; print "gpgsig -----BEGIN PGP SIGNATURE-----"; print " x"; print " -----END PGP SIGNATURE-----"; next } { print }' | git hash-object -t commit -w --stdin)"
+    # main's tip, re-signed: a gpgsig header makes log.showSignature call gpg.program. The header goes after
+    # committer, where git writes it: git 2.55's hash-object fscks the object and refuses one placed before author.
+    c="$(git cat-file commit main | awk '/^committer / { print; print "gpgsig -----BEGIN PGP SIGNATURE-----"; print " x"; print " -----END PGP SIGNATURE-----"; next } { print }' | git hash-object -t commit -w --stdin)"
     git update-ref refs/heads/main "$c"
     printf '#!/bin/sh\ntouch "%s/gpg-ran"; echo INJECTED\n' "$BATS_TEST_TMPDIR" > "$BATS_TEST_TMPDIR/gpg"; chmod +x "$BATS_TEST_TMPDIR/gpg"
     git config log.showSignature true; git config gpg.program "$BATS_TEST_TMPDIR/gpg"
