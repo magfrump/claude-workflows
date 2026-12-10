@@ -127,23 +127,24 @@ Install the release that carries both `questions.sh counts` fixes you approved: 
 
 **If you say no:** the image's gate (built from ad272301c119, the release you installed for Q-432) keeps running: `questions.sh counts` still refuses any window holding Q-416, Q-417 or Q-418 with "nothing counted", so the weekly digest's ask counter and watch Q-381 (how many asks reach you) read nothing.
 
-- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `e0153779016ae9b3bc1db795865b34c5f7681863`
+- C (the image): `ad272301c1191b9498475f35bc181ef588ece714`; M (main): `3967c19f194d88a610a0de1f5d6b58cae40d61d4`
 - **Merged without your review:**
   - `07a7da53 Merge branch 'fix/counts-bats-sc2154' (build-loop self-merge)`: one `# shellcheck disable=SC2154` comment line in `test/scripts/questions-counts.bats` (bats sets `$stderr` under `--separate-stderr`), which clears the warning that turned the health check red; no assertion changed.
+  - `3967c19f Merge branch 'docs/answers-file-marks-answered' (build-loop self-merge)`: docs only, a research doc on marking entries answered from a committed answers file, its brief and its review records; no script or test changed.
 - **What changes for you:**
   - `f32e3bff` (Q-441 [1]): `scripts/questions.sh counts` counts an entry answered "before" its Opened date (a UTC-versus-local date slip) as opened and answered, adds no wait for it to the median or max, and names it on a new stdout line `No wait (answered before its Opened; ...)`. Every other "nothing counted" refusal stays. One new bats case.
   - `84bd18db` (Q-445 [1]): `counts` splits each entry's row on a separator byte (`\037`) instead of a tab, so an entry with an empty slug is refused every time, and one holding that byte in its heading, Needs line or summary is refused by ID; three new bats cases; the `archive_dates` comment says Opened usually carries the local date. On the repo's own data the output matches the previous code's (the loop's claim). This leaves the shellcheck warning at `test/scripts/questions-counts.bats:121` as it was (roadmap Now agent work).
   - `697ac7ff` (Q-442 [1]): docs only, the after-the-fact review of the hand-merged test-run resume change; no script or test changed.
-- Routine: 9 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`), 2 hand commits of answers (`d6cfb215`, `ceb272da`) and 1 hand commit of harness feedback (`e0153779`, docs only).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..e0153779016ae9b3bc1db795865b34c5f7681863`
-- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 54 paths.
+- Routine: 13 cycle lands (`87ffc3e2`, `dafb08b9`, `22354e65`, `e72e38b4`, `8aba036c`, `6fe08abd`, `b716675e`, `26b532af`, `31511770`, `f359c453`, `e10428bb`, `ed9a8943`, `b5c617c9`), 2 hand commits of answers (`d6cfb215`, `ceb272da`) and 1 hand commit of harness feedback (`e0153779`, docs only).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' ad272301c119..3967c19f194d88a610a0de1f5d6b58cae40d61d4`
+- Paths changed outside `docs/`: `scripts/questions.sh`; under `test/`: 1 path; under `docs/`: 63 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: only if the install re-blesses (it does when a release changes a file under `devcontainer-config/` or `hooks/`; this one changes neither, so it should not), send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (for watch Q-167, the probes owed after an install)
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; not sent back at the Q-432 release)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "e0153779016ae9b3bc1db795865b34c5f7681863:$p")"; then n=$((n+1)); else echo "release refused: $p changed after e0153779016ae9b3bc1db795865b34c5f7681863: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "3967c19f194d88a610a0de1f5d6b58cae40d61d4:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 3967c19f194d88a610a0de1f5d6b58cae40d61d4: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
