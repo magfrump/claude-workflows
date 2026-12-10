@@ -33,3 +33,4 @@ Paths: docs/working/research-2026-12-09-answers-file-marks-answered.md docs/work
 
 - Any change to `scripts/`, `skills/`, tests or `docs/human-author/`: this is research only.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md`, `docs/working/idea-log.md` or `docs/decisions/`: the dev cycle and the owner own those.
+Dispatched: 1
