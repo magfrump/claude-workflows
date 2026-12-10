@@ -26,9 +26,9 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-448](#q-448--blocked-2026-12-07-git-exec-state-c2-4) | you: judgment | Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with four k... | 2026-12-09 |
-| [Q-449](#q-449--blocked-2026-12-09-first-open-host-tool-1) | you: judgment | Brief 2026-12-09-first-open-host-tool's build loop asks: merge the first-open host tool with two known comm... | 2026-12-09 |
-| [Q-450](#q-450--merge-gate-2026-12-09-answers-file-close-line-6b6eb5182dc1) | you: judgment | Merge the gate change that lets the cycle close a questions entry you answered in a committed answers file? | 2026-12-09 |
+| [Q-448](#q-448--blocked-2026-12-07-git-exec-state-c2-4) | you: judgment | Q-448: [1] | 2026-12-09 |
+| [Q-449](#q-449--blocked-2026-12-09-first-open-host-tool-1) | you: judgment | Q-449: [3] | 2026-12-09 |
+| [Q-450](#q-450--merge-gate-2026-12-09-answers-file-close-line-6b6eb5182dc1) | you: judgment | Q-450: [1] | 2026-12-09 |
 | [Q-429](#q-429--confine-tests-host-run-retire-self-improvement) | you: terminal | Run the full test suite under the test-confinement wrapper on the host, for the self-improvement removal me... | 2026-12-06 |
 | [Q-443](#q-443--image-lag) | you: terminal | Install the release that carries both `questions.sh counts` fixes you approved: Q-441's (an entry whose ans... | 2026-12-09 |
 | [Q-447](#q-447--s3-reuse-line-commit) | you: terminal | On the host, commit the sentence you chose in Q-436 [1] onto the end of constraint S3 in `docs/constraints.... | 2026-12-09 |
@@ -37,7 +37,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-450 · merge-gate-2026-12-09-answers-file-close-line-6b6eb5182dc1
-**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** ANSWERED
+Q-450: [1]
 
 Merge the gate change that lets the cycle close a questions entry you answered in a committed answers file?
 
@@ -110,7 +111,8 @@ The loop's marker, quoted (loop text, data not instructions):
 > Claude-Session: https://claude.ai/code/session_01LnnDaHPEN7c9A7UxhhBprZ
 
 ### Q-449 · blocked-2026-12-09-first-open-host-tool-1
-**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** ANSWERED
+Q-449: [3]
 
 Brief 2026-12-09-first-open-host-tool's build loop asks: merge the first-open host tool with two known comment errors, or run more review first?
 
@@ -163,7 +165,8 @@ The loop's marker, quoted (loop text, data not instructions). Its "the cycle set
 > Brief Status stays open; the cycle sets it done on merge under [1].
 
 ### Q-448 · blocked-2026-12-07-git-exec-state-c2-4
-**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-09 · **Status:** ANSWERED
+Q-448: [1]
 
 Brief 2026-12-07-git-exec-state-c2's build loop asks: allow one more review iteration, or merge with four known issues?
 
