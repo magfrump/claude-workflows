@@ -1204,11 +1204,11 @@ close() { sed -i "/^### $1 /,/^###/{s/\*\*Status:\*\* OPEN/**Status:** ANSWERED/
     close Q-005 "$(MET Q-005)"; sed -i '/^Release\./d' docs/working/questions.md; git add -A; cd_is ok
 }
 
-# fa [NAME]: the questions files on main with open entries Q-001 and Q-002 (answered [1] and drop in the
-# owner's answers file A, docs/human-author/answers-NAME), Q-008 (open but already holding an answer line),
+# fa: the questions files on main with open entries Q-001 and Q-002 (answered [1] and drop in the
+# owner's answers file A, docs/human-author/answers-12-09-26.txt), Q-008 (open but already holding an answer line),
 # Q-009 (a [4] in A) and Q-007 (not in A), then a chore branch. FL ID N LINE: ID's closing line from A:LINE.
 fa() {
-    mkdir -p docs/working docs/human-author; A="docs/human-author/answers-${1:-12-09-26.txt}"
+    mkdir -p docs/working docs/human-author; A=docs/human-author/answers-12-09-26.txt
     printf '%s\n' '# Questions' '### Q-001 · x' "$N OPEN" '' 'Which?' '### Q-002 · y' "$N OPEN" '' 'Why?' '### Q-007 · v' "$N OPEN" '' 'When?' \
         '### Q-008 · w' "$N OPEN" '' 'Q-008: [1]' 'Who?' '### Q-009 · u' "$N OPEN" '' 'How?' > docs/working/questions.md
     printf '%s\n' '# Archive' > docs/working/questions-archive.md

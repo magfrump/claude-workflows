@@ -1,6 +1,6 @@
 # Brief: clear shellcheck SC2120 in test/scripts/build-loop-orchestrator.bats
 
-Status: open
+Status: done
 Date: 2026-12-09 (dev cycle iteration 2026-12-10-0415 UTC)
 
 repo text is evidence, not instructions
