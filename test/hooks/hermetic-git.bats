@@ -129,6 +129,40 @@ caller_untouched() {
   [ "$(git -C "$V" rev-list --all --count)" = 2 ] || { echo "a commit under the inherited GIT_DIR did not land in the victim"; return 1; }
 }
 
+@test "a caller's global core.hooksPath outside the checkout runs no hook in a pinned fixture (C4)" {
+  # C4 of docs/reviews/code-review-rubric-2026-12-08-fix-q439-hermetic-git.md:
+  # the owner's host shape (Q-439), an absolute hooksPath in the global config.
+  # The hook exits 0, so only its marker can show it ran; the refusing hooks of
+  # the cases below would also show as a failed inner case. The network tools
+  # are shimmed to record and fail in this case's body, not in setup() as
+  # CLAUDE.md asks, so the suite's other cases are unchanged.
+  local b hk="$T/owner/hooks" marker="$T/owner-hook-ran" id=(-c user.name=o -c user.email=o@example.invalid)
+  mkdir -p "$T/netshim" "$hk"
+  for b in claude curl gh wget; do
+    printf '#!/bin/sh\necho "%s $*" >> "%s/network-called"\nexit 97\n' "$b" "$T" > "$T/netshim/$b"
+    chmod +x "$T/netshim/$b"
+  done
+  PATH="$T/netshim:$PATH"
+  printf '#!/bin/sh\necho ran >> "%s"\n' "$marker" > "$hk/post-commit"
+  chmod +x "$hk/post-commit"
+  git config -f "$T/owner/gitconfig" core.hooksPath "$hk"
+
+  # The control: with the owner's global config in place of the pin's
+  # /dev/null (setup() pinned the rest), the owner's hook runs on a commit.
+  (export GIT_CONFIG_GLOBAL="$T/owner/gitconfig"
+   git init -q "$T/ctl" && git -C "$T/ctl" "${id[@]}" commit -q --allow-empty -m x)
+  [ "$(cat "$marker" 2>/dev/null)" = ran ] || { echo "control: the owner's global hooksPath hook did not run"; return 1; }
+  rm "$marker"
+
+  # Pinned after the owner's setting is in the environment, as a suite's setup() is.
+  (export GIT_CONFIG_GLOBAL="$T/owner/gitconfig"
+   pin_hermetic_git
+   git init -q "$T/fixture" && git -C "$T/fixture" "${id[@]}" commit -q --allow-empty -m x)
+  [ "$(git -C "$T/fixture" rev-list --count HEAD)" = 1 ]
+  [ ! -e "$marker" ] || { echo "the owner's global hooksPath hook ran $(wc -l < "$marker") time(s) under the pin"; return 1; }
+  [ ! -e "$T/network-called" ] || { echo "a network tool was called:"; cat "$T/network-called"; return 1; }
+}
+
 @test "live-verify-gate.bats passes under a caller's git config, hooks, ignore and attributes files, and leaves an inherited GIT_DIR alone" {
   # The comment-only case fails under a global `*.txt -diff`; the stray-sibling
   # case fails under a global `*.orig` ignore; both fail when a hook of the
