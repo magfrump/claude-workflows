@@ -219,6 +219,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-09 (iteration 2026-12-09-2207 UTC):** `scanned 84bd18dbb2ed59dd437866670686c9deac13e259..26b532af8d2cf7f5a0f15e9b0f60e1b17feba7f9 commits=4 missing=0 next-cursor=26b532af8d2cf7f5a0f15e9b0f60e1b17feba7f9`. Not met.
 - **2026-12-09 (iteration 2026-12-10-0135 UTC):** `scanned 26b532af8d2cf7f5a0f15e9b0f60e1b17feba7f9..e0153779016ae9b3bc1db795865b34c5f7681863 commits=10 missing=0 next-cursor=e0153779016ae9b3bc1db795865b34c5f7681863`. Not met.
 - **2026-12-09 (iteration 2026-12-10-0236 UTC):** `scanned e0153779016ae9b3bc1db795865b34c5f7681863..530b3b34423fb210120e280205b3a04e256c53f6 commits=20 missing=0 next-cursor=530b3b34423fb210120e280205b3a04e256c53f6`. Not met.
+- **2026-12-09 (iteration 2026-12-10-0415 UTC):** `scanned 530b3b34423fb210120e280205b3a04e256c53f6..1e385d914a3423a230230dfee7b155ba8d404267 commits=19 missing=0 next-cursor=1e385d914a3423a230230dfee7b155ba8d404267`. Not met.
 
 ### Q-393 · gradle-fronting-host-probe
 **Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
@@ -261,6 +262,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-09 (iteration 2026-12-09-2207 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-09 (iteration 2026-12-10-0135 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met. (Behemoth Arsenal's harness feedback F-003, landed e0153779, reports the same friction in that repo; this watch counts this repo's re-asks only.)
 - **2026-12-09 (iteration 2026-12-10-0236 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-09 (iteration 2026-12-10-0415 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met (Q-450 merged on its first entry, no re-ask).
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
