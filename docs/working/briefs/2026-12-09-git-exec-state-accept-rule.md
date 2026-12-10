@@ -36,4 +36,4 @@ Policy: review
 - Changing `docs/constraints.md`.
 - Merging or rebasing `feat/git-exec-state-c2` by any route; criterion 1 copies its paths instead.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
-Dispatched: 1
+Dispatched: 2
