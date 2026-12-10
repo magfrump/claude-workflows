@@ -1252,7 +1252,7 @@ drop Q-002" ] || { show; return 1; }
     close Q-001 "$(FL Q-001 1 2)"; cd_is "$(UF Q-001)" --file-answered Q-002; cd_is "$(UF Q-001)" --answered Q-001
     cd_is "refuse HEAD: --file-answered Q-001 is also in --answered, which skips every check; an answer read from an answers file goes only to --file-answered" --answered Q-001 --file-answered Q-001
     # A session answer under --answered whose line only resembles one is the user's, as before.
-    git reset -q --hard; close Q-001 "Q-001: [1] (from the chat)"; cd_is ok --answered Q-001
+    git reset -q --hard; close Q-001 "Q-001: [1] (from the chat)"; cd_is ok --answered Q-001; cd_is "$(GONE Q-001)"
     # An extra changed key line, the Status flip or the line alone, two closing lines, a list marker or trailing blank, the entry gone.
     sed -i '/^### Q-001/,/^Which/s/you: judgment/you: fyi/' docs/working/questions.md; git add -A; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard
     close Q-001 x; sed -i '/^x$/d' docs/working/questions.md; git add -A; cd_is "$(FB Q-001)" --file-answered Q-001; git reset -q --hard

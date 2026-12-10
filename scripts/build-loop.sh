@@ -256,9 +256,10 @@
 #                 number). Each other case refuses: an answer line already on
 #                 BASE, a line other than check_answer's and an answer it does
 #                 not read from a file each name that gap; any other shape
-#                 names the shape required. That close without the flag, or
-#                 under --answered with its line citing
-#                 docs/human-author/answers-, refuses naming --file-answered.
+#                 names the shape required. That close with its line citing
+#                 docs/human-author/answers-, without the flag (on an entry no
+#                 --migrated pattern marks) or under --answered alone,
+#                 refuses naming --file-answered.
 #                 Each --migrated ID must name a line of the registry
 #                 beside this script (lib/migrations.sh, the image copy
 #                 under D6; unreadable or malformed refuses: "refuse HEAD")
@@ -2657,10 +2658,12 @@ NR in mark { print id "\t" f "\tm\t" $0 }
 #   line changing (fileclosed; body lines are not key lines, so stay free). Printed "ID F file - LINE": questions_rules then rebuilds
 #   LINE from check_answer on the default branch (file_cleared). A flagged
 #   entry that fails the shape prints "ID F filebad held" (the base already
-#   holds an answer line) or "ID F filebad shape". The same shape on an ID
-#   in neither list, or in ok (--answered) with a line citing
-#   docs/human-author/answers-, prints "ID F unflagged": the refusal names
-#   --file-answered, never --answered, which would land it unchecked.
+#   holds an answer line) or "ID F filebad shape". The same shape with its
+#   line citing docs/human-author/answers-, on an ID in neither list (and no
+#   --migrated mark, whose rule comes first) or in ok (--answered), prints
+#   "ID F unflagged": the refusal names --file-answered, never --answered,
+#   which would land it unchecked. Any other shape under --answered lands
+#   on the session's word, as every --answered change does.
 # shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
 QDIFF_AWK='
 function trim(g) { sub(/^[ \t]+/, "", g); sub(/[ \t]+$/, "", g); return g }
@@ -2744,7 +2747,7 @@ END {
       if (!(id in in2) && (id in in3)) continue
     } else if (cleared(id)) { print id " " nf[id] " clear " cc " " cm; continue }
     else if (id in fok) { w = fileclosed(id); if (w == "") print id " " nf[id] " file - " fl; else print id " " ((id in nf) ? nf[id] : of[id]) " filebad " w; continue }
-    else if (fileclosed(id) == "") { print id " " nf[id] " unflagged"; continue }
+    else if (fileclosed(id) == "" && index(fl, " (from docs/human-author/answers-")) { print id " " nf[id] " unflagged"; continue }
     print id " " ((id in nf) ? nf[id] : of[id]) " gone"
   }
   for (id in nw) if (!(id in o) && !(id in ok) && an[id]) print id " " nf[id] " new"

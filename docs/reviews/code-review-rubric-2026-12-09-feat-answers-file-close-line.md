@@ -1,10 +1,10 @@
-Commit: 16b9326b
-Fact-check runs: 1
+Commit: fbc0b3a1
+Fact-check runs: 1, 3
 # Code Review Rubric
 
 **Scope:** feat/answers-file-close-line, full branch 08a8cd08..16b9326b (pass 1, `--loop-pass`) | **Reviewed:** 2026-12-09 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-Pass 1 ran a k=1 fact-check, then the security, performance and API-consistency critics in parallel (delivery mode: self-read, the diff saved to the scratch directory). The fixes below land in the commit after 16b9326b and are reviewed by the next pass.
+Pass 2 (meant as the confirming pass, k=3, merged report `code-fact-check-report-2026-12-09-answers-file-close-line-final.md`) found an Incorrect and a misdirecting refusal, so it ended at the fact-check and its fixes go to a further confirming pass with the full panel (rows A3-A4, C10-C13). Pass 1 ran a k=1 fact-check, then the security, performance and API-consistency critics in parallel (delivery mode: self-read, the diff saved to the scratch directory). The fixes below land in the commit after 16b9326b and are reviewed by the next pass.
 
 ---
 
@@ -20,6 +20,8 @@ None.
 |---|---|---|---|---|---|---|---|---|
 | A1 | The research doc glosses FP-197 as "owner's answers file dropped"; FP-197 is the board's parser dropping a typed answer line (`docs/working/research-2026-12-09-answers-file-close-line.md:21`) | Docs | Incorrect (doc) | Fact-check claim 6 | for-author | — | Fixed | Re-glossed; notes row 20 adds no parser. |
 | A2 | The refusal of a close made without `--file-answered` named only `--answered`, which lands the same close unchecked (`scripts/build-loop.sh:3099`, `:2724`) | API / Security | Inconsistent | api-consistency 1 | for-author | — | Fixed | QDIFF_AWK prints `unflagged` for the file-close shape with no flag, and for one under `--answered` alone whose line cites `docs/human-author/answers-`; the refusal names `--file-answered $i, never --answered`. Tests: `cd_is "$(UF Q-001)" --answered Q-001`, and a session line `(from the chat)` under `--answered` still lands. |
+| A3 | SKILL step 7's new skip clause pointed "(below)" to a close described above (`skills/dev-cycle/SKILL.md:1014`) | Docs | Incorrect (doc) | Fact-check pass 2 claim 1 | for-author | — | Fixed | "(above)". |
+| A4 | With no flag, a session-shaped close `(from the chat)` was refused as "closed as from an answers file ... never --answered" (`scripts/build-loop.sh:2747`, `:3115`) | API | Mostly accurate (behavioural message) | Fact-check pass 2 claim 4 | for-author | — | Fixed | The no-flag branch also requires the line to cite `docs/human-author/answers-`; the session-shaped line refuses as `gone` naming `--answered`. Test added. |
 
 ---
 
@@ -36,6 +38,10 @@ None.
 | C7 | Row 20 reads REC only when the entry's first answer line is an `ID:` line; an `**Answer:**` line added above hides it | security 2; fact-check 22b | Informational | for-author | — | Fixed (wording): row 20 states the condition. Reaching it needs `--answered` or a hand edit on main, both of which can rewrite the entry anyway |
 | C8 | Both-flags refusal "before any entry is judged" is imprecise (runs after `mig_rules`; later rules still run) | fact-check 10 | Mostly accurate | for-author | — | Fixed in the research doc |
 | C9 | SKILL step 7 used `--file-answered` through d6 (the image copy), which rejects the flag until a release | fact-check 27 scope | Informational | for-author | — | Fixed (16b9326b): step 7 closes nothing while the image's `build-loop.sh` lacks the flag |
+| C10 | Plan D8's note still said every other answer line needs `--answered` | Fact-check pass 2 claim 2 (Stale) | Stale | for-author | — | Fixed: an "Amended 2026-12-09" note under D8 |
+| C11 | Row 94's "writes no answer line but the two" omitted in-session answers | Fact-check pass 2 claim 3 | Mostly accurate | for-author | — | Fixed |
+| C12 | Header said the no-flag close names `--file-answered`; a `--migrated`-marked entry refuses as `gone` | Fact-check pass 2 claim 5 | Mostly accurate | for-author | — | Fixed in header and awk comment; commit fbc0b3a1's body is history: Won't-Fix (no new commit can edit it) |
+| C13 | Family 7: only the exact step-7 shape is refused under `--answered` alone | Fact-check pass 2 claim 6 | Mostly accurate | for-author | — | Fixed: residual stated (research doc, QDIFF comment) |
 
 ---
 

@@ -70,7 +70,10 @@ Command: `grep -inE 'answers-file|answers file|cycle-diff|check-answer|check_ans
 6. A symlink, executable or branch-only file: not read (`check_answer`'s 100644 and main-only rules).
 7. The `--answered` short-cut: an ID in both flags refuses (printed before the questions rules run; the
    verdict stays a refusal whatever they find), and a close citing `docs/human-author/answers-` under
-   `--answered` alone refuses naming `--file-answered`, as does the close with no flag. Tested.
+   `--answered` alone refuses naming `--file-answered`, as does the close with no flag. Tested. Residual:
+   this catches only the exact step-7 shape; any other change under `--answered` (a list-marked closing
+   line, the close plus another key-line edit) lands on the session's word, as every `--answered` change
+   does today, so the rule against passing a file answer as `--answered` stays in the skill's text.
 8. A stale earlier answer line in the entry: `fileclosed` returns `held` when the base copy holds any
    answer-labelled line. Tested (Q-008).
 9. Rule order and timing, the two untraced orders settled:

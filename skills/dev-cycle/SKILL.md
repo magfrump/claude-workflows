@@ -1011,7 +1011,7 @@ file answer while `grep -qF -- --file-answered /opt/claude-workflows/scripts/bui
 exits non-zero (an image older than this rule, whose usage line would stop step 9). A file answer that disagrees with another or with the entry's own
 answer, an open entry with no `Opened:` date (a real day) that a file names, or a file it
 cannot read in the entry's window, prints a `skip` naming both or the file, and so does an
-entry closed from a file (below) whose cited file no longer has a line for it reading that
+entry closed from a file (above) whose cited file no longer has a line for it reading that
 option (so an answers file a closed entry cites is never deleted). A bare `Q-NNN:` line reads as prose; an option
 starting its next line is used only to refuse: one other than the entry's recorded keep,
 drop or done is a `skip`. The lib's `check_answer` comment lists every case.
