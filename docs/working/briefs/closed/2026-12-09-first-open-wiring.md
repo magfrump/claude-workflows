@@ -37,3 +37,4 @@ Policy: review
 - Inspecting fetched plugins, or anything the research docs list as a residual risk beyond criterion 2's items.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 Dispatched: 1
+Applied: Q-453=merged
