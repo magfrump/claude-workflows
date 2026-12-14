@@ -234,7 +234,7 @@ branch_json() {  # branch_json NAME JSON: a branch whose devcontainer.json is JS
   verify
   [ "$status" -eq 1 ]
   [[ "$output" == *'may load code from its config dir'*'source "$(config_dir)/cc-exit-scan.sh"'* ]]
-  cp "$SRC/cc-isolated.sh" "$SRC/cc-exit-scan.sh" "$SRC/cc-gitdir.sh" "$T/cfg/"; bless_main
+  cp "$SRC/cc-isolated.sh" "$SRC/cc-exit-scan.sh" "$SRC/cc-gitdir.sh" "$SRC/cc-first-open.sh" "$T/cfg/"; bless_main
   run "$T/cfg/cc-verify.sh" --clean
   [ "$status" -eq 0 ]
   sed -i 's|^CC_ISOLATED_DIR=.*|CC_ISOLATED_DIR="$(config_dir)"|' "$T/cfg/cc-isolated.sh"; bless_main

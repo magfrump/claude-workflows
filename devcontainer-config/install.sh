@@ -118,7 +118,7 @@ SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # install.sh itself is not installed — it runs from the repo.
 # Every item is staged from the HEAD commit, not the tree (see install_devcontainer);
 # `claude-home` is assembled below from the repo root before the diff is shown.
-PAYLOAD=(devcontainer.json Dockerfile init-firewall.sh cc-sni-proxy.py cc-isolated.sh cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh link-claude-home.sh egress claude-home)
+PAYLOAD=(devcontainer.json Dockerfile init-firewall.sh cc-sni-proxy.py cc-isolated.sh cc-exit-scan.sh cc-gitdir.sh cc-push.sh cc-verify.sh cc-first-open.sh link-claude-home.sh egress claude-home)
 
 REPO_ROOT="$(cd "$SRC/.." && pwd)"
 
@@ -578,7 +578,8 @@ install_devcontainer() {
 
   mkdir -p "$DEST" "$BIN_DIR"
 
-  # projects/ holds per-project egress registrations and is host-owned state — it is
+  # projects/ holds per-project egress registrations (and first-open acknowledgements,
+  # not hashed) and is host-owned state — it is
   # NOT part of the canonical repo payload, so never clobber it.
   mkdir -p "$DEST/projects"
 

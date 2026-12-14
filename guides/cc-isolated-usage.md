@@ -1,7 +1,7 @@
 # cc-isolated — usage guide
 
 Last verified: 2026-10-20
-Relevant paths: `devcontainer-config/cc-isolated.sh`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-gitdir.sh`, `devcontainer-config/cc-push.sh`, `test/cc-push.bats`, `devcontainer-config/cc-verify.sh`, `devcontainer-config/egress/`, `devcontainer-config/Dockerfile`, `test/cc-isolated-functions.bats`, `hooks/live-verify-gate.sh`, `scripts/paper-queue.sh`, `test/paper-queue.bats`
+Relevant paths: `devcontainer-config/cc-isolated.sh`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-gitdir.sh`, `devcontainer-config/cc-push.sh`, `test/cc-push.bats`, `devcontainer-config/cc-verify.sh`, `devcontainer-config/cc-first-open.sh`, `test/cc-first-open.bats`, `devcontainer-config/egress/`, `devcontainer-config/Dockerfile`, `test/cc-isolated-functions.bats`, `hooks/live-verify-gate.sh`, `scripts/paper-queue.sh`, `test/paper-queue.bats`
 
 `cc-isolated` launches an isolated Claude Code session inside a devcontainer for
 **any** git repo on this host, from one central host-side config (decision 016).
@@ -27,6 +27,7 @@ no note (see the paragraph after it).
 | `cc-isolated --register ~/code/api --profile python` | widen egress, then re-bless |
 | `cc-isolated --bless` | re-bless the installed config after YOU reviewed it |
 | `cc-isolated --probe-only [REPO]` | RECREATE REPO's container from the blessed config, run the self-probe, record the config verified live on a pass |
+| `cc-isolated --trust-config DIGEST [REPO]` | load REPO's own Claude Code settings from the next launch (see [Project settings](#project-settings-the-first-open-check)) |
 | `cc-isolated --help` | usage header, exit status included |
 | `cc-push --remote <url> [REPO]` | push a session's commits via a host-only clone; first time. `--remote` is sticky: stored in the clone, reused |
 | `cc-push [REPO]` | later pushes (REPO defaults to the checkout holding `$PWD`) |
@@ -40,8 +41,9 @@ no note (see the paragraph after it).
 
 `cc-push` takes one checkout (`cc-push A B` and `cc-push A -- B` are usage
 errors), and `cc-isolated` one workspace, under the same rule. Before `--`,
-`cc-isolated` also refuses a word starting with `#`, and a `--profile` value
-starting with `#` or `-`. Copy the command, not a `# …` note after it or a `#`
+`cc-isolated` also refuses a word starting with `#`, a `--profile` value
+starting with `#` or `-`, and a `--trust-config` value that is not the 64-hex
+digest a launch printed. Copy the command, not a `# …` note after it or a `#`
 line above it: unless `setopt interactive_comments` is on, interactive zsh passes
 the note as arguments and tries to run a `#` line as a command. The launcher used
 to take the note's last word as the workspace; now a `cc-isolated` line that
@@ -76,8 +78,10 @@ rest; what the first host run must show is in
    from the repo.
 3. Check the installed config against the blessed trust manifest (refuses if
    anything host-side rewrote the boundary), and derive the **blessed config hash**
-   from it. If no live probe has recorded that hash yet, say so: this launch is the
-   verification.
+   from it. Before the note below, the **first-open check** reads the checkout's
+   Claude Code configuration and decides whether the session loads it (see
+   [Project settings](#project-settings-the-first-open-check)). If no live probe
+   has recorded the hash yet, say so: this launch is the verification.
 4. `devcontainer up --override-config … --id-label cc-project=<id>` — bind-mounts
    the repo at `/workspace`. First run builds the image (~minutes). The hash is a
    build arg, baked to `/etc/cc-config-hash`.
@@ -216,6 +220,100 @@ Git push auth: the container gets no host SSH keys by design, and no GitHub
 token unless you export one — see
 [Working with collaborators](#working-with-collaborators-github-credentials).
 Commit inside the container; push from the host with `cc-push` (next section).
+
+## Project settings: the first-open check
+
+A repository's own `.claude/settings.json`, `.claude/settings.local.json` and
+`.mcp.json` hold commands (hooks, helper commands, a status line, MCP servers) that
+Claude Code runs as you from the first session. So, until you acknowledge what a checkout holds, the launcher starts
+`claude --setting-sources user`: your harness's user-level hooks, deny rules,
+skills and `~/.claude/CLAUDE.md` load; the project's settings files, `.mcp.json`
+servers, skills, subagents, `.claude/rules/` **and its `CLAUDE.md`** do not
+(probed on Claude Code 2.1.336; every subagent the session starts inherits it).
+A headless `claude -p` started inside the session gets no flag of its own. The
+harness's two keep project settings out by other means: `scripts/lite-review.py`
+runs in an empty temp directory, and `test/skills/generate-reports.bash` runs in a
+temp copy of its fixture with `--restricted --safe-mode`.
+
+**When settings are on without asking.** A checkout with no `.claude/` settings,
+skills, subagents, commands or workflows, no link under a `.claude/` and no
+`.mcp.json` at any depth (in any letter case; the check's code is the full list):
+there is nothing to run, so its `CLAUDE.md`, `.claude/CLAUDE.md` and
+`.claude/rules/` load as before, with no screen. A checkout nested under
+`.claude/worktrees/` counts its configuration (any `.claude/` or `.mcp.json` in it,
+and a linked instruction file) like any checkout; links, non-ASCII names and
+instruction or advisory files elsewhere in it (installed packages, say) do not.
+Instruction files and their `@` imports are not gated (the screen lists them when
+one prints), except one that is a link, one in a skill, subagent, command or
+workflow tree, or one under a `.claude/` other than its `rules/` and `CLAUDE.md`
+(outside a nested checkout's other files): those count as configuration and are
+digested, and a link leaving the checkout cannot be acknowledged.
+
+**What a launch prints otherwise.** Before `devcontainer up`, on the host, the
+check (`cc-first-open.sh`, a hash-checked host tool) reads the checkout with plain
+file reads, `find` and `jq` (it runs no git and no project code, and reads no
+file's contents outside the checkout) and prints, grouped
+by when each thing acts: what runs as a command once you acknowledge (each command
+with the in-checkout script it resolves to), what cannot be acknowledged, what is
+fetched from outside and not inspected (plugins, marketplaces, remote MCP
+servers), the instruction files, the install/build/test files at the root
+(advisory), `.devcontainer/` (unused), `.vscode/tasks.json` and `.envrc` (act on
+the host), `-diff`/`binary` attributes, submodule and LFS URLs, every settings
+file in full (up to 200 lines each), then a digest and, when nothing in it is unacknowledgeable, the command to acknowledge it. Every string from
+the checkout is escaped to one line. The session still starts, narrowed.
+
+**Acknowledging.** After reading the screen, run the command it printed, which has
+this shape (the 64-hex digest it showed, then the checkout):
+
+```text
+cc-isolated --trust-config <digest> <repo>
+```
+
+It re-reads the checkout and records the digest only if it still matches (so a
+change between reading and acknowledging is never recorded as seen), in
+`~/.config/claude-devcontainer/projects/<project-id>.first-open`, outside every
+bind mount. The digest covers path, resolved path, executable bit and content of
+everything the check counts (every settings file, `.mcp.json`, skill, subagent,
+command and workflow file, link or other counted name under a `.claude/`, linked
+instruction file) and of every in-checkout script a command names. A counted path it refuses (another
+spelling, a device, a link leaving the checkout) has no record, and keeps the digest unacknowledgeable.
+
+**What cannot be acknowledged** (settings stay off, and the screen says why): a
+command that is not an in-checkout file or `bash`/`sh`/`node`/`python3`/`python`
+running one (`npx`, `uvx`, `python3 -m`, a URL, `sh -c`, a variable other than
+`$CLAUDE_PROJECT_DIR`, a pipe); a hook, helper or status-line script not anchored
+at `"$CLAUDE_PROJECT_DIR"/` (or `/workspace/`), since Claude Code runs it from the
+session's current directory; a hook type other than `command`; a settings key the
+check does not model; a front-matter `hooks:`/`mcpServers:` key in a skill or
+subagent (plain, quoted or tagged), or any front-matter line holding a backslash or
+an explicit-key, alias, anchor or directive mark (`?`, `*`, `&`, `%`) where a key
+starts; a device, FIFO or socket where a file is expected; an `@` in a command, or a `$` in
+an MCP server's command or arguments (Claude Code expands those); a command
+that starts with an assignment; a project `env` entry off its short reviewed list (`PATH`,
+`NODE_OPTIONS`, `LD_PRELOAD`, `PYTHONPATH`, `GIT_CONFIG_*` and the like would
+change what a command resolves to); a link leaving the checkout, an
+instruction file or rule included; a configuration name in another letter case
+or spelling (`.MCP.json`, `.Claude/skills/`), or a non-ASCII name where one stands.
+
+**What turns settings off again.** Any change to what the digest covers (a pull,
+a branch switch, an edit) at the next launch; anything the check cannot read or
+model (no `jq` on the host, an unparseable file, a settings file or `.mcp.json` over 1 MiB, an unreadable path, more than
+5,000 matching files, deeper than 40 levels, either walk over 60 s or failing, or
+reading the matched files over another 60 s, or any one of them over 64 MiB). To withdraw an
+acknowledgement yourself, delete the `.first-open` file the acknowledging command
+named.
+
+**Residual risks.** Code that installs, tests and reviews run (listed only as
+advisory; the container bounds it). Instruction text, once settings are on.
+An acknowledged repository: a branch switch or fetch inside a running container
+loads the new settings until the next launch, and code an acknowledged script
+imports, sources or reads is not in the digest. A hook planted in the
+per-project user-level `~/.claude/settings.json` by code that did run: the flag
+keeps loading user settings. A `claude` started by hand in a second `devcontainer
+exec` shell does not carry the flag. A link to a directory outside every `.claude/` (in a nested checkout,
+outside its `.claude/` directories) is not followed, so what lies behind it is not walked. Plugin content is never
+inspected, and host-side routes (opening the checkout in an editor) are listed
+only.
 
 ## Pushing: cc-push
 
@@ -971,7 +1069,7 @@ The repo-side half of the same gate is `hooks/live-verify-gate.sh`: a `git commi
 that includes any manifest-hashed file under `devcontainer-config/` is blocked unless
 its message carries a `Live-verified:` trailer — the hash `--list` shows after a
 passing probe, or `Live-verified: no — <reason>`. The host-only tools
-(`cc-exit-scan.sh`, `cc-gitdir.sh`, `cc-push.sh`, `cc-verify.sh`) carry `Host-tool-tested:`
+(`cc-exit-scan.sh`, `cc-gitdir.sh`, `cc-push.sh`, `cc-verify.sh`, `cc-first-open.sh`) carry `Host-tool-tested:`
 instead. The hook is a backstop with known gaps, so write the trailer on every commit that
 changes a gated file: it reads only the index of the worktree it runs in (plus, when `-a`,
 `--all` or a cluster such as `-am` has a blank (or the start or end of the command) on each side, that worktree's unstaged changes to tracked files), so a commit made in
@@ -1082,7 +1180,7 @@ different hostname). Add the exact name to the profile.
 |---------|-------------|
 | `devcontainer CLI not found` | `npm install -g @devcontainers/cli` on the host. |
 | `no blessed manifest` / `installed config changed` | Review `~/.config/claude-devcontainer/` by hand, then `cc-isolated --bless`. Re-run `install.sh` after any canonical-config change. |
-| `ERROR: host-tool check failed — refusing to launch, probe or register` | A host tool (`cc-exit-scan.sh` or `cc-gitdir.sh`) changed since the last bless, or `host-tools.sha256` is missing, unreadable or malformed (the indented lines say which); the launcher will not source the scan. Review the named files, then run the bless command the message prints (it names the dir). If the boundary config changed too, its diff is shown above: review that as well. `--list` shows which entry points refuse. |
+| `ERROR: host-tool check failed — refusing to launch, probe, register or acknowledge` | A host tool the launcher runs or sources (`cc-exit-scan.sh`, `cc-gitdir.sh` or `cc-first-open.sh`) changed since the last bless, or `host-tools.sha256` is missing, unreadable or malformed (the indented lines say which); the launcher sources neither the scan nor the first-open check. Review the named files, then run the bless command the message prints (it names the dir). If the boundary config changed too, its diff is shown above: review that as well. `--list` shows which entry points refuse. |
 | `ERROR: cc-push refuses to run:` … `no host-tool manifest`, right after upgrading | Expected once on an install that predates host-tools.sha256 (decision log row 71): re-run `install.sh`, or review the tools and run the bless command cc-push prints. |
 | `WARNING: … cc-push.sh changed since the last bless` at launch | The launch goes on (the launcher does not run cc-push), but do not run `cc-push` until you have reviewed it and re-blessed. |
 | `host-tool manifest … is unreadable or malformed` | `host-tools.sha256` itself is the anomaly. Inspect it before any bless overwrites it; re-run `install.sh` to restore it. |
