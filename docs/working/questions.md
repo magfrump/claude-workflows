@@ -28,9 +28,51 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-453](#q-453--merge-2026-12-09-first-open-wiring-02428ccb06c7) | you: judgment | Merge unit 2 of the first-open check (the wiring that makes the tool run at every launch) at 02428ccb, when... | 2026-12-10 |
 | [Q-454](#q-454--blocked-2026-12-09-git-exec-state-accept-rule-1) | you: judgment | Brief 2026-12-09-git-exec-state-accept-rule's build loop asks: grant one more review-fix iteration for the ... | 2026-12-10 |
+| [Q-455](#q-455--cc-version-pin) | you: judgment | Should the cc-isolated image keep installing the newest Claude Code release, or pin to npm's `stable` tag o... | 2026-12-14 |
+| [Q-456](#q-456--scaffolding-cuts-evidence) | you: judgment | Should the instruction cuts that two Duet audits propose be made on judgment now, or only after a baseline ... | 2026-12-14 |
 <!-- index:end -->
 
 ## Open
+
+### Q-456 · scaffolding-cuts-evidence
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Should the instruction cuts that two Duet audits propose be made on judgment now, or only after a baseline measurement shows the current model does as well without the instructions?
+
+**If you say no:** nothing in the instructions changes. Every session keeps loading the current global CLAUDE.md (about 10k tokens) and the nudges written for older models, and the cuts wait.
+
+- **Why it's yours:** most of the cuts edit your instruction files (the global CLAUDE.md decision tree, routing tables and session-hygiene rules) or change how every skill behaves. A measurement would also spend compute, and your note on the A8 token measurement (the post-restructure token count) says no big compute until code and prompts settle.
+- **Read:** `docs/working/triage-2026-12-14-duet-audits.md`, the table at "What the [S] clusters contain" (seven clusters, about 45 items) · the scaffolding audit's own caveat: "no eval runs a no-workflow Opus 5.5 baseline, so most 'loosen' verdicts below are judgments, not results" (`docs/working/feedback/claude-workflows audit scaffolding for weaker models.md`, Summary).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Measure first** | Add a no-workflow Opus 5.5 arm to the existing divergent-design and RPI fixtures, then cut only what the arm shows the model does unaided | Compute for one fixture run; one later entry with the results | Cuts arrive weeks later; the nudges keep over-triggering until then |
+| **[2] Cut the non-owner clusters now, measure before touching your files** | Loops cut the ritual-output, format-policing and one-owner-per-rule clusters in skills and workflows; the global CLAUDE.md and routing layer wait for [1]'s arm | One merge entry per cut unit | A skill regresses on a rule that was still earning its place; caught by the review loop or a later run, reverted by commit |
+| **[3] Cut on judgment, all clusters** | Loops propose global CLAUDE.md edits too, each as its own merge entry for you | Reading several instruction-file diffs | Same as [2], plus a routing regression in every session until reverted |
+
+- **Blocks:** the scaffolding-cuts half of the triage doc. The security and functional items (roadmap Agent items A1–A7 in the triage doc) do not wait on this.
+- **Interim:** nothing is cut. The triage doc keeps the cluster list.
+- **If the answer differs:** nothing to redo.
+
+### Q-455 · cc-version-pin
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Should the cc-isolated image keep installing the newest Claude Code release, or pin to npm's `stable` tag or an exact version?
+
+**If you say no:** the image keeps `CLAUDE_CODE_VERSION=latest` (`devcontainer-config/Dockerfile:19`, `devcontainer.json:29`) and auto-updates inside the container. The version running stays unknown from outside, so each finding the Duet drift-check routine posts stays "may or may not apply yet".
+
+- **Why it's yours:** it decides how fast upstream security fixes reach your host container, against how fast upstream changes can break it. Only you rebuild the image.
+- **Read:** `docs/working/feedback/claude-workflows upstream-drift audit.md`, Summary paragraph 3 and "Not run as a separate item" · triage `docs/working/triage-2026-12-14-duet-audits.md`. On 2026-12-14, per the audit (not verified here: no egress), `stable` was 2.1.332 and `latest` 2.1.346. Four of the audit's twelve findings are security fixes that shipped after 2.1.332.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Pin `stable`, keep auto-update off** | Dockerfile installs `@stable`; the version moves only on rebuild | Nothing beyond rebuilds you already do | You run up to ~2 weeks behind on security fixes (2.1.323–2.1.346 above) |
+| **[2] Pin an exact version, bumped by a reviewed commit** | The version is in the repo; the drift check can say "applies now" exactly | One bump commit to approve every few weeks, plus a rebuild | Bumps lag when you are busy; same security lag as [1] but under your control |
+| **[3] Keep `latest`** | No change | None | Upstream regressions land unreviewed; findings stay unanswerable |
+
+- **Blocks:** roadmap Agent item A2 in the triage doc (re-testing the permission premises) needs to know the version. Interim: the loop reads `claude --version` inside the container and records it.
+- **Interim:** `latest` stays.
+- **If the answer differs:** nothing to redo; the change is one Dockerfile line and a rebuild.
 
 ### Q-454 · blocked-2026-12-09-git-exec-state-accept-rule-1
 **Needs:** you: judgment · **Opened:** 2026-12-10 · **Status:** OPEN

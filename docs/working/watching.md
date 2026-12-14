@@ -40,9 +40,18 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-387](#q-387--live-verify-trailer-gap) | trigger | Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit lands on main that changes ... | 2026-11-26 |
 | [Q-413](#q-413--approval-carry-build-trigger) | trigger | Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`... | 2026-12-02 |
 | [Q-446](#q-446--merge-approval-revisit-3) | trigger | Ask again whether a gate-only build-loop change may land with the release paste as your approval, if merge ... | 2026-12-09 |
+| [Q-457](#q-457--linux-sandbox-new-repositories) | trigger | Has Claude Code shipped a Linux way for sandboxed sessions to create and commit in new or foreign git workt... | 2026-12-14 |
 <!-- index:end -->
 
 ## Open
+
+### Q-457 · linux-sandbox-new-repositories
+**Needs:** trigger · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Has Claude Code shipped a Linux way for sandboxed sessions to create and commit in new or foreign git worktrees? That would remove decision-log row 88's reason for running cc-isolated without the Bash sandbox ("worktree usage is too important").
+
+- **Read:** decision-log row 88 (`docs/decisions/log.md`) · `docs/working/triage-2026-12-14-duet-audits.md` (the native-features audit's item 4: per the audit, 2.1.323 made `git worktree add` and commits in foreign worktrees fail read-only in the sandbox, and 2.1.346's `sandbox.allowNewRepositories` is macOS-only).
+- **Interim:** no sandbox, per row 88. The condition: a Claude Code changelog or docs line that gives Linux sandboxes the worktree write access, seen by the Duet drift-check routine (which posts to the owner) or by a session with egress. When it fires, this becomes a `you: judgment` entry on reopening row 88, not a change.
 
 ### Q-161 · revive-hermeticity-layer2-after-q125
 **Needs:** trigger · **Opened:** 2026-10-14 · **Status:** OPEN
