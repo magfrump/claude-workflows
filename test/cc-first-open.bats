@@ -1,7 +1,6 @@
 #!/usr/bin/env bats
 # @category fast
-# The first-open check (devcontainer-config/cc-first-open.sh), not yet wired: tests source cc-isolated.sh
-# (scan_vis, projects_dir), then the tool. Fixture checkouts are plain directories; the check must read them without
+# The first-open check (devcontainer-config/cc-first-open.sh), reached as cc-isolated.sh sources it. Fixture checkouts are plain directories; the check must read them without
 # running git, npm, python3 or claude, so each of those is a PATH shim that records the call, and teardown fails the
 # test if any shim ran. What `--setting-sources user` does inside Claude Code is the probe's
 # (docs/working/research-2026-12-04-first-open-check-build.md §1), not these tests'.
@@ -22,8 +21,6 @@ setup() {
   # shellcheck source=../devcontainer-config/cc-isolated.sh
   source "$CONFIG_SRC/cc-isolated.sh"
   [ -z "$HOST_TOOLS_ERR" ] || { echo "host tools not loaded: $HOST_TOOLS_ERR"; return 1; }
-  # shellcheck source=../devcontainer-config/cc-first-open.sh
-  source "$CONFIG_SRC/cc-first-open.sh"
   WS="$TEST_TMPDIR/ws"
   mkdir -p "$WS"
   OUT="$TEST_TMPDIR/out"
@@ -60,7 +57,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   chmod +x "$TEST_TMPDIR/bin/find"; unset LC_ALL  # the caller exports no LC_ALL: a plain `local` pin would not reach find
   launch
   widened
-  grep -q 'on (no settings file, .mcp.json, skill, subagent, command, workflow or link under .claude)' "$OUT"
+  grep -qF "on (no settings file, .mcp.json, skill, subagent, command, workflow or link under .claude, a nested checkout's other files aside)" "$OUT"
   [ "$(sort -u "$TEST_TMPDIR/lc")" = C ] && [ -z "${LC_ALL+x}" ]  # C in both walks; the caller's LC_ALL is unset again
 }
 
@@ -245,6 +242,26 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   run ! grep -Eq '(agents/a|docs/caf.*)\.md \(another' "$OUT"  # an exact name under a nested .claude, or a worktree's own file, is not one
 }
 
+@test "a nested checkout under .claude/worktrees counts only its own configuration; advisory reads stay inside the checkout" {
+  local w="$WS/.claude/worktrees/w"
+  mkdir -p "$w/node_modules/.bin" "$w/docs" "$w/.devcontainer"
+  ln -s ../pkg/cli.js "$w/node_modules/.bin/cli"; printf 'x\n' | tee "$w/docs/café.md" "$w/AGENTS.md" "$w/.envrc" > /dev/null
+  printf '[submodule "x"]\n  url = https://outside.example/never-shown\n' > "$TEST_TMPDIR/outside"; ln -s "$TEST_TMPDIR/outside" "$WS/.gitmodules"
+  launch; widened; grep -q 'Project settings: on (no settings file' "$OUT"
+  local n; for n in hooks/.envrc café/CLAUDE.md; do  # the same names under .claude outside a nested checkout still count
+    mkdir -p "$WS/.claude/${n%/*}"; printf 'x\n' > "$WS/.claude/$n"; launch; narrowed; rm -r "$WS/.claude/${n%/*}"
+  done
+  mkdir -p "$WS/.claude/hooks"; ln -s "$TEST_TMPDIR/outside" "$WS/.claude/hooks/.envrc"; launch; narrowed
+  grep -q '.claude/hooks/.envrc (a link or path leaving the checkout)' "$OUT"; rm -r "$WS/.claude/hooks"
+  ln -s ../x "$w/.claude"; launch; narrowed  # the worktree's own .claude still counts
+  grep -q '^    .gitmodules$' "$OUT"; run ! grep -q 'never-shown' "$OUT"  # a link's target outside is not read
+  rm "$w/.claude" "$WS/.gitmodules"; mkdir -p "$WS/.Claude/skills/a" "$WS/.claude/skills/t/.Claude/skills/x"
+  printf 'x\n' > "$WS/.Claude/skills/a/CLAUDE.md"; launch; narrowed  # an instruction name in a case-variant tree counts
+  grep -q '.Claude/skills/a/CLAUDE.md (another case or spelling' "$OUT"
+  rm -r "$WS/.Claude"; printf -- '---\nname: x\n---\n' > "$WS/.claude/skills/t/.Claude/skills/x/SKILL.md"
+  launch; narrowed; grep -q 'skills/t/.Claude/skills/x/SKILL.md (another case or spelling' "$OUT"  # not only the leftmost segment
+}
+
 @test "a matched file over FO_MAX_READ is never read whole: settings stay off and the gap is named" {
   mkdir -p "$WS/.claude/skills/s"
   printf -- '---\nname: s\n---\n%0200d\n' 0 > "$WS/.claude/skills/s/SKILL.md"
@@ -264,13 +281,24 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   ln -s /dev/zero "$WS/.mcp.json"
   # Under timeout, which signals its whole process group, so a hung read dies too.
   # shellcheck disable=SC2016  # a static body; values arrive as $1 and $2
-  timeout 20 bash -c 'source "$1/cc-isolated.sh" && source "$1/cc-first-open.sh" && fo_launch "$2" pid123' _ "$CONFIG_SRC" "$WS" > "$OUT" 2>&1 \
+  timeout 20 bash -c 'source "$1/cc-isolated.sh" && fo_launch "$2" pid123' _ "$CONFIG_SRC" "$WS" > "$OUT" 2>&1 \
     || { echo "the check failed or hung on a link to /dev/zero"; cat "$OUT"; return 1; }
   grep -q '.mcp.json (not a regular file)' "$OUT"
   grep -q 'Project settings: OFF' "$OUT"
   rm "$WS/.mcp.json"; printf '{}\n' > "$WS/.mcp.json"; ln -s /dev/zero "$WS/AGENTS.md"
   launch; narrowed
   grep -q 'AGENTS.md (not a regular file)' "$OUT"
+}
+
+@test "called as the launcher calls it (errexit off), a walk list that vanishes keeps settings off" {
+  with_hook
+  # The depth walk is the step between writing the list and reading it: this timeout removes the list there.
+  export TMPDIR="$TEST_TMPDIR/t"; mkdir -p "$TMPDIR"
+  printf '#!/bin/sh\ncase " $* " in *" -mindepth "*) rm -f "%s"/tmp.* ;; esac\nexec %s "$@"\n' "$TMPDIR" "$(command -v timeout)" > "$TEST_TMPDIR/bin/timeout"
+  chmod +x "$TEST_TMPDIR/bin/timeout"
+  fo_launch "$WS" pid123 > "$OUT" 2>&1 || true
+  narrowed
+  grep -q "could not read the walk's list" "$OUT"
 }
 
 @test "--trust-config says so and records nothing when the record cannot be written" {

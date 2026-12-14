@@ -296,13 +296,14 @@ Enforcement files are what `enforcement_files()` in `cc-isolated.sh` hashes:
 they still count as enforcement files for code-review's mechanic 7 and RPI's
 bypass-family pre-mortem). They are `cc-exit-scan.sh`
 (the session-exit scan the launcher sources), `cc-gitdir.sh` (the git-directory tests
-it and cc-push source) and `cc-push.sh`. They run on the host, after or outside the
+it and cc-push source), `cc-push.sh`, `cc-verify.sh` and `cc-first-open.sh` (the
+first-open check the launcher sources). They run on the host, after or outside the
 container, and the image never copies them, so no probe can exercise them and the
 sequence below does not apply. The bless hashes them into their own file,
 `host-tools.sha256`, beside `manifest.sha256`. Changing one leaves the blessed config,
 the container and the verified-live receipt alone: it needs a re-bless after review,
 not a rebuild or a probe. Each entry point checks the host tools it executes before
-sourcing them. The launcher checks `cc-exit-scan.sh` and `cc-gitdir.sh`. When either
+sourcing them. The launcher checks `cc-exit-scan.sh`, `cc-gitdir.sh` and `cc-first-open.sh`. When any
 has changed it refuses every action except `--bless` and `--list` (`--help` and usage
 errors are answered first), and it still runs
 the boundary check and shows that diff, so a re-bless never accepts a boundary

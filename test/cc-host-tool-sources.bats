@@ -3,7 +3,7 @@
 # Accidental-drift guard (Q-147, from Q-089 unit A's finding A6): a new helper that
 # an entry point plainly sources, directly or through a file it sources, must be in
 # that entry point's verify_host_tools list, or it runs unchecked. No other test ties
-# the list to the `source` lines; the two names in use today are pinned one by one.
+# the list to the `source` lines; each name an entry point sources is checked one by one.
 #
 # A grep guards plain spellings only, and it cannot be complete for bash: Q-089's
 # fourth review pass showed that. Forms this one misses include `FOO=1 . f`,

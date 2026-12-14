@@ -5,7 +5,7 @@
 # The gate blocks a `git commit` that carries a cc-isolated enforcement file
 # (what the trust manifest hashes) unless the commit message names its live
 # verification status with a `Live-verified:` trailer, and one that carries a
-# host-only tool (cc-exit-scan.sh, cc-gitdir.sh, cc-push.sh; decision log row 71)
+# host-only tool (host_tool_files in cc-isolated.sh; decision log row 71)
 # unless it carries a `Host-tool-tested:` trailer. Everything else — other
 # commands, other files, malformed input — must be a silent exit 0.
 #
