@@ -96,15 +96,26 @@
 #                     rubric) into the temp repo. Writes the files named above.
 #   no-workflow     — the baseline: the same fixture prompt, tools, mode and
 #                     flags, but no --system-prompt-file (Claude Code's own
-#                     default system prompt, with --safe-mode still dropping
-#                     user skills, plugins and memory) and no fixture_base, so
-#                     no skill or workflow text reaches the model. It measures
-#                     which of a skill's rules the model follows unaided
+#                     default system prompt; --safe-mode still drops the user's
+#                     skills, plugins and memory, while the CLI's built-in
+#                     plugins and bundled skills stay listed, none invocable
+#                     because no runner may offer the Skill tool) and no
+#                     fixture_base. So neither the skill's SKILL.md nor the
+#                     files fixture_base copies reach the model. It is a clean
+#                     baseline only for a runner whose fixture_prompt carries
+#                     no skill text (divergent-design's is neutral; a critic
+#                     runner that names its method is not). It measures which
+#                     of a skill's rules the model follows unaided
 #                     (docs/working/research-2026-12-15-no-workflow-baseline-arm.md).
 #                     Writes <fixture>.no-workflow.{report.md,stamp,failed,
 #                     transcript.jsonl} beside the skill arm's files, which it
-#                     never touches; no eval suite grades them. Its stamp adds
-#                     an "arm no-workflow" line.
+#                     never touches; no eval suite grades them, and
+#                     skill_has_reports does not count them. Its stamp is the
+#                     skill arm's (the skill line kept for pairing, though
+#                     this arm does not read the skill) plus an "arm
+#                     no-workflow" line. A fixture whose name ends in
+#                     .no-workflow is refused, so the two arms' files cannot
+#                     share a name.
 # Any other value is refused before a run.
 #
 # Environment:
@@ -406,6 +417,12 @@ for f in "$FIXTURE_DIR"/*; do
   fi
   if [ -n "$FIXTURE_PREFIX" ]; then
     [[ "$(basename "$f")" == ${FIXTURE_PREFIX}* ]] || continue
+  fi
+  # The arm infix is reserved: such a fixture's skill-arm files would be
+  # another fixture's no-workflow files.
+  if [[ "$(basename "$f")" == *.no-workflow ]]; then
+    echo "Error: fixture name ends in the reserved arm infix .no-workflow: $(basename "$f")" >&2
+    exit 1
   fi
   fixtures+=("$f")
 done

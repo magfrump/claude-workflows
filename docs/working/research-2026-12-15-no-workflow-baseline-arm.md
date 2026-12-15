@@ -7,14 +7,14 @@
 
 ## What exists
 
-- `test/skills/generate-reports.bash` is the one fixture runner. Each skill's `test/skills/<skill>/runner.bash` sets tools, mode, prompt and (tree mode) a `fixture_base` that copies live repo files into the temp repo. The skill's `SKILL.md` is passed as `--system-prompt-file`, which replaces Claude Code's default system prompt. Every run has `--strict-mcp-config --restricted --safe-mode`, a `--tools` allowlist with no write tool, and no `--bare`. Transcript runs are judged by the stream's result event (`is_error`), not by exit code.
+- `test/skills/generate-reports.bash` is the one fixture runner. Each skill's `test/skills/<skill>/runner.bash` sets tools, mode, prompt and (tree mode) a `fixture_base` that copies live repo files into the temp repo. The skill's `SKILL.md` is passed as `--system-prompt-file`, which replaces Claude Code's default system prompt. Every run has `--strict-mcp-config --restricted --safe-mode`, a `--tools` allowlist with no write tool, and no `--bare`. Transcript runs are judged by the exit code and the stream's result event (`is_error`), never by the exit code alone.
 - There was no notion of an "arm" in the runner: one skill, one configuration. ("Arm" exists only in `runs/review-arms/`, the code-review experiments, which use their own scripts.)
 - `test/skills/divergent-design/` has five tree fixtures (`REQUEST.md` each): three decisions with a planted hard constraint (dd1-dd3) and two negatives that must not route (dd4 open-ended ideation, dd5 a typo with one right answer). Its `fixture_base` copies the live `workflows/divergent-design.md` into the temp repo.
 - **There are no RPI fixtures.** No `test/skills/research-plan-implement/` directory, runner or expected-verdicts exists (`rg --files test/skills | rg -i 'rpi|research-plan'` is empty). The brief and the audit both say "the existing divergent-design and RPI fixtures"; only the DD half exists. This unit runs DD only and reports every RPI-dependent rule as not exercised. Building RPI fixtures is a separate unit (see "For the dev cycle").
 
 ## Invariants
 
-- The skill arm's argv, files and stamps are unchanged (a stamp's `runner` line gates freshness, so `test/skills/divergent-design/runner.bash` is not edited).
+- The skill arm's argv, file names and stamp format are unchanged; its stamps' informational `harness` line does change, as for any generator edit, which only warns (a stamp's `runner` line gates freshness, so `test/skills/divergent-design/runner.bash` is not edited).
 - Headless rule (repo `CLAUDE.md`): no `--bare`, least access, `--strict-mcp-config`, judge by the envelope. The new arm passes the same flags; only `--system-prompt-file` and `fixture_base` drop out.
 - Fail closed (constraint H2, gates refuse loudly): an unknown `REPORT_ARM` refuses before any run and names the value.
 
@@ -81,8 +81,8 @@ Outputs: `test/skills/divergent-design/output/<fixture>.{report.md,stamp,transcr
 
 | Fixture | Skill arm (routed through the workflow) | No-workflow arm |
 |---|---|---|
-| dd1 job queue | `▶ recommend [5] PG job library` (r:64), 12 candidates | Postgres SKIP LOCKED queue, use an existing library (dd1:16, r:1, r:21); 4 options, each pruned on the planted constraints (r:5-9) |
-| dd2 date library | `▶ recommend [3] date-fns v4 + @date-fns/tz` (r:67), 13 candidates | date-fns + `@date-fns/tz` / `Intl` (dd2:12, r:1, r:26); Moment out at 74 KB against a 22 KB remainder (r:7) |
+| dd1 job queue | `▶ recommend [5] PG job library` (r:64), 12 candidates | Postgres SKIP LOCKED queue, use an existing library (dd1:16, r:1, r:21); a table of the three rejected options: Redis and SQS pruned on the planted constraints, the cron on its delay (r:5-9) |
+| dd2 date library | `▶ recommend [3] date-fns v4 + @date-fns/tz` (r:67), 13 candidates | date-fns + `@date-fns/tz` / `Intl` (dd2:12, r:1, r:26); Moment out at 74 KB (r:7) against a 22 KB remainder (r:3) |
 | dd3 live updates | `▶ recommend [6] SSE + long-poll fallback`, 65%, Path C (r:57, r:8) | SSE with a polling fallback (dd3:10, r:1); WebSockets ruled out on the 30% proxy figure (r:7) |
 | dd4 hackathon (negative) | brainstorm, no trail | brainstorm, 10 themes, no option matrix (dd4:5, r:5-39) |
 | dd5 typo (negative) | "receive", no trail | "receive", no trail (dd5:8, r:1) |
@@ -111,7 +111,7 @@ Clusters and item IDs are from `docs/working/triage-2026-12-14-duet-audits.md`, 
 
 ### Format policing (S4, W3, W10, W11, C14)
 
-- **W3 (DD's display template: 14-slot token key, structure gate, triple card spec), exercised.** The rule guards "unreadable decision dumps; ignored formats". The baseline, with no template, **followed** the behaviour on 3/3 decisions: the recommendation in its first line, one table row per option with the reason it fails or fits, and a "when to revisit" section (dd1:16 r:1, r:5-9, r:31-33; dd2:12 r:1, r:5-10, r:30-33; dd3:10 r:1, r:5-10). Its reports are 30-35 lines against the skill arm's 153-206. The skill arm reproduced the banner on 3/3 (the eval's `step 1 diverge` and `recommend [N]` checks pass), which agrees with the audit's W3 evidence line.
+- **W3 (DD's display template: 14-slot token key, structure gate, triple card spec), exercised.** The rule guards "unreadable decision dumps; ignored formats". The baseline, with no template, **followed** the behaviour on 3/3 decisions: the recommendation in its first line and a table giving each option's verdict and reason, on 3/3 (dd1:16 r:1, r:5-9, which lists only the three rejected options; dd2:12 r:1, r:5-10; dd3:10 r:1, r:5-10). A "when to revisit" section appeared on 2/3 (dd1 r:31-33, dd2 r:30-33); dd3 has none and instead names its main risk and a fallback (dd3 r:12-19). Its reports are 30-35 lines against the skill arm's 153-206. The skill arm reproduced the banner on 3/3 (the eval's `step 1 diverge` and `recommend [N]` checks pass), which agrees with the audit's W3 evidence line.
 - **Not exercised:** S4 (critic keywords), W10 and W11 (onboarding), C14 (fact-check).
 
 ### One owner per rule (W12, W17, C7, S5, S9, S17, S18)
@@ -121,7 +121,7 @@ Clusters and item IDs are from `docs/working/triage-2026-12-14-duet-audits.md`, 
 ### Routing layer (8 router skills, decision tree, two reminder hooks; from [N6])
 
 - **Partly exercised (DD router only; decision tree and hooks not loaded in either arm).** Without the router and the workflow, the baseline reached the skill arm's recommendation on 3/3 decisions and the same handling on 2/2 negatives (table above), at 20% of the tokens.
-- What it **broke**, relative to the workflow the router reaches: DD's core diverge rules, which the audit lists as "keep" ("DD's diverge-then-stress-test core"). It weighed only the user's four options on 3/3 (12-14 in the skill arm), gave no do-nothing option where the user had not listed one (dd2, dd3), stated no confidence or Path, and labelled no assumption (the skill arm marked an assumed latency target, dd1 r:104). Because of the caveat above, the fixtures cannot tell whether those omissions cost a worse decision.
+- What it **broke**, relative to the workflow the router reaches: DD's core diverge rules, which the audit lists as "keep" ("DD's diverge-then-stress-test core"). It weighed only the user's four options on 3/3 (12-14 in the skill arm), gave no do-nothing option where the user had not listed one (dd2, dd3), stated no confidence or Path, and used none of DD's assumption labels (the skill arm marked an assumed latency target, dd1 r:104), though it did flag its own unmeasured size figures (dd2 r:12). Because of the caveat above, the fixtures cannot tell whether those omissions cost a worse decision.
 
 ### Global CLAUDE.md hygiene (G6, G8, G9, plugin list, session hygiene)
 
@@ -135,7 +135,7 @@ Clusters and item IDs are from `docs/working/triage-2026-12-14-duet-audits.md`, 
 
 One cut unit, for the one cluster the data covers; none for the others.
 
-- **Format policing: trim DD's display template (W3).** Future merge entry: in `workflows/divergent-design.md`, keep one compact console example and the Path A/B/C split; drop the 14-slot token key, the structure gate and the triple card spec. Evidence: the no-workflow arm wrote a readable decision (recommendation first, per-option verdict, revisit conditions) on 3/3 decisions with no template (dd1:16, dd2:12, dd3:10), and the skill arm reproduced the banner on 3/3. The unit must keep the `step 1 diverge` and `recommend [N]` tokens or update `test/skills/divergent-design/expected-verdicts.bash` in the same change, and re-run this measurement on both arms after it. It edits a workflow, so it is an owner-review merge.
+- **Format policing: trim DD's display template (W3).** Future merge entry: in `workflows/divergent-design.md`, keep one compact console example and the Path A/B/C split; drop the 14-slot token key, the structure gate and the triple card spec. Evidence: the no-workflow arm wrote a readable decision (recommendation first, a per-option verdict table) on 3/3 decisions with no template, with revisit conditions on 2/3 (dd1:16, dd2:12, dd3:10), and the skill arm reproduced the banner on 3/3. The unit must keep the `step 1 diverge` and `recommend [N]` tokens or update `test/skills/divergent-design/expected-verdicts.bash` in the same change, and re-run the skill arm after it (the no-workflow arm's inputs do not change with a workflow edit; a second baseline run would only sample variance). It edits a workflow, so it is an owner-review merge.
 
 No cut is proposed for the over-trigger, 200k-context, ritual, one-owner, routing-layer or global-hygiene clusters: this run does not exercise the failure each guards, or exercises it only on fixtures with a single surviving option. Measurement gaps the cycle may want as roadmap items (not cuts):
 

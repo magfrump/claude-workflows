@@ -6,8 +6,9 @@
 # fixture_base copies, keeps every other flag, and writes beside the skill
 # arm's files without touching them; any other arm is refused before a run.
 # Runs in a copy of the repo layout under a temp dir, against a claude stub
-# that parses its argv the way the real CLI does and refuses what it would not
-# accept, so no report is written into test/skills/*/output/.
+# that parses the argv the generator passes for this suite's runner the way
+# the real CLI does and refuses anything else, so no report is written into
+# test/skills/*/output/.
 
 REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 
@@ -22,8 +23,8 @@ setup() {
   CALLS="$TEST_TMPDIR/calls"
   mkdir -p "$CALLS"
 
-  # A strict stub: every flag the generator may pass, with its arity; an
-  # unknown flag, a missing value, a repeated --system-prompt-file, --bare
+  # A strict stub: every flag the generator passes for this suite's runner
+  # (no web grant, no deny-record flags), with its arity; any other flag, a missing value, a repeated --system-prompt-file, --bare
   # (which drops subscription auth) or a stray positional argument exits 2, as
   # a real CLI usage error would. It records each flag, the files in its
   # working directory and its stdin, then prints a stream-json run when asked
@@ -110,7 +111,9 @@ call_lines() {
   [ -s "$OUT/tc-1-thing.report.md" ]
   [ -f "$OUT/tc-1-thing.stamp" ]
   [ -f "$OUT/tc-1-thing.transcript.jsonl" ]
-  ! grep -q '^arm ' "$OUT/tc-1-thing.stamp"
+  # A bare "! cmd" is exempt from errexit, so negations use run.
+  run grep -q '^arm ' "$OUT/tc-1-thing.stamp"
+  [ "$status" -eq 1 ]
   # An explicit REPORT_ARM=skill is the same run.
   REPORT_ARM=skill run bash "$GEN" demo
   [ "$status" -eq 0 ]
@@ -121,11 +124,13 @@ call_lines() {
   REPORT_ARM=no-workflow run bash "$GEN" demo
   echo "$output"
   [ "$status" -eq 0 ]
-  ! grep -q '^SYSPROMPT:' "$CALLS/0"
-  call_lines 0 | grep -qx 'FILES: '
-  ! grep -q 'THE WORKFLOW' "$CALLS/0"
   [[ "$output" == *"(arm: no-workflow)"* ]]
   [[ "$output" == *"No eval suite grades the no-workflow arm"* ]]
+  call_lines 0 | grep -qx 'FILES: '
+  run grep -q '^SYSPROMPT:' "$CALLS/0"
+  [ "$status" -eq 1 ]
+  run grep -q 'THE WORKFLOW' "$CALLS/0"
+  [ "$status" -eq 1 ]
 }
 
 @test "no-workflow keeps every other flag and the same prompt as the skill arm" {
@@ -181,8 +186,33 @@ EOF
     rm -rf "${CALLS:?}"/*
     REPORT_ARM="$arm" run bash "$GEN" demo
     [ "$status" -eq 1 ] || { echo "accepted '$arm': $output"; return 1; }
-    [[ "$output" == *"REPORT_ARM must be skill or no-workflow"* ]]
+    [[ "$output" == *"REPORT_ARM must be skill or no-workflow, got $(printf '%q' "$arm")"* ]] \
+      || { echo "value not named for '$arm': $output"; return 1; }
     [ -z "$(ls "$CALLS")" ]
     [ ! -d "$OUT" ] || [ -z "$(ls "$OUT")" ]
   done
+}
+
+@test "a fixture named with the reserved .no-workflow infix is refused before any run" {
+  mv "$TEST_TMPDIR/test/skills/demo/fixtures/tc-1-thing" \
+    "$TEST_TMPDIR/test/skills/demo/fixtures/tc-1-thing.no-workflow"
+  local arm
+  for arm in skill no-workflow; do
+    REPORT_ARM="$arm" run bash "$GEN" demo
+    [ "$status" -eq 1 ] || { echo "$arm accepted it: $output"; return 1; }
+    [[ "$output" == *"reserved arm infix .no-workflow: tc-1-thing.no-workflow"* ]]
+    [ -z "$(ls "$CALLS")" ]
+  done
+}
+
+@test "skill_has_reports counts skill-arm reports, never no-workflow ones" {
+  source "$TEST_TMPDIR/test/skills/runner-contract.bash"
+  local sk="$TEST_TMPDIR/test/skills"
+  REPORT_ARM=no-workflow run bash "$GEN" demo
+  [ "$status" -eq 0 ]
+  [ -s "$OUT/tc-1-thing.no-workflow.report.md" ]
+  if skill_has_reports "$sk" demo; then echo "counted a no-workflow report"; return 1; fi
+  run bash "$GEN" demo
+  [ "$status" -eq 0 ]
+  skill_has_reports "$sk" demo
 }
