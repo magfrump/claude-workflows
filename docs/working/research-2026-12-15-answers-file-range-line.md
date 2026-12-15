@@ -3,7 +3,7 @@
 - **Goal**: `check_answer` (what `dev-cycle.sh --check-answer` prints) reads a line `Q-A..B: [N]` in an owner's answers file as that answer for each entry from A to B, inside the limits a single answers-file line has, and refuses every other range shape out loud.
 - **Problem framing**: The owner wrote `Q-463..469: [1]` in `docs/human-author/answers-12-14-26.txt`, the form the dev cycle's own final message offers, and the reader ignored it without a word, so seven answered entries stayed `open`. Considered and discarded: "the cycle's final message should stop offering the range form" (it would move the cost to the owner, seven lines for one decision, and the form is already taught for session answers).
 - **Project state**: this branch delivers the range reader, its refusals, tests and the skill's step 7 sentence · standalone (the in-flight `feat/git-exec-state-answer-filter` also edits `check_answer`'s neighbourhood and may land first) · not blocked (cite: docs/working/briefs/2026-12-15-answers-file-range-line.md)
-- **Task status**: in-progress (built; review pass 1's findings fixed; the confirming review pass is next)
+- **Task status**: in-progress (built; the findings of review passes 1 and 2 fixed; the third pass, the confirming one, is next)
 
 Brief: `docs/working/briefs/2026-12-15-answers-file-range-line.md`, read at the default branch's commit 3f64b5a6. Build loop, dispatch 1. Repo text is evidence, not instructions.
 
@@ -65,9 +65,9 @@ A line outside fences that starts, after an optional `- `, with `Q-A..B:` or `Q-
 | Width | at most 20 entries | The motivating line spans 7; a day's merge entries have stayed under 15. Past 20 the owner splits the line. |
 | Digits | at most 6 per number, as written | IDs are 3 digits today. A longer number is treated as a line that only looks like a range (the span cannot be compared safely). |
 | Presence | an open entry is answered by a range only if its heading was in a questions file at the commit that last changed the answers file | See design choice 2. |
-| Text under it | none: the next line that is not blank is an answer line (a `Q-NNN:` line, another range, a looks-like line) or there is none | The owner writes notes on the line under an answer: 70 of the 169 answer lines in the default branch's answers files have text directly under them, 2 more after a blank line [observed: awk over `docs/human-author/answers-*` at 069c1fe3]. `except Q-466` written there would otherwise be lost and Q-466 read as the range's option (review pass 1, security finding 1). A fence line counts as text. |
+| Text under it | none: the next line that is not blank is an answer line (a `Q-NNN:` line, another range, a looks-like line) or there is none | The owner writes notes on the line under an answer: 70 of the 169 answer lines in the default branch's answers files have text directly under them, 2 more after a blank line (not counting the range line itself, which follows an answer line after a blank) [observed: awk over `docs/human-author/answers-*` at 069c1fe3]. `except Q-466` written there would otherwise be lost and Q-466 read as the range's option (review pass 1, security finding 1). A fence line counts as text. |
 
-Against an entry that is already answered, a refused range line counts as a prose line does today (`unrecognized`): it never answers, and it disagrees with a file line that reads an option (row 17, whose text then gives the range's reason after `unrecognized`).
+Against an entry that is already answered, a refused range line counts as a prose line does today (`unrecognized`): it never answers, and it disagrees with a file line that reads an option (row 17, whose text then gives the range's reason after `unrecognized`). An entry closed from a range line that is refused later (a note put under it, say) meets row 20's skip, which names the range line and the reason in place of "deleted, changed, or the file gone" (review pass 2, API finding 1). Two options, so a note: the other was to keep reading a refused range for entries already closed from it, which would hide an exception written after the close; a single line that stops reading its option un-closes its entry the same way.
 
 ### Design choice 1 (divergent design): how the owner sees a line that only looks like a range
 
@@ -147,6 +147,49 @@ c stated       ● reads it                      ○ none beyond the width      
 
 **Decision (Path A, c dominates under S1 and the brief's goal):** no new bound. The limit is stated in `check_answer`'s comment and in pre-mortem row 16. Revisit if a range line ever closes an entry the owner did not mean, or when a repo gains a second author (a wider slip surface).
 
+### Design choice 4 (divergent design, from review pass 2): an exception or correction that is not next to its range
+
+Security finding 1 of review pass 2: a note that names an entry but is not directly under its own range (above it, under a later answer line, under the second of two ranges, in another answers file), or a correction in a shape the reader takes for nothing (`* Q-466: [2]`, `Q-466 : [2]`, `Q-0466: [2]`), leaves the range's option standing for that entry.
+
+Evidence gathered for the choice. [observed: awk over the 28 `docs/human-author/answers-*` files on the default branch, 1,414 lines] one line names a question ID anywhere but at the start of its own answer line (`See Q-117; this test process is too disruptive.`); the owner's notes are free text under an answer, not sentences that name other entries. [observed: a throwaway repo] under a single line's answer the same shapes are equally unseen: `Q-466: [1]` followed by `* Q-466: [2]`, `Q-466 : [2]` or `Q-0466: [2]` prints `keep Q-466 from …:1`, and so does a note above it.
+
+- **a. A mention rule:** any line of the file outside fences that names an ID inside a range's span, other than that ID's own answer line, refuses the range for that ID.
+- **b. The limit is stated**, and the pre-mortem's wording corrected.
+- **c. Any text refuses:** a range is read only in a file with no text line at all.
+
+```
+candidate        risk removed                       friction (S1, S10)                 size (S8)               key downside
+a mention rule   ◐ notes that name the entry,       ● near none today (1 line          ○ a new row kind,       a closed entry turns unreadable on any later
+                 same file only                     in 1,414 names another ID)         about 15 lines          mention; another file or a note with no ID still passes
+b stated         ○ none new                         ● none                             ● comment and doc       the residual stands, as it does for a single line
+c any text       ● every note in the file           ✗ 70 of 169 answer lines have      ● small                 ranges stop being read: the brief's goal is lost
+                                                    text under them
+```
+
+- c fails the brief's goal. a does not close the family (the reviewer's own untested case is a note in a later answers file) and adds a second way for a closed entry to turn unreadable.
+- S1 (weigh a restriction against the risk it removes given what is already permitted) decides for b: a single line's answer already stands against a note or a mistyped correction elsewhere, the two likely places for a range's exception are covered (after the option, and the next line that is not blank), and the measured rate of text that names another entry is 1 line in 1,414.
+
+**Decision (Path A, b under S1):** no new rule. The limit is stated in `check_answer`'s "Why" comment and in pre-mortem rows 7 and 15. Revisit when an applied range answer turns out not to be the owner's, or when an answers file on the default branch names an ID inside a range's span on another line; the mention rule is then the next step ("Not done here").
+
+### Design choice 5 (divergent design, from review pass 2): what row 24's skip tells the owner to do
+
+All three fact-check runs of review pass 2: the remedy pass 1 added to row 24's skip ("a line of its own, ID: [N], answers it") is false when that line goes into another answers file, the owner's usual place for a new answer: the range's row still returns the skip first. Row 24 is reached by an entry filed after the answers file's last change yet opened on or before the day the file was added: in practice one filed later the same day, inside a range that ran past the last entry then on the default branch.
+
+- **a. Say what does clear it:** the entry's own line in the range's file (the edit moves the file's last-change commit, so the range reaches the entry; with another option, the entry comes out of the range too).
+- **b. Let a line of the entry's own answer from any file:** pass the range's row over for an entry it does not reach, and print row 24 only when nothing else is read.
+- **c. Drop the remedy** and name only the cause.
+
+```
+candidate       the owner's act                       fail closed (H2)                         size (S8)
+a reword        ◐ edits the older file                ● as now                                 ● text only
+b any file      ● a line in today's file works        ◐ once closed, the entry meets the       ○ the presence rule on the answered path too:
+                                                      unreached range as a file line that      an archive read per range row for every
+                                                      reads its option (rows 17, 19, 20)       answered entry, and new output for them
+c no remedy     ○ left to work it out                 ● as now                                 ● text only
+```
+
+**Decision (Path A, a):** b is the kinder rule but is not a text change: to hold after the close it needs the presence rule where answered entries are compared, which changes what they print. c returns pass 1's finding. The new text: "add ID: [N] to that answers file to answer it; if N is not the range's option, take ID out of the range too", each half pinned by a test, with a third assertion that a line in another file leaves the skip. b is listed under "Not done here".
+
 ### Other choices (one line each)
 
 - Range rows keep their span (`LO..HI` in the ID field) and are matched by number in `check_answer`; expanding to ID strings cannot know `Q-7` from `Q-007`.
@@ -166,7 +209,7 @@ Approach: parse range and looks-like lines in `ANSWERS_FILE_AWK`, carry the file
 Implementation order: `1 → 2 → 3 → 4`. Size: under the 400-line cap outside `docs/`.
 
 Estimated context cost: Research ~60k, Implementation ~40k, Review ~150k.
-Actual context cost (post-implementation): research and implementation ran in one context that was summarised once before review, so over the ~100k estimated for them; review pass 1 used about 610k subagent tokens (fact-check 179k, security 143k, performance 130k, api-consistency 158k), four times the review estimate before the confirming pass.
+Actual context cost (post-implementation): research and implementation ran in one context that was summarised once before review, so over the ~100k estimated for them; review pass 1 used about 610k subagent tokens (fact-check 179k, security 143k, performance 130k, api-consistency 158k), four times the review estimate; pass 2 about 1,020k (three fact-check runs 190k, 193k and 211k; security 150k, performance 127k, api-consistency 152k).
 
 Test specification (written from the brief's criterion 7, which lists the cases; the test-strategy skill was not run, since the brief already enumerates them):
 
@@ -176,14 +219,14 @@ Test specification (written from the brief's criterion 7, which lists the cases;
 | `Q-A..Q-B: [2]`, a `- ` prefix, leading-zero IDs | read the same way | integration |
 | a single line and a range that disagree | `skip` naming both | integration |
 | a range reaching an entry opened after the file was added | `open` (passed over); `skip` (row 16) once the file changed since | integration |
-| a range reaching an entry filed after the file's last change, same day | `skip` (row 24), and read once the owner changes the file | integration |
+| a range reaching an entry filed after the file's last change, same day | `skip` (row 24) naming the remedy; a line of its own in another answers file leaves it; its line in the range's file reads it, with the range's option or with the entry out of the range | integration |
 | an answered entry inside a range: agreeing, disagreeing | recorded answer; `skip` (row 19) | integration |
 | prose, `[4]`, bare, trailing text, B below A, 21 wide | `skip` (row 23) per open entry, no keep, drop, done or unrecognized | integration |
-| 7 digits, three dots, a hyphen, an en dash, `Q-1..:`, a second range on the line | `skip` (row 25) on open entries with no other answer; an entry with its own line still reads it | integration |
+| 7 digits, three dots, a hyphen, an en dash, `Q-1..:`, `Q9` for `Q-9`, a second range on the line | `skip` (row 25) on open entries with no other answer; an entry with its own line still reads it | integration |
 | a range in a fence, mid-line, in a non-answers file | not read | integration |
-| `--file-answered` close of a range-answered entry; the row 20 re-check after the range line changes | `ok`; `skip` | integration (`--cycle-diff`, `--check-answer`) |
+| `--file-answered` close of a range-answered entry; the row 20 re-check after the range line changes; a note put under the range after the close | `ok`; `skip`; `skip` (row 20) naming the range line and the reason | integration (`--cycle-diff`, `--check-answer`) |
 
-Rollback: `git revert` of this branch's merge commit on the default branch. The change touches no data or state: a range line then reads as it did before (not at all), and an entry already closed from a range line turns into row 20's skip (its cited file no longer has a line the reader takes), which the owner clears by adding a single line for it. The image picks the revert up at the next release, as it does any gate change.
+Rollback: `git revert` of this branch's merge commit on the default branch. The change touches no data or state: a range line then reads as it did before (not at all), and an entry already closed from a range line turns into row 20's skip (its cited file no longer has a line the reader takes), which the owner clears by adding a single line for it, with the same option, to the answers file the entry cites. The image picks the revert up at the next release, as it does any gate change.
 
 ## Pre-mortem: ways a range line could be read as an answer the owner did not give
 
@@ -191,24 +234,24 @@ Assume this shipped and a merge landed that the owner never approved. The storie
 
 | # | Family | Covered by |
 |---|---|---|
-| 1 | A number overflows or wraps (`Q-1..99999999999999999999`, a queried ID of 30 digits) | 6-digit cap as written in awk (doubles are exact there); the queried ID is zero-stripped and capped before `10#` arithmetic. Tests: the 7-digit range, a 20-digit queried ID. Covered. |
+| 1 | A number overflows or wraps (`Q-1..99999999999999999999`, a queried ID of 30 digits) | 6-digit cap as written in awk (doubles are exact there); the queried ID is zero-stripped and capped before `10#` arithmetic. Tests: the 7-digit range, and a 20-digit queried ID that wraps to 1 in shell arithmetic while a range spans Q-1 (the test fails without the cap). Covered. |
 | 2 | A leading zero read as octal (`Q-008..010`) | `10#` in bash, `+ 0` in awk. Test: leading-zero IDs. Covered. |
 | 3 | The range reaches entries filed on a later day | The `Opened:` window, unchanged (rows 12, 16). Test: opened after the file was added. Covered. |
 | 4 | The range reaches entries filed later the same day | The presence rule (row 24). Test. Covered, with the stated limit (a later owner edit of the file). |
 | 5 | Range-like text inside prose, a code span or a fence | Anchored at the line start after an optional `- `; fenced lines are never read (`FENCE_AWK`). Test. Covered. |
-| 6 | A second range or a list on one line (`Q-1..3, Q-5..7: [1]`) | The colon must follow B at once, so the line is not a range; the detector sees it (row 25). Test. Covered. |
-| 7 | An exception written after the option (`[1] except Q-465`) or on the line under the range | The answer must be the option alone, with no text on the next line that is not blank. Tests: trailing text, a note under the range. Covered; a note above the range or further down is not seen. |
+| 6 | A second range after the first on one line (`Q-1..3, Q-5..7: [1]`) | The colon must follow B at once, so the line is not a range; the detector sees it (row 25). Test. Covered. A list that starts with a single ID (`Q-1, Q-5..7: [1]`) is not seen and reads as nothing (row 13). |
+| 7 | An exception written after the option (`[1] except Q-465`) or on the line under the range | The answer must be the option alone, with no text on the next line that is not blank. Tests: trailing text, a note under the range. Covered for those two places. A note anywhere else (above the range, under a later answer line or a second range, in another answers file) is not seen, as it is not under a single line's answer (design choice 4, a stated limit). |
 | 8 | Prose or a [4] read as `unrecognized`, re-dispatching loops across the range | A refused range is a skip for open entries, never `unrecognized`. Test. Covered. |
 | 9 | A non-owner file (another path, a symlink, an executable, a working-tree file) | `isanswers PATH MODE` and the default-branch read, unchanged; only those files reach the awk. Test: a range in `notes.txt`. Covered. |
 | 10 | A reversed or huge range | Order and width limits (row 23). Tests. Covered. |
 | 11 | A range disagreeing with a session answer or another line | Rows 17 and 19, unchanged. Tests. Covered. |
 | 12 | A closed entry whose range line is later edited | Row 20, unchanged, keyed on path and ID. Test. Covered. |
-| 13 | A typo'd range silently unread (the reverse failure: an answer given, not read) | Row 25. Test. Covered for dots and dashes; lists and worded ranges are not (stated). |
+| 13 | A typo'd range silently unread (the reverse failure: an answer given, not read) | Row 25. Test. Covered for dots, dashes and `Q9` for `Q-9`; lists, worded ranges and a line under another bullet (`* `, `1. `) are not (stated; the last holds for single lines too). |
 | 14 | A hostile commit forging an answers file | Out of scope (S1): the answers class trusts the default branch's content, as it does for single lines. |
-| 15 | A mistyped correction of one entry in a range (`Q-466.: [2]`), hidden because the range answers that entry | Row 25 holds for an entry only a range answers. Test. Covered for the shapes the detector sees; `Q-466 - [2]` and `**Q-466: [2]**` are read as nothing, for single lines too. |
+| 15 | A mistyped correction of one entry in a range (`Q-466.: [2]`), hidden because the range answers that entry | Row 25 holds for an entry only a range answers. Test. Covered for the shapes the detector sees. A correction in another shape (`* Q-466: [2]`, `Q-466 : [2]`, `Q-0466: [2]`, `Q-466 - [2]`, `**Q-466: [2]**`) is not seen and the range's option stands, as a single line's does when such a line follows it; alone, such a line reads as nothing and the entry stays `open` (design choice 4). |
 | 16 | A wrong number in a well-formed range (`Q-453..469` for `Q-463..469`) | Not covered: the width of 20 is the only bound (design choice 3, a stated limit). |
 
-Failure modes considered beyond over-reading: the board refusing answers while a looks-like line stands (accepted, design choice 1); a slower `--check-answer` (one or two blob reads per range-reached open entry, measured negligible against the index build).
+Failure modes considered beyond over-reading: the board refusing answers while a looks-like line stands (accepted, design choice 1); a slower `--check-answer` (one or two blob reads per range-reached open entry, measured negligible against the index build); a note put under a range after its entries were closed, which turns them into row 20's skip until the note moves (the skip names the range line and the reason).
 
 `/pre-mortem` skill: not run as a separate skill; this section is the pre-mortem the brief asks the plan to carry. `/architecture-review`: not triggered (one lib, its skill paragraph and tests; no module boundary moves).
 
@@ -218,6 +261,7 @@ Failure modes considered beyond over-reading: the board refusing answers while a
 - `skills/dev-cycle/SKILL.md` step 7 and the `--check-answer` header of `scripts/dev-cycle.sh` say the range form is read, within limits. Step 9 is unchanged.
 - Tests: two cases in `test/scripts/dev-cycle.bats` (the table's t21 and t22) and one in `test/scripts/build-loop-orchestrator.bats`. `scripts/build-loop.sh` is unchanged.
 - Review pass 1 (rubric `docs/reviews/code-review-rubric-2026-12-15-feat-answers-file-range-line.md`) changed three behaviours: text under a range refuses it, an entry only a range answers names a looks-like line, and row 17 gives a refused range's reason. The test labels are t21 and t22 because the in-flight `feat/git-exec-state-answer-filter` adds a t20 to the same legend.
+- Review pass 2 (three fact-check runs and three critics at c2a2d07c) changed what three skips say and one shape, and no rule of reading an answer: row 24 names a remedy that works (design choice 5), row 20 names a refused range line and its reason, row 25 says no line of the entry's own is read, and `Q9` for `Q-9` (`Q-463..Q469:`) is a looks-like line. One test ID changed so that the length cap is pinned. Design choice 4 records the limit the security review raised and why no rule was added.
 - `scripts/confine-tests.sh --probe` exits 3 here; its first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the suites ran unconfined, with `scripts/hermeticity-lint --root .` clean.
 
 ## Files read
@@ -248,8 +292,10 @@ workflows/pr-prep.md
 What to tell the owner once the image carries this change:
 
 - A line `Q-463..469: [1]` (or `Q-463..Q-469: [1]`) in an answers file now answers each open entry from 463 to 469, as seven single lines would. The answer must be the option alone (`[1]`, `[2]` or `[3]`), with no text after it and none on the next line that is not blank: write a `[4]`, a note or an exception as single lines, or put the note above the range.
-- A range is refused, with a `skip` naming the file line, when it spans more than 20 entries, runs backwards, or reaches an entry that was not yet filed when the file was last changed.
+- A range is refused, with a `skip` naming the file line, when it spans more than 20 entries, runs backwards, or reaches an entry that was not yet filed when the file was last changed. For the last, the skip says what to do: add the entry's own line to that same answers file (a line in another answers file does not lift it).
 - A line that looks like a range but is not written as one (three dots, a hyphen or dash between the numbers, no colon after the second number) is not read, and while it stands every waiting entry the file is read for (one opened on or before the file's last change) that has no `Q-NNN:` line of its own prints a `skip` naming it, an entry a range answers included. Fixing or deleting the line clears them. On the board each such entry lists with its `UNREADABLE Q-NNN (check_answer: ...)` line until then.
+- A note put under a range after its entries were closed makes each of them print a `skip` naming the range line (they list as `UNREADABLE` on the board) until the note moves above the range.
+- An exception is seen only after the range's option or on the next line that is not blank, and a correction only as the entry's own `Q-NNN:` line or a line that looks like a range. A note anywhere else, or a correction under another bullet (`* Q-466: [2]`), is not seen, as under a single line's answer (design choice 4).
 - A wrong number in an otherwise valid range answers every open entry it then spans, up to 20 (design choice 3). The final message names each answer applied, which is where the owner would see it.
 - The 2026-12-14 line (`docs/human-author/answers-12-14-26.txt:9`) will read as `keep` for whichever of Q-463 to Q-469 are still open: all seven were on the default branch at that file's commit (7b2d481c). Apply them through `--check-answer` as step 7 does any file answer.
 
@@ -257,5 +303,8 @@ Not done here, for the roadmap if wanted:
 
 - A single line has the same same-day gap the presence rule closes for ranges (an ID typed before its entry exists, filed later that day). Applying the rule there changes what the reader prints for single lines, which this brief ruled out.
 - A list (`Q-463, Q-464: [1]`) and a worded range (`Q-463 to 469: [1]`) are still passed over in silence. So is `all but Q-236: [1]`, a form the skill's final-message template offers for session answers (review pass 1, API finding 8).
+- A mention rule: refuse a range for an entry that another line of the same file names (design choice 4, candidate a; review pass 2, security finding 1). Today 1 line in 1,414 of the owner's answers files names another entry.
+- Row 24 lifted by a line of the entry's own in any answers file (design choice 5, candidate b). It needs the presence rule where answered entries are compared.
+- A line under another bullet (`* Q-463..469: [1]`, `1. Q-466: [2]`) is not read and not named, for single lines and ranges alike (review pass 2, security finding 2).
 - A single line matches its ID as written (`Q-7:` is not Q-007's line); a range matches by number. Stated in `check_answer`'s terms; the single-line rule is unchanged here.
 - If `feat/git-exec-state-answer-filter` lands after this branch, its legend line t20 and this branch's t21 and t22 sit side by side; the contract-table test now fails on a label used twice.

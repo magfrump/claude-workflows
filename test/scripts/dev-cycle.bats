@@ -1199,15 +1199,24 @@ keep Q-020 from $G:1" ] || { echo "$output"; return 1; }
     # Q-021 opens a day after G was added: passed over. Q-022 is filed the same day as G, after it: the range does not reach it.
     printf '### %s · x\n**Needs:** you: judgment · **Opened:** %s · **Status:** OPEN\n\nq?\n\n' Q-021 2026-10-13 Q-022 2026-10-12 >> "$Q"; af_commit 2026-10-13 later
     K="$(git rev-parse --short=7 HEAD~1)"
+    R24="so it is not read for Q-022 (add Q-022: [N] to that answers file to answer it; if N is not the range's option, take Q-022 out of the range too)"
     run --separate-stderr bash "$DC" --check-answer Q-020 Q-021 Q-022
     [ "$output" = "keep Q-020 from $G:1
 open Q-021
-skip Q-022: $G:1, a range line, reaches Q-022, but its entry was not in a questions file when that answers file was last changed (commit $K), so it is not read for Q-022 (a line of its own, Q-022: [N], answers it)" ] || { echo "$output"; return 1; }
-    # The owner changes G with both on main: Q-022 is read, and Q-021 meets the single line's rule for an older file changed since.
-    printf '%s\n' 'a note' 'Q-020..022: KEEP' > "$G"; af_commit 2026-10-13 touch
+skip Q-022: $G:1, a range line, reaches Q-022, but its entry was not in a questions file when that answers file was last changed (commit $K), $R24" ] || { echo "$output"; return 1; }
+    # A line of Q-022's own in another answers file does not lift it: the range's row is met first.
+    H=docs/human-author/answers-c.txt; printf 'Q-022: [1]\n' > "$H"; af_commit 2026-10-13 elsewhere
+    run --separate-stderr bash "$DC" --check-answer Q-022
+    [ "$output" = "skip Q-022: $G:1, a range line, reaches Q-022, but its entry was not in a questions file when that answers file was last changed (commit $K), $R24" ] || { echo "$output"; return 1; }
+    # The remedy the skip names, with both on main: Q-022's line in G reads it, and Q-021 meets the single line's rule for an older file changed since.
+    printf '%s\n' 'a note' 'Q-020..022: KEEP' 'Q-022: [1]' > "$G"; af_commit 2026-10-13 touch
     run --separate-stderr bash "$DC" --check-answer Q-021 Q-022
     [ "$output" = "skip Q-021: $G:2 is in a file added before the entry opened (2026-10-12) and changed since (2026-10-13), so it is not read
 keep Q-022 from $G:2" ] || { echo "$output"; return 1; }
+    # Another option than the range's: Q-022's own line, and Q-022 out of the range.
+    git rm -q "$H"; printf '%s\n' 'Q-020..021: KEEP' 'Q-022: [2]' > "$G"; af_commit 2026-10-13 other
+    run --separate-stderr bash "$DC" --check-answer Q-022
+    [ "$output" = "drop Q-022 from $G:2" ] || { echo "$output"; return 1; }
     # A closing line that cites the range's line stands while a line of that file reads its option for the ID (row 20).
     for i in Q-463 Q-464 Q-465; do
         sed -i -e "/^### $i /,/^q?/s/Status:\*\* OPEN/Status:** ANSWERED/" -e "/^### $i /,/^q?/{/^\*\*Needs:/a $i: [1] (from $F:3)" -e '}' "$Q"
@@ -1216,21 +1225,26 @@ keep Q-022 from $G:2" ] || { echo "$output"; return 1; }
     [ "$output" = "keep Q-463
 keep Q-464
 keep Q-465" ] || { echo "$output"; return 1; }
+    # A note put under the range after the close refuses the range: row 20 names that line and why, not a deletion.
+    W="but no line of that answers file on the default branch reads that option for"
+    sed -i '4s/^$/thanks, merged/' "$F"; af_commit 2026-10-13 thanks
+    run --separate-stderr bash "$DC" --check-answer Q-463
+    [ "$output" = "skip Q-463: its entry in $Q records \"Q-463: [1] (from $F:3)\", $W Q-463 now ($F:3, a range line, is followed by a line of text (an exception would be written there))" ] || { echo "$output"; return 1; }
+    sed -i '4s/.*//' "$F"; af_commit 2026-10-13 unthank
     # The range narrowed past Q-463, and Q-465's own line made another option; then the range made prose.
     sed -i -e 's/^Q-463\.\.469: \[1\]$/Q-464..469: [1]/' -e 's/^Q-470: \[1\]$/Q-465: [2]/' "$F"; af_commit 2026-10-14 narrow
-    W="but no line of that answers file on the default branch reads that option for"
     run --separate-stderr bash "$DC" --check-answer Q-463 Q-464 Q-465
     [ "$output" = "skip Q-463: its entry in $Q records \"Q-463: [1] (from $F:3)\", $W Q-463 now (deleted, changed, or the file gone)
 keep Q-464
 skip Q-465: $F:3 reads keep but $F:5 reads drop" ] || { echo "$output"; return 1; }
     sed -i -e 's/^Q-464\.\.469: \[1\]$/Q-464..469: hold these/' "$F"; af_commit 2026-10-14 prose
     run --separate-stderr bash "$DC" --check-answer Q-464 Q-466
-    [ "$output" = "skip Q-464: its entry in $Q records \"Q-464: [1] (from $F:3)\", $W Q-464 now (deleted, changed, or the file gone)
+    [ "$output" = "skip Q-464: its entry in $Q records \"Q-464: [1] (from $F:3)\", $W Q-464 now ($F:3, a range line, answers with something other than one plain option ([1], [2] or [3], nothing after it))
 skip Q-466: $F:3, a range line, answers with something other than one plain option ([1], [2] or [3], nothing after it), so it is not read for Q-466" ] || { echo "$output"; return 1; }
 }
 
 @test "--check-answer refuses a range line it cannot take, naming the line: no plain option, text under it, backwards, over 20 entries; and names a line that only looks like a range (brief 2026-12-15-answers-file-range-line)" {
-    af_entries Q-1 OPEN '' Q-2 OPEN '' Q-3 OPEN '' Q-4 OPEN '' Q-5 OPEN '' Q-6 OPEN '' Q-8 ANSWERED 'Q-8: [1]' Q-9 OPEN '' Q-10 OPEN '' Q-29 OPEN '' Q-30 OPEN '' Q-50 OPEN '' Q-99999999999999999999 OPEN ''
+    af_entries Q-1 OPEN '' Q-2 OPEN '' Q-3 OPEN '' Q-4 OPEN '' Q-5 OPEN '' Q-6 OPEN '' Q-8 ANSWERED 'Q-8: [1]' Q-9 OPEN '' Q-10 OPEN '' Q-29 OPEN '' Q-30 OPEN '' Q-50 OPEN '' Q-18446744073709551617 OPEN ''
     printf '### Q-51 · x\n**Needs:** you: judgment · **Status:** OPEN\n\nq?\n\n' >> docs/working/questions.md
     F=docs/human-author/answers-10-12-26.txt; N=docs/human-author/answers-near.txt
     # Prose, a [4], a bare line (its next line is no answer), text after the option, a backwards range, 21 entries; 20 are read.
@@ -1253,16 +1267,16 @@ skip Q-30: $F:7, a range line, spans more than 20 entries, so it is not read for
 skip Q-50: $F:7, a range line, spans more than 20 entries, so it is not read for Q-50" ] || { echo "$output"; return 1; }
     # A line that only looks like a range names no entry: each open entry with no other answer names it, whatever it meant.
     L="looks like a range line but is not one the reader takes (Q-A..B: [N], two dots, at most 6 digits per number), so nothing is read from it, and"
-    for l in 'Q-7...9: [1]' 'Q-7-9: [1]' 'Q-7..: [1]' $'Q-7\342\200\223Q-9: [1]' $'Q-7 \342\200\224 9: [1]' 'Q-7..9 [1]' 'Q-7..9, Q-11..12: [1]' 'Q-7..1000000: [1]' 'Q-0000007..9: [1]' '- Q-7 .. 9: [1]'; do
+    for l in 'Q-7...9: [1]' 'Q-7-9: [1]' 'Q-7..: [1]' $'Q-7\342\200\223Q-9: [1]' $'Q-7 \342\200\224 9: [1]' 'Q-7..9 [1]' 'Q-7..9, Q-11..12: [1]' 'Q-7..1000000: [1]' 'Q-0000007..9: [1]' '- Q-7 .. 9: [1]' 'Q-7..Q9: [1]'; do
         printf '%s\n' 'a note' "$l" > "$N"; af_commit 2026-10-12 near
         run --separate-stderr bash "$DC" --check-answer Q-9
-        [ "$output" = "skip Q-9: $N:2 $L Q-9 has no line of its own (Q-9: [N])" ] || { echo "$l"; echo "$output"; return 1; }
+        [ "$output" = "skip Q-9: $N:2 $L no line of Q-9's own (Q-9: [N]) is read" ] || { echo "$l"; echo "$output"; return 1; }
     done
     # An entry only a range answers names it too; a refused range's entry and an answered one are as they were; an undated open entry stays open.
     run --separate-stderr bash "$DC" --check-answer Q-1 Q-8 Q-10 Q-51
     [ "$output" = "skip Q-1: $F:1, $A Q-1
 keep Q-8
-skip Q-10: $N:2 $L Q-10 has no line of its own (Q-10: [N])
+skip Q-10: $N:2 $L no line of Q-10's own (Q-10: [N]) is read
 open Q-51" ] || { echo "$output"; return 1; }
     # Not a range's look: an ID in prose, a dash before words, a fenced, mid-line or code-span copy.
     for l in 'Q-7 is fine' 'Q-7 - hold on' 'Q-7. Done' 'see Q-7...9: [1]' $'```\nQ-7...9: [1]\n```' '`Q-7...9: [1]`'; do
@@ -1276,19 +1290,19 @@ open Q-51" ] || { echo "$output"; return 1; }
     [ "$output" = "open Q-9" ] || { echo "$output"; return 1; }
     # Text on the next line that is not blank is where an exception would be written: the range is not read. An answer line there
     # leaves it read (Q-10). A refused range names its reason beside an answered entry's own line too (Q-8); an undated entry in a
-    # span is row 12's (Q-51); an ID too long for any span is in none.
+    # span is row 12's (Q-51); an ID too long for any span is in none, one that wraps to 1 in shell arithmetic too ($F:1 spans Q-1).
     G=docs/human-author/answers-note.txt
     printf '%s\n' 'Q-9..9: [1]' '' 'except Q-9, hold that one' 'Q-10..10: [3]' 'Q-8: [1]' 'Q-51..51: [1]' > "$G"; af_commit 2026-10-12 note
-    run --separate-stderr bash "$DC" --check-answer Q-9 Q-10 Q-8 Q-51 Q-99999999999999999999
+    run --separate-stderr bash "$DC" --check-answer Q-9 Q-10 Q-8 Q-51 Q-18446744073709551617
     [ "$output" = "skip Q-9: $G:1, a range line, is followed by a line of text (an exception would be written there), so it is not read for Q-9
 done Q-10 from $F:8
 skip Q-8: $F:9 reads unrecognized (a range line that answers with something other than one plain option ([1], [2] or [3], nothing after it)) but $G:5 reads keep
 skip Q-51: its entry in docs/working/questions.md has no Opened: date (YYYY-MM-DD), so $G:6 is not read as its answer
-open Q-99999999999999999999" ] || { echo "$output"; return 1; }
+open Q-18446744073709551617" ] || { echo "$output"; return 1; }
     # A mistyped correction of a range's entry is not hidden by the range: the entry names it until it has a line of its own.
     printf '%s\n' 'Q-9..9: [1]' 'Q-9.: [2]' > "$G"; af_commit 2026-10-12 correction
     run --separate-stderr bash "$DC" --check-answer Q-9
-    [ "$output" = "skip Q-9: $G:2 $L Q-9 has no line of its own (Q-9: [N])" ] || { echo "$output"; return 1; }
+    [ "$output" = "skip Q-9: $G:2 $L no line of Q-9's own (Q-9: [N]) is read" ] || { echo "$output"; return 1; }
     printf 'Q-9: [1]\n' >> "$G"; af_commit 2026-10-12 own
     run --separate-stderr bash "$DC" --check-answer Q-9
     [ "$output" = "keep Q-9 from $G:1" ] || { echo "$output"; return 1; }

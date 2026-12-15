@@ -1022,8 +1022,8 @@ option and no text after it or under it, over at most 20 entries, B not below A,
 on main when the file was last changed; otherwise each open entry it spans, when the file is read for
 that entry (the window above), prints a `skip` naming the line and the reason, never `unrecognized`, so a range
 re-dispatches nothing. A line that only looks like a range (three dots, a dash for the dots, no colon
-after B) is a `skip` naming it for each open entry the file is read for that has no `Q-NNN:` line of its own,
-one a range answers included. The lib's `check_answer` comment lists every case.
+after B) is a `skip` naming it for each open entry opened on or before the file's last change for which no
+`Q-NNN:` line of its own is read, one a range answers included. The lib's `check_answer` comment lists every case.
 
 - `open`: wait; the final message lists it with its brief. A `skip`: the record and the
   final message.
