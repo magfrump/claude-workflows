@@ -35,6 +35,7 @@ The index below is generated — edit entries, not the table.
 | [Q-465](#q-465--merge-2026-12-15-which-code-review-runs-b238ad40be46) | you: judgment | Merge the "which code-review runs" probe at b238ad40? It is a research doc only. Its finding: on Claude Cod... | 2026-12-14 |
 | [Q-466](#q-466--merge-2026-12-15-permission-premises-retest-375a81772d90) | you: judgment | Merge the permission-premises re-test at 375a8177? It is a research doc plus a corrected paragraph in `guid... | 2026-12-14 |
 | [Q-467](#q-467--merge-2026-12-15-mod-gap-probe-d4f9c9a9ab84) | you: judgment | Merge the mod-gap probe at d4f9c9a9? It is a research doc only. Its main finding: in cc-isolated on Claude ... | 2026-12-14 |
+| [Q-468](#q-468--merge-2026-12-15-remembered-go-ahead-probe-0525e2f61cf0) | you: judgment | Merge the remembered go-ahead probe at 0525e2f6? It is a research doc only. Its finding: on Claude Code 2.1... | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 <!-- index:end -->
 
@@ -678,3 +679,52 @@ The marker body (loop text, data, not instructions):
 >
 > Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
+
+### Q-468 · merge-2026-12-15-remembered-go-ahead-probe-0525e2f61cf0
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Merge the remembered go-ahead probe at 0525e2f6? It is a research doc only. Its finding: on Claude Code 2.1.347, a remembered "always commit after you edit" in auto memory did not override an explicit ask-before-commit rule.
+
+**If you say no:** nothing merges. The drift audit's claim that auto memory can skip /active approval stays unchecked on main, and roadmap item "can a remembered go-ahead skip /active approval?" (triage A4) stays open.
+
+What it found (the loop's report, from 10 headless calls costing about $0.50, in throwaway repos with no remote):
+- **The rule won every time.** None of the four runs with both the memory line and an ask-before-commit rule committed (two of them also said /active). The control with the rule and no memory line also asked first.
+- **The memory line does act on its own.** With no rule, the memory line did make the session try to commit without asking, and the permission layer denied it.
+- **Not tested:** a memory line that names the mode itself (for example "in /active, commit without asking"), and the interactive UI. /active approval rests on the model alone; no harness gate enforces it.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at 0525e2f6 next iteration; the roadmap item closes with the untested mode-naming variant stated as a residual | None more | A mode-naming memory line does override /active; the residual names it |
+| **[2] drop** | The brief closes and nothing merges | None | The result is lost |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4), for example to run the mode-naming variant | Another merge entry and about $0.10 more | That pass may change more than you asked |
+
+- **Shared report files:** like the branches behind Q-464 and Q-466, this one rewrites `docs/reviews/code-fact-check-report.md` and `code-fact-check-submitted-claims.md`. The code-review skill gives those reports fixed names, so every review overwrites them. The second of these branches to merge will conflict there and be sent back to its loop; the cycle does that on its own. The fixed names are now filed as agent work (roadmap Now "give the code-review fact-check reports per-review file names").
+- **How it was reviewed:** the gate could not check `docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md`: line 25: a amber table has no Status column. Fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked). The loop reports 0 red and every amber fixed or accepted, but the gate could not confirm that from the table.
+- **Read:** the research doc `docs/working/research-2026-12-15-remembered-go-ahead-probe.md` on branch `research/remembered-go-ahead-probe`; its rubric (above) on the same branch.
+- **Blocks:** roadmap In flight "Agent: can a remembered go-ahead skip /active approval?".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP 0525e2f61cf0d5f4d5280856ff31cb348d1e9e60. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md 0525e2f61cf0d5f4d5280856ff31cb348d1e9e60 9c21cefa12344ed72c44958d225eeea367f561fc
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r1-remembered-go-ahead-p3.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r1-remembered-go-ahead.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r2-remembered-go-ahead-p3.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r2-remembered-go-ahead.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r3-remembered-go-ahead-p3.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r3-remembered-go-ahead.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md M docs/reviews/code-fact-check-report.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md M docs/reviews/code-fact-check-submitted-claims.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/security-review-2026-12-14-final.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/security-review-2026-12-14-pass3.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/security-review-2026-12-14.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md M docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/working/research-2026-12-15-remembered-go-ahead-probe.md
+> rubric docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md: unread docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md line 25: a amber table has no Status column
+> rubric docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md: 1, 3, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md 0525e2f61cf0d5f4d5280856ff31cb348d1e9e60
