@@ -222,7 +222,7 @@ Failure modes considered. `/pre-mortem`: not triggered (no enforcement file by `
 | The positive test is satisfied by any merge entry | the sentence requires a named choice and option; pinned by the test |
 | The record's reason is promised but the template still says nothing | prose in step 8, pinned; the template's line pinned unchanged by the existing case |
 
-Risks: the text is read by a model, so its effect shows only in later cycle records (the watch). Estimated context cost: research ~60k, implementation ~15k, review ~80k. Actual context cost (post-implementation): __
+Risks: the text is read by a model, so its effect shows only in later cycle records (the watch). Estimated context cost: research ~60k, implementation ~15k, review ~80k. Actual context cost (post-implementation): the review cost far more than estimated. Its subagents used about 545k tokens in pass 1 (four agents) and about 1,037k in pass 2 (six agents), by their completion notices; the main loop's own context was not measured, and the last pass's count is in the handoff.
 
 ## Rollback
 
