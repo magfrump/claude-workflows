@@ -149,10 +149,14 @@ more per iteration on docs-heavy loops: more output tokens, and more findings, e
 lookup.
 
 Mechanics: the script is a headless `claude -p` call on the subscription (Haiku by
-default, custom system prompt, no tools, no CLAUDE.md discovery — ~10–15k tokens/call).
+default, custom system prompt, no tools, no MCP servers (`--strict-mcp-config`), no CLAUDE.md
+discovery — ~10–15k tokens/call).
 It cannot use `--bare`: that flag reads only `ANTHROPIC_API_KEY` and ignores the
 subscription login, so on a subscription-only machine it prints "Not logged in" and exits 0
 (see the script's docstring). Success is judged from the JSON envelope, not the exit code.
+A line `lite-review: N numbered row(s) not parsed`, followed by the rows, means
+the model wrote findings in a shape the parser does not accept; they are findings
+all the same, and the script then never prints `FINDINGS: NONE` (it still exits 0).
 Findings are fixed immediately in the same fix batch, not triaged. Fixing an
 `unverified claim` finding means checking the claim against the named source with your
 own tools and correcting the prose if it is wrong; a claim that checks out needs no edit

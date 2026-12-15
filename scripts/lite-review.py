@@ -24,6 +24,17 @@ test/lite-review-fix-drift-prompt.bats pins that every one-line call under
 workflows/, skills/, guides/, global-instructions/, scripts/, hooks/ and
 devcontainer-config/ names fix-drift (that suite's own cases run both modes).
 
+Output: the parsed findings, or "FINDINGS: NONE" when the reply has no
+numbered row at all. A numbered row the parser could not read (two locations
+in the path field, a row label in place of line numbers, a missing field) is
+not dropped in silence: the script prints "lite-review: N numbered row(s) not
+parsed" on its own line, followed by those rows verbatim, and never prints
+"FINDINGS: NONE" over them. Read them as findings. The exit code stays 0
+either way (Q-022: a clean lite check only means "go on to the full review",
+so a new parse-failure stop would cost the tokens the check saves). The
+fix-drift replay of 2026-12-15 (research/fix-drift-replay) found 14 of 98 rows
+dropped this way, and one reply of four rows printed as FINDINGS: NONE.
+
 Backend notes (why the flags are what they are):
 - NOT --bare, although `claude -p --bare` is the obvious spelling of "a
   minimal headless call" (and the one asked for in Q-025): --bare restricts
@@ -35,6 +46,8 @@ Backend notes (why the flags are what they are):
   minimizes context with --system-prompt (replaces the default harness
   prompt), --tools "" (no tool schemas), and an empty non-repo cwd (no
   CLAUDE.md auto-discovery). Measured overhead ~7.5k tokens vs ~33k default.
+- --strict-mcp-config with no --mcp-config: --tools "" does not remove MCP
+  servers (the account's connectors among them), and this flag loads none.
 - Success is judged from the JSON envelope (is_error, subtype), not the
   exit code - headless exit codes are unreliable for this.
 - This file OWNS the FINDINGS *accept spec* - FINDING_RE (decision log 48).
@@ -162,6 +175,31 @@ def parse_findings(text):
     return rows, bool(rows) or "FINDINGS" in text
 
 
+# A numbered row: FINDING_RE's own prefix, so every parsed row is one of these.
+NUMBERED_RE = re.compile(r"^\s*\d+\.")
+
+
+def unparsed_rows(text, findings):
+    """Numbered rows the reply holds that parse_findings did not keep.
+
+    Counted from the first line that mentions FINDINGS (a markdown-wrapped
+    `**FINDINGS:**` header too, which parse_findings does not open a block on,
+    and the "FINDINGS: NONE" line, which ends parse_findings early), so a
+    numbered preamble above the block is not counted. Every row parse_findings
+    keeps is a numbered line at or below that point, so the rows it dropped
+    are the numbered lines there that FINDING_RE rejects, or all of them when
+    it kept none. Does not change the accept spec (FINDING_RE) or the exit code.
+    """
+    lines = text.splitlines()
+    start = next((i for i, l in enumerate(lines) if "FINDINGS" in l), None)
+    if start is None:
+        return []
+    numbered = [l for l in lines[start:] if NUMBERED_RE.match(l)]
+    if not findings:
+        return numbered
+    return [l for l in numbered if "|" not in l or not FINDING_RE.match(l)]
+
+
 def run_claude(prompt, model, timeout_s):
     """One headless subscription call; returns the decoded JSON envelope."""
     with tempfile.TemporaryDirectory(prefix="lite-review-") as empty_cwd:
@@ -173,6 +211,9 @@ def run_claude(prompt, model, timeout_s):
                 "--system-prompt", SYSTEM_PROMPT,
                 "--tools", "",
                 "--no-session-persistence",
+                # --tools "" leaves MCP servers loaded; with no --mcp-config
+                # this loads none, account connectors included.
+                "--strict-mcp-config",
             ],
             input=prompt,
             cwd=empty_cwd,  # empty non-repo dir: no CLAUDE.md auto-discovery
@@ -219,6 +260,7 @@ def main():
 
     text = env.get("result", "")
     findings, parse_ok = parse_findings(text)
+    dropped = unparsed_rows(text, findings)
 
     usage = env.get("usage", {})
     record = {
@@ -228,6 +270,8 @@ def main():
         "parse_ok": parse_ok,
         "n_findings": len(findings),
         "findings": findings,
+        "n_unparsed": len(dropped),
+        "unparsed_rows": dropped,
         "tokens": {
             "input": usage.get("input_tokens"),
             "output": usage.get("output_tokens"),
@@ -247,7 +291,7 @@ def main():
     if not parse_ok:
         print(f"lite-review: PARSE FAILURE - raw output:\n{text}")
         return 2
-    if not findings:
+    if not findings and not dropped:
         print(f"lite-review [{args.mode}]: FINDINGS: NONE "
               f"({record['tokens']['output']} out-tokens)")
         return 0
@@ -256,6 +300,11 @@ def main():
         loc = f"{f['path']}:{f['lines']}" if f["lines"] else f["path"]
         print(f"  {i}. {loc} | {f['severity']} | {f['domain']} | {f['title']}")
         print(f"     {f['description']}")
+    if dropped:
+        # Exit 0 all the same (Q-022); the rows are printed so they are read.
+        print(f"lite-review: {len(dropped)} numbered row(s) not parsed")
+        for row in dropped:
+            print(f"  {row.strip()}")
     return 0
 
 
