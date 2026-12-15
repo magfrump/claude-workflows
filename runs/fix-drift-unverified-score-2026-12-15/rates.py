@@ -42,6 +42,8 @@ SAME = [
     {"H55-r5-4", "R38"},                      # C18 "now quoted in the research doc" at 2fdc37e8
     {"H45-r7-1", "H55-r7-3", "S55-r7-1"},     # questions.sh entry-reader comment at 81147a4d
     {"H55-r8-1", "S55-r8-1"},                 # rubric.md new-loop triggers at 2857de7b
+    # H55-r9-1 also names the override-log row (H45-r9-5's subject); grouping it with H45-r9-2 is a
+    # judgment call. Either way the distinct denominator moves by at most 1, and all three rows hold.
     {"H45-r9-2", "H55-r9-1"},                 # rubric A11's build-loop-check.bats line cites at 6c431b84
     {"H45-r9-4", "R40"},                      # 206 and 224 at 6c431b84
 ]
