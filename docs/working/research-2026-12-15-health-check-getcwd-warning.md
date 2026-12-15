@@ -3,7 +3,7 @@
 Goal: find the suites that make `scripts/health-check.sh` print `sh: 0: getcwd() failed: No such file or directory` (110 lines a run) and stop them, in the tests only.
 Problem framing: a test leaves its process in a temp dir that teardown deletes, and bats then runs `rm`, which in a Claude Code shell is a `/bin/sh` script. Considered and discarded: "a background or trap call in a test outlives teardown" (the brief's lead); the probe below shows bats' own exit trap is the caller, with no background job involved.
 Project state: the health check passes with 110 getcwd lines at cd05da1f (cite: docs/working/briefs/2026-12-15-health-check-getcwd-warning.md); 09be70c8 changes no file under test/ since then, and the seven suites below sum to 110 there.
-Task status: implemented and verified; review-fix loop next.
+Task status: done; review-fix loop clean (pass 1 and the final confirming pass, rubric docs/reviews/code-review-rubric-2026-12-15-health-check-getcwd-warning.md).
 
 Brief: `docs/working/briefs/2026-12-15-health-check-getcwd-warning.md` (at 09be70c8). Branch `test/health-check-getcwd-warning`.
 
@@ -75,6 +75,7 @@ Design notes (no choice here has 3 or more viable options, so no divergent desig
 - The seven changed files alone (`bats --tap`, one process each): getcwd 0 in each; ok/not ok 37/0, 213/0, 48/0, 15/0, 5/0, 49/0, 118/0; exit 0 each.
 - `scripts/hermeticity-lint --root .`: exit 0, "140 test file(s) checked, no unstubbed network spawns." No test added or changed a stub; the changed lines are a `cd /` and comments in each teardown, cc-verify.bats's one-line teardown split across lines with the same commands in the same order, and cc-isolated-functions.bats's `TEST_TMPDIR=` at the start of `setup()` (9756087e). The lint result above is from before 9756087e; that line adds no network spawn.
 - `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the changed files were not run confined; the check rests on the unconfined runs above, `scripts/run-tests.sh` (inside the health check) and the lint.
+- `scripts/health-check.sh`, second full run at e0a384c2 (after the setup hardening and doc fixes): exit 0, 2870 `ok`, 0 `not ok`, 0 `getcwd` lines, "All checks passed."
 - `scripts/health-check.sh` (full run, output to a file): exit 0 at 49977f32 (the fix commit), 2870 `ok` and 0 `not ok` (the same 2870 as at cd05da1f), and **0** lines holding `getcwd` (110 at cd05da1f). No other stray line sits among the TAP output: every line of the log outside the TAP and section lines is a check's own status line. Its BATS lines and last lines:
 
   ```
