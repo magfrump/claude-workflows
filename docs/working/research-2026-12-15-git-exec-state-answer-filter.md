@@ -11,24 +11,24 @@ The design record is the unit's research doc, continued as the brief asks: `docs
 
 ## What exists
 
-- `scripts/lib/git-exec-state.sh` (257 lines at the carry-over commit a51fee8b): the section (`ges_section`), the snapshot and its filter (`ges_snapshot`, `GES_PERL`), and the baseline mode (`ges_baseline`). Lines 109 to 253 are the added-lines rule: three awk programs that read the entry and the answers files (`GES_OK_AWK`, `GES_ENTRY_AWK`, `GES_ADDED_AWK`, `GES_FILE_AWK`) and five functions (`ges_entry`, `ges_at`, `ges_filed`, `ges_files`, `ges_baseline`). [observed]
-- `check_answer` (`scripts/lib/dev-cycle-read.sh:1419`) prints one line per ID from the default branch's commit: `keep|drop|done|unrecognized ID` for an entry marked ANSWERED, `open ID`, `OPTION ID from PATH:LINE` for an open entry an answers file answers, or `skip ID: WHY` (its table, rows 1 to 22). For every result but a skip it sets `ANSWER_HEADING` to the entry's heading text. [observed]
+- `scripts/lib/git-exec-state.sh` (257 lines at the carry-over commit a51fee8b): the section (`ges_section`), the snapshot and its filter (`ges_snapshot`, `GES_PERL`), and the baseline mode (`ges_baseline`). Lines 109 to 253 are the added-lines rule: four awk programs that read the entry and the answers files (`GES_OK_AWK`, `GES_ENTRY_AWK`, `GES_ADDED_AWK`, `GES_FILE_AWK`) and seven functions (`ges_entry`, `ges_at`, `ges_filed`, `ges_files`, `ges_refuse`, `ges_decline`, `ges_baseline`). [observed]
+- `check_answer` (in `scripts/lib/dev-cycle-read.sh`) prints one line per ID from the default branch's commit: `keep|drop|done|unrecognized ID` for an entry marked ANSWERED, `open ID`, `OPTION ID from PATH:LINE` for an open entry an answers file answers, or `skip ID: WHY` (its table, rows 1 to 22). For every result but a skip it sets `ANSWER_HEADING` to the entry's heading text. [observed]
 - `ges_baseline` calls `check_answer` only to learn that the entry is valid, then lets `keep`, `done`, `drop`, `unrecognized` and two conflict skips (matched by their wording) all go on to its own reading (`git-exec-state.sh:217-224`). That arm is where R3 accepted over a `drop`. [observed]
-- `build-loop.sh`'s `approval()` (`scripts/build-loop.sh:1990-2009`) is the gate's reader for a merge entry: `check_answer` in its own shell with its output to a file, `keep ID` required, and `ANSWER_HEADING` compared whole with `ID · merge-STEM-SHA12`, so the answer is pinned to one tip by the entry's heading. [observed]
+- `build-loop.sh`'s `approval()` (`scripts/build-loop.sh:1990-2009`) is the gate's reader for a merge entry: `check_answer` in its own shell with its output to a file, `keep ID` required once `answer_word` has dropped an answers file's ` from PATH:LINE` suffix (so it also takes an open entry a file answers), and `ANSWER_HEADING` compared whole with `ID · merge-STEM-SHA12`, so the answer is pinned to one tip by the entry's heading. [observed]
 - `check_answer` reads `seen` as `unrecognized` (test t3 in `dev-cycle.bats`, "reads a you: fyi's seen as no option"). [observed]
 - The skill's 7c paragraph (`skills/dev-cycle/SKILL.md:445-448`) tells the cycle when to file the entry and when to run the baseline mode. The rider sentence (brief criterion 11) is already in the carried skill text at step 9. [observed]
 
 ## Invariants
 
-- The reads run nothing the checkout configures, and a failed read is "NOT checked" (H1, H2; tests 10 to 12 of `test/scripts/git-exec-state.bats`). This dispatch does not touch the snapshot.
+- The reads run nothing the checkout configures, and a failed read is "NOT checked" (H1, H2; the last three tests of `test/scripts/git-exec-state.bats`: the scan beside a link, the reads run nothing, a comparison that fails). This dispatch does not touch the snapshot.
 - `--git-exec-baseline` prints one line and exits 0: `baseline written: HASH`, `changed again: ...`, `declined: ...` or `refuse baseline: WHY` (`scripts/dev-cycle.sh:91-92`; the skill reads those words).
 - `check_answer` is unchanged: what it reads as keep, drop or done, and its printed lines (brief, out of scope; `dev-cycle.bats` t1 to t19 pin it).
 - `GATE_CODE` and its copies (the skill's PATHS line, the release paste's count, `build-loop.sh`'s header) stay as carried; tests pin them.
-- The baseline file `cw-git-exec-state` in the common git dir is written only by `ges_baseline` (test 9's "writes only its own file").
+- The baseline file `cw-git-exec-state` in the common git dir is written only by `ges_baseline` (the baseline-mode test's "writes only its own file").
 
 ## Prior art
 
-`approval()` above: the same job (does the owner's answer on main approve this object?) done with `check_answer`'s printed line and its heading value, with no second read of the entry. The new rule is that pattern with a fingerprint in place of a tip.
+`approval()` above: the same job (does the owner's answer on main approve this object?) done with `check_answer`'s printed line and its heading value, with no second read of the entry. The new rule is that pattern with a fingerprint in place of a tip, and without its answers-file acceptance: an open entry a file answers refuses here until the cycle closes it.
 
 ## Gotchas
 
@@ -84,13 +84,13 @@ Failure modes considered:
 |---|---|
 | The rule accepts where `check_answer` does not print keep | Structural: the only path to the write tests the printed line whole against `keep ID`; the differential test asserts it over the corpus |
 | A skip whose text holds "keep", the ID or " from " is read as an answer (FP-208) | Whole-line comparison and `answer_word`; a corpus case with a conflict skip |
-| An answer for an older fingerprint writes today's state | The heading pin: `changed again` unless the heading names the current hash's first 16 digits; a corpus case |
-| A `check_answer` output shape the rule does not model | The `*)` arm refuses, naming the line (H2) |
+| An answer for an older fingerprint writes today's state | The heading pin: `changed again` unless the heading names the current hash's first 16 digits; a case of the baseline-mode test |
+| A `check_answer` output shape the rule does not model | The `*)` arm refuses, naming the ID and saying the line has no known shape (H2); the line itself is `--check-answer`'s output for that ID |
 | The heading value is lost in a subshell, so nothing ever accepts | The accept cases of the corpus fail |
 
 `/pre-mortem`: not run as a skill; the rule's bypass families are listed below, as the two earlier dispatches did (this dispatch changes no enforcement file beyond the copy in a51fee8b, which carries both trailers). `/architecture-review`: the trigger fires (scripts, skills, test), and it runs as a critic inside each `/code-review` pass on the diff; the plan removes structure and adds none.
 
-Risks: the cycle must file the entry under the pinned heading, which is skill text an agent follows (the section prints the heading, and a wrong one refuses loudly). `seen` no longer accepts, against the habit the `you: fyi` route teaches.
+Risks: the cycle must file the entry under the pinned heading, which is skill text an agent follows (the section prints the heading, and a wrong one refuses loudly). `seen` no longer accepts, against the habit the `you: fyi` route teaches. (The review's fix round answers this one by filing the entry as `you: judgment`: see "For the dev cycle".)
 
 ## Rollback
 
@@ -109,9 +109,11 @@ Risks: the cycle must file the entry under the pinned heading, which is skill te
 ## For the dev cycle
 
 - Unchanged from the unit doc's "For the dev cycle" (`docs/working/research-2026-12-07-git-exec-state-c2.md`): the unit takes effect at the next image release; the decision-log row for the two host tools that are now gate code; and the two host checks, one `you: terminal` entry after the release (the `stat` line inside the released container, and a `cc-isolated` launch and clean exit on the host).
-- New with this rule: the 7c entry is filed under the heading the section prints (`Q-NNN · git-exec-state-` and 16 hex digits), and the owner accepts with `Q-NNN: [1]` or `Q-NNN: keep`. `seen` no longer accepts, in session or in a file: `check_answer` reads it as no option. This narrows the owner's Q-434 [2] ("only `seen`, `[1]` or `keep`") to its last two words, which the owner's Q-459 [3] (a filter on `--check-answer`) forces.
+- New with this rule: the 7c entry is filed under the heading the section prints (`Q-NNN · git-exec-state-` and 16 hex digits), and the owner accepts with `Q-NNN: [1]` or `Q-NNN: keep` (`Q-NNN: [2]` declines). `seen` no longer accepts, in session or in a file: `check_answer` reads it as no option. This narrows the owner's Q-434 [2] ("only `seen`, `[1]` or `keep`") to its last two words, which the owner's Q-459 [3] (a filter on `--check-answer`) forces.
 - Rubric rows A21 (the rule matched `check_answer`'s conflict rows by their wording) and A22 (no test held the lib's copy of the entry grammar to `ANSWER_AWK`) of `docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md`: both are closed by removal, the matched wording and the copy are gone, so there is nothing to file for either.
-- One thing the owner may want to change later, a one-line skill edit either way: the 7c entry stays `you: fyi` (the 2026-12-07 brief's criterion 6; the owner passed over "a judgment entry" in Q-434), though its accept words are now option words.
+- The 7c entry is now a `you: judgment` entry with `[1] accept` and `[2] not accepted`, changed in the review's fix round (rubric rows A1 and A2 of `docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md`; the design is in the unit doc's section 9, "the entry's route"). The 2026-12-07 brief's criterion 6 said `you: fyi`, and the owner passed over "a judgment entry" in Q-434 when an fyi answered `seen` was the alternative; `seen` cannot accept under the filter, so the owner's cost is one option word either way. Going back is one word and one sentence of the skill.
+- Scan cost, for the roadmap: section 7c runs the exit scan's walk on every digest. The performance review measured 7 to 9 s warm and 19.75 s on a cold cache on this checkout (77 `.git` entries at 70 to 90 ms each; sections 1 to 7b take 1.4 s), and each worktree or cloned repo adds about 0.1 s. The override-log row of 2026-09-27 (`integrate/q076`, "revisit if a real checkout exceeds ~10 s per snapshot") is at its trigger. The section now prints its elapsed seconds. The cut the review names, not walking standard loop worktrees in tag mode, moves the layout decision from the lib into the scan and needs a security read (rubric rows A7 and A8).
+- Two revisit triggers recorded in `docs/reviews/override-log.md` by this loop: the config values in a 7c entry are unsalted 16-digit hashes (revisit before the repo or its questions files are published, rubric row C5), and the differential test's run time (row C9).
 
 ## Review
 

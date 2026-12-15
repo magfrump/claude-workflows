@@ -1,5 +1,7 @@
 # Research: the git exec-state section's added-lines accept rule
 
+Superseded (2026-12-15): the added-lines rule this doc records never reached the default branch. The owner's Q-459 [3] replaced it with a filter on the answer reader; see `docs/working/research-2026-12-15-git-exec-state-answer-filter.md` and section 9 of the unit doc. Kept as the record of that dispatch and its review.
+
 Date: 2026-12-10 · Brief: `docs/working/briefs/2026-12-09-git-exec-state-accept-rule.md` · Branch: `feat/git-exec-state-accept-rule` · Dispatched at: 0eff7593
 
 The design record is the unit's research doc, continued as the brief asks: `docs/working/research-2026-12-07-git-exec-state-c2.md`, section 8 (the rule, the divergent design on how to tell which lines were added after filing, one-line choices, residuals, size). Its sections 1 to 7, pre-mortems and "For the dev cycle" still hold for the unit as a whole; the Residuals there point to section 8 for the accept rule (A20).
