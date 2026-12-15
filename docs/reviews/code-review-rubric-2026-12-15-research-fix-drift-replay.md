@@ -1,9 +1,11 @@
-Commit: 32f8b8e9
-Fact-check runs: 1
+Commit: 20af4b11
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** research/fix-drift-replay, `76d4b930..32f8b8e9` (full branch, explicit range) | **Reviewed:** 2026-12-15 | **Status: 🟡 PASSES WITH CONDITIONS** — pass 1 (loop pass); 7 amber rows, all fixed in the commit that adds this file, to be re-read by the next pass
+**Scope:** research/fix-drift-replay, `76d4b930..32f8b8e9` (full branch, explicit range) | **Reviewed:** 2026-12-15 | **Status: 🟡 PASSES WITH CONDITIONS** — pass 2 (confirming pass, k=3) found 8 amber rows (A8-A15), all fixed in the commit that records them; a third pass re-reads them
+
+Pass 2: `/code-review` without `--loop-pass` at 20af4b11, full branch. Fact-check k=3 (opus), merged most-severe-wins, record `docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p2.md`. Its fact-check found ambers, so the critic panel was run on the next pass instead of this one (the fixes change the reviewed text).
 
 Pass 1: `/code-review --loop-pass`. Fact-check k=1 (opus), report `docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p1.md`. Critics: security-reviewer (opus), tech-debt-triage (opus, contextual: more than 10 files). Stage 2.5 skipped (loop pass). Delivery mode: diff file read by each agent (6.4k tokens), runs/ JSON self-read.
 
@@ -26,6 +28,14 @@ None.
 | A5 | The "one more sample" caveat is the 2026-12-02 research's (:176), not row 92's | Docs | Mostly accurate | Fact-check claim 18 | for-author | — | ✅ Fixed | — |
 | A6 | Owner question said S7 gates any model change; S7 gates cost cuts, so option [2] (a cost increase) is outside it | Docs (owner question) | Mostly accurate | Fact-check claim 19 | for-author | — | ✅ Fixed | — |
 | A7 | SKILL.md label "2026-07-29 to 2026-07-30": Results 7-9 were committed on 2026-07-29 local time; the end date holds only in UTC | Docs | Mostly accurate | Fact-check claim 23 | for-author | — | ✅ Fixed | Now "on 2026-07-29" |
+| A8 | Sonnet 5.5's R4 cell was "partial", but its finding faults the usage text's "name each entry left outside `## Open`" clause, not the refusal clause R4 faults: a near-miss, so Sonnet 5.5 is 7/25 (4 + 3), not 8 (4 + 4) | Docs (measurement) | Incorrect (medium), doc | Fact-check pass 2, r1 (claims 10, 11b) | for-author | — | ✅ Fixed | Cell, totals, short answer, owner question and near-miss list changed |
+| A9 | `lite-review.py`'s parser dropped 14 of 98 model rows without notice (one run printed NONE over four findings); one dropped Sonnet 5.5 row matches A27 in part. The doc did not say what it scored | Docs (measurement) | Incorrect (medium), doc | Fact-check pass 2, r2 (claims 4, 6, 7) | for-author | — | ✅ Fixed | The scoring section says findings are parsed rows; a new "Rows the parser drops" section counts them and gives the 8/25 reading; a cycle item names the parser fix |
+| A10 | Pass 1's record (claim 9) verdicted the R4 partial and every "-" cell as holding; both are wrong per A8 and A9 | Review record | Incorrect (medium) | Fact-check pass 2, r1 and r2 (claim 1) | for-orchestrator-synthesis | — | ✅ Fixed | Recorded here; the pass-1 record stays as written for audit |
+| A11 | "the docstring's model note" does not exist; `lite-review.py`'s docstring names no model | Docs | Incorrect (high), doc | Fact-check pass 2, r1 (claim 21) | for-author | — | ✅ Fixed | Now names `DEFAULT_MODEL`, line 70 |
+| A12 | "one or two rows" was the doc's own figure; the 2026-12-02 caveat covers any gain under 5 rows | Docs | Mostly accurate | Fact-check pass 2, r1 r2 r3 | for-author | — | ✅ Fixed | — |
+| A13 | "(scored for fixtures 2)" reads opposite to the method; the rows are classed under run 2 and scored on run 1 | Docs | Mostly accurate | Fact-check pass 2, r3 | for-author | — | ✅ Fixed | — |
+| A14 | Haiku 4.5's extras: 8 of 10 are Low unverified, only about half on line numbers in other files; "its one High" is true of parsed rows only | Docs | Mostly accurate | Fact-check pass 2, r1 r2 r3 | for-author | — | ✅ Fixed | — |
+| A15 | The OpenRouter id form: the script's own judge default has no minor version; and the `code-review-*.bats` glob matches seven files, not six | Docs | Mostly accurate | Fact-check pass 2, r1 r2 r3 | for-author | — | ✅ Fixed | — |
 
 ---
 
