@@ -21,7 +21,7 @@ setup() {
 #!/usr/bin/env bash
 args=("$@")
 [ "${#args[@]}" -eq 11 ] || { echo "stub claude: unexpected argc ${#args[@]}: $*" >&2; exit 64; }
-expect=(-p --model claude-haiku-4-5-20251001 --output-format json)
+expect=(-p --model claude-sonnet-5-5 --output-format json)
 for i in 0 1 2 3 4; do
   [ "${args[$i]}" = "${expect[$i]}" ] || { echo "stub claude: argv[$i]=${args[$i]}" >&2; exit 64; }
 done
@@ -75,7 +75,7 @@ STUB
 @test "the stub refuses --bare, so a drifted call cannot pass these tests" {
   # Eleven argv, so the argc check passes and the --bare in place of
   # --no-session-persistence is what gets refused.
-  run claude -p --model claude-haiku-4-5-20251001 --output-format json --system-prompt x --tools "" --bare --strict-mcp-config
+  run claude -p --model claude-sonnet-5-5 --output-format json --system-prompt x --tools "" --bare --strict-mcp-config
   [ "$status" -eq 64 ]
   [[ "$output" == *"stub claude: argv[9]=--bare"* ]]
 }
@@ -83,10 +83,10 @@ STUB
 @test "the stub refuses a call without --strict-mcp-config in its place" {
   # Eleven argv again, so the missing flag (here swapped for another) is what
   # gets refused; the end-to-end cases above pass only because the script sends it.
-  run claude -p --model claude-haiku-4-5-20251001 --output-format json --system-prompt x --tools "" --no-session-persistence --mcp-config
+  run claude -p --model claude-sonnet-5-5 --output-format json --system-prompt x --tools "" --no-session-persistence --mcp-config
   [ "$status" -eq 64 ]
   [[ "$output" == *"stub claude: argv[10]=--mcp-config"* ]]
-  run claude -p --model claude-haiku-4-5-20251001 --output-format json --system-prompt x --tools "" --no-session-persistence
+  run claude -p --model claude-sonnet-5-5 --output-format json --system-prompt x --tools "" --no-session-persistence
   [ "$status" -eq 64 ]
   [[ "$output" == *"unexpected argc 10"* ]]
 }
