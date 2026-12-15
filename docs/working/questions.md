@@ -28,6 +28,7 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, the 917-line hook th... | 2026-12-14 |
 | [Q-477](#q-477--merge-gate-2026-12-15-bound-review-by-choice-1d0275f1b3eb) | you: judgment | Merge the rule that bounds "review by choice" in the dev-cycle skill, at 1d0275f1? It is the unit you asked... | 2026-12-14 |
+| [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
@@ -348,3 +349,104 @@ print("three notes written")
 EOF
 )
 ```
+
+### Q-479 · blocked-2026-12-15-no-workflow-baseline-arm-1
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead as it stands now that main is merged in, or get one more review pass first?
+
+**If you say no:** nothing merges and the branch stays at its blocked marker. The measurement you asked for in Q-456 [1] ("measure first", before any cut to the workflow scaffolding) and the one trim it supports stay off main.
+
+Where this stands: you approved this merge as Q-464 [1], at the branch's old tip f594e368. The gate then refused it, because the branch conflicted with main in six review report files that other reviews had written under the same names. The cycle sent it back, and the loop has merged main in. By the loop's account the code is what you approved: outside `docs/`, the diff against main has the same patch id as before. The loop reports that its own run of the gate's check read ok on the commit just before its marker.
+
+Why it asks: a branch gets three review passes, and this one had used them. Its third pass found amber rows (must address), and the commit that fixed them, 19b702d5, was never itself reviewed: 7 lines added and 6 removed in three test files, plus wording in the research doc. A fourth pass needs your word.
+
+One thing the table's first row does not say outright: [1] does not merge by itself. Your approval in Q-464 names the old tip, so after any answer the loop goes back once more (dispatch 3 of 4) to end ready, and the new tip gets a merge entry of its own. The loop's table says "one more merge approval" for that.
+
+The options are the loop's, in its numbers:
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge as is** (the loop's pick) | No further review; the loop ends ready at this content | One more merge entry | A defect in 19b702d5's 13 changed test lines lands unreviewed |
+| **[2] one more pass** | A fourth pass: a full code review with three fact-check runs, then any fixes | That pass's quota (the passes of another branch reviewed today ran about 0.5 to 1 million tokens each, by that loop's own count), then the same merge entry | The pass finds nothing and its quota is spent |
+| **[3] drop** | The brief closes and nothing merges | None | The measurement run (1.69 USD, the loop's figure) and its results are not kept |
+
+- **Why it's yours:** a review pass past the cap spends your quota, and skipping it lands unreviewed lines.
+- **Read:** the marker below; the rubric `docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md` on branch `feat/no-workflow-baseline-arm` (its section "Cap decision after the send-back"); the unreviewed commit, `git show 19b702d5`; the cap rule in `workflows/review-fix-loop.md` ("A send-back with an unchanged code diff needs no cap decision").
+- **Blocks:** roadmap In flight "Agent: a no-workflow Opus 5.5 baseline arm before any scaffolding cut", and the trim of the divergent-design display template that would follow it (item W3 of `docs/working/triage-2026-12-14-duet-audits.md`).
+- **Interim:** nothing merges; the branch stays at its marker, 11041282.
+- **If the answer differs:** from the loop's pick, [2] adds one review pass and redoes nothing; [3] closes the brief.
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md 11041282a9c1c5d27b37a1020eb0e3120100ffd9
+> Should the no-workflow baseline arm merge as it stands now that main is
+> merged in, or get one more review pass first?
+>
+> You approved this merge at f594e368 (Q-464 [1], your answer to its merge
+> entry). The gate then refused it, because the branch conflicted with
+> main, and the cycle sent it back to this loop. Main is now merged in
+> (ddddc68f). The branch is blocked on the loop's review cap, not on a
+> defect.
+>
+> What this dispatch did:
+> - Six files conflicted. All are review reports that this loop and other
+>   reviews had written under the same fixed names in docs/reviews/. Main's
+>   files stay where they are. This loop's reports moved, unchanged, to
+>   names ending 2026-12-15-no-workflow-baseline-arm. So the downside in
+>   Q-464's option [1] (this branch replacing an earlier unit's reports)
+>   no longer applies.
+> - No code changed. Outside docs/, the branch's diff against main is the
+>   diff you approved (the same git patch-id).
+> - Tests after the merge: the three generator suites pass 62/62, all 38
+>   suites that use the changed harness files pass 466/466, the
+>   divergent-design eval passes 5/5 and scripts/hermeticity-lint passes.
+> - Since the measurement run, main changed workflows/divergent-design.md
+>   in two places. Neither is the display template, so the one proposed
+>   cut (trim that template, triage item W3) stands. The committed
+>   skill-arm reports predate that edit and were not regenerated.
+>
+> Why it is blocked. The review-fix loop allows three review passes per
+> branch, and this branch used them before you saw it. A sent-back branch
+> may skip re-review only if its last pass closed the loop clean; the rule
+> is in workflows/review-fix-loop.md, "A send-back with an unchanged code
+> diff needs no cap decision". Here the last pass did not: pass 3 found
+> amber (must-address) rows, commit 19b702d5 fixed them afterwards, and no
+> pass reviewed that commit. It adds 7 lines and removes 6 in three test
+> files, and rewords the research doc. A fourth pass needs your
+> authorization, so I ran none and recorded the cap decision "escalate"
+> in the rubric,
+> docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md.
+>
+> Escalation summary:
+> - Iterations: 3 completed (fact-check runs per pass: 1, 1, 3).
+> - Remaining Must Fix (red) rows: none.
+> - Remaining Must Address (amber) rows: none open. 10 of 11 are fixed.
+>   Row A7 is acknowledged: one commit body names a gap that does not
+>   exist, and the next commit body corrects it.
+> - Convergence diagnosis: the loop converged, but its confirming pass was
+>   not itself clean, so its last fixes are unreviewed.
+> - Recommended action: ship as is, option [1].
+>
+> My pick is [1]. The tiebreaker: the unreviewed fix is small, touches
+> only tests, and the suites that run it pass; the code is what you
+> already approved.
+>
+> As I read the dev-cycle skill, any answer re-dispatches this loop
+> (dispatch 3 of 4), and Q-464's approval covers f594e368 only, so the
+> new tip needs a merge entry of its own.
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | **[1] merge as is** | No further review; the loop ends ready at this content | One more merge approval | A defect in 19b702d5's 13 changed test lines lands unreviewed |
+> | **[2] one more pass** | You authorize a fourth pass: a full code review with three fact-check runs, then any fixes | That pass's tokens, then the same approval | The pass finds nothing and its tokens are spent |
+> | **[3] drop** | The brief closes and nothing merges | None | The 1.69 USD run and its results are not kept |
+>
+> Blocks: the roadmap's in-flight item for this baseline arm, and the W3
+> trim that would follow it.
+> Interim: nothing merges; the branch stays at this marker.
+> If the answer differs from [1]: [2] adds one review pass; nothing is
+> redone. [3] closes the brief.
+>
+> Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
