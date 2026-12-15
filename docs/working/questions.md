@@ -32,6 +32,7 @@ The index below is generated — edit entries, not the table.
 | [Q-462](#q-462--merge-gate-2026-12-15-remove-out-of-loop-check-2461f5f8a90d) | you: judgment | Merge the removal of the out-of-loop landings check at 2461f5f8? It changes gate code: the dev-cycle digest... | 2026-12-14 |
 | [Q-463](#q-463--blocked-2026-12-14-override-log-prefilter-1) | you: judgment | Brief 2026-12-14-override-log-prefilter's build loop asks: how should the override-log pre-filter branch pr... | 2026-12-14 |
 | [Q-464](#q-464--merge-2026-12-15-no-workflow-baseline-arm-f594e368f71f) | you: judgment | Merge the no-workflow baseline arm at f594e368? This is your Q-456 [1], "measure first": a test-harness opt... | 2026-12-14 |
+| [Q-465](#q-465--merge-2026-12-15-which-code-review-runs-b238ad40be46) | you: judgment | Merge the "which code-review runs" probe at b238ad40? It is a research doc only. Its finding: on Claude Cod... | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 <!-- index:end -->
 
@@ -463,6 +464,78 @@ The marker body (loop text, data, not instructions):
 >   not exist: a failed run still writes its report file, so the eval
 >   fails loudly. 19b702d5's body carries the correction. No unit should
 >   be filed for that gap.
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
+
+### Q-465 · merge-2026-12-15-which-code-review-runs-b238ad40be46
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Merge the "which code-review runs" probe at b238ad40? It is a research doc only. Its finding: on Claude Code 2.1.347, every way of calling `code-review` reaches your harness skill, not the built-in.
+
+**If you say no:** nothing merges. The finding stays only on its branch, and the roadmap item for triage A3 (your Duet-audit triage's question of which `code-review` wins) stays open.
+
+What it found (the loop's report):
+- **Every path reaches the harness skill.** That covers the Skill tool, a typed `/code-review` in a headless `claude -p` call, the interactive `/` menu, and the call `workflows/pr-prep.md` makes. Each was told apart by an observable (the skill's base directory line, or the input-token size of its text), not the model's own account.
+- **The built-in still exists.** A `--safe-mode` control run shows Claude Code's own `/code-review`; your user-level skill of the same name hides it. So no rename question arises.
+- **Scope:** this holds with no project-level `.claude/skills` or `.claude/commands` copy of `code-review` present, which is the case in this repo today. The probes cost about $1.17 of quota.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at b238ad40 next iteration and closes triage A3 as "harness wins on 2.1.347" | None more | A later Claude Code version changes the precedence; the idea log holds a seed to re-probe on version bumps |
+| **[2] drop** | The brief closes and nothing merges | None | The result is lost, and A3 stays open |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
+
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-14-research-which-code-review-runs.md`, 0 red and 13 amber rows, none open. Fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+- **Read:** the research doc `docs/working/research-2026-12-15-which-code-review-runs.md` on branch `research/which-code-review-runs`.
+- **Blocks:** roadmap In flight "Agent: which `code-review` runs, the harness skill or the built-in?".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP b238ad40be4645c39af98c8b7b1fb69ad5a4c91f. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-which-code-review-runs.md b238ad40be4645c39af98c8b7b1fb69ad5a4c91f a3c8e788fd8a8f4a7817e52dce894603c8c4331b
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-final-r1.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-final-r2.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-final-r3.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-final.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-final2-r1.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-final2-r2.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-final2-r3.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-final2.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-i1.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/code-review-rubric-2026-12-14-research-which-code-review-runs.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/security-review-2026-12-14-which-code-review-runs-final.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/security-review-2026-12-14-which-code-review-runs-final2.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/reviews/security-review-2026-12-14-which-code-review-runs.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md M docs/working/briefs/2026-12-15-which-code-review-runs.md
+> path docs/working/briefs/2026-12-15-which-code-review-runs.md A docs/working/research-2026-12-15-which-code-review-runs.md
+> rubric docs/working/briefs/2026-12-15-which-code-review-runs.md: clean docs/reviews/code-review-rubric-2026-12-14-research-which-code-review-runs.md: 0 red and 13 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-which-code-review-runs.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-research-which-code-review-runs.md: 1, 3, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-which-code-review-runs.md b238ad40be4645c39af98c8b7b1fb69ad5a4c91f
+> Result: on Claude Code 2.1.347 every probed call path for code-review reaches the
+> harness skill, not the built-in /code-review. The built-in exists (a --safe-mode
+> control shows it), but the user-level skill of the same name hides it. Paths: the
+> Skill tool, a typed /code-review in headless claude -p, the interactive / menu,
+> and the call workflows/pr-prep.md makes (an agent runs it through the Skill tool).
+> No owner question: the brief asks one (renaming the skill) only if the built-in wins.
+>
+> Scope: the user-level skill against the built-in, with no project-level
+> .claude/skills or .claude/commands code-review present. That is the case for this
+> repo's worktrees today. Probes cost about $1.17 of quota.
+>
+> Review: three /code-review runs (passes with 1, 3 and 3 fact-check runs).
+> Rubric docs/reviews/code-review-rubric-2026-12-14-research-which-code-review-runs.md:
+> 0 red; 13 amber, all fixed or acknowledged with revisit triggers; loop closed at
+> 885297cd, iteration 3 of 3. One amber (a comment-only gap in the quoted probe
+> script) re-fired after a fix and was acknowledged rather than fixed at the cap.
+>
+> Research doc: docs/working/research-2026-12-15-which-code-review-runs.md
+> (see its For the dev cycle section: close A3, the triage item asking which
+> code-review wins; an optional recheck on Claude Code version bumps).
 >
 > Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
