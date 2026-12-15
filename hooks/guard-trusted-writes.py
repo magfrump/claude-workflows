@@ -137,24 +137,34 @@ from pathlib import Path
 # (the innermost frame is often a stdlib one, e.g. posixpath.py), and control
 # and format characters are dropped from the error text, as _clean() does below
 # (which may not be defined yet when a module-level error lands here). Frames
-# are matched on __file__ as given, not an abspath, which itself can raise.
+# are matched on __file__ as given, not an abspath, which itself can raise. The
+# remedy depends on where the error came from: one in main() came from this
+# call's input (e.g. RecursionError on deeply nested stdin) and the next call is
+# judged as usual; one in the module-level setup refuses every call until the
+# environment is fixed.
 def _deny_uncaught(exc_type, exc, tb):
     try:
-        own = [f.lineno for f in traceback.extract_tb(tb) if f.filename == __file__]
-        where = own[-1] if own else "?"
+        frames = [f for f in traceback.extract_tb(tb) if f.filename == __file__]
+        where = frames[-1].lineno if frames else "?"
         what = "".join(" " if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c
-                       for c in f"{exc_type.__name__}: {exc}")
+                       for c in f"{exc_type.__name__}: {exc}"[:2000])
         what = " ".join(what.split())[:300]
+        if any(f.name == "main" for f in frames):
+            remedy = ("The error came from this call's input; a call with ordinary input is "
+                      "judged as usual.")
+        else:
+            remedy = ("It failed while setting up, so every call it gates (Bash, Edit, Write, "
+                      "MultiEdit) will be refused the same way until the cause is fixed "
+                      "outside Claude, in your own shell (for example the HOME or "
+                      "CLAUDE_CONFIG_DIR setting, or a working directory that no longer "
+                      "exists); retrying here will not help.")
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
             "permissionDecisionReason":
                 f"The trusted-policy write guard (guard-trusted-writes.py) hit an error at "
                 f"line {where} before it could judge this call ({what}), so it refuses the "
-                "call rather than let it through unchecked. Every Bash, Edit and Write call "
-                "will be refused the same way until the cause is fixed outside this session "
-                "(for example the HOME or CLAUDE_CONFIG_DIR setting, or a working directory "
-                "that no longer exists); retrying here will not help."}}))
+                f"call rather than let it through unchecked. {remedy}"}}))
         sys.stdout.flush()
     except BaseException:
         os._exit(2)       # no deny could be printed: exit 2 still blocks the call
@@ -242,7 +252,7 @@ def taint_state(sid: str):
     except FileNotFoundError:
         return False, None
     except (OSError, ValueError) as e:
-        return None, " ".join(f"{type(e).__name__}: {e}".split())[:300]
+        return None, _clean(f"{type(e).__name__}: {e}", 300)
 
 def soft_gate(sid: str, what: str, review: str):
     """Ask for a SOFT write when the session is web-tainted, or when its taint
@@ -605,11 +615,16 @@ def bash_targets(cmd: str):
 # ── main ────────────────────────────────────────────────────────────────────
 def main():
     # Only a malformed document defers (JSONDecodeError and UnicodeDecodeError are
-    # both ValueError). Anything else json.load raises, e.g. RecursionError on
-    # deeply nested but well-formed input, which could carry a HARD-tier write,
-    # goes to _deny_uncaught (H2).
+    # both ValueError). Anything else, e.g. RecursionError on deeply nested but
+    # well-formed input, which could carry a HARD-tier write, or an unreadable
+    # stdin, goes to _deny_uncaught (H2). The bytes are decoded as UTF-8 here, as
+    # Claude Code sends them, not with the locale's codec: an ASCII codec
+    # (PYTHONIOENCODING=ascii) would raise UnicodeDecodeError on a valid HARD
+    # payload that holds one non-ASCII character, and that would defer.
+    # Not covered: an integer literal past Python's 4300-digit limit raises
+    # ValueError and defers; Claude Code's JSON.stringify cannot produce one.
     try:
-        data = json.load(sys.stdin)
+        data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     except ValueError:
         defer()
     if not isinstance(data, dict):  # valid JSON but not an object ([] / "x"): no opinion

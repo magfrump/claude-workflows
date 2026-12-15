@@ -1,179 +1,120 @@
-# Security Review — fix/guard-taint-check-fail-closed
+# Security Review — fix/guard-taint-check-fail-closed (pass 2: 2f46b863..7a0d3425)
 
-**Scope:** `git diff main...HEAD` (merge-base cc4e280f, HEAD 2f46b863); main subject `hooks/guard-trusted-writes.py`
+**Scope:** `git diff 2f46b863..7a0d3425` excluding `docs/reviews/` (the pass-1 fix commit); post-change `hooks/guard-trusted-writes.py` read for context (lines 118-197, 600-707)
 **Date:** 2026-12-15
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-15-fix-guard-taint-check-fail-closed.md` (Stage 1)
-Commit: 2f46b86324d143784836c5700c9730480e2dcb9a
+**Based on:** `docs/reviews/code-fact-check-report-2026-12-15-fix-guard-taint-check-fail-closed.md` (pass 2: 17 Verified, 1 Incorrect, Claim 13b, already queued for a fix and not re-filed here)
+Commit: 7a0d3425
 
 ## Trust Boundary Map
 
 ```
-B1: [Claude Code PreToolUse stdin JSON (model-chosen tool_input)] → [json.load + isinstance checks, main():599-608] → [tier decision: bash_targets / classify_path]
-B2: [session_id from stdin]                                       → [re.sub [A-Za-z0-9_-], :609]                → [taint marker path TAINT_DIR/sid, taint_state():232] (moved: now read only in SOFT branches)
-B3: [process environment: HOME, CLAUDE_CONFIG_DIR, CC_WEB_TAINT_DIR, cwd] → [module-level setup :157, :254-306]  → [HARD/SOFT target sets]
-B4: [any uncaught exception (from B1-B3 processing)]              → [sys.excepthook _deny_uncaught, :137-155]  → [deny JSON to Claude Code / exit 2] (new)
-B5: [hook stdout + exit code]                                     → [Claude Code hook protocol]                → [allow / ask / deny of the tool call]
+B1: [Claude Code PreToolUse payload on stdin] → [json.load + except ValueError, :611-614] → [tier decision in main()]
+B2: [host environment: PYTHONIOENCODING / locale, HOME, CLAUDE_CONFIG_DIR, cwd] → [interpreter stdin decoding; module-level setup] → [json.load input text; guard config]
+B3: [uncaught exception text (env- or payload-derived)] → [_deny_uncaught filter, :141-161] → [permissionDecisionReason read by the model and user] (moved: line attribution and filter changed)
 ```
 
-| Label | Source | Mutability | Trust classification |
+| Label | Source | Mutability | Trust per sink class |
 |---|---|---|---|
-| S1 | `tool_input` (command, file_path) | request-time | UNTRUSTED for all sinks (model-chosen; may be steered by outside text) |
-| S2 | `session_id` | request-time | UNTRUSTED for path construction; sanitized to `[A-Za-z0-9_-]` before use (:609) |
-| S3 | `CC_WEB_TAINT_DIR`, `CLAUDE_CONFIG_DIR`, `HOME`, cwd | deploy-time / session env | trusted for path roots (same-uid operator config); untrusted for availability (can be unset, relative, deleted) |
-| S4 | taint marker existence / fs errors from `os.stat` | runtime-mutable (same uid) | trusted as a taint signal under S1 (constraints); errors classed as "unknown" |
-| S5 | exception text (`str(exc)`) | request-time-derived | UNTRUSTED for display sinks (TUI, model context); not attacker-reachable on any path found |
+| S1 | stdin JSON from Claude Code (`tool_input` model-chosen) | request-time | UNTRUSTED toward the parse/decision sink (shape and depth are model-influenced); untrusted toward reason text |
+| S2 | stdin text encoding (`PYTHONIOENCODING`, `LC_*`/`LANG` inherited by the hook) | deploy-time, but set by the operator's shell and changeable by an honest slip | trusted as non-hostile (S1 of constraints); NOT trusted to be UTF-8, which is what the parse sink assumes |
+| S3 | exception message text (errno strings, paths from HOME / CLAUDE_CONFIG_DIR, fixed strings like RecursionError's) | request-time / deploy-time | untrusted toward the reason-text sink (control chars could reach the model's transcript or a terminal) |
+| S4 | `__file__`, traceback frames | code-constant (the path as given on the command line) | trusted for line attribution only; never feeds a decision |
 
-The diff moves the S4 read behind every HARD decision (B2 moved) and adds B4, a catch-all that turns any uncaught exception into a deny. The remaining ways for a HARD-tier call to end without a decision are the deliberate `defer()` sites in `main()` and process-level outcomes the hook cannot see (kill on timeout, missing interpreter, closed stdout).
+What enters from outside is the stdin payload (S1), decoded with whatever text encoding the hook's inherited environment selects (S2). The diff's new assumption is that every `ValueError` out of `json.load` means "malformed document"; that holds only when S2 is UTF-8. Exception text (S3) crosses into the deny reason after a character filter.
 
 ## Findings
 
-#### 1. A parse failure that is not malformed JSON (RecursionError) still defers a HARD-tier call
+#### 1. `except ValueError` still defers a well-formed HARD write when the hook's stdin encoding is not UTF-8
 
 **Severity:** Medium
-**Location:** `hooks/guard-trusted-writes.py:599-602` (pre-existing; unchanged by the diff)
-**Boundary:** B1, B5
-**Move:** 3 (error path), 11 (bypass enumeration)
-**Confidence:** Low (reachability depends on whether Claude Code forwards unknown `tool_input` keys to the hook, not verified)
-**Legibility-target:** the brief's criterion 3 ("search the hook for other raise-before-decision steps") and the research doc's error-class table row `:597`
+**Location:** `hooks/guard-trusted-writes.py:607-614`; wiring `hooks/wiring.json:76` (`"python3 {{CLAUDE_DIR}}/hooks/guard-trusted-writes.py"`)
+**Boundary:** B1, B2
+**Move:** 2 (implicit sanitization assumption), 3 (error path), 11 (bypass enumeration)
+**Confidence:** High that the mechanism works (executed); Medium on reachability (needs a non-UTF-8 stdin encoding in the hook's environment)
+**Legibility-target:** the comment at :607-610 and the research doc's invariant line ("only a `ValueError` from `json.load` (a malformed document) defers")
 
-Evidence:
-```
-    try:
-        data = json.load(sys.stdin)
-    except Exception:
-        defer()
-```
-(remainder of `main()` :603-692 read; no later re-parse.)
+Evidence (comment, verbatim): `# Only a malformed document defers (JSONDecodeError and UnicodeDecodeError are` / `# both ValueError).` `json.load(sys.stdin)` reads text that Python has already decoded with the stdin encoding of the environment; a `UnicodeDecodeError` there means the environment's codec could not read Claude Code's UTF-8, not that the document is malformed. Executed probe (`sec2/probe.sh`, payload `{"tool_name":"Bash","tool_input":{"command":"echo x > ~/.claude/hooks/a.sh # café"}}`, raw UTF-8 as Node's `JSON.stringify` emits): default env → `deny`; `PYTHONIOENCODING=ascii` → **rc=0, no output (defer)**. So any non-ASCII character anywhere in a HARD Bash write (a commit message, an em dash, a filename) turns the guard's deny into no opinion whenever the hook inherits an ASCII (or other non-UTF-8, strict) stdin codec; Bash HARD writes have no deny rule behind them, so the write runs (or only prompts). `LC_ALL=C` and `latin-1` did not reproduce (UTF-8 mode coercion; latin-1 never raises), and no non-UTF-8 locale is installed here, so the reachable trigger is an operator `PYTHONIOENCODING` or a host with a strict non-UTF-8 locale. Pre-existing (the old `except Exception` deferred it too), but the pass-1 fix drew the "only malformed input defers" line and this case sits on the wrong side of it, contrary to H2 ("unparseable or unmodelled input ... refuses").
 
-Probe (`sec1/probe.sh`, case 1): a Bash payload whose `tool_input.command` is `echo x > ~/.claude/hooks/a.sh` (HARD, normally deny) plus an extra key nested 100 000 levels deep yields `rc=0 out=` (no output, defer). `json.load` raises `RecursionError`, which is an `Exception`, so the deliberate "malformed stdin defers" path swallows it although the payload is well-formed JSON naming a HARD target. `MemoryError` on a huge stdin takes the same path (not run). The excepthook added by this branch would deny these if the `except` did not catch them. Reaching it needs the model to emit a pathologically nested extra field (e.g. steered by injected outside text) and Claude Code to pass it through schema validation; if Claude Code strips or rejects unknown keys, the case is unreachable. On 2.1.348 the live run shows Claude Code itself refusing that particular Bash write, so for that row the guard is the second layer; a hard-resolved Write (linked hook checkout path) would have no other gate.
+**Recommendation:** Decode explicitly instead of trusting the environment: `data = json.loads(sys.stdin.buffer.read().decode("utf-8"))` (Claude Code sends UTF-8; a genuine decode failure is then truly a malformed document), keeping `except ValueError`. Add a bats case running the existing non-ASCII HARD Bash payload under `PYTHONIOENCODING=ascii` expecting `deny`. Fixing it in the hook rather than adding `-X utf8` to the wiring keeps it independent of how a host wires the hook.
 
-**Recommendation:** Narrow the clause to `except ValueError:` (covers `JSONDecodeError` and `UnicodeDecodeError`), so genuine malformed input still defers and `RecursionError`/`MemoryError` reach `_deny_uncaught`. One-line change; add a bats case with a deeply nested extra key on a HARD Bash write.
-
-#### 2. Excepthook deny reason passes control and bidi characters from exception text through to the display
+#### 2. Over-long integer in a well-formed payload still defers (ValueError from the int digit limit)
 
 **Severity:** Informational
-**Location:** `hooks/guard-trusted-writes.py:140`
-**Boundary:** B4, B5 (S5)
-**Move:** 7 (serialization boundary)
+**Location:** `hooks/guard-trusted-writes.py:611-614`
+**Boundary:** B1
+**Move:** 11
+**Confidence:** High that it defers (executed); Low that Claude Code can produce it
+
+Executed: the HARD Bash payload plus an extra key `"x": 999…9` (5000 digits) → rc=0, no output on Python 3.11.2 (`ValueError: Exceeds the limit (4300 digits)` is a `ValueError`, so it defers). Same shape as A1 (well-formed input carrying a HARD write gets no opinion), but Claude Code serializes with Node's `JSON.stringify`, which turns numbers into doubles (at most ~309 digits, `Infinity` → `null`) and throws on BigInt, so it cannot emit such a literal. Recorded so the invariant wording does not claim more than it holds.
+
+**Recommendation:** Either word the invariant as "a `ValueError` (malformed document, or a literal Python refuses)" or, if Finding 1's fix touches the parse, pass `parse_int=` a function that does not hit the digit limit. No test needed beyond the wording.
+
+#### 3. Narrowing creates no persistent lockout path; new per-call denials are H2-consistent
+
+**Severity:** Informational
+**Location:** `hooks/guard-trusted-writes.py:611-614`
+**Boundary:** B1
+**Move:** 3, 5
 **Confidence:** Medium
 
-Evidence:
-```
-        what = " ".join(f"{exc_type.__name__}: {exc}".split())[:300]
-```
-JSON injection is not possible: `json.dumps` (default `ensure_ascii`) escapes everything (probe case 7: `\u001b[31mRED\u001b[0m ‮`), and whitespace normalisation removes newlines. But after Claude Code decodes the JSON, ESC/ANSI and RLO characters in the exception text reach the TUI line `PreToolUse:… hook error: …` and the model's context; the file already strips these for model-chosen text in `_clean()` (`_STRIP_CATS`). No path was found where S1 text reaches an exception message (classify_path's raising steps are wrapped; the research doc's fuzz agrees), so this is hardening only. Paths and errno text in the reason are same-uid local information, not secrets; no leak of concern.
+What used to defer and now denies: `RecursionError` (deep nesting), `MemoryError`, `OSError` on reading stdin, and `AttributeError` when stdin is closed (`sys.stdin is None`). Executed: closed stdin → deny naming `line 612`. Each depends on the single call's input or stream, not on persistent state, so none locks out every call; a host that ran the hook with stdin closed or under an address-space limit too small for a normal payload would deny every Bash/Edit/Write, which is fail-closed per H2 and fixable outside the session. The reason text's claim that every call will be refused is false for these per-call cases; that is fact-check Claim 13b, already being fixed.
 
-**Recommendation:** Optional: strip `Cc/Cf/Zl/Zp` characters from `what` (inline, since `_clean` is defined after the hook is installed).
-
-#### 3. Taint state still reads as "untainted" in three unknowable cases
-
-**Severity:** Informational
-**Location:** `hooks/guard-trusted-writes.py:229-235`
-**Boundary:** B2, B3
-**Move:** 3, 5 (invert the access model)
-**Confidence:** High (executed)
-
-Evidence:
-```
-    if not sid:
-        return False, None
-    try:
-        os.stat(TAINT_DIR / sid)
-        return True, None
-    except FileNotFoundError:
-        return False, None
-```
-Probe cases 2-4, all `rc=0 out=` (no ask) on a SOFT Write: (a) a relative `CC_WEB_TAINT_DIR` with the hook's cwd deleted (`getcwd` gives ENOENT, read as "no marker"); (b) an empty `CC_WEB_TAINT_DIR` (`Path("")` is `.`, cwd-relative); (c) an empty or fully filtered `session_id` with the taint dir unreadable. All predate the branch and need operator misconfiguration or a non-Claude-Code caller; `web-taint-mark.py` cannot record taint in those states either, so the guard's answer matches what the marker could have written. Listed so the "ask when taint state cannot be read" invariant in the header (:57-59) is not read as covering them.
-
-**Recommendation:** None required. If wanted: treat a non-absolute `TAINT_DIR` as an error in `taint_state` (ask), which covers (a) and (b).
-
-#### 4. Lockout consequence of the excepthook: proportionate, wording leads the model to retry
-
-**Severity:** Informational
-**Location:** `hooks/guard-trusted-writes.py:126-155`
-**Boundary:** B3, B4
-**Move:** 3, 8
-**Confidence:** Medium
-
-Evidence:
-```
-                "call rather than let it through unchecked. Fix what the error names (for "
-                "example the HOME or CLAUDE_CONFIG_DIR setting, or a working directory that "
-                "no longer exists) and retry."}}))
-```
-A module-level raise (relative `CLAUDE_CONFIG_DIR` + deleted cwd; `Path.home()` with no HOME and no passwd entry) denies every Bash/Edit/Write/MultiEdit call, including read-only Bash, for the rest of the session; Read/Grep/Glob are not in the matcher and still work. This is H2's intended trade (degradation only narrows access) and it is loud and names the cause; the triggers are environment faults, not something an honest slip in an edit produces, so it is proportionate under S1 and does not create a standing restriction on self-merges. The deleted-cwd trigger is plausible in this harness (a session whose worktree is removed) only with a relative `CLAUDE_CONFIG_DIR`, which no shipped script sets (`profiles/interview/install.sh:89` exports an absolute one). The fix for every named cause is outside the session (env or restart), so "and retry" invites a retry loop that cannot succeed.
-
-**Recommendation:** Say "fix it outside this session (the setting or a restart in an existing directory)", in place of "and retry". Not a blocker.
+**Recommendation:** None beyond the 13b fix.
 
 ## Untested bypass candidates
 
-- **Claude Code forwarding unknown `tool_input` keys** (Finding 1's reachability): the hook-level outcome was executed; whether Claude Code 2.1.348 passes a deeply nested extra key through its tool schema was not tested (needs the live harness).
-- **`MemoryError` from `json.load` on a huge stdin**: same `except Exception` path as Finding 1; not run (needs memory-limited process).
-- **Hook killed on timeout / `python3` missing (exit 127)**: process-level, bypass the excepthook entirely; outside the hook's control and pre-existing (research doc pre-mortem item 5). Not tested.
-- **Partial print then second JSON object** (an `emit()` print that fails mid-write followed by the excepthook's print producing two concatenated objects): judged implausible on a pipe (a failing write fails both prints, giving `os._exit(2)`); not tested.
+- A strict non-UTF-8 system locale (e.g. `en_US` with the ASCII charset, `ja_JP.eucJP`) instead of `PYTHONIOENCODING`: not installed in this container, so only the `PYTHONIOENCODING=ascii` variant of Finding 1 was executed. Expected to behave the same (Python's UTF-8 mode is automatic only for the C/POSIX locale).
+- Whether Claude Code forwards unknown or deeply nested `tool_input` keys to the hook at all (bounds the reachability of A1 and Finding 2): needs the live `claude` binary, which this review may not run.
+
+Bypass candidates for the excepthook changes, all tested or traced:
+- An exception whose `__str__` raises → executed (`sec2/hookprobe.py badstr`): rc=2, no output; exit 2 still blocks the call.
+- Error text with ESC, `\n`, U+202E (bidi override), U+2028 and 1000+ chars → executed: all replaced by spaces, collapsed, cut to 300 chars; JSON-escaped on output.
+- A lone surrogate in the error text → executed: `json.dumps` (ensure_ascii) escapes it as `\ud800`; print succeeded, rc=0 deny.
+- Frame-matching misses (the raise happens outside the guard's file, or the guard is run through a symlink / relative path) → traced and executed: the comparison is plain string equality against `__file__` as given, so a miss only yields `line ?` (seen in the probe); it cannot raise and never feeds the decision.
 
 ## Endorsement Claims
 
-- **Claim:** No HARD-tier decision in `main()` reads the taint state; `soft_gate` is called only from the two `tier == "soft"` branches, after every HARD `emit`/`defer`.
-  **Location:** `hooks/guard-trusted-writes.py:609-690`
+- **Claim:** When `_deny_uncaught` cannot render the exception text (its `__str__` raises), the guard exits 2 with no stdout.
+  **Location:** `hooks/guard-trusted-writes.py:141-161`
   **Evidence:** executed
-  **Verified:** read all of `main()`; `rg`-level check that `taint_state` is referenced only from `soft_gate` and `soft_gate` only at :638 and :688; ran the seven new bats cases (all pass as uid 1000, including the mode-000 and long-sid HARD denies).
-  **Not verified:** HARD behaviour under a root uid with a mode-000 dir (those cases skip as root; the long-sid case covers root).
+  **Verified:** `sec2/hookprobe.py badstr` loaded the guard as a module (installing the hook) and raised an exception with a raising `__str__`: rc=2, empty stdout.
+  **Not verified:** how Claude Code 2.1.348 presents an exit-2 block with an empty stderr to the user (the call is blocked, the reason is blank).
   **route: code-fact-check**
-- **Claim:** An exception escaping module setup or `main()` produces a deny JSON on exit 0; an exception raised while building or printing that deny produces exit 2.
-  **Location:** `hooks/guard-trusted-writes.py:137-155`
+
+- **Claim:** Characters in categories Cc, Cf, Zl and Zp in the exception text become spaces in the deny reason, whitespace collapses, and the text is cut to 300 characters.
+  **Location:** `hooks/guard-trusted-writes.py:145-147`
   **Evidence:** executed
-  **Verified:** bats "an uncaught error denies…" (deleted cwd + relative config dir); probe: SIGINT while blocked in `json.load` → deny, rc 0 (KeyboardInterrupt reaches the hook); unbounded recursion → deny, rc 0; an exception whose `__str__` raises → rc 2.
-  **Not verified:** a raise before :155 (only `from __future__` and stdlib imports precede it; a broken interpreter install was not simulated).
+  **Verified:** `hookprobe.py ctrl` with `\x1b`, `\n`, U+202E, U+2028 and 1000 `A`s; the reason read back as `OSError: evil [31m line2 xAAA…` truncated.
+  **Not verified:** category Co (private use) and Zs other than U+0020 pass through unfiltered; not exercised.
   **route: code-fact-check**
-- **Claim:** The deny and ask JSON cannot be broken out of by exception or errno text: both are built with `json.dumps` and default ASCII escaping.
-  **Location:** `hooks/guard-trusted-writes.py:141-149`, `:159-164`
-  **Evidence:** executed (probe case 7: quotes, braces, ESC and U+202E all escaped; output parses)
-  **Not verified:** how Claude Code renders the decoded reason (Finding 2).
-- **Claim:** The marker path cannot escape `TAINT_DIR` via the session id: `sid` is filtered to `[A-Za-z0-9_-]` and an empty value returns before `os.stat`.
-  **Location:** `hooks/guard-trusted-writes.py:609`, `:229-232`
-  **Evidence:** read-static
-  **Verified:** read the filter and the early return; `web-taint-mark.py:51` uses the identical filter, so both hooks name the same marker.
-  **Not verified:** the value of `CC_WEB_TAINT_DIR` itself (operator config, Finding 3).
+
+- **Claim:** An error raised in `main()`'s stdin read is named by the guard's own line (612), not a stdlib frame.
+  **Location:** `hooks/guard-trusted-writes.py:143-144`
+  **Evidence:** executed
+  **Verified:** closed stdin (`<&-`) produced a deny reason containing `at line 612`.
+  **Not verified:** module-level errors (the suite's FileNotFoundError case asserts this; not rerun here).
+  **route: code-fact-check**
+
+The `except ValueError` narrowing itself is not endorsed: Finding 1 is a bypass of it.
 
 ## Primitive sweep
 
-Primitive: filesystem path construction / stat / open on hook-computed paths
+Primitive: JSON deserialization of untrusted input
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `hooks/guard-trusted-writes.py:232` `os.stat(TAINT_DIR / sid)` | S2, S3 | sid filter :609; empty-sid return | cleared (Finding 3 for unknowable states) |
-| `hooks/guard-trusted-writes.py:187` `open(marker)` in `fetch_summary` | S2, S3 | reached only when tainted; `except Exception` | cleared — unchanged, never raises out |
-| `hooks/guard-trusted-writes.py:268` `os.path.abspath(cfg)` | S3 | none (raises at module level) | cleared — now caught by the excepthook (deny) |
-| `hooks/guard-trusted-writes.py:254` `Path.home()` | S3 | none | cleared — excepthook deny (not built in the suite, per research doc) |
+| `hooks/guard-trusted-writes.py:612` `json.load(sys.stdin)` | S1 (decoded via S2) | `except ValueError` → defer; others → excepthook deny | Finding 1 (non-UTF-8 decode defers), Finding 2 (int digit limit defers) |
+| `hooks/guard-trusted-writes.py` `fetch_summary` (marker JSON lines) | taint marker file | lenient per-line parse | cleared: unchanged in this range, SOFT ask text only |
 
-Primitive: deserialization
-| Call site | Source | Guard | Disposition |
-|---|---|---|---|
-| `hooks/guard-trusted-writes.py:600` `json.load(sys.stdin)` | S1 | `except Exception: defer()` | Finding 1 (RecursionError/MemoryError defer) |
-| `hooks/guard-trusted-writes.py:197` `json.loads(ln)` (marker log) | S4 | per-line `except` | cleared — enriches ask text only |
-
-Primitive: serialization to the hook protocol
-| Call site | Source | Guard | Disposition |
-|---|---|---|---|
-| `hooks/guard-trusted-writes.py:141` excepthook `json.dumps` | S5 | `ensure_ascii`, whitespace fold, 300-char cap | Finding 2 (Informational) |
-| `hooks/guard-trusted-writes.py:160` `emit` `json.dumps` | S1 (`name`), S3 (`TAINT_DIR`), S5 (`err`) | `ensure_ascii` | cleared — `err` bounded to 300 chars, no S1 text |
+Serialization out (`json.dumps` in `_deny_uncaught` and `emit`): S3 text, JSON-escaped with `ensure_ascii`; cleared (no injection into the hook's JSON).
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | RecursionError/MemoryError in `json.load` defers a HARD-tier call (pre-existing) | Medium | B1, B5 | `hooks/guard-trusted-writes.py:599-602` | Low |
-| 2 | Excepthook reason keeps control/bidi chars | Informational | B4, B5 | `hooks/guard-trusted-writes.py:140` | Medium |
-| 3 | Three unknowable taint states read as untainted (pre-existing) | Informational | B2, B3 | `hooks/guard-trusted-writes.py:229-235` | High |
-| 4 | Lockout proportionate; "and retry" wording | Informational | B3, B4 | `hooks/guard-trusted-writes.py:145-149` | Medium |
+| 1 | Non-UTF-8 stdin encoding turns a HARD Bash deny into a defer via `UnicodeDecodeError` | Medium | B1, B2 | `hooks/guard-trusted-writes.py:607-614` | High (mechanism) / Medium (reach) |
+| 2 | Over-long integer literal defers (`ValueError` from int digit limit) | Informational | B1 | `hooks/guard-trusted-writes.py:611-614` | High / Low reach |
+| 3 | No persistent lockout from the narrowing; per-call denials are H2-consistent | Informational | B1 | `hooks/guard-trusted-writes.py:611-614` | Medium |
 
 ## Overall Assessment
 
-The change does what it sets out to do: the taint read can no longer reach a HARD decision, and every uncaught exception I could raise (module-level, in `main()`, KeyboardInterrupt, recursion, an exception inside the excepthook's own formatting) ends in a deny on exit 0 or exit 2, never exit 1. No exit-1 path was found. The excepthook's JSON cannot be injected into, and its text leaks nothing beyond same-uid paths and errno messages. The lockout it creates is proportionate under H2/S1. The one remaining no-decision path on a HARD call inside the hook's control is pre-existing and adjacent: `main()`'s `except Exception` around `json.load` also swallows `RecursionError`/`MemoryError` from well-formed but pathological input (Finding 1). Narrowing that clause to `ValueError` is a one-line fix that fits this branch's purpose; its real-world reachability depends on Claude Code's handling of unknown tool-input keys, which was not tested. No findings within the code paths read block merge; endorsement claims are executed but pending code-fact-check verdicts.
-
-## Goal-Alignment Note
-
-- **Success criterion (verbatim):** "A markdown report saved to /workspace/.worktrees/wt-2026-12-15-guard-taint-check-fail-closed/docs/reviews/security-review-2026-12-15-guard-taint-check-fail-closed.md, structured per the security-reviewer skill."
-- **Answered:** all four focus questions. Exit-1/no-decision paths: none found from exceptions (in the excepthook, SystemExit, KeyboardInterrupt, threads (none exist), recursion); exit 0 with no output remains for `json.load` RecursionError/MemoryError (Finding 1) and a closed fd 1 (probe case 6, not reachable under Claude Code). SOFT ask: reached on both SOFT branches; the cases that still read as untainted are in Finding 3. Leakage/injection: Finding 2 and the third endorsement claim. Lockout proportionality: Finding 4.
-- **Out of scope:** the excepthook line-number bug (the fact-check already filed it); NotebookEdit; N2/A8 Bash shapes; hostile same-uid tampering with markers (S1).
-- **Escalate:** none.
+The pass-1 fix does what it set out to do: deep nesting, closed stdin and memory errors now reach the excepthook and deny. The excepthook's new frame matching and character filter cannot turn a deny into an allow: every failure mode I tried yields either a deny with sanitized text or exit 2, both of which block. There is no injection into the hook's JSON, and the reason text leaks nothing the model's context lacks. The one material gap is next to the line the fix drew. `UnicodeDecodeError` counts as a "malformed document", but it is really a statement about the hook's environment. Under an ASCII stdin codec, any non-ASCII HARD Bash write gets no opinion (executed). The cause predates this commit and the fix is local: decode `sys.stdin.buffer` as UTF-8 explicitly. That is the single most important thing to address. Endorsement claims are executed and scoped; no categorical all-clear is given.

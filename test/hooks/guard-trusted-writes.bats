@@ -15,6 +15,8 @@
 #      permissions.deny, Claude Code #39344). A path that is HARD only after
 #      resolve() is named by no deny rule, so the hook denies it itself (N1).
 #   5. Malformed or non-object input is a silent exit 0, never a traceback.
+#      Input that is well formed but cannot be read (deep nesting, a closed
+#      stdin), and any other error the hook does not catch, is a deny (H2).
 #
 # "Defer" is the hook's documented no-opinion signal: exit 0 with NO output.
 # Taint is driven through CC_WEB_TAINT_DIR (read by both hooks) and HOME is a
@@ -1460,6 +1462,7 @@ decide() {
   why=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")
   [[ "$why" == *"FileNotFoundError"* ]] || { echo "$why"; return 1; }
   [[ "$why" == *"guard-trusted-writes.py"* ]] || { echo "$why"; return 1; }
+  [[ "$why" == *"until the cause is fixed"* ]] || { echo "$why"; return 1; }
   # The line named is the guard's own innermost frame (the abspath call in
   # config_dir()), not the innermost stdlib frame (posixpath.py's getcwd).
   local n
@@ -1477,7 +1480,18 @@ decide() {
   assert_decision deny
   local why
   why=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")
+  # A Python whose json parses this depth would judge the HARD write itself
+  # (still a deny); where it raises, the reason names the error and says the
+  # cause is this call's input, not the setup.
+  if python3 -c 'import json; json.loads("["*100000 + "]"*100000)' 2>/dev/null; then return 0; fi
   [[ "$why" == *"RecursionError"* ]] || { echo "$why"; return 1; }
+  [[ "$why" == *"this call's input"* ]] || { echo "$why"; return 1; }
+  [[ "$why" != *"until the cause is fixed"* ]] || { echo "$why"; return 1; }
+}
+
+@test "a HARD Bash write with a non-ASCII character denies under an ASCII stdin codec" {
+  PYTHONIOENCODING=ascii run python3 "$GUARD" <<<"$(bash_payload "echo x > $HOOKFILE # café")"
+  assert_decision deny
 }
 
 # --- Malformed input: silent exit 0 ---

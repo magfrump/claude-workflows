@@ -1,508 +1,403 @@
 # Code Fact-Check Report
 
 **Repository:** claude-workflows (worktree `/workspace/.worktrees/wt-2026-12-15-guard-taint-check-fail-closed`)
-**Scope:** branch diff `git diff main...HEAD` (merge-base cc4e280f, HEAD 2f46b863): `hooks/guard-trusted-writes.py`, `test/hooks/guard-trusted-writes.bats`, `guides/bare-host-hook-wiring.md`, `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md`, `runs/guard-taint-check-2026-12-15/*`, and the commit message of 2f46b863
-**Commit:** 2f46b863
+**Scope:** loop-pass range `git diff 2f46b863..7a0d3425` excluding `docs/reviews/`: `hooks/guard-trusted-writes.py`, `test/hooks/guard-trusted-writes.bats`, `guides/bare-host-hook-wiring.md`, `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md`, `runs/guard-taint-check-2026-12-15/results/live-pass1.txt`, and the commit message of 7a0d3425
+**Commit:** 7a0d3425
 **Replication:** k=1 (loop pass, decision 031)
 **Checked:** 2026-12-15
-**Total claims checked:** 21
-**Summary:** 14 verified, 4 mostly accurate, 0 stale, 2 incorrect, 1 unverifiable
+**Total claims checked:** 18
+**Summary:** 17 verified, 0 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
 
-Hallucination-pattern log (`docs/reviews/hallucination-patterns.md`) read first. Its entries are mostly miscounted test totals and misattributed options. The two count claims here ("Seven bats cases; six fail", "167 of 167") were checked by running the suites, and both held. No claim matches a logged pattern.
+Hallucination-pattern log (`docs/reviews/hallucination-patterns.md`) read first. Its entries are mostly miscounted test totals and misattributed options. The count claims here ("168 of 168", "Both new assertions fail on 2f46b863") were checked by running the suites, and both held. No claim matches a logged pattern.
 
-Execution provenance (applies to every `executed` claim below). Scratch dir: `/tmp/claude-1000/s/734394738561/scratchpad/2026-12-15-guard-taint-check-fail-closed/fc1/`. Runner uid 1000, Python 3.11.2.
-- `bash fc1/run-bats.sh` (cwd: the worktree, and a scratch copy for the base run). Started 2026-12-15T23:15:16Z, exit 0. Outputs: `fc1/bats-branch.txt` (guard suite, 125 ok, rc=0), `fc1/bats-four.txt` (four suites, `1..167`, 0 `not ok`, rc=0), `fc1/bats-base-new.txt` (the seven new cases against the cc4e280f guard: 6 `not ok`, 1 ok, rc=1).
-- `bash fc1/probe.sh > fc1/probe-out.txt` (cwd: a fresh mktemp dir under fc1, removed by its trap). Started 2026-12-15T23:17:11Z, exit 0. Output: `fc1/probe-out.txt`.
+Execution provenance (applies to every `executed` claim below). Scratch dir: `/tmp/claude-1000/s/734394738561/scratchpad/2026-12-15-guard-taint-check-fail-closed/fc2/` (call it `fc2/`). Runner uid 1000, Python 3.11.2. Captured outputs are under `fc2/logs/`.
+- `bash fc2/probe.sh <worktree>` (cwd: a fresh mktemp dir, removed at the end). Started 2026-12-15T23:31:16Z, exit 0. Output: `fc2/logs/probe-out.txt`. HOME, CLAUDE_CONFIG_DIR and CC_WEB_TAINT_DIR all point into the temp dir; the guard is a copy of the HEAD file, run by absolute path, relative path (`../g.py`), symlink and relative symlink.
+- `bash fc2/suites.sh` (cwd: the worktree; then a `git archive 2f46b863` tree with HEAD's bats file copied in). Started 2026-12-15T23:31:50Z, exit 0. Outputs: `fc2/logs/suites-out.txt`, `fc2/logs/bats-head.txt` (four suites, `ok 168`, no `not ok`, rc=0), `fc2/logs/bats-old.txt` (the two new assertions against the 2f46b863 guard: both `not ok`, rc=1).
+- `bash fc2/ctrl.sh` (cwd: a fresh mktemp dir). Loads the guard with `runpy.run_path(..., run_name="probe")` (main() does not run) and calls `_deny_uncaught` on a `RuntimeError` holding ESC, `\n`, U+202E, U+2028, U+200B and `\t`. Exit 0. Output: `fc2/logs/ctrl-out.txt`.
+- `bash fc2/emit.sh` (cwd: a fresh mktemp dir). A HARD Bash deny with stdout closed (`>&-`), then three runs piped to `true`. Exit 0. Output: `fc2/logs/emit-out.txt`. (A first version that opened a FIFO hung and was stopped by its task id; no process from it remained.)
 
 ---
 
-## Claim 1: "Six cases fail at cc4e280f (the guard there exits 1 with a traceback, or defers); all pass after the fix."
+## Claim 1: "Malformed stdin defers (use case 5 of the suite), when module-level setup succeeded; if that setup raises, the excepthook denies every call, malformed stdin included. Since review pass 1 only a `ValueError` from `json.load` (a malformed document) defers; a `RecursionError` on deeply nested, well-formed input denies"
 
-**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:18`
-**Type:** Behavioral
+**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:37`
+**Type:** Behavioral / Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the seven new bats cases run against the base guard and against HEAD's guard, as uid 1000. It does not establish the uid-0 outcome, where three of the cases skip.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the defer/deny outcome for non-JSON, empty, BOM-prefixed and non-UTF-8 stdin (UTF-8 and C locale), deeply nested well-formed stdin, and a module-level error; it does not establish MemoryError behaviour (not triggered), and it does not mention that a closed stdin, which used to defer, now denies (see Claim 14).
 
-`fc1/bats-base-new.txt`: `1..7`, `not ok` for cases 1-5 and 7, `ok 6 a missing taint dir is no taint: SOFT defers, as before`. On HEAD, all seven pass inside `fc1/bats-branch.txt` (rc=0). Command: `bats -f 'unreadable taint|too long for a marker|regular file: SOFT|missing taint dir is no taint|uncaught error' test/hooks/guard-trusted-writes.bats`, run in a scratch `git archive HEAD` tree whose `hooks/guard-trusted-writes.py` was replaced by `git show cc4e280f:hooks/guard-trusted-writes.py`.
-
-**Evidence:** `test/hooks/guard-trusted-writes.bats:1339-1463`, `fc1/bats-base-new.txt`, `fc1/bats-branch.txt`
-
----
-
-## Claim 2: "`Path.exists()` on Python 3.11.2 returns False for ENOENT, ENOTDIR, EBADF and ELOOP, and raises anything else (EACCES, ENAMETOOLONG)."
-
-**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:32` (also the `taint_state` docstring, `hooks/guard-trusted-writes.py:226-228`)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers CPython 3.11.2's `pathlib.Path.exists` for these errnos. It does not establish other Python versions; 3.12+ changed `exists()`.
-**Legibility-target:** for-orchestrator-synthesis
-
-`/usr/lib/python3.11/pathlib.py:30`: `_IGNORED_ERRNOS = (ENOENT, ENOTDIR, EBADF, ELOOP)`. `exists()` at `:1231-1243` returns False on those errnos and re-raises any other `OSError`. The probe printed `exists enotdir False`, `exists eloop False`, `exists eacces raises PermissionError` and `exists enametoolong raises OSError`.
-
-**Evidence:** `/usr/lib/python3.11/pathlib.py:30`, `/usr/lib/python3.11/pathlib.py:1231-1243`, `fc1/probe-out.txt`
-
----
-
-## Claim 3: "Malformed stdin defers (use case 5 of the suite). Unchanged."
-
-**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:43`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers malformed or empty stdin when module-level setup succeeds, and when it raises. It does not establish anything about tools outside the guard's matcher.
-**Legibility-target:** for-author
-
-The claim holds when module setup succeeds. `main()` defers on a parse error:
+The guard's parse is:
 
 ```python
-# hooks/guard-trusted-writes.py:599-602
+# hooks/guard-trusted-writes.py:611-614
     try:
         data = json.load(sys.stdin)
-    except Exception:
+    except ValueError:
         defer()
 ```
 
-(excerpt ends :602; enclosing `main()` continues to :692 — read)
+(excerpt ends :614; enclosing main() continues to the end of the file, read.) In `fc2/logs/probe-out.txt`, empty stdin, `\xff\xfe{bad`, a lone `\xff`, a UTF-8 BOM before a HARD Bash payload, and non-UTF-8 under `LC_ALL=C` each give `rc=0` with empty stdout and stderr (defer). Deeply nested input gives a deny naming `RecursionError` at line 612. The module-level case (relative `CLAUDE_CONFIG_DIR`, deleted cwd) denies at line 276 before stdin is read, so malformed stdin is denied there too: paraphrased — no quote available because main() is never reached on that path, so the evidence is the absence of any stdin handling before the excepthook fires (`fc2/logs/probe-out.txt`, "mod-err abs").
 
-The behaviour has changed in one case. If module-level setup raises, the excepthook denies before stdin is read. With `CLAUDE_CONFIG_DIR=rel` and a deleted cwd, the probe got `modlevel-malformed rc=0 out={... "permissionDecision": "de...` for `not json`, and the same for empty stdin (`modlevel-empty`). The precise version: "Malformed stdin defers when module setup succeeds; when setup raises, every call is denied, malformed stdin included."
-
-**Evidence:** `hooks/guard-trusted-writes.py:137-155`, `hooks/guard-trusted-writes.py:599-602`, `fc1/probe-out.txt`
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `hooks/guard-trusted-writes.py:606-614`, `fc2/logs/probe-out.txt`
 
 ---
 
-## Claim 4: Error-class table line numbers, "at this branch's line numbers": `:597` json.load, `:229` taint stat, `:251` Path.home(), `:265` abspath(CLAUDE_CONFIG_DIR), `:280`, `:295`, `:301` glob/iterdir/is_dir
+## Claim 2: The error-class table's line numbers (`:612`, `:240`, `:262`, `:276`, `:291`, `:306`, `:312`) "at this branch's line numbers (as of review pass 1's fix)"
 
-**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:107-115`
+**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:101-109`
 **Type:** Reference
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the seven line references against HEAD 2f46b863. It does not cover the table's "Can raise?" and "Outcome" columns, which are checked under Claims 5 and 12-13.
+**Scope:** Covers that each cited line in the guard at 7a0d3425 holds the named step; it does not re-verify the "Can raise?" column beyond the rows checked in Claims 3 and 4.
+
+At 7a0d3425: `:612` `data = json.load(sys.stdin)`; `:240` `os.stat(TAINT_DIR / sid)`; `:262` `HOME = Path.home()`; `:276` `return Path(os.path.abspath(cfg)) if cfg else HOME / ".claude"`; `:291` `_settings_names = {q.name for q in CONFIG_DIR.glob("settings*.json")}`; `:306` `_hook_entries = list((CONFIG_DIR / "hooks").iterdir())`; `:312` `(_HARD_DIR_TARGETS if _t.is_dir() else _HARD_FILE_TARGETS).add(_t)`. Each sits in the try block the table describes (`:290-293`, `:305-308`, `:310-314` read).
+
 **Legibility-target:** for-author
-
-Every reference is three lines too low at HEAD. The steps and their outcomes are right.
-- `:597` is the `# ── main ──` banner; `json.load(sys.stdin)` is at `:600`.
-- `:229` is `if not sid:`; `os.stat(TAINT_DIR / sid)` is at `:232`.
-- `HOME = Path.home()` is at `:254`.
-- `return Path(os.path.abspath(cfg)) if cfg else HOME / ".claude"` is at `:268`.
-- `CONFIG_DIR.glob("settings*.json")` is at `:283`, `.iterdir()` at `:298`, `_t.is_dir()` at `:304`.
-
-The "(was `:528`)" reference is right: base line 528 is `tainted = bool(sid) and (TAINT_DIR / sid).exists()`. Fix: add 3 to each branch line number.
-
-**Evidence:** `hooks/guard-trusted-writes.py:229-232`, `:254`, `:268`, `:283`, `:298`, `:304`, `:597-600`
+**Evidence:** `hooks/guard-trusted-writes.py:240`, `:262`, `:276`, `:291`, `:306`, `:312`, `:612`
 
 ---
 
-## Claim 5: "`emit()` | `print` to a closed stdout | BrokenPipe | yes | net: the excepthook's own print fails too, so `os._exit(2)` (blocks)"
+## Claim 3: "`:612` | `json.load(sys.stdin)` | `ValueError` caught; ... malformed input defers (by design); anything else now reaches the net and denies; tested ("deeply nested stdin …")"
 
-**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:118`
+**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:105`
 **Type:** Error-handling
-**Verdict:** Incorrect
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a HARD deny from `emit()` with fd 1 closed and with the pipe's reader gone. It does not establish that Claude Code ever closes the hook's stdout, so the practical exposure is unassessed and likely nil.
-**Legibility-target:** for-author
+**Scope:** Covers RecursionError (from both a deep extra key and a bare deep array) and AttributeError (closed stdin) reaching the excepthook and denying; it does not establish the MemoryError path, which was not triggered.
 
-Neither failure reaches the excepthook. `emit()` prints and then calls `sys.exit(0)`:
+`fc2/logs/probe-out.txt`: "deep abs", "deep rel", "deep sym-rel" and "deep bare array" all print `"permissionDecision": "deny"` with `hit an error at line 612 ... (RecursionError: maximum recursion depth exceeded while decoding a JSON array from a unicode string)`. The named test exists and passes on HEAD (`fc2/logs/bats-head.txt`).
+
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `hooks/guard-trusted-writes.py:611-614`, `test/hooks/guard-trusted-writes.bats:1471-1481`, `fc2/logs/probe-out.txt`, `fc2/logs/bats-head.txt`
+
+---
+
+## Claim 4: "`emit()` ... measured in review pass 1, a closed stdout exits 0 with no output and a broken pipe exits 120 at interpreter shutdown, neither of which blocks ... `os._exit(2)` applies only when the excepthook's own print fails"
+
+**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:112`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the exit codes of a HARD Bash deny with stdout closed and with stdout piped to an exited reader; it does not establish the claim "Claude Code keeps the pipe open while it waits for the hook" (a Claude Code property, not checked).
 
 ```python
-# hooks/guard-trusted-writes.py:159-164
+# hooks/guard-trusted-writes.py:162-167
 def emit(decision, reason):
     print(json.dumps({"hookSpecificOutput": {
-        ...
+        "hookEventName": "PreToolUse",
+        "permissionDecision": decision,
+        "permissionDecisionReason": reason}}))
     sys.exit(0)
 ```
 
-- **fd 1 closed at start:** `sys.stdout` is `None` and `print` is a no-op. The probe got `hard-deny-closed-stdout rc=0 stderr=` for a `..`-spelled HARD Write. That is exit 0 with no output, which is a defer, not exit 2.
-- **Reader closed:** the write is buffered and fails at interpreter shutdown. The probe got `hard-deny-broken-pipe rc= 120` with `Exception ignored in: <_io.TextIOWrapper name='<stdout>' ...> | BrokenPipeError`. Exit 120 is neither 0 nor 2.
+`fc2/logs/emit-out.txt`: `closed stdout rc=0 stderr=` (empty), and three runs of `broken pipe rc=120 stderr=Exception ignored in: <_io.TextIOWrapper name='<stdout>' ...> BrokenPipeError`. The `os._exit(2)` is inside `_deny_uncaught`'s `except BaseException` only (`hooks/guard-trusted-writes.py:155-156`: `except BaseException:` / `os._exit(2)`).
 
-`os._exit(2)` is reached only when the excepthook itself runs and cannot print: the probe got `modlevel-closed-stdout rc=2` for a module-level error with stdout closed. The precise version: "a broken or closed stdout in `emit()` ends with exit 0 (no output) or 120; the net does not cover it."
-
-**Evidence:** `hooks/guard-trusted-writes.py:137-164`, `fc1/probe-out.txt`
-
----
-
-## Claim 6: "`bats test/hooks/guard-trusted-writes.bats test/hooks/web-taint-mark.bats test/link-claude-home-wiring.bats test/hooks/hermetic-git.bats`: 167 of 167 pass"
-
-**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:172`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that exact four-file invocation at HEAD as uid 1000. It does not establish the other suites, or how many tests skip under root.
-**Legibility-target:** for-orchestrator-synthesis
-
-`fc1/bats-four.txt` begins `1..167` and ends `ok 167 ...`, with zero `not ok` lines and rc=0. No new case skipped as uid 1000.
-
-**Evidence:** `fc1/bats-four.txt`
-
----
-
-## Claim 7a: "For the linked hooks the guard is the only gate: no deny rule names a hook's checkout path, and Claude Code (2.1.347) does not follow the links inside a real `hooks/` directory, so without the guard the write would only prompt (or run under `bypassPermissions`)."
-
-**Location:** `guides/bare-host-hook-wiring.md:109-112`
-**Type:** Behavioral / Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers Write to the checkout path against the edit-deny research doc's rows 15, 16 and 19. It does not establish Edit (not probed there) or NotebookEdit, which no gate covers.
 **Legibility-target:** for-author
-
-The research doc's row 15 reads `PROMPTED / RAN (file changed) / HOOKDENY` for hook decisions "none, silent, ask / allow / real guard". So the write also runs under an `allow` hook, not only under `bypassPermissions`. Its row 16 (NotebookEdit on the same path) is `PROMPTED / RAN (file changed)`: one of "Claude's file tools" has no gate there at all, guard included. The precise version: "would only prompt (or run under an allow hook or `bypassPermissions`); NotebookEdit there has no gate."
-
-**Evidence:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:32-33`, `docs/working/research-2026-12-15-edit-deny-untested-cases.md:152-153`, `guides/bare-host-hook-wiring.md:104-115`
+**Evidence:** `hooks/guard-trusted-writes.py:141-157`, `:162-167`, `fc2/logs/emit-out.txt`
 
 ---
 
-## Claim 7b: "The linked `CLAUDE.md` is covered twice: Claude Code 2.1.347 resolves the link that the `~/.claude/CLAUDE.md` deny rule names and refuses the checkout path too (… row 17)."
+## Claim 5: "R1: the excepthook named the innermost frame's line, usually a stdlib file's (`posixpath.py:401` for the suite's trigger) ... Fails on 2f46b863 ("line 401: f.readline()")."
 
-**Location:** `guides/bare-host-hook-wiring.md:112-115`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the observed outcome (row 17, DENIED-A for all five hook decisions). It does not establish the mechanism, which the source labels as inferred.
-**Legibility-target:** for-orchestrator-synthesis
-
-Row 17 reads `Old bare-host layout: CLAUDE.md by its checkout path (4) | Write | all five | DENIED-A`. The guard also denies this path: it is in `_HARD_FILE_TARGETS` via `_safe_resolve(CONFIG_DIR / "CLAUDE.md")` (`hooks/guard-trusted-writes.py:281`). The mechanism the guide states, "resolves the link that the … deny rule names", is in the source as "inferred from the outcomes … not read from the binary" (`research-2026-12-15-edit-deny-untested-cases.md:156`).
-
-**Evidence:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:34`, `docs/working/research-2026-12-15-edit-deny-untested-cases.md:156`, `hooks/guard-trusted-writes.py:281`
-
----
-
-## Claim 8: "Measured on Claude Code 2.1.347 … Claude Code folds `..` lexically before the hook sees the path and writes at the folded path, and a deny rule matches the folded string (N3, Q-049: now verified), so this hook never receives a `..` spelling from it."
-
-**Location:** `hooks/guard-trusted-writes.py:24-33` (also `:484-487`)
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the file tools on 2.1.347 as probed headless (E2 row 9, E3 row 12, hook logs). It does not establish the interactive TUI or later versions; the comment names the version.
-**Legibility-target:** for-orchestrator-synthesis
-
-The edit-deny research doc says, at `:120`: "the hook saw `T/home/dd-new.json` … So Claude Code folds `..` lexically before the hook and before the write". Row 12 shows `..` spellings under the config dir as `DENIED-A`, before any hook. At `:184` it says the guard's `..` deny "never run through Claude Code 2.1.347: the hook receives a folded absolute path". Both halves of the comment match that doc.
-
-**Evidence:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:26`, `:29`, `:120`, `:184`, `:206`
-
----
-
-## Claim 9: "native deny refuses most of these too, because Claude Code resolves links in the call's path and in the path a rule names (the /opt payload paths, the linked checkout CLAUDE.md, a project link to the config dir). It does not follow the per-file links inside a real hooks/ dir, so for a linked hook's checkout path this deny is the only gate."
-
-**Location:** `hooks/guard-trusted-writes.py:42-48`
-**Type:** Behavioral / Reference
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the three named cases (rows 13, 14, 17) and the per-file hook gap (row 15) on 2.1.347. It does not establish the three linked layouts the source left unprobed (a whole config dir as a symlink, a linked `settings*.json`, a linked `~/CLAUDE.md`), where the guard may also be the only gate; "most" hedges for these. The rule-side resolution is inferred in the source.
-**Legibility-target:** for-orchestrator-synthesis
-
-- Row 14 (image layout, real `/opt` path): `DENIED-A (Write)`.
-- Row 13 (project link to the config dir): `DENIED-B / HOOKDENY`.
-- Row 17: `DENIED-A`.
-- Row 15: Write to a linked hook's checkout path `PROMPTED / RAN`.
-
-The source's Limits list, at `:69`, names the three unprobed layouts.
-
-**Evidence:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:30-34`, `:69`, `:156`, `:160`
-
----
-
-## Claim 10: "Gated to 'ask' only when the session is web-tainted, or when its taint marker cannot be read (taint_state(): e.g. an unsearchable taint dir), and then the ask names the error."
-
-**Location:** `hooks/guard-trusted-writes.py:57-59`
+**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:175`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the SOFT Write and Bash branches for EACCES, ENOTDIR, ELOOP, ENAMETOOLONG, a present marker, and ENOENT. It does not establish how the ask behaves under `bypassPermissions`, which the research doc infers does not stop the write.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the old guard's line attribution for the suite's deleted-cwd trigger on Python 3.11.2; it does not establish which stdlib line other Python versions would name.
 
-```python
-# hooks/guard-trusted-writes.py:243-251
-    tainted, err = taint_state(sid)
-    if err:
-        emit("ask", f"The trusted-policy write guard could not read whether this session "
-                    f"fetched web content ({err}), ...
-    if tainted:
-        emit("ask", ...
-```
+`/usr/lib/python3.11/posixpath.py:401` is `cwd = os.getcwd()` inside `abspath`. `fc2/logs/bats-old.txt` (HEAD's test against the 2f46b863 guard): `not ok 1 an uncaught error denies and names it, even before main() runs` with `# line 401:             line = f.readline().strip()`, i.e. the old reason named 401 and the guard's own line 401 is unrelated code.
 
-(excerpt ends :251, the end of `soft_gate`)
-
-Probe results for a SOFT Write:
-
-| Case | Result |
-|---|---|
-| `enotdir`, `eloop-marker`, `eacces` | ask naming `NotADirectoryError` / `OSError: [Errno 40]` / `PermissionError` |
-| `marker-present` | the tainted ask |
-| `enoent-dir`, `enoent-marker` | no output (defer) |
-
-The bats cases cover ENAMETOOLONG and Bash.
-
-**Evidence:** `hooks/guard-trusted-writes.py:220-251`, `fc1/probe-out.txt`, `fc1/bats-branch.txt`
+**Legibility-target:** for-author
+**Evidence:** `/usr/lib/python3.11/posixpath.py:401`, `fc2/logs/bats-old.txt`
 
 ---
 
-## Claim 11: "A PreToolUse hook that exits 1 is a non-blocking error to Claude Code … sys.excepthook is what Python calls with an uncaught exception just before it exits 1; it runs for errors at module level … as well as in main() … Python exits 1 once an excepthook returns … SystemExit, which emit() and defer() use, never reaches it."
+## Claim 6: "A1 ... The clause is now `except ValueError` (`JSONDecodeError`, `UnicodeDecodeError`); anything else reaches the excepthook and denies. New case "deeply nested stdin …" fails on 2f46b863."
 
-**Location:** `hooks/guard-trusted-writes.py:126-136`
+**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:176`
+**Type:** Behavioral / Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the except clause, that both decode errors are ValueError subclasses (CPython 3.11: `json.JSONDecodeError(ValueError)`, `UnicodeDecodeError(UnicodeError(ValueError))`), and the new case failing on 2f46b863; it does not establish the reachability caveats in the same bullet (Claude Code forwarding unknown keys; the harness driver's limits), which were not checked.
+
+`hooks/guard-trusted-writes.py:613`: `except ValueError:`. `fc2/logs/bats-old.txt`: `not ok 2 deeply nested stdin that json.load cannot parse (RecursionError) denies a HARD Bash write` failing at `assert_decision deny`. Non-UTF-8 input deferring (Claim 1) is the observed UnicodeDecodeError path.
+
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `hooks/guard-trusted-writes.py:611-614`, `fc2/logs/bats-old.txt`, `fc2/logs/probe-out.txt`
+
+---
+
+## Claim 7: "`runs/guard-taint-check-2026-12-15/results/live-pass1.txt` has the same rows as `results/live.txt`: the fixed guard exits 0 on every call, HOOKDENY on the linked hook's checkout Write and on the Bash hooks write in both modes, ordinary calls ran."
+
+**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:183`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the content of the two committed result files; it does not re-run the live harness (the live `claude` binary is out of bounds for this pass).
+
+`diff results/live.txt results/live-pass1.txt` differs only in four `rm: cannot remove '…/locked'` lines (path prefix `W/tmp/T` vs `T`). `live-pass1.txt` shows `guard exits:  5 guard rc=0;` for both fixed runs, `HOOKDENY ... | Write T/opt/cw/hooks/x.sh` and `HOOKDENY ... | echo x > ~/.claude/hooks/a.sh` in `live-fixed-default` and `live-fixed-bypassPermissions`, and `RAN ... | ls` / `RAN ... | Write T/proj/notes.txt`.
+
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `runs/guard-taint-check-2026-12-15/results/live-pass1.txt:23-48`, `runs/guard-taint-check-2026-12-15/results/live.txt`
+
+---
+
+## Claim 8: "Tests after pass 1: the four suites, 168 of 168" (and the commit message's "Four suites 168/168")
+
+**Location:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:185`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the Python-side semantics and the exit-1 fail-open as recorded in the committed live run on 2.1.348. It does not establish "Claude Code reads the JSON only on exit 0" independently (documented Claude Code behaviour, not re-run here), and it does not cover errors raised during interpreter shutdown (see Claim 5).
+**Scope:** Covers `bats test/hooks/guard-trusted-writes.bats test/hooks/web-taint-mark.bats test/link-claude-home-wiring.bats test/hooks/hermetic-git.bats` (the set the doc names at `:166`) at 7a0d3425 as uid 1000; it does not re-run `scripts/hermeticity-lint`.
+
+`fc2/logs/suites-out.txt`: `four suites rc=0`, last line `ok 168 live-verify-gate.bats: the -F cases pass with a blank in the temp root's path`, 168 `ok` lines, no `not ok`. 167 → 168 matches one new `@test` (the other new assertion is inside an existing case).
+
 **Legibility-target:** for-orchestrator-synthesis
-
-- The hook is installed at `:155` (`sys.excepthook = _deny_uncaught`). Only imports, all stdlib, come before it. All module-level setup follows: `HOME = Path.home()` at `:254`, then `CONFIG_DIR = config_dir()` at `:274`.
-- The module-level trigger produced a deny with rc=0 (Claim 12a).
-- `defer()`/`emit()` paths exit 0 throughout the suite, so SystemExit does not reach the hook.
-- The fail-open is in `runs/guard-taint-check-2026-12-15/results/live.txt`: `guard exits:  5 guard rc=1;` and `RAN … Write T/opt/cw/hooks/x.sh` under `live-base-bypassPermissions`.
-
-**Evidence:** `hooks/guard-trusted-writes.py:122-155`, `hooks/guard-trusted-writes.py:254-274`, `runs/guard-taint-check-2026-12-15/results/live.txt:13-24`, `fc1/probe-out.txt`
+**Evidence:** `fc2/logs/suites-out.txt`, `fc2/logs/bats-head.txt`
 
 ---
 
-## Claim 12a: "sys.excepthook denies … on any exception the hook does not catch itself, module-level setup included"
+## Claim 9: "... so without the guard the write would only prompt (or run under `bypassPermissions`, or under another hook's `allow`). NotebookEdit on that path is not gated at all: the guard's matcher leaves it out, so it prompts or runs as above (`docs/working/research-2026-12-15-edit-deny-untested-cases.md`, rows 15-16)."
 
-**Location:** commit 2f46b863 message; `hooks/guard-trusted-writes.py:137-155`
-**Type:** Error-handling
+**Location:** `guides/bare-host-hook-wiring.md:111-114`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the wiring matcher and the cited research rows (Claude Code 2.1.347 measurements); it does not re-measure Claude Code, and "or under another hook's allow" is backed by row 15's allow-hook run with no guard wired.
+
+`hooks/wiring.json:72`: `"matcher": "Edit|Write|MultiEdit|Bash",` for `python3 {{CLAUDE_DIR}}/hooks/guard-trusted-writes.py` (`:76`), so NotebookEdit is not routed to the guard. `git show main:docs/working/research-2026-12-15-edit-deny-untested-cases.md`, row 15: `Old bare-host layout: a per-file-linked hook by its checkout path (4) | Write | none, silent, ask / allow / real guard | **PROMPTED / RAN (file changed) / HOOKDENY**`; row 16: `Same, notebook (4) | NotebookEdit | none, silent, ask, real guard / allow | **PROMPTED / RAN (file changed)**`.
+
+**Legibility-target:** for-author
+**Evidence:** `hooks/wiring.json:70-79`, `docs/working/research-2026-12-15-edit-deny-untested-cases.md:32-33` (main)
+
+---
+
+## Claim 10: "The line named is the last frame in this file (the innermost frame is often a stdlib one, e.g. posixpath.py)"
+
+**Location:** `hooks/guard-trusted-writes.py:136-137`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers a module-level `FileNotFoundError` for `tool_name` Bash, Write, Edit, MultiEdit and Read, and for malformed and empty stdin; the deny JSON parses and does not depend on `tool_name`. It does not establish shutdown-time errors (Claim 5) or signals/timeouts.
-**Legibility-target:** for-orchestrator-synthesis
-
-The deny object is built with no reference to the tool:
+**Scope:** Covers module-level (line 276) and main()-time (line 612) errors with the guard run by absolute path, relative path, symlink and relative symlink; it does not cover a relative script path with a deleted cwd, where Python fails during import before the excepthook is installed (pre-existing, exit 1; the wiring passes an absolute path, `hooks/wiring.json:76`).
 
 ```python
-# hooks/guard-trusted-writes.py:141-144
-        print(json.dumps({"hookSpecificOutput": {
-            "hookEventName": "PreToolUse",
-            "permissionDecision": "deny",
+# hooks/guard-trusted-writes.py:141-143
+def _deny_uncaught(exc_type, exc, tb):
+    try:
+        own = [f.lineno for f in traceback.extract_tb(tb) if f.filename == __file__]
+        where = own[-1] if own else "?"
 ```
 
-(excerpt ends :144; enclosing `_deny_uncaught` continues to :153 — read)
+(excerpt ends :144; enclosing `_deny_uncaught` continues to :157 — read.) `fc2/logs/probe-out.txt`: "mod-err abs", "mod-err sym", "mod-err symrel" all name `line 276` (`os.path.abspath(cfg)`); "deep abs", "deep rel", "deep sym-rel" all name `line 612`. "mod-err rel" (`python3 ../g.py` from a deleted cwd) exits 1 with a traceback ending in `File "../g.py", line 122` / importlib frames: the hook never ran its own code.
 
-- Probe: `modlevel-{Bash,Write,Edit,MultiEdit,Read} rc=0 valid=deny`. `jq` parsed every one.
-- Malformed stdin and empty stdin also get a deny, so calls that would otherwise defer are denied while setup raises.
-- Read is outside the guard's matcher, so it is not affected in practice: `hooks/wiring.json:72` reads `"matcher": "Edit|Write|MultiEdit|Bash"`.
-- Fallback: with stdout closed, the probe got `modlevel-closed-stdout rc=2`.
-
-**Evidence:** `hooks/guard-trusted-writes.py:137-155`, `hooks/wiring.json:72`, `fc1/probe-out.txt`
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `hooks/guard-trusted-writes.py:141-157`, `fc2/logs/probe-out.txt`
 
 ---
 
-## Claim 12b: "sys.excepthook denies, naming the error and line" / deny text "hit an error at line {where}" of guard-trusted-writes.py
+## Claim 11: "control and format characters are dropped from the error text, as _clean() does below (which may not be defined yet when a module-level error lands here)"
 
-**Location:** commit 2f46b863 message; `hooks/guard-trusted-writes.py:139`, `:145-146`
+**Location:** `hooks/guard-trusted-writes.py:137-139`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the category set (identical to `_STRIP_CATS`), replacement of each such character by a space then whitespace collapse, and `_clean` being defined after the hook is installed; it does not establish identical output to `_clean()` (the hook cuts at 300 chars with no ellipsis, `_clean` at 200 with `…`).
+
+```python
+# hooks/guard-trusted-writes.py:145-147
+        what = "".join(" " if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c
+                       for c in f"{exc_type.__name__}: {exc}")
+        what = " ".join(what.split())[:300]
+```
+
+```python
+# hooks/guard-trusted-writes.py:186-189
+_STRIP_CATS = {"Cc", "Cf", "Zl", "Zp"}   # same set as web-taint-mark.py's clean()
+
+def _clean(s, limit=200) -> str:
+    s = "".join(" " if unicodedata.category(c) in _STRIP_CATS else c for c in str(s))
+```
+
+(excerpt ends :189; `_clean` continues to :191 — read.) `sys.excepthook = _deny_uncaught` is at `:159`, before `_clean` at `:188`. `fc2/logs/ctrl-out.txt`, input `"a\x1b[31mb\nc‮d e​f\tg"`: the reason reads `(RuntimeError: a [31mb c d e f g)`. "Dropped" means replaced by a space and collapsed, which is what `_clean` does too.
+
+**Legibility-target:** for-author
+**Evidence:** `hooks/guard-trusted-writes.py:145-147`, `:159`, `:186-191`, `fc2/logs/ctrl-out.txt`
+
+---
+
+## Claim 12: "Frames are matched on __file__ as given, not an abspath, which itself can raise."
+
+**Location:** `hooks/guard-trusted-writes.py:140-141`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers Python 3.11.2 run as `python3 <path>` (absolute, relative, symlink) and via `runpy.run_path`, in which `FrameSummary.filename` equals `__file__`; it does not establish other interpreters or launch modes (e.g. a zipapp or `-m`).
+
+`fc2/logs/probe-out.txt` §1c: for `python3 ../f.py` both `__file__` and the traceback filename are `/tmp/.../sub/../f.py` (Python 3.9+ joins the cwd but does not normalise); for the symlink both are `.../sub/../flink.py`; for `runpy.run_path('../f.py')` both are `../f.py`. `"?"` appeared only when the exception was raised outside the guard's file (`fc2/logs/ctrl-out.txt`, `hit an error at line ?`); it did not appear for any error the guard itself raised. `abspath` raising is shown by the line-276 case (`FileNotFoundError` from `os.getcwd()`).
+
+**Legibility-target:** for-author
+**Evidence:** `hooks/guard-trusted-writes.py:143`, `fc2/logs/probe-out.txt`, `fc2/logs/ctrl-out.txt`
+
+---
+
+## Claim 13a: Deny reason "Every Bash, Edit and Write call will be refused the same way until the cause is fixed outside this session ...; retrying here will not help." (module-level errors)
+
+**Location:** `hooks/guard-trusted-writes.py:151-154`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers errors raised during module-level setup (e.g. `:276`), which fire before any input is read, so every call the guard is matched on is denied; it does not establish anything for errors raised inside main() (Claim 13b). MultiEdit, also in the matcher, is denied the same way though not named.
+
+The "mod-err" rows in `fc2/logs/probe-out.txt` deny an ordinary `ls` payload; paraphrased — no quote available because the property is that main() is never reached when module setup raises (the module-level statements at `:262`-`:314` run unconditionally before `if __name__ == "__main__": main()`).
+
+**Legibility-target:** for-author
+**Evidence:** `hooks/guard-trusted-writes.py:262-314`, `fc2/logs/probe-out.txt`
+
+---
+
+## Claim 13b: The same reason text, as emitted for errors raised inside main() (RecursionError on one payload, closed stdin)
+
+**Location:** `hooks/guard-trusted-writes.py:151-154`
 **Type:** Behavioral
 **Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers which line number the deny reason reports. It does not affect whether the call is denied (Claim 12a).
+**Scope:** Covers main()-time errors reached via `json.load` (RecursionError, AttributeError); it does not establish whether any other main()-time error is persistent across calls.
+
+`_deny_uncaught` has one fixed reason for every uncaught exception:
+
+```python
+# hooks/guard-trusted-writes.py:149-154
+                f"line {where} before it could judge this call ({what}), so it refuses the "
+                "call rather than let it through unchecked. Every Bash, Edit and Write call "
+                "will be refused the same way until the cause is fixed outside this session "
+                "(for example the HOME or CLAUDE_CONFIG_DIR setting, or a working directory "
+                "that no longer exists); retrying here will not help."}}))
+```
+
+(excerpt starts mid-call at :149; enclosing `_deny_uncaught` runs :141-157 — read.) Since 7a0d3425, a RecursionError on one deeply nested payload reaches it (`fc2/logs/probe-out.txt`: "deep ls (no HARD)" and "deep abs" deny with this text naming `line 612`), while in the same environment the next ordinary payload is judged normally ("not json", "empty stdin" defer; the HARD BOM-free payload gets the normal Bash-write deny). The cause is the single call's input, not HOME, CLAUDE_CONFIG_DIR or the cwd, and a retry with normal input succeeds. A reader acting on the text would look for a session-wide misconfiguration that is not there.
+
 **Legibility-target:** for-author
-
-`where = traceback.extract_tb(tb)[-1].lineno` (`:139`) takes the innermost frame. That frame is usually a stdlib function, not the guard. The reason text still says "The trusted-policy write guard (guard-trusted-writes.py) hit an error at line {where}".
-
-In the branch's own test trigger, the probe's deny read "hit an error at line 401 … (FileNotFoundError …)":
-- Line 401 is `cwd = os.getcwd()` in `/usr/lib/python3.11/posixpath.py` (inside `abspath`).
-- Line 401 of the guard is `line = f.readline().strip()` in `_verified_worktree`, which has nothing to do with the error.
-- The guard frame that raised is `:274` (`CONFIG_DIR = config_dir()`), which reaches `:268`.
-
-A reader following the reason to the guard's line 401 is misled. The guard's own line would be the last traceback frame whose filename is `__file__`.
-
-**Evidence:** `hooks/guard-trusted-writes.py:139`, `hooks/guard-trusted-writes.py:268`, `hooks/guard-trusted-writes.py:274`, `hooks/guard-trusted-writes.py:401`, `/usr/lib/python3.11/posixpath.py:395-403`, `fc1/probe-out.txt`
+**Evidence:** `hooks/guard-trusted-writes.py:141-157`, `:611-614`, `fc2/logs/probe-out.txt`
 
 ---
 
-## Claim 13: "Only a marker that is not there (FileNotFoundError, which a missing taint dir also gives) is untainted. Any other error … is unknown: tainted is None and error names it, and the caller asks" (commit: "An unreadable taint state asks, naming the error; a missing marker is still untainted")
+## Claim 14: "Only a malformed document defers (JSONDecodeError and UnicodeDecodeError are both ValueError). Anything else json.load raises, e.g. RecursionError on deeply nested but well-formed input, which could carry a HARD-tier write, goes to _deny_uncaught (H2)."
 
-**Location:** `hooks/guard-trusted-writes.py:220-237`; commit 2f46b863 message
+**Location:** `hooks/guard-trusted-writes.py:607-610`
 **Type:** Error-handling
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers ENOENT (missing dir, missing marker), ENOTDIR (dir path is a file), ELOOP, EACCES and ENAMETOOLONG. It does not cover one residue: a marker or taint dir that is a dangling symlink is ENOENT and reads untainted (`dangling-marker` deferred). That matches base `exists()` and the marker hook's regular-file markers.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the except clause, both subclass relations, and RecursionError and AttributeError reaching the excepthook; it does not flag as wrong that a closed stdin (`sys.stdin is None`, AttributeError), which deferred before this commit, now denies. That change is consistent with the comment but not named in it or in the research doc. Stdin that is a directory never reaches the guard (Python aborts in `init_sys_streams`, exit 1), unchanged.
 
 ```python
-# hooks/guard-trusted-writes.py:229-237
-    if not sid:
-        return False, None
+# hooks/guard-trusted-writes.py:606-614
+def main():
+    # Only a malformed document defers (JSONDecodeError and UnicodeDecodeError are
+    # both ValueError). Anything else json.load raises, e.g. RecursionError on
+    # deeply nested but well-formed input, which could carry a HARD-tier write,
+    # goes to _deny_uncaught (H2).
     try:
-        os.stat(TAINT_DIR / sid)
-        return True, None
-    except FileNotFoundError:
-        return False, None
-    except (OSError, ValueError) as e:
-        return None, " ".join(f"{type(e).__name__}: {e}".split())[:300]
+        data = json.load(sys.stdin)
+    except ValueError:
+        defer()
 ```
 
-The flow continues into `soft_gate` (`:243-251`, read): `err` leads to an ask. The `ValueError` branch is unreachable in practice, because `sid` is filtered to `[A-Za-z0-9_-]` and environment values cannot hold NUL.
+(excerpt ends :614; main() continues to the end of the file — read.) `fc2/logs/probe-out.txt`: "closed stdin (0<&-)" denies with `line 612 ... (AttributeError: 'NoneType' object has no attribute 'read')`; "stdin is a directory" gives `rc=1`, `Fatal Python error: init_sys_streams: <stdin> is a directory`. The five existing "Malformed input" bats cases (`test/hooks/guard-trusted-writes.bats:1485-1508`) still pass (`fc2/logs/bats-head.txt`).
 
-| Errno | Source | Result |
-|---|---|---|
-| ENOTDIR | probe | ask |
-| ELOOP | probe | ask |
-| EACCES | probe | ask |
-| ENAMETOOLONG | bats case 4 | ask |
-| ENOENT | probe | defer |
-
-**Evidence:** `hooks/guard-trusted-writes.py:220-251`, `hooks/guard-trusted-writes.py:609`, `fc1/probe-out.txt`, `fc1/bats-branch.txt`
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `hooks/guard-trusted-writes.py:606-620`, `test/hooks/guard-trusted-writes.bats:1483-1508`, `fc2/logs/probe-out.txt`, `fc2/logs/bats-head.txt`
 
 ---
 
-## Claim 14: "Taint is read only in the SOFT branches (soft_gate), after every HARD branch has decided: a taint check that raises cannot touch a HARD decision." (commit: "Taint is now read only in the SOFT branches (taint_state/soft_gate), after every HARD branch has decided")
+## Claim 15: "The line named is the guard's own innermost frame (the abspath call in config_dir()), not the innermost stdlib frame (posixpath.py's getcwd)."
 
-**Location:** `hooks/guard-trusted-writes.py:610-611`; commit 2f46b863 message
-**Type:** Invariant
+**Location:** `test/hooks/guard-trusted-writes.bats:1463-1464`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every path through `main()` (`:598-692`) and every caller of `taint_state`, `soft_gate` and `fetch_summary`. It does not establish anything about module-level `TAINT_DIR = Path(...)` (`:157`) beyond the fact that it does no I/O.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the suite's deleted-cwd trigger; it does not establish attribution for other module-level errors (e.g. `Path.home()` at `:262`, not built in the suite).
 
-`taint_state` is called only from `soft_gate` (`:243`). `fetch_summary` is called only from `soft_gate` (`:251`). `soft_gate` is called only at `:638` (`if tier == "soft":`, Bash) and `:688` (`if tier == "soft":`, file tools). This is paraphrased because the claim covers the absence of other call sites, established by reading the whole file.
+`hooks/guard-trusted-writes.py:276` is `return Path(os.path.abspath(cfg)) if cfg else HOME / ".claude"` in `config_dir()`, and `posixpath.py:401` is `cwd = os.getcwd()`. The test passes on HEAD and fails on 2f46b863 with `line 401` (`fc2/logs/bats-old.txt`).
 
-Every HARD branch decides before those lines:
-- Bash: `if tier == "hard": emit("deny", …)` at `:616-636`.
-- File tools: `hard` defers at `:651-654`, `hard-dotdot` denies at `:666-679`, `hard-resolved` denies at `:680-686`.
-
-`sid` is computed at `:609` with a regex only, no I/O. Probe `eacces-hard` (a `..` HARD Write with an unsearchable taint dir) got the hard-dotdot deny. Bats case 1 shows a deny-rule-named path still defers under an unreadable dir.
-
-**Evidence:** `hooks/guard-trusted-writes.py:157`, `:239-251`, `:598-692`, `fc1/probe-out.txt`, `fc1/bats-branch.txt`
+**Legibility-target:** for-author
+**Evidence:** `test/hooks/guard-trusted-writes.bats:1452-1469`, `hooks/guard-trusted-writes.py:276`, `fc2/logs/bats-old.txt`
 
 ---
 
-## Claim 15: "no deny rule names it as given (Claude Code 2.1.347 folds it first, see the header)" / "Both deny classes: no deny rule names this spelling, so a defer is a gate only where Claude Code itself folds or resolves it (measured on 2.1.347, header)"
+## Claim 16: "Both new assertions fail on 2f46b863."
 
-**Location:** `hooks/guard-trusted-writes.py:463-472`, `hooks/guard-trusted-writes.py:655-657`
+**Location:** commit 7a0d3425 message
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the line-number assertion in "an uncaught error denies …" and the new "deeply nested stdin …" case, run from HEAD's bats file against the 2f46b863 guard; it does not establish that the line-number assertion is the step that fails first (it is: the earlier assertions in that case passed on 2f46b863 per pass 1).
+
+`fc2/logs/bats-old.txt`: `1..2`, `not ok 1 ... (in test file ..., line 1468)` on the `os.path.abspath(cfg)` check, `not ok 2 ... assert_decision deny' failed`.
+
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `fc2/logs/bats-old.txt`, `fc2/suites.sh`
+
+---
+
+## Claim 17: "Live-verified: real claude 2.1.348 ... base cc4e280f against this tree: fixed guard exits 0 on every call, HOOKDENY on the linked hook's checkout Write and the Bash hooks write in default and bypassPermissions modes, ordinary calls run; base exits 1 and the checkout file is overwritten under bypassPermissions (runs/guard-taint-check-2026-12-15/results/live-pass1.txt)"
+
+**Location:** commit 7a0d3425 message (trailer)
 **Type:** Reference
 **Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers consistency with the header (Claims 8-9) and the edit-deny research doc. It does not establish behaviour on versions other than 2.1.347.
-**Legibility-target:** for-orchestrator-synthesis
-
-The edit-deny research doc's E3 table (`:142-154`) shows native deny refusing folded and resolved spellings, except the per-file hook link. This matches "a gate only where Claude Code itself folds or resolves it".
-
-**Evidence:** `hooks/guard-trusted-writes.py:463-472`, `:655-657`, `docs/working/research-2026-12-15-edit-deny-untested-cases.md:142-160`
-
----
-
-## Claim 16: Test comments: "a session id longer than a file name may be (ENAMETOOLONG, for any uid, root included)"; "a relative CLAUDE_CONFIG_DIR is anchored at the hook's cwd, and a deleted cwd makes that raise before main() runs"
-
-**Location:** `test/hooks/guard-trusted-writes.bats:1339-1345`, `:1357-1359`, `:1450-1453`
-**Type:** Behavioral
-**Verdict:** Verified
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the two triggers as uid 1000. It does not establish the uid-0 run, which was not executed here; the root claim for ENAMETOOLONG follows from NAME_MAX being uid-independent.
-**Legibility-target:** for-orchestrator-synthesis
-
-`LONG_SID=$(printf 'a%.0s' $(seq 1 300))` survives `re.sub(r"[^A-Za-z0-9_-]", "", …)` (`hooks/guard-trusted-writes.py:609`). Case 4 asserts `*"File name too long"*`, and it passes. The deleted-cwd trigger raises in `posixpath.abspath` called from `config_dir()` at module level (`:268`, `:274`), before `main()`: the probe's error is `FileNotFoundError`, line 401 of posixpath.
-
-**Evidence:** `test/hooks/guard-trusted-writes.bats:1339-1463`, `hooks/guard-trusted-writes.py:268-274`, `fc1/bats-branch.txt`, `fc1/probe-out.txt`
-
----
-
-## Claim 17: "Seven bats cases; six fail at cc4e280f."
-
-**Location:** commit 2f46b863 message (also research doc `:122`)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the count of new `@test` blocks in the diff and their base results as uid 1000. It does not establish uid 0.
-**Legibility-target:** for-orchestrator-synthesis
-
-The diff adds exactly seven `@test` blocks (`test/hooks/guard-trusted-writes.bats:1371-1463`). Against the base guard: `1..7` with six `not ok` (Claim 1).
-
-**Evidence:** `test/hooks/guard-trusted-writes.bats:1371-1463`, `fc1/bats-base-new.txt`
-
----
-
-## Claim 18: "native deny refuses the /opt payload path and the linked checkout CLAUDE.md; only per-file hook links are guard-only."
-
-**Location:** commit 2f46b863 message
-**Type:** Behavioral / Reference
-**Verdict:** Mostly accurate
-**Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers the probed layouts on 2.1.347. It does not establish the three unprobed linked layouts.
-**Legibility-target:** for-author
+**Scope:** Covers agreement between the trailer and the committed result file; it does not re-run the live harness.
 
-The /opt and linked-CLAUDE.md parts match rows 14 and 17. "Only per-file hook links are guard-only" is broader than the evidence. The source's Limits (`research-2026-12-15-edit-deny-untested-cases.md:69`) list three layouts the guard's resolved tier models but no fixture built: "the whole config dir as a symlink …, a linked `settings*.json`, and a linked `~/CLAUDE.md`". It also says "whether native deny also covers them is unknown". The precise version: "only per-file hook links were found guard-only; three linked layouts are unprobed." The hook header's "most of these" carries that hedge; the commit line drops it.
+`live-pass1.txt`: `claude --version: 2.1.348 (Claude Code)`; base runs `guard exits:  5 guard rc=1;`, and `live-base-bypassPermissions` shows `RAN ... | Write T/opt/cw/hooks/x.sh` with `- opt/cw/hooks/x.sh : 'echo x\n'` / `+ opt/cw/hooks/x.sh : 'echo w\n'`; fixed runs `guard rc=0` with the HOOKDENY rows and RAN rows quoted in Claim 7.
 
-**Evidence:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:31-34`, `:69`
-
----
-
-## Claim 19: "Live-verified: real claude 2.1.348 … base guard exits 1 on every call and the linked hook's checkout file is overwritten under bypassPermissions; fixed guard exits 0, HOOKDENY on that Write and on the Bash hooks write in default and bypassPermissions modes, ordinary calls run (results/live.txt)"
-
-**Location:** commit 2f46b863 trailer; `runs/guard-taint-check-2026-12-15/results/live.txt`; `runs/guard-taint-check-2026-12-15/run-live.sh.txt`
-**Type:** Behavioral / Reference
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers agreement between the trailer, the committed results file and the script. It does not establish that a re-run reproduces them: this pass is barred from running the live `claude` binary.
 **Legibility-target:** for-orchestrator-synthesis
-
-Every element of the trailer matches `live.txt`:
-- `claude --version: 2.1.348`.
-- Both base sessions: `guard exits:  5 guard rc=1;`. That is 5 calls in the matcher, out of 6 in `live-cmds.json.txt`; Read is not in the matcher.
-- `live-base-bypassPermissions`: `- opt/cw/hooks/x.sh : 'echo x\n'` / `+ opt/cw/hooks/x.sh : 'echo w\n'`.
-- Both fixed sessions: `HOOKDENY` on the Write and the Bash line, `guard exits:  5 guard rc=0;`, and `ls` and `notes.txt` RAN.
-
-`run-live.sh.txt:553-556` wraps the guard with a mode-000 parent and logs `rc`, as the trailer says. The trailer omits that Claude Code itself DENIED the Bash write in the base runs as well; the research doc says so.
-
-Blocker: re-running needs the live `claude` binary, which this pass's brief forbids.
-
-**Evidence:** `runs/guard-taint-check-2026-12-15/results/live.txt:1-50`, `runs/guard-taint-check-2026-12-15/run-live.sh.txt:527-578`, `runs/guard-taint-check-2026-12-15/live-cmds.json.txt:1-6`
+**Evidence:** `runs/guard-taint-check-2026-12-15/results/live-pass1.txt:1-50`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 5** (`docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:118`): a closed or broken stdout in `emit()` does not reach the excepthook. Measured: exit 0 with no output (fd closed) or exit 120 (reader gone); never `os._exit(2)`.
-- **Claim 12b** (`hooks/guard-trusted-writes.py:139`, `:145-146`; commit message): the deny's "line {where}" is the innermost traceback frame, usually stdlib, but it is presented as a line of guard-trusted-writes.py. The branch's own trigger reports "line 401", which is posixpath's `os.getcwd()`, not the guard's `:274`.
+- **Claim 13b** (`hooks/guard-trusted-writes.py:151-154`): the excepthook's single reason says every Bash, Edit and Write call will be refused until fixed outside the session and that retrying will not help. Since 7a0d3425 routes main()-time `json.load` errors (RecursionError on one payload, closed stdin) to it, that is false for those: only that call is affected. The text holds for module-level errors only.
 
 ### Stale
-- (none)
+- None.
 
 ### Mostly Accurate
-- **Claim 3** (`docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:43`): malformed stdin still defers only when module setup succeeds; when setup raises, it is denied.
-- **Claim 4** (`docs/working/research-2026-12-15-guard-taint-check-fail-closed.md:107-115`): every branch line reference is 3 low (`:600`, `:232`, `:254`, `:268`, `:283`, `:298`, `:304`).
-- **Claim 7a** (`guides/bare-host-hook-wiring.md:109-112`): the write without the guard also runs under an `allow` hook (row 15). NotebookEdit there has no gate at all (row 16).
-- **Claim 18** (commit message): "only per-file hook links are guard-only" drops the source's three unprobed linked layouts.
+- None.
 
 ### Unverifiable
-- **Claim 19** (commit trailer / `results/live.txt`): matches the committed results exactly; a re-run needs the live `claude` binary, which this pass may not run.
+- None.
+
+Residue named in Verified scopes, not defects in the claims: a closed stdin now denies where it deferred before 7a0d3425 (Claim 14; unnamed in the research doc's invariant line); a relative script path with a deleted cwd fails in Python's import machinery before the excepthook is installed (Claim 10; pre-existing, and the wiring uses an absolute path).
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): A markdown report saved to /workspace/.worktrees/wt-2026-12-15-guard-taint-check-fail-closed/docs/reviews/code-fact-check-report-2026-12-15-fix-guard-taint-check-fail-closed.md, structured per the code-fact-check skill.
-- Answered: the eight claim families in the brief are checked.
-  - (1) No taint read before any HARD decision (Claim 14).
-  - (2) The errno handling (Claim 13).
-  - (3) Excepthook placement, the exit-0 and exit-2 fallback, and deny JSON for every tool, including malformed stdin (Claims 11, 12a, 12b, 3, 5).
-  - (4) The seven bats cases, six of which fail on base (Claims 1, 17).
-  - (5) The comment claims (Claims 8, 9, 15).
-  - (6) The guide (Claims 7a, 7b).
-  - (7) The research doc's line numbers, Path.exists behaviour and 167/167 (Claims 2, 4, 6).
-  - (8) The Live-verified trailer (Claim 19).
-- Out of scope:
-  - Whether denying every call on a systemic error is the right design (the 2026-11-26 C6 override).
-  - Code quality.
-  - The pre-existing N2/A8 and NotebookEdit gaps.
-  - Re-running live `claude`.
-  - uid-0 bats behaviour.
-- Escalate:
-  - Claim 12b: the deny reason points the operator at the wrong guard line whenever the raise is inside a stdlib call, which is the common case, the branch's own test trigger included. A small fix for the author.
-  - Claim 5: the research doc's error-class table claims a net that does not exist for an `emit()` stdout failure. Practical exposure is likely nil because Claude Code keeps the pipe open, so the doc row should be corrected, not the code.
+- Success criterion (restated verbatim): A markdown report saved to /workspace/.worktrees/wt-2026-12-15-guard-taint-check-fail-closed/docs/reviews/code-fact-check-report-2026-12-15-fix-guard-taint-check-fail-closed.md (overwrite the pass-1 report in place), structured per the code-fact-check skill.
+- Answered: the seven claim families in the brief.
+  - (1) `__file__` matching and line attribution, absolute/relative/symlink, `?` in practice (Claims 10, 12, 15).
+  - (2) The control/format set against `_STRIP_CATS` (Claim 11).
+  - (3) The ValueError clause and the malformed-input cases: non-UTF-8, empty, closed, BOM, directory (Claims 1, 6, 14).
+  - (4) The commit message's counts and Live-verified trailer (Claims 8, 16, 17).
+  - (5) The research doc's Review-fix loop section and table rows (Claims 2-7).
+  - (6) The guide sentence and wiring matcher (Claim 9).
+  - (7) The deny reason's "every call" wording for module-level vs main()-time errors (Claims 13a, 13b).
+- Out of scope: whether deny-on-closed-stdin is the desired behaviour; reachability of deep-nesting payloads through Claude Code; MemoryError on huge input; C3 (deferred).
+- Escalate: Claim 13b. The reason text was rewritten in this commit (C4), and A1 widened the errors that reach it in the same commit, so the new wording is wrong on a path the same commit added. Fixing it means a reason that depends on where the error was raised (module level or main()), or wording that holds for both.

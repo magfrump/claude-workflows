@@ -34,7 +34,7 @@ How the check is made to raise in the suite (criterion 1): a taint dir below a m
 - A deny-rule-named HARD path still defers to the deny rule (the "hard" class), whatever the taint state. [observed: new test "unreadable taint dir: HARD Bash writes …" asserts the defer]
 - "No opinion" is exit 0 with no output. [observed: `defer()`] Ordinary calls keep that under an unreadable taint dir (new test, and the live run's `ls` and `notes.txt` rows).
 - The tainted ask texts are unchanged byte for byte (`soft_gate` builds the same two strings). [observed: the existing ask tests pass]
-- Malformed stdin defers (use case 5 of the suite), when module-level setup succeeded; if that setup raises, the excepthook denies every call, malformed stdin included. Since review pass 1 only a `ValueError` from `json.load` (a malformed document) defers; a `RecursionError` on deeply nested, well-formed input denies (it could carry a HARD write).
+- Malformed stdin defers (use case 5 of the suite), when module-level setup succeeded; if that setup raises, the excepthook denies every call, malformed stdin included. Since review pass 1 only a `ValueError` from `json.load` (a malformed document) defers; a `RecursionError` on deeply nested, well-formed input denies (it could carry a HARD write). Since pass 2 stdin is decoded as UTF-8 whatever the locale's codec, an unreadable or closed stdin denies, and the deny reason tells a per-call input error ("a call with ordinary input is judged as usual") from a setup error ("every call … until the cause is fixed outside Claude"). Still deferring: an integer literal past Python's 4300-digit limit (a `ValueError`; Claude Code's `JSON.stringify` cannot emit one).
 
 ## Prior art
 
@@ -98,15 +98,15 @@ Other choices, one line each:
 
 ## Error-class search (criterion 3)
 
-Every filesystem or parse step reached before a decision, at this branch's line numbers (as of review pass 1's fix).
+Every filesystem or parse step reached before a decision, at this branch's line numbers (as of review pass 2's fix).
 
 | Line | Step | Can raise? | Reached on a HARD path? | Outcome now |
 |---|---|---|---|---|
-| `:612` | `json.load(sys.stdin)` | `ValueError` caught; `RecursionError`/`MemoryError` on deep nesting were caught by `except Exception` (review pass 1, security finding 1) | yes: well-formed input with a deep extra key can carry a HARD write | malformed input defers (by design); anything else now reaches the net and denies; tested ("deeply nested stdin …") |
-| `:240` (was `:528`) | taint marker `stat` | EACCES, ENAMETOOLONG, ENOTDIR, ELOOP | no longer: only from `soft_gate`, after every HARD branch | SOFT asks, naming the error; tested (mode 000, long sid, file as dir) |
-| `:262` | `Path.home()` | RuntimeError when HOME is unset and the uid has no passwd entry | yes, every call (module level) | net denies; not built in the suite (needs a uid with no passwd entry; HOME unset here falls back to pwd, observed) |
-| `:276` | `os.path.abspath(CLAUDE_CONFIG_DIR)` | FileNotFoundError when the value is relative and the cwd was deleted | yes, every call | net denies, naming the error; tested ("an uncaught error denies …") |
-| `:291`, `:306`, `:312` | config-dir glob, hooks-dir iterdir, per-entry `is_dir()` | caught per site (C1) | – | unchanged |
+| `:627` | `json.loads(stdin bytes decoded as UTF-8)` | `ValueError` caught; `RecursionError`/`MemoryError` on deep nesting were caught by `except Exception` (review pass 1, security finding 1) | yes: well-formed input with a deep extra key can carry a HARD write | malformed input defers (by design); anything else now reaches the net and denies; tested ("deeply nested stdin …") |
+| `:250` (was `:528`) | taint marker `stat` | EACCES, ENAMETOOLONG, ENOTDIR, ELOOP | no longer: only from `soft_gate`, after every HARD branch | SOFT asks, naming the error; tested (mode 000, long sid, file as dir) |
+| `:272` | `Path.home()` | RuntimeError when HOME is unset and the uid has no passwd entry | yes, every call (module level) | net denies; not built in the suite (needs a uid with no passwd entry; HOME unset here falls back to pwd, observed) |
+| `:286` | `os.path.abspath(CLAUDE_CONFIG_DIR)` | FileNotFoundError when the value is relative and the cwd was deleted | yes, every call | net denies, naming the error; tested ("an uncaught error denies …") |
+| `:301`, `:316`, `:322` | config-dir glob, hooks-dir iterdir, per-entry `is_dir()` | caught per site (C1) | – | unchanged |
 | `_safe_resolve`, `_is_soft_path`, `_verified_worktree`, `classify_path`'s `abspath`, the deny-reason `name` | caught per site | – | – | unchanged |
 | `classify_path` with odd paths | none observed | – | – | scratch probe (`fuzz.py`): a lone surrogate, NUL, a 300-char component, a 6000-char path, `~nosuchuser`, a list or dict value, `..`, `/` all returned exit 0 with a decision or none, on base and fixed guard |
 | `emit()` | `print` to a closed stdout or a broken pipe | BrokenPipe / EBADF | yes | not covered: measured in review pass 1, a closed stdout exits 0 with no output and a broken pipe exits 120 at interpreter shutdown, neither of which blocks. Claude Code keeps the pipe open while it waits for the hook, so exposure is taken to be nil; `os._exit(2)` applies only when the excepthook's own print fails |
@@ -180,9 +180,17 @@ Rubric: `docs/reviews/code-review-rubric-2026-12-15-fix-guard-taint-check-fail-c
 - C2, C4: control and format characters are stripped from the error text in the deny reason; the reason says every Bash, Edit and Write call will be refused until the cause is fixed outside the session, in place of "and retry".
 - C3 (taint states the guard cannot know read as untainted: a relative or empty `CC_WEB_TAINT_DIR`, an empty `session_id`) deferred: pre-existing, SOFT-only, and `web-taint-mark.py` cannot record taint there either. Revisit if a shipped script ever sets `CC_WEB_TAINT_DIR`, or the taint marker moves.
 
+**Pass 2** (`/code-review --loop-pass`, range 2f46b863..7a0d3425; fact-check k=1 and all three core critics, the loop's one short-circuit having been used). Fixes:
+- R2 (fact-check 13b, api-consistency 1): pass 1's new reason text said every call would be refused until the setup was fixed, which is false for an error inside `main()` (one deeply nested payload, a closed stdin). The excepthook now picks the remedy by whether a `main` frame is among the guard's own frames; both suite triggers check their wording. Fails on 7a0d3425.
+- A6 (security, Medium, pre-existing): `json.load(sys.stdin)` decoded with the locale's codec, so under `PYTHONIOENCODING=ascii` a valid HARD payload holding one non-ASCII character raised `UnicodeDecodeError` (a `ValueError`) and deferred. Stdin is now read as bytes and decoded as UTF-8; new bats case, fails on 7a0d3425.
+- C6, C9: the setup remedy lists MultiEdit and says "outside Claude, in your own shell", like the other deny reasons. C7: the taint-state error text goes through `_clean()`. C8: the suite's use case 5 and the invariant line say unreadable input denies. C11 (performance): the error text is cut to 2000 characters before the character filter. The deep-nesting case no longer assumes the running Python raises at that depth (performance note on Python 3.14): where it parses, the HARD write is denied on its own merits.
+- C10 (security, Informational): an over-long integer literal still defers; recorded in the code comment and the invariant line, not changed (Claude Code cannot emit one).
+
 Live re-check after the pass-1 fix (same script, base cc4e280f against this working tree, `claude` 2.1.348): `runs/guard-taint-check-2026-12-15/results/live-pass1.txt` has the same rows as `results/live.txt`: the fixed guard exits 0 on every call, HOOKDENY on the linked hook's checkout Write and on the Bash hooks write in both modes, ordinary calls ran.
 
 Tests after pass 1: the four suites, 168 of 168; `scripts/hermeticity-lint --root .` clean (140 files).
+
+Live re-check after the pass-2 fix (same script and base): `runs/guard-taint-check-2026-12-15/results/live-pass2.txt`, the same rows again; it also shows the guard reading stdin as bytes works under the real `claude` (every fixed-guard call exits 0 with the expected decision). Tests after pass 2: the four suites, 169 of 169; lint clean (140 files).
 
 ## Files read
 
