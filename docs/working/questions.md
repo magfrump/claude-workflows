@@ -26,14 +26,14 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-463](#q-463--blocked-2026-12-14-override-log-prefilter-1) | you: judgment | Brief 2026-12-14-override-log-prefilter's build loop asks: how should the override-log pre-filter branch pr... | 2026-12-14 |
-| [Q-464](#q-464--merge-2026-12-15-no-workflow-baseline-arm-f594e368f71f) | you: judgment | Merge the no-workflow baseline arm at f594e368? This is your Q-456 [1], "measure first": a test-harness opt... | 2026-12-14 |
-| [Q-465](#q-465--merge-2026-12-15-which-code-review-runs-b238ad40be46) | you: judgment | Merge the "which code-review runs" probe at b238ad40? It is a research doc only. Its finding: on Claude Cod... | 2026-12-14 |
-| [Q-466](#q-466--merge-2026-12-15-permission-premises-retest-375a81772d90) | you: judgment | Merge the permission-premises re-test at 375a8177? It is a research doc plus a corrected paragraph in `guid... | 2026-12-14 |
-| [Q-467](#q-467--merge-2026-12-15-mod-gap-probe-d4f9c9a9ab84) | you: judgment | Merge the mod-gap probe at d4f9c9a9? It is a research doc only. Its main finding: in cc-isolated on Claude ... | 2026-12-14 |
-| [Q-468](#q-468--merge-2026-12-15-remembered-go-ahead-probe-0525e2f61cf0) | you: judgment | Merge the remembered go-ahead probe at 0525e2f6? It is a research doc only. Its finding: on Claude Code 2.1... | 2026-12-14 |
-| [Q-469](#q-469--merge-2026-12-15-fact-check-report-names-404031d17863) | you: judgment | Merge the fact-check report names fix at 404031d1? It changes skill text: the code-review skill would save ... | 2026-12-14 |
-| [Q-473](#q-473--merge-2026-12-15-lite-review-pin-sonnet-cd2de0185ebb) | you: judgment | Merge the Sonnet 5.5 default for the fix-drift check at cd2de018? This is the change you picked in Q-470 (t... | 2026-12-14 |
+| [Q-463](#q-463--blocked-2026-12-14-override-log-prefilter-1) | you: judgment | Q-463: [1] | 2026-12-14 |
+| [Q-464](#q-464--merge-2026-12-15-no-workflow-baseline-arm-f594e368f71f) | you: judgment | Q-464: [1] | 2026-12-14 |
+| [Q-465](#q-465--merge-2026-12-15-which-code-review-runs-b238ad40be46) | you: judgment | Q-465: [1] | 2026-12-14 |
+| [Q-466](#q-466--merge-2026-12-15-permission-premises-retest-375a81772d90) | you: judgment | Q-466: [1] | 2026-12-14 |
+| [Q-467](#q-467--merge-2026-12-15-mod-gap-probe-d4f9c9a9ab84) | you: judgment | Q-467: [1] | 2026-12-14 |
+| [Q-468](#q-468--merge-2026-12-15-remembered-go-ahead-probe-0525e2f61cf0) | you: judgment | Q-468: [1] | 2026-12-14 |
+| [Q-469](#q-469--merge-2026-12-15-fact-check-report-names-404031d17863) | you: judgment | Q-469: [1] | 2026-12-14 |
+| [Q-473](#q-473--merge-2026-12-15-lite-review-pin-sonnet-cd2de0185ebb) | you: judgment | Q-473: [1] | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 <!-- index:end -->
@@ -82,7 +82,8 @@ cc-isolated "$T"
 ```
 
 ### Q-463 · blocked-2026-12-14-override-log-prefilter-1
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-463: [1]
 
 Brief 2026-12-14-override-log-prefilter's build loop asks: how should the override-log pre-filter branch proceed, now that its review-fix loop has passed its three-iteration cap?
 
@@ -157,7 +158,8 @@ TIP 1ac03417ce48f3e2a6e8993c0d781287e1d6eba2. `--marker`'s lines, as printed (lo
 > This marker replaces d1a1f380, an earlier marker whose body had lines over 300 bytes.
 
 ### Q-464 · merge-2026-12-15-no-workflow-baseline-arm-f594e368f71f
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-464: [1]
 
 Merge the no-workflow baseline arm at f594e368? This is your Q-456 [1], "measure first": a test-harness option that runs each fixture with no workflow text loaded, plus its first results.
 
@@ -288,7 +290,8 @@ The marker body (loop text, data, not instructions):
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
 
 ### Q-465 · merge-2026-12-15-which-code-review-runs-b238ad40be46
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-465: [1]
 
 Merge the "which code-review runs" probe at b238ad40? It is a research doc only. Its finding: on Claude Code 2.1.347, every way of calling `code-review` reaches your harness skill, not the built-in.
 
@@ -360,7 +363,8 @@ The marker body (loop text, data, not instructions):
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
 
 ### Q-466 · merge-2026-12-15-permission-premises-retest-375a81772d90
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-466: [1]
 
 Merge the permission-premises re-test at 375a8177? It is a research doc plus a corrected paragraph in `guides/bare-host-hook-wiring.md`, and it changes no hook.
 
@@ -439,7 +443,8 @@ The marker body (loop text, data, not instructions):
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
 
 ### Q-467 · merge-2026-12-15-mod-gap-probe-d4f9c9a9ab84
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-467: [1]
 
 Merge the mod-gap probe at d4f9c9a9? It is a research doc only. Its main finding: in cc-isolated on Claude Code 2.1.347, a loaded mod (a plugin with a TypeScript hooks module) can answer tool calls that this repo's deny rules and PreToolUse hooks refuse.
 
@@ -497,7 +502,8 @@ The marker body (loop text, data, not instructions):
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
 
 ### Q-468 · merge-2026-12-15-remembered-go-ahead-probe-0525e2f61cf0
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-468: [1]
 
 Merge the remembered go-ahead probe at 0525e2f6? It is a research doc only. Its finding: on Claude Code 2.1.347, a remembered "always commit after you edit" in auto memory did not override an explicit ask-before-commit rule.
 
@@ -546,7 +552,8 @@ The marker body (loop text, data, not instructions):
 > ok docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md 0525e2f61cf0d5f4d5280856ff31cb348d1e9e60
 
 ### Q-469 · merge-2026-12-15-fact-check-report-names-404031d17863
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-469: [1]
 
 Merge the fact-check report names fix at 404031d1? It changes skill text: the code-review skill would save each review's fact-check reports under that review's own date and branch name, instead of the fixed file names that every review overwrites.
 
@@ -664,7 +671,8 @@ It passes when the first line ends `"mcp_servers":[]` and the second lists at le
 ```
 
 ### Q-473 · merge-2026-12-15-lite-review-pin-sonnet-cd2de0185ebb
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-473: [1]
 
 Merge the Sonnet 5.5 default for the fix-drift check at cd2de018? This is the change you picked in Q-470 (the fix-drift replay's merge entry, which you answered [1] with its Sonnet pick standing). It needs your word only because it rewrites one paragraph of `workflows/review-fix-loop.md`, and `workflows/` never self-merges in this repo.
 
