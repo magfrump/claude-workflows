@@ -61,6 +61,8 @@ So the trigger is in the tests (they leave the process in a dir teardown deletes
 
 In each of the seven `teardown()`s, `cd /` just before the `rm -rf` that deletes the temp dir, with a three-line comment saying why. Every assertion is kept: the only teardown with one (auto-approve-allowed-commands.bats, `[ "$ran" -eq 0 ]`) reads an absolute path before the `cd` and compares the result after it. Test 90's own deleted cwd is covered too, since teardown leaves it before bats' `rm` runs.
 
+One more line, from the pass-1 security review (finding 1, pre-existing, not caused by the `cd /`): cc-isolated-functions.bats's `setup()` ran two fallible steps before its `mktemp -d`, and bats runs teardown after a failed setup, so teardown could `chmod -R` and `rm -rf` a `TEST_TMPDIR` the caller's shell exported. Its `setup()` now starts with `TEST_TMPDIR=` (9756087e); the suite alone still gives 213 ok, 0 not ok, 0 getcwd lines. The other six suites assign their temp dir on their first fallible line.
+
 Design notes (no choice here has 3 or more viable options, so no divergent design run):
 
 - Where to fix: in each teardown (chosen), or in each test that `cd`s (dozens of sites, and test 90 must keep its deleted cwd), or outside `test/` (the rm guard or bats; out of the brief's paths). The teardown is the one place each suite already has, and it covers future tests in the same file.
