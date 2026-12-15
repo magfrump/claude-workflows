@@ -2,20 +2,22 @@
 
 Date: 2026-12-14 (build loop for `docs/working/briefs/2026-12-15-which-code-review-runs.md`, dispatch 1)
 Branch: research/which-code-review-runs, from 456a58f6
-Motive: roadmap Now item, triage `docs/working/triage-2026-12-14-duet-audits.md` item A3 (drift audit finding 4).
+Motive: roadmap item filed under Now (In flight since this brief), triage `docs/working/triage-2026-12-14-duet-audits.md` item A3 (drift audit finding 4).
 
 Reproduction: `probe.sh OUTDIR typed|skilltool|safemode-typed|baseline` (script under "Method" below), then read the `system/init`, `user` and `result` events of `OUTDIR/MODE.jsonl`.
 
 ## Verdict
 
-On Claude Code **2.1.347**, the version in the container today, **every call path reaches the harness skill** (`~/.claude/skills/code-review/SKILL.md`, which links to the root-owned `/opt/claude-workflows/skills/`). Claude Code's built-in `/code-review` does exist in this version, but the user-level skill of the same name hides it everywhere that was checked. Its own registry shows only one `code-review`.
+On Claude Code **2.1.347**, the version in the container today, **every call path reaches the harness skill** (`~/.claude/skills/code-review/SKILL.md`; `~/.claude/skills` is a symlink to the root-owned `/opt/claude-workflows/skills/`). Claude Code's built-in `/code-review` does exist in this version, but the user-level skill of the same name hides it everywhere that was checked. Its own registry shows only one `code-review`.
+
+Scope of that verdict: it covers the user-level skill against the built-in, from a directory with no project-level `.claude/skills/code-review` or `.claude/commands/code-review.md`. What wins when a checkout carries a project-level skill or command of that name was not probed. This repo has no `.claude/skills/` or `.claude/commands/` today, so its worktrees are covered by the probed case. Even so, the verdict does not settle precedence for review gates in general (constraint H1: a gate's logic runs from a copy the change cannot edit).
 
 | Path | Resolves to | Observable that only the harness skill produces |
 |---|---|---|
 | (a) Skill tool called with `code-review` | harness skill | The tool's loaded text opens `Base directory for this skill: /home/node/.claude/skills/code-review` and contains `# Code Review Orchestrator`. It does not contain `REVIEW.md`. |
-| (b) `/code-review` typed into a headless `claude -p` | harness skill | Typing `/code-review` adds 37,854 input tokens over a baseline prompt. That matches the 106,292-byte harness SKILL.md (2.81 bytes per token). The built-in's prompt is 7,147 bytes, about 2.5k tokens. |
+| (b) `/code-review` typed into a headless `claude -p` | harness skill | Typing `/code-review` adds 37,854 input tokens over a baseline prompt. That matches the 106,292-byte harness SKILL.md (2.81 bytes per token). The built-in's prompt is 6,912 bytes, about 2.5k tokens. |
 | (b') `/code-review` in the interactive `/` menu (not in the brief; probed because of the 2.1.346 menu change) | harness skill | Typing `/code-rev` in the TUI lists one `/code-review` entry, and its description is the harness skill's ("Orchestrate a full code review: code-fact-check, ..."). |
-| (c) The call that `workflows/pr-prep.md` and `workflows/review-fix-loop.md` make | harness skill (same as (a)) | The workflows tell an agent to run `/code-review --loop-pass`, but an agent cannot type a slash command. It invokes the Skill tool, which is path (a). This loop's own review passes went that way and loaded the harness skill (see "Review passes in this unit"). |
+| (c) The call that `workflows/pr-prep.md` and `workflows/review-fix-loop.md` make | harness skill (same as (a)) | `pr-prep.md` (lines 181 and 259) tells an agent to run `/code-review --loop-pass`; `review-fix-loop.md` defers to the code-review skill and names no call of its own. An agent cannot type a slash command. It invokes the Skill tool, which is path (a). This loop's own review passes went that way and loaded the harness skill (see "Review passes in this unit"). |
 
 Control: under `--safe-mode`, which turns off user skills, the same typed `/code-review` expands to the **built-in** prompt. That prompt begins ``high effort → 4 inline angles (bugs + conventions) → dedup (no verify) → ≤10 findings``, contains `REVIEW.md`, and has neither `# Code Review Orchestrator` nor `code-fact-check`. So the built-in is present in 2.1.347, and the probes above can tell the two apart.
 
@@ -53,7 +55,9 @@ echo "exit=$?" > "$OUT/$MODE.exit"
 echo "tmp=$T" >> "$OUT/$MODE.exit"
 ```
 
-The prompt goes in on stdin, not as an argument, because `--tools` is variadic and would take a following argument as a tool name.
+The prompt goes in on stdin, not as an argument, because `--tools` is variadic and would take a following argument as a tool name. The typed and baseline runs use `--tools ""` in the throwaway repo, not an empty directory, so both see the same cwd and their token counts compare fairly; with no tools, nothing could act on the repo.
+
+The script is quoted as it ran. Before reusing it, fix two weaknesses the review found: OUTDIR must be an absolute path, because the script changes directory before it writes; and the script does not remove its temp dir (for this research that was done by hand), and it creates the dir before checking the mode.
 
 ### Evidence
 
@@ -70,7 +74,9 @@ The interactive menu probe used Python's `pty` module. It started `claude --stri
 
 Total probe spend: about $1.17 API-equivalent, from the owner's subscription quota.
 
-In none of these runs does `slash_commands` or `skills` list `code-review` twice. The name collision is resolved when the registry is built, and the user skill takes the slot. The built-in sits next to it in the registry as `ultrareview` and `security-review`, and those are not affected.
+Two side observations, neither bearing on the verdict. Under `--safe-mode` the built-in ran as a forked agent (`parent_tool_use_id: forked-command-code-review`), not in the main thread. In the typed run, which had no tools, the model wrote fake Bash calls as text and then described a docstring that the probe's `calc.py` never had. Its review content is therefore not evidence of anything; only its vocabulary and the token delta are used above.
+
+In none of these runs does `slash_commands` or `skills` list `code-review` twice. The name collision is resolved when the registry is built, and the user skill takes the slot. The other built-in review commands, `ultrareview` and `security-review`, are separate entries present in every run. Under `--safe-mode` the built-in `code-review` takes its own entry.
 
 Supporting static evidence, weaker than the live runs: the 2.1.347 binary contains the strings "A custom /code-review, such as one in the managed settings folder, replaced Claude Code's own, so the eval can't read its findings. Rename or remove it" and "a custom /code-review may have replaced it". So Claude Code expects a custom skill to override the built-in.
 
@@ -84,7 +90,7 @@ Failure-pattern grep: FP-067
 
 - **FP-067** (`builtin-name-collision-disguises-missing-skill`, ref 2112dcb): the built-ins `review`/`security-review` once hid the fact that the harness skills were not installed at all, because the names read alike. The lesson for this unit was to verify the artifact, not the name. So each verdict above rests on the loaded skill's base directory, its text or its token size, and the probes ran from a temp dir outside this repo. That way the result does not depend on `$PWD` being claude-workflows.
 
-Grep used: `grep -inE 'code-review|skill tool|built-?in|slash|name clash|shadow|collid|headless' docs/failure-patterns.md`. It also matched FP-049, FP-075, FP-076, FP-097 and a table row; all are about mounts or headless auth/permissions and do not bear on name resolution.
+Grep used: `grep -inE 'code-review|skill tool|built-?in|slash|name clash|shadow|collid|headless' docs/failure-patterns.md`. It also matched FP-049 (mount ordering), FP-075, FP-076 and FP-097 (headless permissions and auth) and a table row about delimiter collisions (`docs/failure-patterns.md:76`); none bears on name resolution.
 
 ## Design choices
 
@@ -100,7 +106,7 @@ None needed. No statement in `guides/` or `docs/` (outside `docs/decisions/`) sa
 
 ## Review passes in this unit
 
-Each review pass of pr-prep's review-fix loop was a run of the Skill tool with `code-review`. The loaded text opened `Base directory for this skill: /home/node/.claude/skills/code-review` and contained `# Code Review Orchestrator`, so the passes ran the **harness skill**, not the built-in. The rubric is `docs/reviews/code-review-rubric-2026-12-15-which-code-review-runs.md`.
+Each review pass of pr-prep's review-fix loop was a run of the Skill tool with `code-review`. In each, the loaded text opened `Base directory for this skill: /home/node/.claude/skills/code-review` and contained `# Code Review Orchestrator`, so the passes ran the **harness skill**, not the built-in. The rubric is `docs/reviews/code-review-rubric-2026-12-14-research-which-code-review-runs.md`.
 
 ## For the dev cycle
 
