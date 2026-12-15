@@ -31,6 +31,7 @@ The index below is generated — edit entries, not the table.
 | [Q-461](#q-461--claude-md-mv-under-accept-edits) | you: judgment | Add one clause to the repo `CLAUDE.md`'s headless-call rule saying a headless `claude -p` call that moves f... | 2026-12-14 |
 | [Q-462](#q-462--merge-gate-2026-12-15-remove-out-of-loop-check-2461f5f8a90d) | you: judgment | Merge the removal of the out-of-loop landings check at 2461f5f8? It changes gate code: the dev-cycle digest... | 2026-12-14 |
 | [Q-463](#q-463--blocked-2026-12-14-override-log-prefilter-1) | you: judgment | Brief 2026-12-14-override-log-prefilter's build loop asks: how should the override-log pre-filter branch pr... | 2026-12-14 |
+| [Q-464](#q-464--merge-2026-12-15-no-workflow-baseline-arm-f594e368f71f) | you: judgment | Merge the no-workflow baseline arm at f594e368? This is your Q-456 [1], "measure first": a test-harness opt... | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 <!-- index:end -->
 
@@ -334,3 +335,134 @@ TIP 1ac03417ce48f3e2a6e8993c0d781287e1d6eba2. `--marker`'s lines, as printed (lo
 > full log.
 >
 > This marker replaces d1a1f380, an earlier marker whose body had lines over 300 bytes.
+
+### Q-464 · merge-2026-12-15-no-workflow-baseline-arm-f594e368f71f
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Merge the no-workflow baseline arm at f594e368? This is your Q-456 [1], "measure first": a test-harness option that runs each fixture with no workflow text loaded, plus its first results.
+
+**If you say no:** nothing merges. No baseline exists to say which workflow scaffolding earns its tokens, and the cut decisions from your Duet-audit triage stay unmeasured.
+
+What it changes:
+- **Adds a harness arm.** `test/skills/generate-reports.bash` takes `REPORT_ARM=no-workflow`, which sends the same fixture prompt and isolation flags without the skill text. It comes with 8 hermetic tests in `test/generate-reports-arm.bats`. The two older generator suites now clear the variable; the loop reports 62/62 passing.
+- **Commits one run.** That is each of the five divergent-design (DD) fixtures once per arm: 10 live calls, 277,767 tokens, 1.69 USD, which the loop reports already spent. The baseline used about 20% of the skill arm's tokens. The skill arm's committed reports and stamps are regenerated, and the DD eval still passes 5/5.
+- **What the data says** (the loop's reading, in its research doc): the baseline already put the recommendation first and used a per-option table. So it proposes one cut, trimming DD's display template (triage item W3). The baseline skipped DD's core steps: no options beyond the user's, no do-nothing option, no stated confidence. So the routing layer is not proposed for a cut.
+- **Not measured:** the repo has no research-plan-implement fixtures, so every RPI rule is reported as not exercised.
+- **Replaces five shared review reports.** The branch overwrites `docs/reviews/code-fact-check-report.md`, its `-r1`, `-r2` and `-r3` copies, and `code-fact-check-submitted-claims.md`. Their last versions on main are an earlier unit's reports (7cdbf844, the k=3 fact-check of `fix/q439-hermetic-git`). Git keeps the old text, but after the merge these paths show this branch's reports.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at f594e368 next iteration; the W3 trim becomes a roadmap item | None more | A reader of those five shared report paths sees this branch's reports, not the q439 ones |
+| **[2] drop** | The brief closes and nothing merges; the 1.69 USD run is not kept | None | The triage cuts stay unmeasured |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4), for example to restore the five reports under their old text | Another merge entry | That pass may change more than you asked |
+
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md`, 0 red and 11 amber rows, none open. Fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
+- **Read:** the research doc `docs/working/research-2026-12-15-no-workflow-baseline-arm.md` on branch `feat/no-workflow-baseline-arm` (its per-cluster verdicts and "For the dev cycle"); the triage `docs/working/triage-2026-12-14-duet-audits.md`.
+- **Blocks:** roadmap In flight "Agent: a no-workflow Opus 5.5 baseline arm before any scaffolding cut".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP f594e368f71f62316581c74e44cc46cdf7d40521. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md f594e368f71f62316581c74e44cc46cdf7d40521 bcc31c3e6268f82f4c8870503d9bbb6e41c905f1
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A docs/reviews/api-consistency-review-2026-12-15.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M docs/reviews/code-fact-check-report-r1.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M docs/reviews/code-fact-check-report-r2.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M docs/reviews/code-fact-check-report-r3.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M docs/reviews/code-fact-check-report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M docs/reviews/code-fact-check-submitted-claims.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A docs/reviews/performance-review-2026-12-15.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A docs/reviews/security-review-2026-12-15.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A docs/working/research-2026-12-15-no-workflow-baseline-arm.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/generate-reports-arm.bats
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/generate-reports-web-grant.bats
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/generate-reports.bats
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.no-workflow.report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.no-workflow.stamp
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.no-workflow.transcript.jsonl
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.stamp
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.transcript.jsonl
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.no-workflow.report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.no-workflow.stamp
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.no-workflow.transcript.jsonl
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.stamp
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.transcript.jsonl
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.no-workflow.report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.no-workflow.stamp
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.no-workflow.transcript.jsonl
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.stamp
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.transcript.jsonl
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.no-workflow.report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.no-workflow.stamp
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.no-workflow.transcript.jsonl
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.stamp
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd4-open-ended-hackathon-themes.transcript.jsonl
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.no-workflow.report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.no-workflow.stamp
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md A test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.no-workflow.transcript.jsonl
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.report.md
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.stamp
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.transcript.jsonl
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/generate-reports.bash
+> path docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md M test/skills/runner-contract.bash
+> rubric docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md: clean docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md: 0 red and 11 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md: 1, 1, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md f594e368f71f62316581c74e44cc46cdf7d40521
+> Brief docs/working/briefs/2026-12-15-no-workflow-baseline-arm.md is done
+> (Status set to done in e161f1ef). Results are in
+> docs/working/research-2026-12-15-no-workflow-baseline-arm.md.
+>
+> What landed:
+> - test/skills/generate-reports.bash takes REPORT_ARM=no-workflow. That arm
+>   sends the same fixture prompt, tools and isolation flags, but no
+>   --system-prompt-file and no fixture_base. It writes
+>   <fixture>.no-workflow.* files beside the skill arm's and refuses unknown
+>   arm values. The runner's header and usage text name the arm.
+> - test/generate-reports-arm.bats: 8 hermetic tests with a strict PATH-shim
+>   claude stub. All three generator suites pass 62/62, also with REPORT_ARM
+>   exported. scripts/hermeticity-lint --root . passes.
+>   scripts/confine-tests.sh --probe exits 3. Its first line:
+>   "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
+> - The live run: each divergent-design fixture once per arm, 10 claude -p
+>   calls, 277,767 tokens, 1.69 USD. The skill arm took 231,304 tokens and
+>   1.47 USD; the baseline 46,463 tokens and 0.22 USD. All 10 runs had
+>   is_error false.
+>
+> Things the owner should know:
+> - There are no RPI (research-plan-implement) fixtures in the repo, though
+>   the brief assumed them. Only DD (divergent-design) was run. Every
+>   RPI-dependent rule is reported as not exercised, and building RPI
+>   fixtures is listed as a measurement gap.
+> - The data supports one cut unit, in the [S] (scaffolding-audit) cluster
+>   "format policing", item W3: trim DD's display template. The [S]
+>   clusters are defined in docs/working/triage-2026-12-14-duet-audits.md,
+>   "What the [S] clusters contain". The data covers no other cluster, so
+>   no other cuts are proposed.
+> - The committed skill-arm stamps now warn that the harness hash changed.
+>   The warning does not fail, and the DD eval still passes 5/5.
+>
+> Review: three code-review passes, which is the loop's 3-iteration cap.
+> Fact-check runs were 1, 1, 3. Rubric:
+> docs/reviews/code-review-rubric-2026-12-15-no-workflow-baseline-arm.md.
+> - The loop ended on exit condition 1 (clean convergence): no red rows,
+>   and all 11 amber rows are fixed or acknowledged. build-loop.sh --check
+>   reports the rubric clean.
+> - The final pass found ambers. They were fixed after that pass, so the
+>   rubric carries no "Loop closed at" line.
+> - Rubric row A7 is acknowledged, not fixed. Commit 3147a00a's body calls
+>   a ".failed gap" deferred. Three fact-check runs showed that gap does
+>   not exist: a failed run still writes its report file, so the eval
+>   fails loudly. 19b702d5's body carries the correction. No unit should
+>   be filed for that gap.
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
