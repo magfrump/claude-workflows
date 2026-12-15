@@ -1,10 +1,11 @@
-Commit: 40b5fa1d
-Fact-check runs: 1 + 1
+Commit: 258c310c
+Loop closed at 258c310c
+Fact-check runs: 1, 1, 3
 # Code Review Rubric
 
-**Scope:** fix/critic-report-names, pass 1 main...4fc5f9ac (full branch); pass 2 4fc5f9ac..40b5fa1d (loop-pass range from this file's stamp) | **Reviewed:** 2026-12-15 | **Status: 🟡 CONDITIONAL PASS** — pass 1's 9 ambers fixed in 40b5fa1d; pass 2's 5 ambers fixed in 7a86f525, awaiting the confirming pass
+**Scope:** fix/critic-report-names, pass 1 main...4fc5f9ac (full branch); pass 2 4fc5f9ac..40b5fa1d (loop-pass range from this file's stamp); final confirming pass main...258c310c (full branch, k=3, no --loop-pass) | **Reviewed:** 2026-12-15 | **Status: 🟡 CONDITIONAL PASS** — no red; the final pass's 13 ambers (A15-A27) are fixed in 6cfd5a3d or acknowledged with notes; that fix commit follows the third and last review pass and was not re-reviewed (3-iteration cap). Single-sample review; absence of findings is not an attestation.
 
-Reports: `docs/reviews/code-fact-check-report-2026-12-15-critic-report-names.md` (k=1), `security-review-…`, `performance-review-…`, `api-consistency-review-…`, `architecture-review-2026-12-15-critic-report-names.md`.
+Reports (final pass; each `<kind>[-r<N>]-2026-12-15-critic-report-names.md` in `docs/reviews/`): `code-fact-check-report-` (merged k=3, replicates `-r1`..`-r3`, plus the Stage 2.5 submitted claims 74-79), `code-fact-check-submitted-claims-`, `security-review-`, `performance-review-`, `api-consistency-review-`, `architecture-review-`, `tech-debt-triage-review-`. The k=3 replicates were run by the previous dispatch against 258c310c and reused here (their `Commit:` lines match the reviewed HEAD); the merge, critics, Stage 2.5 and this synthesis ran in this dispatch.
 
 ---
 
@@ -49,6 +50,19 @@ note with neither ("known, acceptable for now") is not qualifying; the row stays
 | A12 | Research doc's C7 fix "8 or 4 for later units" still wrong (4 to 24). `research doc:19` | Docs | Incorrect (high) | Fact-check p2 claim 1 | for-author | — | ✅ Fixed (7a86f525) | — |
 | A13 | "a PR number is not hex" is false; `pr<N>` is not hex because of `p`, `r`. Also "a stem continues with a letter or digit" omits a leading hyphen. `research doc:88-89` | Docs | Incorrect (high) / Mostly Accurate | Fact-check p2 claims 5b, 4 | for-author | — | ✅ Fixed (7a86f525) | — |
 | A14 | Test 8 "every key form" pins only test-local `.pr42`/`.a1b2c3d` literals; changing the skill's forms fails no test (mutations M2, M3). `test/skills/code-review-report-names.bats:160-169` | Tests | Mostly Accurate / Minor | Fact-check p2 claim 36 + security p2 F2 + architecture p2 A1 | for-author | — | ✅ Fixed (7a86f525: skill examples pinned) | — |
+| A15 | Research doc says DD candidate [5] (date + hash) "passes the hard lines"; it fails B2, since loop names would not end in `-<stem>.md`. `research doc:82` | Docs | Incorrect (medium) | Fact-check final claim 17 (single-replicate) | for-author | — | ✅ Fixed (6cfd5a3d) | — |
+| A16 | DD matrix label "stem or date.branch" shows the pass-1 key form. `research doc:102` | Docs | Stale | Fact-check final claim 21 | for-author | — | ✅ Fixed (6cfd5a3d) | — |
+| A17 | Commit messages carry superseded or overstated text: 4fc5f9ac's `<date>.<branch>` key (claim 68, Stale) and "stage steps cite it" (claim 69); 40b5fa1d's fix map lists C7 as fixed (claim 71). | Docs | Stale / Mostly Accurate | Fact-check final claims 68, 69, 71; escalation E6 | for-author | Row 1133 (same class, Accepted-immutable) | Acknowledged | Accepted-immutable: rewriting them would move the branch below its dispatch commit. The later commits and this rubric record the corrections. Revisit trigger: if the branch is squashed for merge, drop these sentences from the squashed message. |
+| A18 | Research doc's list of files naming a critic report path omits 7 recorded architecture-review eval outputs. `research doc:38-44` | Docs | Mostly Accurate | Fact-check final claim 11 | for-author | — | ✅ Fixed (6cfd5a3d) | — |
+| A19 | Research doc's plan overstates what the new test checks and omits test 8 and the `code-review-format.bats:7` fix. `research doc:158-159` | Docs | Mostly Accurate | Fact-check final claim 26 | for-author | — | ✅ Fixed (6cfd5a3d) | — |
+| A20 | Transition: most loops in flight named their rubric after the branch slug (3 of 4 open loop branches), so after merge their next pass finds no `<stem>` rubric, reviews the full branch and misses an old file's short-circuit marker (may short-circuit once more). The "today only" window is also wrong: it lasts until briefs dated on or before the merge day close. | Docs / Behaviour (transition) | Incorrect (high, endorsement) / Mostly Accurate | Performance endorsement 3 refuted by Stage 2.5 claim 78; fact-check final claim 35 | for-author | — | Acknowledged | Documented in the research doc's For the dev cycle (two transition bullets) with the remedy (rename the rubric to the stem on the next pass). Recall stays bounded: each loop's terminal pass runs the full panel at k=3 and never short-circuits. Revisit trigger: a loop in flight at merge whose rubric gains a second `Loop-pass short-circuit` marker, or a loop record showing two skipped critic panels. |
+| A21 | A misspelt key also loses the short-circuit's once-per-loop bound, not only the range ("loses no recall" understates). `research doc:176` | Docs | Mostly Accurate | Fact-check final claim 36 + performance F1 + tech-debt TD2 | for-author | — | ✅ Fixed (6cfd5a3d: doc states it; helper stays a watched follow-up) | — |
+| A22 | "This is the one statement of the rule", but Step 1 restated the non-loop key form and its `/` encoding, and no test tied the two (mutation passed 27/27). `SKILL.md:114-116` | Docs / Tests | Mostly Accurate / Minor | Fact-check final claim 42, escalation E1; architecture F1; api-consistency F2; tech-debt TD1 | for-author | Row 1133 (same class) | ✅ Fixed (6cfd5a3d: Step 1 names the rubric by this review's key with another date; test 3 fails if Step 1 restates the form) | — |
+| A23 | The "In a build loop" definition's scope list omits the first-red short-circuit, which uses the phrase at :760. `SKILL.md:1305-1306` | Docs | Mostly Accurate / Minor | Fact-check final claim 44; api-consistency F1; architecture F3 | for-author | — | ✅ Fixed (6cfd5a3d) | — |
+| A24 | Replication suite's "does not list the replicate reports" assertion greps the whole skill, so the guard's text keeps it green if the tree drops r1. `test/skills/code-review-factcheck-replication.bats:57-59` | Tests | Mostly Accurate | Fact-check final claim 54 | for-author | — | Acknowledged | The gap predates this branch (the grep is main's); `code-review-report-names.bats` test 1 checks the tree itself for r1-r3. Revisit trigger: when report-names test 1 is removed or narrowed, or the replication suite is next edited, scope that grep to Output Locations. |
+| A25 | Test titles overclaim: test 1 "names every report" (checks required kinds), test 2 "no date-only … name" (placeholder forms only), test 3 "stated once" (one phrase). `code-review-report-names.bats:45,59,66` | Tests | Mostly Accurate | Fact-check final claims 59, 60, 61 | for-author | — | ✅ Fixed (6cfd5a3d: titles say what is checked) | — |
+| A26 | Test 8 comment says a change to either key form fails; only a change to the examples does. `code-review-report-names.bats:155-161` | Tests | Mostly Accurate | Fact-check final claim 65 | for-author | — | ✅ Fixed (6cfd5a3d) | — |
+| A27 | The `--pr` exclusion guarded only the `Branch:` route: a `--pr` run whose instructions name a brief took the stem key and could rewrite the loop's rubric stamp; no test pinned the clause (mutation stayed green). `SKILL.md:1299-1301` | Security / Tests | Mostly Accurate (endorsement) / Informational | Stage 2.5 claim 77; security final F1; fact-check escalation E2 | for-author | — | ✅ Fixed (6cfd5a3d: the no-`--pr` condition covers both routes; test 3 pins it, mutation-checked) | — |
 
 ---
 
@@ -80,6 +94,14 @@ opportunities. Not required to pass review.
 | C19 | Test comment "a build loop is recognised mechanically, by its brief's Branch: line" omits the instructions route. `bats:73` | Fact-check p2 claim 30 | Mostly Accurate | for-author | — | ✅ Fixed (7a86f525) |
 | C20 | Key derivation from prose can still fall back to full scope silently; plan summary could name the rubric path looked up. | performance p2 F1 | Informational | for-orchestrator-synthesis | — | Acknowledged (research doc trigger) |
 | C21 | Research doc "most of them a loop's own" cannot be read from names. `research doc:23` | Fact-check p2 claim 2b | Unverifiable | for-orchestrator-synthesis | — | Acknowledged |
+| C22 | Short-circuit step 6 said "rubrics for this branch … the canonical name", older than the key and silent on `.pr<N>`. `SKILL.md:757-758` | api-consistency final F3 | Informational | for-author | — | ✅ Fixed (6cfd5a3d) |
+| C23 | The `rubric_lines` contract is pinned by the regex's text, not by calling the function. `code-review-report-names.bats:162-176` | architecture final F2; tech-debt TD3 | Informational | for-orchestrator-synthesis | — | Acknowledged (research doc, For the dev cycle: next gate change) |
+| C24 | Gate comments say SLUG where the skill says key (`rubric-check.sh:242`, `build-loop.sh:530`). | tech-debt TD4 | Low | for-orchestrator-synthesis | — | Acknowledged (research doc, For the dev cycle) |
+| C25 | `latest_rubric` in `test/skills/helpers.bash:93-107` has no caller, and its rewritten comment calls the lexically last rubric "newest". | tech-debt TD5 | Low | for-author | — | 🟢 Open |
+| C26 | Critic skills' standalone save paths keep date-only or fixed names (two naming schemes). | tech-debt TD6 | Low | for-orchestrator-synthesis | — | Acknowledged (research doc: at the next eval regeneration) |
+| C27 | Case-only branch collision claim needs a case-insensitive host check. `research doc:91` | Fact-check final claim 20 (Unverifiable), escalation E4 | Unverifiable | for-orchestrator-synthesis | — | 🟢 Open |
+| C28 | The `<sha>..HEAD` range holds within one loop only; a second loop on the same brief also starts full-branch, since a stem key never changes. | Stage 2.5 claim 76 (Mostly Accurate) | Informational | for-orchestrator-synthesis | — | Acknowledged (by design: `Loop closed at`) |
+| C29 | Test-time trims still optional (case 7 re-sources the gate lib 88 times); timings taken under load. | performance final F2 (= C13) | Informational | for-author | — | 🟢 Open |
 
 ---
 
@@ -88,12 +110,19 @@ opportunities. Not required to pass review.
 | Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
 |---|---|---|---|---|
 | `fix/fact-check-report-names` / 2026-12-14 | Commit cdecb6a6 says Output Locations states the names once; the stage steps restate them | 🟡 Must Address → Accepted-immutable | commit cannot be edited; SKILL.md sentence reworded | Same class recurs (A5, C9); not inherited as a waiver: A5 is fixable in this branch's text. |
+| `feat/code-review-every-pass` / 2026-11-26 (rows 1060, 1078) | The `Fact-check runs:` rule lives in references/rubric.md alone; the count is the loop's own report | 🟢 Consider → Deferred / Acknowledged | no second statement wanted; no check compares the line with agents started | Matched on the `Fact-check runs:` line; this rubric's `1, 1, 3` counts the final pass's three replicates, run by the previous dispatch against 258c310c and reused here (see the Reports line). |
 
 ---
 
 ## ✅ Confirmed Good
 
-No ✅ rows on a loop pass: endorsements stay pending execution verification until the terminal pass's Stage 2.5.
+| # | Claim | Evidence | Backing |
+|---|---|---|---|
+| G1 | A key built from any branch name git accepts holds no `/`, so a stale-replicate delete path is one file directly under `docs/reviews/`. | `git check-ref-format` probes plus the `/`→`..` swap (`SKILL.md:1307-1312`, guard `:504-507`) | Stage 2.5 claim 74, Verified, executed; scope excludes how an agent computes the key and 255-byte name limits |
+| G2 | All 44 loop names (11 kinds × 4 labels) pass the real `ownfile` with status A, and all 44 under this branch's non-loop key are refused. | `code-review-report-names.bats:138-153` 8/8 ok; `dev-cycle-read.sh:1049-1054` | Stage 2.5 claim 75, Verified, executed; scope excludes status M/D and branches ending in `-<stem>` |
+| G3 | `rubric_lines` picks candidates only from the merge's changed paths, and `ownfile` runs no subprocess. | `rubric-check.sh:281-361`; `ownfile` with `PATH=/nonexistent` | Stage 2.5 claim 79, Verified, executed |
+
+Narrowed: claim 76 (loop range) and claim 77 (`--pr`) are Mostly Accurate (C28, A27); claim 78 is refuted (A20).
 
 ---
 
@@ -105,7 +134,7 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran; no skips applied.
+All core critics ran; no skips applied. Final pass also ran architecture-review and tech-debt-triage (diff over 500 changed lines).
 
 ---
 
@@ -117,6 +146,9 @@ All core critics ran; no skips applied.
 | 2 | `skills/code-review/SKILL.md:1298-1316` | security F1, api-consistency F2, F5, architecture A2 | distinct defects: `--pr` fork collision (C1), overclaim wording (C2) and loop detection (A2) each state their own mechanism and fix |
 | 3 | `scripts/lib/rubric-check.sh:289-296` | architecture A1, performance F4, api-consistency F7, security F4 | distinct defects: A1 states the landings consequence and fix; the others restate the regex mismatch or a separate stem-grouping gap (C12) |
 | 4 | `test/skills/code-review-report-names.bats:131-146` | fact-check 35, architecture A3, performance F3 | distinct defects: title overclaim (A8) vs runtime (C13) |
+| 5 (final) | `skills/code-review/SKILL.md:111-118` | fact-check 42/E1, architecture F1, api-consistency F2, tech-debt TD1 | distinct defects: one restatement, each fragment states it and the fix (A22) |
+| 6 (final) | `skills/code-review/SKILL.md:1299-1306`, `:757-760` | fact-check 44, api-consistency F1, F3, architecture F3, Stage 2.5 claim 77, security F1 | distinct defects: definition scope (A23), step 6 wording (C22), `--pr` route (A27) |
+| 7 (final) | `docs/working/research-2026-12-15-critic-report-names.md:175-176` | fact-check 35, 36, performance F1, Stage 2.5 claim 78, tech-debt TD2 | composed → A20 (inherits 🟡): loops in flight at merge and misspelt keys both reach the same mechanism, a rubric not found under `<stem>` loses both the range and the short-circuit marker; fix: rename to the stem on the next pass, documented |
 
 ---
 
