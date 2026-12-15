@@ -128,8 +128,8 @@ Step 3.5 scan. Each row records how the current run treated the prior call.
 
 If no rows matched, replace the table with the single line: "No prior overrides
 matched this diff." The heading must still appear so absence is auditable across runs.
-The `Scan:` line stays either way; when the pre-filter could not run, it reads
-`Scan: full read (<its stderr line, or the scope>)` (SKILL.md Step 3.5).
+The `Scan:` line stays either way and has exactly two forms: `Scan: pre-filter, <N> of <M> rows`
+from its summary line, or `Scan: full read (<its stderr line, or the scope>)` (SKILL.md Step 3.5).
 
 ---
 

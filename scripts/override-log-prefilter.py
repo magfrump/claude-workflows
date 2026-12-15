@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """override-log-prefilter: print the override-log rows a code review must consider.
 
-Step 3.5 of skills/code-review/SKILL.md runs this instead of reading
-docs/reviews/override-log.md whole. It drops the rows no rule below reaches and
-never writes the log. Design, measurements, recall check:
+Step 3.5 of skills/code-review/SKILL.md runs this instead of reading the log
+whole; it never writes the log. Design, measurements, recall check:
 docs/working/research-2026-12-14-override-log-prefilter.md.
 
 Usage: override-log-prefilter.py --range A..B|A...B [--log PATH] [--branch NAME]
@@ -13,19 +12,20 @@ Each row printed is verbatim after `L<line> <rules> `. A row is printed if it:
   subsystem  names a file in a changed file's directory (the category rule),
              other than directly in docs/working/, its briefs/ or docs/reviews/
   mention    names a path a changed line names, outside docs/reviews/
-  ident      names a function defined on a changed line, a name in a hunk
-             header (git's nearest line above that starts with a letter, not
-             always the enclosing function) or a snake_case word on a changed
-             code line (the substantive rule)
+  ident      names a distinctive name (with _, -, a digit or inner capital)
+             from a code file: defined or a snake/SCREAMING_CASE word on a
+             changed line, or in a hunk header (git's funcname line, or a diff
+             driver's; not always the enclosing function) (substantive rule)
   branch     has the branch under review as its PR ref (earlier loop passes)
   commit     names a commit in the range (Accepted-immutable rows)
   nopath     holds no path-like token. A row whose only path is its PR ref
              (405 of 1052 on 2026-12-14) is reached by the other rules or not
              at all; the research doc's recall check covers that gap.
-Exit 0: a `#` summary line, the table header, the rows. Exit 2 (bad arguments
-or range, git failed, an empty diff, an unreadable log, a row above the table
-header, an undated table line): a stderr line names the gap; the caller reads
-the log in full. Unread input is never "no rows" (FP-070, FP-120).
+Exit 0: a `#` summary line (and `# no row reaches...` if none), the table
+header, the rows; --help also exits 0. Exit 2 (bad arguments or range, git
+failed, an empty diff, an unreadable log, a table line above the header, an
+undated table line): a stderr line names the gap; the caller reads the log in
+full, as on exit 1 (a crash). Unread input is never "no rows" (FP-070, FP-120).
 """
 
 import argparse
@@ -45,12 +45,10 @@ PATH_RE = re.compile(r"(?<![\w./~-])((?:[\w.~-]+/)+[\w.-]*|[\w.-]+\.(?:sh|py|md|
                      r"|bash|json|txt|ya?ml|toml|js|ts|tsx|jsx|cfg|conf|ini|lock|env))")
 SHA_RE = re.compile(r"(?<![0-9a-fA-F])([0-9a-f]{7,40})(?![0-9a-fA-F])")
 # Definitions in python, bash and bats, and snake_case or SCREAMING_CASE words.
-NAME_RES = (
-    re.compile(r"\b(?:def|class)\s+([A-Za-z_]\w*)"),
+NAME_RES = (re.compile(r"\b(?:def|class)\s+([A-Za-z_]\w*)"),
     re.compile(r"\bfunction\s+([A-Za-z_][\w-]*)"),
     re.compile(r"^\s*([A-Za-z_][\w-]*)\s*\(\)\s*\{"),
-    re.compile(r"(?<![\w-])([A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]*[A-Za-z0-9])(?![\w-])"),
-)
+    re.compile(r"(?<![\w-])([A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]*[A-Za-z0-9])(?![\w-])"))
 # Prose has no definitions: its hunk headers and lines are sentences.
 PROSE_EXT = (".md", ".txt", ".json", ".yml", ".yaml", ".toml")
 COMMON_IDENTS = {"setup", "teardown", "setup_file", "teardown_file", "main", "usage"}
@@ -78,12 +76,12 @@ def diff_facts(diff_text):
     names defined, and snake_case words). Changed paths come from
     --name-only, which also lists binary, mode-only and quoted names."""
     mentions, idents = set(), set()
-    prose, review_record = True, False
+    prose, review_record, in_hunk = True, False, False
     for line in diff_text.splitlines():
         if line.startswith("diff --git "):
-            prose = True
+            prose, review_record, in_hunk = True, False, False
             continue
-        if line.startswith(("--- ", "+++ ")):
+        if not in_hunk and line.startswith(("--- ", "+++ ")):  # file header, not "-- x"
             name = line[4:].strip().strip('"')  # git quotes unusual names
             if name != "/dev/null" and name[:2] in ("a/", "b/"):
                 prose = name.endswith(PROSE_EXT)
@@ -91,7 +89,7 @@ def diff_facts(diff_text):
             continue
         m = HUNK_RE.match(line)
         if m:
-            text = m.group(1)
+            text, in_hunk = m.group(1), True
         elif line[:1] in ("+", "-"):
             text = line[1:]
             if not review_record:
@@ -136,7 +134,7 @@ def read_rows(log_path):
         if header is None:
             if line.startswith("| Date |"):
                 header = (line, lines[i + 1] if i + 1 < len(lines) else "")
-            elif ROW_RE.match(line):
+            elif line.lstrip().startswith("|"):  # any table line, dated or not
                 raise PrefilterError(f"{log_path}:{i + 1} is a row above the table header")
         elif line.strip() and not line.startswith("|---"):
             if not ROW_RE.match(line):  # a row it cannot date, it might drop wrongly
@@ -193,8 +191,8 @@ def main(argv):
         # --no-renames: a renamed file is its old and its new path.
         names = git(["diff", "--name-only", "-z", "--no-renames", args.rng, "--"], top)
         paths = set(names.split("\0")) - {""}
-        # Fixed prefixes, no textconv (diff config is input); -M: a move is no edit.
-        diff = git(["diff", "--no-color", "--no-ext-diff", "--no-textconv", "-M",
+        # Diff config is input: fixed prefixes, no textconv, all text; -M: a move is no edit.
+        diff = git(["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--text", "-M",
                     "--src-prefix=a/", "--dst-prefix=b/", args.rng, "--"], top)
         # A...B lists both sides' commits unless asked for the right side only.
         side = ["--right-only"] if "..." in args.rng else []

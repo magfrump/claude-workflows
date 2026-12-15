@@ -2,7 +2,7 @@
 # @category fast
 # shellcheck disable=SC2154  # bats sets $stderr under --separate-stderr
 # scripts/override-log-prefilter.py (code-review Step 3.5): the golden case pins each rule's
-# kept and dropped rows, the refusals exit 2 and the gap. Nothing networked runs.
+# kept and dropped rows; the refusals exit 2. Nothing networked runs.
 
 bats_require_minimum_version 1.5.0
 
@@ -30,7 +30,8 @@ setup() {
     # do_thing's body changes below its own line, so only the hunk header
     # names it; check() is new, a plain word the ident rule must not use.
     printf '#!/bin/bash\ndo_thing() {\n  a\n  b\n  c\n  d\n  echo two\n}\ncheck() {\n  :\n}\n' > "$R/scripts/tool.sh"
-    printf 'The design reads `hooks/guard.py` and calls `do_thing`.\n' > "$R/docs/working/research.md"
+    # A changed line starting "++ " is content, not a file header.
+    printf '++ The design reads `hooks/guard.py` and calls `do_thing`.\n' > "$R/docs/working/research.md"
     printf 'Rubric cites `far/away.sh:3`.\n' > "$R/docs/reviews/rubric.md"
     git -C "$R" add -A && git -C "$R" commit -q -m change
     SHA7=$(git -C "$R" rev-parse --short=7 HEAD)
@@ -69,7 +70,8 @@ EOF
 @test "golden: each rule keeps its row and drops the rest; the log is unchanged" {
     cd "$R" || exit 1
     before=$(git hash-object docs/reviews/override-log.md)
-    # diff.noprefix in the checkout's config must not change what is read.
+    # Checkout diff config (noprefix, a -diff attribute) must not change what is read.
+    printf '*.sh -diff\n' > .git/info/attributes
     GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.noprefix GIT_CONFIG_VALUE_0=true \
         run --separate-stderr python3 "$PF" --range main...HEAD
     [ "$status" -eq 0 ] || fail "exit $status: $stderr"
@@ -154,7 +156,7 @@ refuses() {
     refuses "no entries table header" --range main...HEAD --log "$T/b.md"
     printf '## Entries\n\xff\n' > "$T/c.md"
     refuses "cannot read the log" --range main...HEAD --log "$T/c.md"
-    printf '## Entries\n| 2026-01-01 | `z` | x |\n| Date | PR ref |\n' > "$T/d.md"
+    printf '## Entries\n |2026-1-1| `z` | x |\n| Date | PR ref |\n' > "$T/d.md"
     refuses "d.md:2 is a row above the table header" --range main...HEAD --log "$T/d.md"
     printf '| undated | `z` | `scripts/tool.sh` | x | y | z |\n' >> docs/reviews/override-log.md
     refuses "override-log.md:23 is not a dated table row; read the log in full" --range main...HEAD

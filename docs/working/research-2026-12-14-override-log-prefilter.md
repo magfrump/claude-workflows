@@ -41,9 +41,9 @@ Seeds: S7 (a cut in the review pipeline is recall-neutral by construction or gat
 | Option | Recall against Step 3.5's rules | Size (median share of log, 14 diffs) | Verdict |
 |---|---|---|---|
 | A. Date window (last N days) | Fails: 16 of the 30 citations below are rows from September or October | depends on N | Out (S7) |
-| B. Changed paths only (exact or trailing-part match) | Misses the category rule's "same subsystem" and the substantive rule; in the recall check, 8 of 30 citations were reached only by the other rules | about 15% | Out (S7) |
+| B. Changed paths only (exact or trailing-part match) | Misses the category rule's "same subsystem" and the substantive rule; in the recall check, 8 of 31 citations were reached only by the other rules | about 15% | Out (S7) |
 | C. Category keywords | No mechanical category field in the log; a keyword guess is a judgment | unknown | Out (H4 spirit, S7) |
-| D. Mix of mechanical rules, full rows (chosen) | 29 of 30 cited rows; the miss was marked "Not applicable" by its own review | 33.5% | In |
+| D. Mix of mechanical rules, full rows (chosen) | 30 of 31 cited rows; the miss was marked "Not applicable" by its own review | 33.5% | In |
 | E. D, but rows reached only by the weak rules (subsystem, mention) printed as a truncated index the model expands by line number | Cited rows still listed, but whether the model expands them is a judgment no hermetic test can measure | an estimated 20-25% | Not chosen: unmeasurable recall, and an extra read per expanded row |
 
 D dominates: it is the only option that keeps the measured recall and needs no live run to check (H3). E is the follow-up if the 33% read is still too much; it needs a live recall check first.
@@ -79,19 +79,19 @@ Over the 14 reviews of the recall check (each with the log as its branch left it
 
 ## Recall check (S7)
 
-Fourteen December 2026 rubrics whose `Considered Overrides` section cites rows. For each, the script ran on the merged branch's range (`<merge>^1...<merge>^2`) with the log as the branch left it, and each cited row was looked for by PR ref and a keyword from the citation. 31 citations, 30 counted:
+Fourteen December 2026 rubrics whose `Considered Overrides` section cites rows. For each, the script ran on the merged branch's range (`<merge>^1...<merge>^2`) with the log as the branch left it, and each cited row was looked for by PR ref and a keyword from the citation. 31 citations, all counted:
 
-- 29 printed. Eight of them only by `mention`, `ident` or `subsystem` (and some rows inside two group citations), which is why B is out.
+- 30 printed. Eight of them only by `mention`, `ident` or `subsystem` (and some rows inside two group citations), which is why B is out.
 - 1 not printed: `feat/run-tests-jobs` 2026-09-30 (install.sh's `/proc` scan), which the 2026-12-08 test-run-resume rubric listed and marked "Not applicable".
-- One citation (2026-12-09 first-open-wiring, "C15") has no row in the log under that label; it was not counted.
+- The 2026-12-09 first-open-wiring citation "C15" was first missed by the keyword search; the final review found its row (`override-log.md:1122`, PR ref `feat/first-open-host-tool`, "rubric C15"), which the script prints on 29eb7c4b by `path` and `mention`.
 
 Scratch inputs (cases list, outputs) were in the session scratchpad and are reproducible from the merges named above. This is a check on rows past reviews cited, not on rows they should have cited and did not; a row no review cited is not evidence either way.
 
 ## Gotchas
 
 - Failure-pattern grep: FP-039, FP-070, FP-120
-- Failure-pattern skip: the fix commits repeat known patterns: unread input reported as no match (FP-070/FP-120: changed paths the patch parse missed, a diff config that hid the prefixes, a row above the table header), and a rule narrower than its description (nopath), which is a documentation fix.
-- Follow-up, not done here (pass-2 performance review, `docs/reviews/performance-review-2026-12-14-override-log-prefilter-pass2.md`): over the last 40 merges the output median is 25.6% of the log, and most of it comes from `mention` reading paths out of `docs/working/` research docs, briefs and `questions.md`, plus bare file names (`SKILL.md`) and `docs/` tokens matching nearly every diff. Excluding those sources would bring the median to about 7%, but it drops rows the recall check has not been re-run on (S7), so it waits for a recall re-check.
+- Failure-pattern skip: the fix commits repeat known patterns: unread input reported as no match (FP-070/FP-120: changed paths the patch parse missed, diff config that hid the prefixes or marked files binary, a content line read as a file header, a table line above the header), and a rule narrower than its description (nopath), which is a documentation fix.
+- Follow-up, not done here (pass-2 performance review, `docs/reviews/performance-review-2026-12-14-override-log-prefilter-pass2.md`): over the last 40 merges the output median is 25.6% of the log, and most of it comes from `mention` reading paths out of `docs/working/` research docs, briefs and `questions.md`, plus bare file names (`SKILL.md`) and `docs/` tokens matching nearly every diff. Excluding those sources would bring the median to about 7% (the performance review's estimate; its filter is not committed), but it drops rows the recall check has not been re-run on (S7), so it waits for a recall re-check.
 - The installed skill reaches the script at `~/.claude/scripts/` (a link to the root-owned `/opt/claude-workflows/scripts`), so the saving starts only once an image built after this merge is installed; until then the missing file exits non-zero and Step 3.5 reads the log in full.
 - FP-039 (a missing helper was swallowed and tempted a made-up fallback): Step 3.5 names the fallback exactly (read in full) and the rubric's `Scan:` line records it, so a failed script cannot pass as a clean scan.
 - FP-070 (a gate failed open and recorded a skip) and FP-120 (an empty observation judged OK): an empty diff, an unreadable log or an undated line in the table exits 2, never "0 rows".
@@ -100,7 +100,7 @@ Scratch inputs (cases list, outputs) were in the session scratchpad and are repr
 
 ## Open question: rows that name only their branch
 
-The pre-filter never prints a row whose only path-like text is its PR ref unless another rule ties it to the diff (the branch under review, a commit in the range, a changed name, or a path a changed line names). 405 of today's 1,052 rows are like that (143 mention a fact-check and 88 a commit message, with overlap; many are ordinary Consider-tier findings). A full read showed them to Step 3.5's "substantive match" rule; the pre-filter does not. Tentative pick: [1], because the recall check (29 of 30 cited rows printed, none of the 29 by `nopath`) is the only measurement there is, and [2] gives back most of the saving.
+The pre-filter never prints a row whose only path-like text is its PR ref unless another rule ties it to the diff (the branch under review, a commit in the range, a changed name, or a path a changed line names). 405 of today's 1,052 rows are like that (about 145 mention a fact-check and 48 a commit message, with overlap; many are ordinary Consider-tier findings). A full read showed them to Step 3.5's "substantive match" rule; the pre-filter does not. Tentative pick: [1], because the recall check (29 of 30 cited rows printed, none of the 29 by `nopath`) is the only measurement there is, and [2] gives back most of the saving.
 
 | Option | What it means | Cost | If it's wrong |
 |---|---|---|---|
