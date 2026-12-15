@@ -1,0 +1,36 @@
+Q-472:
+```
+$ ( cd "$(mktemp -d)" && for f in "--strict-mcp-config" ""; do printf '%s: ' "${f:-without the flag}"; claude -p --output-format stream-json --verbose --tools "" $f 'Reply with the single word ok.' | grep -m1 -o '"mcp_servers":\[[^]]*\]'; echo; done )
+( cd /home/magfrump/claude-workflows && python3 scripts/lite-review.py --repo . --range e48e454c^..e48e454c --mode fix-drift --model claude-sonnet-5-5; echo "exit=$?" )
+--strict-mcp-config: "mcp_servers":[]
+
+without the flag: "Reply with the single word ok." was read as a value of --tools, not as a prompt · put a prompt before --tools or after --
+Error: Input must be provided either through stdin or as a prompt argument when using --print
+
+Traceback (most recent call last):
+  File "/home/magfrump/claude-workflows/scripts/lite-review.py", line 345, in <module>
+    sys.exit(main())
+  File "/home/magfrump/claude-workflows/scripts/lite-review.py", line 289, in main
+    if env.get("is_error") or env.get("subtype") != "success":
+AttributeError: 'list' object has no attribute 'get'
+exit=1
+```
+
+Q-458:
+```
+$ b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }; for tgt in plugins-artifacts.gradle.org plugins.gradle.org registry.npmjs.org repo.maven.apache.org www.cloudflare.com; do printf '%-30s fronted=[%s] direct=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)" "$(probe "https://$tgt/")"; done; rm -f "$b"
+plugins-artifacts.gradle.org   fronted=[200 ] direct=[200 ]
+plugins.gradle.org             fronted=[200 <title>Gradle - Plugins] direct=[200 <title>Gradle - Plugins]
+registry.npmjs.org             fronted=[403 <title>403 Forbidden] direct=[200 ]
+repo.maven.apache.org          fronted=[403 <title>403 Forbidden] direct=[200 <title>Index of /]
+www.cloudflare.com             fronted=[403 <title>403 Forbidden] direct=[200 <title>Cloudflare: Build for the agent era]
+```
+
+Q-478: done
+
+Q-483: [1]
+
+Q-484: [2]
+
+Q-485: [1]
+

@@ -49,3 +49,5 @@ The stale comment detector (#2) is valuable but orthogonal — it could become a
 **Scoping:** Default to files changed in current branch vs main. Override with explicit file list or directory.
 
 **Output:** Markdown report in `docs/reviews/code-fact-check-report.md`, same structure as FC report (header, summary tallies, claims ordered by file/line, actionable checklist).
+
+**Amended 2026-12-14 (Q-469 [1]):** inside a code review the report is now named for the review, `docs/reviews/code-fact-check-report-<date>-<branch-slug>.md` (merged 9e746c8f). The standalone skill keeps the fixed name above.

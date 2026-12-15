@@ -87,6 +87,13 @@
 #             read; also a skip, for an open entry, when it has no Opened: date
 #             that is a real day and a file names it, or when its line is in a file added before
 #             Opened: but changed since (an answered entry compares that line).
+#             A range line there, "Q-A..B: [N]" (or "Q-A..Q-B: [N]"), is that
+#             line for each entry numbered A to B, read only within limits
+#             (one plain option and no text after or under it, B not below A,
+#             at most 20 entries, and only for an entry on main when that line
+#             last changed); a range line outside them, and a line that only looks
+#             like a range, is a skip naming it for an open entry
+#             (check_answer's rows 23 to 25 say when).
 #             The lib's check_answer comment lists every case.
 #   --git-exec-baseline  write section 7c's baseline (lib/git-exec-state.sh; its only write) when --check-answer's reading of Q-NNN is
 #             "keep Q-NNN" and the entry's heading is "Q-NNN · git-exec-state-" and the current hash's first 16 digits (section 7c prints it).

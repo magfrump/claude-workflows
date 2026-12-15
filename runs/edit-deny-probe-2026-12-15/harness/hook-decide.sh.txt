@@ -1,0 +1,8 @@
+#!/bin/sh
+# Test hook: logs the tool and the command or path it saw, then returns the
+# decision in $1 (ask|allow|deny) or nothing for "silent".
+# Changed from the re-test: logs the tool name and a file tool's path too.
+l=$(jq -r '[.tool_name, (.tool_input.command // .tool_input.file_path // .tool_input.notebook_path // "")] | @tsv')
+printf '%s\t%s\n' "$1" "$l" >> "$QPP_T/hook.log"
+[ "$1" = silent ] && exit 0
+printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"%s","permissionDecisionReason":"qpp test hook"}}\n' "$1"

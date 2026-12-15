@@ -1,0 +1,66 @@
+id	verdict	wrong_extent	shape	loop_says	agree	also_found_by	caught_elsewhere	evidence
+R01	holds		what a list includes	holds	yes			PATHS at 74631bb9 has 6 entries + install.sh = 7 paths, + cd + tip = 9
+R02	holds		another file's contents	holds	yes			docs/roadmap.md:48-50 at aa8a818c holds the --probe wording
+R03	holds		another file's contents	holds	yes			plan-build-loop-handoff.md:104 at 3b89e44f, the next sentence
+R04	holds		another file's contents	holds	yes			workflows/review-fix-loop.md:79 at 3b89e44f, verbatim
+R05	holds		another file's contents	holds	yes			briefs/2026-11-14-merge-rubric-gate.md:24 criterion 2
+R06	holds		another file's contents	holds	yes			git diff 956bb566 dbe5ea1b -- runner.bash is empty; runner.bash:12 fixture_prompt
+R07	holds		other	holds	yes			history: stamp blob ids at the three commits match (git rev-parse)
+R08	holds		another file's contents	holds	yes			generate-reports.bash:214-221, :272 at dbe5ea1b
+R09	cannot tell		what a list includes	holds	open			old-hash stamps on the three named branches confirmed; the 9-ref list of 2026-11-25 is in no commit (a ref snapshot would tell)
+R10	holds		another file's contents	holds	yes			dev-cycle-read.sh:225 SLUG class
+R11	holds		another file's contents	holds	yes			build-loop.sh:1170-1180 at 1f5232a1
+R12	holds		what a list includes	holds	yes			guides-paste-check.py:37 OTHER_TAGS = json, markdown, python, text, yaml
+R13	holds		other	holds	yes			a count: wc -l at 81db3cf4 gives 201, 302, 102
+R14	holds		other	holds	yes			a count: 278 to 303 and 199 to 202 from 914cec89 to 2a6a8c7b
+R15	holds		another file's contents	holds	yes			board.sh:101 unset $(git rev-parse --local-env-vars) before git_harden
+R16	holds		another file's contents	holds	yes			cc-isolated.sh:64 header, :116 is_verified_live, :951 launch note
+R17	holds		a line number	holds	yes			live-verify-gate.sh:176 is the has_trailer grep
+R18	holds		a line number	holds	yes			log-usage.bats:162 and :183 as described
+R19	holds		another file's contents	holds	yes			skills/dev-cycle/SKILL.md:1033 at 6e1f05f0, the land step's commit form
+R20	holds		a line number	holds	yes			hook:65 regex; ran it: -c form does not match
+R21	holds		a line number	holds	yes			hook lines 40-51 are the Behavior block (whole header 2-51)
+R22	holds		another file's contents	holds	yes			hook:173 -F reader stops at the first blank
+R23	holds		another file's contents	holds	yes			hook:65 -C[[:space:]]+[^[:space:]]+
+R24	holds		other	holds	yes			history: git log -S cc-verify gives d5fa26c15 2026-10-20; scan of 29 gated commits, 0 lacking a trailer
+R25	wrong	minor	what a list includes	partly wrong	yes	none: rubric A4 (hook-tests) flagged an earlier sentence; this prose was written by A4's fix (db8ec47e) and corrected in 60c403468 after this check asked	no	3+13=16 files hold the config pin; only 8 of the 16 hold both lines
+R26	cannot tell			holds	open			note text not recorded; the lite-review output for db8ec47e would tell
+R27	cannot tell			holds	open			as R26
+R28	cannot tell			holds	open			as R26
+R29	cannot tell			holds	open			as R26
+R30	holds		another file's contents	holds	yes			both grep strings in build-loop.sh:1838, :1843 at 5ff17c20
+R31	holds		other	holds	yes			a count: git log b240972f -i --grep=dev-cycle = 1414
+R32	holds		another file's contents	holds	yes			ran the case's extraction against build-loop.sh at c4a6e020: equal
+R33	cannot tell		other	holds	open			a count: 1,115 depends on the run's temp-dir path; read literally the SKILL.md line is 948 chars (the loop clarified the prose in 4b125397)
+R34	holds		another file's contents	holds	yes			board.sh:101 tests -d, which follows a link
+R35	holds		other	holds	yes			"history: 3570f9eb's message says ""three advisory rows are declined"""
+R36	wrong	minor	another file's contents	holds	no	rubric A17 (report-fixtures)	yes	187 bytes holds; the file is ASCII text left from a PNG, not a PNG file
+R37	holds		what a list includes	holds	yes			heredoc at e4299f25 has 4 runway lines then 3 alternatives
+R38	wrong	material	another file's contents	wrong (finding true)	yes	none before the fix (fixed in the next commit)	no	research doc :173 at 2fdc37e8 quotes no output line; first quoted in 8f6f1b0c
+R39	holds		another file's contents	holds	yes			"rubric.md:30 at 6c431b84 starts ""Below the Commit: line"""
+R40	holds		other	holds	yes			a count: 84+13+57+12+18+22 = 206, +18 = 224
+R41	holds		another file's contents	holds	yes			watching.md:207-208 Q-393 OPEN
+R42	wrong	minor	another file's contents	partly wrong (first recorded as holds)	yes	pass 2's fact-check, rubric B1 (decision-records)	yes	history file holds the command and a one-line summary, not the raw result
+R43	wrong	material	a line number	wrong (finding true)	yes	none before the fix (reworded in the next commit)	no	override-log lines 88, 89, 161 are file lines; as table rows they are 16, 17, 89
+R44	holds		a line number	holds	yes			log.md:96 at 431f2fa4 is row 73, unbolded
+R45	holds		another file's contents	holds	yes			B7 is row :79 of the pass-2 table
+R46	holds		another file's contents	holds	yes			watching.md:215 close line names the profile's comment and the guide only
+R47	holds		another file's contents	holds	yes			log.md:100 row 77 dated 2026-10-25
+R48	holds		another file's contents	holds	yes			as R47 at 9a5131c5
+R49	holds		another file's contents	holds	yes			row 91 names options not chosen; row 63 does not
+R50	holds		another file's contents	holds	yes			python3: Decision cell without ** is in all three copies
+R51	holds		what a list includes	holds	yes			dev-cycle.md:50-51 names patterns/
+R52	holds		another file's contents	holds	yes			dd-question-entry-beliefs.md:20-25 gives 4 + 2 = 6
+R53	holds		a line number	holds	yes			"git grep ""by choice"" finds plan-build-loop-handoff.md:73 as the one unrelated line"
+R54	holds		other	holds	yes			code behaviour: floor() via truthrule refuses the four kinds
+R55	holds		other	holds	yes			code behaviour: nrules runs on every changed path in --merge
+R56	holds		another file's contents	holds	yes			"install.sh header ""Run from the HOST""; dev-cycle.md:51-55"
+R57	holds		another file's contents	holds	yes			dev-cycle.md:30-34 Policy paragraph
+R58	holds		other	holds	yes			a count: cycle-2026-12-14.md has 3 bare and 5 clause forms
+R59	holds		another file's contents	holds	yes			row 72 has D9 Build-loop slots and the D1-D14 walk
+R60	wrong	material	what a list includes	wrong (finding true)	yes	none before the fix (fixed in the same commit as the record)	no	git diff --numstat c06241f6..657d6aa4 outside docs/ is 3 files; the list names 2 (misses workflows/pr-prep.md)
+R61	cannot tell		other	holds	open			a run's printed output; every checkable part agrees; a re-run of --check at those commits would tell
+R62	holds		another file's contents	holds	yes			SKILL.md:111-120 Step 1 derives the range from the Commit: stamp
+R63	holds		another file's contents	holds	yes			guides-paste-check.py:171 uses subprocess.Popen (range inferred)
+R64	holds		what a list includes	holds	yes			setup_file writes 4 fixture guides
+R65	holds		other	holds	yes			a count: 13 @test lines at 1bf2bf6f

@@ -19,6 +19,9 @@ bats_require_minimum_version 1.5.0
 load hooks/hermetic-git
 
 setup() {
+  # Clear an inherited value first: teardown runs even when a step below fails
+  # before mktemp, and must not chmod or remove a caller's TEST_TMPDIR.
+  TEST_TMPDIR=
   pin_hermetic_git
   # Keep git's stock templates: these tests expect a .git/hooks directory in
   # every new repository, which the helper's empty template dir leaves out. The
@@ -68,6 +71,10 @@ setup() {
 teardown() {
   # The exit-scan tests make dirs unlistable (chmod 0311); rm -rf needs them back.
   chmod -R u+rwx "$TEST_TMPDIR" 2>/dev/null || true
+  # Leave the dir before removing it: bats runs rm after teardown, and an rm
+  # that is a /bin/sh script (Claude Code's rm guard) prints 'sh: 0: getcwd()
+  # failed' from a deleted cwd (research-2026-12-15-health-check-getcwd-warning).
+  cd /
   rm -rf "$TEST_TMPDIR"
 }
 

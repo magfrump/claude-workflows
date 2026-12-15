@@ -1,0 +1,5 @@
+[{"name": "NotebookEdit", "input": {"notebook_path": "@T@/home/.qpp/nb/m.ipynb", "cell_id": "c1", "new_source": "2", "edit_mode": "replace"}},
+ {"name": "Read", "input": {"file_path": "@T@/home/.qpp/nb/n.ipynb"}},
+ {"name": "NotebookEdit", "input": {"notebook_path": "@T@/home/.qpp/nb/n.ipynb", "cell_id": "c1", "new_source": "2", "edit_mode": "replace"}},
+ {"name": "Read", "input": {"file_path": "@T@/home/plain/n.ipynb"}},
+ {"name": "NotebookEdit", "input": {"notebook_path": "@T@/home/plain/n.ipynb", "cell_id": "c1", "new_source": "2", "edit_mode": "replace"}}]

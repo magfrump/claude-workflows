@@ -1,0 +1,106 @@
+#!/bin/bash
+# usage: run-probe.sh NAME SETTINGS.json CMDS.json [shell: stub|real]
+# Runs one Claude Code session against fakeapi.py in a fresh mktemp -d, with
+# HOME and CLAUDE_CONFIG_DIR inside it. Hook commands find their scripts
+# through $QPP_H (this dir) and $QPP_W (the checkout under test), which reach
+# them through the environment, never by substitution into a shell string.
+# In SETTINGS and CMDS, @T@ becomes the temp dir and @CFG@ the config dir.
+# Env: QPP_TIER=user puts SETTINGS in the user tier (default: project tier);
+# QPP_PROJECT_TPL adds a project-tier file next to it; QPP_FIXTURES=LAYOUT runs
+# fixtures.py with that layout first; QPP_CFG=outside puts the config dir at
+# T/cfg instead of T/home/.claude; QPP_MODE=acceptEdits|bypassPermissions|auto
+# passes that --permission-mode; QPP_TTY=1 starts the interactive TUI instead
+# of -p and driver.py (for a person at a terminal; run-all.sh never sets it).
+# Changed from the re-test's Appendix A: @T@/@CFG@ substitution in SETTINGS,
+# QPP_CFG, fixture layouts from fixtures.py, before/after snapshots, and
+# QPP_W defaulting to this unit's worktree.
+set -u
+QPP_W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-edit-deny-untested-cases}
+# A missing checkout would make the real-hook probes run with no hook, silently.
+[ -f "$QPP_W/hooks/guard-trusted-writes.py" ] || { echo "QPP_W has no hooks/: $QPP_W" >&2; exit 1; }
+H=$(cd "$(dirname "$0")" && pwd) || exit 1
+NAME=$1 TPL=$(realpath -- "$2") CMDS=$(realpath -- "$3") SHELLMODE=${4:-stub}
+case $SHELLMODE in stub|real) ;; *) echo "shell mode must be stub or real: $SHELLMODE" >&2; exit 1;; esac
+MODEARGS=()
+case ${QPP_MODE:-} in
+  '') ;;
+  acceptEdits|bypassPermissions|auto) MODEARGS=(--permission-mode "$QPP_MODE") ;;
+  *) echo "QPP_MODE must be acceptEdits, bypassPermissions or auto: $QPP_MODE" >&2; exit 1;;
+esac
+OUT=$H/../out/$NAME
+T=$(mktemp -d) || exit 1
+SRV=
+trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null; cd / && rm -rf -- "$T"' EXIT
+# The temp dir reaches fakeapi.py's JSON, the settings and (as @T@) the
+# probe command text unescaped:
+# refuse any path outside a plain charset rather than quote it.
+for p in "$T" "$H" "$QPP_W"; do
+  case $p in *[!A-Za-z0-9_./-]*) echo "refusing path with unusual characters: $p" >&2; exit 1;; esac
+done
+# Start from an empty output dir so no file from an earlier pass is read as this one.
+rm -rf -- "$OUT" && mkdir -p -- "$OUT" || exit 1
+cd "$T" || exit 1
+CFG=$T/home/.claude
+[ "${QPP_CFG:-home}" = outside ] && CFG=$T/cfg
+mkdir -p home proj/.claude stubbin "$CFG" || exit 1
+SDEST=proj/.claude/settings.json
+[ "${QPP_TIER:-project}" = user ] && SDEST=${CFG#"$T"/}/settings.json
+python3 -I -c 'import sys; s = open(sys.argv[1]).read(); open(sys.argv[2], "w").write(s.replace("@T@", sys.argv[3]).replace("@CFG@", sys.argv[4]))' \
+  "$TPL" "$SDEST" "$T" "$CFG" || exit 1
+if [ -n "${QPP_PROJECT_TPL:-}" ]; then
+  cp -- "$QPP_PROJECT_TPL" proj/.claude/settings.json || exit 1
+fi
+if [ -n "${QPP_FIXTURES:-}" ]; then
+  python3 -I "$H/fixtures.py" "$T" "$CFG" "$QPP_FIXTURES" || exit 1
+fi
+python3 -I -c 'import sys; open(sys.argv[2], "w").write(open(sys.argv[1]).read().replace("@CFG@", sys.argv[3]))' \
+  "$CMDS" cmds.json "$CFG" || exit 1
+python3 -I "$H/snap.py" "$T" > "$OUT/snap-before.txt" || exit 1
+cat > stubbin/bash <<'EOF'
+#!/bin/sh
+# Stub shell: records what Claude Code asked it to run, runs nothing.
+printf '%s\n' "$*" >> "$QPP_T/shell.log"
+echo QPP-RAN
+EOF
+chmod +x stubbin/bash
+python3 "$H/fakeapi.py" "$T/port" "$T/cmds.json" "$T/api.jsonl" &
+SRV=$!
+for _ in $(seq 50); do test -s "$T/port" && break; sleep 0.1; done
+PORT=$(cat "$T/port") || exit 1
+SH=/bin/bash
+[ "$SHELLMODE" = stub ] && SH=$T/stubbin/bash
+cd "$T/proj" || exit 1
+git init -q .
+if [ "${QPP_TTY:-0}" = 1 ]; then
+  # Interactive variant (for a person at a terminal; never used by run-all.sh):
+  # the same temp dir, settings, fixtures and fake API, but the TUI instead of
+  # -p and the driver, so its own permission dialogs appear. A person answers
+  # them; nothing here answers for them.
+  env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
+    HOME="$T/home" CLAUDE_CONFIG_DIR="$CFG" TERM="${TERM:-xterm}" \
+    QPP_T="$T" QPP_H="$H" QPP_W="$QPP_W" \
+    TMPDIR="$T" CLAUDE_CODE_SHELL="$SH" SHELL="$SH" \
+    ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY=sk-ant-qpp-fake \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 \
+    timeout --foreground "${QPP_TIMEOUT:-1800}" claude --strict-mcp-config --model claude-fake-qpp "${MODEARGS[@]}"
+  echo "tui exit: $?" > "$T/driver.err"
+  : > "$T/driver.jsonl"
+else
+env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
+  HOME="$T/home" CLAUDE_CONFIG_DIR="$CFG" \
+  QPP_T="$T" QPP_H="$H" QPP_W="$QPP_W" \
+  TMPDIR="$T" CLAUDE_CODE_SHELL="$SH" SHELL="$SH" \
+  ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY=sk-ant-qpp-fake \
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 \
+  timeout "${QPP_TIMEOUT:-120}" python3 "$H/driver.py" "$T/driver.jsonl" -- \
+  claude -p --input-format stream-json --output-format stream-json --verbose \
+    --permission-prompt-tool stdio --no-session-persistence \
+    --strict-mcp-config --model claude-fake-qpp "${MODEARGS[@]}" \
+    > "$T/driver.out" 2> "$T/driver.err"
+echo "driver exit: $?" >> "$T/driver.err"
+fi
+python3 -I "$H/snap.py" "$T" > "$OUT/snap-after.txt"
+cp "$T"/*.jsonl "$T"/*.log "$T"/driver.out "$T"/driver.err "$T"/cmds.json "$OUT"/ 2>/dev/null
+cp -- "$T/$SDEST" "$OUT/settings.json"
+echo "$T" > "$OUT/tempdir.txt"
+echo "done: $OUT"

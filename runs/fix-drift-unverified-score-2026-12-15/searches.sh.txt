@@ -1,0 +1,20 @@
+#!/bin/sh
+# The searches behind the research doc's "What was counted" section, with their counts.
+# Run from the repository root: sh runs/fix-drift-unverified-score-2026-12-15/searches.sh.txt > runs/fix-drift-unverified-score-2026-12-15/searches.txt
+# The SHAs are fixed, so the output does not change as main moves.
+# (.sh.txt: the health check lints every .sh file in the repo.)
+set -eu
+from=821d26d46   # the last fix commit of the change behind decision-log row 77
+to=73dcbd30      # main at dispatch
+
+echo "== fix-drift commits: git log --no-merges -i --grep=fix-drift $from..$to"
+git log --no-merges -i --grep=fix-drift --format=%h "$from..$to" | wc -l
+
+echo "== lines naming the class: git grep -n -i -E 'unverified[- ]claim' $to"
+git grep -n -i -E 'unverified[- ]claim' "$to" | wc -l
+
+echo "== lines naming the check in docs: git grep -n -i -E 'fix-drift|lite check|lite-review' $to -- docs/working docs/reviews"
+git grep -n -i -E 'fix-drift|lite check|lite-review' "$to" -- docs/working docs/reviews | wc -l
+
+echo "== commits changing such lines: git log --no-merges -i -G'unverified claim|lite-review.*fix-drift|fix-drift (lite )?check' $from..$to -- docs/working docs/reviews"
+git log --no-merges --format=%h -i -G'unverified claim|lite-review.*fix-drift|fix-drift (lite )?check' "$from..$to" -- docs/working docs/reviews | wc -l

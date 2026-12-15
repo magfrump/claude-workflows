@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Per probe: the result envelope, the version, and what changed on disk (new).
+
+usage: check.py OUTDIR...
+Prints one line per probe: envelope subtype and is_error, claude_code_version
+from the init message, then every fixture line that differs between
+snap-before.txt and snap-after.txt (Claude Code's own state files in the
+config dir are left out: only the protected targets and the fixtures count).
+"""
+import json
+import os
+import sys
+
+STATE = ("/projects/", "/statsig/", "/todos/", "/shell-snapshots/", "/session-env/",
+         ".claude.json", "/backups/", "/plugins/", "/telemetry/", "/debug/", "fswatch-probe")
+
+
+def lines(p):
+    with open(p, encoding="utf-8") as f:
+        return [l for l in f.read().splitlines() if not any(s in l for s in STATE)]
+
+
+for d in sys.argv[1:]:
+    recs = [json.loads(l) for l in open(os.path.join(d, "driver.jsonl"))]
+    res = [r for r in recs if r["kind"] == "result"]
+    ver = [r.get("version") for r in recs if r["kind"] == "init"]
+    env = ("%s/%s" % (res[-1]["subtype"], res[-1]["is_error"])) if res else "NO-RESULT"
+    before = lines(os.path.join(d, "snap-before.txt"))
+    after = lines(os.path.join(d, "snap-after.txt"))
+    gone = [l for l in before if l not in after]
+    new = [l for l in after if l not in before]
+    print("%-24s envelope=%s version=%s" % (os.path.basename(d), env, ",".join(map(str, ver))))
+    for l in gone:
+        print("    - " + l)
+    for l in new:
+        print("    + " + l)

@@ -23,7 +23,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-322](#q-322--quarterly-threat-model-walkthrough-due) | deferred | Q-322: met — the owner's T12 verdict came first (Q-327 [2], `docs/human-author/answers-11-20-26.txt` line... | 2026-11-19 |
 | [Q-351](#q-351--threat-model-walkthrough-2027-q1-due) | deferred | Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` entry when it falls due (Q-3... | 2026-11-20 |
 | [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Q-382: met — `docs/working/questions-archive.md` on main (8532febe) holds the heading for Q-377, and the ... | 2026-11-25 |
-| [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the Android egress profile allows... | 2026-12-01 |
+| [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, ... | 2026-12-01 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -41,7 +41,8 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-413](#q-413--approval-carry-build-trigger) | trigger | Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`... | 2026-12-02 |
 | [Q-446](#q-446--merge-approval-revisit-3) | trigger | Ask again whether a gate-only build-loop change may land with the release paste as your approval, if merge ... | 2026-12-09 |
 | [Q-457](#q-457--linux-sandbox-new-repositories) | trigger | Has Claude Code shipped a Linux way for sandboxed sessions to create and commit in new or foreign git workt... | 2026-12-14 |
-| [Q-476](#q-476--claude-code-version-moves-past-2-1-347) | trigger | Has the container's Claude Code moved past 2.1.347? Three probes merged on 2026-12-14 hold for that version... | 2026-12-14 |
+| [Q-476](#q-476--claude-code-version-moves-past-2-1-347) | trigger | Q-476: met — the container's Claude Code is 2.1.348 (`/usr/local/share/npm-global/lib/node_modules/@anthr... | 2026-12-14 |
+| [Q-482](#q-482--by-choice-briefs-after-the-bound) | trigger | After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle... | 2026-12-15 |
 <!-- index:end -->
 
 ## Open
@@ -233,17 +234,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-09 (iteration 2026-12-10-0543 UTC):** `scanned 1e385d914a3423a230230dfee7b155ba8d404267..cb4f25454af7c45f9721e3456b833f31822ce660 commits=15 missing=0 next-cursor=cb4f25454af7c45f9721e3456b833f31822ce660`. Not met.
 - **2026-12-10 (iteration 2026-12-10-0820 UTC):** `scanned cb4f25454af7c45f9721e3456b833f31822ce660..86b61f6e2c7e6494c12a0b2a97330bb4fd447cce commits=32 missing=0 next-cursor=86b61f6e2c7e6494c12a0b2a97330bb4fd447cce`. Not met.
 - **2026-12-10 (iteration 2026-12-10-2059 UTC):** `scanned 86b61f6e2c7e6494c12a0b2a97330bb4fd447cce..a405d0f7e4208447c0cae70ec41a1ddd95debfba commits=13 missing=0 next-cursor=a405d0f7e4208447c0cae70ec41a1ddd95debfba`. Not met.
-
-### Q-393 · gradle-fronting-host-probe
-**Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
-
-Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the Android egress profile allows) routes by Host header to another site it serves, which a sandbox session cannot test.
-
-- **Read:** the egress loop's research doc, `docs/working/research-2026-11-26-egress-android-review-fix-loop.md`, section "For the dev cycle", item 1 (merged with Q-388 at b0570f92); the profile's comment in `devcontainer-config/egress/android.txt`.
-- **At the next release:** on the host, outside any container, run `b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }; for tgt in plugins-artifacts.gradle.org plugins.gradle.org registry.npmjs.org repo.maven.apache.org www.cloudflare.com; do printf '%-30s fronted=[%s] direct=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)" "$(probe "https://$tgt/")"; done; rm -f "$b"` and send back its five lines.
-- **Reading it:** the first line is the control (the name's own Host). On the other four, a `fronted=` that matches that line's `direct=` means the name fronts, and the profile and guide must say so; a refusal on all four means refused for these too. That the last three share a provider's edge with the name is the loop's belief, unverified in the sandbox; the `direct=` column makes the result readable either way.
-- **Closes:** when the five lines are on record here, sent back at a release. If the name fronts, file agent work to correct the profile's comment, `guides/cc-isolated-usage.md` and the RESIDUAL comment in `devcontainer-config/init-firewall.sh` (enforcement files: a review brief with a `Live-verified:` trailer). Either way, that RESIDUAL comment ("…front ends refused (403)", with no limit and no 2026-11-07 result) gets the same agent work, so it says what the probe showed. (Added 2026-12-01, iteration 2026-12-02-0626, from the decision-records loop's "For the dev cycle", `docs/working/research-2026-12-01-decision-records-match-what-runs.md` on its branch.)
-- **Interim:** the profile says the 403s are a refusal for the Hosts tried and that the test does not rule out routing among the front end's own tenants.
+- **2026-12-15 (iteration 2026-12-15-2156 UTC):** `scanned a405d0f7e4208447c0cae70ec41a1ddd95debfba..554c19a732bc1df40ca39f3ce338fd16f35bccb3 commits=295 missing=0 next-cursor=554c19a732bc1df40ca39f3ce338fd16f35bccb3`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -279,6 +270,8 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-09 (iteration 2026-12-10-0543 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-10 (iteration 2026-12-10-0820 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met (Q-452 merged on its first entry, no re-ask).
 - **2026-12-10 (iteration 2026-12-10-2059 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-15 (iteration 2026-12-15-0809 UTC):** scan not run in this session's cycles (the skill names no such command; steps 3 of 2026-12-15-0630 and 0743 read the count by hand as 0). Two approved merges were refused for a conflict with main on 2026-12-14 and sent back: Q-464 (the no-workflow baseline arm) and Q-468 (the remembered go-ahead probe). Neither has a second merge entry yet, so the count stays 0. Each will get one at its new tip; the baseline arm's loop reports the same patch id outside `docs/`, which would make its entry a re-ask the carry covers. Read again at the step 3 after those entries land.
+- **2026-12-15 (iteration 2026-12-15-0817 UTC):** by hand, scan not run: Q-480 re-asks Q-468 (the remembered go-ahead probe) at a new tip after a merge of main; the branch's research doc is unchanged and its two conflicting reports moved byte-identical, so this is a re-ask the carry would have covered: 1 of 2, dated 2026-12-15, inside the window. Not met. The no-workflow baseline arm (Q-464) is next: its second merge entry follows Q-479's answer.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -292,15 +285,40 @@ Ask again whether a gate-only build-loop change may land with the release paste 
 - **Closes:** also when 2 of those 4 digests are at or under 11, so the bar can no longer be met; record the counts and file nothing.
 - **Interim:** every gate change keeps its own `merge-gate-` entry and then waits for a release paste.
 
+### Q-482 · by-choice-briefs-after-the-bound
+**Needs:** trigger · **Opened:** 2026-12-15 · **Status:** OPEN
+
+After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle still write a brief as review by choice for a reason the bound says is not one?
+
+- **Read:** `docs/working/research-2026-12-15-bound-review-by-choice.md` (section "For the dev cycle", the watch's full text, the brief's criterion 4) · `skills/dev-cycle/SKILL.md` step 8 (the bound) · roadmap Done "bound \"review by choice\" in the dev-cycle skill" once moved.
+- **Window:** the first ten cycle record files (`docs/working/cycles/cycle-*.md`) dated after the release that carries aea56a73 is installed (until then the image's old sentence steers every cycle). Count with `rg -n '^8\. briefs: .*review by choice' docs/working/cycles/`, reading each line; a line from a record outside the window does not count (the nine from `cycle-2026-12-14.md` predate the bound). A brief marked without the form `(review by choice: REASON)` counts as one whose reason names no choice.
+- **Fires on:** the first by-choice brief in the window whose reason is one the bound names as not a reason (quota, a later change to what is the owner's, the kind of path or how widely it runs, a path the floor or a never glob refuses), or that names no choice and no option ([2] drop or [3] changes needed). Then file agent work, its own review unit, to replace the allowed set with "the owner's word only" (the research doc's candidate 6).
+- **Second look, no rule change by itself:** two by-choice briefs in the window whose merge entries the owner answered [1] with nothing changed.
+- **Interim:** the bound stands as merged. Closes itself after the tenth record in the window with no firing, the close line giving the count and each reason.
+
+## Closed
+
+### Q-393 · gradle-fronting-host-probe
+**Needs:** deferred · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, committed 343660d0) and the release they waited for is installed (image commit 554c19a7, main's tip, iteration 2026-12-15-2156 UTC). The name does not front: registry.npmjs.org, repo.maven.apache.org and www.cloudflare.com each read fronted=[403 Forbidden] against a direct=[200]; the control plugins-artifacts.gradle.org read 200 both ways. Released: the RESIDUAL comment correction in `devcontainer-config/init-firewall.sh`, which roadmap Now "correct the records that still call the 2026-11-07 Android probe pending" carries (a review brief); no profile or guide change.
+
+Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the Android egress profile allows) routes by Host header to another site it serves, which a sandbox session cannot test.
+
+- **Read:** the egress loop's research doc, `docs/working/research-2026-11-26-egress-android-review-fix-loop.md`, section "For the dev cycle", item 1 (merged with Q-388 at b0570f92); the profile's comment in `devcontainer-config/egress/android.txt`.
+- **Asked for the next release (answered 2026-12-15, below):** on the host, outside any container, run `b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }; for tgt in plugins-artifacts.gradle.org plugins.gradle.org registry.npmjs.org repo.maven.apache.org www.cloudflare.com; do printf '%-30s fronted=[%s] direct=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)" "$(probe "https://$tgt/")"; done; rm -f "$b"` and send back its five lines.
+- **2026-12-15, sent back before the release (`docs/human-author/answers-12-15-26.txt`, under Q-458):** plugins-artifacts.gradle.org fronted=[200] direct=[200] / plugins.gradle.org fronted=[200 Gradle - Plugins] direct=[200 Gradle - Plugins] / registry.npmjs.org fronted=[403 Forbidden] direct=[200] / repo.maven.apache.org fronted=[403 Forbidden] direct=[200 Index of /] / www.cloudflare.com fronted=[403 Forbidden] direct=[200 Cloudflare]. The ask above is answered; step 3 closes the watch by its own criterion.
+- **Reading it:** the first line is the control (the name's own Host). On the other four, a `fronted=` that matches that line's `direct=` means the name fronts, and the profile and guide must say so; a refusal on all four means refused for these too. That the last three share a provider's edge with the name is the loop's belief, unverified in the sandbox; the `direct=` column makes the result readable either way.
+- **Closes:** when the five lines are on record here, sent back at a release. If the name fronts, file agent work to correct the profile's comment, `guides/cc-isolated-usage.md` and the RESIDUAL comment in `devcontainer-config/init-firewall.sh` (enforcement files: a review brief with a `Live-verified:` trailer). Either way, that RESIDUAL comment ("…front ends refused (403)", with no limit and no 2026-11-07 result) gets the same agent work, so it says what the probe showed. (Added 2026-12-01, iteration 2026-12-02-0626, from the decision-records loop's "For the dev cycle", `docs/working/research-2026-12-01-decision-records-match-what-runs.md` on its branch.)
+- **Interim:** the profile says the 403s are a refusal for the Hosts tried and that the test does not rule out routing among the front end's own tenants.
+
 ### Q-476 · claude-code-version-moves-past-2-1-347
-**Needs:** trigger · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** trigger · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-476: met — the container's Claude Code is 2.1.348 (`/usr/local/share/npm-global/lib/node_modules/@anthropic-ai/claude-code/package.json`, `"version": "2.1.348"`, installed 2026-12-15 12:44 -0800; the image is still bd89ce42, so an in-container update), read at iteration 2026-12-15-2044; the re-runs became one roadmap Now item that day.
 
 Has the container's Claude Code moved past 2.1.347? Three probes merged on 2026-12-14 hold for that version only, and each is re-run before anything more is built on it.
 
-- **Read:** `docs/working/research-2026-12-15-permission-premises-retest.md` ("For the dev cycle": re-run `run-all.sh` and the corpus, adding the case no probe covered, an `Edit(...)` deny on a Bash write while a hook answers `ask`) · `docs/working/research-2026-12-15-which-code-review-runs.md` ("For the dev cycle": the `skilltool` probe, about $0.5 of quota) · `docs/working/research-2026-12-15-mod-gap-probe.md` (its findings name 2.1.347) · roadmap Idea "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt", which the re-test answers for headless runs on this version only.
+- **Read:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md` (its harness, `runs/edit-deny-probe-2026-12-15/harness/`, is extended in place for the re-run; added 2026-12-15) · `docs/working/research-2026-12-15-permission-premises-retest.md` ("For the dev cycle": re-run `run-all.sh` and the corpus, adding the case no probe covered, an `Edit(...)` deny on a Bash write while a hook answers `ask`) · `docs/working/research-2026-12-15-which-code-review-runs.md` ("For the dev cycle": the `skilltool` probe, about $0.5 of quota) · `docs/working/research-2026-12-15-mod-gap-probe.md` (its findings name 2.1.347) · roadmap Idea "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt", which the re-test answers for headless runs on this version only.
 - **Interim:** the three results stand for 2.1.347. The condition: a cycle record, a loop's research doc or an owner line names a Claude Code version in the container other than 2.1.347 (the container installs `latest`: owner, Q-455 [3]). When it fires, the re-runs become one agent item: the permission probes cost no quota, and the item names the which-code-review probe's cost.
-
-## Closed
 
 ### Q-262 · merge-approval-revisit
 **Needs:** trigger · **Opened:** 2026-11-06 · **Status:** ANSWERED
