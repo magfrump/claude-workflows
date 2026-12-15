@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""One line per issued tool call: verdict, hook decisions seen, call, result.
+
+Verdict comes from the tool_result Claude Code sent back:
+  PROMPTED  the driver answered a permission prompt (QPP-PROMPTED)
+  RAN       the stub shell ran it (QPP-RAN), or a file tool succeeded
+  DENIED    an error naming a permission deny rule
+  HOOKDENY  a PreToolUse hook's deny ("PreToolUse:<tool> hook error: <reason>")
+  ERROR     any other error (validation, "not read yet"): no permission verdict
+Changed from the re-test: DENIED is no longer every error (ERROR is split
+off), a file tool's success is RAN, and the hook column matches a file tool's
+path as well as a Bash command. Calls are shown with the temp dir as T.
+"""
+import json
+import os
+import sys
+
+DENY_TEXT = ("denied by your permission settings", "has been denied",
+             "blocked by a deny rule", "qpp test hook")
+d = sys.argv[1]
+T = open(os.path.join(d, "tempdir.txt")).read().strip()
+api = [json.loads(l) for l in open(os.path.join(d, "api.jsonl"))]
+hp = os.path.join(d, "hook.log")
+hook = [ln.split("\t") for ln in open(hp).read().splitlines()] if os.path.exists(hp) else []
+res = {r["id"]: r for r in api if r["kind"] == "tool_result"}
+
+
+def short(s):
+    return s.replace(T, "T")
+
+
+for r in api:
+    if r["kind"] != "issued":
+        continue
+    tr = res.get(r["id"], {})
+    c = tr.get("content")
+    if isinstance(c, list):
+        c = " ".join(x.get("text", "") for x in c if isinstance(x, dict))
+    c = c or ""
+    if c == "QPP-PROMPTED" or "doesn't want to proceed" in c:
+        v = "PROMPTED"  # the driver's answer, or a TUI dialog answered No (QPP_TTY=1)
+    elif c == "QPP-RAN":
+        v = "RAN"
+    elif tr.get("is_error"):
+        if c.startswith("PreToolUse:") and " hook error: " in c:
+            v = "HOOKDENY"
+        else:
+            v = "DENIED" if any(t in c for t in DENY_TEXT) else "ERROR"
+    elif not tr:
+        v = "NO-RESULT"
+    else:
+        v = "RAN"
+    cmd = r["command"]
+    if isinstance(cmd, str):
+        tool, key, shown = "Bash", cmd.split("\n")[0], cmd
+    else:
+        tool = cmd["name"]
+        inp = cmd["input"]
+        key = inp.get("file_path") or inp.get("notebook_path") or ""
+        shown = "%s %s" % (tool, key)
+    key = key.replace("@T@", T)
+    seen = [h[0] for h in hook if len(h) >= 3 and h[1] == tool and h[2] == key]
+    print("%-9s hook=%s | %s | %s" % (v, ",".join(seen) or "-", short(shown.replace("@T@", T)),
+                                       short(c[:220].replace("\n", " "))))
