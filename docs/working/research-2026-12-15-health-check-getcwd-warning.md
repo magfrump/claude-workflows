@@ -2,7 +2,7 @@
 
 Goal: find the suites that make `scripts/health-check.sh` print `sh: 0: getcwd() failed: No such file or directory` (110 lines a run) and stop them, in the tests only.
 Problem framing: a test leaves its process in a temp dir that teardown deletes, and bats then runs `rm`, which in a Claude Code shell is a `/bin/sh` script. Considered and discarded: "a background or trap call in a test outlives teardown" (the brief's lead); the probe below shows bats' own exit trap is the caller, with no background job involved.
-Project state: health check passes with 110 getcwd lines at cd05da1f and 09be70c8 (cite: docs/working/briefs/2026-12-15-health-check-getcwd-warning.md).
+Project state: the health check passes with 110 getcwd lines at cd05da1f (cite: docs/working/briefs/2026-12-15-health-check-getcwd-warning.md); 09be70c8 changes no file under test/ since then, and the seven suites below sum to 110 there.
 Task status: implemented and verified; review-fix loop next.
 
 Brief: `docs/working/briefs/2026-12-15-health-check-getcwd-warning.md` (at 09be70c8). Branch `test/health-check-getcwd-warning`.
@@ -36,7 +36,7 @@ Total 110, the health check's count. The four suites whose basenames collide (`d
 One line prints per test whose process ends inside a deleted dir. The line goes to stderr while the `ok N` lines go through bats' TAP stream, so the two interleave and a line sits next to its test's `ok N`, give or take one; the test numbers below are the `ok` line just before each warning, so treat them as approximate. The fix does not depend on them (see Fix).
 
 - generate-reports.bats (all 49 tests), generate-reports-web-grant.bats (all 5) and auto-approve-allowed-commands.bats (all 37): `setup()` itself `cd`s into the temp dir (`cd "$TEST_TMPDIR"` at line 19 of the first two, `cd "$PROJECT"` at line 28 of the third, a dir under `$TEST_TMPDIR`), and `teardown()` runs `rm -rf "$TEST_TMPDIR"`.
-- cc-isolated-functions.bats (10, near tests 4, 21, 40, 117, 121, 122, 141, 142, 144, 151): those tests `cd` into a dir under `$TEST_TMPDIR`.
+- cc-isolated-functions.bats (10, near tests 4, 21, 40, 118, 121, 122, 141, 142, 144, 151): those tests `cd` into a dir under `$TEST_TMPDIR`.
 - cc-push.bats (near tests 3 and 47) and cc-verify.bats (tests 6 and 15: `cd "$R"` at lines 157 and 265 before the fix, `$R` under `$T`): same shape.
 - guard-trusted-writes.bats (5, near tests 54, 56, 88, 90, 91): `cd` under `$TEST_TMPDIR`; test 90 ("a relative path with a deleted cwd", line 1014 before the fix) removes its own cwd on purpose (`mkdir -p "$gone" && cd "$gone" && rmdir "$gone"`), which is what it tests.
 
@@ -59,7 +59,7 @@ So the trigger is in the tests (they leave the process in a dir teardown deletes
 
 ## Fix
 
-In each of the seven `teardown()`s, `cd /` just before the `rm -rf` that deletes the temp dir, with a three-line comment saying why. Every assertion is kept: the only teardown with one (auto-approve-allowed-commands.bats, `[ "$ran" -eq 0 ]`) reads an absolute path, before and after the `cd`. Test 90's own deleted cwd is covered too, since teardown leaves it before bats' `rm` runs.
+In each of the seven `teardown()`s, `cd /` just before the `rm -rf` that deletes the temp dir, with a three-line comment saying why. Every assertion is kept: the only teardown with one (auto-approve-allowed-commands.bats, `[ "$ran" -eq 0 ]`) reads an absolute path before the `cd` and compares the result after it. Test 90's own deleted cwd is covered too, since teardown leaves it before bats' `rm` runs.
 
 Design notes (no choice here has 3 or more viable options, so no divergent design run):
 
@@ -71,7 +71,7 @@ Design notes (no choice here has 3 or more viable options, so no divergent desig
 ## Checks
 
 - The seven changed files alone (`bats --tap`, one process each): getcwd 0 in each; ok/not ok 37/0, 213/0, 48/0, 15/0, 5/0, 49/0, 118/0; exit 0 each.
-- `scripts/hermeticity-lint --root .`: exit 0, "140 test file(s) checked, no unstubbed network spawns." No test added or changed a stub; the changed lines are a `cd /` and comments.
+- `scripts/hermeticity-lint --root .`: exit 0, "140 test file(s) checked, no unstubbed network spawns." No test added or changed a stub; the changed lines are a `cd /` and comments, and cc-verify.bats's one-line teardown is split across lines with the same commands in the same order.
 - `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the changed files were not run confined; the check rests on the unconfined runs above, `scripts/run-tests.sh` (inside the health check) and the lint.
 - `scripts/health-check.sh` (full run, output to a file): exit 0 at 49977f32 (the fix commit), 2870 `ok` and 0 `not ok` (the same 2870 as at cd05da1f), and **0** lines holding `getcwd` (110 at cd05da1f). No other stray line sits among the TAP output: every line of the log outside the TAP and section lines is a check's own status line. Its BATS lines and last lines:
 
