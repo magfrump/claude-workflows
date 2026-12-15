@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Extract the re-test's Appendix A (harness) and Appendix B (corpus) files
+from the research doc text into two directories.
+
+usage: extract.py DOC HARNESS_DIR CORPUS_DIR
+"""
+import os
+import re
+import sys
+
+doc, hdir, cdir = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(doc, encoding="utf-8").read()
+a_start = text.index("## Appendix A: the probe harness")
+b_start = text.index("## Appendix B: the corpus differential")
+parts = {"A": text[a_start:b_start], "B": text[b_start:]}
+
+
+def write(d, name, body):
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, name)
+    if os.path.exists(p):
+        sys.exit("duplicate file: " + p)
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(body)
+
+
+# The 37 inputs: one ```text block of "==> name <==" sections.
+a = parts["A"]
+m = re.search(r"```text\n(.*?)\n```", a, re.S)
+inputs = m.group(1)
+chunks = re.split(r"^==> (\S+) <==\n", inputs, flags=re.M)
+assert chunks[0] == "", chunks[0][:80]
+n = 0
+for i in range(1, len(chunks), 2):
+    write(hdir, chunks[i], chunks[i + 1].rstrip("\n") + "\n")
+    n += 1
+print("inputs:", n)
+
+# Named code files: a line "`name`:" then a blank line then a fenced block.
+for key, d in (("A", hdir), ("B", cdir)):
+    for mm in re.finditer(r"^`([\w.-]+)`:\n\n```\w*\n(.*?)\n```", parts[key], re.S | re.M):
+        write(d, mm.group(1), mm.group(2) + "\n")
+        print(key, mm.group(1))

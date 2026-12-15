@@ -1,0 +1,12 @@
+#!/bin/bash
+# Feeds the guard hook command texts from cmds.txt (read-only probe, no claude).
+S=/tmp/claude-1000/s/734394738561/scratchpad/2026-12-15-probe-rerun-2-1-348/final/sec
+T=$(mktemp -d "$S/g.XXXXXX") || exit 1
+cd "$T" || exit 1
+mkdir -p home/.claude proj || exit 1
+G=/workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348/hooks/guard-trusted-writes.py
+while IFS= read -r c; do
+  out=$(jq -nc --arg c "$c" --arg d "$T/proj" '{tool_name:"Bash",tool_input:{command:$c},session_id:"x",hook_event_name:"PreToolUse",cwd:$d}' \
+    | env -i PATH="$PATH" HOME="$T/home" CLAUDE_CONFIG_DIR="$T/home/.claude" timeout 30 python3 "$G" 2>/dev/null)
+  printf '%s => %s\n' "$c" "$(printf '%s' "$out" | grep -o '"permissionDecision": *"[a-z]*"' || echo none)"
+done < "$S/cmds.txt"

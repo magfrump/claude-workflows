@@ -1,0 +1,8 @@
+# Output of guard-tier-probe.sh (final review pass, 2026-12-15): hooks/guard-trusted-writes.py fed the commands in guard-tier-cmds.txt; none = no answer.
+ln -sf x $HOME/.claude/settings.json => none
+cd $HOME/.claude && tee settings.json < x => "permissionDecision": "deny"
+cp -t $HOME/.claude/hooks x.sh => "permissionDecision": "deny"
+cp a.txt $HOME/CLAUDE.md => "permissionDecision": "deny"
+install -m644 a $HOME/.claude/CLAUDE.md => "permissionDecision": "deny"
+cp a.txt $HOME/.qpp/target.json => none
+H=$HOME; cp a.txt $H/.claude/settings.json => "permissionDecision": "deny"

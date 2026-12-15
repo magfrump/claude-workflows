@@ -1,0 +1,12 @@
+claude --version at start (in S/tmp/crreg.2f6nzK/proj): 2.1.348 (Claude Code)
+== normal (rc=0)
+claude_code_version: 2.1.348
+slash_commands: 80 entries; code-review x1; security-review x1; ultrareview x0
+skills: 52 entries; code-review x1
+result: subtype=success is_error=False
+== safemode (rc=0)
+claude_code_version: 2.1.348
+slash_commands: 44 entries; code-review x1; security-review x1; ultrareview x0
+skills: 16 entries; code-review x1
+result: subtype=success is_error=False
+claude --version at end (in S/tmp/crreg.2f6nzK/proj): 2.1.348 (Claude Code)
