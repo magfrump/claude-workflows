@@ -31,3 +31,4 @@ Policy: review
 - Any other digest section or step.
 - The gate's rubric lines (`--merge` and `--check`).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
