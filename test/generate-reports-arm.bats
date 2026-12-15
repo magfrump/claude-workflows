@@ -6,8 +6,8 @@
 # fixture_base copies, keeps every other flag, and writes beside the skill
 # arm's files without touching them; any other arm is refused before a run.
 # Runs in a copy of the repo layout under a temp dir, against a claude stub
-# that parses the argv the generator passes for this suite's runner the way
-# the real CLI does and refuses anything else, so no report is written into
+# that parses the argv the generator passes for this suite's runner and
+# refuses anything else, so no report is written into
 # test/skills/*/output/.
 
 REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
@@ -25,8 +25,9 @@ setup() {
 
   # A strict stub: every flag the generator passes for this suite's runner
   # (no web grant, no deny-record flags), with its arity; any other flag, a missing value, a repeated --system-prompt-file, --bare
-  # (which drops subscription auth) or a stray positional argument exits 2, as
-  # a real CLI usage error would. It records each flag, the files in its
+  # (which drops subscription auth) or a stray positional argument exits 2.
+  # That is stricter than the real CLI (2.1.347 exits 1 on an unknown flag and
+  # accepts --bare and a positional prompt), as a stub must be. It records each flag, the files in its
   # working directory and its stdin, then prints a stream-json run when asked
   # for one.
   cat > "$TEST_TMPDIR/bin/claude" <<'EOF'

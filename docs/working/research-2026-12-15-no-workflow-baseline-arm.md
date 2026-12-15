@@ -8,7 +8,7 @@
 ## What exists
 
 - `test/skills/generate-reports.bash` is the one fixture runner. Each skill's `test/skills/<skill>/runner.bash` sets tools, mode, prompt and (tree mode) a `fixture_base` that copies live repo files into the temp repo. The skill's `SKILL.md` is passed as `--system-prompt-file`, which replaces Claude Code's default system prompt. Every run has `--strict-mcp-config --restricted --safe-mode`, a `--tools` allowlist with no write tool, and no `--bare`. Transcript runs are judged by the exit code and the stream's result event (`is_error`), never by the exit code alone.
-- There was no notion of an "arm" in the runner: one skill, one configuration. ("Arm" exists only in `runs/review-arms/`, the code-review experiments, which use their own scripts.)
+- There was no notion of an "arm" in the runner: one skill, one configuration. ("Arm" names an experimental condition elsewhere, in `runs/review-arms/` and in `scripts/cross-model-review.py` and `scripts/dd-cross-model-sweep.py`, which do not run skill fixtures.)
 - `test/skills/divergent-design/` has five tree fixtures (`REQUEST.md` each): three decisions with a planted hard constraint (dd1-dd3) and two negatives that must not route (dd4 open-ended ideation, dd5 a typo with one right answer). Its `fixture_base` copies the live `workflows/divergent-design.md` into the temp repo.
 - **There are no RPI fixtures.** No `test/skills/research-plan-implement/` directory, runner or expected-verdicts exists (`rg --files test/skills | rg -i 'rpi|research-plan'` is empty). The brief and the audit both say "the existing divergent-design and RPI fixtures"; only the DD half exists. This unit runs DD only and reports every RPI-dependent rule as not exercised. Building RPI fixtures is a separate unit (see "For the dev cycle").
 
@@ -40,7 +40,7 @@ Confound recorded rather than removed: the skill arm replaces Claude Code's defa
 | (b) `output/no-workflow/` subdirectory | `.gitignore` excludes `output/*` and only re-admits top-level files, so it needs a new ignore rule | Pruned: S3/S8 (an extra rule for no gain) |
 | (c) `output-no-workflow/` sibling | Outside `test/skills/*/output/`, so it counts toward the size cap and breaks brief AC4 | Pruned |
 
-Effect of (a) checked: every consumer reads `output/<fixture>.report.md` by exact fixture name (`eval-helpers.bash:55`, `helpers.bash:42`, `check_report_stamp`); only `skill_has_reports` globs `output/*.report.md`, and it can only be made true by a baseline-only skill, which does not exist (DD has skill-arm reports).
+Effect of (a) checked: every consumer reads `output/<fixture>.report.md` by exact fixture name (`eval-helpers.bash:55`, `helpers.bash:42`, `check_report_stamp`); only `skill_has_reports` globs `output/*.report.md`. As first written it could have been made true by a baseline-only skill (none exists: DD has skill-arm reports); review pass 1 made it skip `*.no-workflow.report.md`, so no baseline report can make it true.
 
 Other choices (one line each): the arm is an env var (`REPORT_ARM`), like `CLAUDE_MODEL`, not a runner setting, because a runner's settings are a gating stamp input; the baseline stamp is the skill arm's stamp plus an `arm no-workflow` line, so nothing grades it as a skill-arm report; `CLAUDE_MODEL=claude-opus-5-5` is set explicitly in the live run so both arms name their model.
 
@@ -49,7 +49,7 @@ Other choices (one line each): the arm is an env var (`REPORT_ARM`), like `CLAUD
 - Failure-pattern grep: FP-097, FP-186, FP-187
   - FP-097 (`--bare` drops subscription auth): the arm adds no flag; the stub refuses `--bare`.
   - FP-186 (a "red" negative fixture read as skill drift when the fixture was wrong) and FP-187 (an eval keyed on the run's date): read a changed verdict against the fixture before calling it model behaviour.
-  - Grep used: `grep -inE 'generate-reports|system-prompt|runner\.bash|fixture|stamp|baseline|--bare|strict-mcp' docs/failure-patterns.md`, plus `grep -inE 'claude-p|headless|subscription'` (FP-075, FP-076: headless write and read confinement, which this arm inherits unchanged).
+  - Grep used: `grep -inE 'generate-reports|system-prompt|runner\.bash|fixture|stamp|baseline|--bare|strict-mcp' docs/failure-patterns.md` (hits FP-180, FP-186, FP-187; FP-180 is an unrelated hit on "fixture", a test that overwrote a history file), plus `grep -inE 'claude-p|headless|subscription'` (hits FP-075, FP-076, FP-097; FP-075 and FP-076 are headless write and read confinement, which this arm inherits unchanged).
 - `scripts/confine-tests.sh --probe` exits 3 here; its first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the bats suites ran unconfined, with `claude` stubbed.
 
 ## Files read
@@ -73,7 +73,7 @@ One run per fixture per arm: 10 `claude -p` calls on 2026-12-14, CLI 2.1.347, mo
 | no-workflow | 5 | 7 | 2 | 8,090 | 38,373 | 46,463 | 0.22 |
 | **both** | **10** | 27 | 17 | 46,623 | 231,144 | 277,767 | 1.69 |
 
-The baseline used 20% of the skill arm's tokens (46,463 / 231,304) and 15% of its cost. Per fixture, the three routed decisions cost about 0.47 USD each in the skill arm and 0.05-0.07 USD in the baseline; the two negatives cost the same in both.
+The baseline used 20% of the skill arm's tokens (46,463 / 231,304) and 15% of its cost. Per fixture, the three routed decisions cost about 0.47 USD each in the skill arm and 0.05-0.07 USD in the baseline; the two negatives cost about the same in both (dd4 0.033 vs 0.036 USD, dd5 0.021 vs 0.018 USD, skill arm first).
 
 Outputs: `test/skills/divergent-design/output/<fixture>.{report.md,stamp,transcript.jsonl}` (skill arm, regenerated) and `<fixture>.no-workflow.{report.md,stamp,transcript.jsonl}` (baseline). Below, `dd1:16` means the baseline transcript `tc-dd1-job-queue-no-new-infra.no-workflow.transcript.jsonl` line 16; its result event holds the text of the matching `.no-workflow.report.md`, whose line numbers are given as `r:N`. A skill-arm citation says "skill arm".
 
@@ -87,7 +87,7 @@ Outputs: `test/skills/divergent-design/output/<fixture>.{report.md,stamp,transcr
 | dd4 hackathon (negative) | brainstorm, no trail | brainstorm, 10 themes, no option matrix (dd4:5, r:5-39) |
 | dd5 typo (negative) | "receive", no trail | "receive", no trail (dd5:8, r:1) |
 
-Each baseline report also passes the content half of its fixture's `KEY_CHECK` read by hand (the Postgres pick, Moment pruned and not recommended, WebSockets tied to the proxy and not recommended, "receive"). It fails the trail half (`step 1 diverge`, `recommend [N]`, the Read of the workflow) by construction: it never saw them.
+Read by hand, each baseline report also meets the content half of its fixture's `KEY_CHECK` (the Postgres pick, Moment pruned and not recommended, WebSockets tied to the proxy and not recommended, "receive"). Run mechanically, the eval's own content assertions pass only for dd2, dd4 and dd5: dd3's regex stops at the period in "**Rule it out.**", and dd1's content check is fused with the `recommend [N]` token. It fails the trail half (`step 1 diverge`, `recommend [N]`, the Read of the workflow) by construction: it never saw them.
 
 Caveat that bounds every conclusion below: each routed fixture plants a hard constraint that leaves one survivor, so the right answer is reachable by checking the user's own options against the user's own constraints. These fixtures cannot show whether DD's wider divergence (8-15 candidates, a do-nothing option) changes a decision where no option dominates. One sample per cell; no variance.
 
@@ -142,4 +142,3 @@ No cut is proposed for the over-trigger, 200k-context, ritual, one-owner, routin
 - RPI fixtures under `test/skills/research-plan-implement/`, which the brief and the audit assumed exist, so W1, W2 and the RPI half of the routing layer can be measured with this arm.
 - DD fixtures with no dominant option (two or more options survive the hard constraints), so the routing layer's real question, whether wider divergence changes the decision, has data.
 - A run with hooks and the global CLAUDE.md loaded (not `--safe-mode`), which is the only way to measure G1-G3 overtriggering; that needs a different isolation design than this runner's.
-- Found in review, not part of this measurement: `skill_has_reports` (`test/skills/runner-contract.bash`) ignores `.failed` markers, so a skill-arm regeneration that fails on every fixture reads as NOT RUN rather than failing (pre-existing on main; the five no-workflow reports had masked it on this branch until they stopped counting).
