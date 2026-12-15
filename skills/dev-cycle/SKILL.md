@@ -1025,9 +1025,10 @@ option (so an answers file a closed entry cites is never deleted). A bare `Q-NNN
 starting its next line is used only to refuse: one other than the entry's recorded keep,
 drop or done is a `skip`. A range line, `Q-A..B: [N]` or `Q-A..Q-B: [N]`, is read as that
 line for each entry numbered A to B and prints the same `OPTION Q-NNN from PATH:LINE` for each
-(close and land each as above, citing the range's PATH:LINE). It is read only with one plain
+(close and land each as above, citing the PATH:LINE printed). It is read only with one plain
 option and no text after it or under it, over at most 20 entries, B not below A, and for an entry that was
-on main when the file was last changed; otherwise each open entry it spans, when the file is read for
+on main when that line was last changed (a later entry it spans is answered only by a line of its own);
+otherwise each open entry it spans, when the file is read for
 that entry (the window above), prints a `skip` naming the line and the reason, never `unrecognized`, so a range
 re-dispatches nothing. A line that only looks like a range (three dots, a dash for the dots, no colon
 after B) is a `skip` naming it for each open entry opened on or before the file's last change for which no

@@ -1249,10 +1249,11 @@ END {
 # A keep, drop or done becomes noted when the next line that is not blank is
 # none of the three kinds of line here (text, a fence line too).
 # A line that only looks like a range is "~<TAB>LINE<TAB>near<TAB>": after the
-# optional "- ", "Q-" and digits, optional blanks, then dots, hyphens, one en
-# dash or one em dash, optional blanks, then a digit, "Q-" or "Q" and a digit,
-# or a colon, when it is not a range line (a third dot, a dash, blanks, no colon
-# right after B, "Q9" for "Q-9", a number over 6 digits). check_answer says what each row
+# optional "- ", "Q-" and digits, optional blanks, then dots, hyphens, one
+# hyphen (U+2010), en dash, em dash or ellipsis (U+2026) character, optional
+# blanks, then a digit, "Q-", "q-", "Q" or "q" and a digit, or a colon, when it
+# is not a range line (a third dot, a dash, blanks, no colon right after B,
+# "Q9" for "Q-9", a lower-case q, a number over 6 digits). check_answer says what each row
 # means. Neither line is a bare "Q-NNN:" line's HINT.
 # shellcheck disable=SC2016  # awk code, not shell: $0 must stay literal
 ANSWERS_FILE_AWK='
@@ -1275,7 +1276,7 @@ fence($0) { pend = 0; note(); next }
       rp = (rows[nrows] ~ /\t(keep|drop|done)$/) ? nrows : 0; next
     }
   }
-  if (t ~ /^Q-[0123456789]+[ \t]*(\.+|-+|\342\200\223|\342\200\224)[ \t]*((Q-?)?[0123456789]|:)/) { rows[++nrows] = "~\t" NR "\tnear"; hint[nrows] = ""; pend = 0; rp = 0; next }
+  if (t ~ /^Q-[0123456789]+[ \t]*(\.+|-+|\342\200\220|\342\200\223|\342\200\224|\342\200\246)[ \t]*(([Qq]-?)?[0123456789]|:)/) { rows[++nrows] = "~\t" NR "\tnear"; hint[nrows] = ""; pend = 0; rp = 0; next }
   if (t !~ /^[ \t]*$/) note()
   if (pend && t !~ /^[ \t]*$/) { hint[pend] = option(t); pend = 0 }
 }
@@ -1300,8 +1301,9 @@ END {
 # Sets ANS_ROWS ("ID<TAB>PATH<TAB>LINE<TAB>RESULT<TAB>DATE<TAB>CHANGED<TAB>COMMIT<TAB>HINT"
 # per row of ANSWERS_FILE_AWK (an answer line; a range line, ID then its span
 # "LO..HI"; a line that looks like one, ID then "~"), CHANGED the date of the
-# newest add or change and COMMIT that commit's full id ("-" if there is none),
-# HINT ANSWERS_FILE_AWK's; HINT
+# newest add or change, COMMIT, for a range line that reads an option, the
+# commit that last changed that line (line_commit; RESULT undated when it
+# cannot be found) and "-" for any other row, HINT ANSWERS_FILE_AWK's; HINT
 # is the only field that can be empty, so it stays last: a tab is IFS whitespace)
 # and ANS_BAD ("DATE<TAB>WHY" per answers-NAME entry (isanswers) that could not
 # be read: not of mode 100644 (isanswers PATH MODE: an executable is named as one),
@@ -1310,28 +1312,41 @@ END {
 # that failed, a file FENCE_AWK refuses, or no adding commit found, DATE then empty), WHY naming the path. Returns 1 with ANS_WHY when the files cannot be
 # listed at all.
 ANS_FOR=""; ANS_ROWS=(); ANS_BAD=(); ANS_WHY=""
+# line_commit PATH LINE: the full id of the newest first-parent commit of
+# MAIN_SHA that changed line LINE of PATH (git blame follows the line as lines
+# above it are added or removed, so only an edit of that line moves it; a line
+# a merge brought in dates from the merge). --ignore-revs-file= clears a
+# blame.ignoreRevsFile from git config, which would date a line from an older
+# commit. Fails when blame fails or prints no commit id.
+line_commit() {
+  local - s; set -o pipefail
+  s="$(git blame --first-parent --porcelain --no-textconv --ignore-revs-file= -L "$2,$2" "$MAIN_SHA" -- "$1" 2>/dev/null \
+    | awk 'NR == 1 { s = $1 } END { print s }')" || return 1
+  [[ "$s" =~ ^([0123456789abcdef]{40}|[0123456789abcdef]{64})$ ]] || return 1
+  printf '%s\n' "$s"
+}
 answers_index() {
-  local - ents=() toks=() t d="" k="" p e c id l res flt
-  local -A added=() changed=() csha=()
+  local - ents=() toks=() t d="" k p e c id l res flt
+  local -A added=() changed=()
   set -o pipefail
   [[ "$ANS_FOR" != "$MAIN_SHA" || -z "$MAIN_SHA" ]] || return 0
   ANS_FOR=""; ANS_ROWS=(); ANS_BAD=(); ANS_WHY=""
   nul_list ents git ls-tree -z --full-tree "$MAIN_SHA" -- docs/human-author/ \
     || { ANS_WHY="docs/human-author/ could not be listed on the default branch"; return 1; }
-  # -z: each commit is "\001DATE SHA" then NUL, then its names, the first after a
+  # -z: each commit is "\001DATE" then NUL, then its names, the first after a
   # newline, each ending in NUL. Newest first, so a name's first date wins: in
   # added the newest add, in changed the newest commit of any status but a delete
   # (d excludes it: a type change, such as a symlink made a regular file, counts).
   for flt in A d; do
     nul_list toks git log --first-parent --diff-merges=first-parent --root --no-renames --diff-filter="$flt" \
-        --no-textconv --no-ext-diff --name-only -z --format='%x01%cs %H' "$MAIN_SHA" -- docs/human-author/ \
+        --no-textconv --no-ext-diff --name-only -z --format=%x01%cs "$MAIN_SHA" -- docs/human-author/ \
       || { ANS_WHY="the commits that added or changed files under docs/human-author/ could not be listed"; return 1; }
     for t in "${toks[@]}"; do
-      if [[ "$t" == $'\001'* ]]; then d="${t#$'\001'}"; k="${d#* }"; d="${d%% *}"; continue; fi
+      if [[ "$t" == $'\001'* ]]; then d="${t#$'\001'}"; continue; fi
       t="${t#$'\n'}"; [[ "$t" == docs/human-author/* ]] || continue
       c="${t#docs/human-author/}"; c="docs/human-author/${c%%/*}"  # a file below a directory dates the directory
       if [[ "$flt" == A ]]; then [[ -n "${added[$c]+set}" ]] || added["$c"]="$d"
-      else [[ -n "${changed[$c]+set}" ]] || { changed["$c"]="$d"; csha["$c"]="$k"; }; fi
+      else [[ -n "${changed[$c]+set}" ]] || changed["$c"]="$d"; fi
     done
   done
   for e in "${ents[@]}"; do
@@ -1345,7 +1360,10 @@ answers_index() {
     fi
     if ! main_file "$p" "$OPTION_AWK$ANSWERS_FILE_AWK"; then ANS_BAD+=("$d"$'\t'"${FILE_WHY//[$'\n\t']/ }"); continue; fi
     while IFS=$'\t' read -r id l res t; do
-      [[ -n "$id" ]] && ANS_ROWS+=("$id"$'\t'"$p"$'\t'"$l"$'\t'"$res"$'\t'"$d"$'\t'"${changed[$p]-$d}"$'\t'"${csha[$p]:--}"$'\t'"$t")
+      [[ -n "$id" ]] || continue
+      k=-
+      if [[ "$id" == *..* && "$res" =~ ^(keep|drop|done)$ ]]; then k="$(line_commit "$p" "$l")" || { k=-; res=undated; }; fi
+      ANS_ROWS+=("$id"$'\t'"$p"$'\t'"$l"$'\t'"$res"$'\t'"$d"$'\t'"${changed[$p]-$d}"$'\t'"$k"$'\t'"$t")
     done <<<"$FILE_OUT"
   done
   ANS_FOR="$MAIN_SHA"
@@ -1371,17 +1389,20 @@ answers_index() {
 # first file line not passed over (row 17), R1 its reading.
 # A range line (ANSWERS_FILE_AWK: "Q-A..B:") is a file line for every ID whose
 # number, leading zeros dropped, is in its span (ans_names), R its RESULT and K
-# the commit that last changed its file (answers_index's COMMIT). Against an
-# answered entry (H not open) a range line whose R is order, wide, noted or
-# unrecognized has R unrecognized and no HINT, as a prose line has, and row 17
+# the commit that last changed that line (answers_index's COMMIT), unless it
+# does not reach ID: R keep, drop or done and no entry for ID in a questions
+# file of K (entry_at), when it is a file line for no ID's reading, open or
+# answered (row 24 names the first such line). Against an
+# answered entry (H not open) a range line whose R is order, wide, noted,
+# undated or unrecognized has R unrecognized and no HINT, as a prose line has, and row 17
 # prints " (a range line that WHY)" after that R (row 23's WHY); row 20 prints
-# "P:L, a range line, WHY" as its cause when REC cites that line's file. A near line
+# "P:L, a range line, WHY" as its cause when REC cites that line. A near line
 # is one that only looks like a range; it is a file line for no ID.
 # The first row that matches decides, with four qualifiers: rows 3-9 are
 # checked file by file (all of questions.md before the archive); rows 16-18 are
-# checked line by line, each line against all three in order; rows 23 and 24
-# are checked with them, for each line after row 16 and before row 17; row 25
-# after the last line, then rows 19 and 20. The last column names the tests that pin the row (the legend below).
+# checked line by line, each line against all three in order; row 23 is
+# checked with them, for each line after row 16 and before row 17; rows 24
+# and 25 after the last line, then rows 19 and 20. The last column names the tests that pin the row (the legend below).
 #  1 | ID is not Q- and digits | skip ID: not a question ID (Q- and digits) | t1
 #  2 | no default branch found by name | skip ID: no default branch found by name (origin/HEAD, main or master), or resolve_main has not run | t13
 #  3 | F is not a regular file under plain directories, or the tree is unreadable | skip ID: WHY (entry_why), so no entry in F is read | t12 t14
@@ -1401,11 +1422,11 @@ answers_index() {
 # 17 | a file line (D and C before O: passed over, never read) whose R is not R1 | skip ID: SRC reads R1 but P:L reads R | t5 t8 t21 t22
 # 18 | H keep, drop or done, a file line with R unrecognized and HINT an option other than H | skip ID: its entry in W reads H but P:L, a bare ID: line, has HINT on its next line | t7
 # 19 | H answered, R1 keep, drop or done and not H | skip ID: its entry in W reads H but SRC reads R1 | t5 t7 t21
-# 20 | H keep, drop or done, its first answer line an ID: line REC (an **Answer...** label line above it hides it) starting "ID: [N] (from docs/human-author/answers-" (N 1-3) and ending ")", and no file line P:L (not passed over) with R option N and REC "ID: [N] (from P:" then digits and ")" | skip ID: its entry in W records "REC", but no line of that answers file on the default branch reads that option for ID now (CAUSE) (CAUSE: deleted, changed, or the file gone; with a refused range line for ID in that file, P:L, a range line, WHY) | t19 t21
+# 20 | H keep, drop or done, its first answer line an ID: line REC (an **Answer...** label line above it hides it) starting "ID: [N] (from docs/human-author/answers-" (N 1-3) and ending ")", and no file line P:L (not passed over) with R option N and REC "ID: [N] (from P:" then digits and ")" | skip ID: its entry in W records "REC", but no line of that answers file on the default branch reads that option for ID now (CAUSE) (CAUSE: deleted, changed, or the file gone; when REC's P:L is a refused range line for ID, P:L, a range line, WHY) | t19 t21
 # 21 | H open, SRC set | R1 ID from SRC | t5 t7
 # 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
-# 23 | H open, a range line (not passed over) with R order, wide, noted or unrecognized | skip ID: P:L, a range line, WHY, so it is not read for ID (WHY: ends below its start; spans more than 20 entries; is followed by a line of text (an exception would be written there); answers with something other than one plain option ([1], [2] or [3], nothing after it)) | t21 t22
-# 24 | H open, a range line (not passed over) with R keep, drop or done, and no entry for ID in a questions file of K (entry_at) | skip ID: P:L, a range line, reaches ID, but its entry was not in a questions file when that answers file was last changed (commit K, its first 7 characters), so it is not read for ID (add ID: [N] to that answers file to answer it; if N is not the range's option, take ID out of the range too) | t21
+# 23 | H open, a range line (not passed over) with R order, wide, noted, undated or unrecognized | skip ID: P:L, a range line, WHY, so it is not read for ID (WHY: ends below its start; spans more than 20 entries; is followed by a line of text (an exception would be written there); has no commit git blame can name as its last change; answers with something other than one plain option ([1], [2] or [3], nothing after it)) | t21 t22
+# 24 | H open, no SRC, and a range line (not passed over) that does not reach ID (R keep, drop or done, no entry for ID in a questions file of K), the first | skip ID: P:L, a range line, reaches ID, but its entry was not in a questions file when that line was last changed (commit K, its first 12 characters), so it is not read for ID (a line of its own, ID: [N], answers it) | t21
 # 25 | H open, O set, no file line read but range lines (or none), and a near line P:L, the first in a file not passed over (its D or C on or after O) | skip ID: P:L looks like a range line but is not one the reader takes (Q-A..B: [N], two dots, at most 6 digits per number), so nothing is read from it, and no line of ID's own (ID: [N]) is read | t22
 # Every result but a skip sets ANSWER_HEADING (t16, through --approved's heading
 # check); an answer only in a working tree or on a branch is not read (t17).
@@ -1455,21 +1476,26 @@ answers_index() {
 # every loop in its span. Row 24: Opened:
 # and %cs cannot tell an entry filed before the owner wrote the range from one
 # filed later the same day, so a range answers only an entry that was on the
-# default branch when its file was last changed. A single line has no such
-# rule, but one in another file does not lift row 24 (the range's row is met
-# first): the remedy is in the range's file. Known limits: any later change of that file, to another line too, lets
-# the range reach an entry filed before that change, and a file that reaches
-# the default branch in a merge has the merge as K; a wrong number in a
+# default branch when that line was last changed. The line's own change, not
+# the file's: an edit of another line of the file (the owner's next answer
+# there) says nothing about what the range meant, so it must not extend the
+# range's reach. A range that does not reach an entry is not one of its file
+# lines, so the entry's own line, in any answers file the window reads,
+# answers it. Known limits: rewriting the range line itself reaches every
+# entry on the default branch by then, and a line a merge brought to the
+# default branch has the merge as K; a wrong number in a
 # well-formed range ("Q-453..469:" meant as "Q-463..469:") answers every open
 # entry it then spans, up to the 20, as a single line's wrong digit answers
 # one. Row 25: a mistyped range names no entry the reader can know, so every
 # open entry it could have meant names it, one a range line answers too (the
 # line may be its correction), until the entry has a line of its own. An
-# exception or a correction is seen only there, after the range's option and
-# on the next line that is not blank: a note anywhere else (above the range,
-# under a later answer line or range, in another file) and a correction in
-# another shape ("* Q-466: [2]", "Q-466 : [2]", "Q-0466: [2]") are not seen
-# under a range, as they are not under a single line's answer. A list
+# exception is seen only after the range's option or on the next line that is
+# not blank, where any text refuses the range; a correction is seen as the
+# entry's own "Q-NNN:" line (row 17 when it disagrees) or a near line,
+# anywhere the window reads. A note elsewhere (above the range, under a later
+# answer line or range, in another file) and a correction in another shape
+# ("* Q-466: [2]", "Q-466 : [2]", "Q-0466: [2]") away from that next line are
+# not seen, as they are not under a single line's answer. A list
 # ("Q-1, Q-2:") or a worded range ("Q-1 to 3:", "all but Q-2:") is not seen
 # and reads as nothing, as before.
 # answer_word LINE ID: check_answer's line LINE for ID with an answers file's
@@ -1504,7 +1530,7 @@ entry_at() {
 ANSWER_HEADING=""
 # shellcheck disable=SC2034  # ANSWER_HEADING is read by the caller
 check_answer() {
-  local - a="$1" f e r hit="" where="" n why head="" opened="" rec="" cl="" x row id p l res d c k t src="" fr="" near="" own="" rw fw="" cw=""; set -o pipefail  # as brief_fields
+  local - a="$1" f e r hit="" where="" n why head="" opened="" rec="" cl="" x row id p l res d c k t src="" fr="" near="" own="" rw fw="" cw="" unr=""; set -o pipefail  # as brief_fields
   ANSWER_HEADING=""
   if [[ ! "$a" =~ ^Q-[0123456789]+$ ]]; then echo "skip ${a//$'\n'/ }: not a question ID (Q- and digits)"; return; fi
   if ! main_by_name; then echo "skip $a: no default branch found by name (origin/HEAD, main or master), or resolve_main has not run"; return; fi
@@ -1570,14 +1596,18 @@ check_answer() {
         order) why="ends below its start" ;;
         wide) why="spans more than 20 entries" ;;
         noted) why="is followed by a line of text (an exception would be written there)" ;;
+        undated) why="has no commit git blame can name as its last change" ;;
         *) why="answers with something other than one plain option ([1], [2] or [3], nothing after it)" ;;
       esac
-      if [[ "$hit" == open ]]; then
-        [[ -z "$why" ]] || { echo "skip $a: $p:$l, a range line, $why, so it is not read for $a"; return; }
-        entry_at "$k" "$a" || { echo "skip $a: $p:$l, a range line, reaches $a, but its entry was not in a questions file when that answers file was last changed (commit ${k:0:7}), so it is not read for $a (add $a: [N] to that answers file to answer it; if N is not the range's option, take $a out of the range too)"; return; }
-      elif [[ -n "$why" ]]; then
+      if [[ -z "$why" ]]; then
+        # Row 24: a range that does not reach ID is no file line for it, for an open or an answered entry; the first
+        # one is named after the walk when nothing else answers an open entry.
+        entry_at "$k" "$a" || { [[ -n "$unr" ]] || unr="$p:$l, a range line, reaches $a, but its entry was not in a questions file when that line was last changed (commit ${k:0:12})"; continue; }
+      elif [[ "$hit" == open ]]; then
+        echo "skip $a: $p:$l, a range line, $why, so it is not read for $a"; return
+      else
         res=unrecognized; rw=" (a range line that $why)"
-        [[ "$rec" != "$a: ["[123]"] (from $p:"* ]] || cw="$p:$l, a range line, $why"  # row 20's cause
+        [[ "$rec" != "$a: ["[123]"] (from $p:$l)" ]] || cw="$p:$l, a range line, $why"  # row 20's cause: the cited line itself
       fi
     else own=1; fi
     # Row 20's match: the recorded closing line cites this line's path and option (an exact prefix, then digits and ")").
@@ -1590,6 +1620,9 @@ check_answer() {
       echo "skip $a: its entry in $where reads $hit but $p:$l, a bare $a: line, has $t on its next line"; return
     fi
   done
+  if [[ "$hit" == open && -z "$src" && -n "$unr" ]]; then
+    echo "skip $a: $unr, so it is not read for $a (a line of its own, $a: [N], answers it)"; return
+  fi
   if [[ "$hit" == open && -z "$own" && -n "$near" ]]; then
     echo "skip $a: $near looks like a range line but is not one the reader takes (Q-A..B: [N], two dots, at most 6 digits per number), so nothing is read from it, and no line of $a's own ($a: [N]) is read"; return
   fi
