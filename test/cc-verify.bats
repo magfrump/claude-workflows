@@ -78,7 +78,14 @@ EOF
   bless_main
   printf 'echo "name=$CC_PROJECT_NAME"\n' > "$T/check"
 }
-teardown() { chmod -R u+rwx "$T" 2>/dev/null; rm -rf "$T"; }
+teardown() {
+  chmod -R u+rwx "$T" 2>/dev/null
+  # Leave the dir before removing it: bats runs rm after teardown, and an rm
+  # that is a /bin/sh script (Claude Code's rm guard) prints 'sh: 0: getcwd()
+  # failed' from a deleted cwd (research-2026-12-15-health-check-getcwd-warning).
+  cd /
+  rm -rf "$T"
+}
 commit() { git -C "$1" add -A && git -C "$1" -c user.name=t -c user.email=t@e -c commit.gpgsign=false commit -qm "$2"; }
 bless_main() { (cd "$T/cfg" && sha256sum cc-isolated.sh devcontainer.json Dockerfile > manifest.sha256 && sha256sum cc-push.sh cc-verify.sh > host-tools.sha256); }
 verify() { run "$T/cfg/cc-verify.sh" --check "$T/check" "$R" "${1:-feat/x}" <<< "${2:-y}"; }
