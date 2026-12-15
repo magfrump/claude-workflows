@@ -39,3 +39,4 @@ Review is not a choice here: `scripts/lib/` and `skills/dev-cycle/` are gate cod
 - Applying the 2026-12-14 range line: the cycle does that through `--check-answer` once the image carries this change, or the owner answers another way first.
 - `docs/constraints.md`, `docs/decisions/`, `docs/human-author/`, the repo's instruction files and `docs/dev-cycle.md`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
