@@ -10,7 +10,7 @@ Brief: `docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md` (dispatched at
 ## What exists
 
 - `scripts/lite-review.py` [observed]: one constant, `DEFAULT_MODEL`, is the `--model` default for **both** modes (`full` and `fix-drift`); `run_claude()` passes it as `--model <id>` to a headless `claude -p`. The header (which is also the `--help` text) named no default model and no cost. Its backend note "Measured overhead ~7.5k tokens vs ~33k default" dates from the script's first commit (ad33ce201, 2026-08-20, decision-log row 37), when the default was Haiku 4.5.
-- `test/lite-review-fix-drift-prompt.bats` [observed]: a PATH-stub `claude` that accepts exactly eleven arguments and compares the first five with `-p --model <id> --output-format json`; three more cases call the stub directly with the id. Four literals in all. The end-to-end cases run the script with no `--model`, so they pass only when `DEFAULT_MODEL` equals the stub's id: that is the pin.
+- `test/lite-review-fix-drift-prompt.bats` [observed]: a PATH-stub `claude` that accepts exactly eleven arguments and compares the first five with `-p --model <id> --output-format json`; three more calls, in two test cases, run the stub directly with the id. Four literals in all. The end-to-end cases run the script with no `--model`, so they pass only when `DEFAULT_MODEL` equals the stub's id: that is the pin.
 - `workflows/review-fix-loop.md` § Fix-commit drift check [observed]: the Mechanics sentence said "Haiku by default" and "~10–15k tokens/call". `workflows/pr-prep.md` points to that section and names no model.
 - The replay [observed]: `docs/working/research-2026-12-15-fix-drift-replay.md` and `runs/fix-drift-replay-2026-12-15/`.
 
@@ -53,8 +53,8 @@ The sibling unit `fix/lite-review-unparsed-rows` (757c3a42) changed the same thr
   - FP-211 (the script dropped unparsable rows and printed `FINDINGS: NONE` over them; fixed at 757c3a42). It bears on this change only as a reminder that Sonnet 5.5 also wrote rows the parser drops (2 of its 44 in the replay); those are now printed, not lost.
 - Grep run: `grep -inE 'lite-review|fix-drift|model pin|default model|DEFAULT_MODEL|stale id|pinned model|haiku|sonnet' docs/failure-patterns.md`.
 - `hooks/live-verify-gate.sh` [observed]: its `enforcement` and `host_tools` patterns both start `^devcontainer-config/`. None of this branch's files match, so no `Live-verified:` or `Host-tool-tested:` trailer is owed (acceptance criterion 5).
-- The old id was a dated snapshot (`...-20251001`); the new one is the undated id the model table gives as complete. Whether Anthropic can change what an undated id serves is [assumed] not to matter here: the check is advisory and each envelope's `modelUsage` names the model that answered.
-- The installed copy (`~/.claude/scripts/lite-review.py`, copied by both install routes) changes only at the next install, so other repos keep the old default until then.
+- The old id was a dated snapshot (`...-20251001`); the new one is the undated id the model table gives as complete. Whether Anthropic can change what an undated id serves is [assumed] not to matter here: the check is advisory. Nothing records which model answered a loop's call: `findings.json` keeps the id that was asked for, the envelope's `modelUsage` showed that same undated id in the replay, and the loop's call passes no `--out`, so it writes neither file.
+- The installed copy (`~/.claude/scripts/lite-review.py`) changes only at the next install, so other repos keep the old default until then. `install.sh` copies it there; its devcontainer target stages it for the image instead, and the container's `~/.claude/scripts` is a symlink to the copy in the image, so there the change also needs an image rebuild.
 
 ## Plan
 
@@ -65,7 +65,7 @@ The sibling unit `fix/lite-review-unparsed-rows` (757c3a42) changed the same thr
 
 Order: 1 → 2 → 3 → 4. Tests: no new case; the existing end-to-end cases are the pin (red after step 1, green after step 2). `/pre-mortem`: not triggered (no enforcement file, under 500 lines, no trust boundary change). `/architecture-review`: not triggered (no structural change: one constant and prose).
 
-Rollback: `git revert -m 1` of this branch's merge commit restores the old default, tests and sentence together; then re-run the install (`install.sh` or the devcontainer linker) so `~/.claude/scripts/lite-review.py` and `~/.claude/workflows/review-fix-loop.md` follow. No data, schema or state to undo.
+Rollback: `git revert -m 1` of this branch's merge commit restores the old default, tests and sentence together; then re-run `install.sh` (for the devcontainer target, then rebuild the image: the linker only re-points symlinks at the copy in the image) so `~/.claude/scripts/lite-review.py` and `~/.claude/workflows/review-fix-loop.md` follow. No data, schema or state to undo.
 
 ## Files read
 
@@ -90,8 +90,8 @@ runs/fix-drift-replay-2026-12-15/
 ## Changes
 
 - `scripts/lite-review.py`: `DEFAULT_MODEL = "claude-sonnet-5-5"`; a "Model" backend note in the header; `--model` gains help text, so `--help` prints the default from the constant; the overhead figure says when it was measured; the `full`-mode sentence says "a pass on another model" where it said "a Sonnet pass".
-- `test/lite-review-fix-drift-prompt.bats`: the stub's expected id and the three direct stub cases (four literals). `rg -n 'claude-haiku-4-5' test scripts` prints nothing.
-- `workflows/review-fix-loop.md`: the Mechanics sentence. `rg -n -i 'haiku' workflows skills guides scripts/lite-review.py` now matches only that sentence, the two header notes above, and the code-review skill's critic-tier table (about critics, left alone as the brief says). `workflows/pr-prep.md` and `guides/cc-isolated-usage.md` name no model or cost and did not change.
+- `test/lite-review-fix-drift-prompt.bats`: the stub's expected id and the three direct stub calls (four literals, in two test cases). `rg -n 'claude-haiku-4-5' test scripts` prints nothing.
+- `workflows/review-fix-loop.md`: the Mechanics sentence. `rg -n -i 'haiku' workflows skills guides scripts/lite-review.py` now matches only that sentence, the two header notes above, and the code-review skill's critic model selection section (its table and the "Never run a critic on `haiku`" rule under it; about critics, left alone as the brief says). `workflows/pr-prep.md` and `guides/cc-isolated-usage.md` name no model or cost and did not change.
 
 ## Verification
 
@@ -99,7 +99,7 @@ runs/fix-drift-replay-2026-12-15/
 - `scripts/run-tests.sh` on `test/lite-review-fix-drift-prompt.bats`, `test/lite-review-grammar.bats`, `test/cross-model-review-parse.bats`, `test/skills/review-fix-discipline.bats`, `test/workflow-required-sections.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/hermeticity-lint.bats`, `test/link-claude-home-wiring.bats`, `test/agents-gemini-sync.bats`: 132 of 132 pass at 8928aff7.
 - `scripts/hermeticity-lint --root .`: 140 files, no unstubbed network spawns.
 - `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`; the tests were not run confined.
-- Not verified: a live `claude -p --model claude-sonnet-5-5` call from this branch. The brief rules one out, and the replay's thirty calls went through this same script with `--model claude-sonnet-5-5` (all `is_error: false`, `subtype: success`), before `--strict-mcp-config` was added.
+- Not verified: a live `claude -p --model claude-sonnet-5-5` call from this branch. The brief rules one out, and the replay's ten Sonnet 5.5 calls went through this same script with `--model claude-sonnet-5-5` (all `is_error: false`, `subtype: success`), before `--strict-mcp-config` was added.
 
 ## For the dev cycle
 
@@ -107,6 +107,14 @@ runs/fix-drift-replay-2026-12-15/
 - **Decision-log row 37** says "Haiku default" for `scripts/lite-review.py`; that is now history. The sibling unit already noted that row's flag list lacks `--strict-mcp-config`; one addendum can cover both.
 - **`full` mode's default moved too.** `DEFAULT_MODEL` serves both modes. No step calls `full`, and nothing measured it on any model; the header says so. A manual `full` run now costs Sonnet 5.5 prices unless `--model` is passed.
 - **Live check still owed (not a gate):** the host run the sibling unit filed (one `scripts/lite-review.py --repo . --range HEAD~1..HEAD --mode fix-drift` on the subscription, envelope `subtype: success`) now also covers the new default together with `--strict-mcp-config`. No trailer is owed: `hooks/live-verify-gate.sh` covers only `devcontainer-config/` paths.
-- **Installed copies** of the script and the workflow (under the user's Claude home, written by both install routes) follow at the next install; until then other repos' loops run the old default.
+- **Installed copies** of the script and the workflow (under the user's Claude home) follow at the next install (`install.sh`; for the devcontainer target, plus an image rebuild); until then other repos' loops run the old default.
 - **One sample.** The 7 of 25 is one run per model; the replay doc lists a second replicate (about $2.10) and the brief puts it out of scope. If a later replicate lands under row 92's bar of 5, this default is the thing to revisit.
 - **Roadmap.** The line "Agent: pin the fix-drift check to Sonnet 5.5" (`docs/roadmap.md`) is done by this branch.
+- **Cost notes from review pass 1** (performance review, from the replay's envelopes; none is a change this branch owes):
+  - Nearly every prompt token of a call (all but about ten) is billed as a one-hour cache write (`cacheCreationEphemeral1hInputTokens`) and none is ever read back (`cacheReadInputTokens` 0 in all thirty envelopes), since each call is one shot in a fresh directory. The reviewer's fit puts Sonnet 5.5's input at $4 per million tokens, twice its list input price, so about a third of a Sonnet call pays for a cache entry nobody reads. Whether the headless CLI can skip the cache write is not known here. The host run above is the place to try it: one call with and one without, comparing `total_cost_usd`.
+  - The largest measured call cost $0.30 for a 95 KB diff. The script accepts diffs up to 192 KB, and the reviewer's straight-line estimate for one that size is about 47 cents [an estimate, not measured].
+  - The header's "~7.5k tokens" overhead figure is from 2026-08 on Haiku 4.5 and is labelled so. The reviewer's fit over the ten ranges suggests about 15k fixed tokens per Sonnet 5.5 call (low confidence: the figure includes the prompt template). The same host run can measure it with an empty diff range.
+- **The check runs from the branch's own checkout in this repo** (security review, pass 1): `workflows/review-fix-loop.md` says "in claude-workflows itself the script is `scripts/lite-review.py`", so a branch that edits the script runs its own edit as its drift check. Constraint H1 (`docs/constraints.md`: code that reviews a change runs from a copy the change cannot edit) lists one interim exception, the health check, and not this one. The check is advisory and the full review passes run from the installed skill, so the reviewer rated it informational and older than this branch. Whether H1's exception list should name it is the owner's call.
+- **Which model answered is not recorded** (security and API reviews, pass 1): see the undated-id note under Gotchas. A row in `docs/reviews/override-log.md` (2026-11-20, `fix/six-still-true-rows`) kept the dated Haiku id because "the dated pin keeps the loop's fix-drift results reproducible"; this branch leaves that behind, because the replay and the model table give no dated id for Sonnet 5.5. Revisit if a dated Sonnet 5.5 id appears.
+- **`--help` prints a default for `--model` only** (API review, pass 1): `--mode`, `--max-diff-kb` and `--timeout` still print none. Left as is: the model's default is printed so the header can point at `--help` and not repeat the id.
+

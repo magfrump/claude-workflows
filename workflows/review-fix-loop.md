@@ -152,9 +152,9 @@ Mechanics: the script is a headless `claude -p` call on the subscription (custom
 prompt, no tools, no MCP servers (`--strict-mcp-config`), no CLAUDE.md discovery).
 Its default model is Sonnet 5.5, because a replay of the check on ten past fix ranges,
 one run per model, had it report 7 of the 25 faults that a later full pass found and the
-fix diff alone was enough to show, against 0 for Haiku 4.5 (the default until 2026-12-15)
-and 2 for Haiku 5.5. A call in that replay read 21k–55k input tokens and cost about 20
-cents at list price, 1.4 times Haiku 4.5
+fix diff alone was enough to show (3 of the 7 only in part), against 0 for Haiku 4.5 (the
+default until 2026-12-15) and 2 for Haiku 5.5. A Sonnet 5.5 call in that replay read
+21k–55k input tokens and cost about 20 cents on average at list price, 1.4 times Haiku 4.5
 (`docs/working/research-2026-12-15-fix-drift-replay.md` in claude-workflows).
 It cannot use `--bare`: that flag reads only `ANTHROPIC_API_KEY` and ignores the
 subscription login, so on a subscription-only machine it prints "Not logged in" and exits 0
