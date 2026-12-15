@@ -73,7 +73,7 @@ Design notes (no choice here has 3 or more viable options, so no divergent desig
 ## Checks
 
 - The seven changed files alone (`bats --tap`, one process each): getcwd 0 in each; ok/not ok 37/0, 213/0, 48/0, 15/0, 5/0, 49/0, 118/0; exit 0 each.
-- `scripts/hermeticity-lint --root .`: exit 0, "140 test file(s) checked, no unstubbed network spawns." No test added or changed a stub; the changed lines are a `cd /` and comments, and cc-verify.bats's one-line teardown is split across lines with the same commands in the same order.
+- `scripts/hermeticity-lint --root .`: exit 0, "140 test file(s) checked, no unstubbed network spawns." No test added or changed a stub; the changed lines are a `cd /` and comments in each teardown, cc-verify.bats's one-line teardown split across lines with the same commands in the same order, and cc-isolated-functions.bats's `TEST_TMPDIR=` at the start of `setup()` (9756087e). The lint result above is from before 9756087e; that line adds no network spawn.
 - `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the changed files were not run confined; the check rests on the unconfined runs above, `scripts/run-tests.sh` (inside the health check) and the lint.
 - `scripts/health-check.sh` (full run, output to a file): exit 0 at 49977f32 (the fix commit), 2870 `ok` and 0 `not ok` (the same 2870 as at cd05da1f), and **0** lines holding `getcwd` (110 at cd05da1f). No other stray line sits among the TAP output: every line of the log outside the TAP and section lines is a check's own status line. Its BATS lines and last lines:
 
@@ -89,7 +89,7 @@ Design notes (no choice here has 3 or more viable options, so no divergent desig
 
 ## For the dev cycle
 
-- Proposed line for `guides/test-hermeticity.md` (left unedited; outside this brief's paths): "A teardown that deletes a temp dir a test may have `cd`ed into runs `cd /` first: bats runs `rm` after teardown, and in a Claude Code shell `rm` is a `/bin/sh` script that prints `sh: 0: getcwd() failed` from a deleted cwd, once per test, in every health-check log."
+- Proposed line for `guides/test-hermeticity.md` (left unedited; outside this brief's paths): "A teardown that deletes a temp dir a test may have `cd`ed into runs `cd /` first: bats runs `rm` after teardown, and in a Claude Code shell `rm` is a `/bin/sh` script that prints `sh: 0: getcwd() failed` from a deleted cwd, once per test that ends in that dir, in every health-check log run from a Claude Code shell."
 - The pattern to avoid, in one line: never let a bats test end with its cwd inside a dir teardown removes.
 - Other warnings or flakes seen in these runs: none new. The log's other `⚠` lines are standing advisories that predate this branch and that this change does not touch: 2 report-dependent suites not run (code-review-format, draft-review-format), skills lacking fixtures, 7 stale spike or thoughts docs, and 3 personas last sampled 226 days ago. No test failed or flaked in the per-file runs or the health check.
 
