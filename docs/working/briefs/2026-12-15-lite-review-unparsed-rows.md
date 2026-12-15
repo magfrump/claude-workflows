@@ -33,3 +33,4 @@ This brief is review by choice: it changes the flags of a headless `claude -p` c
 - The model pin (`DEFAULT_MODEL`), the fix-drift prompt text, and the decision to drop or keep full review passes (decision-log row 92).
 - Gate code (`scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/lib/`), `docs/decisions/`, and past files under `docs/reviews/`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
