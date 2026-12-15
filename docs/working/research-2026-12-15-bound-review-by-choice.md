@@ -3,7 +3,7 @@
 - **Goal**: Bound, in the text of `skills/dev-cycle/SKILL.md`, when a brief that could self-merge may be written `Policy: review` "by choice", so that it reaches the owner as a merge entry only for a reason that entry can still act on.
 - **Problem framing**: The step that sets a brief's policy lets the cycle choose review with any one-sentence reason, and the cycle filled that gap with the Rules' "needs the owner" test, applied to the merge instead of to the act. Considered and discarded: "the merge entry's format hides that only [1] is live" (the hypothesis record's rank 4): true, but it explains why the owner could not see the empty entries, not why they were filed, and it is a separate roadmap item.
 - **Project state**: this branch changes three passages of the dev-cycle skill, one bats test and the failure-pattern library · standalone, the first of the two fixes the hypothesis record ranks · not blocked (cite: docs/working/dd-question-entry-beliefs.md)
-- **Task status**: in-progress (research and design done, implementation next)
+- **Task status**: in-progress (implemented and tested; review-fix loop next)
 
 Brief: `docs/working/briefs/2026-12-15-bound-review-by-choice.md` (dispatched at 5913dbe1, dispatch 1). Branch `fix/bound-review-by-choice`. Workflow: research-plan-implement with no plan gate, then pr-prep's failure-pattern advisory and its review-fix loop. The plan is a section of this doc: `docs/working/plan-*.md` is gitignored, and this is the one file the loop force-adds. No checkpoint file: the change is three passages in one file, built in the session that planned it.
 
@@ -228,6 +228,24 @@ Risks: the text is read by a model, so its effect shows only in later cycle reco
 
 `git revert -m 1 <this branch's merge commit>` on main restores the three passages, the test and the library. Nothing else needs undoing: no schema, data or settings change, and the installed copy follows main at the next release (`devcontainer-config/install.sh` in the release paste). A brief written under the new text keeps whatever `Policy:` line it has; none needs editing.
 
+## Docs
+
+- The skill text is the doc (brief criterion 6). `rg -n 'by choice' skills workflows guides docs/working/plan-build-loop-handoff.md` finds only the two lines of the new paragraph: no workflow, guide or other skill restates either sentence, and `docs/working/plan-build-loop-handoff.md` does not hold the words.
+- `docs/decisions/` (left alone, as the brief asks) says nothing about "by choice": `rg -n -i 'by choice' docs/decisions` prints nothing. Decision-log row 72 (D5) names the floor and the per-project never line as what keeps a path from self-merging, which the new paragraph agrees with.
+- `docs/dev-cycle.md` (the owner's, out of scope) is unchanged and still true: the paragraph points at its `Self-merge never:` line and repeats none of it.
+- `docs/failure-patterns.md`: FP-212 (the by-choice briefs; cause `overbroad-guard`, fix `narrow-the-guard`) and FP-213 (the staged move; cause `ordering`, fix `reorder`).
+
+## Verification
+
+- `scripts/run-tests.sh --jobs 4` on `test/scripts/build-loop-orchestrator.bats`, `test/scripts/convention-migrations.bats`, `test/scripts/build-loop-free.bats`, `test/scripts/build-loop-health-prep.bats`, `test/questions-doc.bats`, `test/scripts/skill-paths.bats`, `test/skills/workflow-routers.bats` and `test/agents-gemini-sync.bats` (every suite that reads this skill's text, plus the skill-path and router checks): 206 of 206 pass with the skill text in place. The new case failed on main's text first ("missing: says why in one sentence ...").
+- `bash scripts/lib/migrations.sh check`: exit 0; `fingerprint` prints the same five values before and after (brief `e46e5dd05e85ad95`, record `8e5db9c25b607a70`).
+- `scripts/hermeticity-lint --root .`: 140 test files checked, no unstubbed network spawns.
+- `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`; the tests were not run confined.
+- The staged-move mechanism: probed in a scratch repo (Gotchas above).
+- Not verified here: that a cycle reading the new text writes fewer by-choice briefs. That is the watch below; no hermetic test can show it.
+- Not run: `/self-eval dev-cycle` (pr-prep step 3a). The change rewords three passages and adds no step, input or output, and no loop since 2026-11-25 has rewritten that shared record for a skill-text unit.
+- Size: 53 changed code lines against main (pr-prep step 1a's count).
+
 ## Files read
 
 Last verified: 2026-12-14
@@ -252,3 +270,14 @@ test/scripts/build-loop-orchestrator.bats
 workflows/research-plan-implement.md
 workflows/divergent-design.md
 workflows/pr-prep.md
+
+## For the dev cycle
+
+- **The watch to file** (brief criterion 4; a `trigger` entry in `docs/working/watching.md`). Subject: by-choice briefs after the bound. Window: the first ten cycle record files (`docs/working/cycles/cycle-*.md`) dated after the release that carries this merge, since a cycle reads the skill from the installed image copy and the old sentence steers every cycle until then. Count: `rg -n '^8\. briefs: .*\(review by choice: ' docs/working/cycles/` over those files; each hit holds its reason. A bare "review by choice" with no reason on an `8.` line in the window counts as a hit with a reason outside the sentence. Fires on the first hit whose reason is one the sentence names as not a reason (quota, a later change to an owner file, the kind of path or how widely it runs, a path the floor or a never glob refuses) or that names no choice and no option ([2] drop or [3] changes needed): file agent work to replace the allowed set with "the owner's word only" (candidate 6 above: review for a self-mergeable brief only when an answer of the owner's asks to see that unit, quoted with its PATH:LINE), as its own review unit. Second look, no rule change by itself: two by-choice briefs in the window whose merge entries the owner answered [1] with nothing changed. Closes itself after the tenth record with no firing, the close line giving the count and each reason.
+- **A displaced symptom the same watch can note.** With by-choice bounded, a cycle might instead file a `you: judgment` entry before a brief, citing quota for an ordinary loop run. The Rules' test already exempts what an answer or decision of the owner's settles (the `Build-loop slots:` line is one), so such an entry would be the same misreading one step earlier. Nothing in this unit counts it mechanically.
+- **Beyond the brief's three non-reasons, a fourth: the kind of path the work changes, or how many sessions run it.** It is the other reason class in both windows ("host code", "an enforcement file", "which every loop and pr-prep pass runs"), and the never-line paragraph of `docs/dev-cycle.md` (Q-149 [2]) records that the owner settled which kinds of path wait for them. The merge entry should say this in a line, since the owner asked for the first three and not, in so many words, for this one. Taking it out is a one-clause change if they prefer.
+- **The Rules' clause has a second half the brief did not ask for**: "a loop's pick inside that work is still put to it (step 7)". It keeps the new clause from contradicting step 7, which offers a loop's pick as option [4] when the pick needs the owner by the same test.
+- **The rider is in** (step 6, four lines): no `Rider left out:` line.
+- **Open briefs written before this merge keep their `Policy:` lines.** The new sentence governs briefs written after the release; nothing here asks the cycle to rewrite a by-choice brief already dispatched.
+- **`docs/failure-patterns.md` gains FP-212 and FP-213.** If main gains an FP-212 first, the gate's duplicate-number refusal sends this branch back for a renumber.
+- **Not in this unit, as the brief says**: the merge entry's format (the roadmap's "show on a merge entry when nothing but [1] is live"), and the review-fix cap that sends every capped loop to the owner.
