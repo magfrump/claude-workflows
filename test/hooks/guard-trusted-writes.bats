@@ -1336,6 +1336,132 @@ bare_host_layout() {
   assert_decision deny
 }
 
+# --- The taint check cannot be read: HARD still decided, SOFT asks (H2) ---
+# Before 2026-12-15 main() stat'ed the taint marker before any tier was decided,
+# so a check that raised (an unsearchable taint dir, a name too long for the
+# filesystem) ended the hook with exit 1 and no decision, which blocks nothing
+# (security review 2026-12-15 edit-deny, finding 1). Two ways to make it raise:
+# a mode-000 parent (as a non-root uid; root searches it anyway) and a session
+# id longer than a file name may be (ENAMETOOLONG, for any uid, root included).
+
+lock_taint_dir() {  # the taint dir sits below a parent this uid cannot search
+  mkdir -p "$TEST_TMPDIR/locked/taint"
+  export CC_WEB_TAINT_DIR="$TEST_TMPDIR/locked/taint"
+  chmod 000 "$TEST_TMPDIR/locked"
+}
+
+unlock_taint_dir() { chmod 755 "$TEST_TMPDIR/locked"; }
+
+# A session id that survives the hook's [A-Za-z0-9_-] filter and is longer than
+# NAME_MAX (255), so stat() on the marker raises ENAMETOOLONG as root too.
+LONG_SID=$(printf 'a%.0s' $(seq 1 300))
+
+# Runs the guard on $1 and records "<status> <decision>" plus the reason, so a
+# case can check several calls before restoring the dir's mode.
+decide() {
+  run python3 "$GUARD" <<<"$1"
+  if [ -z "$output" ]; then echo "$status none"; return; fi
+  echo "$status $(jq -r '.hookSpecificOutput.permissionDecision' <<<"$output" 2>/dev/null || echo unparsed)"
+}
+
+@test "unreadable taint dir: HARD Bash writes and the guard's own file-tool denies still deny" {
+  [ "$(id -u)" -ne 0 ] || skip "root searches a mode-000 dir; the long-session-id case covers root"
+  bare_host_layout
+  lock_taint_dir
+  local bash_hooks bash_md write_checkout write_dotdot
+  bash_hooks=$(decide "$(bash_payload "echo x > $HOOKFILE" sess1)")
+  bash_md=$(decide "$(bash_payload "echo x > ~/CLAUDE.md" sess1)")
+  write_checkout=$(decide "$(file_payload Write "$CHECKOUT/hooks/linked.sh" sess1)")
+  write_dotdot=$(decide "$(file_payload Write "$HOME/.claude/skills/../CLAUDE.md" sess1)")
+  unlock_taint_dir
+  [ "$bash_hooks" = "0 deny" ] || { echo "Bash hooks write: $bash_hooks"; return 1; }
+  [ "$bash_md" = "0 deny" ] || { echo "Bash ~/CLAUDE.md write: $bash_md"; return 1; }
+  [ "$write_checkout" = "0 deny" ] || { echo "Write to a linked hook's checkout: $write_checkout"; return 1; }
+  [ "$write_dotdot" = "0 deny" ] || { echo "Write by a .. spelling: $write_dotdot"; return 1; }
+  # The deny-rule-named spelling still defers to permissions.deny (an ask would
+  # override it, #39344).
+  lock_taint_dir
+  guard "$(file_payload Write "$HOME/.claude/settings.json" sess1)"
+  unlock_taint_dir
+  assert_defer
+}
+
+@test "unreadable taint dir: a SOFT write asks and names the error, by Bash and by Write" {
+  [ "$(id -u)" -ne 0 ] || skip "root searches a mode-000 dir; the long-session-id case covers root"
+  lock_taint_dir
+  guard "$(bash_payload "echo x > CLAUDE.md" sess1)"
+  local bash_out=$output bash_status=$status
+  guard "$(file_payload Write "$HOME/proj/.claude/skills/s/SKILL.md" sess1)"
+  local write_out=$output write_status=$status
+  unlock_taint_dir
+  local o
+  for o in "$bash_status|$bash_out" "$write_status|$write_out"; do
+    [ "${o%%|*}" -eq 0 ] || { echo "status: $o"; return 1; }
+    [ "$(jq -r '.hookSpecificOutput.permissionDecision' <<<"${o#*|}")" = ask ] || { echo "$o"; return 1; }
+    [[ "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"${o#*|}")" == *"could not read"*"PermissionError"* ]] \
+      || { echo "reason does not name the error: $o"; return 1; }
+  done
+}
+
+@test "unreadable taint dir: ordinary Bash and Write calls still get no opinion" {
+  [ "$(id -u)" -ne 0 ] || skip "root searches a mode-000 dir; the long-session-id case covers root"
+  lock_taint_dir
+  local bash_ls write_plain
+  bash_ls=$(decide "$(bash_payload "ls -la" sess1)")
+  write_plain=$(decide "$(file_payload Write "$HOME/proj/notes.txt" sess1)")
+  unlock_taint_dir
+  [ "$bash_ls" = "0 none" ] || { echo "ls: $bash_ls"; return 1; }
+  [ "$write_plain" = "0 none" ] || { echo "plain Write: $write_plain"; return 1; }
+}
+
+@test "a session id too long for a marker name: HARD denies, SOFT asks naming the error (any uid)" {
+  bare_host_layout
+  # The dir must exist: a missing one ends the lookup with ENOENT first.
+  mkdir -p "$CC_WEB_TAINT_DIR"
+  guard "$(bash_payload "echo x > $HOOKFILE" "$LONG_SID")"
+  assert_decision deny
+  guard "$(file_payload Write "$CHECKOUT/hooks/linked.sh" "$LONG_SID")"
+  assert_decision deny
+  guard "$(file_payload Write "$HOME/proj/.claude/skills/s/SKILL.md" "$LONG_SID")"
+  assert_decision ask
+  [[ "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")" == *"could not read"*"File name too long"* ]]
+  guard "$(bash_payload "ls" "$LONG_SID")"
+  assert_defer
+}
+
+@test "a taint dir path that is a regular file: SOFT asks naming the error, HARD unchanged" {
+  : > "$TEST_TMPDIR/taint-file"
+  export CC_WEB_TAINT_DIR="$TEST_TMPDIR/taint-file"
+  guard "$(file_payload Write "$HOME/proj/.claude/skills/s/SKILL.md" sess1)"
+  assert_decision ask
+  [[ "$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")" == *"could not read"*"NotADirectoryError"* ]]
+  guard "$(bash_payload "echo x > $SETTINGS" sess1)"
+  assert_decision deny
+}
+
+@test "a missing taint dir is no taint: SOFT defers, as before" {
+  export CC_WEB_TAINT_DIR="$TEST_TMPDIR/never-made"
+  guard "$(file_payload Write "$HOME/proj/.claude/skills/s/SKILL.md" sess1)"
+  assert_defer
+}
+
+# Any error the guard does not catch itself denies, naming the error, instead
+# of exiting 1 (which blocks nothing). The trigger here is module-level: a
+# relative CLAUDE_CONFIG_DIR is anchored at the hook's cwd, and a deleted cwd
+# makes that raise before main() runs.
+@test "an uncaught error denies and names it, even before main() runs" {
+  mkdir "$TEST_TMPDIR/gone"
+  cd "$TEST_TMPDIR/gone"
+  rmdir "$TEST_TMPDIR/gone"
+  CLAUDE_CONFIG_DIR=rel run python3 "$GUARD" <<<"$(bash_payload "ls")"
+  cd /
+  assert_decision deny
+  local why
+  why=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")
+  [[ "$why" == *"FileNotFoundError"* ]] || { echo "$why"; return 1; }
+  [[ "$why" == *"guard-trusted-writes.py"* ]] || { echo "$why"; return 1; }
+}
+
 # --- Malformed input: silent exit 0 ---
 
 @test "non-JSON stdin defers" {

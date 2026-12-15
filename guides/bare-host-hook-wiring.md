@@ -106,8 +106,13 @@ While a global file is symlinked into `~/.claude` (the README's install before t
 copy-based `install.sh`), the guard **denies** Claude's file tools on its checkout copy,
 tainted session or not: `global-instructions/CLAUDE.md` behind a linked
 `~/.claude/CLAUDE.md`, and every `hooks/<name>` linked one file at a time into
-`~/.claude/hooks/`. No deny rule names the checkout path, so deferring would leave it
-with no gate at all. A hook deny has no approve option, so make these edits outside
+`~/.claude/hooks/`. For the linked hooks the guard is the only gate: no deny rule names
+a hook's checkout path, and Claude Code (2.1.347) does not follow the links inside a real
+`hooks/` directory, so without the guard the write would only prompt (or run under
+`bypassPermissions`). The linked `CLAUDE.md` is covered twice: Claude Code 2.1.347
+resolves the link that the `~/.claude/CLAUDE.md` deny rule names and refuses the
+checkout path too (`docs/working/research-2026-12-15-edit-deny-untested-cases.md`,
+row 17). A hook deny has no approve option, so make these edits outside
 Claude (Q-050). Bash writes naming the checkout `global-instructions/CLAUDE.md` are
 denied too; Bash writes to a linked hook's checkout path are NOT gated by this hook, a
 pre-existing gap alongside N2/A8. Running `install.sh` replaces the links with copies,
