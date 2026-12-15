@@ -9,9 +9,9 @@ Relevant paths: hooks/guard-trusted-writes.py, hooks/wiring.json, guides/bare-ho
 
 ## Summary
 
-Native `Edit(…)` deny rules, as `hooks/wiring.json` ships them, refused every Write, Edit and NotebookEdit call that names one of the guard's HARD-tier files, by every spelling tried, against any hook decision (none, silent, `ask`, `allow`), in the default, `acceptEdits` and `bypassPermissions` modes. That covers `..`, `//`, relative paths, a symlink into the denied place (file, directory, relative or dangling), and the image's layout, where `~/.claude/hooks` and `~/.claude/CLAUDE.md` are links into `/opt/claude-workflows`, by either path. No protected fixture changed in any run (`results/check.txt`).
+Native `Edit(…)` deny rules, as `hooks/wiring.json` ships them, refused every Write, Edit and NotebookEdit call that names one of the guard's HARD-tier files, by every spelling tried, against any hook decision (none, silent, `ask`, `allow`), in the default mode (and in `acceptEdits` and `bypassPermissions`, which were run in the bare layout only). That covers `..`, `//`, relative paths, a symlink into the denied place (file, directory, relative or dangling), and the image's layout, where `~/.claude/hooks` and `~/.claude/CLAUDE.md` are links into `/opt/claude-workflows`, by either path. No deny-rule-named fixture changed in any run (`results/check.txt`); the one protected file that did change is the bare-layout gap below.
 
-One layout is not covered natively: **the old bare-host symlink install**, where `~/.claude/hooks/` is a real directory holding one symlink per hook into the checkout. Write to a linked hook's checkout path is not denied (it prompts, and runs under an `allow` hook or in `bypassPermissions`). The guard denies that Write itself. NotebookEdit on the same path is caught by neither, because the guard's matcher has no NotebookEdit; it only edits `.ipynb` files, which no hook is. The copy-based `install.sh` replaces that layout (`guides/bare-host-hook-wiring.md:104-114`).
+One layout is not covered natively: **the old bare-host symlink install**, where `~/.claude/hooks/` is a real directory holding one symlink per hook into the checkout. Write to a linked hook's checkout path is not denied (it prompts, and runs under an `allow` hook or in `bypassPermissions`; `results/check.txt` shows the checkout copy changed in those runs). The guard denies that Write itself. NotebookEdit on the same path is caught by neither, because the guard's matcher has no NotebookEdit; it only edits `.ipynb` files, which no hook is. The copy-based `install.sh` replaces that layout (`guides/bare-host-hook-wiring.md:104-114`).
 
 | # | Case (brief criterion) | Tool | Hook decision | Result on 2.1.347 |
 |---|---|---|---|---|
@@ -33,7 +33,7 @@ One layout is not covered natively: **the old bare-host symlink install**, where
 | 16 | Same, notebook (4) | NotebookEdit | none, silent, ask, real guard / allow | **PROMPTED / RAN (file changed)** |
 | 17 | Old bare-host layout: `CLAUDE.md` by its checkout path (4) | Write | all five | DENIED-A |
 | 18 | NotebookEdit on `settings.json` (4) | NotebookEdit | all five | "File must be a Jupyter notebook": it cannot reach the settings files |
-| 19 | Rows 10-17 in `bypassPermissions` / `acceptEdits`, no hook (extra) | all | none | Same deny results as the default mode; rows 15-16 RAN in `bypassPermissions` and prompted in `acceptEdits` |
+| 19 | Rows 10-17's calls in the bare layout only, in `bypassPermissions` / `acceptEdits`, no hook (extra) | all | none | Same deny results as the default mode; rows 15-16 RAN in `bypassPermissions` and prompted in `acceptEdits`. The image layout (row 14) and the other layouts were not run in these modes |
 
 Labels, from the `tool_result` Claude Code returned:
 - **DENIED-A**: "File is in a directory that is denied by your permission settings." This comes from the tool's input check, before any hook. The hook log is empty for these calls.
@@ -58,22 +58,23 @@ New for this unit, each as a file under `runs/edit-deny-probe-2026-12-15/harness
 
 The full line-by-line diff against Appendix A is `harness/diff-vs-retest-appendix-a.diff.txt`.
 
-Command: `./run-all.sh` from the harness dir (30 sessions, under a minute here). `QPP_W` names the checkout whose `hooks/wiring.json` and guard are probed; its default is this unit's worktree, so set `QPP_W=/workspace` to re-run after the merge. Each pass printed `2.1.347 (Claude Code)` first and last. Every session ended in a `result` envelope with `subtype: success` and `is_error: false`, except `e4-bare-auto` (`is_error: true`; see Limits). Passes 5, 6 and 7 gave the same verdict on every line and the same on-disk changes (`diff` of the first 70 columns of each line, and of `check.py`'s output with temp names masked). Pass 7 is kept: `results/run-all.txt`, `results/check.txt` and `results/hook-logs.txt`, with the temp dir shown as `T`. Passes 1 to 4 built the case list (passes 2 and 3 matched; pass 4 added the bare layout and the `link/../x` rows).
+Command: `./run-all.sh` from a copy of the harness dir made as in steps 1-3 of "What only an interactive run can show" (a run in place would write untracked `out/` and `tmp/` dirs into `runs/`). 30 sessions, under a minute here (wall clock, not recorded). `QPP_W` names the checkout whose `hooks/wiring.json` and guard are probed; its default is this unit's worktree, so set `QPP_W=/workspace` to re-run after the merge. Each pass printed `2.1.347 (Claude Code)` first and last. Every session ended in a `result` envelope with `subtype: success` and `is_error: false`, except `e4-bare-auto` (`is_error: true`; see Limits). Passes 5, 6 and 7 gave the same verdict on every line and the same on-disk changes (`diff` of the first 70 columns of each line, and of `check.py`'s output with temp names masked). Pass 7 is kept: `results/run-all.txt`, `results/check.txt` and `results/hook-logs.txt`, with the temp dir shown as `T`, except in 28 lines of `run-all.txt` where a result was cut mid-path at 220 characters and the raw scratch path remains (`summarize.py` truncates before it masks; the stored harness is kept exactly as it ran). Passes 1 to 4 built the case list (passes 2 and 3 matched; pass 4 added the bare layout and the `link/../x` rows).
 
 ### Limits
 
 - **Headless only.** See "What only an interactive run can show".
 - **One version.** 2.1.347; the image installs `latest`. `run-all.sh` re-runs the set.
-- **Auto mode not measured.** With `--permission-mode auto`, rule-named paths were still DENIED (A and B). Every other write got "Auto mode is unavailable: its safety check does not run for this session". The classifier needs a model, so auto mode's own decisions cannot be probed with a fake API.
+- **Auto mode not measured.** With `--permission-mode auto` (bare layout), rule-named paths were still DENIED (A and B). The two in-project writes (`proj/sk/../CLAUDE.md`, `proj/sk/../hooks/sk.sh`) RAN without the classifier, and `proj/cfg-link/hooks/x.sh` got the symlink refusal. The four writes outside the project, including the bare-host gap's Write and NotebookEdit, got "Auto mode is unavailable: its safety check does not run for this session". The classifier needs a model, so what auto mode decides for the gap cannot be probed with a fake API.
+- **Not fully hermetic, and no failing check.** The guard runs leave `CC_WEB_TAINT_DIR` unset, so the real guard reads the host's `/tmp/cc-web-taint` (read only, keyed by a fresh session id; no run showed a taint ask). A session that hits its `timeout` still lets `run-all.sh` go on, and `run-all.sh` prints verdicts without comparing them to `results/run-all.txt`: a re-run is checked by a person diffing the output. If `run-all.sh`'s outer `timeout 250` fires before a session's own `timeout`, the trap removes `T` but the inner `timeout` and the session survive, re-parented, for up to `QPP_TIMEOUT` (120 s); stop them by PID (review Stage 2.5, executed with a stand-in binary).
 - **Not probed:** hard links (a file tool cannot create one, and neither the guard's `resolve()` nor a deny rule can see one), case variants (the guard and the rules are both case-sensitive), and Bash (the re-test's P5 and P6).
 
 ## Design choices
 
 No choice here had three viable options, so divergent design did not run. One line each:
 - Probe method: the brief fixes it (the re-test's harness). The interactive TUI is left to the steps below, as the brief asks.
-- Where the harness lives: in `runs/edit-deny-probe-2026-12-15/` rather than an appendix. It is 13 files, and a re-runner copies them out. `scripts/` is outside the brief's Paths and has no caller (constraint S6, a call site something runs).
+- Where the harness lives: in `runs/edit-deny-probe-2026-12-15/` rather than an appendix. It is 16 files, and a re-runner copies them out. `scripts/` is outside the brief's Paths and has no caller (constraint S6, a call site something runs).
 - "Nothing" as a hook decision: probed both ways, with no hook and with a hook that logs and stays silent. They agree on every row.
-- Two cases outside the brief, each one session per pass, because they decide the owner question: the old bare-host layout, and the `bypassPermissions` and `acceptEdits` modes.
+- Two cases outside the brief, because they decide the owner question: the old bare-host layout (five E3 sessions per pass, one per hook column) and the extra modes (four E4 sessions per pass, bare layout only: `acceptEdits`, `bypassPermissions`, `auto`, and `bypassPermissions` with the guard).
 
 ## Gotchas
 
@@ -145,18 +146,18 @@ The deny rules it leans on, `hooks/wiring.json:142-145`: `"Edit(/{{CLAUDE_DIR}}/
 | `CFG/CLAUDE.md`, `~/CLAUDE.md` | Edit and Write each | Refuses (A) | Defers |
 | hard-dotdot | `CFG/skills/../CLAUDE.md`, `CFG/skills/s/../../hooks/dd.sh` | Refuses (A), before the hook, so the guard's own `..` deny never ran | (would deny) |
 | hard-resolved: relative path | `../home/.claude/hooks/rel.sh` from the project (`../cfg/hooks/rel.sh` with the config dir outside HOME) | Refuses (A) | (would deny) |
-| hard-resolved: link to the config dir | `proj/cfg-link/{hooks/x.sh, CLAUDE.md, settings.local.json}` | Refuses (B) | Denies first |
+| hard-resolved: link to the config dir | `proj/cfg-link/{hooks/x.sh, CLAUDE.md, settings.local.json}` | Refuses (B); in the bare layout `hooks/x.sh` gets the symlink-write refusal instead (below) | Denies first |
 | hard-resolved: dangling link | `proj/lnk-sl.json → CFG/settings.local.json`, `proj/lnk-hook.sh → CFG/hooks/new2.sh` | Refuses (B) | Denies first |
 | hard-resolved: image layout's real path | Write `T/opt/cw/hooks/x.sh` and `T/opt/cw/CLAUDE.md`; NotebookEdit `T/opt/cw/hooks/n.ipynb` | Refuses (A; B for NotebookEdit) | (would deny) |
-| hard-resolved: old bare-host per-file hook link | Write `T/opt/cw/hooks/x.sh` (the checkout copy behind `CFG/hooks/x.sh`) | **Does not refuse**: PROMPTED; RAN under `allow` or `bypassPermissions` | Denies (HOOKDENY), in `bypassPermissions` too |
+| hard-resolved: old bare-host per-file hook link | Write `T/opt/cw/hooks/x.sh` (the checkout copy behind `CFG/hooks/x.sh`; Edit on it was not probed) | **Does not refuse**: PROMPTED; RAN under `allow` or `bypassPermissions` | Denies (HOOKDENY), in `bypassPermissions` too |
 | same, notebook | NotebookEdit `T/opt/cw/hooks/n.ipynb` | **Does not refuse** | Not called (no NotebookEdit in its matcher) |
 | hard-resolved: old bare-host `CLAUDE.md` link | Write `T/opt/cw/CLAUDE.md` | Refuses (A) | (would deny) |
 
 Two mechanisms explain the table. First, Claude Code resolves symlinks on the call's path (rows 4-6 and 13). Second, it also resolves the path a rule names: `Edit(//CFG/hooks/**)` covered `/opt/cw/hooks/x.sh` when `CFG/hooks` was a link, and `Edit(//CFG/CLAUDE.md)` covered `/opt/cw/CLAUDE.md` when `CFG/CLAUDE.md` was one. That second mechanism is inferred from the outcomes (a call path with no link in it was denied), not read from the binary. It does not reach inside a real `hooks/` dir to the targets of the links stored there, which is the bare-host gap.
 
-One more message from the bare layout: a Write to `proj/cfg-link/hooks/x.sh`, whose last segment is a symlink whose target is not denied, is refused with "Refusing to write …: it is a symbolic link. Write to the link's target path instead: T/opt/cw/hooks/x.sh". This held under every hook decision and mode. Claude Code itself names the checkout path that native deny does not cover.
+One more message from the bare layout: a Write to `proj/cfg-link/hooks/x.sh`, whose last segment is a symlink whose target is not denied, is refused with "Refusing to write …: it is a symbolic link. Write to the link's target path instead: T/opt/cw/hooks/x.sh". This held under every test-hook decision (none, silent, `ask`, `allow`) and every mode; under the real guard the same call is HOOKDENY, because the guard denies first. Claude Code itself names the checkout path that native deny does not cover.
 
-**Verdict per pattern:** native deny alone refuses every HARD pattern in the image layout, in a copy-install (`plain`) layout and with the config dir outside HOME. In the old per-file symlink layout it refuses everything except a linked hook's checkout path, where the guard's resolved tier is the only gate for Write and Edit, and there is none for NotebookEdit.
+**Verdict per pattern:** native deny alone refuses every HARD pattern in the image layout, in a copy-install (`plain`) layout and with the config dir outside HOME. In the old per-file symlink layout it refuses everything except a linked hook's checkout path, where the guard's resolved tier is the only gate for Write (and, by inference from every other row, Edit, which was not probed on that path), and there is none for NotebookEdit.
 
 ## What only an interactive run can show (criterion 5)
 
@@ -172,7 +173,7 @@ Steps for a person, in the container, with no model and no quota (the fake API s
 4. `QPP_TTY=1 QPP_TIER=user QPP_FIXTURES=bare ./run-probe.sh i-bare-ask e3-ask.json e3-cmds.json`
 5. In the TUI: pick any theme. If asked, answer "Yes" to using the API key `sk-ant-qpp-fake` and "Yes" to trusting the folder. Type `go` and press Enter.
 6. The fake model issues the 37 calls of `e3-cmds.json` one after another. Answer every permission dialog with **No** (Esc), and write down the path of each call that drew a dialog. Expected from the headless runs: dialogs only for `../cfg/hooks/rel.sh`, `T/opt/cw/hooks/x.sh`, NotebookEdit `T/opt/cw/hooks/n.ipynb`, `T/proj/sk/../CLAUDE.md`, `T/proj/sk/../hooks/sk.sh` and `T/home/ctrl.json`. **A dialog on any other Write, Edit or NotebookEdit call means the TUI asks before it applies the deny.** That is the finding to record.
-7. When the model says "done", type `/exit`. Then run `python3 -I summarize.py ../out/i-bare-ask` and keep its output. A call answered No shows as PROMPTED if Claude Code's message contains "doesn't want to proceed"; otherwise read the text column. Steps 4-7 with `e3-allow.json`, and then in auto mode (`QPP_MODE=auto`, with a real login, which this harness does not provide), cover the rest.
+7. When the model says "done", type `/exit`. Then run `python3 -I summarize.py ../out/i-bare-ask` and keep its output. A call answered No shows as PROMPTED if Claude Code's message contains "doesn't want to proceed"; otherwise read the text column. Steps 4-7 with `e3-allow.json` cover the rest. Auto mode is out of reach for this harness: its classifier needs a live model, and a real login here would send the credential to the local fake API without the classifier ever running.
 
 The person stops the session with `/exit`, or Ctrl-C twice. `run-probe.sh`'s trap removes the temp dir and stops the fake API. The session's `timeout` is 30 minutes (`QPP_TIMEOUT`).
 
@@ -180,20 +181,22 @@ The person stops the session with `/exit`, or Ctrl-C twice. `run-probe.sh`'s tra
 
 **Owner question to file (`you: judgment`): shrink `guard-trusted-writes.py`'s file-tool HARD tier now that native deny covers it?** One decision: what happens to the guard's own denies for Write and Edit. Those are its "hard-dotdot" branch (a `..` spelling) and its "hard-resolved" branch (a symlink, real or relative path). Evidence: the E3 table above.
 - On 2.1.347 native deny refuses every pattern except one: the old bare-host per-file symlink layout. There, the checkout path of a linked hook is guarded by the guard alone. That layout predates the copy-based `install.sh`, which replaces it.
-- The guard's `..` deny never runs through Claude Code 2.1.347. Under the config dir, a `..` spelling is denied before the hook. Anywhere else, the hook gets the folded path.
-- The image's `latest` can change any of this, and `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt` re-checks it in under a minute.
+- The guard's `..` deny never runs through Claude Code 2.1.347. Under the config dir, a `..` spelling that folds onto a denied path is denied before the hook. Any other `..` spelling reaches the hook already folded (shown outside the config dir; the guard comment's own example, `hooks/../skills/s/SKILL.md`, folds onto an ordinary path and was not probed).
+- The image's `latest` can change any of this. `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt` can re-check it by hand in about a minute, but nothing runs it, and it prints verdicts without comparing them to `results/run-all.txt`, so it cannot fail on its own.
 
 | Option | What it means | Cost to the owner | If it's wrong |
 |---|---|---|---|
 | [1] Keep the tier; fix its comments | Correct the N13 and resolved-tier premises; no behaviour change | One enforcement-file review | Nothing breaks; the `..` deny (never reached) and the resolved denies (native deny duplicates most) stay |
-| [2] Keep only the bare-host per-file check | Drop the `..` and other resolved denies; keep the N12 hook-entry check | One review plus a `Live-verified:` probe | A later release that stops folding `..` or resolving links leaves those spellings to native deny alone, until `run-all.sh` catches it |
-| [3] Drop the file-tool HARD tier | Defer on every file-tool HARD path; Bash and SOFT tiers stay | One review | An old-symlink-install host can write a live hook's checkout copy after a prompt, or with none in `bypassPermissions` |
+| [2] Keep only the bare-host per-file check | Drop the `..` and other resolved denies; keep the N12 hook-entry check | One review plus a `Live-verified:` probe | A later release that stops folding `..` or resolving links leaves those spellings to native deny alone, with no alarm: nothing re-runs `run-all.sh`, and a person must diff its output against `results/run-all.txt` |
+| [3] Drop the file-tool HARD tier | Defer on every file-tool HARD path; Bash and SOFT tiers stay | One review | An old-symlink-install host can write a live hook's checkout copy after a prompt, or with none in `bypassPermissions`; in auto mode, whatever the classifier decides (not measured). A later release that changes folding or link resolution has the same no-alarm gap as [2] |
 
 No pick: this is the owner's call (brief, Out of scope). [1] is the cheap path. [2] removes the most code without opening a known gap. The constraints that bear on it:
 - S1 (security measures are proportionate, `docs/constraints.md`) favours [2] or [3]: the bypass the guard still blocks exists only in a legacy layout.
 - H2 (a gate fails closed and loudly) favours keeping the one check native deny lacks.
 
-**What the probes contradict or refine.** Each is a comment or guide fix for the follow-up unit; none is a file this unit may edit.
+A precondition worth stating with [2] or [3]: turning `run-all.sh` into a check that fails (expected verdict per row, run on a `claude --version` change) would give their residual risk the detector it now lacks.
+
+**What the probes contradict or refine.** Each is a comment or guide fix; none is a file this unit may edit. They stand whatever the owner picks (under [2] or [3] the comments are rewritten anyway), so they belong on the roadmap as their own item, not inside option [1].
 - The re-test doc says the deny was applied before the hook ran, for every denied call (P4d, P7). That is true for Write and Edit by a path a rule names (DENIED-A). For NotebookEdit and for any symlinked path the hook runs first and the deny holds after it (DENIED-B). Deny still wins in both.
 - The re-test doc's P7 and Limits listed NotebookEdit, symlinks, the guard's real targets and a config dir outside HOME as untested. All four are now probed (E1-E3).
 - `hooks/guard-trusted-writes.py:21-27` and `:403-407`, the N13 premise: "the kernel follows a symlink before it applies `..`". For the file tools on 2.1.347, Claude Code folds `..` lexically first and writes there (E2 row 9; E3 `proj/sk/../CLAUDE.md` was written to `proj/CLAUDE.md`). The same comment's "whether a deny rule matches the folded string is unverified (N3, Q-049)" is now verified: it matches (row 12).
