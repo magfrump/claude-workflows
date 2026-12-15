@@ -61,14 +61,14 @@ class PrefilterError(Exception):
 
 def git(args, cwd):
     try:
-        res = subprocess.run(["git", *args], cwd=cwd, capture_output=True,
-                             text=True, encoding="utf-8", errors="replace")
+        # Bytes: text mode would turn a stray \r inside a line into a newline.
+        res = subprocess.run(["git", *args], cwd=cwd, capture_output=True)
     except OSError as exc:
         raise PrefilterError(f"git could not run: {exc}") from exc
     if res.returncode != 0:
-        last = (res.stderr.strip().splitlines() or ["no message"])[-1]
+        last = (res.stderr.decode(errors="replace").strip().splitlines() or ["no message"])[-1]
         raise PrefilterError(f"git {' '.join(args)} exited {res.returncode}: {last}")
-    return res.stdout
+    return res.stdout.decode(errors="replace")
 
 
 def diff_facts(diff_text):
@@ -77,7 +77,7 @@ def diff_facts(diff_text):
     --name-only, which also lists binary, mode-only and quoted names."""
     mentions, idents = set(), set()
     prose, review_record, in_hunk = True, False, False
-    for line in diff_text.splitlines():
+    for line in diff_text.split("\n"):  # not splitlines(): \f or \r inside a line
         if line.startswith("diff --git "):
             prose, review_record, in_hunk = True, False, False
             continue

@@ -30,8 +30,8 @@ setup() {
     # do_thing's body changes below its own line, so only the hunk header
     # names it; check() is new, a plain word the ident rule must not use.
     printf '#!/bin/bash\ndo_thing() {\n  a\n  b\n  c\n  d\n  echo two\n}\ncheck() {\n  :\n}\n' > "$R/scripts/tool.sh"
-    # A changed line starting "++ " is content, not a file header.
-    printf '++ The design reads `hooks/guard.py` and calls `do_thing`.\n' > "$R/docs/working/research.md"
+    # A changed line starting "++ " is content, not a file header; \f and \r do not end it.
+    printf '++ The\f design reads\r `hooks/guard.py` and calls `do_thing`.\n' > "$R/docs/working/research.md"
     printf 'Rubric cites `far/away.sh:3`.\n' > "$R/docs/reviews/rubric.md"
     git -C "$R" add -A && git -C "$R" commit -q -m change
     SHA7=$(git -C "$R" rev-parse --short=7 HEAD)
