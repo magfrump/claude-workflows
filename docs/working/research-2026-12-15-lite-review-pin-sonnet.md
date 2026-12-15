@@ -3,7 +3,7 @@
 - **Goal**: move `scripts/lite-review.py`'s default model from `claude-haiku-4-5-20251001` to the Sonnet 5.5 id the fix-drift replay ran, with the tests that pin it and the one workflow sentence that names the model.
 - **Problem framing**: the check's pinned model reported none of the 25 faults the replay scored, and the owner chose the model that reported 7. Considered and discarded: "the check's prompt is too narrow" (decision-log row 92 already answered that on 2026-12-02: the misses are in what the check detects, and the prompt stays).
 - **Project state**: this branch delivers the model move the owner picked in Q-470 (the replay's merge question) · follows the replay (6f152a30) and the parser fix (757c3a42) · not blocked (cite: docs/working/research-2026-12-15-fix-drift-replay.md)
-- **Task status**: in-progress (research and plan written; implementation next)
+- **Task status**: in-progress (implemented and tested; review-fix loop next)
 
 Brief: `docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md` (dispatched at 5913dbe1). Branch `feat/lite-review-pin-sonnet`. Policy: review. Workflow: research-plan-implement with no plan gate, then pr-prep's review-fix loop.
 
@@ -87,10 +87,26 @@ docs/working/research-2026-12-15-lite-review-unparsed-rows.md
 docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md
 runs/fix-drift-replay-2026-12-15/
 
+## Changes
+
+- `scripts/lite-review.py`: `DEFAULT_MODEL = "claude-sonnet-5-5"`; a "Model" backend note in the header; `--model` gains help text, so `--help` prints the default from the constant; the overhead figure says when it was measured; the `full`-mode sentence says "a pass on another model" where it said "a Sonnet pass".
+- `test/lite-review-fix-drift-prompt.bats`: the stub's expected id and the three direct stub cases (four literals). `rg -n 'claude-haiku-4-5' test scripts` prints nothing.
+- `workflows/review-fix-loop.md`: the Mechanics sentence. `rg -n -i 'haiku' workflows skills guides scripts/lite-review.py` now matches only that sentence, the two header notes above, and the code-review skill's critic-tier table (about critics, left alone as the brief says). `workflows/pr-prep.md` and `guides/cc-isolated-usage.md` name no model or cost and did not change.
+
 ## Verification
 
-(filled in after implementation)
+- Red, then green: after the test commit (ac72da8b) seven of the ten cases in `test/lite-review-fix-drift-prompt.bats` failed (the script sent the old id and the stub exited 64); after the script commit (e48e454c) all ten pass.
+- `scripts/run-tests.sh` on `test/lite-review-fix-drift-prompt.bats`, `test/lite-review-grammar.bats`, `test/cross-model-review-parse.bats`, `test/skills/review-fix-discipline.bats`, `test/workflow-required-sections.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/hermeticity-lint.bats`, `test/link-claude-home-wiring.bats`, `test/agents-gemini-sync.bats`: 132 of 132 pass at 8928aff7.
+- `scripts/hermeticity-lint --root .`: 140 files, no unstubbed network spawns.
+- `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`; the tests were not run confined.
+- Not verified: a live `claude -p --model claude-sonnet-5-5` call from this branch. The brief rules one out, and the replay's thirty calls went through this same script with `--model claude-sonnet-5-5` (all `is_error: false`, `subtype: success`), before `--strict-mcp-config` was added.
 
 ## For the dev cycle
 
-(filled in after implementation)
+- **Proposed addendum to decision-log row 92** (the cycle passes it on; `docs/decisions/` is the owner's): "2026-12-15: the replay this row's revisit condition names was run with the prompt unchanged and the model varied (`docs/working/research-2026-12-15-fix-drift-replay.md`, merged 6f152a30), so the condition did not fire as written (it asks for a widened prompt reporting at least 5 of the 25); on one run per model Haiku 4.5 reported 0 of the 25, Haiku 5.5 2 and Sonnet 5.5 7, and the check's default model moved from Haiku 4.5 to `claude-sonnet-5-5` (Q-470 [1]); the check stays prose only and the full passes stay."
+- **Decision-log row 37** says "Haiku default" for `scripts/lite-review.py`; that is now history. The sibling unit already noted that row's flag list lacks `--strict-mcp-config`; one addendum can cover both.
+- **`full` mode's default moved too.** `DEFAULT_MODEL` serves both modes. No step calls `full`, and nothing measured it on any model; the header says so. A manual `full` run now costs Sonnet 5.5 prices unless `--model` is passed.
+- **Live check still owed (not a gate):** the host run the sibling unit filed (one `scripts/lite-review.py --repo . --range HEAD~1..HEAD --mode fix-drift` on the subscription, envelope `subtype: success`) now also covers the new default together with `--strict-mcp-config`. No trailer is owed: `hooks/live-verify-gate.sh` covers only `devcontainer-config/` paths.
+- **Installed copies** of the script and the workflow (under the user's Claude home, written by both install routes) follow at the next install; until then other repos' loops run the old default.
+- **One sample.** The 7 of 25 is one run per model; the replay doc lists a second replicate (about $2.10) and the brief puts it out of scope. If a later replicate lands under row 92's bar of 5, this default is the thing to revisit.
+- **Roadmap.** The line "Agent: pin the fix-drift check to Sonnet 5.5" (`docs/roadmap.md`) is done by this branch.
