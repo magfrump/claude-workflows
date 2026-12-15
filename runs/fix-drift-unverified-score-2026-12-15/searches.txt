@@ -1,0 +1,8 @@
+== fix-drift commits: git log --no-merges -i --grep=fix-drift 821d26d46..73dcbd30
+80
+== lines naming the class: git grep -n -i -E 'unverified[- ]claim' 73dcbd30
+228
+== lines naming the check in docs: git grep -n -i -E 'fix-drift|lite check|lite-review' 73dcbd30 -- docs/working docs/reviews
+2954
+== commits changing such lines: git log --no-merges -i -G'unverified claim|lite-review.*fix-drift|fix-drift (lite )?check' 821d26d46..73dcbd30 -- docs/working docs/reviews
+154
