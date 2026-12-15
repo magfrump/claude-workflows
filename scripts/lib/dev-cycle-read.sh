@@ -1056,11 +1056,12 @@ ownfile() {
 # review entry, never a self-merge. The scripts because the image copy, built
 # from the host checkout's HEAD, runs every merge after the next release (plan D6, D5
 # item 3; Q-140 [1]); scripts/d6.sh because it runs the gate; skills/dev-cycle/ because its
-# SKILL.md states the call (U4c; plan D4, F52). All reach a session only from a release, so
+# SKILL.md states the call (U4c; plan D4, F52); devcontainer-config/cc-exit-scan.sh and
+# cc-gitdir.sh because the digest's section 7c sources them (lib/git-exec-state.sh). All reach a session only from a release, so
 # here the floor is stricter than D5.
 # One list for floor and build-loop.sh's --approved, which tests it on its
 # own (floor does not run there); build-loop.sh's header repeats it.
-GATE_CODE='^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/'
+GATE_CODE='^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$'
 # The self-merge floor (plan D5 items 1-4): a changed path that a self-merge never lands,
 # even when the brief's Paths: lists it, because it takes effect on merge with
 # no later review or later runs read it as truth. $1 is the path as the merge
@@ -1159,6 +1160,9 @@ floor_why() {
 # labels and the header line's Status field: change all of them together (a
 # label read here but not there lets --cycle-diff pass an answer: i2
 # architecture 1; build-loop-orchestrator.bats checks the label regex).
+# lib/git-exec-state.sh's GES_ENTRY_AWK copies the heading rule, entry end, the
+# "quoted" refusal and the header line's Status field (ges_baseline reads only
+# that one): change them with these.
 # --cycle-diff runs this program itself (id Q-) for the whole-file skips.
 # OPTION_AWK is the option rule alone (the leading-token reading above), which
 # ANSWER_AWK starts with and ANSWERS_FILE_AWK (an owner's answers file) shares:
@@ -1364,6 +1368,8 @@ answers_index() {
 # 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
 # Every result but a skip sets ANSWER_HEADING (t16, through --approved's heading
 # check); an answer only in a working tree or on a branch is not read (t17).
+# lib/git-exec-state.sh's ges_baseline matches rows 17 to 19 by their wording (a
+# reworded row refuses there; git-exec-state.bats holds rows 17 and 19).
 # Tests (test/scripts/; each prefix starts exactly one @test title, which the
 # contract-table case in dev-cycle.bats checks):
 #   t1  dev-cycle.bats  --check-answer reads keep-or-drop answers in the archive's real shapes

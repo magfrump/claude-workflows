@@ -911,6 +911,7 @@ fake_commit() {
   [[ "$output" == *'Aborted. Nothing was changed.'* ]]
   [ -e "$root/devcontainer-config/claude-home/CLAUDE.md" ]
   [ -d "$root/devcontainer-config/claude-home/skills" ]
+  [ "$(cat "$root/devcontainer-config/claude-home/devcontainer-config/cc-exit-scan.sh" "$root/devcontainer-config/claude-home/devcontainer-config/cc-gitdir.sh")" = $'stub cc-exit-scan.sh\nstub cc-gitdir.sh' ]
 }
 
 @test "install.sh stages committed content only: uncommitted changes are listed, not staged" {
@@ -918,7 +919,7 @@ fake_commit() {
   # and carries ignored build junk, so the payload is the commit, not the tree.
   root=$(fake_install_repo)
   printf 'uncommitted\n' > "$root/skills/new.md"
-  printf 'edited\n' >> "$root/hooks/stub.md"
+  printf 'edited\n' >> "$root/hooks/stub.md"; printf 'edited\n' >> "$root/devcontainer-config/cc-exit-scan.sh"
   mkdir -p "$root/scripts/__pycache__"; printf 'x\n' > "$root/scripts/__pycache__/c.pyc"
   printf 'scripts/__pycache__/\n' > "$root/.gitignore"
   run env CLAUDE_DEVC_CONFIG_DIR="$BATS_TEST_TMPDIR/nodest" \
@@ -929,6 +930,7 @@ fake_commit() {
   [ -e "$root/devcontainer-config/claude-home/skills/stub.md" ]
   [ ! -e "$root/devcontainer-config/claude-home/skills/new.md" ]
   [ "$(cat "$root/devcontainer-config/claude-home/hooks/stub.md")" = stub ]
+  [ "$(cat "$root/devcontainer-config/claude-home/devcontainer-config/cc-exit-scan.sh")" = 'stub cc-exit-scan.sh' ]
   [ ! -e "$root/devcontainer-config/claude-home/scripts/__pycache__" ]
   grep -q "^commit=$(git -C "$root" rev-parse HEAD)$" "$root/devcontainer-config/claude-home/.manifest"
 }

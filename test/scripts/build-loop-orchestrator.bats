@@ -610,8 +610,8 @@ shim() {
 
 @test "SKILL.md step 0.1's image-lag paths are GATE_CODE's, on one line of their own: a GATE_CODE change fails here until this test's literal is updated, and a listed path that is not gate code fails (U4c i2 architecture 1)" {
     g="$(bash -c 'source "$1"; printf %s "$GATE_CODE"' _ "$REPO_ROOT/scripts/lib/dev-cycle-read.sh")"
-    P="scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/"
-    [ "$g" = '^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/' ] || { echo "GATE_CODE changed: update step 0.1's PATHS line and this test: $g"; return 1; }
+    P="scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh"
+    [ "$g" = '^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$' ] || { echo "GATE_CODE changed: update step 0.1's PATHS line and this test: $g"; return 1; }
     q=$'\x60'
     [ "$(grep -cxF "   $q$P$q" "$REPO_ROOT/skills/dev-cycle/SKILL.md")" -eq 1 ] || { grep -n 'scripts/build-loop.sh scripts/' "$REPO_ROOT/skills/dev-cycle/SKILL.md"; return 1; }
     for p in $P; do [[ "$p" =~ $g || "${p}x" =~ $g ]] || { echo "not GATE_CODE: $p"; return 1; }; done
@@ -757,7 +757,7 @@ shim() {
     a="$(sect '### 0. Start and digest')"
     for f in "which refuses until the host checkout is at main's tip" "and the one paste, alone on one line of a fenced block," "The paste runs from a checkout at main's tip" \
         "It refuses, saying which, a checkout that is not at main's tip, and gate code or an installer that is not M's" \
-        "with A, M (all 40 hex digits) and PATHS written out" "Keep its shape: the installer runs only after all nine checks counted" \
+        "with A, M (all 40 hex digits) and PATHS written out" "Keep its shape: the installer runs only after all eleven checks counted" \
         "each count and the installer sit inside an ${q}if$q or the ${q}case$q, never after a bare ${q}&&$q or an ${q}exit$q" "the whole of it is one quoted word" \
         "Every iteration writes the paste again from its M, in the ${q}image-lag$q entry and in an open ${q}image-off-main$q entry (a stop repeats it in its final message)" "step 7 runs this image check again after a merge" \
         "is installed without being listed in the entry" "is ${q}rev-parse$q inside ${q}\$( )$q, which runs no hook, fsmonitor or pager" "a checkout to reach main's tip included"; do

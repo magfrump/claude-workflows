@@ -161,11 +161,13 @@ scan_git_dirs() {
 }
 
 # The _snap_* helpers below run inside git_exec_snapshot and share its locals
-# (bash dynamic scoping): _snap (the records), _snap_seen (walked dirs), _snap_ws,
-# _snap_gd, _snap_common, _snap_tmp, _snap_names/_snap_rnames (remote names),
-# and the insteadOf pass's queues (_snap_urls/_snap_ubases, _snap_rbases/
-# _snap_rpfx, _snap_hit_t/_snap_hit_b, _snap_rwseen, _snap_k, the _snap_rwn/
-# _snap_rwt counters), and the per-config caches (_snap_rhc/_snap_rhv/_snap_rrv,
+# (bash dynamic scoping): _snap (the records), _snap_seen (walked dirs and the
+# URL and rewrite keys, by context: _snap_once), _snap_ws, _snap_gd,
+# _snap_common, _snap_tmp, _snap_tagon and _snap_tag (tag mode and the current
+# context), _snap_names/_snap_rnames/_snap_ntags (remote names), and the
+# insteadOf pass's queues (_snap_urls/_snap_ubases/_snap_utags, _snap_rbases/
+# _snap_rpfx, _snap_hit_t/_snap_hit_b/_snap_hit_g, _snap_rwseen (rule keys),
+# _snap_k, the _snap_rwn/_snap_rwt counters), and the per-config caches (_snap_rhc/_snap_rhv/_snap_rrv,
 # _snap_lgc/_snap_lgv). Each returns 1 after printing a reason on stderr when something cannot be read.
 # (_snap_hash_str, _snap_file_is and _snap_unq, further down, are silent helpers
 # of scan_std_worktrees, which declares the _snap_bytes _snap_file_is needs.)
@@ -175,6 +177,32 @@ scan_git_dirs() {
 #   W <kind> <config or path %q>   a path git resolves in the working tree it runs
 #                                  in (read by scan_std_worktrees; never reported,
 #                                  and it changes only with a C or F record)
+# Tag mode (git_exec_snapshot's third argument "tags"; the dev-cycle digest's
+# section 7c, scripts/lib/git-exec-state.sh, is its one user, and the launcher
+# never sets it):
+# every record ends with one more field, its context: "-", or the private git dir
+# (%q) of the linked worktree (a dir directly under a worktrees/ dir) whose walk
+# reached it. A C record also gets, before that, its entry's position in its file,
+# so order and repeats can be compared. What the main context reached is never
+# walked again in a worktree's (_snap_once); a worktree's context covers the
+# nested walk of its private dir and the embedded-repo pass for a .git naming it,
+# with the remotes they queue; every URL, name and rewrite-hit queue carries its
+# entry's context (one that did not would put a worktree's records in another
+# context); a rewrite rule has none, and a URL it rewrites keeps its own. A resource
+# only worktree contexts reach is walked once per context. Off, the records and
+# the walk are as before.
+
+# _snap_add <record>: append one record, with its context in tag mode.
+_snap_add() {
+  if [ -n "$_snap_tagon" ]; then _snap+="$1"$'\t'"$_snap_tag"$'\n'; else _snap+="$1"$'\n'; fi
+}
+
+# _snap_once <key>: 0, marking <key> as walked in this context, when neither the
+# main context nor this one walked it yet; else 1.
+_snap_once() {
+  [ -z "${_snap_seen["-|$1"]:-}" ] && [ -z "${_snap_seen["$_snap_tag|$1"]:-}" ] || return 1
+  _snap_seen["$_snap_tag|$1"]=1
+}
 
 # _snap_fail <printf format> <args...>: the reason on stderr, every byte outside
 # printable ASCII (line breaks included) shown as '?'; returns 1.
@@ -278,7 +306,7 @@ _snap_file() {
   else
     attrs="missing"
   fi
-  _snap+="F"$'\t'"$kind"$'\t'"$(printf '%q' "$p")"$'\t'"$attrs"$'\n'
+  _snap_add "F"$'\t'"$kind"$'\t'"$(printf '%q' "$p")"$'\t'"$attrs"
 }
 
 # _snap_opt <kind> <path>: _snap_file, but only for a path that exists (so one
@@ -314,7 +342,7 @@ _snap_path() {
 _snap_wrel() {
   # shellcheck disable=SC2088  # matching a literal "~/" in the value
   case "$3" in ""|/*|"~/"*) return 0 ;; esac
-  _snap+="W"$'\t'"$1"$'\t'"$(printf '%q' "$2")"$'\n'
+  _snap_add "W"$'\t'"$1"$'\t'"$(printf '%q' "$2")"
 }
 
 # _snap_inside_ws <path>: whether <path> (existing or not) resolves inside the
@@ -333,8 +361,7 @@ _snap_hooks() {
   [ -z "$_snap_linkdir" ] || d="$_snap_linkdir"
   [ -d "$d" ] || return 0   # recorded as missing: creating it is a change
   real="$(cd "$d" 2>/dev/null && pwd -P)" || { _snap_fail 'cannot enter %s' "$d"; return 1; }
-  [ -z "${_snap_seen["h:$real"]:-}" ] || return 0
-  _snap_seen["h:$real"]=1
+  _snap_once "h:$real" || return 0
   list="$_snap_tmp/h.${#_snap_seen[@]}"
   _snap_find "$list" "$real" -mindepth 1 -maxdepth 1 ! -name '*.sample' || return 1
   while LC_ALL=C IFS= read -r -d '' f; do
@@ -416,9 +443,8 @@ _snap_key() {
 # (_snap_remote) and queued for the insteadOf rules (_snap_match), once each.
 _snap_url() {
   _snap_key "$1" "$2" check || return 1
-  [ -z "${_snap_rwseen["u:$_snap_k"]:-}" ] || return 0
-  _snap_rwseen["u:$_snap_k"]=1
-  _snap_urls+=("$1"); _snap_ubases+=("$2")
+  _snap_once "u:$_snap_k" || return 0
+  _snap_urls+=("$1"); _snap_ubases+=("$2"); _snap_utags+=("$_snap_tag")
   _snap_remote "$1" "$2"
 }
 
@@ -456,7 +482,7 @@ _snap_match() {
           "$GIT_EXIT_SCAN_MAX_REWRITE_TARGETS" "${#_snap_urls[@]}" "${#_snap_rbases[@]}"
         return 1
       fi
-      _snap_hit_t+=("${_snap_rbases[ri]}${u:${#p}}"); _snap_hit_b+=("${_snap_ubases[ui]}")
+      _snap_hit_t+=("${_snap_rbases[ri]}${u:${#p}}"); _snap_hit_b+=("${_snap_ubases[ui]}"); _snap_hit_g+=("${_snap_utags[ui]}")
     fi
     if [ "$4" = 0 ]; then ri=$((ri + 1)); else ui=$((ui + 1)); fi
   done
@@ -465,25 +491,24 @@ _snap_match() {
 # _snap_walk_hits: walk each rewritten URL _snap_match found, like any remote,
 # once; never queued as a URL (git rewrites once), and walking adds no hits.
 _snap_walk_hits() {
-  local h
+  local h _snap_tag="$_snap_tag"
   for ((h = 0; h < ${#_snap_hit_t[@]}; h++)); do
     _snap_rwt=$((_snap_rwt + 1))
     _snap_key "${_snap_hit_t[h]}" "${_snap_hit_b[h]}"
-    [ -z "${_snap_rwseen["t:$_snap_k"]:-}" ] || continue
-    _snap_rwseen["t:$_snap_k"]=1
+    _snap_tag="${_snap_hit_g[h]}"
+    _snap_once "t:$_snap_k" || continue
     _snap_remote "${_snap_hit_t[h]}" "${_snap_hit_b[h]}" || return 1
   done
 }
 
 # _snap_config <file>: every entry (as C records), and what the entries point at.
 _snap_config() {
-  local f="$1" base="${2:-}" real out rec key val t name
+  local f="$1" base="${2:-}" real out rec key val t name n=0
   # The working tree its relative paths resolve in; an include target inherits
   # the including repo's.
   [ -n "$base" ] || base="$(_snap_worktree_of "$f")"
   real="$(realpath -m -- "$f" 2>/dev/null)" || real="$f"
-  [ -z "${_snap_seen["c:$real"]:-}" ] || return 0
-  _snap_seen["c:$real"]=1
+  _snap_once "c:$real" || return 0
   out="$_snap_tmp/c.${#_snap_seen[@]}"
   if ! (cd / && git --no-pager config --file "$f" --no-includes --null --list) > "$out" 2> "$out.err"; then
     _snap_fail 'could not read config %s: %s' "$f" "$(cat "$out.err")"
@@ -494,7 +519,9 @@ _snap_config() {
     val=""
     [[ "$rec" != *$'\n'* ]] || val="${rec#*$'\n'}"
     t="${val//$'\n'/?}"
-    _snap+="C"$'\t'"$(printf '%q' "$f")"$'\t'"${key//$'\t'/?} ${t//$'\t'/?}"$'\n'
+    rec="C"$'\t'"$(printf '%q' "$f")"$'\t'"${key//$'\t'/?} ${t//$'\t'/?}"
+    n=$((n + 1)); [ -z "$_snap_tagon" ] || rec+=$'\t'"$n"   # the entry's position (tag mode)
+    _snap_add "$rec"
     case "$key" in
       core.hookspath)
         _snap_wrel "$key" "$f" "$val"
@@ -510,7 +537,7 @@ _snap_config() {
       remote.pushdefault|branch.*.remote|branch.*.pushremote)
         # A remote name, or a URL/path when no remote has that name: decided once
         # every config is read (git_exec_snapshot), in this config's working tree.
-        _snap_names+=("$val")
+        _snap_names+=("$val"); _snap_ntags+=("$_snap_tag")
         _snap_nbases+=("$base") ;;
       remote.*.*)
         name="${key#remote.}"; name="${name%.*}"
@@ -802,7 +829,7 @@ _snap_entry_hooks() {
       v="${_snap_rrv[k]}"
       case "$v" in
         u*) _snap_url "${v#u}" "$wt" || return 1 ;;
-        *) _snap_names+=("${v#n}"); _snap_nbases+=("$wt") ;;   # resolved in git_exec_snapshot
+        *) _snap_names+=("${v#n}"); _snap_nbases+=("$wt"); _snap_ntags+=("$_snap_tag") ;;   # resolved in git_exec_snapshot
       esac
     done
   done
@@ -848,17 +875,18 @@ _snap_container_target() {
 # _snap_nested <dir>: the git dirs under <dir> (a modules/ or worktrees/ dir, or a
 # linked dir in the checkout): each directory holding HEAD next to objects/ or a
 # commondir file (looks_like_gitdir), at any depth (submodule names contain
-# slashes).
+# slashes). With a second argument (a worktrees/ dir) in tag mode, each git dir
+# is walked in the context of the linked worktree it sits in: <real>/<first part>.
 _snap_nested() {
-  local d="$1" real list f g
+  local d="$1" real list f g _snap_tag="$_snap_tag"
   [ -d "$d" ] && [ ! -L "$d" ] || return 0   # a link is walked by the link loop
   real="$(cd "$d" 2>/dev/null && pwd -P)" || { _snap_fail 'cannot enter %s' "$d"; return 1; }
-  [ -z "${_snap_seen["n:$real"]:-}" ] || return 0
-  _snap_seen["n:$real"]=1
+  _snap_once "n:$real" || return 0
   list="$_snap_tmp/n.${#_snap_seen[@]}"
   _snap_find "$list" "$real" -mindepth 2 -name HEAD || return 1
   while LC_ALL=C IFS= read -r -d '' f; do
     g="${f%/*}"
+    if [ -n "${2:-}" ] && [ -n "$_snap_tagon" ]; then f="${g#"$real"/}"; _snap_tag="$(printf '%q' "$real/${f%%/*}")"; fi
     if looks_like_gitdir "$g"; then _snap_gitdir "$g" || return 1; fi
   done < "$list"
 }
@@ -870,8 +898,7 @@ _snap_nested() {
 _snap_gitdir() {
   local real list f line c name d body s e k
   real="$(cd "$1" 2>/dev/null && pwd -P)" || { _snap_fail 'cannot enter %s' "$1"; return 1; }
-  [ -z "${_snap_seen["g:$real"]:-}" ] || return 0
-  _snap_seen["g:$real"]=1
+  _snap_once "g:$real" || return 0
   for f in config config.worktree; do
     _snap_opt config "$real/$f" || return 1
     if [ -f "$real/$f" ]; then _snap_config "$real/$f" || return 1; fi
@@ -933,7 +960,7 @@ _snap_gitdir() {
     fi
   done < "$list"
   _snap_nested "$real/modules" || return 1
-  _snap_nested "$real/worktrees"
+  _snap_nested "$real/worktrees" tag
 }
 
 # _snap_dotgit <path>: a `.git` entry — a git dir, a `gitdir:` file, or a link.
@@ -944,19 +971,40 @@ _snap_dotgit() {
   [ -z "$g" ] || _snap_gitdir "$g"
 }
 
-# git_exec_snapshot <ws> [<logical ws>]: the records above for <ws>, sorted
+# _snap_extra [config|attributes <file>]...: git_exec_snapshot's extra files.
+_snap_extra() {
+  while [ "$#" -ge 2 ]; do
+    case "$1" in
+      config) _snap_opt config "$2" || return 1
+        if [ -f "$2" ]; then _snap_config "$2" "$_snap_ws" || return 1; fi ;;
+      attributes) _snap_opt attributes "$2" || return 1 ;;
+      *) _snap_fail 'unknown extra file kind %s' "$1"; return 1 ;;
+    esac
+    shift 2
+  done
+  [ "$#" -eq 0 ] || { _snap_fail 'an extra file kind without a file'; return 1; }
+}
+
+# git_exec_snapshot <ws> [<logical ws>] [tags [config|attributes <file>]...]:
+# the records above for <ws>, sorted
 # (LC_ALL=C) so two snapshots compare line by line. <logical ws> is the same
 # checkout by the path you reach it on, symlinks unresolved (logical_workspace);
 # your includeIf gitdir: conditions are matched against it too. Lines are raw
 # (values may hold control bytes the container chose); show them only through
 # scan_vis. Returns 1, with a reason on stderr, when any part cannot be read. Every
-# reason goes through _snap_fail, so none can hold a line break.
+# reason goes through _snap_fail, so none can hold a line break. "tags" turns on
+# tag mode (see the record list above); each kind and file after it is recorded
+# in the main context like the checkout's own (a config walked with its
+# includes, an attributes file), when it exists: the digest's global config.
 git_exec_snapshot() {
   local ws="$1" _snap_lws="${2:-}" dirs _snap="" _snap_gd _snap_common _snap_ws _snap_tmp _snap_linkdir="" rc=0 list f g i
+  local _snap_tagon="" _snap_tag=- _snap_q
+  [ "${3:-}" != tags ] || _snap_tagon=1
+  [ "$#" -le 2 ] || [ -n "$_snap_tagon" ] || { _snap_fail 'unknown snapshot mode %s' "$3"; return 1; }
   local _snap_bytes=0 _snap_rwn=0 _snap_rwt=0 _snap_k u r
   local -A _snap_seen=() _snap_rnames=() _snap_rwseen=()
   local -a _snap_names=() _snap_nbases=() _snap_urls=() _snap_ubases=() _snap_rbases=() _snap_rpfx=()
-  local -a _snap_hit_t=() _snap_hit_b=()
+  local -a _snap_hit_t=() _snap_hit_b=() _snap_hit_g=() _snap_utags=() _snap_ntags=()
   local -A _snap_rhc=() _snap_lgc=(); local -a _snap_rhv=() _snap_rrv=() _snap_lgv=()
   local _snap_rhs=0 _snap_rhn=0 _snap_rrs=0 _snap_rrn=0 _snap_lgs=0 _snap_lgn=0
   if ! dirs="$(scan_git_dirs "$ws")"; then
@@ -972,23 +1020,24 @@ git_exec_snapshot() {
     return 1
   fi
   # The resolved dirs are records too: repointing `.git` or `commondir` shows up.
-  _snap+="F"$'\t'"gitdir"$'\t'"$(printf '%q' "$ws/.git")"$'\t'"$(printf '%q' "$_snap_gd")"$'\n'
-  _snap+="F"$'\t'"commondir"$'\t'"$(printf '%q' "$ws/.git")"$'\t'"$(printf '%q' "$_snap_common")"$'\n'
+  _snap_add "F"$'\t'"gitdir"$'\t'"$(printf '%q' "$ws/.git")"$'\t'"$(printf '%q' "$_snap_gd")"
+  _snap_add "F"$'\t'"commondir"$'\t'"$(printf '%q' "$ws/.git")"$'\t'"$(printf '%q' "$_snap_common")"
   # Would git accept the git dir? If not, git's discovery goes on to the checkout
   # root, which a session can make look like a bare repository (cc-gitdir.sh). The
   # HEAD record is its KIND (symref, detached, symlink, invalid), never the ref it
   # names: a branch switch is not a finding. git_exit_scan also reports an invalid
   # git dir at exit when it was invalid at launch too.
   if gitdir_valid "$_snap_gd"; then i=valid; else i=invalid; fi
-  _snap+="F"$'\t'"gitdir-valid"$'\t'"$(printf '%q' "$ws/.git")"$'\t'"$i HEAD=$(gitdir_head_kind "$_snap_gd")"$'\n'
+  _snap_add "F"$'\t'"gitdir-valid"$'\t'"$(printf '%q' "$ws/.git")"$'\t'"$i HEAD=$(gitdir_head_kind "$_snap_gd")"
   if looks_like_gitdir "$_snap_ws"; then i="looks like a git dir"; else i="not a git dir"; fi
-  _snap+="F"$'\t'"root-repo"$'\t'"$(printf '%q' "$_snap_ws")"$'\t'"$i"$'\n'
+  _snap_add "F"$'\t'"root-repo"$'\t'"$(printf '%q' "$_snap_ws")"$'\t'"$i"
   _snap_tmp="$(mktemp -d)"
   {
     _snap_dotgit "$ws/.git" &&
     _snap_gitdir "$_snap_gd" &&
     _snap_gitdir "$_snap_common" &&
     _snap_host_config "$_snap_gd" "$_snap_ws/.git" "$_snap_ws" &&
+    _snap_extra "${@:4}" &&
     # Embedded repos anywhere in the working tree, each with your host config as
     # it applies there.
     list="$_snap_tmp/worktree" &&
@@ -997,15 +1046,19 @@ git_exec_snapshot() {
   if [ "$rc" -eq 0 ]; then
     while LC_ALL=C IFS= read -r -d '' f; do
       [ "$f" != "$_snap_ws/.git" ] || continue
-      _snap_dotgit "$f" || { rc=1; break; }
       g="$(_snap_dotgit_target "$f")" || { rc=1; break; }
       # A container-form .git: walk your config as it will apply after a repair.
       [ -n "$g" ] || g="$(_snap_container_target "$f")" || { rc=1; break; }
+      # Tag mode: a .git naming a linked worktree's private dir is in its context.
+      _snap_tag=-; _snap_q="${g%/*}"
+      if [ -n "$_snap_tagon" ] && [ -n "$g" ] && [ "${_snap_q##*/}" = worktrees ]; then _snap_tag="$(printf '%q' "$g")"; fi
+      _snap_dotgit "$f" || { rc=1; break; }
       [ -z "$g" ] || _snap_host_config "$g" "$f" "${f%/*}" || { rc=1; break; }
       # The repo's own relative hooksPath and remotes, as they apply in this
       # working tree.
       [ -z "$g" ] || _snap_entry_hooks "$g" "${f%/*}" || { rc=1; break; }
     done < "$list"
+    _snap_tag=-
   fi
   # Remote names that no remote defines are URLs or paths to git (remote.c), and
   # every URL meets every insteadOf rule (_snap_match). Walking one can reach
@@ -1016,18 +1069,19 @@ git_exec_snapshot() {
     if [ "$i" -lt "${#_snap_names[@]}" ]; then
       f="${_snap_names[$i]}"
       g="${_snap_nbases[$i]}"
+      _snap_tag="${_snap_ntags[$i]}"
       i=$((i + 1))
       [ -z "$f" ] || [ -n "${_snap_rnames["$f"]:-}" ] || _snap_url "$f" "$g" || rc=1
     elif [ "$u" -lt "${#_snap_urls[@]}" ]; then
       # URL u against rules 0..r-1.
       _snap_pairs_ok "$r" || { rc=1; break; }
-      _snap_hit_t=() _snap_hit_b=()
+      _snap_hit_t=() _snap_hit_b=() _snap_hit_g=()
       _snap_match "$u" 0 "$r" 0 && _snap_walk_hits || rc=1
       u=$((u + 1))
     elif [ "$r" -lt "${#_snap_rbases[@]}" ]; then
       # Rule r against URLs 0..u-1.
       _snap_pairs_ok "$u" || { rc=1; break; }
-      _snap_hit_t=() _snap_hit_b=()
+      _snap_hit_t=() _snap_hit_b=() _snap_hit_g=()
       _snap_match 0 "$r" "$u" 1 && _snap_walk_hits || rc=1
       r=$((r + 1))
     else

@@ -507,6 +507,9 @@ install_devcontainer() {
   DC_TMP="$(mktemp -d "${TMPDIR:-/tmp}/cw-devc-stage.XXXXXX")"
   local stage="$DC_TMP/config"
   assemble "$stage/claude-home" "${dc_paths[@]}"
+  # scripts/lib/git-exec-state.sh sources the exit scan from ../../devcontainer-config/, as in the repo.
+  mkdir "$stage/claude-home/devcontainer-config" || exit 1
+  extract_commit "$STAGED_COMMIT" "$stage/claude-home/devcontainer-config" devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh
   extract_commit "$STAGED_COMMIT" "$stage" "${dc_paths[@]}"
   # No-follow rebuild: rm of a path without a trailing slash removes a link
   # itself, never its target; mkdir fails rather than follow anything that
