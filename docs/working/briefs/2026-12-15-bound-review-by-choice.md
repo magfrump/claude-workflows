@@ -37,3 +37,4 @@ Review is not a choice here: `skills/dev-cycle/` is gate code, which the self-me
 - `docs/constraints.md`, `docs/decisions/`, the repo `CLAUDE.md` and `docs/dev-cycle.md`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 Dispatched: 1
+Applied: Q-477=merged
