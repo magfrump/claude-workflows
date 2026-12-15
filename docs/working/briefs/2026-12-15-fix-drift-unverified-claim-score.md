@@ -35,3 +35,4 @@ Paths: docs/working/briefs/2026-12-15-fix-drift-unverified-claim-score.md docs/w
 - A new live replay with `claude -p`. Score the rows the repo already holds. If more replay data would settle it, say how many runs and what it would cost.
 - Filing the owner question: the dev cycle files it from the research doc.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
