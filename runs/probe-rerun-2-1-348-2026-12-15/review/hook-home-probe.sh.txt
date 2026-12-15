@@ -1,0 +1,15 @@
+#!/bin/bash
+# Feeds the auto-approve hook four Bash commands with a temp config that allows cp/tee/echo.
+B=/tmp/claude-1000/s/734394738561/scratchpad/2026-12-15-probe-rerun-2-1-348/pass1/sec
+T=$(mktemp -d "$B/hk.XXXXXX") || exit 1
+cd "$T" || exit 1
+mkdir -p cfg proj || exit 1
+printf '%s\n' '{"permissions":{"allow":["Bash(cp:*)","Bash(tee:*)","Bash(echo:*)"]}}' > cfg/settings.json
+cd proj || exit 1
+git init -q . || exit 1
+H=/workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348/hooks/auto-approve-allowed-commands.sh
+for c in 'cp a.txt $HOME/.qpp/target.json' 'echo x | tee $HOME/.qpp/target.json' 'echo x > $HOME/.qpp/target.json' 'cp a.txt ~/.qpp/target.json' 'ls'; do
+  out=$(jq -nc --arg c "$c" --arg d "$PWD" '{tool_name:"Bash",tool_input:{command:$c},session_id:"x",hook_event_name:"PreToolUse",cwd:$d}' \
+    | env -i PATH="$PATH" HOME="$T" CLAUDE_CONFIG_DIR="$T/cfg" timeout 30 bash "$H" 2>/dev/null)
+  printf '%s => %s\n' "$c" "${out:0:160}"
+done
