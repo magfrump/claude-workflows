@@ -36,3 +36,4 @@ Review is not a choice here: `skills/dev-cycle/` is gate code, which the self-me
 - The merge entry's format (its "If you say no" line and options table), which the hypothesis record ranks as a separate, lower cause.
 - `docs/constraints.md`, `docs/decisions/`, the repo `CLAUDE.md` and `docs/dev-cycle.md`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1

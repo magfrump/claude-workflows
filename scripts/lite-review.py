@@ -19,7 +19,7 @@ Only fix-drift has a wired caller (workflows/pr-prep.md and
 workflows/review-fix-loop.md pass `--mode fix-drift`; decision 030's
 2026-09-26 note). `full` is the default for a manual run only: nothing in the
 loop runs it, so a claim that the production review runs this mode, or that a
-Sonnet pass is "just a flag" on it, describes a mode no step calls.
+pass on another model is "just a flag" on it, describes a mode no step calls.
 test/lite-review-fix-drift-prompt.bats pins that every one-line call under
 workflows/, skills/, guides/, global-instructions/, scripts/, hooks/ and
 devcontainer-config/ names fix-drift (that suite's own cases run both modes).
@@ -44,6 +44,13 @@ saves). The fix-drift replay of 2026-12-15 (research/fix-drift-replay) found
 printed as FINDINGS: NONE.
 
 Backend notes (why the flags are what they are):
+- Model: DEFAULT_MODEL (--help shows it) is the default for both modes.
+  Until 2026-12-15 it was Haiku 4.5 (a dated snapshot id); it moved to
+  Sonnet 5.5 on the recall the fix-drift replay measured
+  (docs/working/research-2026-12-15-fix-drift-replay.md; the figures are in
+  workflows/review-fix-loop.md, "Fix-commit drift check"). The replay ran
+  fix-drift only: `full` takes the same default with no measurement behind
+  it.
 - NOT --bare, although `claude -p --bare` is the obvious spelling of "a
   minimal headless call" (and the one asked for in Q-025): --bare restricts
   auth to ANTHROPIC_API_KEY and never reads the subscription OAuth
@@ -53,7 +60,9 @@ Backend notes (why the flags are what they are):
   OpenRouter version. Instead the call
   minimizes context with --system-prompt (replaces the default harness
   prompt), --tools "" (no tool schemas), and an empty non-repo cwd (no
-  CLAUDE.md auto-discovery). Measured overhead ~7.5k tokens vs ~33k default.
+  CLAUDE.md auto-discovery). Measured overhead ~7.5k tokens vs ~33k default
+  (2026-08, when the default model was Haiku 4.5; not re-measured since, and
+  models count tokens differently).
 - --strict-mcp-config with no --mcp-config: --tools "" does not remove MCP
   servers (the account's connectors among them), and this flag loads none.
 - Success is judged from the JSON envelope (is_error, subtype), not the
@@ -88,7 +97,7 @@ import subprocess
 import sys
 import tempfile
 
-DEFAULT_MODEL = "claude-haiku-4-5-20251001"
+DEFAULT_MODEL = "claude-sonnet-5-5"
 
 SYSTEM_PROMPT = (
     "You are a code reviewer. You cannot run commands or read files; judge "
@@ -255,7 +264,8 @@ def main():
     ap.add_argument("--range", dest="rev_range", required=True,
                     help="git diff range, e.g. 'HEAD~1..HEAD'")
     ap.add_argument("--mode", choices=["full", "fix-drift"], default="full")
-    ap.add_argument("--model", default=DEFAULT_MODEL)
+    ap.add_argument("--model", default=DEFAULT_MODEL,
+                    help="model id for the call (default: %(default)s)")
     ap.add_argument("--out", help="directory for findings.json + raw envelope (optional)")
     ap.add_argument("--max-diff-kb", type=int, default=192,
                     help="abort if the diff exceeds this (a diff this large "
