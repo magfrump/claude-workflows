@@ -3,7 +3,7 @@
 - **Goal**: move `scripts/lite-review.py`'s default model from `claude-haiku-4-5-20251001` to the Sonnet 5.5 id the fix-drift replay ran, with the tests that pin it and the one workflow sentence that names the model.
 - **Problem framing**: the check's pinned model reported none of the 25 faults the replay scored, and the owner chose the model that reported 7. Considered and discarded: "the check's prompt is too narrow" (decision-log row 92 already answered that on 2026-12-02: the misses are in what the check detects, and the prompt stays).
 - **Project state**: this branch delivers the model move the owner picked in Q-470 (the replay's merge question) · follows the replay (6f152a30) and the parser fix (757c3a42) · not blocked (cite: docs/working/research-2026-12-15-fix-drift-replay.md)
-- **Task status**: in-progress (implemented and tested; review-fix loop next)
+- **Task status**: in-progress (implemented and tested; review pass 1 done and its findings fixed; the final confirming pass is next)
 
 Brief: `docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md` (dispatched at 5913dbe1). Branch `feat/lite-review-pin-sonnet`. Policy: review. Workflow: research-plan-implement with no plan gate, then pr-prep's review-fix loop.
 
@@ -96,10 +96,18 @@ runs/fix-drift-replay-2026-12-15/
 ## Verification
 
 - Red, then green: after the test commit (ac72da8b) seven of the ten cases in `test/lite-review-fix-drift-prompt.bats` failed (the script sent the old id and the stub exited 64); after the script commit (e48e454c) all ten pass.
-- `scripts/run-tests.sh` on `test/lite-review-fix-drift-prompt.bats`, `test/lite-review-grammar.bats`, `test/cross-model-review-parse.bats`, `test/skills/review-fix-discipline.bats`, `test/workflow-required-sections.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/hermeticity-lint.bats`, `test/link-claude-home-wiring.bats`, `test/agents-gemini-sync.bats`: 132 of 132 pass at 8928aff7.
+- `scripts/run-tests.sh` on `test/lite-review-fix-drift-prompt.bats`, `test/lite-review-grammar.bats`, `test/cross-model-review-parse.bats`, `test/skills/review-fix-discipline.bats`, `test/workflow-required-sections.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/hermeticity-lint.bats`, `test/link-claude-home-wiring.bats`, `test/agents-gemini-sync.bats`: 132 of 132 pass at 8928aff7, and again at dad18359 after review pass 1's wording fixes.
 - `scripts/hermeticity-lint --root .`: 140 files, no unstubbed network spawns.
 - `scripts/confine-tests.sh --probe`: exit 3, first line `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`; the tests were not run confined.
 - Not verified: a live `claude -p --model claude-sonnet-5-5` call from this branch. The brief rules one out, and the replay's ten Sonnet 5.5 calls went through this same script with `--model claude-sonnet-5-5` (all `is_error: false`, `subtype: success`), before `--strict-mcp-config` was added.
+
+## Review
+
+Rubric: `docs/reviews/code-review-rubric-2026-12-15-feat-lite-review-pin-sonnet.md`. Reports are named there, one per review.
+
+- Pass 1 (`/code-review --loop-pass`, full branch at 203369eb): one fact-check run, then the security, performance and api-consistency critics. No red row. Three amber rows (the workflow's token range was Sonnet 5.5's alone; the rollback line named the devcontainer linker; "thirty calls" for ten), fixed in dad18359. Fifteen green rows; the ones this branch does not act on are under "For the dev cycle".
+- The fix-commit drift check (`scripts/lite-review.py --mode fix-drift`) was not run after the fix batch. It is a live `claude` call, and the brief rules one out. The fix batch changed wording only.
+- One departure from the code-review skill's text: the shared context block (rules, intent, diff, commit messages, enclosing files) was written once to a scratch file that every agent read first, where the skill has it pasted into each prompt. Every agent got the same bytes.
 
 ## For the dev cycle
 
