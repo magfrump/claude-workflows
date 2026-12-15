@@ -1,7 +1,7 @@
 - **Goal**: Stop `code-review` from reading `docs/reviews/override-log.md` whole on every run: a script prints the rows that bear on the diff, and Step 3.5 reads those (brief `docs/working/briefs/2026-12-14-override-log-prefilter.md`, triage item A6).
 - **Problem framing**: A cost cut inside the review pipeline, so the question is which rows Step 3.5's three match rules could ever reach, not which rows are recent or loud. Considered and discarded: "archive or split the log" (out of scope, and it rewrites an append-only record); "keep the last N days" (drops old rows that still match, see the recall check).
 - **Project state**: Default branch at ec055635; the log is 469,397 bytes, 1,052 rows, read whole at `skills/code-review/SKILL.md:173` (cite: ec055635 | feat/override-log-prefilter | docs/reviews/override-log.md).
-- **Task status**: Implemented and measured. The review-fix loop passed its three-iteration cap and was escalated; the owner's answer (Q-463: [1], one more pass, then merge if clean) granted iteration 5, the final confirming pass.
+- **Task status**: Implemented and measured. The review-fix loop passed its three-iteration cap and was escalated; the owner's answer (Q-463: [1], one more pass, then merge if clean) granted iteration 5, the final confirming pass. Its one remaining gap (rubric A1) the owner deferred to a follow-up unit (Q-484: [2], merge now).
 
 ## Criterion 1: the roadmap's token-saving Ideas
 
@@ -124,6 +124,8 @@ The final confirming pass (k=3 fact-check, security, performance, API-consistenc
 | **[3] Merge with an unreviewed fix** | make the 4-line fix and merge without another pass | a one-line answer | the fix ships with no review, as R6 nearly did |
 
 Tentative pick: [1]. Tiebreaker: H2 (fail closed) is a hard constraint and the fix is about four lines; nothing is lost by waiting, as the saving starts only once an image ships the script.
+
+Owner's answer (Q-484, `docs/human-author/answers-12-15-26.txt:33`): [2]. Dispatch 4 made no code change: rubric A1 is now `Deferred`, with an override-log row (2026-12-15, rubric A1) that records the fix and its revisit trigger, and the cycle writes the follow-up brief. Until that unit lands, a log line after the header that starts `|---`, or a row cut at a stray Unicode line separator, is unread with exit 0. No line in today's log does this.
 
 ## Files read
 
