@@ -3,7 +3,7 @@
 - **Goal**: Land the digest's git exec-state section (section 7c) with an accept rule that writes the baseline only when `check_answer`, the cycle's own answer reader, prints keep for the entry.
 - **Problem framing**: Three accept rules each parsed the owner's answer beside `check_answer`, and each review found a case where the two disagree, so the rule must take that reader's result instead of reading the entry itself. Considered and discarded: "the added-lines rule has one more local bug (R3) and one more fix closes it", which is how each of the last three dispatches read the review before it.
 - **Project state**: this branch delivers section 7c with the rebuilt rule · fourth brief of the unit "Git exec-state flag in the digest" (after C1, C2 and the added-lines rule) · not blocked (cite: docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md)
-- **Task status**: in-progress (research and plan written; tests next)
+- **Task status**: in-progress (plan steps 1 to 4 done; review-fix loop running)
 
 Date: 2026-12-14 · Brief: `docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md` · Branch: `feat/git-exec-state-answer-filter` · Dispatched at: 5913dbe1
 
