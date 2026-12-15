@@ -33,6 +33,7 @@ The index below is generated — edit entries, not the table.
 | [Q-467](#q-467--merge-2026-12-15-mod-gap-probe-d4f9c9a9ab84) | you: judgment | Merge the mod-gap probe at d4f9c9a9? It is a research doc only. Its main finding: in cc-isolated on Claude ... | 2026-12-14 |
 | [Q-468](#q-468--merge-2026-12-15-remembered-go-ahead-probe-0525e2f61cf0) | you: judgment | Merge the remembered go-ahead probe at 0525e2f6? It is a research doc only. Its finding: on Claude Code 2.1... | 2026-12-14 |
 | [Q-469](#q-469--merge-2026-12-15-fact-check-report-names-404031d17863) | you: judgment | Merge the fact-check report names fix at 404031d1? It changes skill text: the code-review skill would save ... | 2026-12-14 |
+| [Q-473](#q-473--merge-2026-12-15-lite-review-pin-sonnet-cd2de0185ebb) | you: judgment | Merge the Sonnet 5.5 default for the fix-drift check at cd2de018? This is the change you picked in Q-470 (t... | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 <!-- index:end -->
@@ -661,3 +662,93 @@ It passes when the first line ends `"mcp_servers":[]` and the second lists at le
 ```bash
 ( cd "$(mktemp -d)" && for f in "--strict-mcp-config" ""; do printf '%s: ' "${f:-without the flag}"; claude -p --output-format stream-json --verbose --tools "" $f 'Reply with the single word ok.' | grep -m1 -o '"mcp_servers":\[[^]]*\]'; echo; done )
 ```
+
+### Q-473 · merge-2026-12-15-lite-review-pin-sonnet-cd2de0185ebb
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Merge the Sonnet 5.5 default for the fix-drift check at cd2de018? This is the change you picked in Q-470 (the fix-drift replay's merge entry, which you answered [1] with its Sonnet pick standing). It needs your word only because it rewrites one paragraph of `workflows/review-fix-loop.md`, and `workflows/` never self-merges in this repo.
+
+**If you say no:** nothing merges. The fix-drift check (the one small model call a review-fix loop runs over each batch of fix commits) keeps defaulting to Haiku 4.5, which reported 0 of the replay's 25 known faults.
+
+What changes (the loop's report; the diff's own count is 37 lines in three files):
+- `scripts/lite-review.py`: the default model becomes `claude-sonnet-5-5` (it was `claude-haiku-4-5-20251001`). `--model` still overrides it.
+- `workflows/review-fix-loop.md`: its Mechanics paragraph names Sonnet 5.5 and the replay's numbers (7 of 25 faults reported, against 0 for Haiku 4.5 and 2 for Haiku 5.5, one run per model) and the cost, about 20 cents a call at list price, 1.4 times Haiku 4.5.
+- `test/lite-review-fix-drift-prompt.bats`: the test's stand-in for `claude` expects the new id.
+
+**The one bundled choice:** the script has a second mode, `full` (a one-shot review of a whole diff, which no workflow calls today), and one constant sets the default for both modes. So `full` moves to Sonnet 5.5 too, though the replay measured only fix-drift. [1] accepts that; [4] keeps `full` on Haiku 4.5.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at cd2de018 next iteration. Both modes default to Sonnet 5.5 | None more. Each fix-drift call costs about 1.4 times what it did | The 7 of 25 is one run per model. If it does not hold up, the check costs more for no gain, and one `git revert` restores Haiku |
+| **[2] drop** | The brief closes and nothing merges | None | The check stays on a model that reported none of the replay's faults |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
+| **[4] merge with the Sonnet default for fix-drift only** | The loop gives `full` its own default, left at Haiku 4.5, and comes back at a new tip | Another loop pass and another merge entry | Two constants to keep in step, for a mode nothing calls |
+
+- **Known limits (the loop's own; none stops a merge):** the new id carries no date, so the model behind it can change with no commit, and nothing records which model answered a call. The old id was dated; the loop found no dated Sonnet 5.5 id in this repo. Installed copies in other repos keep Haiku until their next install.
+- **After a merge:** one live call on the new default is owed on your host, and will be filed as its own terminal paste. Decision-log rows 37 and 92 (the rows that say "Haiku default" for this script and that asked for the replay) would each take a dated one-line note. The decision log is yours, so the cycle does not edit it.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-feat-lite-review-pin-sonnet.md`, 0 red and 3 amber rows, none open; fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked).
+- **What a merge touches:** the three files above, twelve review reports and the rubric under `docs/reviews/`, the loop's research doc, and the brief's Status line. No instruction file, dot path or gate code. `workflows/review-fix-loop.md` is under `workflows/`, which this repo's `Self-merge never:` setting keeps from self-merging, so a self-merge brief would have been refused for it.
+- **Tests:** the loop reports the nine affected test suites pass (132 of 132) and the hermeticity lint clean. No live `claude` call was made. The tests did not run confined: the confinement probe found no confinement mechanism in this sandbox.
+- **Read:** the diff `git diff main...cd2de0185ebb02a0b30e50750b27e933a58d75b2 -- scripts test workflows`, and the research doc `docs/working/research-2026-12-15-lite-review-pin-sonnet.md` on branch `feat/lite-review-pin-sonnet` (its "For the dev cycle" section).
+- **Blocks:** roadmap In flight "Agent: pin the fix-drift check to Sonnet 5.5".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] and [4] re-dispatch it, [4] with the split default as its instruction.
+
+TIP cd2de0185ebb02a0b30e50750b27e933a58d75b2. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md cd2de0185ebb02a0b30e50750b27e933a58d75b2 054acbe0c53aef2928a644c1ab5ff10d7a477150
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/api-consistency-review-2026-12-15-lite-review-pin-sonnet-final.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/api-consistency-review-2026-12-15-lite-review-pin-sonnet-p1.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/code-fact-check-report-2026-12-15-lite-review-pin-sonnet-final.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/code-fact-check-report-2026-12-15-lite-review-pin-sonnet-p1.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/code-fact-check-report-r1-2026-12-15-lite-review-pin-sonnet-final.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/code-fact-check-report-r2-2026-12-15-lite-review-pin-sonnet-final.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/code-fact-check-report-r3-2026-12-15-lite-review-pin-sonnet-final.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/code-fact-check-submitted-claims-2026-12-15-lite-review-pin-sonnet.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/code-review-rubric-2026-12-15-feat-lite-review-pin-sonnet.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/performance-review-2026-12-15-lite-review-pin-sonnet-final.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/performance-review-2026-12-15-lite-review-pin-sonnet-p1.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/security-review-2026-12-15-lite-review-pin-sonnet-final.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/reviews/security-review-2026-12-15-lite-review-pin-sonnet-p1.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md M docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md A docs/working/research-2026-12-15-lite-review-pin-sonnet.md
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md M scripts/lite-review.py
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md M test/lite-review-fix-drift-prompt.bats
+> path docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md M workflows/review-fix-loop.md
+> rubric docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md: clean docs/reviews/code-review-rubric-2026-12-15-feat-lite-review-pin-sonnet.md: 0 red and 3 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-feat-lite-review-pin-sonnet.md: 1, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-lite-review-pin-sonnet.md cd2de0185ebb02a0b30e50750b27e933a58d75b2
+> What this branch does: the fix-drift check (scripts/lite-review.py, the small headless model call the review-fix loop runs over its fix commits) now defaults to Sonnet 5.5 (model id claude-sonnet-5-5) where it defaulted to Haiku 4.5.
+> The id is the one the replay's Sonnet runs used: runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run1/findings.json, line 3.
+>
+> Changed files that ship:
+> - scripts/lite-review.py: the default model constant, the header note that explains the move, and a --help line that prints the default.
+> - test/lite-review-fix-drift-prompt.bats: the strict claude stub expects the new id (four literals). No live claude call was made.
+> - workflows/review-fix-loop.md: the one sentence that named Haiku now names Sonnet 5.5 and why (7 of 25 faults reported in the replay, against 0 for Haiku 4.5 and 2 for Haiku 5.5), with the cost per call.
+>
+> Checks: the nine affected test suites pass, 132 of 132. The hermeticity lint is clean. scripts/confine-tests.sh --probe exits 3, first line: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." so no confined run was possible in this sandbox.
+>
+> Review: two /code-review passes against main, both on the full branch.
+> - Pass 1 (one fact-check run, three critics): no red row; three amber rows, all wording, fixed in dad18359.
+> - Final confirming pass at 30cb8387 (three fact-check runs, three critics, one more fact-check run on the critics' positive claims): no red and no amber row. Eight green rows; five were loose wording in the research doc and the rubric, fixed in 13469306, which changes no shipped file.
+> - Rubric: docs/reviews/code-review-rubric-2026-12-15-feat-lite-review-pin-sonnet.md. It names every report.
+> - Not run: the fix-commit drift check itself after the fix batches. It is a live claude call and the brief forbids one. Both fix batches changed wording only.
+>
+> No trailer was owed: hooks/live-verify-gate.sh treats none of the changed files as an enforcement file.
+>
+> For the dev cycle (full text in docs/working/research-2026-12-15-lite-review-pin-sonnet.md, section "For the dev cycle"):
+> - A one-line addendum proposed for decision-log row 92 (the 2026-12-02 decision to keep full review passes and replay the check): the replay ran, and the default moved to Sonnet 5.5 on its result. The decision log is the owner's, so this branch does not edit it.
+> - Decision-log row 37 still says "Haiku default" for this script.
+> - A live check is still owed on the host: one real call with the new default. It can also measure the unread cache write (about a third of each call's cost), the fixed token overhead, and the time for a diff at the size cap.
+> - The new id is undated, so the model behind it can change with no commit, and nothing records which model answered.
+> - In this repo the check runs from the branch's own checkout. Constraint H1 (docs/constraints.md: code that reviews a change runs from a copy the change cannot edit) does not list it as an exception. Older than this branch; the owner's call.
+> - Two one-line follow-ups, both older than this branch: git diff gets the --range value with no --end-of-options, and workflows/review-fix-loop.md lines 170-171 describe the install route loosely.
+> - Installed copies in other repos keep the old default until the next install.
+>
+> The brief's Status line is done (cfecdbde). Main moved once since dispatch (to 8d9338ae, cycle bookkeeping only); a test merge of it is clean, and this branch did not merge it.
+>
+> Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
