@@ -32,3 +32,4 @@ Paths: scripts/lite-review.py test/lite-review-grammar.bats test/lite-review-fix
 - Any live `claude` call: the owner's host check stays Q-472's.
 - `workflows/`, skills, hooks and the gate's own code.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
