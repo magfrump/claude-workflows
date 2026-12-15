@@ -69,7 +69,9 @@ EOF
 @test "golden: each rule keeps its row and drops the rest; the log is unchanged" {
     cd "$R" || exit 1
     before=$(git hash-object docs/reviews/override-log.md)
-    run --separate-stderr python3 "$PF" --range main...HEAD
+    # diff.noprefix in the checkout's config must not change what is read.
+    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=diff.noprefix GIT_CONFIG_VALUE_0=true \
+        run --separate-stderr python3 "$PF" --range main...HEAD
     [ "$status" -eq 0 ] || fail "exit $status: $stderr"
     [ "$(git hash-object docs/reviews/override-log.md)" = "$before" ]
     log_bytes=$(wc -c < docs/reviews/override-log.md)
@@ -129,20 +131,20 @@ refuses() {
     run --separate-stderr python3 "$PF" "$@"
     [ "$status" -eq 2 ] || fail "exit $status, want 2: $output"
     [ -z "$output" ] || fail "stdout not empty: $output"
-    # argparse prints its usage first, so the named line may not be the first.
     [[ "$stderr" == *"override-log-prefilter: "*"$want"* ]] || fail "stderr: $stderr"
 }
 
-@test "refuses: an empty diff, a bad range, an option-like range, no arguments" {
+@test "refuses: an empty diff, a bad, option-like or one-revision range, no arguments" {
     cd "$R" || exit 1
     refuses "names no changed file; read the log in full" --range HEAD..HEAD
     refuses "exited" --range nosuchref...HEAD
-    refuses "looks like an option" --range=--output=x
+    refuses "is not A..B or A...B" --range=--output=x
     [ ! -e x ]
+    refuses "is not A..B or A...B" --range HEAD~1
     refuses "bad arguments; read the log in full"
 }
 
-@test "refuses: a missing, headless, tableless, undated or non-UTF-8 log" {
+@test "refuses: a missing, headless, tableless, misplaced-row, undated or non-UTF-8 log" {
     cd "$R" || exit 1
     T="$BATS_TEST_TMPDIR"
     refuses "cannot read the log" --range main...HEAD --log "$T/none.md"
@@ -152,6 +154,8 @@ refuses() {
     refuses "no entries table header" --range main...HEAD --log "$T/b.md"
     printf '## Entries\n\xff\n' > "$T/c.md"
     refuses "cannot read the log" --range main...HEAD --log "$T/c.md"
+    printf '## Entries\n| 2026-01-01 | `z` | x |\n| Date | PR ref |\n' > "$T/d.md"
+    refuses "d.md:2 is a row above the table header" --range main...HEAD --log "$T/d.md"
     printf '| undated | `z` | `scripts/tool.sh` | x | y | z |\n' >> docs/reviews/override-log.md
     refuses "override-log.md:23 is not a dated table row; read the log in full" --range main...HEAD
 }

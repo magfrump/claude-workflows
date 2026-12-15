@@ -2,33 +2,30 @@
 """override-log-prefilter: print the override-log rows a code review must consider.
 
 Step 3.5 of skills/code-review/SKILL.md runs this instead of reading
-docs/reviews/override-log.md whole (about 470 KB). It drops the rows no rule
-below reaches; the model applies Step 3.5's match rules to the rest. It never
-writes the log. Design, measurements and recall check:
+docs/reviews/override-log.md whole. It drops the rows no rule below reaches and
+never writes the log. Design, measurements, recall check:
 docs/working/research-2026-12-14-override-log-prefilter.md.
 
-Usage: override-log-prefilter.py --range RANGE [--log PATH] [--branch NAME]
-(RANGE: main...HEAD, <stamp>..HEAD; defaults: checked-out branch, the log)
-
+Usage: override-log-prefilter.py --range A..B|A...B [--log PATH] [--branch NAME]
 Each row printed is verbatim after `L<line> <rules> `. A row is printed if it:
-  path       names a changed file (renames as both names), a trailing part of
+  path       names a changed file (a rename as both names), a trailing part of
              its path or a directory holding it (Step 3.5's location rule)
   subsystem  names a file in a changed file's directory (the category rule),
              other than directly in docs/working/, its briefs/ or docs/reviews/
   mention    names a path a changed line names, outside docs/reviews/
-  ident      names a function defined on a changed line or named by a hunk
-             header (git's nearest definition above, maybe the previous one),
-             or a snake_case word on a changed code line (substantive rule)
+  ident      names a function defined on a changed line, a name in a hunk
+             header (git's nearest line above that starts with a letter, not
+             always the enclosing function) or a snake_case word on a changed
+             code line (the substantive rule)
   branch     has the branch under review as its PR ref (earlier loop passes)
-  commit     names a commit in RANGE (Accepted-immutable rows)
-  nopath     holds no path-like token at all. A row whose only path is its PR
-             ref (408 of 1052 on 2026-12-14) is reached only by branch, commit
-             or ident; the research doc's recall check covers that gap.
-
-Exit 0: a `#` summary line, the table header, the rows. Exit 2 (bad arguments,
-git failed, an empty diff, an unreadable log, an undated table line): a stderr
-line names the gap and the caller reads the log in full; unread input is never
-"no rows" (FP-070, FP-120). --help exits 0; an unexpected error exits 1.
+  commit     names a commit in the range (Accepted-immutable rows)
+  nopath     holds no path-like token. A row whose only path is its PR ref
+             (405 of 1052 on 2026-12-14) is reached by the other rules or not
+             at all; the research doc's recall check covers that gap.
+Exit 0: a `#` summary line, the table header, the rows. Exit 2 (bad arguments
+or range, git failed, an empty diff, an unreadable log, a row above the table
+header, an undated table line): a stderr line names the gap; the caller reads
+the log in full. Unread input is never "no rows" (FP-070, FP-120).
 """
 
 import argparse
@@ -139,6 +136,8 @@ def read_rows(log_path):
         if header is None:
             if line.startswith("| Date |"):
                 header = (line, lines[i + 1] if i + 1 < len(lines) else "")
+            elif ROW_RE.match(line):
+                raise PrefilterError(f"{log_path}:{i + 1} is a row above the table header")
         elif line.strip() and not line.startswith("|---"):
             if not ROW_RE.match(line):  # a row it cannot date, it might drop wrongly
                 raise PrefilterError(
@@ -172,8 +171,9 @@ def row_tags(row, facts, branch, commits):
 
 
 def main(argv):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
-    ap.add_argument("--range", required=True, dest="rng")
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--range", required=True, dest="rng", metavar="RANGE")
     ap.add_argument("--log")
     ap.add_argument("--branch")
     try:
@@ -181,12 +181,11 @@ def main(argv):
     except SystemExit as exc:
         if exc.code == 0:  # --help
             return 0
-        print("override-log-prefilter: bad arguments; read the log in full",
-              file=sys.stderr)
+        print("override-log-prefilter: bad arguments; read the log in full", file=sys.stderr)
         return 2
     try:
-        if args.rng.startswith("-"):
-            raise PrefilterError(f"range {args.rng!r} looks like an option")
+        if args.rng.startswith("-") or ".." not in args.rng:
+            raise PrefilterError(f"range {args.rng!r} is not A..B or A...B")
         top = git(["rev-parse", "--show-toplevel"], os.getcwd()).strip()
         log = args.log or os.path.join(top, DEFAULT_LOG)
         branch = (args.branch if args.branch is not None
@@ -194,15 +193,16 @@ def main(argv):
         # --no-renames: a renamed file is its old and its new path.
         names = git(["diff", "--name-only", "-z", "--no-renames", args.rng, "--"], top)
         paths = set(names.split("\0")) - {""}
-        diff = git(["diff", "--no-color", "--no-ext-diff", "--no-renames", args.rng, "--"], top)
+        # Fixed prefixes and no textconv: the checkout's diff config is input.
+        diff = git(["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+                    "--src-prefix=a/", "--dst-prefix=b/", args.rng, "--"], top)
         # A...B lists both sides' commits unless asked for the right side only.
         side = ["--right-only"] if "..." in args.rng else []
         commits = git(["rev-list", *side, args.rng, "--"], top).split()
         mentions, idents = diff_facts(diff)
         mentions -= paths
         if not paths:
-            raise PrefilterError(
-                f"git diff {args.rng} names no changed file; read the log in full")
+            raise PrefilterError(f"git diff {args.rng} names no changed file; read the log in full")
         dirs = {os.path.dirname(p) for p in paths} - RECORD_DIRS - {""}
         header, rows = read_rows(log)
     except PrefilterError as exc:
@@ -212,12 +212,10 @@ def main(argv):
     tagged = ((n, row, row_tags(row, facts, branch, commits)) for n, row in rows)
     out = [f"L{n} {','.join(tags)} {row}" for n, row, tags in tagged if tags]
     body = "\n".join([header[0], header[1], *out]) + "\n"
-    print(
-        f"# override-log-prefilter: {len(out)} of {len(rows)} rows "
-        f"(log {os.path.getsize(log)} bytes, rows below {len(body.encode())} bytes); "
-        f"range {args.rng}, {len(paths)} changed paths, {len(commits)} commits, "
-        f"branch {branch or '(none)'}"
-    )
+    print(f"# override-log-prefilter: {len(out)} of {len(rows)} rows "
+          f"(log {os.path.getsize(log)} bytes, rows below {len(body.encode())} bytes); "
+          f"range {args.rng}, {len(paths)} changed paths, {len(commits)} commits, "
+          f"branch {branch or '(none)'}")
     if not out:
         print("# no row reaches this diff by any rule")
     sys.stdout.write(body)
