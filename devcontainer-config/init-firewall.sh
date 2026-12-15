@@ -1259,7 +1259,8 @@ iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
 # registry.npmjs.org, repo.maven.apache.org and www.cloudflare.com each got 403
 # through it against 200 direct, while plugins.gradle.org, Gradle's own and
 # itself on the profile, was served through it. So it is refused for the Hosts
-# tried; routing among the front end's own tenants is not ruled out.
+# tried; routing to other names that front end serves for Gradle, as it did for
+# plugins.gradle.org, is not ruled out.
 # Closing it needs TLS interception, which this design rules out.
 # Base's one zone, `.frame.claudeusercontent.com`, carries the zone residual: any
 # published artifact gets a name there, so an attacker-published artifact is an allowlisted host

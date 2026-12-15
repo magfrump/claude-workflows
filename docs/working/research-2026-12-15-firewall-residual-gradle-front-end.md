@@ -36,7 +36,8 @@ New:
 # registry.npmjs.org, repo.maven.apache.org and www.cloudflare.com each got 403
 # through it against 200 direct, while plugins.gradle.org, Gradle's own and
 # itself on the profile, was served through it. So it is refused for the Hosts
-# tried; routing among the front end's own tenants is not ruled out.
+# tried; routing to other names that front end serves for Gradle, as it did for
+# plugins.gradle.org, is not ruled out.
 # Closing it needs TLS interception, which this design rules out.
 ```
 
@@ -50,7 +51,7 @@ New:
 | 2026-11-07, four Hosts, 403, no direct comparison | `docs/working/history-terminal-entries-2026-11-18.md` line 7 ("all four fronted probes ... returned 403 Forbidden") and the raw output in `docs/human-author/answers-11-7-26.txt` lines 11-14; the command prints only `fronted=`. The archive's Q-255 entry summarizes it and points there. |
 | 2026-12-15, three outside Hosts 403 vs 200 direct; plugins.gradle.org served | Q-393's recorded lines: `registry.npmjs.org fronted=[403 Forbidden] direct=[200]`, `repo.maven.apache.org fronted=[403 Forbidden] direct=[200 Index of /]`, `www.cloudflare.com fronted=[403 Forbidden] direct=[200 Cloudflare]`, `plugins.gradle.org fronted=[200 Gradle - Plugins] direct=[200 Gradle - Plugins]`. |
 | "itself on the profile" | `android.txt` lists `plugins.gradle.org`, so reaching it through the name adds no reach. |
-| Limit clause | Q-393 "Reading it" and the watch's Interim; the 2026-12-15 probe shows the front end does route by Host to at least one own tenant, so other own tenants are not ruled out. |
+| Limit clause | Q-393 "Reading it" and the watch's Interim; the 2026-12-15 probe shows the front end does route by Host to at least one Gradle name (`plugins.gradle.org`), so other names it serves for Gradle are not ruled out. Worded after review pass 1 (security finding 1): "the front end's own tenants" could be read to include the refused outside Hosts, which share a provider's edge. |
 
 Statements changed besides Gradle: none. The Maven Central, Google, lean and lakecache statements are kept word for word; the only edit inside the existing sentence is naming the two Gradle hosts, plus re-wrapping (the old last line was 139 characters).
 
@@ -80,5 +81,9 @@ Assume the change shipped and went wrong:
 4. **Wrong provenance**: a cited record does not hold the stated result. Guard: every clause is tabled above with its source line; the fact-check runs check them.
 
 Bypass families considered for the residual itself (unchanged by this work): fronting by Host to another tenant on an allowlisted name's front end (the residual described); a zone name an attacker can obtain (the zone residual, out of scope); redirects to unlisted names (blocked by exact-name SNI). No rule changes, so no family widens or narrows.
+
+## For the dev cycle
+
+1. `docs/working/watching.md`, Q-393's closure line, says "The name does not front", broader than its own recorded lines, which show `plugins.gradle.org` served through the name (review pass 1, security finding 2). The comment now cites Q-393, so a reader following the citation meets the broader claim. A records correction for the cycle (this loop may not edit watching.md).
 
 Live-verified: no. No behaviour changes; `bash -n` and the firewall suites pass.
