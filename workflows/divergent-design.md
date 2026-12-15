@@ -454,6 +454,7 @@ After the header, the body must include:
 - [ ] The Revisit triggers section opens with the `how to read` preamble and lists at least 2-3 concrete, threshold-bearing conditions that would prompt revisiting the decision
 - [ ] The Task status line accurately reflects current lifecycle (re-read it; if it lies, fix it)
 - [ ] The decision is referenced from the calling workflow's artifacts (e.g., the RPI plan doc)
+
 ## Variant: Epistemic Reasoning (Hypothesis Generation)
 
 When the goal is to explain an observation rather than choose an implementation, DD can be used for structured hypothesis generation. Candidates become competing explanations, diagnosis identifies distinguishing evidence, and the output is a ranked hypothesis list rather than a decision record.

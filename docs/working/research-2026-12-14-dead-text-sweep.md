@@ -5,7 +5,7 @@ Project state · main at ec055635; brief `docs/working/briefs/2026-12-14-dead-te
 Task status · implemented, in review
 
 Last verified: 2026-12-14
-Relevant paths: workflows/pr-prep.md, workflows/divergent-design.md, workflows/branch-strategy.md, guides/bare-host-hook-wiring.md
+Relevant paths: workflows/pr-prep.md, workflows/divergent-design.md, workflows/branch-strategy.md, guides/bare-host-hook-wiring.md, docs/decisions/012-hypothesis-grammar-for-user-surfaced-evaluation.md
 
 ## Sources read
 
@@ -17,12 +17,13 @@ Relevant paths: workflows/pr-prep.md, workflows/divergent-design.md, workflows/b
 
 ## What was removed or changed, and why
 
-1. **`workflows/pr-prep.md`, step 1c (audit lines 109-129).** Removed the HTML comment "pr-prep-pre-mortem-fallback-r2 (separability note for future self-eval)". It explained why round R2 of the self-improvement loop's idea was distinct from the rejected round R1 (commit 6ee0ae8, no longer reachable), so the loop's validation would not reject it as a repeat. Its branch name (`feat/r2-...`) and the R1/R2 framing are the loop's rounds. Row 93 retired that loop; nothing reads the note now. The step's own prose (skip by default, artifact suppresses it) already says what the note guarded. Nothing else in pr-prep pointed at the loop.
-2. **`workflows/divergent-design.md`, round claim (audit lines 344-346, 445, 459).** Removed the Path C "machine copy: the round claim" bullet, the step-5 "Round claim" record subsection, its Done-when checklist item, and the Path C checklist clause that required it. All of them apply only "when DD is invoked within a multi-round generation/picker context"; the only such context was the self-improvement loop (a repo-wide `rg` for `round claim`, `multi-round` finds no other caller outside the decision records, run data and eval transcripts). No evaluator ever read the section (decision 012 pillar 1b is producer-only). The Path C lead-in now says the choice reaches the user through one artifact, the questions entry. Decision 012 itself stays, as history (row 93 keeps the records).
+1. **`workflows/pr-prep.md`, step 1c (audit lines 109-129).** Removed the HTML comment "pr-prep-pre-mortem-fallback-r2 (separability note for future self-eval)". It explained why round R2 of the self-improvement loop's idea was distinct from the rejected round R1 (commit 6ee0ae8, no longer reachable), so the loop's validation would not reject it as a repeat. Its branch name (`feat/r2-...`) and the R1/R2 framing are the loop's rounds. Row 93 retired that loop; nothing reads the note now. The step's own prose (skip by default, artifact suppresses it) already says what the note guarded.
+   - Review pass 1 found a sibling from the same loop run: step 6b's "This re-attempts a Round 1 rejection (commit `3dbcd78`)" (commit 64625ca77, two minutes before 5c01fc4d7; 3dbcd78 is unreachable). The round and commit pointer were removed and its rationale kept ("An earlier version tried to auto-detect citations ...").
+2. **`workflows/divergent-design.md`, round claim (audit lines 344-346, 445, 459).** Removed the Path C "machine copy: the round claim" bullet, the step-5 "Round claim" record subsection, its Done-when checklist item, and the Path C checklist clause that required it. All of them apply only "when DD is invoked within a multi-round generation/picker context"; the only such context was the self-improvement loop (a repo-wide `rg` for `round claim`, `multi-round` finds no other caller outside the decision records, run data and eval transcripts). No evaluator ever read the section (decision 012 pillar 1b is producer-only). The Path C lead-in now says the choice reaches the user through one artifact, the questions entry. Decision 012 itself stays, as history (row 93 keeps the records); review pass 1 found its 2026-09-21 note still describing the round claim as DD's live machine copy, so a dated 2026-12-14 note was appended after it, as 012 was amended before (the old note is left unedited).
    - Left in place: line ~607's note that the Diamond 1 worked example was a per-round output of the retired loop. It explains why no example ships; it does not point a reader at the loop as live. Out of the brief's named lines.
 3. **`workflows/branch-strategy.md` (audit line 150).** "3-4 larger PRs" replaced by "fewer, larger PRs ... each still within the size cap of pr-prep step 1a", linking `pr-prep.md#1-gate-checks` (the anchor review-fix-loop.md already uses) rather than restating 400 lines. "3-4 well-described PRs" became "a few".
 4. **`workflows/divergent-design.md` step 1.1 (audit line 77).** The full scan of `docs/decisions/log.md` became a targeted `rg -n -i` on the step-1.0 keywords over `docs/decisions/`, then reading only matching rows and records. The step says why: the log is about 157 KB (156,570 bytes measured at ec055635; the audit's ~39k tokens).
-5. **`guides/bare-host-hook-wiring.md` §3 sandbox bullet.** One note: sandboxed commands no longer read SSH or cloud logins by default from Claude Code 2.1.341, so expect `git` over SSH to fail in the bare-host sandbox until allowed. The sandbox has no egress, so the changelog could not be read here: the note is written as the drift audit's claim (item 7) with its source path, per acceptance criterion 4. It names no setting, since the audit names none.
+5. **`guides/bare-host-hook-wiring.md` §3 sandbox bullet.** One note: sandboxed commands no longer read SSH or cloud logins by default from Claude Code 2.1.341, so expect `git` over SSH to fail in the bare-host sandbox until allowed. The sandbox has no egress, so the changelog could not be read here: the note is written as the drift audit's claim (item 7) with its source path, per acceptance criterion 4. It names no setting, since the audit names none. After review pass 1 (security, Low) it also states the residual risk of re-allowing SSH reads and prefers running that `git` outside the sandbox, as constraint S1 asks of a relaxation.
 
 ## Design choices
 
@@ -35,7 +36,7 @@ No choice here had 3+ viable options, so no divergent design ran.
 ## Gotchas
 
 - Failure-pattern grep: FP-029, FP-093
-  - FP-029 (a markdown link to a file or anchor that does not resolve): the new branch-strategy link reuses an anchor already linked from `workflows/review-fix-loop.md`, and the heading `#### 1. Gate checks` was checked to exist.
+  - FP-029 (a markdown link to a file that does not exist on the target branch; the same risk applies to an anchor): the new branch-strategy link reuses an anchor already linked from `workflows/review-fix-loop.md`, and the heading `#### 1. Gate checks` was checked to exist.
   - FP-093 (instruction surfaces that contradict each other): this is the branch-strategy fix itself; pointing at step 1a keeps one source of truth for the cap.
 - Line numbers in the brief are the audit's (at 97d22f96); all text was found by content.
 
@@ -52,6 +53,8 @@ Proposed wording (drift audit item 11: "2.1.340 (Dec 8): acceptEdits asks before
 > `--permission-mode acceptEdits` only when it writes, and then an `--add-dir` per outside root, treated as writable; since Claude Code 2.1.340 acceptEdits asks before every `mv`, so a headless call that moves files also needs `--allowedTools 'Bash(mv *)'`.
 
 Neither live headless call (`scripts/lite-review.py`, `test/skills/generate-reports.bash`) passes `acceptEdits` or runs `mv` today (`rg` at ec055635), so the change is guidance for future calls, not a fix to a current one.
+
+Found in review, already on main, out of this sweep's scope (security review pass 1, Informational): pr-prep step 1c's pre-mortem fallback is skipped whenever any `docs/working/pre-mortem-*.md` exists, not only one for the branch, and the tracked `docs/working/pre-mortem-dev-cycle-owner-facing-fixes.md` always matches, so the fallback never fires in this repo. A follow-up could limit the check to artifacts the branch adds.
 
 ## Verification
 

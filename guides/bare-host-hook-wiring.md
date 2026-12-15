@@ -128,7 +128,9 @@ no history:
   2026-12-14 (item 7, `docs/working/feedback/claude-workflows upstream-drift audit.md`)
   reads the Claude Code 2.1.341 changelog as saying sandboxed commands no longer
   read SSH or cloud logins by default. Expect `git` over SSH to fail inside the
-  bare-host sandbox until you allow it.
+  bare-host sandbox. Prefer running that `git` outside the sandbox (your own
+  terminal) over re-allowing `~/.ssh` reads: that would make the keys readable to
+  every sandboxed command and undo the credential `denyRead` above.
 - **WSL2 prerequisite:** bwrap needs
   `C:\Program Files\ClaudeCode\managed-settings.json` (containing `{}`) and
   `managed-settings.d\` to exist. Create both as a Windows admin, or **every** Bash call
