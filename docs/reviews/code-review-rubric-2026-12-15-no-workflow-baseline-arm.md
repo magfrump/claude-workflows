@@ -1,8 +1,8 @@
-Commit: f732ad6c
-Fact-check runs: 1, 1
+Commit: 3147a00a
+Fact-check runs: 1, 1, 3
 # Code Review Rubric
 
-**Scope:** feat/no-workflow-baseline-arm; pass 1 full branch 9c29f339...f9aeebed, pass 2 f9aeebed..f732ad6c (both `--loop-pass`) | **Reviewed:** 2026-12-15 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
+**Scope:** feat/no-workflow-baseline-arm; pass 1 full branch 9c29f339...f9aeebed and pass 2 f9aeebed..f732ad6c (`--loop-pass`), pass 3 the final confirming pass, full branch 9c29f339...3147a00a, k=3 | **Reviewed:** 2026-12-15 | **Status: ✅ PASSES REVIEW** — iteration 3 of 3, exit condition 1 (clean convergence): no 🔴; every pass-3 🟡 fixed in 19b702d5 or acknowledged with a note. single-sample review; absence of findings is not an attestation
 
 ---
 
@@ -21,6 +21,12 @@ None.
 | A3 | "--safe-mode still dropping user skills, plugins and memory" omits that built-in plugins and bundled skills still load (none invocable: no Skill tool) (`test/skills/generate-reports.bash:98-100`). | Docs (comment) | Mostly Accurate | Fact-check claim 26 | for-author | — | ✅ Fixed a4d677a8 | — |
 | A4 | "No skill or workflow text reaches the model" holds for divergent-design only; other runners' `fixture_prompt` carries skill text (`test/skills/generate-reports.bash:100-101`). Performance #2 adds the quota cost of a contaminated baseline; api-consistency #4 the naming angle. | Docs (comment) | Mostly Accurate | Fact-check claim 27 + performance #2 + api-consistency #4 | for-author | — | ✅ Fixed a4d677a8 | — |
 | A5 | The stub header says it knows "every flag the generator may pass"; it lacks `--allowedTools`, `--disallowedTools`, `--permission-mode`, `--permission-prompts` (fails closed on them) (`test/generate-reports-arm.bats:9-10,25-30`). | Tests (comment) | Mostly Accurate | Fact-check claim 22 | for-author | — | ✅ Fixed a4d677a8 | — |
+| A6 | Research doc's "Found in review" bullet said `skill_has_reports` ignoring `.failed` makes an all-failed regeneration read as NOT RUN; a failed `claude` run still writes `<fixture>.report.md` (`generate-reports.bash:332-348`), so the eval fails the fixture instead (`research doc:145`) (pass 3). | Docs (claim about code) | Incorrect (high) | Fact-check claim 23 (r1, r2, r3), escalation E1 | for-author | — | ✅ Fixed 19b702d5 | — |
+| A7 | Commit 3147a00a's body repeats A6's premise ("the pre-existing skill_has_reports/.failed gap is deferred") (pass 3). | Docs (commit message) | Incorrect (high) | Fact-check claim 33b (r2, r3) | for-author | — | Acknowledged | The commit is unmerged but this loop may not rewrite history; 19b702d5's body states the correction next to it in `git log`, A6 removed the doc bullet and C12 is closed, so no reader acts on the claim. |
+| A8 | "it can only be made true by a baseline-only skill" predates a4d677a8; `skill_has_reports` now skips baseline reports (`research doc:43`) (pass 3). | Docs (claim about code) | Stale | Fact-check claim 7b (r1, r2, r3) | for-author | — | ✅ Fixed 19b702d5 | — |
+| A9 | The `Failure-pattern grep:` evidence line attributed FP-097 to the first grep and omitted its FP-180 hit (`research doc:49-52`) (pass 3). | Docs (gate line) | Mostly Accurate | Fact-check claim 8 (r1, r2, r3) | for-author | — | ✅ Fixed 19b702d5 (value line unchanged; the grep line now names each grep's hits) | — |
+| A10 | Stub comment said it exits 2 "as a real CLI usage error would"; CLI 2.1.347 exits 1 and accepts `--bare` and a positional prompt, so the stub is stricter (`test/generate-reports-arm.bats:25-30`) (pass 3). | Tests (comment) | Mostly Accurate | Fact-check claim 25 (r3) | for-author | — | ✅ Fixed 19b702d5 | — |
+| A11 | The two older generator suites unset `CLAUDE_MODEL CLAUDE_FLAGS` but not `REPORT_ARM`; exported, it fails 29 of their 54 tests (`test/generate-reports.bats:18`, `test/generate-reports-web-grant.bats:18`) (pass 3). | Tests | Inconsistent | api-consistency pass 3 #1 | for-author | — | ✅ Fixed 19b702d5 (re-run with `REPORT_ARM=no-workflow` exported: 62/62 ok) | — |
 
 ---
 
@@ -39,7 +45,13 @@ None.
 | C9 | Refusal message says "infix" for what the code calls `ARM_SUFFIX` and the rule calls an ending (`generate-reports.bash:421-425`) (pass 2). | api-consistency pass 2 #1 | Minor | for-author | — | Fixed (pass-2 fix commit) |
 | C10 | The stamp-format bump rule read as universal next to the arm-line exception (`runner-contract.bash:201-216`) (pass 2). | api-consistency pass 2 #2 | Informational | for-author | — | Fixed (pass-2 fix commit) |
 | C11 | The new `skill_has_reports` negative case sits in `generate-reports-arm.bats`, apart from its siblings in `eval-helpers-gating.bats` (pass 2). | api-consistency pass 2 #3 | Informational | for-author | — | Won't-Fix (the function-level test covers all three consumers; the arm suite is where the arm's contract lives; green, no human decision, so no override-log row) |
-| C12 | `skill_has_reports` ignores `.failed` markers, so an all-failed skill-arm regeneration reads as NOT RUN, not a failure; pre-existing on main, unmasked here (`runner-contract.bash:144-151`) (pass 2). | security pass 2 #1 | Informational | for-author | — | Deferred (out of this brief's scope; revisit trigger: a skill-arm regeneration that fails on every fixture; listed for the cycle in the research doc) |
+| C12 | `skill_has_reports` ignores `.failed` markers, so an all-failed skill-arm regeneration reads as NOT RUN, not a failure; pre-existing on main, unmasked here (`runner-contract.bash:144-151`) (pass 2). | security pass 2 #1 | Informational | for-author | — | Won't-Fix (premise refuted by pass-3 fact-check claim 23: a failed run still writes its report file, so the gate stays true and the eval fails loudly; the research-doc bullet was removed in 19b702d5) |
+| C13 | "the two negatives cost the same in both": about the same (dd4 0.033 vs 0.036 USD, dd5 0.021 vs 0.018) (`research doc:76`) (pass 3). | Fact-check claim 13 | Mostly Accurate (loop records) | for-author | — | Fixed 19b702d5 |
+| C14 | Baseline reports meet the KEY_CHECK content half only by hand reading; the eval's own content assertions pass for dd2, dd4, dd5 only (dd3 regex stops at a period; dd1 fused with `recommend [N]`) (`research doc:90`) (pass 3). | Fact-check claim 16 (r3) | Mostly Accurate (loop records) | for-author | — | Fixed 19b702d5 |
+| C15 | "'Arm' exists only in runs/review-arms/" is too broad: two cross-model scripts use arms (`research doc:11`) (pass 3). | Fact-check claim 34 (r1) | Mostly Accurate (loop records) | for-author | — | Fixed 19b702d5 |
+| C16 | Commit 0f0912f1's "no skill or workflow text reaches the model" lacks the runner-prompt qualifier the code comment gained in a4d677a8 (pass 3). | Fact-check claim 31 (r1) | Mostly Accurate (loop records) | for-author | — | Won't-Fix (history; the code comment carries the qualifier) |
+| C17 | Commit 3147a00a's "the research doc says only a generator code-line edit moves the harness hash": the doc does not say "only", and transcript.jq and runner-settings code edits move it too (pass 3). | Fact-check claim 33a (r2) | Mostly Accurate (loop records) | for-author | — | Won't-Fix (history; the doc's wording is accurate) |
+| C18 | The no-workflow "not a report" case lives apart from its siblings in `eval-helpers-gating.bats` (`test/generate-reports-arm.bats:209-218`) (pass 3, carried from C11). | api-consistency pass 3 #2 | Informational | for-author | — | Won't-Fix (same as C11) |
 
 ---
 
@@ -59,7 +71,12 @@ The override-log scan was a targeted grep for the changed files' paths and ident
 
 ## ✅ Confirmed Good
 
-Confirmed-Good rows rest on Stage 2.5 verdicts, which a `--loop-pass` skips; routed endorsement claims (security: argv parity of the two arms) are pending execution verification until the final confirming pass.
+| # | Claim | Evidence | Backing |
+|---|---|---|---|
+| G1 | For the divergent-design runner (tree mode, `CLAUDE_FLAGS` unset) the no-workflow arm's argv differs from the skill arm's only by the `--system-prompt-file <SKILL.md>` pair, stdin is identical, and no `fixture_base` file reaches its temp dir. | `test/skills/generate-reports.bash:270-274`: `if [ "$REPORT_ARM" = skill ]; then claude_args+=(--system-prompt-file "$SKILL_FILE")` | Submitted claim 35 (security), Verified, executed; Scope covers one call per arm for dd1 plus the demo-runner bats parity tests, not `CLAUDE_FLAGS` set or web-grant/deny-record runners |
+| G2 | Every committed no-workflow call ran with tools `["Glob","Grep","Read"]`, no MCP servers, no extra directories and no permission denials. | the five `*.no-workflow.transcript.jsonl` init and result events | Submitted claim 36 (security), Verified, executed; Scope: what the CLI wrote to the stream |
+| G3 | `skill_has_reports` is false with only no-workflow reports (with or without `.failed`/stamp files) and true once a skill-arm report exists. | `test/skills/runner-contract.bash:147`: `[[ "$f" == *.no-workflow.report.md ]] && continue` | Submitted claim 37 (security), Verified, executed |
+| G4 | The baseline cost 46,463 tokens / 0.22 USD for 5 calls against the skill arm's 231,304 / 1.47 USD (15% of the USD, 20% of the tokens). | result events of the ten committed transcripts | Submitted claim 38 (performance), Verified, executed; one sample per cell |
 
 ---
 
@@ -81,6 +98,8 @@ All core critics ran; no skips applied.
 |---|---|---|---|
 | 1 | `test/skills/generate-reports.bash:97-107` | FC-26, FC-27, perf-2, api-4 | distinct defects: each states its own mechanism and fix (comment accuracy, quota, naming); A4 already joins three of them |
 | 2 | `test/skills/generate-reports.bash:208-228` | sec-1, api-2, api-3 | distinct defects: path collision vs stamp grammar vs stamp content |
+
+Pass 3: No multi-source co-located clusters qualified (the pass-3 🟡 rows each have one source; api #1 sits in the two older suites, which no other report cites).
 
 ---
 

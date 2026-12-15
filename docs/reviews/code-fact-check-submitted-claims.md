@@ -1,256 +1,199 @@
-Commit: 5f42828d
+Commit: 3147a00a
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-test-run-resume (branch feat/test-run-resume)
-**Scope:** branch diff `git diff main...HEAD` (HEAD 5f42828d); submitted claims 17-21 only (Stage 2.5, no harvested claims)
-**Checked:** 2026-12-08
-**Total claims checked:** 5
-**Summary:** 4 verified, 1 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-15-no-workflow-baseline-arm (branch feat/no-workflow-baseline-arm)
+**Scope:** full branch `git diff 9c29f339...3147a00a`; submitted claims 35-38 only (no harvested claims). Verdicted against 3147a00a's code. The working tree's uncommitted edits (comment text in `test/generate-reports-arm.bats`, `REPORT_ARM` added to unset lines in two bats files, research-doc prose) touch neither `test/skills/generate-reports.bash`, `test/skills/runner-contract.bash`, nor `test/skills/divergent-design/output/` (`git diff --quiet 3147a00a -- test/skills/divergent-design/output/` exits 0; `git diff 3147a00a --stat -- test/skills/` is empty), and do not change any verdict below.
+**Checked:** 2026-12-15
+**Total claims checked:** 4
+**Summary:** 4 verified, 0 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
 
-Execution logs are kept outside the repo, in `/home/node/.claude/jobs/34c110b8/tmp/fc-submitted-logs/`, because this pass may edit no repo file except this report. Every probe ran under `timeout` in its own `mktemp -d` directory under `$TMPDIR`. Each directory was removed afterwards, and the one background lock holder was stopped by PID. Nothing touched `/workspace/.bats`. No claim matches a pattern in `docs/reviews/hallucination-patterns.md`.
+Hallucination pattern log (`docs/reviews/hallucination-patterns.md`) read first; no logged pattern matches these claims.
+
+Execution provenance (all probes ran under `timeout`, finished, and left no process running). Captured outputs live in the review scratch dir, not in the repo, because this pass may modify no repo file but this report:
+
+- P1 argv probe: cwd `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-no-workflow-baseline-arm/review-3/sub/cfc-submitted`, a `git archive 3147a00a` export of the generator, runner contract, transcript.jq, the DD skill, workflow, runner and fixtures under `tree/`, and a `claude` PATH stub recording every raw argv element, the temp-dir file list and stdin. Commands: `CLAUDE_MODEL=claude-opus-5-5 timeout 120 bash tree/test/skills/generate-reports.bash divergent-design tc-dd1` (exit 0), then the same with `REPORT_ARM=no-workflow` (exit 0); 2026-12-15T01:20:18Z. Output: `.../cfc-submitted/argv-probe.txt`.
+- P2 bats at 3147a00a: `git show 3147a00a:test/generate-reports-arm.bats` into `tree/test/`, then `(cd tree && timeout 300 bats test/generate-reports-arm.bats)`, exit 0, 8/8 ok; 2026-12-15T01:20:23Z. Output: `.../cfc-submitted/bats-arm-3147a00a.txt`.
+- P3 skill_has_reports probe: `timeout 30 bash -c 'source tree/test/skills/runner-contract.bash; ...'` in the same cwd, exit 0; 2026-12-15T01:20:35Z. Output: `.../cfc-submitted/shr-probe.txt`.
+- P4 transcript extraction: `jq` over `test/skills/divergent-design/output/*.no-workflow.transcript.jsonl`, cwd the worktree root, exit 0; 2026-12-15T01:20:40Z. Output: `.../cfc-submitted/nw-transcripts.txt`.
+- P5 cost sums: `jq -s` over each arm's five transcripts' result events, cwd `test/skills/divergent-design/output`, exit 0; 2026-12-15T01:20:53Z. Output: `.../cfc-submitted/cost-sums.txt`. Ratios by `python3 -c "print(0.222677/1.469809, 46463/231304)"` → `0.1515… 0.2008…`.
 
 ---
 
 ## Submitted Claims
 
-## Claim 17: "`bats --count` in bats 1.8.2 only preprocesses the files as text and runs none of their code, so test-run-report.sh (which runs outside the confinement wrapper) executes no suite code."
+## Claim 35: "At 3147a00a the no-workflow arm's argv differs from the skill arm's only by the absent `--system-prompt-file <SKILL.md>`. `-p --strict-mcp-config --restricted --safe-mode`, `--tools Read,Grep,Glob` and the stdin prompt are identical, and no `fixture_base` file reaches the temp dir."
 
 **Submitted by:** security-reviewer
-**Location:** `scripts/test-run-report.sh:105`
-**Type:** Behavioral / Invariant
+**Legibility-target:** security-reviewer (and the merge rubric's argv-parity row)
+**Location:** `test/skills/generate-reports.bash:270-290`, `test/skills/generate-reports.bash:307-317`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers bats 1.8.2's `--count` path for the given files: no top-level code, no `$(...)` in test names or bodies, no `setup_file`, no `setup_suite.bash` and no test bodies run. It does not establish which `bats` binary `test-run-report.sh` finds on PATH. It also does not establish that the report's other reads (`.bats/last-run`, the run logs) are free of side effects, which was not part of the claim.
+**Scope:** Covers the full argv, temp-dir file list and stdin of one skill-arm and one no-workflow call for the divergent-design runner (tc-dd1, `CLAUDE_MODEL` set, `CLAUDE_FLAGS` unset) at 3147a00a, plus the demo-runner bats parity tests; does not establish parity when `CLAUDE_FLAGS` is set (appended identically in both arms by the same line, not executed here), for runners with a web grant or deny-record flags (lines 285-290, same code path for both arms but not executed), or for inline/repo-mode runners.
 
-The report calls `bats --count` once per selected file:
-
-```bash
-# scripts/test-run-report.sh:105
-  total="$(bats --count "$f" 2>/dev/null)" || total="?"
-```
-
-In bats 1.8.2, test gathering reads each file only through the text preprocessor. It keeps only the `bats_test_function` lines the preprocessor prints:
+The arm switch touches only the system-prompt flag; every later flag is appended unconditionally:
 
 ```bash
-# /usr/libexec/bats-core/bats-exec-suite:122-124, :172
-      if [[ ! "$line" =~ ^bats_test_function\  ]]; then
-        continue
-      fi
-...
-    done < <(BATS_TEST_FILTER="$filter" bats-preprocess "$filename")
-```
-
-`bats-preprocess` reads the file as one string, `<<<"$(<"$test_file")"` (`/usr/libexec/bats-core/bats-preprocess:110`), and prints lines with `printf`. Its only `eval` writes the fixed name `test_tags` or `file_tags` (`bats-preprocess:43-47`). The count mode exits before any file is sourced:
-
-```bash
-# /usr/libexec/bats-core/bats-exec-suite:285-288
-if [[ -n "$count_only_flag" ]]; then
-  printf '%d\n' "${test_count}"
-  exit
-fi
-```
-
-`setup_suite.bash` is sourced only later, at `bats-exec-suite:390-402` (`source "$setup_suite_file"`), and `bats-exec-file` is started only after that.
-
-The executed probe used a `.bats` file with a top-level `touch`, a top-level `$(touch …)`, a `setup_file`, a `$(...)` inside a test name and a body that touches a file, plus a `setup_suite.bash` next to it that touches a file when sourced and when run. `bats --count` printed `2` and created no marker. The control run (plain `bats`) created all seven markers. Run 2026-12-08T21:24:24Z in a temp dir, exit 0.
-
-**Evidence:** `scripts/test-run-report.sh:105`, `/usr/libexec/bats-core/bats-exec-suite:120-181`, `/usr/libexec/bats-core/bats-exec-suite:285-288`, `/usr/libexec/bats-core/bats-exec-suite:390-402`, `/usr/libexec/bats-core/bats-preprocess:43-47`, `/usr/libexec/bats-core/bats-preprocess:78-118`, /home/node/.claude/jobs/34c110b8/tmp/fc-submitted-logs/claim17-bats-count.log
-**Legibility-target:** for-orchestrator-synthesis
-
----
-
-## Claim 18: "The fold runs only after `flock -n 9` has succeeded."
-
-**Submitted by:** security-reviewer
-**Location:** `scripts/run-tests.sh:272-284`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the order of the lock and the fold in `scripts/run-tests.sh` (`--failed` and `--resume`). It does not establish that `test-run-report.sh` holds the lock. That script reads and folds in memory without the lock and never writes the fold back, as its header says. It also does not cover a writer that ignores the flock.
-
-Every path past the lock block either holds the lock or exits before the fold:
-
-```bash
-# scripts/run-tests.sh:272-284
-if command -v flock > /dev/null && mkdir -p "$RUN_LOG_DIR" 2>/dev/null &&
-   { : > "$RUN_LOG_ANCHOR"; } 2>/dev/null && { exec 9> "$RUN_LOCK"; } 2>/dev/null; then
-  if ! flock -n 9; then
-    echo "another run-tests.sh run is in progress in this checkout" >&2
-    exit 1
+# test/skills/generate-reports.bash:270-290 (at 3147a00a)
+  local -a claude_args=(-p)
+  if [ "$REPORT_ARM" = skill ]; then
+    claude_args+=(--system-prompt-file "$SKILL_FILE")
   fi
-  recording=true
-elif [[ "$failed_only" == true || "$resume" == true ]]; then
-  echo "ERROR: $mode_flag: cannot write the run log under ${RUN_LOG_DIR#"$REPO_ROOT"/} (or flock is missing)" >&2
-  exit 1
-else
-  echo "WARNING: ...; running without recording (--failed will not see this run)" >&2
-fi
-```
-
-(The excerpt is complete for the block; the third echo is shortened, not cut.) The fold sits inside `if [[ "$failed_only" == true || "$resume" == true ]]` at `:289`, further down:
-
-```bash
-# scripts/run-tests.sh:304-309
-  if [[ -n "$prev_log" && -f "$RUN_LOG_DIR/$prev_log" ]] &&
-     grep -q '^status-filtered ' "$RUN_LOG_DIR/$last_log"; then
-    fold_tmp="$(mktemp "$REPO_ROOT/.bats/fold.XXXXXX")"
-    run_log_folded "$RUN_LOG_DIR/$last_log" "$RUN_LOG_DIR/$prev_log" > "$fold_tmp"
-    mv -f -- "$fold_tmp" "$RUN_LOG_DIR/$last_log"
+  claude_args+=(--strict-mcp-config --restricted --safe-mode)
+  ...
+  claude_args+=(--tools "$TOOLS_ARG")
+  if [ -n "$WEB_GRANT" ]; then
+    claude_args+=(--allowedTools "$WEB_GRANT")
+  fi
+  if [ "$FIXTURE_BASH" = "deny-record" ]; then
+    claude_args+=("${DENY_RECORD_FLAGS[@]}")
   fi
 ```
+(excerpt elides :275-281, the transcript-flag block, which is arm-independent; enclosing `generate_one` continues to :407 — read.)
 
-The only path that runs without the lock is the `else` (warning) branch, and it is reachable only when neither mode flag is set, so the fold block is skipped on it.
+`fixture_base` is gated on the arm; the fixture tree and REQUEST.md handling are not:
 
-The executed probe used a temp copy of the runner with a two-log fixture whose newest log holds a `status-filtered missed` line. Another process held `.bats/lock` (`flock .bats/lock sleep 15`). `run-tests.sh --resume` exited 1 with "another run-tests.sh run is in progress", the log's sha256 was unchanged, and no `fold.*` temp file was left behind. With the holder stopped by PID, the same command folded the line to `passed` and ran the one missing test (exit 0). Run 2026-12-08T21:24:55Z.
+```bash
+# test/skills/generate-reports.bash:307-317 (at 3147a00a)
+    if [ "$FIXTURE_MODE" = "tree" ]; then
+      # The no-workflow arm skips it: what it copies is skill or workflow text.
+      if [ "$REPORT_ARM" = skill ] && declare -F fixture_base >/dev/null; then
+        fixture_base "$temp_dir" "$fixture_path"
+      fi
+      cp -R "$fixture_path"/. "$temp_dir"/
+      if [ -f "$temp_dir/REQUEST.md" ]; then
+        stdin_text="$prompt"$'\n\n'"$(cat "$temp_dir/REQUEST.md")"
+        rm "$temp_dir/REQUEST.md"
+      fi
+      rm -rf "$temp_dir"/.fixture-*
+```
 
-**Evidence:** `scripts/run-tests.sh:272-284`, `scripts/run-tests.sh:286-309`, /home/node/.claude/jobs/34c110b8/tmp/fc-submitted-logs/claim18-lock-before-fold.log
-**Legibility-target:** for-orchestrator-synthesis
+Executed (P1) against the real divergent-design runner, the recorded calls diff only in the system-prompt pair and the file list; stdin is byte-identical (no stdin hunk in the diff):
+
+```
+2,3d1
+< ARG: --system-prompt-file
+< ARG: .../tree/test/skills/../../skills/divergent-design/SKILL.md
+14c12
+< FILES: ./workflows/divergent-design.md
+---
+> FILES:
+```
+
+Both calls carry `-p --strict-mcp-config --restricted --safe-mode --output-format stream-json --verbose --tools Read,Grep,Glob --model claude-opus-5-5` in the same order. P2's tests 2 and 3 ("no system prompt file and no fixture_base files reach the model", "keeps every other flag and the same prompt") pass at 3147a00a. The DD fixtures each hold only `REQUEST.md` (paraphrased — no quote available because the claim is about directory contents: `ls -a test/skills/divergent-design/fixtures/*/` lists `REQUEST.md` alone in all five), so the no-workflow temp dir is empty apart from `.git`.
+
+**Evidence:** `test/skills/generate-reports.bash:270-290`, `test/skills/generate-reports.bash:307-317`, `test/skills/divergent-design/runner.bash:17-20`, `test/generate-reports-arm.bats:297-325`, `.../cfc-submitted/argv-probe.txt`, `.../cfc-submitted/bats-arm-3147a00a.txt`
 
 ---
 
-## Claim 19: "The fold replaces a status-filtered line only with a passed/failed line from the previous log; an unresolved line stays as it is and is never turned into passed."
+## Claim 36: "In the committed live run, every no-workflow call ran with tools [\"Glob\",\"Grep\",\"Read\"], mcp_servers: [], apiKeySource: \"none\", additional_directories: [], and no permission denials. Its only tool calls were `Glob **/*` and one `Grep` with no path argument."
 
 **Submitted by:** security-reviewer
-**Location:** `scripts/lib/run-log.sh:28-45`
-**Type:** Behavioral / Invariant
+**Legibility-target:** security-reviewer (and the research doc's "Every baseline init event lists tools …" sentence)
+**Location:** `test/skills/divergent-design/output/*.no-workflow.transcript.jsonl` (init and result events)
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the line mapping of `run_log_folded`: what replaces a resolved line, that an unresolved line is kept, and the exact key match on file plus test. It does not establish the comment's other clause, "a test bats listed twice is printed once". That holds only for resolved tests: the probe shows an unresolved test listed twice is still printed twice, which the runner's `sort -u` and the report's per-key `awk` then absorb. When the previous log holds both a `passed` and a `failed` line for one test, the later line wins.
+**Scope:** Covers the init, result and every tool_use object (at any depth) in the five committed no-workflow transcripts, which are unchanged between 3147a00a and the working tree; does not establish what the CLI did outside what it wrote to the stream (e.g. filesystem access not logged as a tool call), nor anything about the skill-arm transcripts.
 
-```bash
-# scripts/lib/run-log.sh:34-44
-  awk '
-    NR == FNR {
-      if ($0 ~ /^(passed|failed) /) { t = $0; sub(/^[a-z]+ /, "", t); r[t] = $0 }
-      next
-    }
-    /^status-filtered [a-z]+ / {
-      t = $0; sub(/^status-filtered [a-z]+ /, "", t)
-      if (t in r) { if (!(t in shown)) print r[t]; shown[t] = 1; next }
-    }
-    { print }
-  ' "$prev" "$log"
+Each of the five transcripts holds exactly one init and one result event. Every init event (P4) reads:
+
+```json
+{"tools":["Glob","Grep","Read"],"mcp_servers":[],"apiKeySource":"none","additional_directories":[],"model":"claude-opus-5-5",...,"permissionMode":"default"}
 ```
 
-(Excerpt ends :44; the enclosing `run_log_folded` closes at :45, read.) The table `r` is filled only from `passed` and `failed` lines of `<prev>` and stores each line exactly as written. An unresolved line falls through to `{ print }`. With no `<prev>` file, the function `cat`s the log unchanged (`:30-33`).
+Every result event has `"is_error":false,"subtype":"success"` and `"permission_denials":[]`. The census `.. | objects | select(.type=="tool_use")` across all five finds exactly two calls:
 
-The executed probe sourced the branch's `scripts/lib/run-log.sh`. The previous log held a passed test, a failed test, one test with only a `status-filtered` line, and one test with both passed and failed lines. The new log held status-filtered lines for all of them, plus an unknown test (twice) and one plain passed line. Output: passed→`passed`, failed→`failed`, both the unknown test and the test that was only status-filtered before kept their `status-filtered missed` lines (the unknown one twice), the double-result test became `failed` (the last line), and the plain passed line was printed as it was. No unresolved line became `passed`. Run 2026-12-08T21:24:45Z, exit 0.
+```json
+dd1: {"name":"Glob","input":{"pattern":"**/*"}}
+dd5: {"name":"Grep","input":{"pattern":"(?i)recieve","output_mode":"content"}}
+```
 
-**Evidence:** `scripts/lib/run-log.sh:19-45`, /home/node/.claude/jobs/34c110b8/tmp/fc-submitted-logs/claim19-fold.log
-**Legibility-target:** for-orchestrator-synthesis
+The Grep input has no `path` key, so it searched the cwd (the empty temp repo). dd2, dd3 and dd4 made no tool call. This matches the research doc's run-table count of 2 tool calls for the arm.
+
+**Evidence:** `test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.no-workflow.transcript.jsonl`, `test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.no-workflow.transcript.jsonl`, the other three `*.no-workflow.transcript.jsonl`, `.../cfc-submitted/nw-transcripts.txt`
 
 ---
 
-## Claim 20: "Under --resume, files whose tests all have results must still be handed to bats, because bats writes the status-filtered lines the fold needs only for tests it was handed; dropping them would leave the resumed log incomplete. Finished files run no setup_file or tests (bats-exec-file exits early when nothing is selected)."
+## Claim 37: "`skill_has_reports` returns false when only a no-workflow report exists, and true once a skill-arm report does."
 
-**Submitted by:** performance-reviewer
-**Location:** `scripts/run-tests.sh:330-338`; `/usr/libexec/bats-core/bats-exec-file:261-283`, `/usr/libexec/bats-core/bats-exec-file:338-352`
-**Type:** Behavioral / Performance
+**Submitted by:** security-reviewer
+**Legibility-target:** security-reviewer (and `scripts/run-tests.sh`'s per-skill gate readers)
+**Location:** `test/skills/runner-contract.bash:144-151`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers bats 1.8.2 writing status-filtered lines for the tests it was handed, and the early exit of `bats-exec-file` for a file with nothing selected (no `setup_file`, no tests). It does not establish that a finished file costs nothing. It is still preprocessed during test gathering, and a `bats-exec-file` process still starts for it before exiting. It also does not cover how the category and report gating further down in the runner treat these files.
-
-bats writes a `status-filtered` line for each gathered test it filters out. It gathers tests only from the files it is handed:
+**Scope:** Covers the function's return code for an output dir holding nothing, only `*.no-workflow.report.md`, that plus `.failed`/`.no-workflow.stamp` files, and then a skill-arm `*.report.md`; does not establish that a skill-arm report whose run failed is excluded (it is not: `.failed` markers are ignored, the pre-existing gap the research doc records), nor how callers in `scripts/run-tests.sh` act on the result.
 
 ```bash
-# /usr/libexec/bats-core/bats-exec-suite:259-273
-    filtered_tests=()
-    for line in "${all_tests[@]}"; do
-      if bats_filter_test_by_status "$line" && ! bats_binary_search "$line" last_filtered_tests; then
-        printf "%s\n" "$line"
-        filtered_tests+=("$line")
-      else
-        printf "status-filtered %s %s\n" "$filter_status" "$line" >>"$BATS_RUNLOG_FILE"
-      fi
-    done >"$TESTS_LIST_FILE"
-
-    # save filtered tests to exclude them again in next round
-    for test_line in "${last_filtered_tests[@]}"; do
-      printf "status-filtered %s %s\n" "$filter_status" "$test_line"
-    done >>"$BATS_RUNLOG_FILE"
+# test/skills/runner-contract.bash:144-151 (at 3147a00a)
+skill_has_reports() {
+  local f
+  for f in "$1/$2/output/"*.report.md; do
+    [[ "$f" == *.no-workflow.report.md ]] && continue
+    [ -f "$f" ] && return 0
+  done
+  return 1
+}
 ```
 
-Lines are carried over (`last_filtered_tests`) only for lines that were already `status-filtered` with the same filter in the previous log, not for its `passed`/`failed` lines. After the runner's fold, those carried lines are exactly the ones the fold could not resolve, so they cannot supply a dropped file's results. The runner hands bats every file of the last run that still exists:
+Executed (P3), sourcing the 3147a00a file under bash:
 
-```bash
-# scripts/run-tests.sh:330-338
-    while IFS= read -r file; do
-      [[ -z "$file" ]] && continue
-      if [[ -f "$file" ]]; then
-        candidates+=("$file")
-      else
-        echo "--resume: $file no longer exists; left out"
-      fi
-    done < <(sed '1,2d' "$LAST_RUN")
+```
+empty dir: rc=1
+only no-workflow report: rc=1
+nw report + skill .failed: rc=1
+plus skill-arm report: rc=0
 ```
 
-`bats-exec-file` exits before preprocessing, sourcing or `setup_file` when the test list holds nothing for its file:
+P2's test 8 ("skill_has_reports counts skill-arm reports, never no-workflow ones") also passes at 3147a00a, using reports the generator itself wrote.
 
-```bash
-# /usr/libexec/bats-core/bats-exec-file:343-347
-# don't run potentially expensive setup/teardown_file
-# when there are no tests to run
-if [[ ${#tests_to_run[@]} -eq 0 ]]; then
-  exit 0
-fi
-```
-
-(`bats_preprocess_source` and `bats_run_setup_file` come after it, at `:352-355`.)
-
-The executed probe used two files with marker-writing `setup_file`s and a previous log in which `done.bats` had all its tests passed. When bats was handed both files with `--filter-status missed`, the new log held `status-filtered missed …done.bats test_d1` plus `passed …todo.bats test_t1`, and only `todo-setup_file-ran` was created. When bats was handed only `todo.bats`, the new log held only the `todo.bats` line, with no record of `done.bats`. Run 2026-12-08T21:25:24Z, both runs exit 0.
-
-**Evidence:** `scripts/run-tests.sh:330-338`, `/usr/libexec/bats-core/bats-exec-suite:207-283`, `/usr/libexec/bats-core/bats-exec-file:261-283`, `/usr/libexec/bats-core/bats-exec-file:338-360`, /home/node/.claude/jobs/34c110b8/tmp/fc-submitted-logs/claim20-finished-files.log
-**Legibility-target:** for-orchestrator-synthesis
+**Evidence:** `test/skills/runner-contract.bash:144-151`, `test/generate-reports-arm.bats:382-392`, `.../cfc-submitted/shr-probe.txt`, `.../cfc-submitted/bats-arm-3147a00a.txt`
 
 ---
 
-## Claim 21: "The 5 new tests add about 2.8 s to test/scripts/run-tests.bats."
+## Claim 38: "The baseline arm costs 46,463 tokens and 0.22 USD for 5 calls against the skill arm's 231,304 tokens and 1.47 USD, so adding this arm to a regeneration costs about 15% of the skill arm's spend."
 
 **Submitted by:** performance-reviewer
-**Location:** `test/scripts/run-tests.bats:513-676`
+**Legibility-target:** performance-reviewer (and the research doc's run table)
+**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:72-76` (run table; same lines at 3147a00a and in the working tree); transcripts' result events
 **Type:** Performance
-**Verdict:** Mostly accurate
-**Confidence:** Medium
+**Verdict:** Verified
+**Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers wall time and bats' per-test timing (`-T`) on this container at load average ≤1. It does not establish timings on the owner's host or under heavy load. It also does not explain one outlier in an unchanged test, noted below.
+**Scope:** Covers the sums of the ten committed result events' `usage` (input + cache-creation + cache-read + output) and CLI-reported `total_cost_usd` for the divergent-design fixtures, and the 15% being the USD ratio; does not establish the ratio for other skills, run-to-run variance (one sample per cell), or that CLI-reported cost equals billed cost. By tokens the baseline is 20%, not 15%; the claim's "spend" reads as USD, which the research doc states the same way.
 
-The order of magnitude is right, but on this container the figure is about 1.9 s, not 2.8 s, so 2.8 s overstates it by roughly 45%. Measurements:
+P5 sums per arm (five result events each):
 
-- The 5 new tests alone (`bats -T --filter '^--resume'`), three runs: the per-test times sum to 1.81, 1.79 and 1.81 s. Wall time was 2.06, 2.05 and 2.07 s, which includes bats' fixed start-up cost, paid once per file either way.
-- The whole file, main against HEAD, built from `git archive` of each commit: main walls were 5.64, 5.82, 5.86, 5.89 and 5.82 s (31 tests). Three of the five HEAD runs were clean, at 8.13, 7.81 and 7.72 s (36 tests). On the `-T` runs, the HEAD-minus-main difference in summed per-test time was 1.85 s and 1.80 s, of which the 5 `--resume` tests accounted for 1.78 and 1.81 s. The mean clean wall difference is about 1.9 s.
-- The other two HEAD runs took 10.68 and 10.63 s. In the timed one, the unchanged test "--failed re-runs only the last run's failures, then reports none left" took 3155 ms instead of its usual ~270 ms. That is one slow run of an old test, not a cost of the new tests. It was not investigated.
+```
+skill:       calls 5, total tokens 231304, cost 1.469809, turns 20
+no-workflow: calls 5, total tokens 46463,  cost 0.222677, turns 7
+```
 
-The largest of the new tests are the two that start a run, wait for the hang fixture to park and kill it: about 0.6 s each (paraphrased — no quote available because these figures are bats `-T` output, which is in the captured logs, not source). A "precise version" would be "about 2 s".
+`modelUsage` gives the same totals and names only `claude-opus-5-5`. Rounded, 0.22 and 1.47 USD; `0.222677/1.469809 = 0.1515`, `46463/231304 = 0.2009`. The research doc's run table at 3147a00a matches:
 
-Commands: `timeout 300 bats -T --filter '^--resume' test/scripts/run-tests.bats` in cwd `/workspace/.worktrees/wt-test-run-resume` (2026-12-08T21:25:35Z, exit 0 ×3), and `timeout 400 bats [-T] test/scripts/run-tests.bats` in temp copies of main and HEAD (2026-12-08T21:25:54Z and 21:26:32Z, bats exit 0 on every run).
+```
+| skill | 5 | 20 | 15 | 38,533 | 192,771 | 231,304 | 1.47 |
+| no-workflow | 5 | 7 | 2 | 8,090 | 38,373 | 46,463 | 0.22 |
+```
 
-**Evidence:** `test/scripts/run-tests.bats:513-676`, /home/node/.claude/jobs/34c110b8/tmp/fc-submitted-logs/claim21-timing.log, /home/node/.claude/jobs/34c110b8/tmp/fc-submitted-logs/claim21-full-file-main-vs-head.log, /home/node/.claude/jobs/34c110b8/tmp/fc-submitted-logs/claim21-full-file-timed.log
-**Legibility-target:** for-author
+The working tree only adds per-negative costs to the line after the table; the figures are unchanged.
+
+**Evidence:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:72-76`, `test/skills/divergent-design/output/*.transcript.jsonl` (result events), `.../cfc-submitted/cost-sums.txt`
 
 ---
 
 ## Claims Requiring Attention
 
-### Incorrect
-(none)
-
-### Stale
-(none)
-
-### Mostly Accurate
-- **Claim 21** (`test/scripts/run-tests.bats:513-676`): the 5 new tests add about 1.9 s here (per-test sum ~1.8 s), not about 2.8 s. Restate the figure as about 2 s.
-
-### Unverifiable
-(none)
+None. All four submitted claims are Verified. Scope residues worth carrying: claim 35 was executed without `CLAUDE_FLAGS` and without a web-grant or deny-record runner; claim 37's function still ignores `.failed` markers (pre-existing, recorded in the research doc); claim 38's 15% is the USD ratio (tokens: 20%).
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): A markdown report saved to /workspace/.worktrees/wt-test-run-resume/docs/reviews/code-fact-check-submitted-claims.md (first line `Commit: 5f42828d`) containing a `## Submitted Claims` section with one verdict per claim below, per the code-fact-check skill's "Submitted claims" section.
-- Answered: yes. Claims 17-21 each have an executed verdict: 4 Verified, 1 Mostly accurate (Claim 21).
-- Out of scope: harvesting new claims. The Claim 19 residue (unresolved duplicates are still printed twice, against the "printed once" clause of the `run_log_folded` comment) is recorded only in that claim's Scope.
-- Escalate: Claim 19 residue. The `run_log_folded` docstring (`scripts/lib/run-log.sh:19-22`) says a test bats listed twice is printed once, but that holds only for resolved tests. Also one 3.1 s outlier in the unchanged "--failed re-runs only…" test, seen on 2 of 5 HEAD runs and none of 5 main runs. The sample is too small to call it a regression.
-- Decisions I made: execution logs went outside the repo (job tmp dir) because the brief allows editing no file but this report. I overwrote the stale `code-fact-check-submitted-claims.md` left from another branch (Commit 201a4f87).
+
+- **Success criterion (verbatim):** "A report saved to /workspace/.worktrees/wt-2026-12-15-no-workflow-baseline-arm/docs/reviews/code-fact-check-submitted-claims.md with a `## Submitted Claims` section verdicting each claim below."
+- **Answered:** claims 35-38 each verdicted, all by executed verification against 3147a00a's code and the committed transcripts.
+- **Out of scope:** harvesting new claims; the skill-arm transcripts' contents beyond their cost totals; the research doc's per-cluster findings.
+- **Escalate:** nothing. Note: this file previously held a report from an unrelated branch (`feat/test-run-resume` at 5f42828d, committed in 56e3f75a); it was overwritten here as instructed, so the caller should commit or restore as intended.
