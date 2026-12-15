@@ -33,3 +33,4 @@ review by choice: the probes spend the owner's quota, and a finding that the bui
 - Writing anything under the real `~/.claude/`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 Dispatched: 1
+Applied: Q-465=merged
