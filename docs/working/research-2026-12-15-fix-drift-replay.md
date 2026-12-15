@@ -46,7 +46,7 @@ A **finding** is a row `lite-review.py` parsed into `findings.json`: what the ch
 1. names the file the row's faulty lines are in (line numbers may differ by a hunk), and
 2. names the same fault: the same claim, wrong for the same reason the row gives.
 
-**Partial** means the finding names the same lines and the same wrong claim, but only some of the faults or reasons the row lists (rows R1, R3, R4 and A43 below). A partial counts in recall; both counts are shown. A finding on the same lines that names a different fault does not count (for example a Low "unverified claim" asking to check a number, where the row says the number is wrong for a stated reason). Rows that sat in an earlier run's range (fixtures A22 and A24 in fixtures run 1; questions A40, A45 and A47 in questions run 1) are scored against that earlier run, as the 2026-12-02 research placed them.
+**Partial** means the finding names the same lines and the same wrong claim, but only some of the faults or reasons the row lists (rows R1, R3 and A43 below). A partial counts in recall; both counts are shown. A finding on the same lines that names a different fault does not count (for example a Low "unverified claim" asking to check a number, where the row says the number is wrong for a stated reason). Rows that sat in an earlier run's range (fixtures A22 and A24 in fixtures run 1; questions A40, A45 and A47 in questions run 1) are scored against that earlier run, as the 2026-12-02 research placed them.
 
 To re-check: take each row's text from its rubric (paths above), run the same `lite-review.py` command for the range, and compare the findings with the two conditions. The per-row table below quotes the matching finding's path and title, so a reader can test each "found" without a re-run. A re-run will not give the same findings: these are single samples.
 
@@ -96,9 +96,9 @@ Near-misses not counted, so the scoring can be argued with:
 
 ### Rows the parser drops
 
-`lite-review.py` keeps only rows that match `FINDING_RE` (a path, an optional `:lines`, then four `|` fields) and drops the rest without saying so. Over the 30 replies, 14 numbered rows were dropped: Haiku 4.5 3 (runs 6 and 10), Haiku 5.5 9 (runs 1, 5, 8 and 9), Sonnet 5.5 2 (run 10). Most put two locations in the path field joined by `;`, or a note after the line number (`...every-pass.md:30 (row A13)`). Haiku 5.5's run 9 lost all four of its rows, so the script printed `FINDINGS: NONE` for a reply that held four findings.
+`lite-review.py` keeps only rows that match `FINDING_RE` (a path, an optional `:lines`, then four `|` fields) and drops the rest without saying so. Over the 30 replies, 14 numbered rows were dropped: Haiku 4.5 3 (runs 6 and 10), Haiku 5.5 9 (runs 1, 5, 8 and 9), Sonnet 5.5 2 (run 10). About half put two locations in the path field (joined by `;`, "and" or commas) or a note after the line number (`...every-pass.md:30 (row A13)`); four give a row label instead of line numbers (`:C15`, `:row C12`), and Haiku 4.5's two in run 6 leave out the title field. Haiku 5.5's run 9 lost all four of its rows, so the script printed `FINDINGS: NONE` for a reply that held four findings.
 
-One dropped row is in the key: Sonnet 5.5's every-pass run 3 reply has `test/scripts/build-loop-check.bats:1494; docs/reviews/...every-pass.md:102; docs/reviews/override-log.md:957`, "Behind a list mark is no attempt" is too broad, which names A27's three places and its `-`/`*` fault but not the test name's "reads missing". Counted, it is a partial, and Sonnet 5.5 is 8 of 25. No other dropped row matches a key row (checked by the final review pass's fact-check). Haiku 5.5 loses the most rows to the parser, so a move to it would carry this loss unless the parser changes.
+One dropped row is in the key: Sonnet 5.5's every-pass run 3 reply has `test/scripts/build-loop-check.bats:1494; docs/reviews/...every-pass.md:102; docs/reviews/override-log.md:957`, "Behind a list mark is no attempt" is too broad, which names A27's three places and its `-`/`*` fault but not the test name's "reads missing". Counted, it is a partial, and Sonnet 5.5 is 8 of 25. No other dropped row matches a key row (checked by the third review pass's three fact-check replicates). Haiku 5.5 loses the most rows to the parser, so a move to it would carry this loss unless the parser changes.
 
 ### Findings outside the key
 
@@ -134,7 +134,7 @@ No choice the build loop makes here has three or more viable options, so there i
 
 ### Prior failures
 
-Grep of `docs/failure-patterns.md` for `lite-review|fix-drift|model pin|cross-model-review|review-fix-loop`: the first four terms match nothing; `review-fix-loop` matches FP-197 to FP-206 through their `ref:` fields, which cite the board and questions loops whose rubric rows are part of this answer key. FP-205 is questions R4 (one of the 25; Sonnet 5.5 found it in part) and FP-206 is questions R6 (not in the key, "unclear" in the 2026-12-02 research). None of them bears on the replay method.
+Grep of `docs/failure-patterns.md` for `lite-review|fix-drift|model pin|cross-model-review|review-fix-loop`: the first four terms match nothing; `review-fix-loop` matches FP-197 to FP-206 through their `ref:` fields, which cite the board and questions loops whose rubric rows are part of this answer key. FP-205 is questions R4 (one of the 25; Sonnet 5.5 came near it but did not find it, see the near-misses) and FP-206 is questions R6 (not in the key, "unclear" in the 2026-12-02 research). None of them bears on the replay method.
 
 ## For the dev cycle
 
@@ -152,14 +152,14 @@ Tentative pick: [2]. Tiebreaker: recall is the check's whole job, and [2] adds a
 | **[4] Keep the pin** | no change | none | the check keeps catching close to nothing (0 of 25 here) |
 
 - **Interim:** the pin stays at `claude-haiku-4-5-20251001`. Nothing is burning: the check is advisory, and the full passes that follow fix batches run whichever model it uses.
-- **If the answer differs:** a later unit changes one constant in `scripts/lite-review.py` (`DEFAULT_MODEL`, line 70; the docstring names no model), with its tests.
+- **If the answer differs:** a later unit changes one constant in `scripts/lite-review.py` (`DEFAULT_MODEL`, line 70; the docstring names no model id), with its tests.
 
 **Other items for the cycle (not owner questions):**
 
-- `lite-review.py`'s parser drops rows silently ("Rows the parser drops": 14 of 98 here, and one run printed `FINDINGS: NONE` over four findings). A fix (accept several `;`-joined locations, or count unparsed numbered rows and say so) is a change to the review pipeline's script and wants its own unit; constraint H2 (a check fails loudly, nothing ships present-but-inert) bears on it.
+- `lite-review.py`'s parser drops rows silently ("Rows the parser drops": 14 of 98 here, and one run printed `FINDINGS: NONE` over four findings). A fix (accept several `;`-joined locations, or count unparsed numbered rows and say so) is a change to the review pipeline's script and wants its own unit; constraint H2 (a gate fails loudly, nothing ships present-but-inert; a cost-saving pre-step such as this one falls through to the full step instead) bears on it, and so does Q-022's reason for skipping unparsed rows (a clean lite review only means "go on to the full review", so a new parse-failure stop would spend the tokens the check saves). Counting unparsed numbered rows and printing the count keeps exit 0 and fits both. It belongs in the unit that changes the pin, with `--strict-mcp-config`: same file, same live check.
 
 - Row 92's revisit condition was about a **widened prompt** reporting at least 5 of the 25. This replay kept the prompt and changed the model, and Sonnet 5.5 reported 7. That does not fire row 92's trigger as written, but it answers the question behind it (is the check's miss a detection limit?): in part, yes, and a larger model moves it. Whether that is worth a decision-log note is the cycle's call.
-- A second replicate of the Sonnet 5.5 and Haiku 5.5 runs (about $2.10) would tell whether 8 vs 2 holds; worth it before any move to Sonnet, not needed for a Haiku-to-Haiku move.
+- A second replicate of the Sonnet 5.5 and Haiku 5.5 runs (about $2.10) would tell whether 7 (8 with the dropped row) vs 2 holds; worth it before any move to Sonnet, not needed for a Haiku-to-Haiku move.
 - `scripts/lite-review.py` does not pass `--strict-mcp-config` (already noted in the repo `CLAUDE.md`); the replay used the script as it is. All 30 envelopes show one turn, no tool use and no permission denials. Whichever pin the owner picks, the unit that changes the constant should add `--strict-mcp-config` in the same change (the security critic's advice in this branch's review), with the repo's live-verify trailer.
 - The committed driver (`run.sh.txt`) hard-codes this worktree and a session scratch path, and the removal of `session_id`, `uuid` and `credential_expires_at` was a separate step; a second replicate should take the repo and output paths as arguments and do that removal in the driver. `lite-review.py --out` writes the whole envelope, so any committed `--out` directory needs the same removal.
 - The recall scoring is by hand under the two conditions above; a second replicate means a second scoring pass.

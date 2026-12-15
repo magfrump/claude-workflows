@@ -8,7 +8,7 @@ Commit: 20af4b11
 **Scope:** full branch, `git diff 76d4b930..20af4b11` (runs/ read as evidence), and the four commit messages
 **Checked:** 2026-12-15
 **Total claims checked:** 24 (r1), 24 (r2), 31 (r3), clustered below
-**Summary (merged, most severe wins):** 4 incorrect (all on the research doc or the pass-1 record), 1 stale, 6 mostly accurate, 3 unverifiable, the rest verified
+**Summary (merged, most severe wins):** 5 incorrect clusters (all on the research doc or the pass-1 record), 1 stale, 6 mostly accurate, 1 unverifiable cluster (four items), the rest verified (corrected after pass 3, which found the first version said 4 and 3)
 
 The orchestrator's record of three opus replicates, each returned as its final message. Clusters condensed to verdict, replicate verdicts and point.
 

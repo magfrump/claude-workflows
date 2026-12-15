@@ -1,9 +1,11 @@
-Commit: 20af4b11
-Fact-check runs: 1, 3
+Commit: 679c64bd
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** research/fix-drift-replay, `76d4b930..20af4b11` (full branch, pass 2; pass 1 was `76d4b930..32f8b8e9`) | **Reviewed:** 2026-12-15 | **Status: 🟡 PASSES WITH CONDITIONS** — pass 2 (confirming pass, k=3) found 8 amber rows (A8-A15), all fixed in the commit that records them; a third pass re-reads them
+**Scope:** research/fix-drift-replay, `76d4b930..679c64bd` (full branch, pass 3; pass 2 was `76d4b930..20af4b11`, pass 1 `76d4b930..32f8b8e9`) | **Reviewed:** 2026-12-15 | **Status: 🟡 CONDITIONAL PASS** — pass 3 (confirming, k=3, iteration 3 of 3) found 6 amber rows (A16-A21), all doc or record wording, no red; all fixed in the commit that records them and checked by the fix-drift check only. Loop exit: iteration 3 of 3, exit condition 2 (ship with documented known issues): no Must Fix; the 🟡 rows below are fixed but not re-read by a full pass, and each carries an author note. Merge policy is review, so the owner reads them before merge.
+
+Pass 3: `/code-review` without `--loop-pass` at 679c64bd, full branch (iteration 3 of 3). Fact-check k=3 (opus), record `docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p3.md`. Critics: security-reviewer (opus, no findings), tech-debt-triage (opus, advisory: the parser's silent drops are Medium debt exposed in unchanged code; five items, none blocking). Performance and api-consistency skipped (no code path or public surface changes). No prior overrides matched this diff.
 
 Pass 2: `/code-review` without `--loop-pass` at 20af4b11, full branch. Fact-check k=3 (opus), merged most-severe-wins, record `docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p2.md`. Its fact-check found ambers, so the critic panel was run on the next pass instead of this one (the fixes change the reviewed text).
 
@@ -36,6 +38,12 @@ None.
 | A13 | "(scored for fixtures 2)" reads opposite to the method; the rows are classed under run 2 and scored on run 1 | Docs | Mostly accurate | Fact-check pass 2, r3 | for-author | — | ✅ Fixed | — |
 | A14 | Haiku 4.5's extras: 8 of 10 are Low unverified, only about half on line numbers in other files; "its one High" is true of parsed rows only | Docs | Mostly accurate | Fact-check pass 2, r1 r2 r3 | for-author | — | ✅ Fixed | — |
 | A15 | The OpenRouter id form: the script's own judge default has no minor version; and the `code-review-*.bats` glob matches seven files, not six | Docs | Mostly accurate | Fact-check pass 2, r1 r2 r3 | for-author | — | ✅ Fixed | — |
+| A16 | The R4 rescore missed three sentences: the partial-rule list still named R4, Prior failures said "Sonnet 5.5 found it in part", and a cycle item compared "8 vs 2" | Docs (measurement) | Incorrect (high), doc | Fact-check pass 3, r1 r2 r3 | for-author | Fixed after pass 3; only the fix-drift check read the fix | ✅ Fixed | A8 was fixed only in part; these finish it |
+| A17 | The p2 record's summary said 4 incorrect and 3 unverifiable; its table has 5 Incorrect clusters and one Unverifiable cluster of four items | Review record | Incorrect (medium) | Fact-check pass 3, r1 r2 r3 | for-orchestrator-synthesis | Record-only | ✅ Fixed | The summary line now says so |
+| A18 | "Most" dropped rows join two locations or add a note: about half do; four give a row label, two leave out the title field | Docs | Mostly accurate | Fact-check pass 3, r1 r2 r3 | for-author | — | ✅ Fixed | — |
+| A19 | The H2 paraphrase left out H2's pre-step carve-out, and the parser cycle item did not cite Q-022's reason for skipping unparsed rows | Docs | Mostly accurate | Fact-check pass 3 r3; tech-debt-triage | for-author | — | ✅ Fixed | The item now gives both and a fix that fits both |
+| A20 | "the docstring names no model": it names no model id, but mentions "a Sonnet pass" | Docs | Mostly accurate | Fact-check pass 3, r2 | for-author | — | ✅ Fixed | — |
+| A21 | Rubric C7's "420 KB" is disk usage; the files total about 297 KB. "Checked by the final review pass's fact-check" had no record | Review record | Mostly accurate | Fact-check pass 3, r1 r2 | for-orchestrator-synthesis | — | ✅ Fixed | Attribution now names pass 3's replicates, which each checked it |
 
 ---
 
@@ -49,7 +57,7 @@ None.
 | C4 | `scripts/lite-review.py` (unchanged) lacks `--strict-mcp-config`; a pin move should add it | security-reviewer F1 | Informational | for-author | — | Deferred: "For the dev cycle" names it for the unit that changes the pin |
 | C5 | `run.sh.txt` builds a path from an unchecked `$1`, and was committed as 100755 | security-reviewer F2 | Informational | for-author | — | Fixed (mode 100644); path check deferred with C6 |
 | C6 | The committed driver hard-codes worktree and scratch paths, and the field removal is outside it | tech-debt-triage item 2 | Low | for-author | — | Deferred: "For the dev cycle" names it for the second-replicate unit |
-| C7 | 420 KB of run data committed | tech-debt-triage item 3 | Low | for-orchestrator-synthesis | — | Won't-Fix (follows the `runs/` convention; it is what makes the scoring checkable) |
+| C7 | About 300 KB of run data committed (420 KB on disk) | tech-debt-triage item 3 | Low | for-orchestrator-synthesis | — | Won't-Fix (follows the `runs/` convention; it is what makes the scoring checkable) |
 | C8 | SKILL.md's "a newer model in a tier has not been re-measured here" goes stale when a re-measure lands | tech-debt-triage item 4 | Low | for-author | — | Deferred: revisit trigger is the next critic-tier measurement |
 
 ---
