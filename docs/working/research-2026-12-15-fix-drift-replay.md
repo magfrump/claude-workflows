@@ -7,20 +7,20 @@
 
 ## Cost, up front
 
-The replay spent **$3.43** at list price (the envelopes' `total_cost_usd`, `costBasis: list`), on the owner's subscription quota, over 30 calls. Per model: Haiku 5.5 $0.12, Sonnet 5.5 $1.95, Haiku 4.5 (the pin) $1.35. One probe call before the replay (a one-word Haiku 4.5 reply, to check that headless auth works) cost $0.02 more.
+The replay spent **$3.43** at list price (the envelopes' `total_cost_usd`, `costBasis: list`), on the owner's subscription quota, over 30 calls. Per model: Haiku 5.5 $0.12, Sonnet 5.5 $1.95, Haiku 4.5 (the pin) $1.35. One probe call before the replay (a one-word Haiku 4.5 reply, to check that headless auth works) cost $0.02 more (its envelope is not committed).
 
 ## Short answer
 
 | Model | Recall on the 25 diff-enough rows | Strict / partial | Cost, 10 calls | Output tokens | Wall time |
 |---|---|---|---|---|---|
 | `claude-haiku-4-5-20251001` (the pin) | 0 / 25 (0%) | 0 / 0 | $1.35 | 161,572 | 24.4 min |
-| `claude-haiku-5-5` | 2 / 25 (8%) | 2 / 0 | $0.12 | 106,200 | 7.5 min |
-| `claude-sonnet-5-5` | 8 / 25 (32%) | 6 / 2 | $1.95 | 52,547 | 6.0 min |
+| `claude-haiku-5-5` | 2 / 25 (8%) | 1 / 1 | $0.12 | 106,200 | 7.5 min |
+| `claude-sonnet-5-5` | 8 / 25 (32%) | 4 / 4 | $1.95 | 52,547 | 6.0 min |
 
 - The pin found none of the 25, the same 0 the original runs scored. Its ten runs raised 10 findings in all (5 of them in one run), took three to four times as long as either newer model (24.4 minutes for ten runs, against 7.5 and 6.0), and cost eleven times what Haiku 5.5 did.
 - Sonnet 5.5 found 8 of the 25, which passes row 92's own revisit bar (at least 5 of the 25) on the **model** axis, not the prompt axis row 92 named. Row 92 put the misses down to what the check detects; Sonnet 5.5 reporting 8 of them, with the same prompt and input, says part of that limit is the model's tier.
 - Haiku 5.5 beats the pin's recall (2 against 0) at about a tenth of its cost ($0.12 against $1.35); that is the S7 check (constraint S7, `docs/constraints.md`: a cost cut in the review pipeline is recall-neutral by construction or gated on a measured recall check) for a move from the pin to Haiku 5.5. Sonnet 5.5 costs about 1.4 times the pin ($1.95 against $1.35 for the ten runs; about $0.20 a call against $0.14) and so does not meet the brief's "lower or equal cost" bar for a proposal; it is reported as a separate option.
-- This is one replicate per model per range. One more sample could move any count by one or two rows (row 92's own caveat about a 5-row bar).
+- This is one replicate per model per range. One more sample could move any count by one or two rows (the caveat the 2026-12-02 research gives for row 92's 5-row bar).
 
 ## What exists
 
@@ -46,11 +46,13 @@ A row counts as **found** by a model when one finding from that model's run over
 1. names the file the row's faulty lines are in (line numbers may differ by a hunk), and
 2. names the same fault: the same claim, wrong for the same reason the row gives.
 
-**Partial** means the finding names the same lines and the same wrong claim, but only one of the reasons the row lists (rows R3 and R4 below). A partial counts in recall; both counts are shown. A finding on the same lines that names a different fault does not count (for example a Low "unverified claim" asking to check a number, where the row says the number is wrong for a stated reason). Rows that sat in an earlier run's range (fixtures A22 and A24 in fixtures run 1; questions A40, A45 and A47 in questions run 1) are scored against that earlier run, as the 2026-12-02 research placed them.
+**Partial** means the finding names the same lines and the same wrong claim, but only some of the faults or reasons the row lists (rows R1, R3, R4 and A43 below). A partial counts in recall; both counts are shown. A finding on the same lines that names a different fault does not count (for example a Low "unverified claim" asking to check a number, where the row says the number is wrong for a stated reason). Rows that sat in an earlier run's range (fixtures A22 and A24 in fixtures run 1; questions A40, A45 and A47 in questions run 1) are scored against that earlier run, as the 2026-12-02 research placed them.
 
 To re-check: take each row's text from its rubric (paths above), run the same `lite-review.py` command for the range, and compare the findings with the two conditions. The per-row table below quotes the matching finding's path and title, so a reader can test each "found" without a re-run. A re-run will not give the same findings: these are single samples.
 
 ## Results per row
+
+The first commit of this doc (f1adf7e6) split Sonnet 5.5's 8 as 6 strict and 2 partial; review applied the partial rule to R1 and A43 as well, so the split below is 4 and 4 (Haiku 5.5: 1 and 1). Recall is unchanged.
 
 The 25 rows, grouped by the run whose range holds them. "Found by" gives each model's matching finding (path:lines, the finding's own title), or "-".
 
@@ -60,8 +62,8 @@ The 25 rows, grouped by the run whose range holds them. "Found by" gives each mo
 | Board 1 | A40 | `main_rows` says nothing when main cannot be read; the guide's list of what passes leaves that case out | - | - | found: `guides/cross-project-board.md:137`, "What still passes unread" list is incomplete |
 | Board 1 | A41 | `IGNORED LINE N: LINE` has two fates under one wording | - | - | - |
 | Board 1 | A42 | header says both readers refuse a main record that is not a day; they only check it is not empty | - | - | - |
-| Board 1 | A43 | guide: "a symlink at `OUT` is the one exception"; "every such line starts `UNREADABLE`..." | - | found (second sentence): `guides/cross-project-board.md:38`, "Every such line starts UNREADABLE" is contradicted by the board's own output | found (second sentence): `guides/cross-project-board.md:38`, Not every unreadable line starts as stated |
-| Fixtures 1 | R1 | `graceful_decline_re` still passes what its comment says it leaves out ("draft.md is not readable.", ...) | - | - | found: `test/skills/eval-helpers.bash:604-611`, Not every alternative names what is missing or is tied to the input |
+| Board 1 | A43 | guide: "a symlink at `OUT` is the one exception"; "every such line starts `UNREADABLE`..." | - | partial (second sentence only): `guides/cross-project-board.md:38`, "Every such line starts UNREADABLE" is contradicted by the board's own output | partial (second sentence only): `guides/cross-project-board.md:38`, Not every unreadable line starts as stated |
+| Fixtures 1 | R1 | `graceful_decline_re` still passes what its comment says it leaves out ("draft.md is not readable.", ...) | - | - | partial: `test/skills/eval-helpers.bash:604-611`, Not every alternative names what is missing or is tied to the input (names the "draft.md is not readable" leak only, of the five the row lists) |
 | Fixtures 1 | R2 | tc-td2's EOL alternative accepts "2 months", the opposite of its comment | - | found: `test/skills/tech-debt-triage/expected-verdicts.bash:40-50`, tc-td2 runway comment overstates the last alternative | found: `test/skills/tech-debt-triage/expected-verdicts.bash:47-50`, Later-run-date rejection is overstated |
 | Fixtures 1 | A14 | suite header says the check "must fail" a refused or failed run's output | - | - | - |
 | Fixtures 1 | A16 | "one of the old pattern's" substrings: there were two old patterns | - | - | - |
@@ -69,7 +71,7 @@ The 25 rows, grouped by the run whose range holds them. "Found by" gives each mo
 | Fixtures 1 | A19 | 'a bare "! cmd" line cannot fail a bats test': it does as a test's last command | - | - | - |
 | Fixtures 1 (scored for fixtures 2) | A22 | the zero-claim header takes the label alone and any text after the 0 | - | - | - |
 | Fixtures 1 (scored for fixtures 2) | A24 | test names and a tc-moat4 comment claim a class the pattern does not decide | - | - | - |
-| Fixtures 2 | R3 | `graceful_decline_re` passes lines that decline nothing, against its comment: the "is empty" wording, and "not parseable" | - | - | partial: `test/skills/eval-helpers.bash:605-606`, "Every alternative" description omits some alternatives (names `not (code\|parseable)`; not the "is empty" boundary) |
+| Fixtures 2 | R3 | `graceful_decline_re` passes lines that decline nothing, against its comment: the "is empty" wording, and "not parseable" | - | - | partial: `test/skills/eval-helpers.bash:605-606`, "Every alternative" description omits some alternatives (names `not (code\|parseable)` and `not (prose\|text)`, two of the row's three cases; not the "is empty" boundary) |
 | Fixtures 2 | A21 | the comment above `graceful_decline_re` claims failed-run wordings "are left out" and a decline in other words fails | - | - | - |
 | Fixtures 2 | A23 | tc-td2's comment calls the first two alternatives "the pinned runway"; they are tied to nothing and match inside a decimal | - | - | - |
 | Egress 1 | A10 | the guide's parenthetical names only a child's `.gitignore`; `.gitattributes` and a nested repo shape the add too | - | - | - |
@@ -81,19 +83,19 @@ The 25 rows, grouped by the run whose range holds them. "Found by" gives each mo
 | Every-pass 1 | A13 | the prompt clause "the gate prints it, or says it is missing..." leaves out the cases that get no line | - | - | - |
 | Every-pass 1 | A14 | rubric format: "a rubric without the line prints as `missing`" holds only with a red or amber table | - | - | found: `skills/code-review/references/rubric.md:45-48`, "Prints as missing" no longer holds for every rubric |
 | Every-pass 3 | A27 | "behind a list mark" with no qualifier (a `-` or `*` is an attempt), and a test name saying "reads missing" | - | - | - |
-| **Found** | | | **0 / 25** | **2 / 25** | **8 / 25** (6 + 2 partial) |
+| **Found** | | | **0 / 25** | **2 / 25** (1 + 1 partial) | **8 / 25** (4 + 4 partial) |
 
 Near-misses not counted, so the scoring can be argued with:
 
 - Sonnet 5.5, questions run 1, `hooks/guard-trusted-writes.py:566-569` "Folding would name another file" is not always true: two lines from A47's `:569-570`, but a different claim.
 - Sonnet 5.5, fixtures run 2, `expected-verdicts.bash:50-52` "under 3 months" rationale: the same comment block as A23, but a different fault (A23 is about the first two alternatives).
 - Haiku 5.5, every-pass run 3, `scripts/lib/rubric-check.sh:37-42`: about row C15 and the override log, as A27 is, but it says the header omits shapes; A27 says the records' "list mark" is unqualified and the header was right.
-- Haiku 4.5 and Haiku 5.5, fixtures run 2, the "first 14 lines" comment in `eval-helpers-graceful-decline.bats`: the same comment as A16, raised as an unverified count; A16 is that there were two old patterns.
+- All three models, fixtures run 2, the "first 14 lines" comment in `eval-helpers-graceful-decline.bats`: the same comment as A16, raised as an unverified count; A16 is that there were two old patterns.
 - Every model, fixtures run 1 or 2: the tc-7.3 "187 bytes" unverified claim, which is row A17 (diff not enough, so not in the key). Haiku 4.5 alone called it a factual error (a PNG header is not text).
 
 ### Findings outside the key
 
-Each model also raised findings that are not among the 25 rows. They are not scored (the key holds only rows a later full pass found, so a finding outside it is not shown to be false). Findings over the ten runs, key rows included: Haiku 4.5 10, Haiku 5.5 32, Sonnet 5.5 42. Most of the Haiku 5.5 and Sonnet 5.5 extras are Low "unverified claim" rows, as the prompt asks. 161,572SIDE
+Each model also raised findings that are not among the 25 rows. They are not scored (the key holds only rows a later full pass found, so a finding outside it is not shown to be false). Findings over the ten runs, key rows included: Haiku 4.5 10, Haiku 5.5 32, Sonnet 5.5 42. Most of the Haiku 5.5 and Sonnet 5.5 extras are Low "unverified claim" rows, as the prompt asks. Haiku 4.5's ten are mostly Low unverified claims about line numbers in other files; its one High (fixtures run 1, a loop-variable mismatch in `eval-helpers-graceful-decline.bats`) is a code-behaviour finding, which the prompt says not to report.
 
 ## Choices
 
@@ -107,7 +109,7 @@ No choice the build loop makes here has three or more viable options, so there i
 
 ## Changes in this branch
 
-- `skills/code-review/SKILL.md`: the critic model table now says "Measured on haiku 4.5, sonnet 5, opus 5 and fable 5, 2026-07-29 to 2026-07-30" (from `archive/docs/2026-08-06-experiment-results-code-review-2026-07-29.md`, Result 7's "3 diffs x {haiku 4.5, sonnet 5, opus 5}" and Result 9's "Fable 5"); the fact-check pin's measured basis says it was measured on the Agent tool's aliases on 2026-08-15, versions not recorded.
+- `skills/code-review/SKILL.md`: the critic model table now says "Measured on haiku 4.5, sonnet 5, opus 5 and fable 5 on 2026-07-29" (from `archive/docs/2026-08-06-experiment-results-code-review-2026-07-29.md`, Result 7's "3 diffs x {haiku 4.5, sonnet 5, opus 5}" and Result 9's "Fable 5"); the fact-check pin's measured basis says it was measured on the Agent tool's aliases on 2026-08-15, versions not recorded.
 - `scripts/cross-model-review.py` line 69: the usage example's `anthropic/claude-opus-4.5` is now `anthropic/claude-opus-5.5`.
 - No model pin or default changed.
 
@@ -131,7 +133,7 @@ Grep of `docs/failure-patterns.md` for `lite-review|fix-drift|model pin|cross-mo
 
 ### Owner question: should the fix-drift check's model move?
 
-The fix-drift check is the one-call Haiku review `scripts/lite-review.py` runs after each fix batch in a review-fix loop. Its model is pinned at `claude-haiku-4-5-20251001`. Constraint S7 (`docs/constraints.md`) lets a review-pipeline model change land only after a measured recall check; this replay is that check, on one replicate. On the 25 rows a later full pass found and the diff alone showed (decision-log row 92's key), the pin found 0, Haiku 5.5 found 2 and Sonnet 5.5 found 8, for $1.35, $0.12 and $1.95 over ten calls. The pin stays until you answer: this branch changes no model.
+The fix-drift check is the one-call Haiku review `scripts/lite-review.py` runs after each fix batch in a review-fix loop. Its model is pinned at `claude-haiku-4-5-20251001`. Constraint S7 (`docs/constraints.md`) gates a cost cut in the review pipeline on a measured recall check: this replay is that check for option [1], on one replicate. Option [2] is a cost increase, which S7 does not gate; the replay is its evidence all the same. On the 25 rows a later full pass found and the diff alone showed (decision-log row 92's key), the pin found 0, Haiku 5.5 found 2 and Sonnet 5.5 found 8, for $1.35, $0.12 and $1.95 over ten calls. The pin stays until you answer: this branch changes no model.
 
 Tentative pick: [2]. Tiebreaker: recall is the check's whole job, and [2] adds about 6 cents a fix batch.
 
@@ -149,7 +151,9 @@ Tentative pick: [2]. Tiebreaker: recall is the check's whole job, and [2] adds a
 
 - Row 92's revisit condition was about a **widened prompt** reporting at least 5 of the 25. This replay kept the prompt and changed the model, and Sonnet 5.5 reported 8. That does not fire row 92's trigger as written, but it answers the question behind it (is the check's miss a detection limit?): in part, yes, and a larger model moves it. Whether that is worth a decision-log note is the cycle's call.
 - A second replicate of the Sonnet 5.5 and Haiku 5.5 runs (about $2.10) would tell whether 8 vs 2 holds; worth it before any move to Sonnet, not needed for a Haiku-to-Haiku move.
-- `scripts/lite-review.py` does not pass `--strict-mcp-config` (already noted in the repo `CLAUDE.md`); the replay used the script as it is.
+- `scripts/lite-review.py` does not pass `--strict-mcp-config` (already noted in the repo `CLAUDE.md`); the replay used the script as it is. All 30 envelopes show one turn, no tool use and no permission denials. Whichever pin the owner picks, the unit that changes the constant should add `--strict-mcp-config` in the same change (the security critic's advice in this branch's review), with the repo's live-verify trailer.
+- The committed driver (`run.sh.txt`) hard-codes this worktree and a session scratch path, and the removal of `session_id`, `uuid` and `credential_expires_at` was a separate step; a second replicate should take the repo and output paths as arguments and do that removal in the driver. `lite-review.py --out` writes the whole envelope, so any committed `--out` directory needs the same removal.
+- The recall scoring is by hand under the two conditions above; a second replicate means a second scoring pass.
 
 ## Per-run figures
 

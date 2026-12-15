@@ -968,7 +968,7 @@ For each critic agent, you MUST:
 Set `model` explicitly on every critic dispatch. Measured on this repo's and two other
 repos' history (`archive/docs/2026-08-06-experiment-results-code-review-2026-07-29.md`, Results 7–9):
 
-Measured on haiku 4.5, sonnet 5, opus 5 and fable 5, 2026-07-29 to 2026-07-30; a newer
+Measured on haiku 4.5, sonnet 5, opus 5 and fable 5 on 2026-07-29; a newer
 model in a tier has not been re-measured here.
 
 | Tier | Validated blocking defects recovered | Precision of its own findings |
