@@ -27,7 +27,7 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, the 917-line hook th... | 2026-12-14 |
-| [Q-477](#q-477--merge-gate-2026-12-15-bound-review-by-choice-1d0275f1b3eb) | you: judgment | Merge the rule that bounds "review by choice" in the dev-cycle skill, at 1d0275f1? It is the unit you asked... | 2026-12-14 |
+| [Q-477](#q-477--merge-gate-2026-12-15-bound-review-by-choice-1d0275f1b3eb) | you: judgment | Q-477: [1] | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-480](#q-480--merge-2026-12-15-remembered-go-ahead-probe-822bfd9a1f5d) | you: judgment | Merge the remembered go-ahead probe at its new tip, 822bfd9a? You approved it once already, as Q-468 [1] at... | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
@@ -194,7 +194,8 @@ The options are the loop's, in its numbers:
 - **If the answer differs:** [2] turns the narrowing unit into a removal, if it has not merged yet; [3] starts a design pass after it.
 
 ### Q-477 · merge-gate-2026-12-15-bound-review-by-choice-1d0275f1b3eb
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-477: [1]
 
 Merge the rule that bounds "review by choice" in the dev-cycle skill, at 1d0275f1? It is the unit you asked for by hand on 2026-12-14: a brief that could merge on its own is held for your read only when your answer to its merge entry could still change something.
 
