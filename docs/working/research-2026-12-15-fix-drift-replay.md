@@ -32,7 +32,7 @@ The replay spent **$3.43** at list price (the envelopes' `total_cost_usd`, `cost
 
 ### Replay
 
-`scripts/lite-review.py --repo <this worktree> --range <R> --mode fix-drift --model <M> --out <dir>` for each of the ten ranges and each model, unchanged: the script's own prompt, flags, empty cwd and envelope check. No `--bare`. Driver and outputs (`findings.json`, `raw-envelope.json`, stdout) were in the session scratchpad; the findings quoted below are copied from them.
+`scripts/lite-review.py --repo <this worktree> --range <R> --mode fix-drift --model <M> --out <dir>` for each of the ten ranges and each model, unchanged: the script's own prompt, flags, empty cwd and envelope check. No `--bare`. Each run's `findings.json` and `raw-envelope.json` are committed under `runs/fix-drift-replay-2026-12-15/<model>/run<N>/` (N in the order of "The ten runs" table), with the envelopes' `session_id`, `uuid` and `credential_expires_at` fields removed; the driver is `run.sh.txt` beside them. The findings quoted below are copied from those files.
 
 - `claude --version`: `2.1.347 (Claude Code)`.
 - Model ids: `claude-haiku-4-5-20251001` (the pin; it still answers), `claude-haiku-5-5` and `claude-sonnet-5-5` (the current Haiku and Sonnet ids in the bundled `claude-api` skill's model table, cached 2026-11-03). Each envelope's `modelUsage` names exactly the model asked for, so no call fell back to another model.

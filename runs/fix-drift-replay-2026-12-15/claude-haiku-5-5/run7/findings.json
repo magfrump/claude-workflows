@@ -1,0 +1,48 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-5-5",
+  "range": "f8b25b80..81147a4d",
+  "parse_ok": true,
+  "n_findings": 4,
+  "findings": [
+    {
+      "path": "hooks/guard-trusted-writes.py",
+      "lines": "385-390",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "classify_path docstring vs. GLOBAL_DIRS check",
+      "description": "The docstring says \"hard-dotdot\" covers paths under \"the config dir as written or resolved\", but the new check uses `GLOBAL_DIRS`, not `CONFIG_DIR`. Check that `GLOBAL_DIRS` (not shown in this diff) contains the resolved config dir and nothing that would make the docstring's wording inaccurate."
+    },
+    {
+      "path": "hooks/guard-trusted-writes.py",
+      "lines": "411-413",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Comment says \"config dir's resolved form\" but code checks GLOBAL_DIRS",
+      "description": "The new comment describes the branch as the config dir's resolved form, yet the code tests `GLOBAL_DIRS` for both `p` and `norm`. Confirm the definition of `GLOBAL_DIRS` in the file matches the comment."
+    },
+    {
+      "path": "scripts/questions.sh",
+      "lines": "402-405",
+      "severity": "Low",
+      "domain": "comment drift",
+      "title": "cmd_check comment omits archive warnings",
+      "description": "The comment says an unplaced entry \"of the live file\" is named below, but the branch now prints the warning for every file except the watching file, including the archive (the bats test confirms an archive warning). Also check the \"from the default branch\" claim in the same comment, which this diff does not show."
+    },
+    {
+      "path": "scripts/questions.sh",
+      "lines": "302-310",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "need_lib comment on which readers are built on the entry readers",
+      "description": "The comment says `archive` and `watching_with_entry` are built on the entry readers, and that split_by_fence uses the lib's helpers and not `fence()`. None of these definitions appear in the diff; check them against the functions."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 10004,
+    "cache_creation": 24576,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

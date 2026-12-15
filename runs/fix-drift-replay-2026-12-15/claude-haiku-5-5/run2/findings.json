@@ -1,0 +1,64 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-5-5",
+  "range": "0830c605..125fe9fc",
+  "parse_ok": true,
+  "n_findings": 6,
+  "findings": [
+    {
+      "path": "test/skills/tech-debt-triage/expected-verdicts.bash",
+      "lines": "40-50",
+      "severity": "Medium",
+      "domain": "comment/code drift",
+      "title": "tc-td2 runway comment overstates the last alternative",
+      "description": "The comment says the EOL alternative rejects runway text counted more than about three weeks after the pin, but its `[23] months` branch still accepts phrasings like \"about 2 months\" from later run dates."
+    },
+    {
+      "path": "test/skills/yglesias-critique/dimensions.bats",
+      "lines": "55-57",
+      "severity": "Low",
+      "domain": "comment drift",
+      "title": "Comment misdescribes dimensions-conditional.bats",
+      "description": "It says dimensions-conditional.bats runs the suite \"on reports that have the section,\" but that file also runs an omitted-section case."
+    },
+    {
+      "path": "test/skills/fact-check/expected-verdicts.bash",
+      "lines": "142-143",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "\"187 bytes of a PNG file\" for tc-7.3",
+      "description": "The fixture size and type are not in the diff. Check the size and content of test/skills/fact-check/fixtures/tc-7.3-binary-content.md."
+    },
+    {
+      "path": "test/skills/eval-helpers.bash",
+      "lines": "633-641",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Zero-byte allowance in SKILL.md files",
+      "description": "The comment says fact-check's SKILL.md has no zero-byte-report allowance and code-fact-check's does. Neither SKILL.md is in the diff. Check both files."
+    },
+    {
+      "path": "test/skills/yglesias-critique/dimensions.bats",
+      "lines": "54-56",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "\"No other section opens with 'If relevant'\"",
+      "description": "No test in the diff enforces this claim about SKILL.md. Check every section in yglesias-critique/SKILL.md for that opener."
+    },
+    {
+      "path": "test/skills/critic-dimensions.bash",
+      "lines": "36-42",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "cowen-critique SKILL.md wording",
+      "description": "The comment says cowen-critique's SKILL.md opens \"What the Market Says\" with \"If relevant\" and that its dimensions.bats still requires \"market\". Neither file is in the diff. Check both."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 13974,
+    "cache_creation": 39129,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

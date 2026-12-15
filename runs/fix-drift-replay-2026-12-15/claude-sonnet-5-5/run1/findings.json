@@ -1,0 +1,48 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-sonnet-5-5",
+  "range": "13562ca9..06cdbbec",
+  "parse_ok": true,
+  "n_findings": 4,
+  "findings": [
+    {
+      "path": "guides/cross-project-board.md",
+      "lines": "38",
+      "severity": "Low",
+      "domain": "docs accuracy",
+      "title": "Not every unreadable line starts as stated",
+      "description": "\"Every such line starts `UNREADABLE` or `no questions doc on main`\" misses `feedback UNREADABLE: \u2026`, `weekly UNREADABLE: \u2026` and `feedback NOT COMPARED: \u2026`. These also appear in a project's block and make it count as unreadable, so a reader searching by line prefix would miss them."
+    },
+    {
+      "path": "guides/cross-project-board.md",
+      "lines": "39",
+      "severity": "Low",
+      "domain": "docs accuracy",
+      "title": "Line-break guard does not cover all other lines",
+      "description": "\"Any other line that would hold a line break (through a file name, say) is left out the same way\" is not true of the feedback line. `feedback()` echoes only `${out%%$'\\n'*}`, so a break there truncates the line before `rec` can see it, as the new comment in `collect_repo` itself notes."
+    },
+    {
+      "path": "guides/cross-project-board.md",
+      "lines": "137",
+      "severity": "Low",
+      "domain": "docs accuracy",
+      "title": "\"What still passes unread\" list is incomplete",
+      "description": "Slug-shaped lines also pass unread before any `== PATH` header or below a bad or unreadable header (`[[ -n \"$proj\" ]] || continue`). They also pass under a registered project whose main cannot be read, or a header matching more than one registry line, because `main_rows` returns nothing."
+    },
+    {
+      "path": "scripts/lib/board-collect.sh",
+      "lines": "234-238",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "\"the guide says so\" about symlinked directories",
+      "description": "The new `find_harness` comment says the guide documents that a harness repo with a symlinked `guides/` or `scripts/` is passed over. No shown part of the diff contains that statement, so check the harness/feedback section of `guides/cross-project-board.md`."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 5790,
+    "cache_creation": 48974,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

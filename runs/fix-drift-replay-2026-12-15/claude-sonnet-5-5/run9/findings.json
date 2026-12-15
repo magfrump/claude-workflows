@@ -1,0 +1,48 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-sonnet-5-5",
+  "range": "32e8678d..6c431b84",
+  "parse_ok": true,
+  "n_findings": 4,
+  "findings": [
+    {
+      "path": "docs/reviews/override-log.md",
+      "lines": "956",
+      "severity": "Low",
+      "domain": "docs",
+      "title": "Byte count in the f4597df5 row is now stale",
+      "description": "The row says \"the research doc gives 456 and 515\", but this commit changes the research doc to \"538 bytes (456 as first built...)\", so it now gives 456 and 538."
+    },
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md",
+      "lines": "30,63",
+      "severity": "Low",
+      "domain": "docs",
+      "title": "Line citations into rubric.md are off",
+      "description": "By the diff's hunk numbering at 32e8678d, the Carried-forward-table clause R1 quotes is at lines 42-43 (R1 cites 39-41), and \"a rubric without the line prints as `missing`\" is at line 46 (A14 cites :44)."
+    },
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md",
+      "lines": "84",
+      "severity": "Low",
+      "domain": "docs",
+      "title": "Row C11 keeps the citations that A11 calls wrong",
+      "description": "A11 says `:1181` is `rubis` and the three `rubric_parse` calls are at `:1281`, `:1455` and `:1557`, and the override log was corrected. Row C11 still gives `:1181`, `:1281`, `:1448-1456` as the three `source \u2026; rubric_parse` sites."
+    },
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md",
+      "lines": "13",
+      "severity": "Informational",
+      "domain": "docs",
+      "title": "\"The seven suites below\" are not listed",
+      "description": "Nothing below names all seven; row C14 names only `test/scripts/build-loop-merge.bats` and calls the rest \"the six suites the branch changes\"."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 4780,
+    "cache_creation": 28743,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

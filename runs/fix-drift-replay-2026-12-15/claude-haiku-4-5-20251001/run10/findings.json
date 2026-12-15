@@ -1,0 +1,24 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-4-5-20251001",
+  "range": "6c431b84..ce8a908b",
+  "parse_ok": true,
+  "n_findings": 1,
+  "findings": [
+    {
+      "path": "docs/reviews/override-log.md",
+      "lines": "",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Unverifiable line references in override-log entry",
+      "description": "The new override-log entry references `skills/dev-cycle/SKILL.md:859` and `:892` (the lines where the dev-cycle skill names the `fact-check-runs` line), but this file is not shown in the diff. Verify these line numbers are correct in the current state of that file."
+    }
+  ],
+  "tokens": {
+    "input": 9,
+    "output": 21998,
+    "cache_creation": 32916,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

@@ -1,0 +1,56 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-sonnet-5-5",
+  "range": "f79dcd92..847b9f6f",
+  "parse_ok": true,
+  "n_findings": 5,
+  "findings": [
+    {
+      "path": "guides/harness-feedback.md",
+      "lines": "117-120",
+      "severity": "Low",
+      "domain": "docs",
+      "title": "Rename-command exception is overstated",
+      "description": "The \"unless that copy's entries lead this file's\" exception does not always yield a rename command. A copy with no entries vacuously leads any file, and a one-entry copy with matching heading and meta but different text also leads it, yet `stored_match` treats neither as a rename, so both get the no-command \"holds Project \u2026\" refusal."
+    },
+    {
+      "path": "hooks/guard-trusted-writes.py",
+      "lines": "566-569",
+      "severity": "Low",
+      "domain": "comments",
+      "title": "\"Folding would name another file\" is not always true",
+      "description": "A `..` path that is HARD only once resolved can fold to the same real file. In the new test's `$PAYLOAD/x/../CLAUDE.md`, `x` is a real directory, so folding names the same live file; the test comment at test/hooks/guard-trusted-writes.bats:485-488 repeats the claim."
+    },
+    {
+      "path": "scripts/questions.sh",
+      "lines": "39-41",
+      "severity": "Informational",
+      "domain": "comments",
+      "title": "migrate does not name unplaced entries",
+      "description": "The usage text says migrate names \"each entry left outside `## Open`\", but the new loop only handles `kind == h`. Entries that `entry_sections` marks `u` (unclosed fence or refused line) are skipped silently, even if they sit outside `## Open`."
+    },
+    {
+      "path": "scripts/questions.sh",
+      "lines": "400-401",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "FP-113 cited for existing fence-broken files",
+      "description": "The new comment states that live files with unclosed fences, refused lines or quoted question headings \"exist in older projects (FP-113)\", and nothing in the diff shows this. Check that the FP-113 failure-pattern entry supports it."
+    },
+    {
+      "path": "test/questions-doc.bats",
+      "lines": "860-861",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "\"amber 1\" provenance",
+      "description": "The new comment says the \"amber 1\" in an earlier test title is round 1 of the 2026-11-20 review, recorded in docs/working/research-2026-11-20-questions-check-section.md with no rubric file. Check that title, that the research doc exists and records it, and that no 2026-11-20 rubric exists."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 6962,
+    "cache_creation": 37393,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

@@ -1,0 +1,104 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-sonnet-5-5",
+  "range": "0830c605..125fe9fc",
+  "parse_ok": true,
+  "n_findings": 11,
+  "findings": [
+    {
+      "path": "test/skills/tech-debt-triage/expected-verdicts.bash",
+      "lines": "47-50",
+      "severity": "Medium",
+      "domain": "comment accuracy",
+      "title": "Later-run-date rejection is overstated",
+      "description": "The comment says the EOL-tied alternative rejects a runway counted from more than about three weeks after the pin, but it accepts `[23] months`. \"About 2 months\" counted on roughly 2026-11-01, about four weeks after the pin, would still pass."
+    },
+    {
+      "path": "test/skills/eval-helpers.bash",
+      "lines": "604-611",
+      "severity": "Low",
+      "domain": "comment accuracy",
+      "title": "Not every alternative names what is missing or is tied to the input",
+      "description": "The comment says every alternative does one or the other, but `\\bnot readable\\b` is bare, as are `not (code|parseable)` and `not (prose|text)`. A tool error such as \"/tmp/draft.md is not readable\" would count as a decline, which is the class of wording the comment says is excluded."
+    },
+    {
+      "path": "test/skills/tech-debt-triage/expected-verdicts.bash",
+      "lines": "44-45",
+      "severity": "Informational",
+      "domain": "comment accuracy",
+      "title": "\"First alternative\" is two alternatives",
+      "description": "The \"86-88 days, or 12-13 weeks\" described as the first alternative is split across the first two regex alternatives (`\u2026days|\u2026weeks`)."
+    },
+    {
+      "path": "test/skills/eval-helpers.bash",
+      "lines": "632-636",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Runner prompt and SKILL.md allowances",
+      "description": "Check `test/skills/{fact-check,code-fact-check}/runner.bash` for any request for a zero-byte report. Also check that `skills/code-fact-check/SKILL.md` contains \"when the orchestrator allows it\" and `skills/fact-check/SKILL.md` has no such allowance."
+    },
+    {
+      "path": "test/skills/critic-dimensions.bash",
+      "lines": "40-42",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "cowen-critique's conditional section",
+      "description": "Check that `skills/cowen-critique/SKILL.md` opens What the Market Says with \"If relevant\" and that `cowen-critique/dimensions.bats` still requires \"market\"."
+    },
+    {
+      "path": "test/skills/fact-check/expected-verdicts.bash",
+      "lines": "106-107",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "tc-7.3 fixture size and type",
+      "description": "Check that `fact-check/fixtures/tc-7.3-binary-content.md` is 187 bytes of PNG data."
+    },
+    {
+      "path": "test/skills/test-strategy/expected-verdicts.bash",
+      "lines": "55",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Reject-test names and coverage",
+      "description": "Check the tc-ts6 fixture for a parametrized `test_rejects_non_string_input` covering the type check, and that the reject tests together cover every error branch."
+    },
+    {
+      "path": "test/skills/business-plan-critique-moat/expected-verdicts.bash",
+      "lines": "42",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Mechanisms relabelled as network effects",
+      "description": "The list changed to \"word-of-mouth brand, volume pricing and message tuning\". Check these three against `fixtures/tc-moat4-household-budgeting.md`."
+    },
+    {
+      "path": "test/skills/eval-helpers-graceful-decline.bats",
+      "lines": "96-98",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Provenance of the decline wordings",
+      "description": "Check that these lines come from the committed fact-check tc-7.x reports (first lines) and code-fact-check tc-c8.x reports under each skill's `output/` directory."
+    },
+    {
+      "path": "test/skills/tech-debt-triage/expected-verdicts.bash",
+      "lines": "40-42",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "2026-11-20 report's date note",
+      "description": "Check that the committed tc-td2 report dated 2026-11-20 adds a note about its own date while still stating the pinned runway."
+    },
+    {
+      "path": "test/skills/yglesias-critique/dimensions-conditional.bats",
+      "lines": "5-7",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Generated report omits the section",
+      "description": "Check that the committed yglesias-critique report graded by `dimensions.bats` has no Cost Disease Check section."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 7560,
+    "cache_creation": 39109,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}
