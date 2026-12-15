@@ -30,6 +30,7 @@ The index below is generated — edit entries, not the table.
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-486](#q-486--merge-2026-12-14-override-log-prefilter-55d31cfdece5) | you: judgment | Merge the override-log pre-filter at 55d31cfd, with its one known gap (rubric row A1) left for a follow-up ... | 2026-12-15 |
 | [Q-487](#q-487--merge-gate-2026-12-15-git-exec-state-answer-filter-b6bbb898166d) | you: judgment | Merge the git exec-state check's redesign at its new tip b6bbb898, the same design you approved at 235efefa... | 2026-12-15 |
+| [Q-488](#q-488--merge-2026-12-15-critic-report-names-8386920aad2a) | you: judgment | Merge per-review names for the critic reports at 8386920a? The last fix commit (wording and two test assert... | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
@@ -419,3 +420,53 @@ TIP: b6bbb898166d8de15f949c7bbf6d50f8be22cc4b
 > - That merge brought main's range-line reader (check_answer now reads "Q-A..B: [N]" lines in an owner's answers file). A fresh final review pass (/code-review, three fact-check runs) found the accept rule still writes the 7c baseline only when check_answer prints "keep" for the entry, in every range
 > - One new residual, the reader's and not this branch's (rubric row A32 in docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md): if the owner closes a 7c entry with [1] and later writes a range line picking [2] with a comment after it or on the next line, check_answer read
 > - Size 735 code lines against main (limit about 800). Tests pass; hermeticity-lint passes; scripts/confine-tests.sh --probe exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
+
+### Q-488 · merge-2026-12-15-critic-report-names-8386920aad2a
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Merge per-review names for the critic reports at 8386920a? The last fix commit (wording and two test assertions) came after the final review and was not reviewed again.
+
+**If you say no:** nothing merges. Critic reports (security, performance, API consistency and the rest) stay named by date alone, so two branches reviewed on one day add the same report file, and their merges conflict. On 2026-12-14 that refused an approved merge (the baseline-arm branch, in `docs/reviews/security-review-2026-12-15.md`).
+
+What it changes: `skills/code-review/SKILL.md` names each critic report per review, as the fact-check reports already are since 9e746c8f (Q-469 [1]). The name uses a separator no branch slug can contain. A `--pr` review never takes a brief's report name, by either of its two routes. `skills/code-review/references/rubric.md` and five test files change to match, plus one new test file. Code outside `docs/`: 7 files, 298 lines added and 74 removed.
+
+What no pass reviewed: the loop used its cap of three review passes. The final full review ran at 258c310c and found no red. Its fixes, in 6cfd5a3d, came after it: wording in the skill and research doc, and two new test assertions. The loop says each assertion was checked by breaking the text it guards.
+
+One transition effect (rubric row A20): most build loops still open name their rubric after their branch, not their brief. After this merges, each such loop's next review pass would review the whole branch and miss the old rubric's "short-circuit used" marker, so it could skip the other reviewers once more. Each loop's last pass still runs every reviewer, so nothing red merges unseen. The loop's remedy is to rename the rubric to the brief's stem on the next pass. The cycle files that as roadmap work if this merges.
+
+One overlap: Q-486's branch (the override-log prefilter) also changes `skills/code-review/SKILL.md` and `skills/code-review/references/rubric.md`. Whichever merges second may conflict with main. The prefilter's brief has used its 4 dispatches, so a conflict there would leave it for work by hand.
+
+Paths self-merge's floor would refuse, so this is review either way: `skills/code-review/SKILL.md` (a skill prompt file). No symlink or gitlink.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md`, 0 red and 27 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges 8386920a, unreviewed fix included. Reviews name critic reports per review from the next release | The release paste, later | A defect in 6cfd5a3d's wording or tests lands; open loops may skip reviewers once (A20) |
+| **[2] drop** | The brief closes and nothing merges | None now | Branches reviewed on the same day keep conflicting in critic report files |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 3 of 4), for example "review 6cfd5a3d first" | Another merge entry later | Another run spends quota on a small fix |
+
+- **Why it's yours:** a skill prompt file, and a fix that only your review checks.
+- **Read:** `docs/working/research-2026-12-15-critic-report-names.md` ("For the dev cycle") and the rubric above (rows A20, A27), both on branch `fix/critic-report-names`; `git show 6cfd5a3d`.
+- **Blocks:** roadmap In flight "Agent: per-review names for the critic reports, with a separator no branch slug can contain".
+- **Interim:** nothing merges; the branch stays at its ready marker, 8386920a.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: 8386920aad2a945a203dbcd098f1e234ac35c6f8
+
+`--check`'s lines other than its 20 `path` lines (all listed by `git diff --name-status refs/heads/main...8386920a`), as printed:
+
+> ok docs/working/briefs/2026-12-15-critic-report-names.md 8386920aad2a945a203dbcd098f1e234ac35c6f8 d72c28b09d19e98782719a4776813e63ace6c626
+> rubric docs/working/briefs/2026-12-15-critic-report-names.md: clean docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md: 0 red and 27 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-critic-report-names.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md: 1, 1, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-critic-report-names.md 8386920aad2a945a203dbcd098f1e234ac35c6f8
+> Review-fix loop ended at its 3-pass cap with a conditional pass: no red rows, and 27 amber rows (findings that must be fixed or acknowledged), each fixed or acknowledged with a revisit trigger. Rubric: docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md.
+> The final full review ran at 258c310c. Fix commit 6cfd5a3d came after it and was not re-reviewed: wording, plus two test assertions, each checked by breaking the text it guards.
+> For the cycle to file: most build loops still open name their rubric after the branch, not the brief. After this merges, each such loop's next pass reviews the whole branch and misses the old file's "short-circuit used" marker.
+> Remedy for those loops: rename the rubric to code-review-rubric-<brief stem>.md on the next pass, until the briefs dated on or before the merge day close (research doc, For the dev cycle: docs/working/research-2026-12-15-critic-report-names.md).
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaGZ3CHNB8FkaSscj5n
