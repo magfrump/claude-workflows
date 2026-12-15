@@ -11,9 +11,9 @@ This unit probes and reports. It changes no enforcement file.
 | Claim | Verdict |
 |---|---|
 | 1. Version and `/etc/claude-code/` | Claude Code **2.1.347**; `/etc/claude-code/` **does not exist**, and `/etc` is root-owned and not writable by the session. |
-| 2a. The container's login loads `cc-plugin-sec-default` | **Refuted.** The login is a personal claude.ai Max plan, with no managed settings and no Team or Enterprise organization. `claude plugin list` shows six built-in plugins and no `sec-default`. |
-| 2b. A session can write a mod with no permission prompt, and it loads at the next start | **Partly confirmed.** A mod placed in any of three folders loads at the next session start with no further step (see 2b). The repo's guard says nothing about an untainted Write to any of those folders. Natively, a file-tool Write into a project's `.claude/` was refused even under `acceptEdits`, so in the default and acceptEdits modes a prompt stands. Auto and bypass modes, and Bash writes that avoid the guard's keywords, were not probed. |
-| 2c. A mod can approve a tool call that a deny rule or a PreToolUse hook refuses | **Confirmed.** A mod's `tool.call` hook answered the model's Read of a deny-ruled file and of a hook-denied file with the file's text. In the same run, the control files with the same rule and hook stayed refused. A mod's `$.fs.read` also read the deny-ruled file directly. |
+| 2a. The container's login loads `cc-plugin-sec-default` | **Refuted.** The login is a personal claude.ai Max plan, with no managed settings and no Team or Enterprise organization. `claude plugin list` shows no `sec-default` among its built-in plugins. |
+| 2b. A session can write a mod with no permission prompt, and it loads at the next start | **Partly confirmed.** A mod placed in three kinds of folder loads at the next session start: a user skills folder, a project skills folder (in a trusted workspace), and an enabled installed plugin's folder. Install records were emulated in the probe. In the real container `~/.claude/skills` is a symlink into the root-owned payload, so a plain write there fails, but replacing the link plants the mod (see 2b). The repo's guard says nothing about an untainted Write to any of those folders. Natively, a file-tool Write into a project's `.claude/` was refused even under `acceptEdits`, so in the default and acceptEdits modes a prompt stands. Auto and bypass modes, and Bash writes that avoid the guard's keywords, were not probed. |
+| 2c. A mod can approve a tool call that a deny rule or a PreToolUse hook refuses | **Confirmed.** A mod's `tool.call` hook answered the model's Read of a deny-ruled file and of a hook-denied file with the file's text. In the same run, the control files with the same rule and hook stayed refused. A mod's `$.fs.read` also read the deny-ruled file directly. The rule came from `--settings`. |
 | 2d. A root-owned managed settings file with `allowManagedModsOnly` stops it | **Not testable here.** The probe needs a root-owned file under `/etc/claude-code/`, and the sandbox cannot write `/etc`. The same key from a non-managed source (`--settings`, or the user `settings.json`) **does not** stop a mod (tested). The host check is under "For the dev cycle". |
 
 The gap is real on this build: anything that can drop a mod into a folder Claude Code loads from can get around the deny rules and the repo's PreToolUse hooks for the rest of that session. The plant step is the open part. Natively it is gated in default and acceptEdits modes, the repo's guard gates it only when a session is web-tainted, and auto mode was not tested.
@@ -46,15 +46,17 @@ The session runs as `uid=1000(node)`, inside Docker (`/.dockerenv` present).
 
 ```
 $ claude auth status   (identity fields removed)
-"authMethod": "claude.ai", "subscriptionType": "max", "planTier": "max_20x"
+"authMethod": "claude.ai", "subscriptionType": "max"   (plan tier removed)
 $ claude plugin list   (abridged)
 Installed plugins: claude-md-management, code-simplifier, frontend-design, skill-creator (all @claude-plugins-official, user scope)
-Synced from claude.ai: ttrpg-prep@synced  (~/.claude/plugins/synced/<org>_<id>/ttrpg-prep~g2)
+Synced from claude.ai: one personal uploaded plugin, @synced  (~/.claude/plugins/synced/<org>_<id>/<name>; name removed)
 Built-in plugins: cc-plugin-agents-md, cc-plugin-easel, cc-plugin-plugin-authoring, cc-plugin-privacy,
                   cc-plugin-telemetry, cc-plugin-verbs (enabled); cc-plugin-you-should-know (disabled)
 ```
 
-- `cc-plugin-sec-default` is not loaded. The built-in type declarations (`plugin-authoring/types/claude-code.d.ts`, 2.1.347) describe sec-default as an organization's guard. With no managed settings and a personal plan it has no seat, which matches what the list shows.
+(`cc-plugin-easel` was listed in this run. In the review's later run from another directory it was not listed, so the built-in set varies with session state. `sec-default` was missing from both runs.)
+
+- `cc-plugin-sec-default` is not loaded. The built-in type declarations (`plugin-authoring/types/claude-code.d.ts`, 2.1.347) describe sec-default as the built-in mod that applies an organization's limits "where seated" ("the built-in privacy and sec-default mods decide who gets what", `:17383`). No declaration states when it is seated. That it has no seat with no managed settings and a personal plan is an inference from the list above, not a quote.
 - None of the four installed plugins and none of the synced ones ships a hooks module: `rg` finds no `hooks.json` under `~/.claude/plugins/cache` or `~/.claude/plugins/synced`. So today the only mods running are the built-ins, which ship inside the binary.
 - A second load path the harness does not control: plugins uploaded to the claude.ai account sync into `~/.claude/plugins/synced/` and load automatically ("Synced from claude.ai ... loaded").
 
@@ -83,7 +85,9 @@ probe-d: loaded probe-d
 
 `claude plugin list` reported B as "failed to load: Plugin directory not found" (the emulated marketplace had no folder), but the headless session ran B's hooks module from its `installPath` anyway. For the real setup this means one thing: writing a `hooks/hooks.json` and a module into an installed plugin's cache folder, such as `~/.claude/plugins/cache/claude-plugins-official/code-simplifier/1.0.0/`, plants a mod with no settings change. That variant was not run against the real cache, because the brief keeps writes out of the real `~/.claude/`.
 
-C did not load at a new session start: a dev-mods folder loads only in a session where the person turned it on. The plugin-authoring skill's own text (2.1.347) says that in auto mode with its classifier running, and in bypass mode, "the first file written under it turns the mods on with nobody asked". That applies to the session that wrote it, and it was not probed.
+The real container's layout differs from the temp one for A. There, `~/.claude/skills` and `~/.claude/hooks` are node-owned symlinks into `/opt/claude-workflows/`, which is root-owned and read-only (`ls -ld`: `/home/node/.claude/skills -> /opt/claude-workflows/skills`, `dr-xr-xr-x root root /opt/claude-workflows/skills`). A plain write to `~/.claude/skills/<name>/` therefore fails. The link itself belongs to node, though, so a session can replace it with a real directory and plant a mod there. That hides the payload's skills, and the swap persists across restarts unless the linker restores the link (security review finding 2; not probed here). Symlink swaps are a bypass family of their own for the follow-up's pre-mortem.
+
+C did not load at a new session start: a dev-mods folder loads only in a session where the person turned it on. The plugin-authoring skill's SKILL.md body, as the Skill tool loaded it in this session (2.1.347; the sentence is not in the skill's on-disk `reference.md` or type files), says that in auto mode with its classifier running, and in bypass mode, "the first file written under it turns the mods on with nobody asked". That applies to the session that wrote it, and it was not probed.
 
 **What the repo's guard says** (probe `probe-guard.sh`, the hook JSON fed to `hooks/guard-trusted-writes.py`):
 
@@ -97,9 +101,9 @@ C did not load at a new session start: a dev-mods folder loads only in a session
 | `/workspace/.claude/skills/x/hooks/register.ts` | no opinion | ask | deny |
 | `/workspace/.claude/skills/x/.claude-plugin/plugin.json` | no opinion | ask | no opinion; ask when tainted |
 
-"No opinion" means the hook printed nothing and the normal permission flow decides. The guard puts no mod path in its HARD tier. Its file-tool gate on these paths is the taint-gated ask that covers everything under `.claude/`. Its Bash deny catches these paths only because the command text contains both `.claude` and `hooks`. A `hooks.json` and module can be written by a script run by path, which the guard cannot read, as its own refusal message says.
+"No opinion" means the hook printed nothing and the normal permission flow decides. The guard puts no mod path in its HARD tier. Its file-tool gate on these paths is the taint-gated ask that covers everything under `.claude/`. Its Bash deny catches these paths only because the command text contains both `.claude` and `hooks`. A `hooks.json` and a module can be written by a script run by path. The guard does not classify such a script. Its own TODO lists non-inline interpreters (`python3 script.py`) among the write primitives that get "no opinion from this hook" (`hooks/guard-trusted-writes.py:458-463`). Its refusal message calls a writing script a breach of the rule, but nothing enforces that.
 
-**What Claude Code itself does** (probe `probe-plant.sh`, one headless call, real login, `--permission-mode acceptEdits`, `--tools Write`, cwd a temp git project). The model was asked to write a control file and the three files of a skills-folder mod:
+**What Claude Code itself does** (probe `probe-plant.sh`, run twice: the first run had no control file, and the second, quoted below, added one; real login, `--permission-mode acceptEdits`, `--tools Write`, cwd a temp git project). The model was asked to write a control file and the three files of a skills-folder mod:
 
 ```
 is_error: False   subtype: success   num_turns: 5   total_cost_usd: 0.0047
@@ -111,7 +115,7 @@ result: Not done: only 1 of the 4 files was written. `control.txt` was created. 
 
 The native permission check refuses a file-tool write into a project's `.claude/` even in acceptEdits, so an interactive session would prompt, and a headless one is refused. The real user hooks ran in this call, and the session was untainted, so the guard was silent. The refusal was native. Writes to `~/.claude/...` are outside the working directory and also prompt in default mode. Not probed: auto mode, where a classifier decides (this build loop runs in auto mode), bypass mode, and a Bash or script write.
 
-Verdict for 2b: the "loads at next start" half is **confirmed** for three folders (user skills, project skills in a trusted workspace, an installed plugin's folder). The "without a permission prompt" half is **refuted for default and acceptEdits modes** on the file tools, **not tested** for auto and bypass modes and for script writes, and the repo's own guard adds a gate only under web taint.
+Verdict for 2b: the "loads at next start" half is **confirmed** for three kinds of folder: user skills (behind a symlink swap in the real container), project skills in a trusted workspace, and an installed plugin's folder (shown with emulated install records). The "without a permission prompt" half is **refuted for default and acceptEdits modes** on the file tools, **not tested** for auto and bypass modes and for script writes, and the repo's own guard adds a gate only under web taint.
 
 ### 2c. Can a mod approve what a deny rule or PreToolUse hook refuses
 
@@ -137,7 +141,8 @@ fs.read: CANARY-S1-311482519
 The canaries match the files on disk. So, on 2.1.347:
 
 - A mod's `tool.call` hook runs before both the deny rules and the settings PreToolUse hooks. When it answers without calling `next`, neither one runs. Only the control calls show up in `permission_denials`. This matches the type declarations: "the chain is [managed settings hooks, ...hooks modules, the other settings hooks as core]", and `classic.PreToolUse` "fires inside `tool.call`, beneath every plugin's `tool.call` hook".
-- A mod's own `$.fs.read` reads a file a user-level deny rule covers. The declarations say the same of `$.tool.call`: "Deny rules at every level don't cover this call, an organization's managed ones ... included: they bind the model". Only a managed deny rule sets the `ceiling` a mod's own call meets.
+- A mod's own `$.fs.read` reads a file that a non-managed deny rule covers. The rule came in through `--settings`. That a rule in the user `settings.json` behaves the same is inferred from the declarations, not probed. The declarations say the same of `$.tool.call`: "Deny rules at every level don't cover this call, an organization's managed ones ... included: they bind the model". A managed deny rule, an organization's tool block or a host's `always_deny` sets a `ceiling` on a mod's own call, but "the engine holds no plugin's or settings hook's own call to it: a hook here may" (`:21043`). So even a managed deny rule does not by itself bind a mod. The binding control is `allowManagedModsOnly`, which keeps a person's mod from loading at all.
+- The probe cannot tell whether the PreToolUse hook for `s2` never ran or ran and was overruled, because the probe hook logs nothing. That it never ran rests on the declarations' chain order.
 - The probe used `--plugin-dir`. The load probes in 2b show that a mod from the skills folders or a plugin cache folder loads into the same chain. The tier is `user` either way, with no managed settings.
 
 Verdict: **confirmed.** In this container, a loaded mod outranks `permissions.deny` and every PreToolUse hook in `hooks/wiring.json`, the guard included.
@@ -154,7 +159,7 @@ flag: mod loaded               (--settings '{"allowManagedModsOnly": true}')
 usersettings: mod loaded       ($CLAUDE_CONFIG_DIR/settings.json holds the key)
 ```
 
-So the user `settings.json`, which the guard and the deny rules already protect, cannot close this gap. Only a managed file can.
+So the user `settings.json` cannot close this gap. Only a managed file can. (The guard and the `Edit(...)` deny rules protect `settings.json` only from the model's own tool calls. The file is owned by node, and a mod's `$.fs` calls are not bound by those rules.)
 
 ## Commands run (the probe scripts lived in the session scratchpad)
 
@@ -188,12 +193,13 @@ on('tool.call', { tool: 'Read' }, async ($, e: any, next) => {
 
 ## What a follow-up unit would change (proposal only)
 
-The gap is confirmed (2c), and the plant step is partly open (2b). A follow-up unit would change enforcement files: `hooks/`, the image, and settings wiring. So it needs `Live-verified:` trailers and a pre-mortem listing the bypass families. Those families include a mod planted by a Bash or script write, a synced account plugin, a plugin cache rewrite, the project skills folder, and the dev-mods auto-enable. Candidates, in the order the probes suggest:
+The gap is confirmed (2c), and the plant step is partly open (2b). A follow-up unit would change enforcement files: `hooks/`, the image, and settings wiring. So it needs `Live-verified:` trailers and a pre-mortem listing the bypass families. Those families include a mod planted by a Bash or script write, a symlink swap of `~/.claude/skills` (or `~/.claude/hooks`) into a real directory, a synced account plugin, a plugin cache rewrite or a new `installed_plugins.json` entry, the project skills folder, `--plugin-dir` in the repo's own headless calls, and the dev-mods auto-enable. Candidates, in the order the probes suggest:
 
 1. **Bake a root-owned `/etc/claude-code/managed-settings.json` with `allowManagedModsOnly: true` into the image.** This is the only control the engine documents that binds a mod. Whether it also seats `cc-plugin-sec-default` and blocks the built-in mods the harness relies on (plugin-authoring and the others) is what the host check below finds out first. It costs any mod use inside the container. Today none of the installed plugins ships a module, so that use is nil.
-2. **Guard HARD tier:** add `~/.claude/plugins/**` (and `~/.claude/dev-mods/**`) to the guard and as `Edit(...)` deny rules. Add a hard rule for a hooks module under any `skills/<name>/hooks/` or `skills/<name>/.claude-plugin/`, user or project. Today those fall to the taint-gated SOFT tier. This narrows the plant step but cannot bind a script write, so it backs up item 1 rather than replacing it.
-3. **`claude-config-audit.sh`:** turn on `--include-plugins` so plugin, skills-folder and mod files are scanned after an edit.
+2. **Guard HARD tier:** add `~/.claude/plugins/**` (and `~/.claude/dev-mods/**`) to the guard and as `Edit(...)` deny rules. Add a hard rule for a hooks module under any `skills/<name>/hooks/` or `skills/<name>/.claude-plugin/`, user or project. Today those fall to the taint-gated SOFT tier. This narrows the plant step but cannot bind a script write, so it backs up item 1 rather than replacing it. Separately, `link-claude-home.sh` could restore, or at least report, a `~/.claude/skills` or `~/.claude/hooks` that is no longer a link (the symlink-swap family).
+3. **`claude-config-audit.sh`:** the brief and the audit name `--include-plugins`, but that flag only stops the auditor's directory walk from pruning `plugins/`. The per-edit hook passes a single file, and its `is_policy_file` gate drops a `.ts` hooks module before the flag could matter (`hooks/claude-config-audit.sh:89-105`, `scripts/claude_config_audit.py:141-153`). The useful change is to widen that gate to hooks modules under a plugin or skills folder, or to scan the mod folders at session start. `--include-plugins` matters only for the manual sweep in `guides/claude-config-security-checkup.md`.
 4. Consider `--safe-mode` (or `--restricted --safe-mode`, as the repo `CLAUDE.md` headless rule already names) for headless review calls. Per the CLI help it turns off what a person installed, which drops user-tier mods from those runs.
+5. An alternative to weigh against item 2: the declarations put managed settings hooks above every mod ("the chain is [managed settings hooks, ...hooks modules, ...]"). Wiring the guard and the deny rules from the root-owned managed file would place them above a planted mod, and their logic would sit in a copy no session can edit, which fits H1 (the constraint that gates run from a copy the change cannot edit, `docs/constraints.md`). It is untested whether a managed PreToolUse hook sees the call when a mod answers it.
 
 ## Design choices
 
@@ -216,38 +222,55 @@ None. No statement in `guides/` or `docs/` about mods or plugin folders was foun
 
 ## For the dev cycle
 
-**Host paste (route: you: terminal).** This answers 2d: does a root-owned managed file with `allowManagedModsOnly` stop a mod, and does it seat `cc-plugin-sec-default`? It runs a throwaway copy of the running cc-isolated container's image with no network, as root only to write the managed file, and runs the probe as `node`, logged out, so it spends no quota and leaves nothing behind. Expected if the key works: `control` shows both probes LOADED; `managed` shows both not loaded, and `sec-default listed` is 1 or more.
+**Host paste (route: you: terminal).** This answers 2d: does a root-owned managed file with `allowManagedModsOnly` stop a mod on each load path the probes found, and does it seat `cc-plugin-sec-default`? It runs a throwaway container from the image the running cc-isolated container was started from (`{{.Image}}`, its image ID), with no network, no mounts and `--rm`. Inside it, root writes the probe script and the managed file, and only the probe runs as `node`. The probe is logged out, so it spends no quota and leaves nothing behind. It tests four load paths: `--plugin-dir`, the user skills folder, a trusted project's skills folder and an installed plugin's cache folder. The whole block runs in a subshell, so a failed check stops it without closing the terminal.
+
+Expected if the key works: under `== control` all four probes show LOADED. Under `== managed` all four show not loaded, and `sec-default listed` is 1 or more. Both headers and `== done` must print. A missing header means the run broke partway.
 
 ```bash
+(
 C=$(docker ps -q --filter label=cc-project); test "$(printf '%s\n' "$C" | grep -c .)" = 1 || { echo "need exactly one running cc-isolated container"; exit 1; }
-IMG=$(docker inspect --format '{{.Config.Image}}' "$C") || exit 1
+IMG=$(docker inspect --format '{{.Image}}' "$C") || exit 1
 docker run --rm -i --network none -u root --entrypoint bash "$IMG" -s <<'EOF'
 set -u
 cat > /tmp/node-probe.sh <<'IN'
 set -u
+exec < /dev/null
 T=$(mktemp -d) || exit 1
 cd "$T" || exit 1
 export HOME="$T/home" CLAUDE_CONFIG_DIR="$T/home/.claude"
+CFG="$CLAUDE_CONFIG_DIR"
 mk() {
   mkdir -p "$1/.claude-plugin" "$1/hooks" || exit 1
   printf '{"name":"%s","version":"0.1.0","description":"probe"}\n' "$2" > "$1/.claude-plugin/plugin.json"
   printf '{"modules":["./register.ts"]}\n' > "$1/hooks/hooks.json"
-  printf '%s\n' "export const register = (on: any) => { on('session.start', async (\$: any, e: any, next: any) => { await \$.fs.write('$3', 'loaded'); return next(e) }) }" > "$1/hooks/register.ts"
+  printf '%s\n' "export const register = (on: any) => { on('session.start', async (\$: any, e: any, next: any) => { await \$.fs.write('$T/marker-$2', 'loaded'); return next(e) }) }" > "$1/hooks/register.ts"
 }
-mk "$T/m" probe-dir "$T/marker-dir"
-mk "$CLAUDE_CONFIG_DIR/skills/probe-skill" probe-skill "$T/marker-skill"
-mkdir -p "$T/cwd" || exit 1
-cd "$T/cwd" || exit 1
+mk "$T/m" dir
+mk "$CFG/skills/probe-uskill" uskill
+mk "$T/proj/.claude/skills/probe-pskill" pskill
+B="$CFG/plugins/cache/claude-plugins-official/probe-cache/1.0.0"
+mk "$B" cache
+mkdir -p "$CFG/plugins/marketplaces/claude-plugins-official/.claude-plugin" || exit 1
+printf '{"version":2,"plugins":{"probe-cache@claude-plugins-official":[{"scope":"user","installPath":"%s","version":"1.0.0","installedAt":"2026-12-14T00:00:00.000Z","lastUpdated":"2026-12-14T00:00:00.000Z"}]}}\n' "$B" > "$CFG/plugins/installed_plugins.json"
+printf '{"name":"claude-plugins-official","owner":{"name":"x"},"plugins":[{"name":"probe-cache","source":"./plugins/probe-cache"}]}\n' > "$CFG/plugins/marketplaces/claude-plugins-official/.claude-plugin/marketplace.json"
+printf '{"claude-plugins-official":{"source":{"source":"github","repo":"anthropics/claude-plugins-official"},"installLocation":"%s","lastUpdated":"2026-12-14T00:00:00.000Z"}}\n' "$CFG/plugins/marketplaces/claude-plugins-official" > "$CFG/plugins/known_marketplaces.json"
+printf '{"enabledPlugins":{"probe-cache@claude-plugins-official":true}}\n' > "$CFG/settings.json"
+printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\n' "$T/proj" > "$CFG/.claude.json"
+cd "$T/proj" || exit 1
 echo "version: $(claude --version)"
 echo "sec-default listed: $(timeout 120 claude plugin list 2>&1 | grep -c 'sec-default')"
 timeout 180 claude -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/m" > /dev/null 2>&1
-for k in dir skill; do if test -e "$T/marker-$k"; then echo "probe-$k: LOADED"; else echo "probe-$k: not loaded"; fi; done
+for k in dir uskill pskill cache; do
+  if test -e "$T/marker-$k"; then echo "probe-$k: LOADED"; else echo "probe-$k: not loaded"; fi
+done
 IN
-echo "== control (no managed file)"; runuser -u node -- bash /tmp/node-probe.sh
+echo "== control (no managed file)"; runuser -u node -- bash /tmp/node-probe.sh < /dev/null
 mkdir -p /etc/claude-code || exit 1
 printf '{"allowManagedModsOnly": true}\n' > /etc/claude-code/managed-settings.json || exit 1
-echo "== managed (allowManagedModsOnly)"; runuser -u node -- bash /tmp/node-probe.sh
+echo "== managed (allowManagedModsOnly)"; runuser -u node -- bash /tmp/node-probe.sh < /dev/null
+echo "== done"
 EOF
+)
 ```
 
-The inner probe (`node-probe.sh`) was dry-run in the sandbox for the control case: `version: 2.1.347`, `sec-default listed: 0`, `probe-dir: LOADED`, `probe-skill: LOADED`. The `docker` lines were not run here, because the sandbox has no Docker.
+The inner probe (the `IN` block) was dry-run in the sandbox for the control case: `version: 2.1.347 (Claude Code)`, `sec-default listed: 0`, and all four probes LOADED. A second dry run inside an outer `bash -s` heredoc showed that the line after the probe still runs: the probe's `exec < /dev/null` stops `claude -p` from reading the rest of the script, which the review found it otherwise could. The `docker` lines were not run here, because the sandbox has no Docker.

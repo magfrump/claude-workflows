@@ -151,8 +151,8 @@ By the doc's own quote, managed-settings hooks run before every mod's `tool.call
 
 **Evidence:**
 ```
-49: "authMethod": "claude.ai", "subscriptionType": "max", "planTier": "max_20x"
-52: Synced from claude.ai: ttrpg-prep@synced  (~/.claude/plugins/synced/<org>_<id>/ttrpg-prep~g2)
+49: "authMethod": "claude.ai", "subscriptionType": "max", "planTier": "<removed>"
+52: Synced from claude.ai: <personal-plugin>@synced  (~/.claude/plugins/synced/<org>_<id>/<personal-plugin>~g2)
 182: on('tool.call', { tool: 'Read' }, async ($, e: any, next) => {
 ```
 
