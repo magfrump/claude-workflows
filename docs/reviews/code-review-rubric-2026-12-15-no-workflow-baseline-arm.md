@@ -1,0 +1,84 @@
+Commit: f9aeebed
+Fact-check runs: 1
+# Code Review Rubric
+
+**Scope:** feat/no-workflow-baseline-arm, full branch 9c29f339...f9aeebed (pass 1, `--loop-pass`) | **Reviewed:** 2026-12-15 | **Status: 🟡 CONDITIONAL PASS** — 5 amber item(s) awaiting resolution or justification
+
+---
+
+## 🔴 Must Fix
+
+None.
+
+---
+
+## 🟡 Must Address
+
+| # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
+|---|---|---|---|---|---|---|---|---|
+| A1 | The W3 evidence says the baseline wrote revisit conditions on 3/3 decisions; dd3's baseline report has none (2/3), and dd1's table lists only the rejected options (`docs/working/research-2026-12-15-no-workflow-baseline-arm.md:114`, `:138`). This is the evidence for the one proposed cut. | Docs (evidence) | Incorrect (high) | Fact-check claims 18a, 20 | for-author | — | 🟡 Open | — |
+| A2 | Test 6 is named "...naming the value" but asserts only the message prefix; a mutation dropping the value passed (`test/generate-reports-arm.bats:178-188`). | Tests | Incorrect (high) | Fact-check claim 24b; api-consistency #5 | for-author | — | 🟡 Open | — |
+| A3 | "--safe-mode still dropping user skills, plugins and memory" omits that built-in plugins and bundled skills still load (none invocable: no Skill tool) (`test/skills/generate-reports.bash:98-100`). | Docs (comment) | Mostly Accurate | Fact-check claim 26 | for-author | — | 🟡 Open | — |
+| A4 | "No skill or workflow text reaches the model" holds for divergent-design only; other runners' `fixture_prompt` carries skill text (`test/skills/generate-reports.bash:100-101`). Performance #2 adds the quota cost of a contaminated baseline; api-consistency #4 the naming angle. | Docs (comment) | Mostly Accurate | Fact-check claim 27 + performance #2 + api-consistency #4 | for-author | — | 🟡 Open | — |
+| A5 | The stub header says it knows "every flag the generator may pass"; it lacks `--allowedTools`, `--disallowedTools`, `--permission-mode`, `--permission-prompts` (fails closed on them) (`test/generate-reports-arm.bats:9-10,25-30`). | Tests (comment) | Mostly Accurate | Fact-check claim 22 | for-author | — | 🟡 Open | — |
+
+---
+
+## 🟢 Consider
+
+| # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|
+| C1 | `skill_has_reports` globs `output/*.report.md`, so baseline-only reports would switch on a skill's report suites, contradicting "no eval suite grades them" (`test/skills/runner-contract.bash:137-148`). | api-consistency #1 | Minor | for-author | — | 🟢 Open |
+| C2 | The stamp's `arm <name>` line is outside `report_stamp`'s documented grammar (`test/skills/runner-contract.bash:198-211`, `generate-reports.bash:228`). | api-consistency #2 | Minor | for-author | — | 🟢 Open |
+| C3 | The baseline stamp carries a `skill` hash the arm does not consume. | api-consistency #3 | Informational | for-author | — | 🟢 Open |
+| C4 | The arm suffix is not reserved: a fixture named `X.no-workflow` collides with fixture `X`'s baseline files (`generate-reports.bash:208-226`). | security #1 | Informational | for-author | — | 🟢 Open |
+| C5 | The cut unit says to re-run both arms, but the baseline's inputs do not change with a workflow edit (`research doc:187`). | performance #1 | Informational | for-author | — | 🟢 Open |
+| C6 | Research-doc wording: "not by exit code" (runs are judged by exit code and result event, :10); skill-arm stamps did change (harness line, :17); outcome table cites (dd1 r:5-9 has 3 rows and the cron is pruned on delay; dd2's 22 KB is r:3, :84); "labelled no assumption" vs dd2 r:12's caveat (:124). | Fact-check claims 1, 4, 13, 19 | Mostly Accurate (loop records) | for-author | — | 🟢 Open |
+| C7 | Refusal quotes with `%q` while `FIXTURE_*` errors use `'...'`; matches the `CLAUDE_FLAGS` precedent. | api-consistency #5 | Informational | for-author | — | 🟢 Open |
+
+---
+
+## ↩️ Considered Overrides
+
+| Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
+|---|---|---|---|---|
+| `skill-fixtures` / 2026-09-24 | CLAUDE_FLAGS/CLAUDE_MODEL word-split into claude argv (`generate-reports.bash`) | 🟢 → Won't-Fix (intended) | operator-controlled | Inherited; security traced CLAUDE_FLAGS adding a system prompt in the baseline arm and did not re-raise it. |
+| `skill-fixtures` / 2026-09-24 | Runners sourced into the generator's global scope (C6) | 🟡 → accepted | settled | Inherited; a runner re-setting REPORT_ARM after validation fails closed at the stamp check. |
+| `skill-fixtures` / 2026-09-24 | `trap ... RETURN` skipped under set -e | 🟢 → Won't-Fix | settled | Inherited; not re-raised. |
+| `skill-fixtures` / 2026-09-24 | `--tools` variadic swallowing a CLAUDE_FLAGS word | 🟢 → Won't-Fix (intended) | settled | Inherited; not re-raised. |
+| `skill-fixtures` / 2026-09-24 | `RUNNER_ALLOWED_TOOLS` naming mismatch | 🟢 → Won't-Fix | settled | Inherited; not re-raised. |
+
+The override-log scan was a targeted grep for the changed files' paths and identifiers (`generate-reports`, `runner-contract`, `REPORT_ARM`, `divergent-design/output`, `system-prompt-file`), not a whole-file read.
+
+---
+
+## ✅ Confirmed Good
+
+Confirmed-Good rows rest on Stage 2.5 verdicts, which a `--loop-pass` skips; routed endorsement claims (security: argv parity of the two arms) are pending execution verification until the final confirming pass.
+
+---
+
+## ⚠️ Unverified Findings
+
+All findings' evidence resolved.
+
+---
+
+## ⏭️ Skipped Core Critics
+
+All core critics ran; no skips applied.
+
+---
+
+## 🧩 Composition check
+
+| Cluster | File / lines | Fragments | Disposition |
+|---|---|---|---|
+| 1 | `test/skills/generate-reports.bash:97-107` | FC-26, FC-27, perf-2, api-4 | distinct defects: each states its own mechanism and fix (comment accuracy, quota, naming); A4 already joins three of them |
+| 2 | `test/skills/generate-reports.bash:208-228` | sec-1, api-2, api-3 | distinct defects: path collision vs stamp grammar vs stamp content |
+
+---
+
+To pass review: all 🔴 items must be resolved. All 🟡 items must be either fixed or
+carry a qualifying author note (a discoverable TODO or a concrete revisit trigger; see
+"Qualifying author note" in `skills/code-review/references/rubric.md`). 🟢 items are optional.
