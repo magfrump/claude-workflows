@@ -29,6 +29,7 @@ The index below is generated — edit entries, not the table.
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, the 917-line hook th... | 2026-12-14 |
 | [Q-477](#q-477--merge-gate-2026-12-15-bound-review-by-choice-1d0275f1b3eb) | you: judgment | Merge the rule that bounds "review by choice" in the dev-cycle skill, at 1d0275f1? It is the unit you asked... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
+| [Q-480](#q-480--merge-2026-12-15-remembered-go-ahead-probe-822bfd9a1f5d) | you: judgment | Merge the remembered go-ahead probe at its new tip, 822bfd9a? You approved it once already, as Q-468 [1] at... | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
@@ -450,3 +451,50 @@ The options are the loop's, in its numbers:
 >
 > Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
+
+### Q-480 · merge-2026-12-15-remembered-go-ahead-probe-822bfd9a1f5d
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Merge the remembered go-ahead probe at its new tip, 822bfd9a? You approved it once already, as Q-468 [1] at the old tip 0525e2f6; the gate then refused that merge for a conflict with main, and the loop has merged main in. This entry exists only because an approval names one tip.
+
+**If you say no:** nothing merges. The research doc you approved stays off main, and roadmap item "can a remembered go-ahead skip /active approval?" stays open.
+
+What is the same: the research doc, unchanged since the tip you approved (`git diff 0525e2f6 822bfd9a` on it is empty). Its finding stands as Q-468 put it: on Claude Code 2.1.347, a remembered "always commit after you edit" in auto memory did not override an explicit ask-before-commit rule, in any of four runs; a memory line that names the mode itself, and the interactive screen, were not tested.
+
+What is new since you approved (three commits and the marker, review records only):
+- **The merge of main.** Two report files conflicted, `docs/reviews/code-fact-check-report.md` and `code-fact-check-submitted-claims.md`, which this loop and another review had both written under the same names. Main's copies stay as they are; the loop moved its own to names ending in the date and branch, byte for byte the same files (checked here against the old tip).
+- **A repair to the loop's own rubric.** Two blank lines had split its tables, which is why Q-468 told you the gate could not read it. The diff removes those two blank lines and no other line (checked here), and the gate now reads it: 0 red and 5 amber rows, none open.
+- **No review pass ran on these.** The loop had used its three passes; the review-fix workflow's rule for a send-back with an unchanged code diff lets the merge go unreviewed, and the branch changes nothing outside `docs/`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at 822bfd9a next iteration; the roadmap item closes with the untested mode-naming variant stated as a residual | None more | The moved report files or the rubric repair hide a slip no pass read; they are review records, and one `git revert` undoes the merge |
+| **[2] drop** | The brief closes and nothing merges | None | The result you approved is lost |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 3 of 4) | Another merge entry | That pass may change more than you asked |
+
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md`, 0 red and 5 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+- **What a merge touches:** the research doc, twelve files under `docs/reviews/` (the rubric among them) and the brief's Status line. Nothing outside `docs/`; no instruction file, dot path or gate code. It is a review brief by choice, not because the gate would refuse it.
+- **Read:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md` on branch `research/remembered-go-ahead-probe`; what changed since your approval, `git diff 0525e2f6 822bfd9a --stat`.
+- **Blocks:** roadmap In flight "Agent: can a remembered go-ahead skip /active approval?".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP 822bfd9a1f5da4f560cd177a43ab170325cbc804. `--check`'s lines, as printed (the marker has no body):
+
+> ok docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md 822bfd9a1f5da4f560cd177a43ab170325cbc804 43bceefd3d8c49ea53507a10ce10d240d748f732
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-2026-12-14-research-remembered-go-ahead-probe.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r1-remembered-go-ahead-p3.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r1-remembered-go-ahead.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r2-remembered-go-ahead-p3.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r2-remembered-go-ahead.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r3-remembered-go-ahead-p3.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r3-remembered-go-ahead.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-submitted-claims-2026-12-14-research-remembered-go-ahead-probe.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/security-review-2026-12-14-final.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/security-review-2026-12-14-pass3.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/security-review-2026-12-14.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md M docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md
+> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/working/research-2026-12-15-remembered-go-ahead-probe.md
+> rubric docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md: clean docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md: 0 red and 5 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md: 1, 3, 3 (the loop's own count, not checked)
