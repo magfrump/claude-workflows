@@ -38,6 +38,7 @@ No choice here had 3+ viable options, so no divergent design ran.
 - Failure-pattern grep: FP-029, FP-093
   - FP-029 (a markdown link to a file that does not exist on the target branch; the same risk applies to an anchor): the new branch-strategy link reuses an anchor already linked from `workflows/review-fix-loop.md`, and the heading `#### 1. Gate checks` was checked to exist.
   - FP-093 (instruction surfaces that contradict each other): this is the branch-strategy fix itself; pointing at step 1a keeps one source of truth for the cap.
+- Failure-pattern skip: the one fix(...) commit corrects review findings in docs (a missed residue line, a stale decision note, a missing risk sentence), a recurrence of FP-093's instruction-drift class rather than a new pattern.
 - Line numbers in the brief are the audit's (at 97d22f96); all text was found by content.
 
 ## For the dev cycle
