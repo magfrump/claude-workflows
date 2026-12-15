@@ -119,7 +119,7 @@ ges_recorded() { local f; for f in docs/working/cycles/cycle-*.md; do rawfile "$
 # heading (ANSWER_HEADING) pins the answer to one state, as a merge entry's pins a tip: "ID · git-exec-state-" and the
 # hash's first 16 digits. This lib reads no line of the questions files or the answers files, so an answer is what
 # check_answer reads (the option rule is its own: OPTION_AWK's comment in the reader lib): text after an option it takes
-# is not read, and "seen" or prose is unrecognized, which declines. The messages below state what was read, never what the
+# is not read, and "seen" or prose is unrecognized, which declines a closed entry (an open one refuses). The messages below state what was read, never what the
 # cycle does next: that is the skill's 7c lines.
 ges_refuse() { echo "refuse baseline: $1"; }
 ges_decline() { echo "declined: $1, so the state is not accepted"; }
