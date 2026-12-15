@@ -133,8 +133,8 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
   (`docs/human-author/answers-*`) or a `docs/decisions/` record naming the owner's call, never a
   loop's branch or marker, is applied, one line quoting it with its PATH:LINE. The test governs
   asking before an act (a spend, an edit to what is theirs), while an answer can still stop
-  it, not the merge of work already done, which the brief's `Policy:` line (step 8) and, at
-  the merge, the self-merge floor and the never globs (step 7) decide; a loop's pick is still
+  it, not the merge of work already done: the brief's policy (step 8) and `--merge`
+  (step 7) decide whether that waits for them; a loop's pick is still
   put to it where a merge entry names it, and a self-merged brief's pick is named under its
   `merged` line (step 7). A claim of no
   signal ("nothing has pointed at this", "no repo has asked") names what was searched, the other
@@ -1105,22 +1105,21 @@ change: a real choice of theirs about the finished work (whether it lands at all
 form) that no answer or decision of theirs has settled, the sentence naming the choice and
 which of **[2] drop** and **[3] changes needed** it could end in; an answer of theirs that
 asks to see the unit before it lands is one, quoted with its PATH:LINE. These are not
-reasons: quota the loop will spend (the entry is filed after the spend and authorizes
-nothing; a spend that needs the owner is asked before the brief is written, by the Rules'
-"One decision per entry"); a finding that may later lead to a change in what is theirs (the
-later unit that makes that change has its own policy line: the self-merge floor refuses an
-instruction file, `docs/constraints.md`, `docs/decisions/` and `docs/dev-cycle.md`, so that
-unit comes as a merge entry of its own, and a host-run file is the next case); and the kind
-of path the work changes, or how many sessions run it (the owner's `Self-merge never:` line
-says which kinds wait for them: a path off the floor and off that line self-merges, a
-host-run file included, and a glob to add there is its own question). A path the floor or a
-never glob refuses is not a choice: that brief is review without the sentence, and the
-record's `8.` line names the path, as `(review: REASON)`. A merge entry costs the owner a
-read and holds finished work until they answer, so a brief with no such reason is written
-`Policy: self-merge`. The record's `8.` line gives each by-choice brief's reason inside its
-`briefs:` text, in a parenthesis of its own directly after the brief's path,
-`(review by choice: REASON)`, never the bare words or a clause of a longer parenthesis, so
-the reasons can be counted from the records alone.
+reasons: quota the loop will spend (it is spent before the entry is filed, so no answer to
+the entry can stop it; a spend that needs the owner is asked before the brief is written, by
+the Rules' "One decision per entry"); a finding that may later lead to a change in what is
+theirs (the later unit that makes that change has its own policy line, from the rules
+above); and the kind of path the work changes, or how many sessions run it (beyond the
+floor, the owner's `Self-merge never:` line says which kinds of path wait for them, and a
+glob to add there, for a file that runs on their host or for any other kind, is its own
+question). A path the floor or a never glob refuses is not a choice: that brief is review
+without the sentence, and the record's `8.` line gives the path or the rule that refuses
+it, as `(review: REASON)`. A merge entry costs the owner a read and holds finished work
+until they answer, so a brief with no such reason is written `Policy: self-merge`. The
+record's `8.` line gives each by-choice brief's reason inside its `briefs:` text, in a
+parenthesis of its own directly after the brief's path, `(review by choice: REASON)`, never
+the bare words or a clause of a longer parenthesis, so the reasons can be counted from the
+records alone.
 
 **Riders.** As it writes a brief, the cycle reads the roadmap's Ideas for the brief's
 riders (a Now or Next item that rides with a unit follows the hold rule above instead): an
