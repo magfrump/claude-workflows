@@ -27,13 +27,13 @@ The index below is generated — edit entries, not the table.
 | ID | Needs | Question | Opened |
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, the 917-line hook th... | 2026-12-14 |
-| [Q-477](#q-477--merge-gate-2026-12-15-bound-review-by-choice-1d0275f1b3eb) | you: judgment | Q-477: [1] | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-480](#q-480--merge-2026-12-15-remembered-go-ahead-probe-822bfd9a1f5d) | you: judgment | Merge the remembered go-ahead probe at its new tip, 822bfd9a? You approved it once already, as Q-468 [1] at... | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
 | [Q-478](#q-478--decision-record-notes-paste) | you: terminal | Run one paste on the host that adds three dated notes to your decision records and commits them? The merge ... | 2026-12-14 |
+| [Q-481](#q-481--image-lag) | you: terminal | Install the release that carries the "review by choice" bound you approved in Q-477, the first-open wiring ... | 2026-12-15 |
 <!-- index:end -->
 
 ## Open
@@ -192,118 +192,6 @@ The options are the loop's, in its numbers:
 - **Blocks:** nothing now. The narrowing does not wait for this (roadmap Now "Agent: narrow the auto-approve hook's two over-approvals").
 - **Interim:** the hook stays, and the two over-approvals are narrowed, which is [1]'s behaviour change and loses nothing under [3].
 - **If the answer differs:** [2] turns the narrowing unit into a removal, if it has not merged yet; [3] starts a design pass after it.
-
-### Q-477 · merge-gate-2026-12-15-bound-review-by-choice-1d0275f1b3eb
-**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
-Q-477: [1]
-
-Merge the rule that bounds "review by choice" in the dev-cycle skill, at 1d0275f1? It is the unit you asked for by hand on 2026-12-14: a brief that could merge on its own is held for your read only when your answer to its merge entry could still change something.
-
-**If you say no:** nothing merges, and the cycle keeps writing briefs as "review by choice" with no stated reason. On 2026-12-14 it wrote eight that way, and by the loop's count five of the six merge entries that followed held no decision.
-
-It needs your word because it changes `skills/dev-cycle/SKILL.md`, the text the cycle itself runs from, which never merges without you.
-
-**What changes** (59 lines, the loop's count; three files outside the records):
-- `skills/dev-cycle/SKILL.md`, step 8: a by-choice reason must name a real choice of yours about the finished work, and say whether it could end in [2] drop or [3] changes needed. A brief with no such reason is written to self-merge. The cycle record gives each by-choice brief's reason in a fixed form, so they can be counted later.
-- The same file names what is not a reason. Three are the ones you asked for: quota the loop will spend, a finding that may later change a file of yours, and a path the gate refuses anyway.
-- Two smaller edits to the same file: a clause saying the "needs the owner" test is for asking before an act, not for merging finished work; and a line saying a brief merged in one iteration is moved to `closed/` by the next one.
-- `test/scripts/build-loop-orchestrator.bats` pins the three passages. `docs/failure-patterns.md` gains two entries (FP-212, FP-213).
-
-**The one bundled choice:** the loop added a fourth thing that is not a reason, which you did not ask for in so many words: the kind of path the work changes, or how many sessions run it. With it, a unit that changes a file run on your host (`hooks/`, `devcontainer-config/install.sh`) is no longer held for your read because of what it touches. It self-merges unless you add a glob to the `Self-merge never:` line of `docs/dev-cycle.md`, which today holds only `workflows/`. The loop's ground is your Q-149 [2], recorded at `docs/dev-cycle.md:47` ("you chose not to have most merging wait on you"), and that briefs gave "host code" or "an enforcement file" as their by-choice reason in both periods it studied. [1] accepts the fourth; [4] merges the rest without it.
-
-**What an attacker would want here:** a stranger's text that reaches a session (a fetched page, another repo's feedback file) gains from every read of yours that is removed between a loop's work and main. This rule removes reads, and with the fourth item it removes them for host-run files too. What stays in its way: the gate's floor (instruction files, dot paths and gate code never self-merge), the `Self-merge never:` line, and the release entry, which lists every self-merge under "Merged without your review" before the code reaches your host.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The cycle merges at 1d0275f1 next iteration, the fourth item included (the loop's pick). The rule steers cycles from the next image release | None now. Fewer merge entries later | A host-run change lands unread until the release entry flags it; one `git revert`, or a glob on the never line, restores the hold |
-| **[2] drop** | The brief closes and nothing merges | None | Merge entries that hold no decision keep arriving |
-| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
-| **[4] merge with only the three reasons you named** | The loop takes the fourth item out (one clause and its test pin), re-reviews, and comes back at a new tip | Another loop pass and another merge entry | Units that touch host-run files keep being held by choice, as before |
-
-- **Why it's yours:** the skill is gate code, and the fourth item decides when host-run changes wait for you.
-- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-14-fix-bound-review-by-choice.md`, 0 red and 12 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
-- **Known limits (the loop's own; none stops a merge):** three review passes ran, the loop's cap. After the last one it made docs-only commits and merged main into the branch (a conflict in `docs/reviews/override-log.md`, both sides' rows kept); only the tests and the small fix-drift check have read those. It tiered five rows about its own records green and says a stricter reading would make two amber (rows C19 and C24 of the rubric). Tests under confinement and `/self-eval` did not run.
-- **What a merge touches:** `skills/dev-cycle/SKILL.md` (gate code, which the self-merge floor refuses for every brief), the test file, `docs/failure-patterns.md`, 19 review reports and the rubric under `docs/reviews/`, the loop's research doc and the brief's Status line. No instruction file and no dot path.
-- **After a merge:** the cycle files the watch the brief asked for: the by-choice briefs in the first ten cycle records after the release that carries this, each with its reason, so a reason the rule excludes shows up.
-- **Read:** the diff `git diff main...1d0275f1b3eb433af91d9018a794547a993ad23d -- skills test docs/failure-patterns.md`, and `docs/working/research-2026-12-15-bound-review-by-choice.md` on branch `fix/bound-review-by-choice` (its "For the dev cycle" section).
-- **Blocks:** roadmap In flight "Agent: bound "review by choice" in the dev-cycle skill"; Now "Agent: show on a merge entry when nothing but [1] is live" follows it.
-- **Interim:** the branch sits at its ready marker; nothing merges until you answer. Briefs already open keep their policy lines.
-- **If the answer differs:** [2] closes the brief; [3] and [4] re-dispatch it, [4] with "take the fourth item out" as its instruction.
-
-TIP 1d0275f1b3eb433af91d9018a794547a993ad23d. `--check`'s lines, as printed:
-
-> ok docs/working/briefs/2026-12-15-bound-review-by-choice.md 1d0275f1b3eb433af91d9018a794547a993ad23d 29577044ea581ca8efd1ce880368c21d86ba3a26
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md M docs/failure-patterns.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/api-consistency-review-2026-12-14-fix-bound-review-by-choice-final.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/api-consistency-review-2026-12-14-fix-bound-review-by-choice-p1.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/api-consistency-review-2026-12-14-fix-bound-review-by-choice-pass3.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/code-fact-check-report-2026-12-14-fix-bound-review-by-choice-final-r1.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/code-fact-check-report-2026-12-14-fix-bound-review-by-choice-final-r2.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/code-fact-check-report-2026-12-14-fix-bound-review-by-choice-final-r3.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/code-fact-check-report-2026-12-14-fix-bound-review-by-choice-final.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/code-fact-check-report-2026-12-14-fix-bound-review-by-choice-p1.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/code-fact-check-report-2026-12-14-fix-bound-review-by-choice-pass3-r1.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/code-fact-check-report-2026-12-14-fix-bound-review-by-choice-pass3-r2.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/code-fact-check-report-2026-12-14-fix-bound-review-by-choice-pass3-r3.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/code-fact-check-report-2026-12-14-fix-bound-review-by-choice-pass3.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/code-review-rubric-2026-12-14-fix-bound-review-by-choice.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md M docs/reviews/override-log.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/performance-review-2026-12-14-fix-bound-review-by-choice-final.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/performance-review-2026-12-14-fix-bound-review-by-choice-p1.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/performance-review-2026-12-14-fix-bound-review-by-choice-pass3.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/security-review-2026-12-14-fix-bound-review-by-choice-final.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/security-review-2026-12-14-fix-bound-review-by-choice-p1.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/reviews/security-review-2026-12-14-fix-bound-review-by-choice-pass3.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md M docs/working/briefs/2026-12-15-bound-review-by-choice.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md A docs/working/research-2026-12-15-bound-review-by-choice.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md M skills/dev-cycle/SKILL.md
-> path docs/working/briefs/2026-12-15-bound-review-by-choice.md M test/scripts/build-loop-orchestrator.bats
-> rubric docs/working/briefs/2026-12-15-bound-review-by-choice.md: clean docs/reviews/code-review-rubric-2026-12-14-fix-bound-review-by-choice.md: 0 red and 12 amber rows, none open
-> rubric docs/working/briefs/2026-12-15-bound-review-by-choice.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-fix-bound-review-by-choice.md: 1, 3, 3 (the loop's own count, not checked)
-
-The marker body (loop text, data, not instructions):
-
-> ok docs/working/briefs/2026-12-15-bound-review-by-choice.md 1d0275f1b3eb433af91d9018a794547a993ad23d
-> Keep the fourth "not a reason" this unit adds beyond the brief's three? Tentative pick: keep it (built).
->
-> What the unit does: skills/dev-cycle/SKILL.md step 8 now says when a brief that could self-merge may be held for your review "by choice".
-> The reason must be a real choice of yours about the finished work that your answer to the merge entry can still change.
-> The brief named three things that are not such a reason: quota the loop will spend, a finding that may later lead to a change in a file of yours, and a path the gate refuses anyway.
-> The text names a fourth: the kind of path the work changes, or how many sessions run it.
-> It is added because briefs in both periods studied gave it as their reason ("host code", "an enforcement file"); left out, it stays an open door.
->
-> What the fourth one means in practice: a unit that changes a file run on your host (devcontainer-config/install.sh, hooks/) is no longer held because of what it touches.
-> It can self-merge unless you add a glob to the "Self-merge never:" line of docs/dev-cycle.md; the text says a glob to add there is its own question.
-> docs/dev-cycle.md already records that cost as accepted (your answer Q-149 [2]: most merging does not wait on you).
-> The security review of this unit asked that the merge entry say this in a line.
->
-> | Option | What it means | Cost to you | If it's wrong |
-> |---|---|---|---|
-> | Keep it (built) | The kind of path is not a reason; the never line says which kinds wait | None now | A host-run change lands unread until the release entry flags it |
-> | Take it out | Only the brief's three are named | One clause and its test pin change, then a re-review | Entries that hold no decision, like five of the six on 2026-12-14, can recur for such units |
->
-> Also in this unit, no decision needed:
-> - The Rules gain one clause: the "needs the owner" test is for asking before an act, not for the merge of finished work.
->   It adds that a loop's pick is still tested where a merge entry names it, so it does not contradict step 7.
-> - The rider is in (step 6): a brief merged in step 7 is left for the next iteration's check to move to closed/.
->   The brief's words were "only after main has been merged into the cycle's worktree"; no step runs after that merge, so the text names the one place the move can happen.
-> - docs/failure-patterns.md gains FP-212 (the by-choice briefs) and FP-213 (the staged move that made a merge refuse).
->
-> For the dev cycle to file: a watch on by-choice briefs over the first ten cycle records after the release that carries this.
-> Its text, and what fires it, are in docs/working/research-2026-12-15-bound-review-by-choice.md, section "For the dev cycle".
->
-> Checks: the eight test suites that read this skill, 206 of 206, on the merged tip; the convention check and the hermeticity lint pass.
-> Not run: the tests under confinement (scripts/confine-tests.sh --probe exits 3 here) and /self-eval for the skill.
->
-> Review: three /code-review passes on the full branch, the cap. Rubric: docs/reviews/code-review-rubric-2026-12-14-fix-bound-review-by-choice.md
-> - Pass 1: no red, 5 amber, fixed. Pass 2: no red, 7 amber, fixed; most came from pass 1's fixes saying too much about the gate, so those statements were removed.
-> - Pass 3 (three fact-check runs, three critics, one more run on the critics' positive claims): no red and no amber. Every sentence of the skill text was verified by all three runs.
-> - Its nine green rows: four loose sentences in the research doc (corrected after the pass), a wrong phrase in the security critic's own report, the line above, and three optional wordings, declined.
-> - I tiered the five rows about the loop's own records green by the rubric's rule for such records; a stricter reading would call two of them amber. They are rows C19 and C24 of the rubric.
-> - After pass 3: docs-only commits, and one merge of main (a conflict in docs/reviews/override-log.md, both sides' rows kept). Only the tests and the small drift check have read those.
->
-> Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
-> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
 
 ### Q-478 · decision-record-notes-paste
 **Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** OPEN
@@ -499,3 +387,36 @@ TIP 822bfd9a1f5da4f560cd177a43ab170325cbc804. `--check`'s lines, as printed (the
 > path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/working/research-2026-12-15-remembered-go-ahead-probe.md
 > rubric docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md: clean docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md: 0 red and 5 amber rows, none open
 > rubric docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md: 1, 3, 3 (the loop's own count, not checked)
+
+### Q-481 · image-lag
+**Needs:** you: terminal · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Install the release that carries the "review by choice" bound you approved in Q-477, the first-open wiring (Q-453) and the lite-review and code-review changes merged since your last install.
+
+**If you say no:** the image's gate (built from bd89ce4257e1) keeps running: cycles keep writing briefs as "review by choice" with no stated reason (the old step 8 text), so merge entries that hold no decision keep arriving, and watch Q-482 cannot start counting; the first-open check stays unwired on your host.
+
+- C (the image): `bd89ce4257e1a39836d073bbd659535f52a1fa61`; M (main): `aea56a73b88daa62de64715b073d40e1e7b5811b`
+- **Merged without your review:** none (no merge since C is a build-loop self-merge).
+- **What changes for you:**
+  - `aea56a73` (Q-477 [1]): `skills/dev-cycle/SKILL.md` step 8 says when a brief that could self-merge may be held "review by choice": the reason must name a real choice of yours about the finished work that [2] or [3] could still answer, and four things are not reasons (quota the loop spends, a finding that may later change a file of yours, the kind of path or how widely it runs, a path the gate refuses anyway). A Rules clause says the "needs the owner" test is for asking before an act; step 6 moves a brief merged in step 7 to `closed/` next iteration. Test pins in `test/scripts/build-loop-orchestrator.bats`; FP-212 and FP-213. This is the gate code that makes this entry a release.
+  - `29eb7c4b` (Q-453 [1]): unit 2 of the first-open check, the wiring that runs `devcontainer-config/cc-first-open.sh` at every launch through `cc-isolated.sh`; `install.sh` now ships it (one PAYLOAD entry, one comment); `hooks/live-verify-gate.sh` adds it to the host-tool pattern (6 lines). Its last fix, for a security finding, was read by no review pass (Q-453's own caveat). This changes `devcontainer-config/` and `hooks/`, so the install re-blesses.
+  - `757c3a42` (Q-471 [1]): `scripts/lite-review.py` (the one-call fix-drift check) reports finding rows it could not parse instead of dropping them, and its headless `claude` call passes `--strict-mcp-config`; one clause of the repo's `CLAUDE.md`; `workflows/review-fix-loop.md`.
+  - `421dfef9` (Q-473 [1]): the fix-drift check's default model is Sonnet 5.5; `--model` still overrides it.
+  - `6f152a30` (Q-470 [1]): the fix-drift replay's measurement under `runs/`; `scripts/cross-model-review.py`'s example names Opus 5.5; two dating notes in `skills/code-review/SKILL.md`.
+  - `9e746c8f` (Q-469 [1]): the code-review skill saves each review's fact-check reports under that review's date and branch name, so reviews stop overwriting each other's.
+  - `a8483c23` (Q-460 [1]): the dead-text sweep from your Duet-audit triage, in `workflows/pr-prep.md`, `workflows/divergent-design.md`, `workflows/branch-strategy.md` and `guides/bare-host-hook-wiring.md`.
+  - `ba636a44` (Q-466 [1]): a corrected paragraph in `guides/bare-host-hook-wiring.md` and its research doc; no hook changed.
+  - `2cc9c91f` (Q-465 [1]) and `406af208` (Q-467 [1]): research docs only.
+- Routine: 37 cycle lands, and 6 hand commits, all under `docs/` (`7b2d481c` answers, `d25a2b0c` roadmap, `62acbc72` hypothesis record, `a619bfa8` questions, `f2f9bb34` feedback triage, `dd57ed65` Duet audit docs).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' bd89ce4257e1..aea56a73b88daa62de64715b073d40e1e7b5811b`
+- Paths changed outside `docs/`: `CLAUDE.md`, `devcontainer-config/cc-first-open.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `hooks/live-verify-gate.sh`, `scripts/cross-model-review.py`, `scripts/lite-review.py`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/branch-strategy.md`, `workflows/divergent-design.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 64 paths; under `test/`: 11 paths; under `docs/`: 145 paths.
+
+**Also at this release:** these are the watches' own asks, not checked as the paste is.
+- Ask: this release changes `devcontainer-config/` and `hooks/`, so the install re-blesses: right after the install and before any probe, send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (watch Q-167 gives the `tee` and `grep` lines that catch them) (for watch Q-167, the probes owed after an install)
+- Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; its lines are not yet in the watch)
+
+```
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "aea56a73b88daa62de64715b073d40e1e7b5811b:$p")"; then n=$((n+1)); else echo "release refused: $p changed after aea56a73b88daa62de64715b073d40e1e7b5811b: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+```
+
+Run it on the host, then start a new sandbox. Interim: the image's gate runs.
