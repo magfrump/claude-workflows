@@ -90,8 +90,9 @@ Then check that the file still parses: `jq . ~/.claude/settings.json >/dev/null 
 The deny rules are not optional. On its HARD tier (`~/.claude/settings*.json`,
 `~/.claude/hooks/**`, `~/.claude/CLAUDE.md`, `~/CLAUDE.md`), `guard-trusted-writes.py`
 defers for the file tools and leaves the blocking to these rules. It was built that way
-because a hook "ask" once overrode `permissions.deny` (Claude Code issue #39344). On
-Claude Code 2.1.347 a deny rule held against a hook "ask"
+because Claude Code issue #39344 reported that a hook "ask" overrode `permissions.deny`.
+On Claude Code 2.1.347, in a headless run, a deny rule held against a hook "ask" for
+Bash, Write and Edit
 (`docs/working/research-2026-12-15-permission-premises-retest.md`), but the guard still
 defers. Wire the hook without these rules and that tier does nothing for Edit/Write
 (decision 023 amendment B). One spelling

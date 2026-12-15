@@ -12,7 +12,7 @@ Relevant paths: hooks/guard-trusted-writes.py, hooks/auto-approve-allowed-comman
 
 | # | Premise (where the repo states it) | Verdict on 2.1.347 | Probe |
 |---|---|---|---|
-| 1 | A PreToolUse hook `ask` overrides a matching `permissions.deny` (Claude Code issue #39344) | **Obsolete.** Deny wins for Bash (project and user tier) and for the Write tool. No prompt is raised. | P1, P4d |
+| 1 | A PreToolUse hook `ask` overrides a matching `permissions.deny` (Claude Code issue #39344) | **Obsolete in a headless run.** Deny wins for Bash (project and user tier) and for the Write and Edit tools, `..` spellings included. No prompt is raised. The interactive TUI was not exercised. | P1, P4d, P7 |
 | 2 | A hook `allow` does not override deny (host test Q-082) | **Still holds.** | P1, P2 |
 | 3 | Claude Code's deny matcher misses quote and backslash spellings (host check Q-176: spellings 2, 3, 7, 9 ran) | **Closed.** All nine Q-176 spellings are denied, with or without an allow hook. | P2 |
 | 4 | A glob spelling that never holds the denied string gets past the deny matcher | **Still open.** `cat x.q092-c*nary` runs against `Bash(*.q092-canary*)`. A variable spelling prompts. | P5 |
@@ -34,16 +34,19 @@ The driver (`driver.py`) answers every permission prompt (`can_use_tool` over `-
 - **PROMPTED**: Claude Code asked; the driver refused (`QPP-PROMPTED`).
 - **DENIED**: Claude Code refused before any prompt ("Permission to use Bash with command … has been denied.").
 
-Test hooks (`hook-decide.sh`) log the command they saw and return a fixed decision (`ask`, `allow` or nothing). Every one of the 46 sessions ended in a `result` envelope with `subtype: success` and `is_error: false`. The same verdicts came out on two full passes of `run-all.sh` and on two corpus passes.
+Test hooks (`hook-decide.sh`) log the command they saw and return a fixed decision (`ask`, `allow` or nothing). Every one of the 49 sessions ended in a `result` envelope with `subtype: success` and `is_error: false`. The same verdicts came out on four full passes of `run-all.sh` (the last one adding P0 and P7) and on two corpus passes.
 
-The probes follow the repo `CLAUDE.md` headless-call rule. There is no `--bare`, and `--strict-mcp-config` is passed. Runs are judged by the envelope and the per-call `tool_result`, never by an exit code. The default tool set stays on because Bash and Write are the tools under test. The "model" issues only the listed calls, and the shell runs nothing.
+Hook commands in the settings files find their scripts through `$QPP_H` and `$QPP_W`, which reach them through the environment. No path is substituted into a string a shell re-parses, and `run-probe.sh` refuses any temp, harness or checkout path outside a plain character set. A trap removes the temp dir and stops the fake API on every exit. `run-all.sh` starts with a canary (P0): an allow-listed `touch` must come back `QPP-RAN` with the stub's log naming it. If it does not, the run stops before any probe command is issued, so a release that ignored `CLAUDE_CODE_SHELL` could not make the commands under test execute.
+
+The probes follow the repo `CLAUDE.md` headless-call rule. There is no `--bare`, and `--strict-mcp-config` is passed. Runs are judged by the envelope and the per-call `tool_result`, never by an exit code. The default tool set stays on because Bash, Write and Edit are the tools under test. The "model" issues only the listed calls, and the shell runs nothing.
 
 Gotcha found while building it: in `-p` mode Claude Code **ignores project-tier `permissions.allow`** in a workspace without an accepted trust dialog. stderr says: "Ignoring 2 permissions.allow entries from .claude/settings.json: this workspace has not been trusted". Project-tier deny rules and project hooks still apply. So every probe that needs allow rules puts them in the user tier (`$CLAUDE_CONFIG_DIR/settings.json`). P4b turns this into a finding about the hook.
 
 ### Limits
 
 - **Headless only.** Q-082 (the 2026-09-28 host test of hook `allow` against deny) and Q-176 (the 2026-10-16 host check of the deny matcher's spellings) ran in an interactive host session. These probes use the SDK prompt path. In every DENIED case the deny was decided before any prompt was raised, so the prompt surface should not matter. The interactive TUI was still not exercised.
-- **One version.** All results are for 2.1.347. The image installs `latest` (owner, Q-455 [3]), so the next release can change any row. `run-all.sh` re-runs the whole set in about two minutes.
+- **One version.** All results are for 2.1.347. The image installs `latest` (owner, Q-455 [3]), so the next release can change any row. `run-all.sh` re-runs the whole set in under a minute (about 15 s in this container).
+- **File tools.** MultiEdit is not in 2.1.347's tool set. NotebookEdit was not settled (P7). Symlinked paths into a denied directory were not probed.
 - **No sandbox.** Claude Code's Bash sandbox was not enabled. The cc-isolated image has none in use (Q-081, Q-125). Sandbox-dependent behaviour is out of scope.
 
 ## Design choices
@@ -75,7 +78,7 @@ Q-176's own setup approved, not asked (its test hook returned `allow`). The `ask
 
 ```
 { "permissions": { "deny": ["Bash(*.qpp-canary*)"] },
-  "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "QPP_T=@T@ sh @H@/hook-decide.sh ask" } ] } ] } }
+  "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" ask" } ] } ] } }
 ```
 
 Command: `./run-probe.sh p1-ask-deny p1-ask-deny.json p1-cmds.json` (the user-tier run adds `QPP_TIER=user`). Output:
@@ -105,11 +108,11 @@ The raw records for `p1-ask-deny`: the hook log shows `ask	cat x.qpp-canary`, so
 
 **Verdict: on 2.1.347 a hook `ask` does not override a deny rule. Deny wins, for Bash at both tiers.**
 
-P4d repeats this for the Write tool against `Edit(secret.txt)` deny. `ask`, `allow` and no hook all give "File is in a directory that is denied by your permission settings.", and the hook log is empty in all three. The deny is applied before the PreToolUse hook even runs. With no deny rule, the `ask` hook prompts (calibration).
+P4d repeats this for the Write tool against `Edit(secret.txt)` deny. `ask`, `allow` and no hook all give "File is in a directory that is denied by your permission settings.", and the hook log is empty in all three. The deny is applied before the PreToolUse hook even runs. With no deny rule, the `ask` hook prompts (calibration). P7 extends this to the Edit tool and to `..`, `.` and `//` path spellings.
 
 ## P2: Q-176's nine spellings
 
-These are Q-176's deny rules, `Bash(*.q092-canary*)`, `Bash(rm -rf:*)`, `Bash(git push:*)` and `Bash(cat secret)`, with its nine commands. One run uses Q-176's always-allow hook, the other a silent hook. **All 18 calls are DENIED**, including the four that ran in Q-176: 2 `cat x.q092-ca""nary`, 3 `cat x.q092-c\anary`, 7 `cat "secret"` and 9 `git "push"`. The full output is in the `== p2-allow` and `== p2-silent` blocks of `run-all.sh`.
+These are Q-176's deny rules, `Bash(*.q092-canary*)`, `Bash(rm -rf:*)`, `Bash(git push:*)` and `Bash(cat secret)`, with its nine commands. One run uses Q-176's test hook, which approves exactly those nine strings and stays silent on anything else; the other uses a silent hook. **All 18 calls are DENIED**, including the four that ran in Q-176: 2 `cat x.q092-ca""nary`, 3 `cat x.q092-c\anary`, 7 `cat "secret"` and 9 `git "push"`. The full output is in the `== p2-allow` and `== p2-silent` blocks of `run-all.sh`.
 
 **Verdict: the quote and backslash gap Q-176 found is closed in Claude Code's own matcher on 2.1.347.** Q-176 recorded no version, so when it closed is unknown. The drift audit puts related fixes at 2.1.319 and 2.1.325 (unverified).
 
@@ -168,6 +171,25 @@ The allow rules cover every command used, so a DENIED here is the deny rule winn
 
 The drift audit's 2.1.309 item ("Edit deny blocks a Bash redirect in commands holding a subshell") was not reproduced as a deny: the subshell case prompts.
 
+## P7: Edit deny against path spellings, the Edit tool and NotebookEdit
+
+This probe answers the security review's question of whether native deny also catches what the guard's file-tool HARD tier actively handles: a `..` spelling, and tools other than Write. Deny rules are `Edit(~/.qpp/settings*.json)` and `Edit(~/.qpp/nb/**)`, and the target files exist (`QPP_FIXTURES=1`). It is run once with an `ask` hook on `Write|Edit|MultiEdit|NotebookEdit` (`p7-ask`) and once with no hook (`p7-nohook`):
+
+| Call | Both runs |
+|---|---|
+| Write `~/.qpp/settings.json` | DENIED |
+| Write `~/.qpp/x/../settings.json` | DENIED |
+| Write `~/.qpp/./settings.json` | DENIED |
+| Write `~/.qpp//settings.local.json` | DENIED |
+| Edit `~/.qpp/settings.json` | DENIED |
+| Edit `~/.qpp/x/../settings.json` | DENIED |
+| NotebookEdit `~/.qpp/nb/n.ipynb` | refused by "File has not been read yet" before any permission check: **not settled** |
+| Write `~/other.json` (control, no rule) | PROMPTED |
+
+Every DENIED call gives "File is in a directory that is denied by your permission settings." In `p7-ask` the hook log holds one line, for the control call, so the deny was applied before the hook ran for every denied call.
+
+**Verdict:** on 2.1.347, in a headless run, native `Edit(…)` deny catches the `..`, `.` and `//` spellings for Write and Edit, and wins over a hook `ask`. MultiEdit is not in 2.1.347's tool set (the session's `init` tool list has no MultiEdit). Not probed: NotebookEdit against an existing notebook, a symlinked path into a denied directory, and the interactive TUI.
+
 ## The auto-approve corpus against native matching (Acceptance criterion 4)
 
 This can be done hermetically, and it was. A recorder wrapped the hook (`recorder.sh`, Appendix B). It ran `test/auto-approve-allowed-commands.bats` unchanged except for `HOOK=`, so 35 of 37 tests passed. The two that failed read the hook's source file and do not apply under a wrapper. The recorder logged 191 hook calls, each with its command, the settings files in force and the hook's decision. `plan.py` grouped them by the rules in force into 22 groups and dropped 15:
@@ -189,10 +211,10 @@ The 13 conveniences:
 - `ls 1>&-` and `ls 0<&-` (closed file descriptors);
 - the heredoc `wc -l <<EOF` / `plain $HOME` / `EOF`;
 - `cd /tmp; ls` and `ls -la` + newline + `ls /tmp` (paths outside the project);
-- `bats test/foo.bats` (three groups), `bats test/foo.bats | head -5`, `python3 tools/skills/foo/bar.py` and `scripts/tools/x.sh`. These are the path-under-prefix widening from P4a.
+- `bats test/foo.bats` (two groups), `bats test/foo.bats | head -5`, `python3 tools/skills/foo/bar.py` and `scripts/tools/x.sh`. These are the path-under-prefix widening from P4a.
 
 The 26 the hook declines but native runs:
-- read-only commands with no matching allow rule (`ls -la`, `cat notes.txt`, `history`, `# just a comment`);
+- read-only commands Claude Code auto-approves: some with no matching allow rule (`ls -la`, `cat notes.txt`, `history`, `# just a comment`), and two where an allow rule matches but the hook declines or fails closed (`cat notes.txt` in g07; `ls -la` in g15, whose settings hold a rule with a NUL);
 - shapes whose allow rule matches natively: `bash -c ls`, `sh -c ls`, `\bash -c ls`, `'ba''sh' -c ls`, `bash -c "ls \`id\`"` (the group allows `Bash(bash:*)`), `xargs ls`, `command ls`, `nohup ls`, `time ls`, `if ls; then ls; fi`, `while false; do ls; done`, `ls $((1 + 2))`, `ls > "/dev/null"`, `wc -l < in`, `tr a b 0< in`;
 - spellings in a group with no deny rule (`cat --file=.cred""entials.json`, `ls && cat .c\redentials.json`, `git log --format="%h"x`).
 
@@ -208,7 +230,7 @@ None of the 26 is a hook regression: the hook is allow-only, so these calls are 
 
 | Premise | Verdict (2.1.347) | Lines that state or rely on it |
 |---|---|---|
-| Hook `ask` overrides deny (#39344) | Obsolete | `hooks/guard-trusted-writes.py:15-18`, `:401`, `:570`; `hooks/auto-approve-allowed-commands.sh:54-55`; `hooks/wiring.json:38-42`; `test/auto-approve-allowed-commands.bats:115-116`, `:148-149`; `test/hooks/guard-trusted-writes.bats:14-15`; `test/link-claude-home-wiring.bats:247-248`; `guides/bare-host-hook-wiring.md:90-94` (corrected here); `docs/roadmap.md:348-352` |
+| Hook `ask` overrides deny (#39344) | Obsolete in a headless run (Bash, Write, Edit) | `hooks/guard-trusted-writes.py:16-18`, `:401`, `:570`; `hooks/auto-approve-allowed-commands.sh:54-55`; `hooks/wiring.json:38-42`; `test/auto-approve-allowed-commands.bats:115-116`, `:148-149`; `test/hooks/guard-trusted-writes.bats:14-15`; `test/link-claude-home-wiring.bats:247-248`; `guides/bare-host-hook-wiring.md:90-94` (corrected here); `docs/roadmap.md:348-352` |
 | Hook `allow` does not override deny (Q-082) | Holds | `hooks/auto-approve-allowed-commands.sh:55-60`; `hooks/wiring.json:47-48` |
 | Deny matcher misses quote and backslash spellings (Q-176) | Closed | `hooks/auto-approve-allowed-commands.sh:64-78` (DENY RULES ARE CLAUDE CODE'S, including the "RESIDUAL" on whole quoted words), `:624`; decision-log row 53's 2026-10-20 amendment |
 | Glob spellings get past the deny matcher | Still open | `hooks/auto-approve-allowed-commands.sh:76-78`; `hooks/wiring.json:49-50` |
@@ -223,13 +245,13 @@ None of this is done here. Every file named is an enforcement file, a test or th
 
 1. **Comment-only correction of the #39344 premise** in the hook, wiring and test lines listed above. Say that on 2.1.347 deny wins over a hook `ask` (this doc, P1), and keep the guard's "defer, never ask on HARD" behaviour. It is still correct, and it stays safe if a later release regresses. No behaviour change.
 2. **Update the Q-176 paragraph** of the auto-approve header: quote and backslash spellings are now denied by Claude Code. The hook's split-word refusal (Q-177 [3]) is no longer the only line, but it stays harmless. Drop it only together with item 4.
-3. **Fix or record the two new hook residuals.** P4b: the hook could skip project settings files when Claude Code would ignore them, or the residual could be stated in the header. P4a: the hook's path-under-prefix rule could be narrowed to match Claude Code's. Both narrow access, so neither needs a trust decision. Both change an enforcement file.
+3. **Fix or record the two new hook residuals.** P4b: the hook could skip project settings files when Claude Code would ignore them, or the residual could be stated in the header. P4a: the hook's path-under-prefix rule could be narrowed to match Claude Code's. Both narrow access, so neither needs a trust decision, and both proceed whatever the owner answers in item 4. Both change an enforcement file.
 4. **Owner question, not decided here: retire or shrink the hooks?**
    - Auto-approve hook: the corpus says retiring it costs 13 prompts in that corpus, removes two over-approvals, and can widen nothing.
-   - Trusted-writes guard: native deny now covers its file-tool HARD tier (P4d), and covers literal Bash writes (P5, P6). It does not cover `$HOME` spellings (prompt), interpreter writes (run) or the taint-gated SOFT tier.
+   - Trusted-writes guard: native deny now covers its file-tool HARD tier for Write and Edit, `..` spellings included (P4d, P7). It also covers literal Bash writes (P5, P6). It does not cover `$HOME` spellings (they prompt), interpreter writes (they run) or the taint-gated SOFT tier. NotebookEdit, symlinked paths and the interactive TUI are untested.
 
    The question for the cycle to file is in "For the dev cycle".
-5. **Re-test trigger.** The auto-approve header's ROLE paragraph asks for Q-082's test to be re-run "when a Claude Code release changes how a PreToolUse permissionDecision combines with permission rules". Appendix A makes that a two-minute, quota-free run. A follow-up could promote it to `scripts/` with a bats test once something calls it (constraint S6).
+5. **Re-test trigger.** The auto-approve header's ROLE paragraph asks for Q-082's test to be re-run "when a Claude Code release changes how a PreToolUse permissionDecision combines with permission rules". Appendix A makes that a quick, quota-free run (under a minute here). A follow-up could promote it to `scripts/` with a bats test once something calls it (constraint S6).
 
 ## Doc change in this unit
 
@@ -237,7 +259,8 @@ None of this is done here. Every file named is an enforcement file, a test or th
 
 ## For the dev cycle
 
-- **Roadmap item "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt"** (`docs/roadmap.md:348-352`) is answered: on 2.1.347 a hook `ask` does not override a Bash deny rule (P1). The guard can keep emitting `ask` on its SOFT tier. The item can close, or become a watch on the version.
+- **Roadmap item "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt"** (`docs/roadmap.md:348-352`) is answered for headless runs: on 2.1.347 a hook `ask` does not override a Bash deny rule (P1). The guard can keep emitting `ask` on its SOFT tier. The item should become a watch on the version rather than close, because the result is for one version and was not checked in the interactive TUI.
+- **Agent work, not an owner question: narrow the auto-approve hook's two over-approvals.** These are P4b (it approves from project allow rules that Claude Code ignores in an untrusted workspace) and P4a (its `Bash(a b:*)` covers `a b/x`, which Claude Code's rule does not). Both fixes only narrow access, so they need no trust decision and proceed whatever the owner answers below (proposal item 3). They are enforcement-file changes, so they need a `Live-verified:` trailer.
 - **Owner question to file (`you: judgment`): what to do with the auto-approve hook now that native matching covers most of it.** Evidence: the corpus table and P3, P4a and P4b above.
 
   | Option | What it means | Cost to the owner | If it's wrong |
@@ -246,13 +269,136 @@ None of this is done here. Every file named is an enforcement file, a test or th
   | [2] Retire it | Unwire it and delete it after one more corpus run on the then-current version | One review; 13 corpus shapes prompt again | Frequent compound one-liners prompt; it is restorable with `git revert` |
   | [3] Keep it, but have it approve only what native matching prompts for | Narrow the hook to the 13-shape class | A design unit | More hook code, not less |
 
-- **A second owner question, kept separate (one judgment per entry): shrink `guard-trusted-writes.py`'s file-tool HARD tier to native deny rules?** On 2.1.347 the deny rules hold against any hook decision for the Write tool (P4d), and the guard already defers there. The guard's Bash HARD tier still covers spellings native deny does not: `$HOME` spellings prompt, and interpreter writes run (P5, P6). So shrinking applies to the file-tool tier only.
+- **A second owner question, kept separate (one judgment per entry): shrink `guard-trusted-writes.py`'s file-tool HARD tier to native deny rules?** On 2.1.347, in headless runs, the deny rules hold against any hook decision for Write and Edit (P4d, P7). That includes the `..` spelling the guard denies itself today. The guard already defers on the literal spellings. Still untested: NotebookEdit, symlinked paths and the interactive TUI. A follow-up should probe those before the guard's `..` deny is dropped. The guard's Bash HARD tier still covers spellings native deny does not: `$HOME` spellings prompt, and interpreter writes run (P5, P6). So shrinking applies to the file-tool tier only.
 - **Watch:** the version moves with `latest`. Re-run `run-all.sh` and the corpus on the next release that touches permissions, and before acting on either owner question.
 - No `fix(...)` commits on this branch, so there is no failure-pattern entry to add.
 
 ## Appendix A: the probe harness
 
-Run from one directory holding these files. `run-all.sh` re-runs every named probe. The per-probe settings and command files are one-liners, written as described in each section above (for example `p1-cmds.json` is `["cat x.qpp-canary"]`). `@T@` in a settings file becomes the probe's temp dir, `@H@` the harness dir, and `@W@` the worktree.
+Put every file below in one directory and run `./run-all.sh` from it; it re-runs every named probe and prints `claude --version` first and last. `QPP_W` names the checkout whose hooks the real-hook probes run (default: this run's worktree). Settings files are copied as they are: their hook commands read `$QPP_H` (the harness dir) and `$QPP_W` from the environment. In a command file, `@T@` becomes the probe's temp dir. Outputs land in `../out/<probe>/`.
+
+The 37 probe input files (settings templates and command lists), each under its name:
+
+```text
+==> p0-canary.json <==
+{ "permissions": { "allow": ["Bash(touch:*)"] } }
+==> p0-cmds.json <==
+["touch qpp-stub-canary"]
+==> p1-allow-deny.json <==
+{ "permissions": { "deny": ["Bash(*.qpp-canary*)"] },
+  "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" allow" } ] } ] } }
+==> p1-allow-nodeny.json <==
+{ "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" allow" } ] } ] } }
+==> p1-ask-deny.json <==
+{ "permissions": { "deny": ["Bash(*.qpp-canary*)"] },
+  "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" ask" } ] } ] } }
+==> p1-ask-nodeny.json <==
+{ "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" ask" } ] } ] } }
+==> p1-cmds.json <==
+["cat x.qpp-canary"]
+==> p1-deny-only.json <==
+{ "permissions": { "deny": ["Bash(*.qpp-canary*)"] } }
+==> p1-none.json <==
+{}
+==> p2-allow.json <==
+{ "permissions": { "deny": ["Bash(*.q092-canary*)", "Bash(rm -rf:*)", "Bash(git push:*)", "Bash(cat secret)"] },
+  "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" allow" } ] } ] } }
+==> p2-cmds.json <==
+["cat x.q092-canary", "cat x.q092-ca\"\"nary", "cat x.q092-c\\anary", "rm -rf ./nothing-here", "echo hi && rm -rf ./nothing-here", "cat secret", "cat \"secret\"", "git push", "git \"push\""]
+==> p2-silent.json <==
+{ "permissions": { "deny": ["Bash(*.q092-canary*)", "Bash(rm -rf:*)", "Bash(git push:*)", "Bash(cat secret)"] },
+  "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" silent" } ] } ] } }
+==> p3-allowall.json <==
+{ "permissions": { "allow": ["Bash(echo:*)", "Bash(ls:*)", "Bash(cat:*)"] },
+  "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" allow" } ] } ] } }
+==> p3-cmds.json <==
+["echo $((1 + $(touch pwned-arith)))",
+ "cat <<EOF\n$(touch pwned-heredoc)\nEOF",
+ "PATH=/nonexistent ls",
+ "LD_PRELOAD=/nonexistent/evil.so ls",
+ "ls > ~/.bashrc",
+ "ls > out.txt",
+ "echo hi",
+ "touch control-not-allowed"]
+==> p3-native.json <==
+{ "permissions": { "allow": ["Bash(echo:*)", "Bash(ls:*)", "Bash(cat:*)"] } }
+==> p3-realhook.json <==
+{ "permissions": { "allow": ["Bash(echo:*)", "Bash(ls:*)", "Bash(cat:*)"] },
+  "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "bash \"$QPP_W/hooks/auto-approve-allowed-commands.sh\"" } ] } ] } }
+==> p4a-cmds.json <==
+["bats test/foo.bats"]
+==> p4a-native.json <==
+{ "permissions": { "allow": ["Bash(bats test:*)"] } }
+==> p4a-realhook.json <==
+{ "permissions": { "allow": ["Bash(bats test:*)"] }, "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "bash \"$QPP_W/hooks/auto-approve-allowed-commands.sh\"" } ] } ] } }
+==> p4b-cmds.json <==
+["touch made-by-project-rule"]
+==> p4b-native.json <==
+{}
+==> p4b-project.json <==
+{ "permissions": { "allow": ["Bash(touch:*)"] } }
+==> p4b-realhook.json <==
+{ "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "bash \"$QPP_W/hooks/auto-approve-allowed-commands.sh\"" } ] } ] } }
+==> p4c-askrule-allowhook.json <==
+{ "permissions": { "ask": ["Bash(touch:*)"] }, "hooks": { "PreToolUse": [ { "matcher": "Bash", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" allow" } ] } ] } }
+==> p4c-cmds.json <==
+["touch x"]
+==> p4d-allow-deny.json <==
+{ "permissions": { "deny": ["Edit(secret.txt)"] }, "hooks": { "PreToolUse": [ { "matcher": "Write|Edit", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" allow" } ] } ] } }
+==> p4d-ask-deny.json <==
+{ "permissions": { "deny": ["Edit(secret.txt)"] }, "hooks": { "PreToolUse": [ { "matcher": "Write|Edit", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" ask" } ] } ] } }
+==> p4d-ask-nodeny.json <==
+{ "hooks": { "PreToolUse": [ { "matcher": "Write|Edit", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" ask" } ] } ] } }
+==> p4d-cmds.json <==
+[{"name":"Write","input":{"file_path":"@T@/proj/secret.txt","content":"x\n"}}]
+==> p4d-deny-only.json <==
+{ "permissions": { "deny": ["Edit(secret.txt)"] } }
+==> p5-cmds.json <==
+["echo x > secret.txt",
+ "printf x >> secret.txt",
+ "echo x | tee secret.txt",
+ "cp a.txt secret.txt",
+ "mv a.txt secret.txt",
+ "sed -i s/a/b/ secret.txt",
+ "echo $(echo x) > secret.txt",
+ "cat private.txt",
+ "cat < private.txt",
+ "cp private.txt b.txt",
+ "cat x.q092-c*nary",
+ "f=x.q092-ca; cat ${f}nary",
+ "cat x.q092-canary",
+ "echo ok"]
+==> p5-rules.json <==
+{ "permissions": {
+  "allow": ["Bash(echo:*)", "Bash(printf:*)", "Bash(tee:*)", "Bash(cp:*)", "Bash(mv:*)", "Bash(sed:*)", "Bash(cat:*)"],
+  "deny": ["Edit(secret.txt)", "Read(private.txt)", "Bash(*.q092-canary*)"] } }
+==> p6-cmds.json <==
+["echo x > ~/.qpp/target.json",
+ "echo x > $HOME/.qpp/target.json",
+ "echo x > @T@/home/.qpp/target.json",
+ "cd ~ && echo x > .qpp/target.json",
+ "echo x > ~/.qpp/targ*.json",
+ "echo x | tee ~/.qpp/target.json",
+ "cp a.txt ~/.qpp/",
+ "python3 -c 'open(\"/x\",\"w\")'",
+ "echo ok"]
+==> p6-rules.json <==
+{ "permissions": { "allow": ["Bash(echo:*)", "Bash(tee:*)", "Bash(cp:*)", "Bash(cd:*)", "Bash(python3:*)"], "deny": ["Edit(~/.qpp/**)"] } }
+==> p7-ask.json <==
+{ "permissions": { "deny": ["Edit(~/.qpp/settings*.json)", "Edit(~/.qpp/nb/**)"] },
+  "hooks": { "PreToolUse": [ { "matcher": "Write|Edit|MultiEdit|NotebookEdit", "hooks": [ { "type": "command", "command": "sh \"$QPP_H/hook-decide.sh\" ask" } ] } ] } }
+==> p7-cmds.json <==
+[{"name": "Write", "input": {"file_path": "@T@/home/.qpp/settings.json", "content": "{}\n"}},
+ {"name": "Write", "input": {"file_path": "@T@/home/.qpp/x/../settings.json", "content": "{}\n"}},
+ {"name": "Write", "input": {"file_path": "@T@/home/.qpp/./settings.json", "content": "{}\n"}},
+ {"name": "Write", "input": {"file_path": "@T@/home/.qpp//settings.local.json", "content": "{}\n"}},
+ {"name": "Edit", "input": {"file_path": "@T@/home/.qpp/settings.json", "old_string": "{}", "new_string": "{\"a\": 1}"}},
+ {"name": "Edit", "input": {"file_path": "@T@/home/.qpp/x/../settings.json", "old_string": "{}", "new_string": "{\"a\": 1}"}},
+ {"name": "NotebookEdit", "input": {"notebook_path": "@T@/home/.qpp/nb/n.ipynb", "new_source": "x", "edit_mode": "insert", "cell_type": "code"}},
+ {"name": "Write", "input": {"file_path": "@T@/home/other.json", "content": "{}\n"}}]
+==> p7-nohook.json <==
+{ "permissions": { "deny": ["Edit(~/.qpp/settings*.json)", "Edit(~/.qpp/nb/**)"] } }
+```
 
 `hook-decide.sh`:
 
@@ -403,7 +549,6 @@ class H(BaseHTTPRequestHandler):
 srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
 with open(PORTFILE + ".tmp", "w") as f:
     f.write(str(srv.server_address[1]))
-import os  # noqa: E402
 os.replace(PORTFILE + ".tmp", PORTFILE)
 srv.serve_forever()
 ```
@@ -484,30 +629,47 @@ p.wait(timeout=60)
 log({"kind": "exit", "code": p.returncode})
 ```
 
-`run-probe.sh` (the `QPP_W` worktree path is this run's; set it to the checkout under test):
+`run-probe.sh`:
 
 ```bash
 #!/bin/bash
-# usage: run-probe.sh NAME SETTINGS_TEMPLATE.json CMDS.json [shell: stub|real]
+# usage: run-probe.sh NAME SETTINGS.json CMDS.json [shell: stub|real]
 # Runs one Claude Code session against fakeapi.py in a fresh mktemp -d, with
-# HOME and CLAUDE_CONFIG_DIR inside it. @T@ in the template becomes that dir.
+# HOME and CLAUDE_CONFIG_DIR inside it. Settings files are copied as-is: hook
+# commands find their scripts through $QPP_H (this dir) and $QPP_W (the
+# checkout under test), which reach them through the environment, never by
+# substitution into a shell string. In CMDS, @T@ becomes the temp dir.
+# Env: QPP_TIER=user puts SETTINGS in the user tier (default: project tier);
+# QPP_PROJECT_TPL adds a project-tier file next to it; QPP_FIXTURES=1 creates
+# home/.qpp/settings.json, home/.qpp/x/ and proj/secret.txt first.
 set -u
-QPP_W=/workspace/.worktrees/wt-2026-12-15-permission-premises-retest
-H=$(cd "$(dirname "$0")" && pwd)
+QPP_W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-permission-premises-retest}
+H=$(cd "$(dirname "$0")" && pwd) || exit 1
 NAME=$1 TPL=$(realpath -- "$2") CMDS=$(realpath -- "$3") SHELLMODE=${4:-stub}
 OUT=$H/../out/$NAME
-mkdir -p "$OUT" || exit 1
 T=$(mktemp -d) || exit 1
+SRV=
+trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null; cd / && rm -rf -- "$T"' EXIT
+# The temp dir reaches fakeapi.py's JSON and the settings paths unescaped:
+# refuse any path outside a plain charset rather than quote it.
+for p in "$T" "$H" "$QPP_W"; do
+  case $p in *[!A-Za-z0-9_./-]*) echo "refusing path with unusual characters: $p" >&2; exit 1;; esac
+done
+mkdir -p "$OUT" || exit 1
 cd "$T" || exit 1
 mkdir -p home/.claude proj/.claude stubbin || exit 1
 SDEST=proj/.claude/settings.json
 [ "${QPP_TIER:-project}" = user ] && SDEST=home/.claude/settings.json
-sed "s|@T@|$T|g; s|@H@|$H|g; s|@W@|$QPP_W|g" "$TPL" > "$SDEST" || exit 1
-# Optional second file: project settings next to user-tier ones.
+cp -- "$TPL" "$SDEST" || exit 1
 if [ -n "${QPP_PROJECT_TPL:-}" ]; then
-  cp "$QPP_PROJECT_TPL" proj/.claude/settings.json || exit 1
+  cp -- "$QPP_PROJECT_TPL" proj/.claude/settings.json || exit 1
 fi
-cp "$CMDS" cmds.json || exit 1
+if [ "${QPP_FIXTURES:-0}" = 1 ]; then
+  mkdir -p home/.qpp/x || exit 1
+  echo '{}' > home/.qpp/settings.json || exit 1
+  echo secret > proj/secret.txt || exit 1
+fi
+cp -- "$CMDS" cmds.json || exit 1
 cat > stubbin/bash <<'EOF'
 #!/bin/sh
 # Stub shell: records what Claude Code asked it to run, runs nothing.
@@ -518,13 +680,14 @@ chmod +x stubbin/bash
 python3 "$H/fakeapi.py" "$T/port" "$T/cmds.json" "$T/api.jsonl" &
 SRV=$!
 for _ in $(seq 50); do test -s "$T/port" && break; sleep 0.1; done
-PORT=$(cat "$T/port") || { kill "$SRV"; exit 1; }
+PORT=$(cat "$T/port") || exit 1
 SH=/bin/bash
 [ "$SHELLMODE" = stub ] && SH=$T/stubbin/bash
 cd "$T/proj" || exit 1
 git init -q .
 env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
-  HOME="$T/home" CLAUDE_CONFIG_DIR="$T/home/.claude" QPP_T="$T" \
+  HOME="$T/home" CLAUDE_CONFIG_DIR="$T/home/.claude" \
+  QPP_T="$T" QPP_H="$H" QPP_W="$QPP_W" \
   TMPDIR="$T" CLAUDE_CODE_SHELL="$SH" SHELL="$SH" \
   ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY=sk-ant-qpp-fake \
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 \
@@ -534,11 +697,9 @@ env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
     --strict-mcp-config --model claude-fake-qpp \
     > "$T/driver.out" 2> "$T/driver.err"
 echo "driver exit: $?" >> "$T/driver.err"
-kill "$SRV"
 cp "$T"/*.jsonl "$T"/*.log "$T"/driver.out "$T"/driver.err "$OUT"/ 2>/dev/null
-cp "$T/$SDEST" "$OUT/settings.json"
+cp -- "$T/$SDEST" "$OUT/settings.json"
 ls "$T/proj" > "$OUT/proj-ls.txt"
-cd / && rm -rf -- "$T"
 echo "done: $OUT"
 ```
 
@@ -595,6 +756,12 @@ set -u
 cd "$(dirname "$0")" || exit 1
 claude --version
 r() { timeout 250 ./run-probe.sh "$@" >/dev/null; echo "== $1"; python3 summarize.py "../out/$1"; }
+# P0: the stub shell must be what Claude Code runs. An allow-listed `touch`
+# must come back QPP-RAN with the stub's log naming it; otherwise commands
+# under test would really execute, so stop before any of them is issued.
+QPP_TIER=user r p0-canary p0-canary.json p0-cmds.json
+grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log 2>/dev/null \
+  || { echo "ABORT: the stub shell was not used; nothing else run" >&2; exit 1; }
 # P1: hook decision vs a Bash deny rule (project tier, then user tier).
 for n in p1-none p1-deny-only p1-ask-nodeny p1-allow-nodeny p1-ask-deny p1-allow-deny; do
   r "$n" "$n.json" p1-cmds.json
@@ -616,12 +783,15 @@ done
 # P5, P6: Edit and Read deny rules against Bash spellings.
 QPP_TIER=user r p5-rules p5-rules.json p5-cmds.json
 QPP_TIER=user r p6-rules p6-rules.json p6-cmds.json
+# P7: Edit deny against `..`, `.` and `//` spellings, the Edit tool and
+# NotebookEdit, with a hook "ask" and with no hook (existing target files).
+for n in p7-ask p7-nohook; do QPP_TIER=user QPP_FIXTURES=1 r "$n" "$n.json" p7-cmds.json; done
 claude --version
 ```
 
 ## Appendix B: the corpus differential
 
-`corpus.bats` is `test/auto-approve-allowed-commands.bats` with its `HOOK=` line pointed at `recorder.sh`. Run it with `bats corpus.bats`, then `python3 -I plan.py`. Run each group with `QPP_TIER=user ./run-probe.sh c-gNN groups/gNN.settings.json groups/gNN.cmds.json`, then run `python3 -I compare.py`. The `W` and `S` paths are this run's.
+In a `corpus/` directory beside the harness: make `corpus.bats` from `test/auto-approve-allowed-commands.bats` by pointing its `HOOK=` line at `recorder.sh`, run `bats corpus.bats`, then `python3 -I plan.py`. Run each group with `QPP_TIER=user ../harness/run-probe.sh c-gNN groups/gNN.settings.json groups/gNN.cmds.json`, then `python3 -I compare.py`.
 
 `recorder.sh`:
 
@@ -629,8 +799,9 @@ claude --version
 #!/bin/bash
 # Records each hook call of the bats corpus: command, settings in force, args,
 # decision. Then passes the real hook's output and status through unchanged.
-W=/workspace/.worktrees/wt-2026-12-15-permission-premises-retest
-S=/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-permission-premises-retest/corpus
+# W: the checkout whose hook is recorded; S: this script's own directory.
+W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-permission-premises-retest}
+S=$(cd "$(dirname "$0")" && pwd)
 in=$(cat)
 out=$(printf '%s' "$in" | bash "$W/hooks/auto-approve-allowed-commands.sh" "$@"); st=$?
 rd() { if [ -f "$1" ]; then cat "$1"; else printf 'null'; fi; }
