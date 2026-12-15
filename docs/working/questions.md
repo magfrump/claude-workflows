@@ -30,6 +30,7 @@ The index below is generated — edit entries, not the table.
 | [Q-460](#q-460--merge-2026-12-14-dead-text-sweep-f6eabe7b904a) | you: judgment | Merge the dead-text sweep from your Duet-audit triage (item A7) at f6eabe7b? It is docs and workflow text o... | 2026-12-14 |
 | [Q-461](#q-461--claude-md-mv-under-accept-edits) | you: judgment | Add one clause to the repo `CLAUDE.md`'s headless-call rule saying a headless `claude -p` call that moves f... | 2026-12-14 |
 | [Q-462](#q-462--merge-gate-2026-12-15-remove-out-of-loop-check-2461f5f8a90d) | you: judgment | Merge the removal of the out-of-loop landings check at 2461f5f8? It changes gate code: the dev-cycle digest... | 2026-12-14 |
+| [Q-463](#q-463--blocked-2026-12-14-override-log-prefilter-1) | you: judgment | Brief 2026-12-14-override-log-prefilter's build loop asks: how should the override-log pre-filter branch pr... | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 <!-- index:end -->
 
@@ -258,3 +259,78 @@ TIP 2461f5f8a90dbb102b958dfb1cdb5e7f55f07253. `--check`'s lines, as printed:
 > path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md D test/scripts/dev-cycle-landings.bats
 > rubric docs/working/briefs/2026-12-15-remove-out-of-loop-check.md: clean docs/reviews/code-review-rubric-2026-12-14-chore-remove-out-of-loop-check.md: 0 red and 9 amber rows, none open
 > rubric docs/working/briefs/2026-12-15-remove-out-of-loop-check.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-chore-remove-out-of-loop-check.md: 1, 3 (the loop's own count, not checked)
+
+### Q-463 · blocked-2026-12-14-override-log-prefilter-1
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Brief 2026-12-14-override-log-prefilter's build loop asks: how should the override-log pre-filter branch proceed, now that its review-fix loop has passed its three-iteration cap?
+
+**If you say no:** the branch sits blocked at 1ac03417. Every code-review pass keeps reading the whole override log (`docs/reviews/override-log.md`, about 470 KB), which the loop puts at about 80k tokens a pass that the pre-filter would save.
+
+What the branch is: item A6 of your Duet-audit triage. It adds a script that prints only the override-log rows tied to the diff, and code-review's Step 3.5 falls back to the full read when the script fails. The loop reports that its recall check found 30 of 31 cited rows printed. Nothing changes for reviews until an image release ships the script.
+
+Why it is blocked: `workflows/review-fix-loop.md` caps the loop at three review iterations. The loop says it ran a fourth pass anyway, its own error, and that pass found one more parser problem, R6: a form feed or stray carriage return inside a changed line was skipped while the script still exited 0. R6's fix, 36a87982, is committed with a test, but no review pass has covered it. The loop reports that every problem across the four passes was of that kind: a diff shape the parser did not expect, dropped silently.
+
+The options are the loop's, in its numbers:
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] One more pass, then merge** (the loop's pick) | The loop fixes the leftover doc wording, then a final review covering R6's fix; a clean result comes back as a merge entry | A one-line answer, then a merge entry | Another parser shape surfaces, and the cap question comes back |
+| **[2] Merge as it is** | The branch comes back as a merge entry with R6's fix unreviewed and the wording errors in | Reading the rubric's cap section | A parser bug that exits 0 ships, and the full-read fallback does not catch it |
+| **[3] Pause for a redesign** | The branch stays; a new unit rewrites how changed lines are read from git | A new brief and loop | The saving waits |
+| **[4] Abandon** | The brief closes; reviews keep reading the whole log | None | The saving is lost |
+
+The loop also proceeded past a second question on a tentative pick, which stands unless you say otherwise: leave out the 405 override-log rows whose only path-like text is their branch name, backed by the recall check above.
+
+- **Read:** `docs/reviews/code-review-rubric-2026-12-14-feat-override-log-prefilter.md` on branch `feat/override-log-prefilter` (its "Cap decision: escalate" section); `docs/working/research-2026-12-14-override-log-prefilter.md` on the same branch.
+- **Blocks:** roadmap In flight "Agent: pre-filter the override log instead of reading it whole" (triage A6).
+- **Interim:** the branch stays at its blocked marker, and reviews read the whole log.
+- **If the answer differs:** [1] uses dispatch 2 of 4; [2] runs the gate's check and files a merge entry; [3] closes this brief and files a new one; [4] closes the brief.
+
+TIP 1ac03417ce48f3e2a6e8993c0d781287e1d6eba2. `--marker`'s lines, as printed (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-14-override-log-prefilter.md 1ac03417ce48f3e2a6e8993c0d781287e1d6eba2
+> The review-fix loop on feat/override-log-prefilter hit its three-iteration cap and needs your
+> decision before it goes further.
+>
+> What the branch does: code-review's Step 3.5 used to read the whole override log
+> (docs/reviews/override-log.md, about 470 KB, about 117k tokens) on every review pass. A new script,
+> scripts/override-log-prefilter.py, prints only the rows its rules tie to the diff: about a quarter
+> to a third of the log on recent merges. Any failure exits non-zero and the skill falls back to the
+> full read.
+>
+> Why it is blocked: the cap is three review iterations (workflows/review-fix-loop.md, "Hard cap").
+> Iteration 3, the first final pass, still found two problems, and I ran a fourth pass without the
+> written cap decision the workflow requires. That was my error. The fourth pass found one more
+> problem, called R6 in the rubric: a form feed or a stray carriage return inside a changed line made
+> the script skip the rest of the line and still exit 0. Its fix is committed (36a87982) with a test,
+> but no review has covered it.
+>
+> All four passes' problems were the same kind: a diff shape the parser did not expect, silently
+> dropped. Each fix has a test that fails without it. The recorded decision is "escalate" because the
+> script, its test and the skill text cannot merge apart.
+>
+> Read: docs/reviews/code-review-rubric-2026-12-14-feat-override-log-prefilter.md (the "Cap decision:
+> escalate" section at the end lists the iterations, what remains and the recommendation) and
+> docs/working/research-2026-12-14-override-log-prefilter.md (the design, measurements and recall
+> check).
+>
+> Question: how should this branch proceed?
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] One more pass, then merge | A fifth review iteration: fix the leftover doc wording, then a final review that also covers R6's fix; merge if clean | A one-line answer | Another parser shape may surface and need a further decision |
+> | [2] Merge as it is | Merge now; the leftover wording and R6's unreviewed fix ship as the rubric lists them | Reading the rubric's cap section | A parser bug ships; the full-read fallback does not cover a bug that exits 0 |
+> | [3] Pause for a redesign | Keep the branch; a new unit rewrites how changed lines are read from git | A new brief and loop | The saving waits a cycle |
+> | [4] Abandon | Drop the branch; reviews keep reading the whole log | Nothing | The saving (about 80k tokens per pass) is lost |
+>
+> Tentative pick: [1]. The selection rules stopped changing after pass 2; only parser shapes remain,
+> and they are narrowing.
+>
+> Also on the branch, not part of this question: the brief's Status line is still "open". The research
+> doc's open question about the 405 rows whose only path is their PR ref has a tentative pick, [1]
+> leave them out, backed by its recall check (30 of 31 cited rows printed). Nothing about the saving
+> takes effect until an image ships the script to ~/.claude/scripts; until then every review reads the
+> full log.
+>
+> This marker replaces d1a1f380, an earlier marker whose body had lines over 300 bytes.
