@@ -1,0 +1,119 @@
+- **Goal**: Stop `code-review` from reading `docs/reviews/override-log.md` whole on every run: a script prints the rows that bear on the diff, and Step 3.5 reads those (brief `docs/working/briefs/2026-12-14-override-log-prefilter.md`, triage item A6).
+- **Problem framing**: A cost cut inside the review pipeline, so the question is which rows Step 3.5's three match rules could ever reach, not which rows are recent or loud. Considered and discarded: "archive or split the log" (out of scope, and it rewrites an append-only record); "keep the last N days" (drops old rows that still match, see the recall check).
+- **Project state**: Default branch at ec055635; the log is 469,397 bytes, 1,052 rows, read whole at `skills/code-review/SKILL.md:173` (cite: ec055635 | feat/override-log-prefilter | docs/reviews/override-log.md).
+- **Task status**: Implemented and measured; review-fix loop in progress.
+
+## Criterion 1: the roadmap's token-saving Ideas
+
+`docs/roadmap.md` (search "token") holds this item itself (line 54, filed 2026-12-14 from triage A6) and seven token-saving Ideas filed 2026-12-09 (lines 140-149). None covers the override-log read:
+
+- "Check whether the fix discipline cut review passes": a research read of past rubrics. No overlap.
+- "Gate the core critics on what a loop pass's scope touches" and "A docs-only panel for docs-only scopes": both edit the "Core critics" part of `skills/code-review/SKILL.md`, Stage 2's critic selection. This unit edits Step 3.5. They touch different sections and compose: fewer critics per pass, fewer log rows per pass. No conflict, though a branch carrying either would merge text near this one only if it also rewrote Step 3.5.
+- "Split `skills/dev-cycle/SKILL.md`", "Brainstorm only when Next is short", "Trim the global instructions", "Shorten build briefs", "Fresh context per `/loop` iteration": other files. No overlap.
+
+So the brief proceeds; no blocked marker.
+
+## What exists
+
+- `skills/code-review/SKILL.md` Step 3.5 (was line 173): "Read `docs/reviews/override-log.md` in full", then three match rules in order: location (file in the diff, line within ±20 of a hunk), category (critic category overlaps and "a file in the same subsystem is touched"), substantive (same claim, e.g. a function that moved). Line 73 and the Important Reminders bullet restate "read on every run".
+- `skills/code-review/references/override-log.md`: capture format; `Accepted-immutable` rows are machine-written during a run and Step 3.5 treats them like a settled Won't-Fix. Unchanged by this unit.
+- `skills/code-review/references/rubric.md`: the rubric template's `## ↩️ Considered Overrides` section, with the "No prior overrides matched this diff." sentinel.
+- The log: 1,052 dated rows after `## Entries`, one table with no blank lines; not strictly reverse-chronological (2026-11-26 rows at the top, 2026-12-09 at the bottom). 16 rows have more than six cells because a cell holds an escaped `\|`; only the PR ref (cell 2) is read by column. Three rows name no file at all.
+
+## Invariants
+
+- The log stays append-only and is never written by the pre-filter (bats case "the log is read, never written").
+- `Accepted-immutable` rows keep working: they name the branch under review (PR ref) and the commit whose message they record, and the `branch` and `commit` rules print every row that names either. A run still appends them as before; Step 3.5's append text is unchanged (`test/skills/code-review-assurance-contract.bats:235` still passes).
+- Both deliverables still cite matching rows or the sentinel (`test/skills/code-review-format.bats`).
+- H2 (fail closed, a cost-saving pre-step falls through to the full step): every failure exits 2 with a stderr line naming the gap, and Step 3.5 then reads the log whole and says so in the rubric's `Scan:` line.
+
+## Prior art
+
+- `scripts/canon-instance.py` and its bats suite: the git-fixture pattern the new suite copies.
+- Step 3 of the same skill ("Surface prior review findings") already intersects review reports with the changed-file list: the same idea, done in prose.
+
+## Divergent design
+
+### What to filter on (3+ options: Path A)
+
+Seeds: S7 (a cut in the review pipeline is recall-neutral by construction or gated on a measured recall check), H2 (fall through to the full step), H3 (hermetic tests), S3/S4 (one script, tested), S8 (small, stdlib).
+
+| Option | Recall against Step 3.5's rules | Size (median share of log, 14 diffs) | Verdict |
+|---|---|---|---|
+| A. Date window (last N days) | Fails: 16 of the 30 citations below are rows from September or October | depends on N | Out (S7) |
+| B. Changed paths only (exact or trailing-part match) | Misses the category rule's "same subsystem" and the substantive rule; in the recall check, 8 of 30 citations were reached only by the other rules | about 15% | Out (S7) |
+| C. Category keywords | No mechanical category field in the log; a keyword guess is a judgment | unknown | Out (H4 spirit, S7) |
+| D. Mix of mechanical rules, full rows (chosen) | 29 of 30 cited rows; the miss was marked "Not applicable" by its own review | 33.5% | In |
+| E. D, but rows reached only by the weak rules (subsystem, mention) printed as a truncated index the model expands by line number | Cited rows still listed, but whether the model expands them is a judgment no hermetic test can measure | an estimated 20-25% | Not chosen: unmeasurable recall, and an extra read per expanded row |
+
+D dominates: it is the only option that keeps the measured recall and needs no live run to check (H3). E is the follow-up if the 33% read is still too much; it needs a live recall check first.
+
+Rules in D, each a superset step for one of Step 3.5's rules (the script header lists them; the model still applies the ±20-line and category judgments to what is printed):
+
+- `path`: the row names a changed file, a trailing part of its path, or a directory holding it (location rule).
+- `subsystem`: the row names a file in a changed file's directory (category rule's "same subsystem"); `docs/working/` and `docs/reviews/` are left out because every unit adds its own record there.
+- `mention`: the row names a path that a changed line names (substantive rule, for design docs and briefs that discuss code they do not change; the `answers-2026-09-20` rows in the 2026-12-03 design review were reached only this way). Changed lines under `docs/reviews/` are left out: rubrics and the log itself cite every path.
+- `ident`: the row names a function the diff defines or edits (hunk header or changed line) or a snake_case or SCREAMING_CASE word on a changed code line (substantive rule's "function moved" example). Plain lowercase words are dropped: `land`, `check` and `names` are function names here too, and each matched 36 to 116 rows.
+- `branch` and `commit`: overrides from earlier passes of the same loop, and `Accepted-immutable` rows about this branch's commits.
+- `nopath`: no path rule can reach a row that names no file, so it is always printed.
+
+### Other choices (one line each)
+
+- Interface: `--range` and the script runs `git diff` and `git rev-list` itself, over a piped diff, because commits for the `commit` rule need the range anyway and the call is one line in the skill. Scopes that are not a git range (`--files`, `--staged`, `--pr`) read in full.
+- Output: verbatim rows prefixed `L<line> <rules>`, so a rubric can cite the log line and see why each row was printed.
+- An empty diff exits 2, not "0 rows": a filter that saw no input must not report "no overrides matched" (FP-070, FP-120).
+- A line in the entries section that is not a dated row exits 2: a format change falls through to the full read rather than dropping rows silently.
+
+## Measurement (criterion 4)
+
+Output size against the full log, today's log (469,397 bytes, 1,052 rows):
+
+| Diff | Rows printed | Bytes printed | Share of log |
+|---|---|---|---|
+| `feat/first-open-wiring` (merge 29eb7c4b, 19 paths) | 184 | 96,032 | 20.5% |
+| `test/q429-flake-git-config-gaps` (merge 7cbad4ec, 17 paths) | 108 | 52,866 | 11.3% |
+| `feat/first-open-host-tool` (merge 7c60c192, 66 paths) | 262 | 133,965 | 28.5% |
+| this branch (4 paths, two of them `skills/code-review/`) | 210 | 107,476 | 22.9% |
+
+Over the 14 reviews of the recall check (each with the log as its branch left it): median 33.5%, mean 31.2%, range 11.3% to 51.9%. At about 117k tokens for the whole log, a run reads about 39k at the median, saving about 78k tokens per pass. The largest outputs come from diffs to the most-reviewed files (`scripts/build-loop.sh`: 202 rows name it), where the rows are real location candidates.
+
+## Recall check (S7)
+
+Fourteen December 2026 rubrics whose `Considered Overrides` section cites rows. For each, the script ran on the merged branch's range (`<merge>^1...<merge>^2`) with the log as the branch left it, and each cited row was looked for by PR ref and a keyword from the citation. 31 citations, 30 counted:
+
+- 29 printed. Eight of them only by `mention`, `ident` or `subsystem` (and some rows inside two group citations), which is why B is out.
+- 1 not printed: `feat/run-tests-jobs` 2026-09-30 (install.sh's `/proc` scan), which the 2026-12-08 test-run-resume rubric listed and marked "Not applicable".
+- One citation (2026-12-09 first-open-wiring, "C15") has no row in the log under that label; it was not counted.
+
+Scratch inputs (cases list, outputs) were in the session scratchpad and are reproducible from the merges named above. This is a check on rows past reviews cited, not on rows they should have cited and did not; a row no review cited is not evidence either way.
+
+## Gotchas
+
+- Failure-pattern grep: FP-039, FP-070, FP-120
+- FP-039 (a missing helper was swallowed and tempted a made-up fallback): Step 3.5 names the fallback exactly (read in full) and the rubric's `Scan:` line records it, so a failed script cannot pass as a clean scan.
+- FP-070 (a gate failed open and recorded a skip) and FP-120 (an empty observation judged OK): an empty diff, an unreadable log or an undated line in the table exits 2, never "0 rows".
+- `git diff A...B` and `git rev-list A...B` differ: rev-list needs `--right-only`, or it lists the base side's commits too.
+- The default `git diff` hunk header names a function only when the hunk starts below its definition line; a definition inside the context lines is seen only if that line changed.
+
+## Files read
+
+Last verified: 2026-12-14
+skills/code-review/SKILL.md
+skills/code-review/references/override-log.md
+skills/code-review/references/rubric.md
+docs/reviews/override-log.md
+docs/reviews/code-review-rubric-2026-12-*.md
+docs/roadmap.md
+docs/working/triage-2026-12-14-duet-audits.md
+docs/constraints.md
+docs/failure-patterns.md
+workflows/research-plan-implement.md
+workflows/pr-prep.md
+scripts/canon-instance.py
+test/scripts/canon-instance.bats
+test/skills/code-review-format.bats
+test/skills/code-review-format-contract.bats
+test/skills/code-review-assurance-contract.bats
+test/lib/hermetic-env.bash
+scripts/hermeticity-lint
+hooks/live-verify-gate.sh
