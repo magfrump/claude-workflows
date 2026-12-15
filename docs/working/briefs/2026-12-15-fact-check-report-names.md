@@ -32,3 +32,4 @@ Policy: review
 - Gate code (`scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/lib/`), `docs/decisions/`, and past files under `docs/reviews/`.
 - The override-log pre-filter's changes to `skills/code-review/SKILL.md`, which are blocked on their own question (Q-463). If a merge of main brings them in, keep both.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
