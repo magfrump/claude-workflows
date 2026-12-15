@@ -1,6 +1,6 @@
-Commit: ac28c9f9
+Commit: 98e34605
 Loop-pass short-circuit: used at ac28c9f9
-Fact-check runs: 1
+Fact-check runs: 1, 1
 
 # Code Review Rubric
 
@@ -15,7 +15,7 @@ unresolved.
 
 | # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|---|---|
-| R1 | `unparsed_rows` treats "FINDING_RE matches" as "was kept": when at least one row parses, a valid row between the first FINDINGS mention (e.g. `**FINDINGS:**`) and the `FINDINGS:` line that opens the parsed block is neither kept nor counted, so it is dropped in silence (executed end to end: `1 finding(s)`, `n_unparsed 0`). The docstring calls the dropped set exact. | Correctness | Incorrect (high confidence), behavioral | Fact-check (claim 15b) | `scripts/lite-review.py:199` | for-author | — | 🔴 Unresolved |
+| R1 | `unparsed_rows` treats "FINDING_RE matches" as "was kept": when at least one row parses, a valid row between the first FINDINGS mention (e.g. `**FINDINGS:**`) and the `FINDINGS:` line that opens the parsed block is neither kept nor counted, so it is dropped in silence (executed end to end: `1 finding(s)`, `n_unparsed 0`). The docstring calls the dropped set exact. | Correctness | Incorrect (high confidence), behavioral | Fact-check (claim 15b) | `scripts/lite-review.py:199` | for-author | — | Fixed (98e34605) |
 
 ---
 

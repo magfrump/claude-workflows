@@ -27,12 +27,13 @@ devcontainer-config/ names fix-drift (that suite's own cases run both modes).
 Output: the parsed findings, or "FINDINGS: NONE" when the reply has no
 numbered line at or below its first mention of FINDINGS (a reply that never
 mentions FINDINGS is a PARSE FAILURE, exit 2). A numbered row the parser did
-not keep (two locations in the path field, a row label in place of line
-numbers, a missing field, a row outside the block it reads) is not dropped in
-silence: the script prints "lite-review: N numbered row(s) not parsed" on its
+not keep (two locations in the path field each with its lines, a row label
+in place of line numbers, a missing field, a row outside the block it reads)
+is not dropped in silence when it starts "N." at or below that first mention: the script prints "lite-review: N numbered row(s) not parsed" on its
 own line, then those rows (stripped; findings.json keeps them verbatim), and
 never prints "FINDINGS: NONE" over them. Read them as findings; the count can
-also hold a numbered line that is not one. The exit code stays 0 either way
+also hold a numbered line that is not one, and a row above the first
+mention or numbered another way ("1)", "**1.**") is still missed. The exit code stays 0 either way
 (Q-022: a clean lite check only means "go on to the full review", so a new
 parse-failure stop would cost the tokens the check saves). The fix-drift
 replay of 2026-12-15 (research/fix-drift-replay) found 14 of 98 rows dropped
@@ -196,12 +197,15 @@ def unparsed_rows(text):
     Counted from the first line that mentions FINDINGS (a markdown-wrapped
     `**FINDINGS:**` header too, which parse_findings opens no block on), so a
     numbered list above any mention of FINDINGS is not counted, though one
-    below a mention in prose is. A "FINDINGS: NONE" line anywhere makes
-    parse_findings keep nothing, so every numbered line counts then. The
-    kept rows are known by line, from the same parse, so a valid row that sat
+    below a mention in prose is. A `FINDINGS:\s*NONE` match anywhere makes
+    parse_findings keep nothing, so every numbered line from that first
+    mention on counts then. The kept rows are the line indices _parse reports
+    (run again on the same text), not every line FINDING_RE accepts, so a
+    valid row that sat
     outside the block parse_findings read (under `**FINDINGS:**`, above a
     later `FINDINGS:`) counts too. A pipe-less numbered line counts: the count
-    may hold a line that is not a finding, never miss one that is.
+    may hold a line that is not a finding, and misses none that starts "N."
+    at or below the first mention.
     Does not change the accept spec (FINDING_RE) or the exit code.
     """
     lines = text.splitlines()

@@ -150,7 +150,8 @@ print(r["n_findings"], r["n_unparsed"], r["unparsed_rows"][0][:14])' "$BATS_TEST
 @test "a valid row under a bold header above the parsed block is counted, not lost" {
   # parse_findings reads only the block a plain `FINDINGS:` line opens, so row 1
   # here is not kept although FINDING_RE accepts it; the count is by line kept,
-  # not by whether the regex matches (fact-check claim 15b, 2026-12-15).
+  # not by whether the regex matches (R1 in
+  # docs/reviews/code-review-rubric-2026-12-15-fix-lite-review-unparsed-rows.md).
   stub_reply '**FINDINGS:**
 1. guide.md:2 | Low | docs | Above | D
 FINDINGS:
