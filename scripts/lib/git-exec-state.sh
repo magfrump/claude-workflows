@@ -5,9 +5,10 @@
 # claude-home/) and this container's global config, standard worktrees dropped by the scan's tags, values and
 # path parts with an @ hashed (GES_PERL: a URL can hold a token), against a baseline in the common git dir that only
 # ges_baseline writes. The reads run nothing (H1); a failed read, or a death in the scan, is "NOT checked — WHY" (H2).
-# Residuals: the research doc's. Caller: dev-cycle.sh after git_harden; uses check_answer, answers_index (ANS_BAD,
-# ANS_WHY), isanswers, nul_list, main_file (FILE_OUT, FILE_WHY), main_entry, FENCE_AWK, rawfile and MAIN_SHA (dev-cycle-read.sh).
+# Residuals: the research doc's. Caller: dev-cycle.sh after git_harden and resolve_main; uses check_answer (and its
+# ANSWER_HEADING), answer_word and rawfile (dev-cycle-read.sh).
 GES_HDR='# git-exec-state baseline v1'; GES_HASHLINE='Git exec state hash:'; GES_WHY=""; GES_NC='**Git exec state was NOT checked** —'
+GES_SLUG='git-exec-state-'  # a 7c entry's heading is "Q-NNN · " then this and the hash's first 16 digits (ges_baseline)
 # By physical path: run through a link to scripts/, a logical ../.. names a dir a session can write.
 GES_SCAN="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." 2>/dev/null && pwd -P)" && GES_SCAN="$GES_SCAN/devcontainer-config/cc-exit-scan.sh" || GES_SCAN=""
 ges_load() {  # source the scan and the helper it sources (cc-gitdir.sh)
@@ -77,9 +78,12 @@ ges_split() {
 }
 ges_list() { awk -v max=50 'NR <= max { print } END { if (NR > max) print "… " NR - max " more" }'; }  # a cut list says so
 GES_DEFAULTS='^ +\+ core\.(repositoryformatversion|filemode|bare|logallrefupdates|ignorecase|precomposeunicode|symlinks) '
+# ges_tail HASH ENTRY: the section's last lines: the hash line and, when the state needs an entry (ENTRY non-empty: a change
+# or a first run), the heading to file it under, which ges_baseline requires.
+ges_tail() { echo; echo "$GES_HASHLINE $1"; [[ -z "$2" ]] || echo "Entry heading: Q-NNN · $GES_SLUG${1:0:16}"; }
 # ges_section RECORDED DIR: the section; RECORDED 1 (a record holds a hash line) makes a missing baseline a change.
 ges_section() {
-  local D="$2" s="$2/now" b h out
+  local D="$2" s="$2/now" b h out e=""
   if ! { ges_load && ges_snapshot "$s"; }; then echo "$GES_NC $GES_WHY"; return 0; fi
   h="$(ges_hash "$s")" && b="$(ges_base)" || { echo "$GES_NC the snapshot could not be hashed, or the common git dir found"; return 0; }
   if [[ ! -e "$b" && ! -L "$b" && "$1" == 1 ]]; then
@@ -89,7 +93,7 @@ ges_section() {
     echo "no baseline: the first run in this repository. What git reads to decide what to run, outside the core keys git init writes and the data-only keys (values hashed):"
     grep -vE -- "$GES_DEFAULTS" <<<"$out" | scan_vis | ges_list
   fi
-  [[ -e "$b" || -L "$b" ]] || { echo; echo "$GES_HASHLINE $h"; return 0; }
+  [[ -e "$b" || -L "$b" ]] || { ges_tail "$h" 1; return 0; }
   [[ -f "$b" && ! -L "$b" && -r "$b" ]] && [[ "$(head -n1 -- "$b")" == "$GES_HDR" ]] \
     || { echo "$GES_NC the baseline (cw-git-exec-state in the common git dir) is not a readable file in this script's format"; return 0; }
   # Fail closed: a comparison that did not complete never reads as "unchanged".
@@ -97,156 +101,47 @@ ges_section() {
   if cmp -s -- "$D/bm" "$D/cm"; then echo "unchanged: every record outside the data-only keys matches the baseline."
   else
     out="$(scan_diff "$(cat -- "$D/bm")" "$(cat -- "$D/cm")")" || { echo "$GES_NC the records could not be compared with the baseline"; return 0; }
-    echo "changed: what git reads to decide what to run differs from the baseline (+ new, - removed, ~ changed; values hashed):"
+    e=1; echo "changed: what git reads to decide what to run differs from the baseline (+ new, - removed, ~ changed; values hashed):"
     if [[ -n "$out" ]]; then scan_vis <<<"$out" | ges_list; else echo "- the records differ but the difference could not be shown; treat it as a change"; fi
     [[ "$out" != *" entry-order "* ]] || echo "(entry-order: a config file's entries changed order or count, which can change the value git uses.)"
   fi
   cmp -s -- "$D/bd" "$D/cd" || { echo "Data-only keys changed (no entry):"; scan_diff "$(cat -- "$D/bd")" "$(cat -- "$D/cd")" | scan_vis | ges_list; }
-  echo; echo "$GES_HASHLINE $h"
+  ges_tail "$h" "$e"
 }
 # 0 when a plain cycle record (rawfile: the reader lib) holds a hash line.
 ges_recorded() { local f; for f in docs/working/cycles/cycle-*.md; do rawfile "$f" && grep -qE "$GES_HASHLINE [0-9a-f]{64}([^0-9a-f]|\$)" -- "$f" && return 0; done; return 1; }
-# The accept rule (brief 2026-12-09-git-exec-state-accept-rule, research doc section 8): a line reads ok (reads_ok) when,
-# after blanks, an optional "- " and an optional "ID:" (any case), and without a trailing "(from docs/human-author/answers-
-# ...:N)" (how the cycle closes an entry an answers file answered; that file line is read too), all that is left is seen,
-# [1] or keep (any case); anything else, "seen, but revert it" or a bare "No." included, does not. ges_names: the line
-# names ID, in any case, each run of hyphens and non-ASCII bytes (a Unicode hyphen, a soft hyphen) read as one "-", and
-# with the hyphen optional or blanks around it ("Q001", "Q 001"), so it declines more.
-# shellcheck disable=SC2016  # awk code
-GES_OK_AWK='
-function reads_ok(l) { sub(/^[ \t]*(- )?/, "", l); if (toupper(substr(l, 1, length(id) + 1)) == id ":") l = substr(l, length(id) + 2)
-  sub(/[ \t]*\(from docs\/human-author\/answers-[^)]*:[0123456789]+\)[ \t]*$/, "", l)
-  gsub(/^[ \t]+|[ \t]+$/, "", l); l = tolower(l); return l == "seen" || l == "[1]" || l == "keep" }
-function ges_ids(l) { l = toupper(l); gsub(/(-|[\200-\377])+/, "-", l); return l }
-function ges_names(l,   s, t) { s = ges_ids(l); while (match(s, /Q[- \t]*[0123456789]+/)) { t = substr(s, RSTART, RLENGTH); gsub(/[- \t]/, "", t)
-    if ("Q-" substr(t, 2) == id) return 1; s = substr(s, RSTART + RLENGTH) } return 0 }
-'
-# Entry ID's body (after FENCE_AWK; the heading rule and entry end copied from ANSWER_AWK, its "quoted" refusal too):
-# "L<TAB>NR<TAB>LINE" per line, the heading and fenced ones too, and "H<TAB>HASH" per unfenced hash line, after an "E" line.
-# The header (ANSWER_AWK's: the first unfenced line starting "**Needs:**") gives "S<TAB>STATUS", its last " · "-separated
-# "**Status:** " field trimmed, as ANSWER_AWK reads it, and its L record leaves that one field out, so marking the entry
-# answered adds no line and any other edit to the header does. Else "odd ...", "unbalanced N" (the whole file is refused,
-# entry or not), "quoted" (ANSWER_AWK's "quoted" rule, a question heading inside a fence, and also ID's bare heading
-# there, which that rule's "### Q-NNN " does not match) or "dup" (two entries); nothing when FILE holds no entry ID.
-# shellcheck disable=SC2016  # awk code
-GES_ENTRY_AWK='
-{ sub(/\r$/, "") }
-infence && (/^### Q-[0123456789]+ / || ((h = substr($0, 5)) == id && substr($0, 1, 4) == "### ")) { quoted = 1 }
-{ f = fence($0) }
-!f && substr($0, 1, 4) == "### " { h = substr($0, 5); inside = (h == id || index(h, id " ") == 1 || index(h, id "\t") == 1); heads += inside; if (inside) o[++n] = "L\t" NR "\t" $0; next }
-!f && /^(#|##) / { inside = 0; next }
-!inside { next }
-!f && !hdr && /^\*\*Needs:\*\*/ { hdr = 1; m = split($0, fld, " · "); last = 0; st = ""; k = ""
-  for (i = 1; i <= m; i++) { g = fld[i]; sub(/^[ \t]+/, "", g); if (substr(g, 1, 12) == "**Status:** ") { last = i; st = substr(g, 13) } }
-  for (i = 1; i <= m; i++) if (i != last) k = k (k == "" ? "" : " · ") fld[i]
-  sub(/[ \t]+$/, "", st); o[++n] = "S\t" st; o[++n] = "L\t" NR "\t" k; next }
-{ o[++n] = "L\t" NR "\t" $0 }
-!f && match($0, /Git exec state hash: [0-9a-f]+/) { v = substr($0, RSTART + 21, RLENGTH - 21); if (length(v) == 64) o[++n] = "H\t" v }
-END { if (odd) print "odd " odd " " oddwhy; else if (infence) print "unbalanced " fline; else if (quoted) print "quoted"; else if (heads > 1) print "dup"; else if (heads) { print "E"; for (i = 1; i <= n; i++) print o[i] } }'
-# Over the filed entry's L records, then the current one's: "ok" when a non-blank line was added (beyond the filed
-# copies of it) and every such line reads ok; the first that does not, as its line number; nothing when none was
-# added. The header's L record has no Status field (GES_ENTRY_AWK), so marking the entry answered adds no line.
-# shellcheck disable=SC2016  # awk code
-GES_ADDED_AWK='
-$1 != "L" { next }
-{ t = $0; sub(/^[^\t]*\t[^\t]*\t/, "", t) }
-FNR == NR { c[t]++; next }
-c[t] > 0 { c[t]--; next }
-t ~ /^[ \t]*$/ { next }
-!reads_ok(t) { print $2; bad = 1; exit }
-{ ok = 1 }
-END { if (!bad && ok) print "ok" }'
-# One answers file: the first line that names ID (ges_names), or continues one (the next lines up to a blank one or one
-# starting with a question ID), and does not read ok, as its line number; fenced lines too. Nothing when there is none.
-# shellcheck disable=SC2016  # awk code
-GES_FILE_AWK='
-{ sub(/\r$/, ""); fence($0); t = $0; sub(/^[ \t]*(- )?/, "", t) }
-pend && (t ~ /^[ \t]*$/ || ges_ids(t) ~ /^Q-[0123456789]+/) { pend = 0 }
-ges_names($0) { pend = 1 }
-pend && !bad && !reads_ok($0) { bad = NR }
-END { if (odd) print "odd " odd " " oddwhy; else if (infence) print "unbalanced " fline; else if (bad) print bad }'
-# ges_entry COMMIT FILE: entry GES_ID's records (GES_ENTRY_AWK) in FILE at COMMIT, into GES_OUT (none for an absent file);
-# 1 with GES_WHY when it cannot be read.
-ges_entry() { local m; GES_OUT=""
-  m="$(git ls-tree --full-tree "$1" -- "$2")" || { GES_WHY="$2 could not be listed at ${1:0:12}"; return 1; }
-  [[ -n "$m" ]] || return 0
-  [[ "$m" == 100644\ blob\ * || "$m" == 100755\ blob\ * ]] || { GES_WHY="$2 is not a regular file at ${1:0:12}"; return 1; }
-  GES_OUT="$(git cat-file blob "$1:$2" | env LC_ALL=C awk -v id="$GES_ID" "$FENCE_AWK$GES_ENTRY_AWK")" || { GES_WHY="$2 could not be read at ${1:0:12}"; return 1; }
-  [[ "$GES_OUT" != odd\ * && "$GES_OUT" != unbalanced\ * && "$GES_OUT" != dup && "$GES_OUT" != quoted ]] || { GES_WHY="$2 at ${1:0:12} is not read (${GES_OUT%% *})"; return 1; }
-}
-# ges_at COMMIT: entry GES_ID's records in either questions file at COMMIT into GES_OUT, empty when neither holds it.
-ges_at() { local f; for f in docs/working/questions.md docs/working/questions-archive.md; do
-  ges_entry "$1" "$f" || return 1; [[ -z "$GES_OUT" ]] || return 0; done; }
-# ges_filed: the entry as filed, into GES_OUT: as the newest commit reachable from main that holds it while none of its
-# parents does holds it. Candidates: git log -G, the non-merge commits whose diff adds or removes a "### ID" heading line
-# (a filing adds one). Merges are not listed: an entry that only a merge's own conflict resolution added is not found,
-# so this refuses, or counts from an older filing of the ID. 1 with GES_WHY when no commit files it or a read fails. So an entry re-filed, or moved in two commits, counts from its newest filing.
-ges_filed() { local cs=() c p ps f
-  mapfile -t cs < <(git log --no-textconv --no-ext-diff --format=%H -G"^### $GES_ID([[:blank:]]|\$)" "$MAIN_SHA" -- docs/working/questions.md docs/working/questions-archive.md && echo ok)
-  [[ "${cs[-1]:-}" == ok ]] || { GES_WHY="the default branch's history of the questions files could not be read"; return 1; }
-  for c in "${cs[@]:0:${#cs[@]}-1}"; do
-    ges_at "$c" || return 1; [[ -n "$GES_OUT" ]] || continue; f="$GES_OUT"
-    ps="$(git rev-parse "$c^@")" || { GES_WHY="the parents of ${c:0:12} could not be listed"; return 1; }
-    for p in $ps ""; do [[ -n "$p" ]] || { GES_OUT="$f"; return 0; }; ges_at "$p" || return 1; [[ -z "$GES_OUT" ]] || break; done
-  done
-  GES_WHY="no commit on the default branch files $GES_ID"; return 1
-}
-# ges_files ID: the first answers-file line on main GES_FILE_AWK flags, as "PATH:LINE", or "none" (exit 0); any other
-# exit is a fault (2 printing why; a death in the subshell too). Every answers file, no Opened: window: a line can only decline.
-ges_files() {
-  local ents=() e p; answers_index || { echo "$ANS_WHY"; return 2; }
-  [[ ${#ANS_BAD[@]} -eq 0 ]] || { echo "an answers file cannot be read, and it may object: ${ANS_BAD[0]#*$'\t'}"; return 2; }
-  nul_list ents git ls-tree -z --full-tree "$MAIN_SHA" -- docs/human-author/ || { echo "docs/human-author/ could not be listed on the default branch"; return 2; }
-  for e in "${ents[@]}"; do
-    p="${e#*$'\t'}"; isanswers "$p" "${e%% *}" || continue
-    main_file "$p" "$(printf 'BEGIN { id = "%s" }' "$1")$GES_OK_AWK$GES_FILE_AWK" || { echo "$FILE_WHY"; return 2; }
-    [[ -z "$FILE_OUT" ]] || { printf '%s:%s\n' "$p" "$FILE_OUT"; return 0; }
-  done
-  echo none
-}
-# ges_baseline ID DIR: write the baseline only when entry ID is ANSWERED on main's commit (check_answer refuses a malformed
-# or duplicated entry, or an unreadable answers file in its window), a line was added to the entry since the commit that
-# filed it and every added line reads seen, [1] or keep (GES_ADDED_AWK), so does every answers-file line naming ID
-# (GES_FILE_AWK), and its hash lines (identical copies count once) carry the current hash. check_answer's conflict rows 17
-# to 19 (two sources reading different options) go on to that reading; 18 and 19 arise only for an ANSWERED entry. One line, exit 0: written, changed again, declined (revert or explain), or
-# refuse (a fault, or an entry not ready).
+# The accept rule (brief 2026-12-15-git-exec-state-answer-filter; the research doc's section 9) is a filter on the cycle's
+# answer reader, with no reading of its own: for every entry text and history, if ges_baseline writes the baseline, then
+# check_answer on the same commit printed "keep ID" for that entry (git-exec-state.bats runs both over one corpus). It is
+# build-loop.sh's approval(): check_answer's printed line compared whole, and the entry's heading (ANSWER_HEADING) pinning
+# the answer to one state, as a merge entry's pins a tip: "ID · git-exec-state-" and the hash's first 16 digits. This lib
+# reads no line of the questions files or the answers files. check_answer reads "seen" as unrecognized, so it declines.
 ges_refuse() { echo "refuse baseline: $1"; }
 ges_decline() { echo "declined: $1, so the state is not accepted; revert or explain the change"; }
+# ges_baseline ID DIR: one line, exit 0. "baseline written: HASH"; "declined: ..." (answered, and not keep); "changed
+# again: ..." (the heading pins another state); "refuse baseline: ..." (an entry still open, an answers file's reading of
+# one included; a skip, in check_answer's words; a line in no known shape; a heading that is not 7c's; a fault).
 ges_baseline() {
-  local a="" af="" f out l h b t rc hs; GES_ID="$1"
-  out="$(check_answer "$1")"
+  local out w h b t
+  # In this shell, to a file: ANSWER_HEADING would not leave a $(...).
+  check_answer "$1" > "$2/answer"; out="$(< "$2/answer")"
   case "$out" in
-    "keep $1"|"done $1"|"drop $1"|"unrecognized $1") ;;
-    "open $1"|*" $1 from "*) ges_refuse "$1 is not marked ANSWERED in the questions files on the default branch"; return ;;
-    "skip $1: its entry in docs/working/questions"*" reads "*" but docs/human-author/answers-"*) ;;
-    "skip $1: docs/human-author/answers-"*" reads "*" but docs/human-author/answers-"*" reads "*) ;;
-    *) out="${out#"skip $1: "}"; ges_refuse "${out//$'\n'/ }"; return ;;
+    "keep $1") ;;
+    "drop $1"|"done $1"|"unrecognized $1")
+      ges_decline "$1's answer on the default branch reads ${out% "$1"} to --check-answer, not keep (only [1], 1 or keep accept; seen does not)"; return ;;
+    "open $1") ges_refuse "$1 is not marked ANSWERED in the questions files on the default branch"; return ;;
+    "skip $1: "*) out="${out#"skip $1: "}"; ges_refuse "${out//$'\n'/ }"; return ;;
+    *)  # answer_word (the reader lib) is the one classifier of an answers file's " from PATH:LINE" suffix
+      [[ "$(answer_word "$out" "$1")" == "$out" ]] && ges_refuse "--check-answer printed a line in no known shape for $1" \
+        || ges_refuse "$1 is not marked ANSWERED in the questions files on the default branch: an answers file answers it, and the cycle closes the entry first"
+      return ;;
   esac
-  for f in docs/working/questions.md docs/working/questions-archive.md; do
-    [[ "$(main_entry "$f")" == blob ]] || continue
-    ges_entry "$MAIN_SHA" "$f" || { ges_refuse "$GES_WHY"; return; }
-    [[ -n "$GES_OUT" ]] || continue
-    [[ -z "$a" ]] || { ges_refuse "$1 has an entry in both questions files"; return; }
-    a="$GES_OUT"; af="$f"
-  done
-  # check_answer's row 17 skips before its open test, so the Status is read here too, from the header (GES_ENTRY_AWK's S).
-  grep -qx $'S\tANSWERED' <<<"$a" \
-    || { ges_refuse "$1 is not marked ANSWERED in the questions files on the default branch"; return; }
-  ges_filed || { ges_refuse "the entry as filed could not be read: $GES_WHY"; return; }
-  printf '%s\n' "$GES_OUT" > "$2/filed" && printf '%s\n' "$a" > "$2/cur" \
-    && l="$(env LC_ALL=C awk -F'\t' -v id="$1" "$GES_OK_AWK$GES_ADDED_AWK" "$2/filed" "$2/cur")" \
-    || { ges_refuse "$1's entry could not be compared with the entry as filed"; return; }
-  [[ "$l" == ok ]] || { [[ -n "$l" ]] && ges_decline "$1's answer at $af:$l, a line added after filing that is not seen, [1] or keep" \
-    || ges_decline "no line added to $1's entry after it was filed reads seen, [1] or keep"; return; }
-  l="$(ges_files "$1")" && rc=0 || rc=$?
-  [[ "$rc" -eq 0 && -n "$l" ]] || { ges_refuse "the owner's answers files could not be read: ${l//$'\n'/ } (exit $rc)"; return; }
-  [[ "$l" == none ]] || { ges_decline "$1 is named in the owner's answers files at $l, not as seen, [1] or keep"; return; }
-  hs="$(sed -n 's/^H\t//p' <<<"$a" | sort -u)"
-  [[ -n "$hs" ]] || { ges_refuse "$1 carries no \"$GES_HASHLINE\" line"; return; }
-  [[ "$hs" != *$'\n'* ]] || { ges_refuse "$1 carries more than one hash"; return; }
+  [[ "$ANSWER_HEADING" =~ ^"$1 · $GES_SLUG"([0123456789abcdef]{16})$ ]] \
+    || { ges_refuse "$1 is not a git exec state entry: its heading must read \"$1 · $GES_SLUG\" and 16 hex digits, as section 7c prints it"; return; }
+  w="${BASH_REMATCH[1]}"
   { ges_load && ges_snapshot "$2/now"; } || { ges_refuse "the state was NOT checked: $GES_WHY"; return; }
-  h="$(ges_hash "$2/now")" || { ges_refuse "the state could not be hashed"; return; }
-  [[ "$h" == "$hs" ]] || { echo "changed again: the state now hashes to $h, not $1's $hs; file a new entry"; return; }
+  h="$(ges_hash "$2/now")" && [[ "$h" =~ ^[0123456789abcdef]{64}$ ]] || { ges_refuse "the state could not be hashed"; return; }
+  [[ "${h:0:16}" == "$w" ]] || { echo "changed again: the state now hashes to $h, not the $w in $1's heading; file a new entry"; return; }
   b="$(ges_base)" && [[ ! -d "$b" ]] && t="$(mktemp -- "$b.XXXXXX")" || { ges_refuse "the baseline path could not be used"; return; }
   { echo "$GES_HDR"; cat -- "$2/now"; } > "$t" && mv -f -- "$t" "$b" || { rm -f -- "$t"; ges_refuse "the baseline could not be written"; return; }
   echo "baseline written: $h"

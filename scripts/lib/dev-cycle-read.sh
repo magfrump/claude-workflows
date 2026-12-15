@@ -1160,9 +1160,6 @@ floor_why() {
 # labels and the header line's Status field: change all of them together (a
 # label read here but not there lets --cycle-diff pass an answer: i2
 # architecture 1; build-loop-orchestrator.bats checks the label regex).
-# lib/git-exec-state.sh's GES_ENTRY_AWK copies the heading rule, entry end, the
-# "quoted" refusal and the header line's Status field (ges_baseline reads only
-# that one): change them with these.
 # --cycle-diff runs this program itself (id Q-) for the whole-file skips.
 # OPTION_AWK is the option rule alone (the leading-token reading above), which
 # ANSWER_AWK starts with and ANSWERS_FILE_AWK (an owner's answers file) shares:
@@ -1330,8 +1327,8 @@ answers_index() {
 # git objects, so it needs no ROOT_REAL and adds nothing to SKIPPED. For any
 # result but a skip it sets ANSWER_HEADING to the entry's heading text after
 # "### " (CR dropped; "Q-NNN · SLUG" by the questions grammar), else empties it;
-# a caller that reads it (build-loop.sh --approved) calls check_answer in its
-# own shell, its output to a file.
+# a caller that reads it (build-loop.sh --approved, lib/git-exec-state.sh's
+# ges_baseline) calls check_answer in its own shell, its output to a file.
 # Terms: F a questions file; W the one holding the entry; H the entry's own
 # reading (ANSWER_AWK: open unless marked ANSWERED, else keep, drop, done or
 # unrecognized by the option rule); O its Opened: date if realday takes it, else
@@ -1368,8 +1365,6 @@ answers_index() {
 # 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
 # Every result but a skip sets ANSWER_HEADING (t16, through --approved's heading
 # check); an answer only in a working tree or on a branch is not read (t17).
-# lib/git-exec-state.sh's ges_baseline matches rows 17 to 19 by their wording (a
-# reworded row refuses there; git-exec-state.bats holds rows 17 and 19).
 # Tests (test/scripts/; each prefix starts exactly one @test title, which the
 # contract-table case in dev-cycle.bats checks):
 #   t1  dev-cycle.bats  --check-answer reads keep-or-drop answers in the archive's real shapes

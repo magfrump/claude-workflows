@@ -88,8 +88,9 @@
 #             that is a real day and a file names it, or when its line is in a file added before
 #             Opened: but changed since (an answered entry compares that line).
 #             The lib's check_answer comment lists every case.
-#   --git-exec-baseline  write section 7c's baseline (lib/git-exec-state.sh; its only write) once Q-NNN is ANSWERED seen, [1] or keep on the
-#             default branch with the current hash. One line, exit 0: "baseline written: HASH", "changed again: ...", "declined: ..." or "refuse baseline: WHY".
+#   --git-exec-baseline  write section 7c's baseline (lib/git-exec-state.sh; its only write) when --check-answer's reading of Q-NNN is
+#             "keep Q-NNN" and the entry's heading is "Q-NNN · git-exec-state-" and the current hash's first 16 digits (section 7c prints it).
+#             One line, exit 0: "baseline written: HASH", "changed again: ...", "declined: ..." or "refuse baseline: WHY".
 #   --check-brief, --check-branch, --check-answer and --git-exec-baseline need a default branch
 #   found by name (origin/HEAD, main or master): they read its commit.
 #
@@ -143,7 +144,7 @@ while [[ $# -gt 0 ]]; do
     # The header: from line 2 to the first non-empty line not starting with # (no fixed range to go stale).
     -h|--help) sed -n '2,/^[^#]/{/^#/p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     --git-exec-baseline) CHECK="$1"; CHECK_ARGS=("${2:-}")
-      [[ $# -eq 2 && "${2:-}" =~ ^Q-[0-9]+$ ]] || { echo "$1 needs one Q-NNN" >&2; exit 1; }; break ;;
+      [[ $# -eq 2 && "${2:-}" =~ ^Q-[0123456789]+$ ]] || { echo "$1 needs one Q-NNN" >&2; exit 1; }; break ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
