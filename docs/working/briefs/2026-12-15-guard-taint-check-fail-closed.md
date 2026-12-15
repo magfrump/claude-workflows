@@ -40,3 +40,4 @@ Review, not self-merge: it changes an enforcement file, which needs the live-ver
 - Adding NotebookEdit to the guard's matcher in `hooks/wiring.json`. Its revisit trigger in `docs/reviews/override-log.md` has not fired.
 - `hooks/wiring.json`, settings, `devcontainer-config/` and every other hook.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
