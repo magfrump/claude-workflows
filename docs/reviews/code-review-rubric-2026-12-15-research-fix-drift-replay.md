@@ -3,7 +3,7 @@ Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** research/fix-drift-replay, `76d4b930..32f8b8e9` (full branch, explicit range) | **Reviewed:** 2026-12-15 | **Status: 🟡 PASSES WITH CONDITIONS** — pass 2 (confirming pass, k=3) found 8 amber rows (A8-A15), all fixed in the commit that records them; a third pass re-reads them
+**Scope:** research/fix-drift-replay, `76d4b930..20af4b11` (full branch, pass 2; pass 1 was `76d4b930..32f8b8e9`) | **Reviewed:** 2026-12-15 | **Status: 🟡 PASSES WITH CONDITIONS** — pass 2 (confirming pass, k=3) found 8 amber rows (A8-A15), all fixed in the commit that records them; a third pass re-reads them
 
 Pass 2: `/code-review` without `--loop-pass` at 20af4b11, full branch. Fact-check k=3 (opus), merged most-severe-wins, record `docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p2.md`. Its fact-check found ambers, so the critic panel was run on the next pass instead of this one (the fixes change the reviewed text).
 
