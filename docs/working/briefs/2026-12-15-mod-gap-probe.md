@@ -36,3 +36,4 @@ review by choice: the probe runs live calls on the owner's quota and its finding
 - Any change to `hooks/`, `devcontainer-config/`, settings files or the guard: those are the follow-up unit's, after the owner has seen this one.
 - Writing anything under the real `~/.claude/` or `/etc/`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
