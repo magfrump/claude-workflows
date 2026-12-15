@@ -42,7 +42,7 @@ review_name() {
   if [ -n "$2" ]; then printf '%s-%s-%s.md' "$1" "$2" "$3"; else printf '%s-%s.md' "$1" "$3"; fi
 }
 
-@test "the Output Locations tree names every report <kind>[-r<N>]-<key>.md" {
+@test "the Output Locations tree names every required report kind <kind>[-r<N>]-<key>.md" {
   local kinds k
   kinds=$(tree_kinds)
   for k in code-review-rubric code-fact-check-report code-fact-check-submitted-claims \
@@ -56,23 +56,28 @@ review_name() {
   done
 }
 
-@test "no date-only, branch-slug or suffix-labelled report name remains in the skill" {
+@test "no placeholder date-only, branch-slug or <key>-r<N> report name remains in the skill" {
   local hits
   hits=$(grep -rnE -- 'review-(<date>|\{date\})|<branch-slug>|\{critic-name\}|<key>-r[0-9N<]' \
     "$REPO_ROOT/skills/code-review" || true)
   [ -z "$hits" ] || fail "old-shape report name: $hits"
 }
 
-@test "the key rule is stated once, in Output Locations, and cited elsewhere" {
+@test "the key rule's defining phrase is in Output Locations only, and cited elsewhere" {
   local n
   n=$(grep -rnF -- 'with each `/` written as `..`' "$REPO_ROOT/skills/code-review" | wc -l)
   [ "$n" -eq 1 ] || fail "the key rule's defining phrase appears $n times, want 1"
   output_locations | grep -qF -- 'with each `/` written as `..`' \
     || fail "the key rule is not in Output Locations"
   output_locations | grep -qF -- '**Per-review names.**' || fail "no Per-review names paragraph"
-  # A review is keyed to a brief by its instructions or by the brief's Branch: line.
-  output_locations | grep -qF -- 'its `Branch:` line names the branch under' \
+  # A review is keyed to a brief by its instructions or by the brief's Branch: line,
+  # and a --pr review never is, by either route (pass-2 security fix, final-pass E2).
+  local flat
+  flat=$(output_locations | tr '\n' ' ' | tr -s ' ')
+  grep -qF -- 'its `Branch:` line names the branch under review' <<< "$flat" \
     || fail "Output Locations does not key a review to a brief by its Branch: line"
+  grep -qF -- 'when a run with no `--pr` serves a brief,' <<< "$flat" \
+    || fail "Output Locations does not keep --pr reviews off a brief's key"
   # rubric.md names the rubric by citing the rule, not by restating it.
   sed -n '/^## Deliverable 2/,/^\*\*Within one review-fix loop/p' "$RUBRIC" \
     | grep -qF -- '(../SKILL.md#output-locations)' \
@@ -81,6 +86,12 @@ review_name() {
   echo "$SKILL_CONTENT" | sed -n '/^\*\*Loop-pass default range\.\*\*/,/^$/p' \
     | grep -qF -- 'code-review-rubric-<key>.md' \
     || fail "Step 1's loop-pass lookup does not use code-review-rubric-<key>.md"
+  # ...and does not restate the non-loop key's form, which could then drift from
+  # Output Locations unnoticed (final-pass fact-check E1).
+  local step1
+  step1=$(echo "$SKILL_CONTENT" | sed -n '/^\*\*Loop-pass default range\.\*\*/,/^$/p')
+  ! grep -qF -- '-_<branch>' <<< "$step1" || fail "Step 1 restates the non-loop key form"
+  ! grep -qF -- '`..`' <<< "$step1" || fail "Step 1 restates the key's / encoding"
 }
 
 @test "Stage 2 names each critic report by its tree kind and this review's key" {
@@ -157,8 +168,9 @@ review_name() {
 # every dated file, and landings.sh then prints an older file's Carried reds as
 # open (pass-1 review, architecture A1). The pattern is copied here and held to
 # the gate's own text, so a change on either side fails this test. The --pr and
-# detached keys are the skill's own worked examples, so a change to either form
-# in Output Locations fails here too (pass-2 review).
+# detached keys are the skill's own worked examples, so a change to either
+# example in Output Locations fails here too (pass-2 review); a change to the
+# prose around them does not.
 @test "every key form keeps the gate's dated-rubric pattern" {
   local re='^code-review-rubric-([0-9]{4}-[0-9]{2}-[0-9]{2})-(.+)\.md$' k n
   grep -qF -- "$re" "$REPO_ROOT/scripts/lib/rubric-check.sh" \

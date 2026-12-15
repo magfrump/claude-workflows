@@ -36,7 +36,7 @@ Two places where the three sources disagree in a way that matters:
 ### Every other file that names a critic report path
 
 `rg -n 'review-<date>|review-\{date\}' skills workflows scripts test` finds `skills/code-review/SKILL.md` (Stage 2 step 6 at :917, goal-preamble example at :1014, tree at :1276-1283) and `skills/security-reviewer/SKILL.md:578`. A wider search (`rg -n '(security|performance|api-consistency|architecture|test-strategy|tech-debt-triage|dependency-upgrade|ui-visual)-review[-.{<*]|branch-slug'`) adds:
-- `skills/architecture-review/SKILL.md:195,209,235,489`: it reads the newest `security-review-*.md` for the Trust Boundary Map, and its standalone default is `architecture-review.md`.
+- `skills/architecture-review/SKILL.md:195,209,235,489`: it reads the newest `security-review-*.md` for the Trust Boundary Map, and its standalone default is `architecture-review.md`. Seven of its recorded eval outputs under `test/skills/architecture-review/output/` repeat those paths; they are records and stay as they are.
 - `skills/performance-reviewer/SKILL.md:316` and `skills/api-consistency-reviewer/SKILL.md:387`: standalone defaults `performance-review.md` and `api-consistency-review.md`.
 - `skills/ui-visual-review/SKILL.md:340` (standalone `ui-visual-review.md`) and `patterns/orchestrated-review.md:66` (example `security-review.md`). Both are outside this brief's Paths.
 - `skills/code-review/references/rubric.md:9-10,246,320`: the rubric name, the carried-forward source and the replicate path.
@@ -79,7 +79,7 @@ Diagnosis and prune (hard lines first):
 - [3] fails B1 outside loops (the same two pairs).
 - [4] fails B1 for suffixes (`fix/foo-r1` merged against `fix/foo` replicate 1 only moves to `fix..foo-r1`, which still collides), and fails B2 unless loops use something else.
 - [7] fails B2 (`ownfile` refuses any path below `docs/reviews/<dir>/`) and B4.
-- [5] passes the hard lines, but collisions are only improbable, the names are unreadable (S10: the owner reads these paths in merge entries), and the name has to be computed rather than read. It survives, weakly.
+- [5] fails B2 as defined: a loop's names would end in the hash, not `-<stem>.md`, so `ownfile` refuses them, the ground [4] is pruned on (final-pass fact-check claim 17; this line first said it passed the hard lines). Even with loops on their stem, collisions are only improbable, the names are unreadable (S10: the owner reads these paths in merge entries), and the name has to be computed rather than read. It is scored below only as the runner-up.
 - [6] passes B1 (argument below), B2 (a loop name is `<kind>[-r<N>]-<stem>.md`, which ends `-<stem>.md`; checked against the real `ownfile` in the new bats file), B3 and B4.
 
 Why [6] cannot collide:
@@ -92,15 +92,15 @@ Why [6] cannot collide:
 
 ```
 ┌─ DECISION: per-review name shape for code-review reports ──────────────┐
-│ 2 candidates survived step-3 pruning · scored on the step-4 axes       │
+│ 1 candidate survived step-3 pruning; [5] shown for contrast (✗ B2)     │
 └────────────────────────────────────────────────────────────────────────┘
 
   legend   ● strong / low   ◐ partial / medium   ○ weak / high   ✗ fails hard constraint
 
    #    approach              effort     risk    coverage   key downside
   ───  ───────────────────  ─────────  ──────  ──────────  ─────────────────────────
-   6 ★ stem or date.branch    ● ~1 day   ● low   ● 4/4 hard  ◐ `..` reads oddly in a name
-   5   date-hash              ● ~1 day   ◐ med   ◐ 4/4 hard  ○ unreadable; collision improbable only
+   6 ★ stem or date-_branch   ● ~1 day   ● low   ● 4/4 hard  ◐ `..` reads oddly in a name
+   5   date-hash              ● ~1 day   ◐ med   ✗ B2        ○ unreadable; collision improbable only
 ```
 
 ```
@@ -123,7 +123,7 @@ Why [6] cannot collide:
 
 **Decision (Path A): [6].** It is the only candidate that meets every hard line with readable names. S4 (mechanical steps go in tested scripts) is partly met: the rule is one line of prose, and the new bats file checks it against the real `ownfile`. A script under `skills/code-review/` would be the first skill script there, and S6 (every new script needs a call site that actually runs) would make it a second thing to install. See alternatives considered →
 
-Pruned candidates and why (how to read: each entry is `[candidate-ID]: one-line reason for discard`; future DDs in adjacent areas can grep this section to avoid regenerating already-pruned approaches): [1]: both of the brief's collision pairs remain. [2]: `/` as `-` still merges `feat/x` and `feat-x`. [3]: collides outside loops. [4]: suffix labels still collide, and loop names fail `ownfile`. [5]: unreadable, and collisions are only improbable. [7]: `ownfile` refuses subdirectories, so it would need a gate change.
+Pruned candidates and why (how to read: each entry is `[candidate-ID]: one-line reason for discard`; future DDs in adjacent areas can grep this section to avoid regenerating already-pruned approaches): [1]: both of the brief's collision pairs remain. [2]: `/` as `-` still merges `feat/x` and `feat-x`. [3]: collides outside loops. [4]: suffix labels still collide, and loop names fail `ownfile`. [5]: loop names fail `ownfile` (B2), it is unreadable, and collisions are only improbable. [7]: `ownfile` refuses subdirectories, so it would need a gate change.
 
 Revisit triggers (how to read: each entry is a concrete, observable condition that should prompt re-evaluating this decision): the gate's `ownfile` changes its suffix rule; a brief stem grammar other than `YYYY-MM-DD-[a-z0-9-]+` appears; git starts allowing `..` in ref names; an add/add conflict under `docs/reviews/` after this lands.
 
@@ -155,8 +155,8 @@ Candidates: (i) no pass labels, each pass rewrites the review's files in place, 
 2. `skills/code-review/references/rubric.md`: the rubric name now cites Output Locations, a new file opens only on a new key, and the carried-forward source and replicate paths change to match.
 3. Tests:
    - Update `test/skills/code-review-factcheck-replication.bats` to the new names.
-   - Add `test/skills/code-review-report-names.bats`. It checks that every tree entry has the shape, that no date-only or branch-slug name remains, that the rule is stated once and cited, that step 6 names the kind, and that names built by the rule stay distinct for the brief's pairs and pass the real `ownfile`.
-   - Fix the usage comments in `code-fact-check-format.bats` and `helpers.bash`.
+   - Add `test/skills/code-review-report-names.bats`. It checks that the tree lists every required kind in the shape (an extra entry is not caught), that no placeholder date-only, branch-slug or `<key>-r<N>` name remains (a concrete example name is not caught), that the key's defining phrase is in Output Locations only and Step 1 does not restate the key form, that a `--pr` run never takes a brief's key, that step 6 names the kind, that names built by the rule stay distinct for the brief's pairs and pass the real `ownfile`, and that every key form, including the skill's own `--pr` and detached examples, keeps the gate's dated-rubric pattern.
+   - Fix the usage comments in `code-fact-check-format.bats`, `code-review-format.bats` and `helpers.bash`.
 4. Run the changed suites, `scripts/hermeticity-lint --root .`, and `scripts/confine-tests.sh --probe`.
 
 ## For the dev cycle
@@ -172,5 +172,6 @@ Candidates: (i) no pass labels, each pass rewrites the review's files in place, 
   - `patterns/orchestrated-review.md:66` (example `security-review.md`) and `skills/ui-visual-review/SKILL.md:340` keep old example names.
   - The four critic skills' standalone defaults (`security-review-{date}.md`, `performance-review.md`, `api-consistency-review.md`, `architecture-review.md`) can still collide when a critic runs standalone, outside code-review. Changing them stales 30 eval reports, so it needs an owner-side regeneration (`bash test/skills/generate-reports.bash <skill>`). That is a host chore, so it fits best when those skills are next regenerated anyway.
   - `skills/dependency-upgrade/SKILL.md:60` writes evidence under `docs/reviews/{branch}/evidence/`, a subdirectory named after the raw branch. A loop's evidence there fails `ownfile` (no subdirectories), and `feat/x` creates nested directories.
-- **Transition, today only**: an old-shape non-loop rubric `code-review-rubric-<date>-<slug>.md` could share a name with a new loop rubric whose brief stem is exactly `<date>-<slug>`, the same day. From tomorrow, new non-loop names use `-_`, and old files are dated in the past.
-- **Agents derive the key from prose** (performance F1): a pass that spells it differently finds no rubric and falls back to full-branch scope, which costs time and loses no recall. If it shows up in loop records (a loop pass whose plan summary says full scope while a rubric with the key exists), a small key helper with a call site in Step 1 would be the fix (S4).
+- **Transition, loops in flight at merge** (final-pass submitted claim 78): most build loops so far named their rubric after the branch slug, not the stem (3 of the 4 open loop branches on 2026-12-15, about 11 of 15 recent briefs on main), which the old Step 1 found. After this merges, such a loop's next pass looks for `code-review-rubric-<stem>.md`, finds nothing and reviews the full branch (cost only), and it does not see an old file's `Loop-pass short-circuit: used at` marker, so it may short-circuit once more; its terminal pass still runs the full panel at k=3, so no red merges unseen. A loop can avoid both by renaming its rubric to the stem name on its next pass; the cycle may want to say so in the dispatch prompt until the open briefs dated on or before the merge day have closed.
+- **Name overlap while those briefs are open**: an old-shape non-loop rubric `code-review-rubric-<date>-<slug>.md` could share a name with a loop rubric whose brief stem is exactly `<date>-<slug>`. A loop key keeps its brief's date, so this lasts until every brief dated on or before the merge day has closed (for example the open `2026-12-14-override-log-prefilter`), not just the merge day.
+- **Agents derive the key from prose** (performance F1): a pass that spells it differently finds no rubric and falls back to full-branch scope, which costs time, and it does not see the rubric's short-circuit marker, so the once-per-loop bound on skipping critics is lost for that loop (final-pass fact-check claim 36); the terminal full-panel pass still bounds recall. If it shows up in loop records (a loop pass whose plan summary says full scope while a rubric with the key exists), a small key helper with a call site in Step 1 would be the fix (S4).

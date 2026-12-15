@@ -112,8 +112,7 @@ Accept user overrides:
 what changed since this loop's last review. The loop's rubric is `docs/reviews/code-review-rubric-<key>.md`,
 `<key>` this review's key per [Output Locations](#output-locations): in a build loop, the one file
 named after its brief's stem; otherwise the file with the latest date among those whose name is
-exactly `code-review-rubric-<date>-_<branch>.md`, `<branch>` this branch written as the key
-writes it (each `/` as `..`). Several dated files for one branch
+exactly this review's rubric name with another date in place of the key's date. Several dated files for one branch
 are normal outside a build loop, since a new file starts on each new date. Ad-hoc labels
 (`-iter2`, `-final`) never count: rubrics must use the canonical name for this range and
 the short-circuit marker to work. The rubric's stamp is its first line, `Commit: <sha>`. If that
@@ -756,7 +755,7 @@ failure).
    full despite the red, with no critic-stage trigger (mechanic 3) and with amber collected.
    The run still implies `--no-gate` and k=1. If no canonical rubric exists yet, or the newest one is closed (`Loop closed at`; the first
    pass of a loop), there is no marker, so the short-circuit is allowed. If rubrics for this
-   branch exist but none has the canonical name, or HEAD is detached, the loop's history cannot
+   branch exist but none is named with this review's key, or HEAD is detached, the loop's history cannot
    be read, so do not short-circuit. When the loop's rubric is a new day's file (outside a build loop), the pass that
    creates it copies any marker line, and the [`Fact-check runs:` line](references/rubric.md#deliverable-2-code-review-rubric), from the previous dated file, so both carry forward,
    unless that file is closed (`Loop closed at`), which starts a new loop per Step 1.
@@ -1296,14 +1295,15 @@ When saving review artifacts, include a `Commit: <hash>` metadata line at the to
 kind as the tree lists it, then `-r<N>` for a fact-check replicate only (a label goes before
 the key, never after it), then this review's key:
 
-- **For a build-loop brief**: when the review serves a brief, `docs/working/briefs/<stem>.md`
-  (the run's instructions name it, or its `Branch:` line names the branch under review and
-  the run has no `--pr`), the key is `<stem>`, the brief's file name without `.md`, e.g.
+- **For a build-loop brief**: when a run with no `--pr` serves a brief,
+  `docs/working/briefs/<stem>.md` (the run's instructions name it, or its `Branch:` line
+  names the branch under review), the key is `<stem>`, the brief's file name without `.md`, e.g.
   `security-review-2026-12-15-critic-report-names.md`. Every name then ends in `-<stem>.md`,
   which is what the build-loop gate counts as the loop's own review file (`ownfile` in
   `scripts/lib/dev-cycle-read.sh`), and the key stays the same for the loop's whole life,
-  across days and dispatches. "In a build loop", here, in Step 1 and in
-  `references/rubric.md`, means a review keyed this way, whether a loop or a person runs it.
+  across days and dispatches. "In a build loop", here, in Step 1, in the first-red
+  short-circuit and in `references/rubric.md`, means a review keyed this way, whether a loop
+  or a person runs it.
 - **Otherwise**: `<date>-_<branch>`, the review's date, then `-_`, then the branch under
   review with each `/` written as `..` and every other character as it is: branch `feat/x`
   gives `security-review-2026-12-15-_feat..x.md` and `feat-x` gives
