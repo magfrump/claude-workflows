@@ -781,7 +781,10 @@ docs/working/questions.md, and the cycle's watches in docs/working/watching.md.
      file name; a brief already under `closed/`
      stays) and point the roadmap line there. `git mv` stages the brief as the index
      held it: after any later edit to a moved brief this iteration (step 7's `Applied:`
-     line), stage it again by name before step 9's commit.
+     line), stage it again by name before step 9's commit. A brief step 7 merges this
+     iteration reads `done` only on main, so it is moved only after main has been merged
+     into WT (step 9): a `git mv` staged when that merge runs makes it refuse, and WT's copy
+     still reads `Status: open`. Left where it is, the next iteration's check moves it.
      Done never depends on the branch, so a squash, a rebase or a deleted branch does not
      matter.
 - **Next**: at most five items, ranked. Each names its motive and its first concrete step. An
