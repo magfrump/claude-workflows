@@ -1,0 +1,156 @@
+Commit: c74f03ff
+Fact-check runs: 1
+# Code Review Rubric
+
+**Scope:** feat/git-exec-state-answer-filter, `git diff refs/heads/main...HEAD -- . ':!docs/reviews'` (full branch, loop pass 1 at c74f03ff, k=1; delivery mode: self-read) | **Reviewed:** 2026-12-15 | **Status: 🟡 CONDITIONAL PASS** — 12 amber item(s) awaiting resolution or justification
+
+Pass 1 artifacts: `code-fact-check-report-2026-12-15-git-exec-state-answer-filter-p1.md` (54 claims: 41 Verified, 8 Mostly accurate, 2 Stale, 3 Incorrect), and `security-review-`, `performance-review-`, `api-consistency-review-`, `architecture-review-`, `tech-debt-triage-review-2026-12-15-git-exec-state-answer-filter-p1.md`, all in this directory. Stage 2.5 did not run (loop pass): the critics' routed endorsement claims are pending execution verification.
+
+---
+
+## ⤴️ Carried forward
+
+This branch replaces `feat/git-exec-state-accept-rule` (6df3f0f4) and carries its rubrics. From `docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md`:
+
+| Prior ID | Tier | Now | Reason |
+|---|---|---|---|
+| R3 | 🔴 | Fixed | 6c96f1b8 removed the rule's own reading of the entry and of history; the baseline is written only on `check_answer`'s `keep ID`. Pass 1 fact-check claims 8, 32 and 48 (executed: the four R3 corpus cases, a widening mutation) |
+| A20 | 🟡 | Fixed | f9b1bac7 rewrote the skill's 7c lines; what pass 1 finds in the new text is A1, A2, A4 and C2 here |
+| A21 | 🟡 | Fixed | 6c96f1b8 removed the row 17 to 19 wording globs |
+| A22 | 🟡 | Fixed | 6c96f1b8 removed GES_ENTRY_AWK, the copy of the entry grammar |
+| A23 | 🟡 | Fixed | 6c96f1b8 rewrote the header and comments that described the added-lines rule; the new text's one overstatement is A4 here |
+| A24 | 🟡 | Fixed | 6c96f1b8 removed `ges_names` |
+
+From `docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md`:
+
+| Prior ID | Tier | Now | Reason |
+|---|---|---|---|
+| A19 | 🟡 | Fixed | 6c96f1b8: no text of the entry is parsed by the rule any more; every A19 shape is a corpus case (`test/scripts/git-exec-state.bats`, the differential test) and writes only when `--check-answer` prints keep. What the answer grammar itself accepts beside an accept word is A1 here |
+| A20 | 🟡 | Fixed | 6c96f1b8 and 74f620c3 replaced the lines it names (the lib comment, research section 8, the skill's 7c line) |
+
+---
+
+## 🔴 Must Fix
+
+Issues that must be resolved before merge. Draft cannot pass review with any red items
+unresolved.
+
+| # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|---|---|
+
+No red items.
+
+---
+
+## 🟡 Must Address
+
+Issues that must be fixed or acknowledged by the author with justification for why they
+stand. Each must carry a resolution or a **qualifying author note**. A qualifying note
+does not just explain the finding — it records where the deferred work will be found
+again, so a yellow finding cannot get lost in the codebase: either (a) a **discoverable
+TODO** — a `TODO` comment in code at the finding's site, or a tracked follow-up entry
+(issue, `docs/working/questions.md` entry, or similar) the note links to — or (b) a
+**concrete revisit trigger** — a named, observable condition under which the finding must
+be reopened (e.g. "if this handler starts accepting user uploads", "if p99 > 200ms"). A
+note with neither ("known, acceptable for now") is not qualifying; the row stays open for
+[next-action derivation](chat-synthesis.md#next-action-derivation).
+
+| # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
+|---|---|---|---|---|---|---|---|---|
+| A1 | An owner's objection beside or after an accept word writes the baseline, and f9b1bac7's skill text dropped the carried condition that the cycle close a 7c file answer only on an exact `Q-NNN: [1]` or `Q-NNN: keep`. Executed: an open entry with the file line `Q-001: [1], but revert the hooksPath change first` reads `keep Q-001 from ...`; after the step-7 close the skill prescribes, `baseline written:`. An entry answered `[1]` then a file line `Q-001: no wait, revert it instead` reads `keep Q-001` (row 22) and writes. Section 7c then prints "unchanged" for the change the owner objected to. `docs/working/research-2026-12-07-git-exec-state-c2.md:211` still says the exact-line close exists. `skills/dev-cycle/SKILL.md:447`; `scripts/lib/git-exec-state.sh:127-129`. Fix: restore the exact-line close in the skill, or file 7c entries as `you: judgment` with `[1] accept` / `[2] revert` so an objection has an option word the reader honours; correct `:211` and say in section 9 which narrowing remains. | Security (approval) | Medium | security 1 (executed); fact-check escalation | for-author | — | 🟡 Open | — |
+| A2 | 7c entries are filed as `you: fyi`, whose documented answer is `seen` (`scripts/questions.sh:186`: "Answer `seen`"), and `seen` now declines; the skill then routes `declined:` to "revert the change, or file the owner's explanation", so an acknowledgement sends the cycle toward a revert. Only a line of body prose bridges the two contracts. `skills/dev-cycle/SKILL.md:446`; `scripts/lib/git-exec-state.sh:118,131`. Fix: file 7c entries as `you: judgment` with `[1] accept` / `[2] revert`, and say what a declined `seen` gets. | API contract | Coupling; Inconsistent | architecture 1; api-consistency F2 | for-author | — | 🟡 Open | — |
+| A3 | An open entry whose answers-file line reads `seen` or `[2]` (`unrecognized Q-001 from PATH:LINE`, `drop ... from`) gets "refuse baseline: ... an answers file answers it, and the cycle closes the entry first", but the cycle never closes an `unrecognized` file answer (`skills/dev-cycle/SKILL.md:1008-1013`), so the same refusal returns every iteration as an agent work item that cannot clear, and the owner is never told the `seen` did not count. The corpus covers only a file `[1]`. `scripts/lib/git-exec-state.sh:134-137`. Fix: branch on `answer_word`'s word; add the two corpus cases; have the skill name a file `seen` in the final message. | API contract | Inconsistent | api-consistency F1 (executed) | for-author | — | 🟡 Open | — |
+| A4 | "It is build-loop.sh's approval(): check_answer's printed line compared whole" overstates the match: `approval()` runs `answer_word` first (`scripts/build-loop.sh:1996-2000`) and accepts `keep ID from PATH:LINE` for an open entry, which `ges_baseline` refuses. A maintainer who unifies the two on the comment's word would let an open entry write. Same wording at `skills/dev-cycle/SKILL.md:447` ("`--approved`'s check"), research-2026-12-07 `:241`, research-2026-12-15 `:17`, `:31`. `scripts/lib/git-exec-state.sh:115-117`. Fix: "approval()'s pattern without its answers-file acceptance". | Docs (contract) | Incorrect (medium, comment); Mostly accurate; Minor; Informational | fact-check 33, 42, 9, 16; api-consistency F3; security 4; tech-debt D1 | for-author | — | 🟡 Open | — |
+| A5 | The rule refuses open entries only through an unstated property of `check_answer`'s output: a bare `keep ID` means the entry is closed, and ` from PATH:LINE` appears exactly when it is open (row 21, `scripts/lib/dev-cycle-read.sh:1486`). If row 21 ever printed bare, 7c would accept an answers-file answer to an open entry and the differential test (writes implies keep) would still pass; one case (`test/scripts/git-exec-state.bats:202`) would catch it. Fix: state the dependency in `check_answer`'s contract and pin row 21 to that case. `scripts/lib/git-exec-state.sh:128-137` | Architecture | Coupling | architecture 2 | for-author | — | 🟡 Open | — |
+| A6 | The digest lib sources a launcher tool, so each file the scan sources must be listed in three places that move together: `ges_load` (`scripts/lib/git-exec-state.sh:13-21`), `devcontainer-config/install.sh:510-512` and GATE_CODE (`scripts/lib/dev-cycle-read.sh:1064`). Fix: document the scan's consumers in its header; drive the lists from one list or one test. | Architecture | Coupling | architecture 3 | for-author | — | 🟡 Open | — |
+| A7 | GES_PERL copies the scan's worktree-layout rule and parses the scan's attribute text (`file MODE`, `link -> T KIND`); no test pins those formats, so a scan change would give loud false `changed:` lines or stop link-target hashing. `scripts/lib/git-exec-state.sh:25-28,39-45,53-54`. Fix: have tag mode emit the standard-worktree decision, or add a test that pins the formats GES_PERL parses. | Architecture | Coupling | architecture 4; tech-debt D4 | for-author | — | 🟡 Open | — |
+| A8 | Section 7c takes about 85 to 90% of the digest's time on the real checkout (sections 1 to 7b: 1.4 s; 7c: 7 to 9 s warm, 19.75 s on a cold cache), almost all in the scan's walk over 77 `.git` entries at 70 to 90 ms each; every new worktree or cloned repo adds about 0.1 s per digest, and nothing shows the growth. `scripts/dev-cycle.sh:812`; `scripts/lib/git-exec-state.sh:64-67`; `devcontainer-config/cc-exit-scan.sh:1044`. Fix: print the section's elapsed seconds or note the cost in the header. | Performance | Medium | performance 1 (measured) | for-author | 2026-09-27 `integrate/q076` Defer (scan cost grows with embedded repos; "revisit if a real checkout exceeds ~10 s per snapshot"): see Considered Overrides | 🟡 Open | — |
+| A9 | The research doc's failure-modes table says the `*)` arm "refuses, naming the line"; it prints only the ID (`scripts/lib/git-exec-state.sh:135`), so a reader diagnosing an unknown `--check-answer` shape will not find the line in the refusal. `docs/working/research-2026-12-15-git-exec-state-answer-filter.md:88` | Docs | Incorrect (high, doc only) | fact-check 19 | for-author | — | 🟡 Open | — |
+| A10 | Research-doc statements about the code that are short of exact: research-2026-12-07 `:227` restates when `check_answer` prints keep without its skip rows (row 20 and the rest); `:300` "41 ... have an objection-shaped line" is the shapes loop's count, and 42 to 44 writing cases carry objection text; research-2026-12-15 `:87` places the `changed again` case in the corpus (it is in the baseline-mode test). | Docs | Mostly accurate | fact-check 7, 12b, 20 | for-author | — | 🟡 Open | — |
+| A11 | The decline line "(only [1], 1 or keep accept; seen does not)" claims a complete list; `- Q-001: Keep.` and `**Answer:** [1]` also write. It is runtime text the cycle relays to the owner. `scripts/lib/git-exec-state.sh:131` | API contract | Mostly accurate; Informational | fact-check 38; api-consistency F7 | for-author | — | 🟡 Open | — |
+| A12 | Test title "the baseline mode refuses unless the entry's heading pins the current hash": another hash prints `changed again:`, not a refusal, and the title omits what else the test checks. `test/scripts/git-exec-state.bats:219` | Tests | Mostly accurate | fact-check 49 | for-author | — | 🟡 Open | — |
+
+---
+
+## 🟢 Consider
+
+Advisory findings from contextual critics, single-critic suggestions, and improvement
+opportunities. Not required to pass review.
+
+| # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|
+| C1 | The loop's own research doc: "three awk programs" names four and "five functions" were seven (`research-2026-12-15-...:14`); `check_answer` is at `dev-cycle-read.sh:1414`, not `:1419` (`:15`); test numbers drifted (`:23`, `:27`: now tests 9 to 11 and 8). `research-2026-12-09-git-exec-state-accept-rule.md` has no line saying it is superseded. Name tests instead of numbering them. | fact-check 14, 15, 17; tech-debt D6 | Incorrect (doc count); Stale | for-author | — | 🟢 Open |
+| C2 | The skill's "OPEN: wait for its answer" stops an agent before the next paragraph, which has the cycle act on an open entry a file answers. `skills/dev-cycle/SKILL.md:446-447` | api-consistency F4 | Minor | for-author | — | 🟢 Open |
+| C3 | The one writing mode of `dev-cycle.sh` is named as a noun (`--git-exec-baseline`) among `--check-*` read modes; `build-loop.sh`'s writers are verbs. Optional: a verb name or a "(writes)" marker in the usage line. `scripts/dev-cycle.sh:15,146-147` | api-consistency F5 | Minor | for-author | — | 🟢 Open |
+| C4 | The heading pins 16 hex digits where `merge-STEM-SHA12` pins 12; justified (a sha256 prefix, and the digest prints the exact heading). No change asked. `scripts/lib/git-exec-state.sh:83,139` | api-consistency F6 | Informational | for-orchestrator-synthesis | — | 🟢 Open |
+| C5 | Each config value is shown as the first 16 hex digits of an unsalted SHA-256, and the entry that quotes the records is committed: a dictionary oracle for a low-entropy secret (a proxy password). Low while the repo is not published. Fix: a per-repo salt beside the baseline, or keep values out of the entry. `scripts/lib/git-exec-state.sh:33,51,57` | security 3 | Low | for-author | — | 🟢 Open |
+| C6 | The owner accepts a listing of hashes cut at 50 lines while the pin accepts the whole state; for a key flagged "can run a program" the entry does not show what would run. Fix: the entry body tells the owner how to read a flagged key's value on the host. `scripts/lib/git-exec-state.sh:79,104` | security 2 | Informational | for-author | — | 🟢 Open |
+| C7 | Any same-uid session can write `cw-git-exec-state` directly; only a hostile loop would (out of scope, constraints S1). `scripts/lib/git-exec-state.sh:145-146` | security 5 | Informational | for-orchestrator-synthesis | — | 🟢 Open |
+| C8 | Untested candidates: a silent short write by awk on a full TMPDIR in `ges_split` could cut both files alike and print "unchanged" (`scripts/lib/git-exec-state.sh:73-77`); a token in an existing made-local remote path without `@` prints raw (`:55,58`); git's own error text reaching `GES_WHY` is not checked for query-string tokens (`:66`). | security (untested bypass candidates) | Informational | for-author | — | 🟢 Open |
+| C9 | The differential test takes 47 to 52 s of the file's about 90 s (0.41 s per case; 66 of the 114 cases are the 22 objection shapes in 3 placements), a serial floor for a parallel suite run; the file carries `# @category fast` as its siblings do. Options: its own `.bats` file, or one placement per shape. `test/scripts/git-exec-state.bats:2,144-207` | performance 2; tech-debt D3, D7 | Low | for-author | — | 🟢 Open |
+| C10 | `ges_recorded` reads every cycle record oldest first on each digest (0.13 s over 40 records, growing by one per cycle). `scripts/lib/git-exec-state.sh:112` | performance 3 | Informational | for-author | — | 🟢 Open |
+| C11 | A digest interrupted inside section 7c leaves `ges_run`'s temp directory behind (a few tens of KB); the script's exit traps do not cover it. `scripts/lib/git-exec-state.sh:151` | performance 4 (speculative) | Informational | for-author | — | 🟢 Open |
+| C12 | `approval()` and `ges_baseline` repeat one pattern (in-shell `check_answer` to a file, a case on the line, the heading compared); two callers with different accept policies is the right number now. At a third caller, give the reader lib one helper that sets the line and the heading. `scripts/build-loop.sh:1990-2009`; `scripts/lib/git-exec-state.sh:124-141` | architecture 5; tech-debt D2 | Informational | for-author | 2026-10-10 `feat/build-loop-u3a3` Defer (approval reads the answer back from a temp file): see Considered Overrides | 🟢 Open |
+| C13 | One file holds the state measurement and the acceptance policy; acceptable at 152 lines, with a clean one-way seam. `scripts/lib/git-exec-state.sh:113` | architecture 6 | Informational | for-orchestrator-synthesis | — | 🟢 Open |
+| C14 | 11 of the lib's 152 lines exceed 160 characters, and `A && B || C` chains run under a file-wide SC2015 disable; every chain read has the intended C arm. `scripts/lib/git-exec-state.sh:2,13,17,135-136,145` | tech-debt D5 | — | for-author | — | 🟢 Open |
+| C15 | Scope gaps the fact-check named on Verified claims: the core property rests on one in-process `check_answer` call and says nothing about a separate `--check-answer` process if main moves between runs (claim 32); the reads-run-nothing test plants hooks, fsmonitor and a filter but not `core.sshCommand` (claim 29); `install.sh`'s staging was read, not run on a host (claims 3, 6). | fact-check (scope lines) | — | for-orchestrator-synthesis | — | 🟢 Open |
+
+---
+
+## ↩️ Considered Overrides
+
+Rows lifted from `docs/reviews/override-log.md` that matched the current diff per the
+Step 3.5 scan. Each row records how the current run treated the prior call.
+
+| Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
+|---|---|---|---|---|
+| `integrate/q076` / 2026-09-27 | Scan cost grows with embedded repos and hooks (~29 ms each), `devcontainer-config/cc-exit-scan.sh` (performance 3, 4) | 🟢 Consider → Defer (documented limit) | "Fail-closed by design; numbers are in the guide. Revisit if a real checkout exceeds ~10 s per snapshot." | Departed from: this unit runs that scan on every digest, and the performance critic measured 7 to 9 s warm and 19.75 s cold on the real checkout, at or past the row's own trigger. Raised as A8. |
+| `integrate/q076` / 2026-09-27 | The scan reads `commondir`'s first line itself instead of via cc-gitdir.sh (architecture 2 remainder) | 🟡 Must-Address → Acknowledged | "fold into cc-gitdir.sh at the next scan change" | Not applicable: this unit's scan change is tag mode only, and no critic re-raised it. |
+| `integrate/q076` / 2026-09-27 | A bare-layout repository in a directory not named `.git` is not walked (fact-check r3 C10a) | 🟢 Consider → Defer (documented limit) | "the scan is a tripwire, cc-push is the safe path" | Inherited: 7c takes the scan's walk as it is; not re-flagged. |
+| `feat/build-loop-u3a3` / 2026-10-10 | `approval` reads `check_answer`'s result back from `$GATE_TMP/answer`, so a same-uid writer racing that file can turn an open entry into `keep` (final security 1) | 🟢 Consider (Informational) → Defer (routed) | "The R8 race class ... a same-uid writer can move main directly" | Inherited: `ges_baseline` reads `$2/answer` back the same way, inside `ges_run`'s private `mktemp -d`; the security critic cleared the temp files and did not re-raise it. Noted on C12. |
+| `fix/q439-hermetic-git` / 2026-12-08 | No test models a global `core.hooksPath` outside the checkout; none sets `GIT_CONFIG_SYSTEM` (security I1, I2) | 🟢 Consider → Defer | "Coverage gaps the branch did not open" | Not applicable to this diff's tests; C15 names the nearest gap (no `core.sshCommand` plant). |
+
+---
+
+## ✅ Confirmed Good
+
+Patterns, implementations, or claims confirmed correct by fact-check and/or critics.
+Every row carries `Evidence` and has passed the Confirmed-Good cross-check — see
+[Confirmed Good is a claim, not an output](#confirmed-good-is-a-claim-not-an-output).
+
+| Item | Verdict | Evidence | Source | Legibility-target |
+|---|---|---|---|---|
+
+No rows on a loop pass: Confirmed Good rows are the final confirming pass's output, after its Stage 2.5 run.
+
+---
+
+## ⚠️ Unverified Findings
+
+All findings' evidence resolved.
+
+---
+
+## ⏭️ Skipped Core Critics
+
+All core critics ran; no skips applied.
+
+---
+
+## 🧩 Composition check
+
+Multi-source co-located clusters found by the Fragment-Composition cross-check, with
+the forced question's disposition for each.
+
+| Cluster | File / lines | Fragments | Disposition |
+|---|---|---|---|
+| 1 | `scripts/lib/git-exec-state.sh:113-137` | fact-check 33, 38; security 4; api-consistency F1, F3, F7; architecture 2; tech-debt D1 | distinct defects: the comment's overstated parity (A4), the unstated suffix dependency (A5), the refusal wording for a file `seen` (A3) and the decline line's list (A11) each state their own mechanism and fix |
+| 2 | `skills/dev-cycle/SKILL.md:446-447` | security 1; api-consistency F2, F4; architecture 1; fact-check 42 | distinct defects with one shared fix that a fragment already states: security 1 names the `you: judgment` route as its alternative fix, which is also A2's fix; nothing is implied only by the conjunction |
+| 3 | `scripts/lib/git-exec-state.sh:25-58` | architecture 4; tech-debt D4; security 3 | distinct defects: the copied layout rule (A7) and the unsalted hash (C5) share only the perl program |
+| 4 | `test/scripts/git-exec-state.bats:144-219` | performance 2; tech-debt D3; fact-check 49, 20 | distinct defects: run time (C9) and a title's wording (A12) |
+
+---
+
+To pass review: all 🔴 items must be resolved. All 🟡 items must be either fixed or
+carry a qualifying author note (a discoverable TODO or a concrete revisit trigger; see
+"Qualifying author note" in `skills/code-review/references/rubric.md`). 🟢 items are optional.
