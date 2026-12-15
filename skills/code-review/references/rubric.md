@@ -6,14 +6,15 @@ Extracted from the skill body 2026-09-11 (prompt audit F8). Edit here, not in th
 
 ## Deliverable 2: Code Review Rubric
 
-Save this as `docs/reviews/code-review-rubric-<YYYY-MM-DD>-<branch-slug>.md` (e.g.
-`code-review-rubric-2026-07-29-feat-auth-tokens.md`), where `<branch-slug>` is the branch
-name with `/` replaced by `-`. This is a structured, scannable document the author uses to
-track code review resolution.
+Save this as `docs/reviews/code-review-rubric-<key>.md`, `<key>` this review's key per
+[SKILL.md's Output Locations](../SKILL.md#output-locations) (e.g.
+`code-review-rubric-2026-07-29.feat..auth-tokens.md` for branch `feat/auth-tokens`, or
+`code-review-rubric-2026-12-15-critic-report-names.md` in the build loop for that brief). This
+is a structured, scannable document the author uses to track code review resolution.
 
 **Within one review-fix loop, keep updating the same file** — iterations 2 and 3 update
 statuses in place, which is what the 🔴/🟡 `Status` columns are for. A *new* file is
-created only when the date or the branch changes. A new date mid-loop is a continuation, not
+created only when the key changes (outside a build loop, a new date or branch). A new date mid-loop is a continuation, not
 a new review: the new file copies the `Commit:` stamp and any marker line from the previous one. A new file for a branch whose previous file leaves 🔴/🟡 rows open opens with the [Carried forward table](#carried-forward-table) (the rule is [review-fix-loop.md's superseding loop](../../../workflows/review-fix-loop.md#hard-cap-3-iterations)). This preserves in-loop status tracking while stopping each loop from destroying the
 prior loop's findings.
 
@@ -243,7 +244,7 @@ file's rows then read `Carried`.
 ```markdown
 ## ⤴️ Carried forward
 
-From `docs/reviews/code-review-rubric-<date>-<branch-slug>.md`:
+From `docs/reviews/code-review-rubric-<key>.md`:
 
 | Prior ID | Tier | Now | Reason |
 |---|---|---|---|
@@ -317,7 +318,7 @@ either reword it as the specific instance that *was* checked, or drop it.
 
 **4. Cross-check every ✅ row against the fact-check reports (Stage 3, before publishing).**
 For each candidate ✅ row, re-read the merged fact-check report **and each current-run
-per-replicate report** (this review's `code-fact-check-report-<date>-<branch-slug>-r<N>.md`, N = 1, 2, 3,
+per-replicate report** (this review's `code-fact-check-report-r<N>-<key>.md`, N = 1, 2, 3,
 named per [SKILL.md's Output Locations](../SKILL.md#output-locations), filtered to files whose `Commit:`
 line matches the current HEAD — the directory is git-tracked, so unfiltered globs read
 earlier runs' replicates; an observation recorded by only one replicate may be absent

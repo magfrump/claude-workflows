@@ -90,10 +90,10 @@ load_report() {
 
 # Call in setup() to load any report without requiring claims.
 # Args: $1 = default report path
-# Resolve the newest code-review rubric. Rubrics are date-stamped
-# (code-review-rubric-YYYY-MM-DD-<branch-slug>.md) so each review's findings survive the
-# next review; the ISO date leads the suffix, so lexical glob order is date order and the
-# last match is the newest. Falls back to the legacy undated name for artifacts predating
+# Resolve the newest code-review rubric. Rubrics are named per review
+# (code-review-rubric-<key>.md, the key per skills/code-review/SKILL.md's Output
+# Locations) so each review's findings survive the next review; every key starts with
+# an ISO date, so lexical glob order is date order and the last match is the newest. Falls back to the legacy undated name for artifacts predating
 # the date-stamping change.
 latest_rubric() {
   local f newest=""
