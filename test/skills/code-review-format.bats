@@ -4,7 +4,7 @@
 # Validates the output format of code-review rubrics.
 #
 # Usage: Set REPORT_PATH to a generated report, then run:
-#   REPORT_PATH=docs/reviews/code-review-rubric-2026-07-29-my-branch.md \
+#   REPORT_PATH=docs/reviews/code-review-rubric-<key>.md \
 #     bats test/skills/code-review-format.bats
 #
 # With no REPORT_PATH the suite skips: code-review has no fixture generator, and

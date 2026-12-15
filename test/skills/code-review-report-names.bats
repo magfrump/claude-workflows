@@ -2,7 +2,7 @@
 # @category fast
 # Pins code-review's per-review report names (brief 2026-12-15-critic-report-names):
 # every report but the override log is <kind>[-r<N>]-<key>.md, the key is a build
-# loop's brief stem or <date>.<branch with / as ..>, and the rule is stated once,
+# loop's brief stem or <date>-_<branch with / as ..>, and the rule is stated once,
 # in SKILL.md's Output Locations. Date-only critic names let two branches add the
 # same docs/reviews/ path (2026-12-14: security-review-2026-12-15.md), and the old
 # <date>-<branch-slug> names merged feat/x with feat-x and fix/foo-r1's merged
@@ -34,8 +34,8 @@ tree_kinds() {
 }
 
 # This test's copy of the key rule, held to the skill's own worked examples in
-# the "worked examples" test below: a non-loop key is <date>.<branch>, each / as ..
-branch_key() { printf '%s.%s' "$1" "${2//\//..}"; }
+# the "worked examples" test below: a non-loop key is <date>-_<branch>, each / as ..
+branch_key() { printf '%s-_%s' "$1" "${2//\//..}"; }
 
 # review_name KIND LABEL KEY: LABEL empty or r1..r3, before the key.
 review_name() {
@@ -70,6 +70,9 @@ review_name() {
   output_locations | grep -qF -- 'with each `/` written as `..`' \
     || fail "the key rule is not in Output Locations"
   output_locations | grep -qF -- '**Per-review names.**' || fail "no Per-review names paragraph"
+  # A build loop is recognised mechanically, by its brief's Branch: line.
+  output_locations | grep -qF -- 'its `Branch:` line names the branch under' \
+    || fail "Output Locations does not key a review to a brief by its Branch: line"
   # rubric.md names the rubric by citing the rule, not by restating it.
   sed -n '/^## Deliverable 2/,/^\*\*Within one review-fix loop/p' "$RUBRIC" \
     | grep -qF -- '(../SKILL.md#output-locations)' \
@@ -85,7 +88,7 @@ review_name() {
   step=$(echo "$SKILL_CONTENT" | sed -n '/^6\. Instruct the agent to save its critique/,/^7\. /p')
   [ -n "$step" ] || fail "Stage 2 step 6 not found"
   grep -qF -- 'docs/reviews/<kind>-<key>.md' <<< "$step" || fail "step 6 does not name <kind>-<key>.md"
-  grep -qF -- 'security-reviewer-review' <<< "$step" \
+  tr '\n' ' ' <<< "$step" | tr -s ' ' | grep -qF -- 'never `security-reviewer-review`' \
     || fail "step 6 does not rule out the skill name as the kind"
   echo "$SKILL_CONTENT" | grep -qF -- 'Success criterion: A markdown report saved to docs/reviews/security-review-<key>.md' \
     || fail "the goal-preamble example does not use the per-review name"
@@ -113,12 +116,13 @@ review_name() {
     while read -r k; do
       for l in '' r1 r2 r3; do
         # The brief's pairs, a branch named like a brief slug, and git's dot rules
-        # (a part may end with . but never start with one).
+        # (a part other than the last may end with ., and none may start with one).
         for b in feat/x feat-x fix/foo fix/foo-r1 fix-foo-r1 a./b a.-b a/b.c \
           critic-report-names main; do
           review_name "$k" "$l" "$(branch_key 2026-12-15 "$b")"; echo
         done
-        review_name "$k" "$l" "2026-12-15..a1b2c3d"; echo
+        review_name "$k" "$l" "2026-12-15-_.a1b2c3d"; echo   # detached HEAD
+        review_name "$k" "$l" "2026-12-15-_.pr42"; echo      # --pr 42
         review_name "$k" "$l" "2026-12-15-critic-report-names"; echo
       done
     done <<< "$kinds"
@@ -128,7 +132,10 @@ review_name() {
   [ "$(wc -l <<< "$names")" -ge 100 ] || fail "too few names generated: the kind list is empty?"
 }
 
-@test "every build-loop name passes the gate's real own-file rule, and other keys do not" {
+# ownfile is a suffix match, so a non-loop key for a branch whose name ends in
+# -<stem> would pass it too (research doc, For the dev cycle); this checks the
+# same report under this brief's own branch's non-loop key.
+@test "every build-loop name passes the gate's real own-file rule, and the branch's non-loop key does not" {
   local kinds k l stem=2026-12-15-critic-report-names
   kinds=$(tree_kinds)
   [ "$(grep -c . <<< "$kinds")" -ge 11 ] || fail "the tree lists fewer than 11 report kinds: $kinds"
@@ -143,4 +150,21 @@ review_name() {
       [ "$status" -ne 0 ] || fail "ownfile accepts a non-loop name as the brief's own"
     done
   done <<< "$kinds"
+}
+
+# The gate's rubric reader (rubric_lines) groups dated rubrics by this pattern
+# and reads only the newest per slug; a key it does not match makes it read
+# every dated file, and landings.sh then prints an older file's Carried reds as
+# open (pass-1 review, architecture A1). The pattern is copied here and held to
+# the gate's own text, so a change on either side fails this test.
+@test "every key form keeps the gate's dated-rubric pattern" {
+  local re='^code-review-rubric-([0-9]{4}-[0-9]{2}-[0-9]{2})-(.+)\.md$' k n
+  grep -qF -- "$re" "$REPO_ROOT/scripts/lib/rubric-check.sh" \
+    || fail "scripts/lib/rubric-check.sh no longer holds the pattern this test copies"
+  for k in 2026-12-15-critic-report-names "$(branch_key 2026-12-15 feat/x)" \
+    "$(branch_key 2026-12-15 main)" 2026-12-15-_.pr42 2026-12-15-_.a1b2c3d; do
+    n=$(review_name code-review-rubric '' "$k")
+    [[ "$n" =~ $re ]] || fail "$n does not match the gate's dated-rubric pattern"
+    [ "${BASH_REMATCH[1]}" = 2026-12-15 ] || fail "$n: the gate reads date ${BASH_REMATCH[1]}"
+  done
 }

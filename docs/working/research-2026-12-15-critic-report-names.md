@@ -16,11 +16,11 @@ Each with one example from `docs/reviews/` on main (e832cdb4).
 | Build loops, brief stem plus a pass prefix (passes the gate) | `<kind>[-<pass>]-<STEM>.md` | `security-review-final-2026-12-15-health-check-getcwd-warning.md`, `code-fact-check-report-final-r1-2026-12-15-health-check-getcwd-warning.md` |
 | Build loops, rubric named after the brief stem, not the branch slug | `code-review-rubric-<STEM>.md` | `code-review-rubric-2026-12-15-health-check-getcwd-warning.md` (branch `test/health-check-getcwd-warning`) |
 | Build loops, pass suffix after the slug (fails the gate's rule; landed under review policy) | `<kind>-<date>-<slug>-<pass>.md` | `security-review-2026-12-15-lite-review-pin-sonnet-p1.md` |
-| Older loops, skill name as kind, unit suffix | `<skill>-review-<date>-<unit>.md` | `security-reviewer-review-2026-…-build-loop-u0a.md` (6 per unit) |
+| Older loops, skill name as kind, unit suffix | `<skill>-review-<date>-<unit>.md` | `security-reviewer-review-2026-…-build-loop-u0a.md` (12 for u0a-u0c, 8 or 4 for later units) |
 | Other ad-hoc | iteration suffixes, tag before date | `security-review-2026-…-q062-q063-iter2.md`, `security-review-q092b-<date>.md` |
 | The gate's `ownfile` (`scripts/lib/dev-cycle-read.sh:1049`) | an added `docs/reviews/STEM.md` or `docs/reviews/NAME-STEM.md`, compared lower-cased, nothing below a subdirectory | passes `security-review-final-2026-12-15-health-check-getcwd-warning.md`; refuses `…-lite-review-pin-sonnet-p1.md` |
 
-Counted over main's `docs/reviews/`: 36 critic reports still have the date-only shape, and about 40 other critic shapes appear, most of them a loop's own suffixes.
+Counted over main's `docs/reviews/`: 36 critic reports still have the date-only shape, and the rest carry a slug, a pass label or both, in many orders (the rows above), most of them a loop's own.
 
 Two places where the three sources disagree in a way that matters:
 - **The loop-pass range misses loop rubrics.** code-review's Step 1 finds the loop's rubric "among those whose name is exactly `code-review-rubric-<YYYY-MM-DD>-<branch-slug>.md`". A loop's rubric is named after the brief stem (`2026-12-15-health-check-getcwd-warning`, not `test-health-check-getcwd-warning`), so Step 1 finds nothing and every loop pass falls back to full-branch scope. That costs time but loses no recall. The first-red short-circuit has the same blind spot.
@@ -70,7 +70,7 @@ Candidates:
 3. **The brief stem in a build loop, the branch slug otherwise** (`/` as `-`).
 4. **An injective encoding of `/`** (`/` as `..`, which git refuses in a branch name), with labels after the slug as today.
 5. **A hash of the branch name** (`<date>-<8 hex of sha256(branch)>`).
-6. **Combined**: labels (`-r<N>`) move before the key. The key is the brief stem in a build loop. Otherwise it is `<date>.<branch>`, with each `/` in the branch written as `..`.
+6. **Combined**: labels (`-r<N>`) move before the key. The key is the brief stem in a build loop. Otherwise it is `<date>-_<branch>`, with each `/` in the branch written as `..` (`.pr<N>` for `--pr`, `.<sha>` for a detached HEAD). As first written the non-loop key was `<date>.<branch>`; review pass 1 (architecture A1) showed the gate's rubric reader groups dated rubrics by a `-` after the date, so the marker moved to `-_`.
 7. **A subdirectory per review** (`docs/reviews/<key>/security-review.md`).
 
 Diagnosis and prune (hard lines first):
@@ -85,8 +85,9 @@ Diagnosis and prune (hard lines first):
 Why [6] cannot collide:
 - The kinds are a fixed, prefix-free set.
 - A label (`r1`..`r3`) sits before the key, and every key starts with a four-digit year, which no label does.
-- After the key's date, a stem continues with `-` (dev-cycle writes briefs as `YYYY-MM-DD-<lowercase, digits, hyphens>`, unique in `briefs/` and `closed/`), and any other key continues with `.`.
-- git refuses `..` anywhere in a branch name and a `.` at the start of any part of one. Writing `/` as `..` is therefore one-to-one: in the encoded text, a run of two dots is a `/` and a run of three is `./`. The detached form `<date>..<sha>` names no branch either.
+- After the key's date and its `-`, a stem continues with a lowercase letter or digit (dev-cycle writes briefs as `YYYY-MM-DD-<lowercase, digits, hyphens>`, unique in `briefs/` and `closed/`), and any other key with `_`, which no stem holds.
+- git refuses `..` anywhere in a branch name and a `.` at the start of any part of one. Writing `/` as `..` is therefore one-to-one: in the encoded text, a run of two dots is a `/` and a run of three is `./`. An encoded branch never starts with `.`, so the `.pr<N>` and `.<sha>` forms name no branch, and a PR number is not hex.
+- Every key form keeps a `-` right after the date, so the gate's rubric reader still groups a review's dated rubrics and reads only the newest (a bats case holds the pattern to the gate's text).
 - Upper case and characters outside the gate's set are kept as they are. Two branches that differ only in case already collide as loose refs on a case-insensitive file system, so the rule adds no new collision there.
 
 ```
@@ -103,7 +104,7 @@ Why [6] cannot collide:
 ```
 
 ```
-╭─ [6] stem in a loop, <date>.<branch with / as ..> otherwise  ★ recommended ─╮
+╭─ [6] stem in a loop, <date>-_<branch with / as ..> otherwise ★ recommended ─╮
 │ effort    ~1 day (skill text, rubric.md, one bats file)  risk  low          │
 │ coverage  4/4 hard · S3 S4~ S8 S10 S11 soft                                 │
 │ hypothesis  If chosen, no two review files added after this merge share a  │
@@ -131,7 +132,7 @@ Revisit triggers (how to read: each entry is a concrete, observable condition th
 Candidates: (i) no pass labels, each pass rewrites the review's files in place, and git keeps each committed pass; (ii) an optional pass label before the key; (iii) a required label, `p<N>` or `final`.
 - (iii) needs the pass number, which code-review does not know: `--loop-pass` carries no count. Every stage step that reads a report (the merge, the stale-replicate guard, the Confirmed-Good cross-check, Stage 2.5) would also have to carry the label. Pruned, on S8 (small units) and S3 (one rule per job).
 - (ii) gives two behaviours for one job (S3), and the readers would still have to know the label.
-- (i) is what the skill already says for the rubric and the fact-check reports ("each pass rewrites these files in place"). Earlier passes stay reachable in `git log`, because pr-prep commits the review artifacts on the branch.
+- (i) is what the skill already says for the rubric and the fact-check reports ("each pass rewrites these files in place"). Earlier passes stay reachable in `git log` when they were committed: pr-prep requires the review artifacts committed before merging, and a build loop commits each pass's reports, as this one did; an uncommitted pass is overwritten by the next.
 
 **Decision (Path A): (i).** A label that a loop still adds before the key cannot collide (the key starts with a date) and still passes `ownfile`, but the skill's readers do not look for it.
 
@@ -161,9 +162,14 @@ Candidates: (i) no pass labels, each pass rewrites the review's files in place, 
 ## For the dev cycle
 
 - **Gate's `ownfile` rule: no change needed.** Every loop name under the new rule ends `-<stem>.md`. The new bats file calls the real function to keep it that way, so a future change to `ownfile` that breaks loop names fails a test.
-- **Gate's rubric reader (`rubric_lines` in `scripts/lib/rubric-check.sh`, gate code, not changed here).** It groups canonical names `code-review-rubric-DATE-SLUG.md` and reads only the newest per slug. A loop's rubric (`code-review-rubric-<stem>.md`) still matches. A non-loop rubric (`code-review-rubric-<date>.<branch>.md`) does not match, so the reader would read every one rather than supersede older dates. That is harmless for loops, which never write that shape. If the cycle wants parity, the regex's `-` after the date would become `[-.]`.
+- **Gate's rubric reader (`rubric_lines` in `scripts/lib/rubric-check.sh`, gate code, not changed here): no change needed.** It groups canonical names `code-review-rubric-DATE-SLUG.md` and reads only the newest per slug, for the merge gate and for `scripts/lib/landings.sh` (the digest's out-of-loop landings). Both key forms match it (a loop's `<stem>`, and `<date>-_<branch>`), and `test/skills/code-review-report-names.bats` holds the pattern to the gate's text. Its comments (`rubric-check.sh:242`, `build-loop.sh:530`) still say SLUG where the skill now says key; a wording follow-up for gate review. Pass 1's first design (`<date>.<branch>`) missed this pattern, which would have made the digest print an older dated rubric's Carried reds as open.
+- **`ownfile` is a suffix match** (review pass 1, architecture A3, fact-check claim 35): a non-loop key for a branch whose name ends in `-<stem>` also ends in `-<stem>.md` and passes it. That is no collision (the full names differ), only a non-loop review's file the gate would take as a loop's own if a loop added it. If the cycle wants it exact, `ownfile` could refuse a name whose key part holds `-_`.
+- **The gate groups stems by slug** (security F4): `2026-12-14-foo` and `2026-12-15-foo` are two briefs to the skill but one slug to `rubric_lines`, which then reads only the newer rubric. Advisory output only.
+- **The gate lib's header** (`scripts/lib/dev-cycle-read.sh:13-14`) does not list `test/skills/code-review-report-names.bats`, which sources it (architecture A4); add it with the next gate change.
+- **`workflows/review-fix-loop.md:49`**: its Carried-forward trigger ("a new dated rubric file") never fires in a build loop, whose key never changes; nothing is lost while a loop closes only when clean (api-consistency F4).
 - **Not changed (outside Paths)**:
   - `patterns/orchestrated-review.md:66` (example `security-review.md`) and `skills/ui-visual-review/SKILL.md:340` keep old example names.
   - The four critic skills' standalone defaults (`security-review-{date}.md`, `performance-review.md`, `api-consistency-review.md`, `architecture-review.md`) can still collide when a critic runs standalone, outside code-review. Changing them stales 30 eval reports, so it needs an owner-side regeneration (`bash test/skills/generate-reports.bash <skill>`). That is a host chore, so it fits best when those skills are next regenerated anyway.
   - `skills/dependency-upgrade/SKILL.md:60` writes evidence under `docs/reviews/{branch}/evidence/`, a subdirectory named after the raw branch. A loop's evidence there fails `ownfile` (no subdirectories), and `feat/x` creates nested directories.
-- **Transition, today only**: an old-shape non-loop rubric `code-review-rubric-<date>-<slug>.md` could share a name with a new loop rubric whose brief stem is exactly `<date>-<slug>`, the same day. From tomorrow, new non-loop names use `.`, and old files are dated in the past.
+- **Transition, today only**: an old-shape non-loop rubric `code-review-rubric-<date>-<slug>.md` could share a name with a new loop rubric whose brief stem is exactly `<date>-<slug>`, the same day. From tomorrow, new non-loop names use `-_`, and old files are dated in the past.
+- **Agents derive the key from prose** (performance F1): a pass that spells it differently finds no rubric and falls back to full-branch scope, which costs time and loses no recall. If it shows up in loop records (a loop pass whose plan summary says full scope while a rubric with the key exists), a small key helper with a call site in Step 1 would be the fix (S4).
