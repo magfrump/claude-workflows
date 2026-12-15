@@ -70,7 +70,7 @@ review_name() {
   output_locations | grep -qF -- 'with each `/` written as `..`' \
     || fail "the key rule is not in Output Locations"
   output_locations | grep -qF -- '**Per-review names.**' || fail "no Per-review names paragraph"
-  # A build loop is recognised mechanically, by its brief's Branch: line.
+  # A review is keyed to a brief by its instructions or by the brief's Branch: line.
   output_locations | grep -qF -- 'its `Branch:` line names the branch under' \
     || fail "Output Locations does not key a review to a brief by its Branch: line"
   # rubric.md names the rubric by citing the rule, not by restating it.
@@ -156,11 +156,17 @@ review_name() {
 # and reads only the newest per slug; a key it does not match makes it read
 # every dated file, and landings.sh then prints an older file's Carried reds as
 # open (pass-1 review, architecture A1). The pattern is copied here and held to
-# the gate's own text, so a change on either side fails this test.
+# the gate's own text, so a change on either side fails this test. The --pr and
+# detached keys are the skill's own worked examples, so a change to either form
+# in Output Locations fails here too (pass-2 review).
 @test "every key form keeps the gate's dated-rubric pattern" {
   local re='^code-review-rubric-([0-9]{4}-[0-9]{2}-[0-9]{2})-(.+)\.md$' k n
   grep -qF -- "$re" "$REPO_ROOT/scripts/lib/rubric-check.sh" \
     || fail "scripts/lib/rubric-check.sh no longer holds the pattern this test copies"
+  output_locations | grep -qF -- '(`2026-12-15-_.pr42`)' \
+    || fail "Output Locations' --pr example is not 2026-12-15-_.pr42"
+  output_locations | grep -qF -- '`.<short HEAD SHA>` (`2026-12-15-_.a1b2c3d`)' \
+    || fail "Output Locations' detached-HEAD example is not 2026-12-15-_.a1b2c3d"
   for k in 2026-12-15-critic-report-names "$(branch_key 2026-12-15 feat/x)" \
     "$(branch_key 2026-12-15 main)" 2026-12-15-_.pr42 2026-12-15-_.a1b2c3d; do
     n=$(review_name code-review-rubric '' "$k")

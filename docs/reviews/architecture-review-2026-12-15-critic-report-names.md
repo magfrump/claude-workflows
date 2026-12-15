@@ -1,154 +1,98 @@
-Commit: 4fc5f9ac
+Commit: 40b5fa1d
 
-# Architecture Review — fix/critic-report-names
+# Architecture Review — fix/critic-report-names (pass 2)
 
-**Scope:** `git diff main...fix/critic-report-names` at 4fc5f9ac (loop pass, full-branch scope)
+**Scope:** `git diff 4fc5f9ac..40b5fa1d -- . ':!docs/reviews'` (loop pass, partial scope: the pass-1 fixes only)
 **Date:** 2026-12-15
-**Based on:** Stage-1 fact-check summary of `docs/reviews/code-fact-check-report-2026-12-15-critic-report-names.md` (k=1 loop pass)
+**Based on:** Stage-1 fact-check summary of `docs/reviews/code-fact-check-report-2026-12-15-critic-report-names.md` (k=1 loop pass); pass-1 report `git show 435b9d65:docs/reviews/architecture-review-2026-12-15-critic-report-names.md`
 
-**Scope check:** in scope under *Data models*. The diff redefines a persisted contract: the file names of every report code-review writes under `docs/reviews/`. Other modules read those names: the build-loop gate (`ownfile` in `scripts/lib/dev-cycle-read.sh`, `rubric_lines` in `scripts/lib/rubric-check.sh`), the digest's out-of-loop landings section (`scripts/lib/landings.sh`), workflows (`pr-prep.md`) and other skills (`architecture-review`). A new test also sources gate code.
+**Scope check:** in scope under *Data models*. The commit changes the persisted name grammar of every code-review report: the non-loop key goes from `<date>.<branch>` to `<date>-_<branch>`, with new `.pr<N>` and `.<sha>` forms. It also adds a second trigger for the stem key, a brief's `Branch:` line. Gate code reads these names (`ownfile`, `rubric_lines`, and through `rubric_lines`, `landings.sh`), and the commit adds a test that pins gate source text.
 
-**Trust-boundary cross-reference:** no-op. No security review for this key (`security-review-2026-12-15-critic-report-names.md`) existed when this was written. The newest file by mtime, `docs/reviews/security-review-2026-12-15-mod-gap.md`, reviews another diff. No finding below recommends moving the self-merge floor or any other gate boundary.
+**Trust-boundary cross-reference:** active for A2 only. The source is `docs/reviews/security-review-2026-12-15-critic-report-names.md` (Commit: `4fc5f9ac`, the base of this pass's range, so it is not stale). No finding below recommends moving a boundary.
+
+## Pass-1 fixes checked
+
+| Pass-1 | Rubric row | Fix in 40b5fa1d | Verdict |
+|---|---|---|---|
+| A1: the non-loop rubric name missed the gate's dated-rubric regex, so digest 6b (`landings.sh`) would misgroup rubrics | A1 | The key becomes `<date>-_<branch>`. Output Locations (`SKILL.md:1320-1322`) states that both key kinds keep the `-` after the date. Research doc :165 names `landings.sh` and drops "harmless". A new bats case pins the pattern. | **Fixed.** A probe calling the real `rubric_lines`, with `fp_blob` stubbed, printed `superseded docs/reviews/code-review-rubric-2026-12-15-_feat..x.md by docs/reviews/code-review-rubric-2026-12-16-_feat..x.md (not read)`, and gave the same result for `-_.pr42`. Paths print in full: `_` and `.` are in `NAMECHARS` (`dev-cycle-read.sh:208`), so `showpath` prints no `?`. The comments at `rubric-check.sh:242` and `build-loop.sh:530` still say SLUG and are filed as a gate follow-up (research :165). |
+| A2: whether a review is in a build loop was inferred from prompt wording | A2 | Output Locations (`SKILL.md:1299-1300`) now keys a review to a brief when "the run's instructions name it, or its `Branch:` line names the branch under review". A bats assertion pins the phrase. | **Fixed.** dev-cycle requires a new branch name per brief (`skills/dev-cycle/SKILL.md:1086`: "a new name: `--check-branch` prints `absent`"). I found no duplicate `Branch:` line across open and closed briefs, so the lookup has one answer. See A2 for wording left behind. |
+| A3: `ownfile` is a suffix match, and the test title overclaimed | A8 | Test retitled "…and the branch's non-loop key does not" (`code-review-report-names.bats:138`), with a comment at :135-137. The gap is recorded at research :166, together with a concrete tightening (refuse `-_` in the key part). | **Fixed.** |
+| A4: the gate lib's header omits the new suite | C16 (deferred) | Research :168 records it for the next gate change. | Deferred as intended. Pass 2 adds a second such edge (A1 below). |
+| A5: readers that take "latest by glob" assume name order is time order | A9; C15 (deferred) | The `helpers.bash:95-97` comment now reads "glob order follows the dates in the names … and the last match is taken as newest". | **Fixed** for the comment on this branch. `architecture-review` and `pr-prep.md:237` are deferred (C15, outside Paths). |
 
 ## Dependency Map
 
-- **Rule owner:** `skills/code-review/SKILL.md` § Output Locations. It now holds the only statement of the name grammar `<kind>[-r<N>]-<key>.md`. The key is the brief stem in a build loop, and `<date>.<branch with / as ..>` otherwise.
-- **Citers inside the skill:** Step 1's loop-pass range, the Stage 1 replicate, merge and guard paths, Stage 2 step 6, Stage 2.5, and Deliverable 2. `references/rubric.md` cites Output Locations by link. These dependencies point inward, toward the one rule.
-- **Gate code that reads the names (not changed, read-only from the skill's side):**
-  - `ownfile` (`scripts/lib/dev-cycle-read.sh:1049-1054`) decides which added review is a loop's own.
-  - `rubric_lines` (`scripts/lib/rubric-check.sh:281`) groups and reads rubrics. It has two callers: the build-loop gate's `--check` and the digest's section 6b in `scripts/lib/landings.sh:91`, which covers code that landed outside the build loop.
-- **New edge:** `test/skills/code-review-report-names.bats` sources `scripts/lib/dev-cycle-read.sh` and calls the real `ownfile`. This is a contract test, written from the consumer's side, against gate code.
-- **Readers that pick a report by kind glob and recency:** `skills/architecture-review/SKILL.md:209-220`, `workflows/pr-prep.md:237` and `test/skills/helpers.bash` `latest_rubric`, which has no caller.
-- **How dependencies flow:** the skill text, a portable artifact installed globally, now names a repo-specific gate function by path, as a fact it relies on. The gate does not depend on the skill. It does carry comments claiming to mirror how "skills/code-review/SKILL.md finds" the rubric, and those comments are now stale (A1).
+- **Rule owner:** unchanged. `skills/code-review/SKILL.md` § Output Locations (:1293-1322) is the single statement. Step 1 (:113-116), the stage steps (:506, :556, :1063, :1068) and `references/rubric.md` (:9-11) now link to it by `<key>`, which closes pass-1's fact-check claim 22 (rubric A5).
+- **Edges from the skill into the gate:** before this commit, `ownfile` was the only one. Output Locations now names a second gate function as a fact the grammar relies on: `rubric_lines` in `scripts/lib/rubric-check.sh` (:1320-1322). The `-_` marker exists to fit that function's regex. The portable rule is therefore shaped by an unchanged, repo-local gate detail. That is a deliberate trade, since the brief forbids changing `scripts/`, and the research doc records it (:165).
+- **Edges from the skill into dev-cycle's brief grammar:** new. The stem arm now reads a brief's column-0 `Branch:` line, which dev-cycle owns (`skills/dev-cycle/SKILL.md:1086`).
+- **Contract tests (consumer side):** `code-review-report-names.bats` calls the real `ownfile` (:144-150), the same as in pass 1. The new case (:160-170) pins `rubric_lines`'s regex by **text**: it greps the regex string out of `rubric-check.sh` and matches a copy of it against test-built names.
+- **Direction:** the skill depends on the gate's details, and the gate does not depend on the skill. The tests hold that coupling at the consumer side. A1 is about how well they hold it.
 
 ## Findings
 
-#### A1. The rubric-name grammar now has two disagreeing sources, and the consumer that reads non-loop rubrics is the one that breaks
+#### A1. The new skill↔gate contract for the rubric pattern is pinned by copying text, not by calling the gate, and two of its three copies are unchecked
 
-**Severity:** Coupling
-**Location:** `scripts/lib/rubric-check.sh:241-243,291` (unchanged gate code) vs `skills/code-review/SKILL.md:1304-1308`; consumer `scripts/lib/landings.sh:1-5,91`; research note `docs/working/research-2026-12-15-critic-report-names.md:164`
+**Severity:** Minor
+**Location:** `test/skills/code-review-report-names.bats:155-170`; `scripts/lib/rubric-check.sh:291`; `docs/working/research-2026-12-15-critic-report-names.md:168`
 **Move:** 7 (coupling surface), 1 (dependency direction)
 **Confidence:** High
 **Legibility-target:** for-author
 
 Evidence:
-- `scripts/lib/rubric-check.sh:291`: `if [[ "$b" =~ ^code-review-rubric-([0-9]{4}-[0-9]{2}-[0-9]{2})-(.+)\.md$ ]]; then`
-- `scripts/lib/rubric-check.sh:241-243`: `# "-code-review-rubric", ending .md. Of the canonical names` / `# (code-review-rubric-DATE-SLUG.md) only the newest DATE per SLUG is read, the` / `# loop's rubric as skills/code-review/SKILL.md finds it.`
-- `skills/code-review/SKILL.md:1304-1305`: `- **Otherwise**: \`<date>.<branch>\`, the review's date, a \`.\`, then the branch under review`
-- `scripts/lib/landings.sh:2-5`: `# The digest's section 6b ...: code` / `# that reached the default branch outside the build loop, each landing with` / `# the code-review rubric it carried, read by lib/rubric-check.sh's rubric_lines.`
-- Research doc :164: `A non-loop rubric (\`code-review-rubric-<date>.<branch>.md\`) does not match, so the reader would read every one rather than supersede older dates. That is harmless for loops, which never write that shape.`
+- `code-review-report-names.bats:161-163`: `local re='^code-review-rubric-([0-9]{4}-[0-9]{2}-[0-9]{2})-(.+)\.md$' k n` / `grep -qF -- "$re" "$REPO_ROOT/scripts/lib/rubric-check.sh" \` / `|| fail "scripts/lib/rubric-check.sh no longer holds the pattern this test copies"`
+- `code-review-report-names.bats:164-165`: `for k in 2026-12-15-critic-report-names "$(branch_key 2026-12-15 feat/x)" \` / `"$(branch_key 2026-12-15 main)" 2026-12-15-_.pr42 2026-12-15-_.a1b2c3d; do`
+- `code-review-report-names.bats:144`: `run bash -c 'source "$1" && ownfile "$2" "$3" A' _ "$LIB" \` (the ownfile case, for contrast; it continues to :150)
+- Research doc :168: `- **The gate lib's header** (\`scripts/lib/dev-cycle-read.sh:13-14\`) does not list \`test/skills/code-review-report-names.bats\`, which sources it (architecture A4); add it with the next gate change.`
+- Fact-check summary, Claim 36: `Changing the skill's \`--pr\` or detached form to one the gate misses fails no test (mutations M2, M3).`
 
-The rubric name now follows two grammars. The skill emits `code-review-rubric-<date>.<branch>.md` outside a build loop, but the gate's reader still groups only `DATE-SLUG`. A probe of the regex confirms that `code-review-rubric-2026-12-15.feat..x.md` and `…-2026-12-16.feat..x.md` both fall through to "read every one".
+The contract that A1 of pass 1 found now has three copies: the skill's prose grammar, the test's names, and the gate's regex. The test checks two of the links. `branch_key` is held to the skill's worked examples (:97-110), and the regex string is held to the gate's text.
 
-The research doc treats this as harmless because loops never write the `.` shape. But `rubric_lines` has a second caller, `landings.sh`, which runs for exactly the out-of-loop landings that write it. When a hand-run review crosses midnight, the skill's rule starts a new dated file and carries the open rows forward into it. The digest then reads both files. The older file's open rows print as `open` next to the newer file's `Carried` rows, so the owner sees false-open advisory lines.
+Two links are weak. First, the `.pr<N>` and `.<sha>` forms are test-local literals that nothing ties to the skill, which is fact-check Claim 36. Second, the gate side is held by text, not by behaviour. A behaviour-preserving edit to the gate, such as writing the date as `$DIGIT{4}` the way `dev-cycle-read.sh:224-226` does, fails a skills test. An edit that changes grouping without touching that string, such as a filter applied earlier in `rubric_lines`, passes it. The `ownfile` case shows the stronger pattern: it sources the lib and calls the real function. A probe in this review drove the real `rubric_lines` with one stub (`fp_blob() { return 3; }`) and a two-array input, and read its `superseded … by …` lines. That makes a behavioural case roughly a ten-line test, with no git fixture.
 
-The comment at :241-243 also says the reader mirrors how the skill finds the rubric, and that is no longer true. Two modules now hold the rubric grammar (S3), and the change was made to only one of them.
+The test also adds an edge from `test/skills/` to a second gate file. `rubric-check.sh`'s header lists no suites a change must pass, and the follow-up at research :168 names only `dev-cycle-read.sh`. A gate maintainer who edits the regex would find out from a skills test failing in the health check.
 
-**Recommendation:** The gate is out of this brief's Paths, so no code change belongs here. Correct the research doc's "For the dev cycle" bullet to name `landings.sh` (digest 6b) as the affected consumer and drop "harmless". The follow-up gate change would add a `.` arm grouped on `<branch>`, for example `^code-review-rubric-(DATE)\.(.+)\.md$`, alongside the existing `-` arm, and update the comments at `rubric-check.sh:241-243` and `build-loop.sh:530-531`. That follow-up then becomes a concrete gate-review item, not an optional parity tweak.
+**Recommendation:** Either replace the grep with a call to the real `rubric_lines` that asserts one `superseded` line per key form, or keep the text pin and pull the `.pr<N>` and detached examples from Output Locations the way `branch_key` is held. In the same research-doc bullet (:168), add `scripts/lib/rubric-check.sh` as a second gate file this suite depends on, for the next gate change.
 
-#### A2. Choosing the key, the one input that decides whether a loop's reports pass `ownfile`, rests on inference from context, not on a mechanical signal
-
-**Severity:** Coupling
-**Location:** `skills/code-review/SKILL.md:1298-1303`; `scripts/build-loop.sh:2473,2475` (loop prompt, unchanged)
-**Move:** 7 (control coupling through implicit context), 3 (module boundary)
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-Evidence:
-- `skills/code-review/SKILL.md:1298-1299`: `- **In a build loop** (the review serves a brief, \`docs/working/briefs/<stem>.md\`, as the` / `loop's instructions say): \`<stem>\`, the brief's file name without \`.md\`, e.g.`
-- `scripts/build-loop.sh:2473`: `You are the build loop for $a (dispatch $4 of at most $DISPATCH_CAP). Your worktree is $DIR, on branch $br, whose tip is $5. ...`
-- Brief on main: `Branch: fix/critic-report-names`
-
-A single binary choice selects the whole naming branch: "am I in a build loop, and which stem?" The skill leaves that choice to whatever "the loop's instructions say". The loop prompt never mentions review names or a key. It names the brief path, and the orchestrator has to make the connection.
-
-The same inference also has to survive into any sub-agent or replicate that code-review briefs. If it slips, every report is written as `<date>.<branch>`, `ownfile` refuses them, and the floor turns a self-merge into an owner merge entry. That failure is loud, which satisfies H2, but it spends the owner's attention (S10). This is the coupling the old shape suffered from in a different form: loops already wrote stem names "to pass that rule" because no shared signal existed.
-
-A re-checkable signal is already in the repo. Every brief carries a column-0 `Branch: NAME` line (dev-cycle SKILL.md:1086), and dev-cycle tooling already reads those lines.
-
-**Recommendation:** Make the in-a-loop test in Output Locations mechanical, in one sentence inside this brief's Paths. For example: "the key is `<stem>` when a brief under `docs/working/briefs/` (or `closed/`) on the default branch has a `Branch:` line naming the branch under review". If a future gate review adds one line to `loop_prompt` naming the key, the two would agree, but the brief-lookup rule alone removes the dependence on prompt wording.
-
-#### A3. The gate's own-file rule is a suffix test, so the `-`/`.` discriminator in the key grammar does not reach it, and the test name says more than it checks
-
-**Severity:** Minor
-**Location:** `scripts/lib/dev-cycle-read.sh:1053`; `test/skills/code-review-report-names.bats:131-145`
-**Move:** 3 (module boundary), 7
-**Confidence:** Medium
-**Legibility-target:** for-author
-
-Evidence:
-- `scripts/lib/dev-cycle-read.sh:1053`: `[[ "$3" == A && "$1" == docs/reviews/* && "$b" != */* && ( "$b" == "$2.md" || "$b" == *"-$2.md" ) ]]`
-- `test/skills/code-review-report-names.bats:131`: `@test "every build-loop name passes the gate's real own-file rule, and other keys do not" {`
-- `test/skills/code-review-report-names.bats:141-143`: `run bash -c 'source "$1" && ownfile "$2" "$3" A' _ "$LIB" \` / `"docs/reviews/$(review_name "$k" "$l" "$(branch_key 2026-12-15 fix/critic-report-names)")" "$stem"` (the test continues to :145 with the status assertion and loop end)
-
-The new grammar can separate a stem key (`-` after the date) from a branch key (`.` after the date). `ownfile` only asks whether the name ends `-<stem>.md`. A non-loop key for a branch whose name ends `-<stem>` (for example `x-2026-12-15-critic-report-names`) still passes. Fact-check Claim 35 reports probe rc=0.
-
-The armed case tests a single branch key, so the test title "other keys do not" claims more than it shows. The practical impact is low: it needs a contrived branch name on a loop's own branch. Still, the gate's ownership boundary and the skill's grammar are not aligned, and nothing records that.
-
-**Recommendation:** Rename the test, or word its armed comment as "a branch key for this brief's own branch is not the brief's own". Record the suffix-match gap in the research doc's "For the dev cycle" section next to A1's note, so a later gate change can tighten `ownfile` to `<kind>[-r<N>]-<stem>.md` if wanted.
-
-#### A4. New edge from skill tests to gate code that the gate library's maintenance header does not list
+#### A2. The stem key now also applies outside a build loop, but Step 1 and rubric.md still describe its arm as "in a build loop"
 
 **Severity:** Informational
-**Location:** `test/skills/code-review-report-names.bats:18,137,141`; `scripts/lib/dev-cycle-read.sh:13-14`
-**Move:** 1 (dependency direction)
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence:
-- `test/skills/code-review-report-names.bats:18`: `LIB="$REPO_ROOT/scripts/lib/dev-cycle-read.sh"`
-- `scripts/lib/dev-cycle-read.sh:13-14`: `# of scripts/ with its lib/ is self-contained. A change here must pass` / `# test/scripts/dev-cycle.bats and build-loop.sh's suites (build-loop-*.bats).`
-
-The direction is right. The skill's test calls the real `ownfile` and does not copy it, which keeps the rule's truth in the gate (S3), and a later change to `ownfile` that breaks loop names fails a test. The gate library's header, though, tells a maintainer which suites a change must pass, and this suite is not on the list. The contract therefore surfaces only when the health check runs the full set. The skill text itself (`SKILL.md:1301-1302`) now also names a repo-specific gate function by path. Outside this repo that only means the build-loop bullet never applies, and naming falls back to the branch key without harm.
-
-**Recommendation:** In the A1 gate follow-up, add `test/skills/code-review-report-names.bats` to the header list at `dev-cycle-read.sh:13-14`. Nothing to change on this branch.
-
-#### A5. Readers that pick "the latest" report by kind glob assume name order is time order, which the new keys no longer guarantee
-
-**Severity:** Informational
-**Location:** `skills/architecture-review/SKILL.md:209-220`; `workflows/pr-prep.md:237`; `test/skills/helpers.bash:92-96`
-**Move:** 7
+**Location:** `skills/code-review/SKILL.md:113-114` and `:1299-1300`; `skills/code-review/references/rubric.md:17-18`
+**Move:** 3 (module boundary), 2 (responsibility)
 **Confidence:** Medium
 **Legibility-target:** for-orchestrator-synthesis
 
 Evidence:
-- `skills/architecture-review/SKILL.md:212`: `If one or more matching files exist, read the most recent and locate its **Trust`
-- `workflows/pr-prep.md:237`: `` where `<sha>` is the `Commit:` stamp at the top of this unit's previous rubric (`docs/reviews/code-review-rubric-*.md`) ``
-- `test/skills/helpers.bash` (diff): `# Locations) so each review's findings survive the next review; every key starts with` / `# an ISO date, so lexical glob order is date order and the last match is the newest.`
+- `SKILL.md:1299-1300`: `- **For a build-loop brief**: when the review serves a brief, \`docs/working/briefs/<stem>.md\`` / `(the run's instructions name it, or its \`Branch:\` line names the branch under review), the`
+- `SKILL.md:113-114`: `` `<key>` this review's key per [Output Locations](#output-locations): in a build loop, the one file `` / `named after its brief's stem; otherwise the file with the latest date among those whose name is`
+- `rubric.md:17-18`: `created only when the key changes (outside a build loop, a new date or branch; a build loop's key` / `never changes). Outside a build loop, a new date mid-loop is a continuation, not`
 
-A loop key carries the brief's date, which stays fixed for the loop's whole life. On the same date, `-` (stem) sorts before `.` (branch). Lexical order within a kind is therefore no longer review order. The `helpers.bash` comment says it is (fact-check Claim 37 notes that `latest_rubric` has no caller). The new grammar also gives every consumer a deterministic per-review handle, `<kind>-<key>.md`, which these readers do not use yet. All three files are outside Paths or were deliberately left alone (critic eval stamps), so this is a coverage note.
+With the `Branch:` arm, the stem key is chosen by the branch, not by who runs the review. A hand `/code-review` of a loop's branch, with an open brief naming it, therefore writes into the loop's own files and continues its rubric. That follows from "a later run with the same key continues the same review's files". Two neighbouring texts still describe the arms as in-loop versus outside-loop: Step 1's gloss and rubric.md's new-file rule. Output Locations takes precedence in both, since each says "per Output Locations" first. The cost is a reader who stops at the gloss. Such a reader runs a hand loop pass, looks for `-_<branch>` files, finds none, and falls back to full-branch scope. That costs time and loses no recall.
 
-**Recommendation:** For synthesis: list these readers as follow-up candidates to key on `<kind>-<key>.md`. The one to correct on this branch is the `helpers.bash` comment, which can drop "so lexical glob order is date order".
+This arm also widens the input to the key rule that the security review labels `B2` from `docs/reviews/security-review-2026-12-15-critic-report-names.md` (Commit: `4fc5f9ac`): `[brief stem, docs/working/briefs/<stem>.md] → [key rule, SKILL.md:1299-1303]`. The brief's `Branch:` line is now a second way into that crossing. The recommendation below changes wording only and moves no boundary.
+
+**Recommendation:** For synthesis, a wording follow-up. Gloss Step 1's arm as "for a brief's branch (the stem)" and rubric.md's as "a brief's key never changes", or leave both as they are, since Output Locations governs. Nothing blocks.
 
 ## What Looks Good
 
-- **One rule, cited.** The grammar is stated once, in Output Locations. `references/rubric.md` links to it and does not restate it, and a bats case counts the defining phrase so it cannot be restated silently. This fits S3.
-- **Prefix-free, label-before-key grammar.** The kinds form a fixed, prefix-free set, and the replicate label now sits before a key that always starts with a date. Together these remove the suffix-collision class (`fix/foo-r1` vs `fix/foo`) by construction rather than by convention. The stale-replicate guard is correspondingly simpler: three exact names, and no glob can over-match.
-- **Contract test against the real consumer.** Calling `ownfile` itself is better than a copied predicate, because the test fails if either side drifts.
-- **Scope discipline.** Gate code, workflows and the critic skills' standalone paths were left untouched. That preserves the critic eval stamps (H3), keeps the change a single `git revert` (S8), and lists the cross-module follow-ups in one research section.
-- **Fewer reader variants.** Dropping per-pass labels (`-p1`, `-final`) means Step 1, the guard and Stage 2.5 each read one name per review.
+- **A1 is fixed at the right layer.** The brief forbids gate changes, so the skill's grammar moves to fit the gate's existing reader (`-_` keeps the `-` after the date). The gate is not given a second arm. The fix keeps one reader, closes the `landings.sh` misgrouping, and needs no gate review. The probe confirms the real reader groups the new key forms and prints their paths in full.
+- **The discriminator still works.** `_` is outside the brief-stem alphabet (`SLUG` at `dev-cycle-read.sh:225`), so stem keys and branch keys stay disjoint after the date's `-`. Every key keeps one shape after the date, which the gate can group.
+- **`--pr` gets its own namespace.** `.pr<N>` cannot be confused with a branch, because no encoded branch starts with `.`, and it stays separate from the detached-HEAD form. Head branches that repeat across forks no longer collide.
+- **Citation, not restatement.** Every stage step that names a report now links Output Locations. The defining phrase is still counted once (:66-69). This makes the "one statement of the rule" claim true.
+- **Gate follow-ups are consolidated.** The research doc's "For the dev cycle" section (:164-175) now lists every gate-side gap with a concrete fix: the suffix match, slug grouping, the header and comment wording. The gate team gets a ready list instead of scattered notes.
 
 ## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| A1 | Rubric grammar has two sources; digest 6b (`landings.sh`) misgroups non-loop rubrics; research note calls it harmless | Coupling | `scripts/lib/rubric-check.sh:241-243,291`; `docs/working/research-2026-12-15-critic-report-names.md:164` | High |
-| A2 | Loop-vs-branch key choice is inferred from prompt context; a mechanical `Branch:` lookup exists | Coupling | `skills/code-review/SKILL.md:1298-1303` | Medium |
-| A3 | `ownfile` suffix match ignores the `-`/`.` discriminator; test title claims "other keys do not" from one key | Minor | `test/skills/code-review-report-names.bats:131-145` | Medium |
-| A4 | New skill-test → gate-lib edge missing from the lib's must-pass list | Informational | `scripts/lib/dev-cycle-read.sh:13-14` | High |
-| A5 | "Latest by glob" readers assume name order is time order | Informational | `skills/architecture-review/SKILL.md:212`; `workflows/pr-prep.md:237`; `test/skills/helpers.bash` | Medium |
+| A1 | Rubric-pattern contract pinned by grepping gate text, with `.pr<N>`/`.<sha>` literals untied to the skill; the new edge to `rubric-check.sh` is missing from the follow-up list | Minor | `test/skills/code-review-report-names.bats:155-170`; research doc :168 | High |
+| A2 | `Branch:` arm makes the stem key branch-scoped; Step 1 and rubric.md still gloss it as "in a build loop" (touches `B2`) | Informational | `skills/code-review/SKILL.md:113-114`; `references/rubric.md:17-18` | Medium |
 
 ## Overall Assessment
 
-The change improves structure. It replaces several drifting name conventions with one prefix-free grammar that has a single owner, and it ties loop names to the gate through a test that calls the gate's real code. No structural (red) problem was found.
-
-The main concern is A1. The rubric-name grammar is a contract shared with gate code this brief may not touch. The research doc's hand-off note judges the resulting mismatch harmless, but it overlooks `landings.sh`, the one consumer that reads exactly the new non-loop shape. That note needs correcting so the follow-up is filed as a real gate item.
-
-A2 is the other fix that belongs on this branch. Turning "in a build loop" into a lookup of the brief's `Branch:` line is one sentence of skill text. It removes the dependence on prompt wording for the input that decides whether a loop's reports pass `ownfile`.
-
-Both can be fixed in place, and neither calls for restructuring.
+The commit fixes what pass 1 found, and it does so structurally: the non-loop key now matches the gate's existing rubric reader, the stem key is tied to a mechanical brief signal, and the remaining gate-side gaps are written up as concrete follow-ups. No Structural or Coupling problem was introduced. The most important remaining point is how the contract with `rubric_lines` is held (A1). It is pinned by copying text, where the `ownfile` contract next to it calls the real function. It is also missing from the follow-up note that would tell a gate maintainer about the dependency. Both can be fixed in place in the test and one doc bullet, and neither blocks the merge.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): A markdown report saved to docs/reviews/architecture-review-2026-12-15-critic-report-names.md, structured per the architecture-review skill.
 - Answered: yes
-- Out of scope: the fixes A1 and A4 recommend are in gate code (`scripts/lib/`), which the brief forbids changing; they are follow-up items, not fix rounds on this branch. Security, performance and naming-consistency aspects were left to the other critics.
+- Out of scope: 4fc5f9ac's original change, except where a pass-1 fix depends on it; the gate code changes that A1's tightening and the deferred A4/C15 items would need (`scripts/` and `workflows/` are outside the brief's Paths); security, performance and naming consistency, which belong to the other critics.
 - Escalate: nothing

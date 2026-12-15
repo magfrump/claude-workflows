@@ -1,77 +1,252 @@
-Commit: 4fc5f9ac
-
+Commit: 40b5fa1d
 # Code Fact-Check Report
 
-**Repository:** claude-workflows (worktree `/workspace/.worktrees/wt-2026-12-15-critic-report-names`)
-**Scope:** loop pass, full branch `git diff main...HEAD` on `fix/critic-report-names` (7 files: the research doc, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `test/skills/code-fact-check-format.bats`, `test/skills/code-review-factcheck-replication.bats`, `test/skills/code-review-report-names.bats`, `test/skills/helpers.bash`), plus the message of 4fc5f9ac
+**Repository:** /workspace/.worktrees/wt-2026-12-15-critic-report-names (branch `fix/critic-report-names`)
+**Scope:** partial, loop pass 2: commit 40b5fa1d only (`git diff 4fc5f9ac..40b5fa1d -- . ':!docs/reviews'`), plus its commit message; context read from main e832cdb4, 4fc5f9ac and the pass-1 records at 435b9d65
 **Checked:** 2026-12-15
-**Total claims checked:** 43
-**Summary:** 32 verified, 8 mostly accurate, 0 stale, 1 incorrect, 2 unverifiable
-**Commit:** 4fc5f9ac
+**Commit:** 40b5fa1d
 **Replication:** k=1 (loop pass, decision 031)
+**Total claims checked:** 41
+**Summary:** 35 verified, 3 mostly accurate, 0 stale, 2 incorrect, 1 unverifiable
 
-Hallucination-pattern log (`docs/reviews/hallucination-patterns.md`) read first. The nearest logged class is the count claims (e.g. "All 85 tests ... but the suites hold 97", `docs/reviews/hallucination-patterns.md:28`). Every count in this diff was recounted: Claim 3 is a miscount, and the 36, 30 and 106 counts hold.
+Hallucination-pattern log read (`docs/reviews/hallucination-patterns.md`). Claim 1 matches its recurring class "a specific measured value quoted from a checked-in artifact set that does not contain it" (first seen 2026-08-19). Per the orchestrator's instruction this run writes only this file, so the log is not updated here (see the Goal-Alignment Note).
 
-Execution provenance. All `executed` claims ran from cwd `/workspace/.worktrees/wt-2026-12-15-critic-report-names`, except where a claim names another cwd. The captured output is under `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/`, which is session scratch and may be cleared. It is not under `docs/reviews/execution-logs/`, because this run was told to write only this report. Each log starts with its UTC timestamp and ends with `exit=N`.
-
----
-
-## Claim 1: "`security-review-2026-12-15.md` (the file both `feat/no-workflow-baseline-arm` and main added on 2026-12-14)"
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:13`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers that the branch tip f594e368 named in the brief and main each added the file on separate histories. Does not establish the exact merge-refusal output, which is recorded only in the cycle record.
-**Legibility-target:** for-orchestrator-synthesis
-
-`git ls-tree f594e368 docs/reviews/security-review-2026-12-15.md` lists a blob. On f594e368 the file comes from `f5011719 docs(reviews): code-review pass 1 for the no-workflow baseline arm`, and on main from `009ad1323 2026-12-14 ... docs(research): review pass 1 fixes`. `git merge-base --is-ancestor 009ad132 f594e368` reports "009 not in f594", so the two adds are independent. The cycle record says the same thing: "a date-only critic report name, `docs/reviews/security-review-2026-12-15.md`, is one of the conflicts that refused the approved merge of the no-workflow baseline arm" (`docs/working/cycles/cycle-2026-12-14.md:861`).
-
-**Evidence:** `docs/working/cycles/cycle-2026-12-14.md:861`, `docs/working/briefs/2026-12-15-critic-report-names.md:12`
+Execution logs (all runs under `timeout`, all finished, no process left running), in `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/`:
+- `bats.txt`: `timeout 300 bats test/skills/code-review-report-names.bats`, cwd the worktree, 2026-12-15T20:51:19Z, exit 0, `1..8`, all ok.
+- `mutations.txt`: the same suite run on a copied tree (`skills/code-review`, `scripts/lib`, the bats file) with one mutation per run (M1 to M6), 2026-12-15T20:51:34Z, exit 0.
+- `probes.txt`: `git check-ref-format` (git 2.39.5) on dot, underscore and `pr` branch names, plus `ownfile` and `pathform` called through `bash -c 'source scripts/lib/dev-cycle-read.sh && …'`, 2026-12-15T20:51:57Z, exit 0. Its last block, the regex probe, ran in zsh, which does not set `BASH_REMATCH`, so its empty captures are void. `regex.txt` replaces it.
+- `regex.txt`: the gate's regex under `bash`, 2026-12-15T20:52:04Z, exit 0.
+- `counts.txt` and `shapes.txt`: name counts over `git ls-tree --name-only e832cdb4 docs/reviews/`, 2026-12-15T20:52-20:53Z, exit 0.
 
 ---
 
-## Claim 2: Example paths in the name-shape table exist on main (rows for rubric.md, fact-check names, build loops, pass suffix, ad-hoc)
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:14-20`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that every concrete example path named in rows 14-20 exists in `git ls-tree main docs/reviews/`. Does not establish the "6 per unit" count in row 19 (Claim 3).
-**Legibility-target:** for-orchestrator-synthesis
-
-Command: `git ls-tree --name-only main docs/reviews/`, then `grep -qxF` for each example. Run at about 2026-12-15T20:30Z, exit 0, listing captured to `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-reviews.txt` (2177 entries). The following exist: `code-review-rubric-2026-12-15-feat-lite-review-pin-sonnet.md`, `code-fact-check-report-2026-12-14-fix-fact-check-report-names-r1.md`, `security-review-final-2026-12-15-health-check-getcwd-warning.md`, `code-fact-check-report-final-r1-2026-12-15-health-check-getcwd-warning.md`, `code-review-rubric-2026-12-15-health-check-getcwd-warning.md`, `security-review-2026-12-15-lite-review-pin-sonnet-p1.md`, `security-reviewer-review-2026-10-04-build-loop-u0a.md`, `security-review-2026-09-25-q062-q063-iter2.md` and `security-review-q092b-2026-10-15.md`. That the branch was `test/health-check-getcwd-warning` is confirmed by main's `dcb6239b Merge branch 'test/health-check-getcwd-warning'`.
-
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-reviews.txt`
-
----
-
-## Claim 3: "`security-reviewer-review-2026-…-build-loop-u0a.md` (6 per unit)"
+## Claim 1: "`security-reviewer-review-2026-…-build-loop-u0a.md` (12 for u0a-u0c, 8 or 4 for later units)"
 
 **Location:** `docs/working/research-2026-12-15-critic-report-names.md:19`
 **Type:** Configuration
 **Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the per-unit count of `<skill>-review-<date>-<unit>.md` files on main. The shape itself is correct and is not disputed.
+**Scope:** Covers the per-unit count of the four skill-named critic kinds (`security-reviewer-`, `performance-reviewer-`, `api-consistency-reviewer-`, `architecture-review-review-`) ending `build-loop-<unit>.md` on main e832cdb4. It does not dispute the row's shape or example, and it does not count `test-strategy-review-` or other kinds, which the row's "skill name as kind" excludes.
 **Legibility-target:** for-author
 
-No unit has 6 files. Grouping the skill-named files on main (`^[a-z-]+er-review-|^architecture-review-review-`, 208 files) by unit suffix gives 12 for `build-loop-u0a`, `-u0b` and `-u0c`, 8 for `u1c`, `u1d`, `u2a1`, `u2a2`, `u2a3`, `u2a3b` and `u2a3c`, and 4 for the later units. For u0a, the unit the row names, there are 12 (`security-reviewer-`, `performance-reviewer-`, `api-consistency-reviewer-` and `architecture-review-review-`, each on 2026-10-04, 2026-10-05 and `2026-10-05-final`). The count is only illustrative and nothing depends on it, but as written it is wrong.
+The fix for pass-1 row C7 swapped "(6 per unit)" for a figure that is still wrong for most later units. Grouping by unit (`counts.txt`) gives 12 for each of `u0a`, `u0b` and `u0c` (correct). The later units have `u1a 4, u1b 4, u1c 11, u1d 10, u2a 4, u2a1 12, u2a2 8, u2a3 20, u2a3b 24, u2a3c 8, u2a4 4, u2b1a 4, u2b1a1 4, u2b1b 4, u2b2 4, u3a1 4`. So u1c, u1d, u2a1, u2a3 and u2a3b are neither 8 nor 4. For example, u1c has three passes for three critics and two for architecture:
 
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-reviews.txt` (grep and `uniq -c` over it, run about 2026-12-15T20:31Z, exit 0; the count output was shown inline in the session and was not captured to a file)
+```
+api-consistency-reviewer-review-2026-10-05-build-loop-u1c.md
+api-consistency-reviewer-review-2026-10-05-final-build-loop-u1c.md
+api-consistency-reviewer-review-2026-10-05-i4-build-loop-u1c.md
+architecture-review-review-2026-10-05-build-loop-u1c.md
+architecture-review-review-2026-10-05-final-build-loop-u1c.md
+…
+```
+(excerpt of the `git ls-tree` listing for u1c; the full group of 11 is in `counts.txt`, read)
+
+The figure was copied from pass-1 fact-check claim 3 (435b9d65), which itself gave "8 for u1c, u1d, u2a1, u2a2, u2a3, u2a3b and u2a3c" without saving its count output. The number only illustrates the row, and nothing depends on it. Precise version: "12 for u0a-u0c, 4 to 24 for later units", or drop the count. This matches the hallucination log's recurring class of a measured value quoted from an artifact set that does not contain it.
+
+**Evidence:** `docs/working/research-2026-12-15-critic-report-names.md:19`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/counts.txt`
 
 ---
 
-## Claim 4: "The gate's `ownfile` (`scripts/lib/dev-cycle-read.sh:1049`) | an added `docs/reviews/STEM.md` or `docs/reviews/NAME-STEM.md`, compared lower-cased, nothing below a subdirectory | passes `security-review-final-…`; refuses `…-lite-review-pin-sonnet-p1.md`"
+## Claim 2a: "Counted over main's `docs/reviews/`: 36 critic reports still have the date-only shape"
 
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:21`
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:23`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the count of `<kind>-review-YYYY-MM-DD.md` names on main e832cdb4. It does not establish which of them a review could still collide with.
+**Legibility-target:** for-orchestrator-synthesis
+
+`grep -E '^[a-z-]+-review-[0-9]{4}-[0-9]{2}-[0-9]{2}\.md$'` over the listing gives 36: api-consistency 8, architecture 5, performance 6, security 9, tech-debt-triage 5 and test-strategy 3 (`counts.txt`).
+
+**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/counts.txt`
+
+---
+
+## Claim 2b: "and the rest carry a slug, a pass label or both, in many orders (the rows above), most of them a loop's own"
+
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:23`
+**Type:** Configuration
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the shape half: of 1,009 non-date-only critic names, 985 hold `build-loop` or a dated slug (`-YYYY-MM-DD-<letter>…`). It does not establish "most of them a loop's own", because a file name does not record whether a loop wrote it.
+**Legibility-target:** for-orchestrator-synthesis
+
+The shape half holds: per `shapes.txt`, 1009 names are not date-only, 233 hold `build-loop`, 949 hold a dated slug, and 24 hold neither (ad-hoc tags such as the row above's `q092b`). The "loop's own" half cannot be read from names. A dated slug is used both by build-loop brief stems and by out-of-loop `<date>-<branch-slug>` names. Paraphrased, no quote available because the claim is about the authorship of about 1,000 files, which their names do not record. Checking it would need each file's adding commit, sorted into build-loop merges and other commits.
+
+**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/shapes.txt`
+
+---
+
+## Claim 3: "As first written the non-loop key was `<date>.<branch>`; review pass 1 (architecture A1) showed the gate's rubric reader groups dated rubrics by a `-` after the date, so the marker moved to `-_`."
+
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:73`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the history (4fc5f9ac's `<date>.<branch>`), the A1 attribution and the gate's `-` grouping. It does not establish whether `-_` was the only workable marker.
+**Legibility-target:** for-orchestrator-synthesis
+
+The gate's pattern needs a `-` after the date:
+
+```bash
+# scripts/lib/rubric-check.sh:291
+    if [[ "$b" =~ ^code-review-rubric-([0-9]{4}-[0-9]{2}-[0-9]{2})-(.+)\.md$ ]]; then
+```
+
+Under bash, `code-review-rubric-2026-12-15.feat..x.md` gives `NOMATCH` (`regex.txt`). The pass-1 rubric's row A1 reads "Non-loop key `<date>.<branch>` does not match the gate's canonical rubric regex (`scripts/lib/rubric-check.sh:291`)" (`docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md`, row A1).
+
+**Evidence:** `scripts/lib/rubric-check.sh:291`; `docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md` (row A1); `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/regex.txt`
+
+---
+
+## Claim 4: "After the key's date and its `-`, a stem continues with a lowercase letter or digit (dev-cycle writes briefs as `YYYY-MM-DD-<lowercase, digits, hyphens>` …), and any other key with `_`, which no stem holds."
+
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:88`
+**Type:** Invariant
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the brief-name rule in `skills/dev-cycle/SKILL.md` and the gate's `isbrief`, and the `_` separation that the collision argument rests on. It does not establish that a slug cannot start with `-`.
+**Legibility-target:** for-author
+
+The `_` half, which carries the no-collision argument, holds. The "lowercase letter or digit" half overstates the rule, because a hyphen is also an allowed first character:
+
+```bash
+# scripts/lib/dev-cycle-read.sh:225-226
+SLUG='[abcdefghijklmnopqrstuvwxyz0123456789-]+'
+isbrief() { [[ "$1" =~ ^docs/working/briefs/$DIGIT{4}-$DIGIT{2}-$DIGIT{2}-$SLUG\.md$ ]]; }
+```
+
+`skills/dev-cycle/SKILL.md:1079-1080` reads "the slug is lowercase letters, digits and hyphens only", with no rule on the first character. So `2026-12-15--foo` is a legal stem that goes on from the date's `-` with another `-`. No current brief does (`ls` of `briefs/` and `closed/` shows no `--` after the date). Precise version: "a stem continues with a lowercase letter, digit or hyphen, never `_`".
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:225-226`; `skills/dev-cycle/SKILL.md:1079-1080`
+
+---
+
+## Claim 5a: "An encoded branch never starts with `.`, so the `.pr<N>` and `.<sha>` forms name no branch"
+
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:89`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers git's ref-name rules on a leading `.` and on `..`, and that encoding `/` as `..` keeps the first character. It does not establish that refs created outside `git check-ref-format`'s rules, such as hand-written packed-refs, are refused.
+**Legibility-target:** for-orchestrator-synthesis
+
+`git check-ref-format refs/heads/<b>` (git 2.39.5, `probes.txt`) refuses `.a/b`, `.pr42`, `a/.b`, `a..b`, `a/b.` and `x.`, and accepts `a./b`, `pr42`, `_a`, `a_b` and `feat/x`. The encoding `${2//\//..}` (`test/skills/code-review-report-names.bats:38`) changes only `/`, so an encoded branch starts with the branch's first character, which is never `.`.
+
+**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/probes.txt`; `test/skills/code-review-report-names.bats:38`
+
+---
+
+## Claim 5b: "and a PR number is not hex."
+
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:89`
+**Type:** Invariant
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the literal reason given for `.pr<N>` ≠ `.<sha>`. It does not dispute the conclusion that the two forms never coincide, which holds for another reason.
+**Legibility-target:** for-author
+
+A PR number is decimal, and every decimal digit is a hex digit. `42` is valid hex, and a short SHA can be all digits (`1234567`). The `.pr<N>` form differs from `.<short sha>` because of the letters `p` and `r`, which are not hex. The skill writes it that way:
+
+```
+# skills/code-review/SKILL.md:1309-1310
+  `security-review-2026-12-15-_feat-x.md`. A `--pr <N>` review uses `.pr<N>` in place of the
+  branch (`2026-12-15-_.pr42`), since head branches repeat across forks, and a review with no
+```
+(excerpt ends :1310; the bullet continues to :1311 — read)
+
+A reader who trusted the stated reason could drop the `pr` prefix and believe `.42` was still safe. Precise version: "`pr<N>` is not hex (`p` and `r` are not hex digits)". The impact is low, since the conclusion stands.
+
+**Evidence:** `skills/code-review/SKILL.md:1306-1311`
+
+---
+
+## Claim 6: "Every key form keeps a `-` right after the date, so the gate's rubric reader still groups a review's dated rubrics and reads only the newest (a bats case holds the pattern to the gate's text)."
+
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:90`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers `ownfile`'s review arm and both examples. "Compared lower-cased" holds through its callers, since `ownfile` itself folds no case. Does not establish the floor's other arms.
+**Scope:** Covers all four key forms the skill names: stem, `-_<branch>`, `-_.pr<N>` and `-_.<sha>`. It shows each matches the gate's regex with the right date capture, and that the regex keeps the newest date per captured slug. It does not establish that the bats case ties the `.pr`/detached forms to the skill's text (see Claim 36).
+**Legibility-target:** for-orchestrator-synthesis
+
+The bash probe (`regex.txt`) gives `date=2026-12-15 slug=_feat..x`, `slug=_.pr42`, `slug=_.a1b2c3d` and `slug=critic-report-names`, and `2026-12-14-_feat..x` gives the same slug as its 12-15 sibling. The grouping:
+
+```bash
+# scripts/lib/rubric-check.sh:292-295
+      d="${BASH_REMATCH[1]}"; k="${BASH_REMATCH[2]}"
+      if [[ -z "${newest[$k]-}" ]]; then newest[$k]="$p"; ndate[$k]="$d"
+      elif [[ "$d" > "${ndate[$k]}" ]]; then sold+=("${newest[$k]}"); sslug+=("$k"); newest[$k]="$p"; ndate[$k]="$d"
+      else sold+=("$p"); sslug+=("$k"); fi
+```
+(excerpt ends :295; enclosing `rubric_lines` continues to its end — read through the per-file loop)
+
+The bats case is `test/skills/code-review-report-names.bats:160-169`, and test 8 passes (`bats.txt`).
+
+**Evidence:** `scripts/lib/rubric-check.sh:281-300`; `test/skills/code-review-report-names.bats:160-169`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/regex.txt`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/bats.txt`
+
+---
+
+## Claim 7: "Earlier passes stay reachable in `git log` when they were committed: pr-prep requires the review artifacts committed before merging, and a build loop commits each pass's reports, as this one did; an uncommitted pass is overwritten by the next."
+
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:135`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers pr-prep's commit-before-merge rule and this loop's pass-1 commit. It does not establish that every build loop commits every pass, since no rule found requires a commit per pass.
+**Legibility-target:** for-orchestrator-synthesis
+
+```
+# workflows/pr-prep.md:25
+  - **Commit the review artifacts on the branch** (`docs/reviews/`, override-log rows) before merging, so they land with the change.
+```
+
+`git log` shows `435b9d65 docs(reviews): code-review pass 1 for critic-report-names`, the pass-1 reports committed before the fix commit. This fixes pass-1 row A3.
+
+**Evidence:** `workflows/pr-prep.md:25`; `git log --oneline -3` (435b9d65)
+
+---
+
+## Claim 8: "Gate's rubric reader … no change needed. It groups canonical names … and reads only the newest per slug, for the merge gate and for `scripts/lib/landings.sh` … Both key forms match it … Its comments (`rubric-check.sh:242`, `build-loop.sh:530`) still say SLUG … Pass 1's first design (`<date>.<branch>`) missed this pattern, which would have made the digest print an older dated rubric's Carried reds as open."
+
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:165`
+**Type:** Architectural / Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the two callers, the regex match of both key forms, the two SLUG comments, and that an unmatched name goes to `files+=` and is read. It does not trace a full digest run with two dated `<date>.<branch>` rubrics. The consequence clause is inferred from the code path (hence Medium).
+**Legibility-target:** for-orchestrator-synthesis
+
+Callers: `scripts/build-loop.sh:1946,1963` and `scripts/lib/landings.sh:91` (`l="$(rubric_lines "$k" "$k" "$c" ps ss "$p1")" || l=""`). A name the regex misses is read as its own file:
+
+```bash
+# scripts/lib/rubric-check.sh:296
+    else files+=("$p"); fi
+```
+
+The comments are at `scripts/lib/rubric-check.sh:242` ("`(code-review-rubric-DATE-SLUG.md) only the newest DATE per SLUG is read`") and `scripts/build-loop.sh:530` ("`ends .md (of code-review-rubric-DATE-SLUG.md names, only`"). The match of both key forms is executed in `regex.txt`. An older file read in full prints its unclosed red and amber rows as `open` (`rubric-check.sh`, the `row` arm of the parse loop). Those are the rows a newer file would have carried.
+
+**Evidence:** `scripts/lib/rubric-check.sh:242,281-300`; `scripts/build-loop.sh:530,1946,1963`; `scripts/lib/landings.sh:91`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/regex.txt`
+
+---
+
+## Claim 9: "`ownfile` is a suffix match …: a non-loop key for a branch whose name ends in `-<stem>` also ends in `-<stem>.md` and passes it. That is no collision (the full names differ)"
+
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:166`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `ownfile`'s review arm on an added file. It does not establish what the gate does with a modified or deleted review, which is never "own".
 **Legibility-target:** for-orchestrator-synthesis
 
 ```bash
@@ -84,547 +259,513 @@ ownfile() {
 }
 ```
 
-Lower-casing happens in the callers. `floor` passes `ownfile "$lp" ...` (`scripts/lib/dev-cycle-read.sh:1097`), and `srules` accepts an own file only when the path is already lower case: `[[ "$2" != "$3" ]] || ! ownfile "$2" "$1" "$4" || return 0` (`scripts/build-loop.sh:1712`). Probe: `bash -c 'source scripts/lib/dev-cycle-read.sh; ownfile PATH STEM A'` at 2026-12-15T20:34:52Z, exit 0. The `-final-` example returned rc=0, the `-p1` example rc=1, and `docs/reviews/sub/...` rc=1.
+Probe (`probes.txt`): `security-review-2026-12-15-_x-2026-12-15-critic-report-names.md` passes, and `security-review-2026-12-15-_fix..critic-report-names.md` is refused. Both names are also accepted by `pathform` (`_` and `.` are in `NAMECHARS`, `scripts/lib/dev-cycle-read.sh:208`).
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1049-1054`, `scripts/lib/dev-cycle-read.sh:1097`, `scripts/build-loop.sh:1701-1712`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/ownfile-probe.txt`
-
----
-
-## Claim 5: "Counted over main's `docs/reviews/`: 36 critic reports still have the date-only shape"
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:23`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers files named exactly `<tree kind>-review-YYYY-MM-DD.md` on main. Does not establish the companion "about 40 other critic shapes" (Claim 6).
-**Legibility-target:** for-orchestrator-synthesis
-
-`grep -cE '^(security|performance|api-consistency|architecture|test-strategy|tech-debt-triage|dependency-upgrade|ui-visual)-review-[0-9]{4}-[0-9]{2}-[0-9]{2}\.md$'` over the main listing returned 36: 9 security, 8 api-consistency, 6 performance, 5 architecture, 5 tech-debt-triage and 3 test-strategy. Run at about 2026-12-15T20:31Z, exit 0.
-
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-reviews.txt`
+**Evidence:** `scripts/lib/dev-cycle-read.sh:208-217,1049-1054`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/probes.txt`
 
 ---
 
-## Claim 6: "and about 40 other critic shapes appear, most of them a loop's own suffixes"
+## Claim 10: "The gate groups stems by slug (security F4): `2026-12-14-foo` and `2026-12-15-foo` are two briefs to the skill but one slug to `rubric_lines`, which then reads only the newer rubric. Advisory output only."
 
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:23`
-**Type:** Configuration
-**Verdict:** Unverifiable
-**Confidence:** Low
-**Verification mode:** static
-**Scope:** Covers nothing beyond the fact that there are many non-date-only critic names. Does not establish the figure 40, because the doc does not define what counts as one "shape".
-**Legibility-target:** for-orchestrator-synthesis
-
-paraphrased — no quote available because the claim depends on an unstated grouping rule for "shape". The main listing holds hundreds of non-date-only critic files (208 skill-named files alone, Claim 3), and how many shapes that comes to depends on how suffixes are normalised. To verify it, the author would need to give the normalisation used.
-
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-reviews.txt`
-
----
-
-## Claim 7: "A loop's rubric is named after the brief stem ..., so Step 1 finds nothing and every loop pass falls back to full-branch scope. That costs time but loses no recall. The first-red short-circuit has the same blind spot."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:26`
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:167`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers main's Step 1 lookup and short-circuit item 6, for loop branches that carry a `type/` prefix (every one of the 213 `Branch:` lines in `docs/working/briefs/` has a `/`). Does not establish the behaviour for an unprefixed loop branch, which could match by coincidence.
+**Verification mode:** executed
+**Scope:** Covers the regex capture and newest-date selection, and that the rubric lines change no verdict. It does not establish how often one merge would add both rubrics.
 **Legibility-target:** for-orchestrator-synthesis
 
-On main the lookup was "its name among those whose name is exactly `code-review-rubric-<YYYY-MM-DD>-<branch-slug>.md`" (`git show main:skills/code-review/SKILL.md`, line 113). For branch `test/health-check-getcwd-warning` that expects `...-test-health-check-getcwd-warning.md`, but the loop wrote `code-review-rubric-2026-12-15-health-check-getcwd-warning.md`. Step 1 then says "If there is no such file ... use full-branch scope" (`skills/code-review/SKILL.md:120-122`), and full scope is a superset of the partial range, so no recall is lost. Short-circuit item 6 reads "the loop's rubric (identified as in [Step 1](#step-1-determine-scope)'s loop-pass default range)" (`skills/code-review/SKILL.md:752-753`), so it inherits the same miss.
+With the pattern at `scripts/lib/rubric-check.sh:291`, `-(.+)` captures `foo` for both dates, and `:294` keeps the later one (see Claim 6, `regex.txt`). `scripts/build-loop.sh:525` says the rubric check "changes no verdict and no exit status".
 
-**Evidence:** `skills/code-review/SKILL.md:111-125`, `skills/code-review/SKILL.md:752-761`
+**Evidence:** `scripts/lib/rubric-check.sh:291-295`; `scripts/build-loop.sh:525`
 
 ---
 
-## Claim 8: "`{critic-name}` is read two ways ... Older loops read the skill name into it (`security-reviewer-review-…`), and newer ones read the tree's kind (`security-review-…`)."
+## Claim 11: "The gate lib's header (`scripts/lib/dev-cycle-read.sh:13-14`) does not list `test/skills/code-review-report-names.bats`, which sources it"
 
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:27`
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:168`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that both readings exist as files on main. Does not establish which loops produced which.
-**Legibility-target:** for-orchestrator-synthesis
-
-On main, step 6 reads "`docs/reviews/{critic-name}-review-{date}.md`" (`git show main:skills/code-review/SKILL.md`, line 917). Both readings are on main: `security-reviewer-review-2026-10-04-build-loop-u0a.md` and `security-review-final-2026-12-15-health-check-getcwd-warning.md`.
-
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-reviews.txt`
-
----
-
-## Claim 9: Collisions in the current shapes: date-only; `feat/x`/`feat-x`; `fix/foo-r1` merged = `fix/foo` replicate 1; "git allows `--` in a branch name (`feat--x`)"
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:31-34`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the old name rule as reimplemented in a probe and git's acceptance of `feat--x`. Does not establish that a stale-replicate guard has actually deleted another review's file in practice.
-**Legibility-target:** for-orchestrator-synthesis
-
-The probe applied the old rule (`/` written as `-`, label after the slug) to `feat/x`, `feat-x`, `fix/foo` and `fix/foo-r1`. It printed the duplicates `code-fact-check-report-2026-12-15-feat-x.md`, `...-feat-x-r1.md` and `...-fix-foo-r1.md`, and the same three for `security-review` (2026-12-15T20:35:03Z, exit 0). `git check-ref-format --branch feat--x` returned rc=0 (2026-12-15T20:34:58Z, git 2.39.5).
-
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/old-rule-collisions.txt`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/check-ref-format.txt`
-
----
-
-## Claim 10: "`rg -n 'review-<date>|review-\{date\}' skills workflows scripts test` finds `skills/code-review/SKILL.md` (Stage 2 step 6 at :917, goal-preamble example at :1014, tree at :1276-1283) and `skills/security-reviewer/SKILL.md:578`", plus the wider-search list
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:38-44`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers both searches re-run on a `git archive main` copy, and each cited line's content. Does not establish that the wider search's remaining hits (pr-prep's `pre-mortem-<branch-slug>`, eval-criteria usage lines) are report paths. They are not, and the doc rightly leaves them out.
-**Legibility-target:** for-orchestrator-synthesis
-
-The narrow search on main returned exactly :917, :1014, :1276-1283 and `skills/security-reviewer/SKILL.md:578` ("save your critique as `docs/reviews/security-review-{date}.md`"). The cited lines read as follows on main. `skills/architecture-review/SKILL.md:195` is "`docs/reviews/security-review-*.md`" and `:489` is "`docs/reviews/architecture-review.md`". `skills/performance-reviewer/SKILL.md:316` is "`docs/reviews/performance-review.md`". `skills/api-consistency-reviewer/SKILL.md:387` is "`docs/reviews/api-consistency-review.md`". `skills/ui-visual-review/SKILL.md:340` is "`docs/reviews/ui-visual-review.md`". `patterns/orchestrated-review.md:66` is "docs/reviews/security-review.md". `skills/dependency-upgrade/SKILL.md:60` is "`docs/reviews/{branch}/evidence/...`". Both test citations (`test/questions-doc.bats:447`, `test/hooks/live-verify-gate.bats:501`) cite historical reports. Run at about 2026-12-15T20:36Z in a scratch copy (removed afterwards), exit 0. The output was shown inline in the session and not captured to a file.
-
-**Evidence:** `skills/security-reviewer/SKILL.md:578`, `skills/architecture-review/SKILL.md:195,209,235,489`, `skills/performance-reviewer/SKILL.md:316`, `skills/api-consistency-reviewer/SKILL.md:387`, `skills/ui-visual-review/SKILL.md:340`, `patterns/orchestrated-review.md:66`, `skills/dependency-upgrade/SKILL.md:60`
-
----
-
-## Claim 11: "Security-reviewer has 8 such reports, architecture-review 7, performance-reviewer 7 and api-consistency-reviewer 8, and all their suites pass today (baseline run: 106 ok, 0 failing). One edit to any of those SKILL.md files fails that skill's eval and format suites."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:56`
-**Type:** Behavioral / Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the counts, the baseline run, and the stale-on-edit effect for security-reviewer, tested by a one-byte edit in a scratch copy. Does not establish the effect for the other three skills by execution: they share the same `report_stamp` mechanism, read statically.
-**Legibility-target:** for-orchestrator-synthesis
-
-The `.md`/`.stamp` counts under `test/skills/<skill>/output/` are 8/8, 7/7, 7/7 and 8/8, a total of 30. `report_stamp` hashes the whole skill directory: "`printf 'skill %s\n' "$(_stamp_hash_path "$sk/../../skills/$skill")"`" (`test/skills/runner-contract.bash:226`). Two runs:
-- Baseline: `timeout 500 bats test/skills/{security-reviewer,architecture-review,performance-reviewer,api-consistency-reviewer}-{eval,format}.bats` at 2026-12-15T20:33:04Z, exit 0: 106 ok (3 of them skipped) and 0 not ok.
-- Stale probe: `git archive HEAD skills test scripts` was unpacked into `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-stale` (cwd for this run, removed afterwards), one newline was appended to `skills/security-reviewer/SKILL.md`, and the same skill's eval and format suites were run at 2026-12-15T20:33:26Z. Exit 1, with 26 not ok in both suites and the message "Stale report for security-reviewer/tc-sec1-sql-injection.py: changed since generation: skill".
-
-**Evidence:** `test/skills/runner-contract.bash:203-230`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/critic-suites.txt`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/stale-probe.txt`
-
----
-
-## Claim 12: "For a self-merge brief, a path with a character outside `[A-Za-z0-9._/-]` (`NAMECHARS`, `pathform`) is refused. A loop's own file also has to be all lower case."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:57`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers NAMECHARS, pathform's character test and srules' lower-case condition. Does not establish every call site of pathform in the self-merge path.
-**Legibility-target:** for-orchestrator-synthesis
-
-`NAMECHARS='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/-'` (`scripts/lib/dev-cycle-read.sh:208`). pathform requires `[[ "$p" =~ $set ...` with `set="^[$NAMECHARS]+\$"` and refuses a part equal to `.` or `..` but not a part that merely contains `..` (`scripts/lib/dev-cycle-read.sh:209-217`). The `srules` comment says "an own file counts only when the whole path is lower case" (`scripts/build-loop.sh:1702-1704`), and line 1712 enforces it.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:208-217`, `scripts/build-loop.sh:1698-1720`
-
----
-
-## Claim 13: "The kinds are a fixed, prefix-free set." / "A label (`r1`..`r3`) sits before the key, and every key starts with a four-digit year, which no label does."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:86-87`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the 11 kinds the tree lists and the two key forms the rule defines. Does not establish that agents follow the rule.
-**Legibility-target:** for-orchestrator-synthesis
-
-The tree lists `code-review-rubric`, `code-fact-check-report`, `code-fact-check-submitted-claims`, `security-review`, `performance-review`, `api-consistency-review`, `architecture-review`, `test-strategy-review`, `tech-debt-triage-review`, `dependency-upgrade-review` and `ui-visual-review` (`skills/code-review/SKILL.md:1273-1286`). None of these is a prefix of another. Both key forms open with a date: "`<stem>`, the brief's file name" with briefs written as `docs/working/briefs/YYYY-MM-DD-<slug>.md` (`skills/dev-cycle/SKILL.md:1079`), and "`<date>.<branch>`" (`skills/code-review/SKILL.md:1304`).
-
-**Evidence:** `skills/code-review/SKILL.md:1273-1316`, `skills/dev-cycle/SKILL.md:1079-1083`
-
----
-
-## Claim 14: "a stem continues with `-` (dev-cycle writes briefs as `YYYY-MM-DD-<lowercase, digits, hyphens>`, unique in `briefs/` and `closed/`), and any other key continues with `.`."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:88`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers dev-cycle's naming rule, the gate's `isbrief` regex and every existing brief file. Does not establish briefs written by hand outside the dev cycle.
-**Legibility-target:** for-orchestrator-synthesis
-
-The naming rule reads "write `docs/working/briefs/YYYY-MM-DD-<slug>.md`, where the slug is lowercase letters, digits and hyphens only (a file name no brief has used before, in `briefs/` or `briefs/closed/`" (`skills/dev-cycle/SKILL.md:1079-1081`). The gate's regex is `isbrief() { [[ "$1" =~ ^docs/working/briefs/$DIGIT{4}-$DIGIT{2}-$DIGIT{2}-$SLUG\.md$ ]]; }` with `SLUG='[abcdefghijklmnopqrstuvwxyz0123456789-]+'` (`scripts/lib/dev-cycle-read.sh:225-226`). All 216 files in `briefs/closed/` and the open briefs match that shape.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1079-1083`, `scripts/lib/dev-cycle-read.sh:224-226`
-
----
-
-## Claim 15: "git refuses `..` anywhere in a branch name and a `.` at the start of any part of one. Writing `/` as `..` is therefore one-to-one: ... a run of two dots is a `/` and a run of three is `./`. The detached form `<date>..<sha>` names no branch either."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:89`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers git 2.39.5's `check-ref-format --branch` on the cited forms and the decoding argument. Does not establish the behaviour of other git versions.
-**Legibility-target:** for-orchestrator-synthesis
-
-Command: `git check-ref-format --branch <name>` at 2026-12-15T20:34:58Z, exit 0 for the loop. `a./b` gave rc=0. `a/.b`, `feat..x`, `.a` and `2026-12-15..abc` gave rc=128. A branch cannot hold `..`, and no part can start with `.`, so `/.` never occurs. Writing each `/` as `..` therefore produces only runs of 1, 2 or 3 dots, which decode uniquely to `.`, `/` and `./`. The separator `.` after the date is never followed by another `.`, because a branch cannot start with `.`. So `<date>..<sha>` is not the image of any branch.
-
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/check-ref-format.txt`
-
----
-
-## Claim 16: "Two branches that differ only in case already collide as loose refs on a case-insensitive file system, so the rule adds no new collision there."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:90`
-**Type:** Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers nothing executed. Does not establish git's ref behaviour on a case-insensitive file system.
-**Legibility-target:** for-orchestrator-synthesis
-
-paraphrased — no quote available because the claim is about git's ref storage on a file system this sandbox lacks. `git check-ref-format --branch A/b` returned rc=0, so upper case is allowed, but a case-insensitive file system is needed to observe the loose-ref collision. Packed refs, which do not collide, are a possible caveat.
-
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/check-ref-format.txt`
-
----
-
-## Claim 17: "Earlier passes stay reachable in `git log`, because pr-prep commits the review artifacts on the branch."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:134`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers pr-prep's commit rule. Does not establish that every pass is committed before the next pass overwrites the files.
-**Legibility-target:** for-author
-
-pr-prep says "**Commit the review artifacts on the branch** (`docs/reviews/`, override-log rows) before merging, so they land with the change" (`workflows/pr-prep.md:25`). That guarantees one commit before the merge. It does not guarantee a commit per pass, so a pass that is overwritten before any commit is lost. The precise version: earlier passes stay reachable only when they were committed. SKILL.md's own wording, "(git keeps each committed pass)" (`skills/code-review/SKILL.md:1319`), already says this.
-
-**Evidence:** `workflows/pr-prep.md:25`, `skills/code-review/SKILL.md:1318-1320`
-
----
-
-## Claim 18: "An edit would also stale 30 recorded eval reports ... architecture-review's `security-review-*.md` glob still matches the new names."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:141`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the count of 30 and the effect of a stale stamp (Claim 11), and that the glob matches both key forms. Does not establish which file architecture-review picks when several match, which now includes other reviews' files.
-**Legibility-target:** for-orchestrator-synthesis
-
-8+7+7+8 = 30 (Claim 11). The glob is "`ls docs/reviews/security-review-*.md 2>/dev/null`" (`skills/architecture-review/SKILL.md:209`). `security-review-*.md` matches `security-review-2026-12-15.feat..x.md` and `security-review-2026-12-15-critic-report-names.md`, since both start `security-review-` and end `.md`.
-
-**Evidence:** `skills/architecture-review/SKILL.md:195-209`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/stale-probe.txt`
-
----
-
-## Claim 19: "Every loop name under the new rule ends `-<stem>.md`. The new bats file calls the real function to keep it that way, so a future change to `ownfile` that breaks loop names fails a test."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:163`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `ownfile` with status `A` for every kind × {no label, r1-r3}. Does not establish acceptance for a modified (`M`) review, which `ownfile` refuses by design, or the floor's other arms.
-**Legibility-target:** for-orchestrator-synthesis
-
-The test sources the real library: "`run bash -c 'source "$1" && ownfile "$2" "$3" A' _ "$LIB"`" (`test/skills/code-review-report-names.bats:137-138`), with `LIB="$REPO_ROOT/scripts/lib/dev-cycle-read.sh"` (`:17`). `timeout 300 bats test/skills/code-review-report-names.bats` at 2026-12-15T20:31:44Z exited 0, 7/7 ok. A direct probe returned rc=0 for `code-fact-check-report-r2-2026-12-15-critic-report-names.md`, and rc=1 for the same rubric name with status `M`.
-
-**Evidence:** `test/skills/code-review-report-names.bats:131-146`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/report-names.txt`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/ownfile-probe.txt`
-
----
-
-## Claim 20: "`rubric_lines` ... groups canonical names `code-review-rubric-DATE-SLUG.md` and reads only the newest per slug. A loop's rubric (`code-review-rubric-<stem>.md`) still matches. A non-loop rubric (`code-review-rubric-<date>.<branch>.md`) does not match, so the reader would read every one rather than supersede older dates."
-
-**Location:** `docs/working/research-2026-12-15-critic-report-names.md:164`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the canonical regex and the else-branch for non-canonical names. "Every one" means every rubric the branch adds or modifies (status A/M), not every rubric in the repo.
+**Scope:** Covers the header lines and the bats file's `source`. It does not establish any other suite that sources the lib without being listed.
 **Legibility-target:** for-orchestrator-synthesis
 
 ```bash
-# scripts/lib/rubric-check.sh:289-297 (excerpt ends :297; enclosing rubric_lines continues past :400 — read through the file loop)
-    [[ "${rl_ss[$i]}" == [AM] && "$p" =~ ^docs/reviews/([^/]*-)?code-review-rubric[^/]*\.md$ ]] || continue
-    b="${p##*/}"
-    if [[ "$b" =~ ^code-review-rubric-([0-9]{4}-[0-9]{2}-[0-9]{2})-(.+)\.md$ ]]; then
-      ...
-    else files+=("$p"); fi
+# scripts/lib/dev-cycle-read.sh:13-14
+# of scripts/ with its lib/ is self-contained. A change here must pass
+# test/scripts/dev-cycle.bats and build-loop.sh's suites (build-loop-*.bats).
 ```
 
-The regex copied from `:291` was run at 2026-12-15T20:35:49Z. `code-review-rubric-2026-12-15-critic-report-names.md` is canonical (date=2026-12-15, slug=critic-report-names). `...2026-12-15.fix..critic-report-names.md` and `...2026-12-15.feat-x.md` are not.
+The bats file sources it: `run bash -c 'source "$1" && ownfile "$2" "$3" A' _ "$LIB"` (`test/skills/code-review-report-names.bats:144`).
 
-**Evidence:** `scripts/lib/rubric-check.sh:240-243`, `scripts/lib/rubric-check.sh:284-300`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/rubric-regex.txt`
+**Evidence:** `scripts/lib/dev-cycle-read.sh:13-14`; `test/skills/code-review-report-names.bats:17,144`
 
 ---
 
-## Claim 21: "downstream steps that glob `r*.md` would silently read another run's observations as this run's"
+## Claim 12: "`workflows/review-fix-loop.md:49`: its Carried-forward trigger ("a new dated rubric file") never fires in a build loop, whose key never changes; nothing is lost while a loop closes only when clean"
 
-**Location:** `skills/code-review/SKILL.md:508`
-**Type:** Staleness
-**Verdict:** Mostly accurate
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:169`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers the unchanged sentence inside the edited stale-replicate guard (the guard's enclosing step 4 was read, :496-516). Does not establish whether any downstream step actually uses such a glob.
-**Legibility-target:** for-author
+**Scope:** Covers the line reference, the dated-file half of the trigger, and that `Loop closed at` is written only on a clean confirming pass. It does not establish the "new loop" half of the trigger for a loop re-dispatched without a closed marker (there it is the same file, updated in place).
+**Legibility-target:** for-orchestrator-synthesis
 
-The guard now names `docs/reviews/code-fact-check-report-r1-<key>.md`, `-r2-<key>.md` and `-r3-<key>.md` (`skills/code-review/SKILL.md:504-505`). Replicate names therefore no longer end in `r<N>.md`, and the old shorthand `r*.md` describes the pre-change tail (`-r1.md`). The point still holds: a glob reads other runs' replicates. The precise pattern under the new rule is `code-fact-check-report-r*-...`, which is the glob line 505 already warns about ("never a glob: one over the replicate label matches every review's replicates").
+```
+# workflows/review-fix-loop.md:49
+**A superseding loop closes the old one.** When a new loop, or a new dated rubric file, starts on a branch whose previous rubric file still has open 🔴 or 🟡 rows, …
+```
+(excerpt ends mid-paragraph; the paragraph continues to the end of :49 — read)
 
-**Evidence:** `skills/code-review/SKILL.md:496-516`
+A build loop's key is its stem for the loop's whole life (`skills/code-review/SKILL.md:1302-1305`), so no new dated file starts. Step 1 starts a new loop only after "`Loop closed at <reviewed HEAD sha>`", which is added "when it is clean" (`skills/code-review/SKILL.md:128-130`).
+
+**Evidence:** `workflows/review-fix-loop.md:49`; `skills/code-review/SKILL.md:121-130,1299-1305`
 
 ---
 
-## Claim 22: "This is the one statement of the rule; the stage steps, Step 1 and [references/rubric.md] cite it."
+## Claim 13: "Agents derive the key from prose (performance F1): a pass that spells it differently finds no rubric and falls back to full-branch scope, which costs time and loses no recall."
 
-**Location:** `skills/code-review/SKILL.md:1292-1293`
+**Location:** `docs/working/research-2026-12-15-critic-report-names.md:175`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers Step 1's no-file fallback. "Loses no recall" holds relative to the partial range; the claim does not establish what a misspelled key does to the write side (a second rubric under the wrong name).
+**Legibility-target:** for-orchestrator-synthesis
+
+```
+# skills/code-review/SKILL.md:121-122
+is no such file, or its stamp is missing, is not an ancestor (including a git error on the stamp),
+or equals HEAD, use full-branch scope. If that file carries a `Loop closed at <sha>` line under
+```
+(excerpt ends :122; the paragraph continues to :136 — read)
+
+**Evidence:** `skills/code-review/SKILL.md:111-136`
+
+---
+
+## Claim 14: "otherwise the file with the latest date among those whose name is exactly `code-review-rubric-<date>-_<branch>.md`, `<branch>` this branch written as the key writes it (each `/` as `..`)."
+
+**Location:** `skills/code-review/SKILL.md:114-116`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement with Output Locations' non-loop key and the loop-pass range's preconditions (no `--pr` flag, a named branch). It does not establish that Step 1's "same dated file" wording at :126 matches rubric.md's new "same file". That wording is outside this diff and still true outside a build loop.
+**Legibility-target:** for-orchestrator-synthesis
+
+Output Locations defines the same form: "`**Otherwise**: `<date>-_<branch>`, … with each `/` written as `..``" (`skills/code-review/SKILL.md:1306-1307`). The lookup never has to handle `--pr` or detached keys. The loop-pass default applies only "with none of the flags above" (`:111`), and `--pr` is one of those flags (`:105`). Detached HEAD must "require an explicit `--range` or `--full`" (`:126-127`).
+
+**Evidence:** `skills/code-review/SKILL.md:103-127,1306-1311`
+
+---
+
+## Claim 15: Stale-replicate guard: "(named per [Output Locations]; those three names exactly, never a glob: one over the replicate label matches every review's replicates) … downstream steps that glob over the replicate label would silently read another run's observations as this run's"
+
+**Location:** `skills/code-review/SKILL.md:504-510`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers that, with the label before the key, a glob over the label (`code-fact-check-report-r*-*.md`) matches every review's replicates, and that the old `r*.md` tail wording is gone (pass-1 row A4). It does not establish that every downstream consumer actually matches by `Commit:`.
+**Legibility-target:** for-orchestrator-synthesis
+
+The tree names replicates `code-fact-check-report-r1-<key>.md` (`skills/code-review/SKILL.md:1276-1278`), so the label sits at a fixed place before every review's key, and one glob over it spans keys. `grep -n 'r\*\.md'` over `skills/code-review/` finds no remaining tail glob (paraphrased, no quote available because the claim is an absence of grep hits).
+
+**Evidence:** `skills/code-review/SKILL.md:497-516,1276-1278`
+
+---
+
+## Claim 16: "This is the one statement of the rule; Step 1, the stage steps and references/rubric.md use it by its `<key>`." (with the new "(named per [Output Locations])" citations)
+
+**Location:** `skills/code-review/SKILL.md:1293-1295`
 **Type:** Architectural
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers "stated once" within `skills/code-review/` and which steps link to Output Locations. Does not establish anything about files outside `skills/code-review/`.
-**Legibility-target:** for-author
+**Scope:** Covers every `<key>` use outside Output Locations in SKILL.md and references/. It does not establish whether other skills or workflows restate the rule.
+**Legibility-target:** for-orchestrator-synthesis
 
-The "stated once" half holds. The defining phrase "with each `/` written as `..`" occurs once in `skills/code-review/`, and test 3 checks this (`test/skills/code-review-report-names.bats:66-71`, ok in the 20:31:44Z run). Links to `#output-locations` appear at Step 1 (`:113`), the Stage 1 k=1 report (`:453`), the replicate path (`:498`), Stage 2 step 6 (`:919`), Deliverable 2 (`:1258`) and rubric.md (`:10`, `:322`). Four stage steps use `<key>` with no citation: the stale-replicate guard (`:504`), the merge, "Produce the canonical `docs/reviews/code-fact-check-report-<key>.md` yourself" (`:555`), Stage 2.5 step 3 (`:1062`) and step 4 (`:1067`). The precise version: most stage steps link the rule, and the rest use its `<key>` term without a link.
+`grep -n '<key>'` lists :112-113 (Step 1, "per [Output Locations]"), :454, :498, :505-506, :556, :1063 and :1068 (each "named per [Output Locations]"), :919-921 (step 6, "as the [Output Locations] tree lists it"), :1018 (a goal-preamble example), :1259, and rubric.md:9 ("per [SKILL.md's Output Locations]"). The key-defining phrase appears once (test 3 passes, `bats.txt`). This fixes pass-1 row A5.
 
-**Evidence:** `skills/code-review/SKILL.md:113,453,498,504,555,919,1062,1067,1258,1292-1293`, `skills/code-review/references/rubric.md:10,322`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/report-names.txt`
+**Evidence:** `skills/code-review/SKILL.md:112,454,498,505,556,919,1063,1068,1259`; `skills/code-review/references/rubric.md:9`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/bats.txt`
 
 ---
 
-## Claim 23: "Every name then ends in `-<stem>.md`, which is what the build-loop gate counts as the loop's own review file (`ownfile` in `scripts/lib/dev-cycle-read.sh`), and the key stays the same for the loop's whole life, across days and dispatches."
+## Claim 17: "For a build-loop brief: when the review serves a brief, `docs/working/briefs/<stem>.md` (the run's instructions name it, or its `Branch:` line names the branch under review), the key is `<stem>`"
 
-**Location:** `skills/code-review/SKILL.md:1300-1303`
+**Location:** `skills/code-review/SKILL.md:1299-1301`
+**Type:** Reference / Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers that a brief carries a column-0 `Branch: NAME` line naming a new, unique branch. It does not establish that briefs closed into `briefs/closed/` are searched (the rule names only `briefs/<stem>.md`), or that three old closed briefs without the line could be matched.
+**Legibility-target:** for-orchestrator-synthesis
+
+`skills/dev-cycle/SKILL.md:1086` requires "a line `Branch: NAME` (a new name: `--check-branch` prints `absent` for it)". The gate reads it:
+
+```bash
+# scripts/build-loop.sh:1328-1329
+  if [[ -z "${BRIEF[branch]+set}" ]]; then STATUS[line]="skip $a: no Branch: line on the default branch"; return; fi
+  if [[ ! "${BRIEF[branch]}" =~ ^Branch:\ ([^\ ]+)$ ]]; then STATUS[line]="skip $a: its first Branch: line is not exactly \"Branch: NAME\""; return; fi
+```
+
+This brief has `Branch: fix/critic-report-names` (main's copy, line 37). The open briefs carry the line. 213 of 216 closed briefs do. This fixes pass-1 row A2.
+
+**Evidence:** `skills/dev-cycle/SKILL.md:1079-1086`; `scripts/build-loop.sh:1328-1329`; `git show main:docs/working/briefs/2026-12-15-critic-report-names.md` line 37
+
+---
+
+## Claim 18: "Otherwise: `<date>-_<branch>` … branch `feat/x` gives `security-review-2026-12-15-_feat..x.md` and `feat-x` gives `security-review-2026-12-15-_feat-x.md`. A `--pr <N>` review uses `.pr<N>` in place of the branch (`2026-12-15-_.pr42`), since head branches repeat across forks, and a review with no branch (detached HEAD) uses `.<short HEAD SHA>`."
+
+**Location:** `skills/code-review/SKILL.md:1306-1311`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers `ownfile` acceptance of added (`A`) review files named `<kind>[-r<N>]-<stem>.md` (Claims 4, 19), and that the stem is fixed per brief. Does not establish acceptance of a review file that already exists on main (status `M`, refused: "a modified or deleted review is never its own", `scripts/lib/dev-cycle-read.sh:1047-1048`), or the srules lower-case condition for a stem with upper case. A stem cannot have upper case under dev-cycle's naming rule.
+**Scope:** Covers the worked examples against the test's `branch_key` and the internal consistency of the three non-loop forms. It does not establish the fork-repeat rationale beyond pass-1's C1.
 **Legibility-target:** for-orchestrator-synthesis
 
-See the probe and the test run in Claims 4 and 19. The `ownfile` header reads "a review it adds, docs/reviews/STEM.md or docs/reviews/NAME-STEM.md (a modified or deleted review is never its own: reviews are records)" (`scripts/lib/dev-cycle-read.sh:1046-1048`).
+Test 5 rebuilds both examples with `branch_key() { printf '%s-_%s' "$1" "${2//\//..}"; }` (`test/skills/code-review-report-names.bats:38`) and passes. With that function changed back to `<date>.<branch>`, test 5 fails (mutation M1, `mutations.txt`). This fixes pass-1 rows A1 and C1.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1042-1054`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/ownfile-probe.txt`
+**Evidence:** `skills/code-review/SKILL.md:1306-1311`; `test/skills/code-review-report-names.bats:38,97-110`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/mutations.txt`
 
 ---
 
-## Claim 24: "No two reviews share a name. The kinds are fixed and none is another's prefix, and every key starts with a date, which no label does, so `fix/foo-r1`'s merged report ... is not `fix/foo`'s first replicate ... git refuses `..` in a branch name and a `.` at the start of any of its parts, so writing `/` as `..` keeps `feat/x` apart from `feat-x`, and the detached form is no branch's."
+## Claim 19: "Two different reviews never share a name; a later run with the same key continues the same review's files, as the loop rules below intend."
 
-**Location:** `skills/code-review/SKILL.md:1310-1316`
+**Location:** `skills/code-review/SKILL.md:1313-1314`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers distinct names across kinds, labels, both key forms and the detached form on a case-sensitive file system (Claims 13-15), plus the bats generator. Does not establish distinctness on a case-insensitive file system for branches differing only in case (Claim 16), or for reviews whose agents deviate from the rule.
+**Scope:** Covers names built by the rule for the test's 13 key forms × 11 kinds × 4 labels (no duplicates) and the argument at :1315-1322. It does not establish anything for runs that misspell the key, or for case-only branch pairs on a case-insensitive file system.
 **Legibility-target:** for-orchestrator-synthesis
 
-Test 6 generated 528 names (11 kinds × 4 labels × 12 keys) and found no duplicate (ok, 20:31:44Z run). The old rule fed the same pairs produced duplicates (Claim 9), so the generator would have caught the old shape. The git rules were checked with `check-ref-format` (Claim 15).
+Test 6 (`names built by the rule never collide`) passes (`bats.txt`). The definition of "one review" is now explicit ("a later run with the same key continues"), which resolves pass-1's C2 overclaim. Claims 20-22 check the sub-arguments.
 
-**Evidence:** `test/skills/code-review-report-names.bats:109-129`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/report-names.txt`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/check-ref-format.txt`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/old-rule-collisions.txt`
-
----
-
-## Claim 25: "a pass adds no label of its own (`-p1`, `-final`), since the stage steps and Step 1 read only these names"
-
-**Location:** `skills/code-review/SKILL.md:1319-1320`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers every report path named in `skills/code-review/` (SKILL.md and references). Does not establish what `workflows/` or loop prompts instruct, which are outside this diff.
-**Legibility-target:** for-orchestrator-synthesis
-
-`rg -n 'docs/reviews/[a-z-]*(review|rubric|report)' skills/code-review | rg -v '<key>'` returned nothing (run about 2026-12-15T20:37Z, exit 1 = no match, output shown inline). Every report path the skill names is a `<key>` name. Step 1 also says "Ad-hoc labels (`-iter2`, `-final`) never count" (`skills/code-review/SKILL.md:116-117`).
-
-**Evidence:** `skills/code-review/SKILL.md:111-117`, `skills/code-review/SKILL.md:1273-1286`
+**Evidence:** `skills/code-review/SKILL.md:1313-1322`; `test/skills/code-review-report-names.bats:112-133`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/bats.txt`
 
 ---
 
-## Claim 26: "`code-review-rubric-2026-07-29.feat..auth-tokens.md` for branch `feat/auth-tokens`, or `code-review-rubric-2026-12-15-critic-report-names.md` in the build loop for that brief"
+## Claim 20: "A brief's stem holds only lowercase letters, digits and hyphens, so no stem key has the `_`."
 
-**Location:** `skills/code-review/references/rubric.md:9-12`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers both examples against the rule as stated at `SKILL.md:1298-1308`. Does not establish anything else in rubric.md.
-**Legibility-target:** for-orchestrator-synthesis
-
-The rule gives `<date>.` + branch with `/` → `..`, so `feat/auth-tokens` becomes `2026-07-29.feat..auth-tokens`. The brief stem for this branch is `2026-12-15-critic-report-names` (`docs/working/briefs/2026-12-15-critic-report-names.md`).
-
-**Evidence:** `skills/code-review/references/rubric.md:9-12`, `skills/code-review/SKILL.md:1298-1308`
-
----
-
-## Claim 27: "every fact-check report name carries the review's key, as the rubric's does (brief 2026-12-15-critic-report-names; the key rule itself is pinned in code-review-report-names.bats)."
-
-**Location:** `test/skills/code-review-factcheck-replication.bats:63-65`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the skill text and the cited bats file. Does not establish `skills/code-fact-check/SKILL.md`'s standalone name, which the test's own comment excludes (`:68-69`).
-**Legibility-target:** for-orchestrator-synthesis
-
-All fact-check paths in the tree and stage steps are `<key>` names (Claim 25). `test/skills/code-review-report-names.bats` exists and pins the key rule (tests 3, 5 and 6). `timeout 300 bats test/skills/code-review-factcheck-replication.bats` at 2026-12-15T20:31:44Z exited 0, 19/19 ok.
-
-**Evidence:** `test/skills/code-review-factcheck-replication.bats:63-82`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/replication.txt`
-
----
-
-## Claim 28: "The stale-replicate guard deletes what it names; a glob over the replicate label (report-r*) would also match every other review's replicates."
-
-**Location:** `test/skills/code-review-factcheck-replication.bats:76-77`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers that under the new names a `code-fact-check-report-r*` glob spans all reviews' replicates, and that the assertion catches `report-r*`, `report-r[` and `report-r?`. Does not establish detection of the looser shorthand `r*.md` (Claim 21), which the regex does not match.
-**Legibility-target:** for-orchestrator-synthesis
-
-Replicates are now `code-fact-check-report-r<N>-<key>.md` (`skills/code-review/SKILL.md:1275-1277`), so `code-fact-check-report-r*` matches every key's replicates. The assertion is `grep -rnE -- 'report-r(\*|\[|\?)' "$REPO_ROOT/skills/code-review"` (`test/skills/code-review-factcheck-replication.bats:78`).
-
-**Evidence:** `test/skills/code-review-factcheck-replication.bats:76-79`
-
----
-
-## Claim 29: "Date-only critic names let two branches add the same docs/reviews/ path (2026-12-14: security-review-2026-12-15.md), and the old <date>-<branch-slug> names merged feat/x with feat-x and fix/foo-r1's merged report with fix/foo's first replicate."
-
-**Location:** `test/skills/code-review-report-names.bats:6-9`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Same evidence as Claims 1 and 9.
-**Legibility-target:** for-orchestrator-synthesis
-
-See Claim 1 (independent adds on f594e368 and main) and Claim 9 (probe duplicates under the old rule).
-
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/old-rule-collisions.txt`
-
----
-
-## Claim 30: "This test's copy of the key rule, held to the skill's own worked examples in the 'worked examples' test below"
-
-**Location:** `test/skills/code-review-report-names.bats:36-39`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the `feat/x`, `feat-x`, `fix/foo-r1` merged, `fix/foo` r1 and build-loop examples. Does not establish the detached-HEAD form `<date>..<short HEAD SHA>`, which test 5 does not check against the skill.
-**Legibility-target:** for-orchestrator-synthesis
-
-Test 5 builds each name with `branch_key` and `review_name` and requires it, backticked, in Output Locations: "`grep -qF -- "\`$(review_name security-review '' "$(branch_key 2026-12-15 "$pair")")\`" <<< "$flat"`" (`:98`). It was ok in the 20:31:44Z run.
-
-**Evidence:** `test/skills/code-review-report-names.bats:94-107`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/report-names.txt`
-
----
-
-## Claim 31: "the key rule is stated once, in Output Locations, and cited elsewhere"
-
-**Location:** `test/skills/code-review-report-names.bats:66`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers one occurrence of the defining phrase under `skills/code-review/`, its presence in Output Locations, rubric.md's link, and Step 1's `code-review-rubric-<key>.md`. Does not establish that every stage step links (see Claim 22).
-**Legibility-target:** for-orchestrator-synthesis
-
-The test counts `grep -rnF -- 'with each \`/\` written as \`..\`'` (must be 1), checks rubric.md's Deliverable 2 for `(../SKILL.md#output-locations)`, and checks Step 1 for `code-review-rubric-<key>.md` (`:67-80`). It was ok in the 20:31:44Z run.
-
-**Evidence:** `test/skills/code-review-report-names.bats:66-81`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/report-names.txt`
-
----
-
-## Claim 32: `fail "step 6 does not rule out the skill name as the kind"`
-
-**Location:** `test/skills/code-review-report-names.bats:88-89`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers what the assertion checks. Does not establish anything about the rest of test 4, which is accurate.
-**Legibility-target:** for-author
-
-The assertion is `grep -qF -- 'security-reviewer-review' <<< "$step"` (`:88`). It passes whenever the string appears anywhere in step 6, whether or not the text rules it out. The skill text does rule it out ("`security-review`, never `security-reviewer-review`", `skills/code-review/SKILL.md:919-920`), so the test passes for the right reason today. But the assertion checks only that the string is present. The precise message would be something like "step 6 does not mention `security-reviewer-review`", or the grep could require `never \`security-reviewer-review\``.
-
-**Evidence:** `test/skills/code-review-report-names.bats:83-92`, `skills/code-review/SKILL.md:918-920`
-
----
-
-## Claim 33: "names built by the rule never collide, across the brief's branch pairs"
-
-**Location:** `test/skills/code-review-report-names.bats:109`
+**Location:** `skills/code-review/SKILL.md:1317-1318`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the 528 generated names (11 kinds × {'', r1, r2, r3} × 12 keys) and that the generator detects the old rule's collisions. Does not establish the property for keys outside the sample. The general argument is Claim 24.
+**Scope:** Covers the dev-cycle naming rule, the gate's `isbrief`, and every brief in `briefs/` and `briefs/closed/`. It does not establish anything for a brief written by hand outside the dev cycle that the gate would never accept.
 **Legibility-target:** for-orchestrator-synthesis
 
-The test was ok in the 20:31:44Z run. The `-ge 100` guard (`:128`) protects against an empty kind list. Under the old rule, the same pair set gives duplicates (Claim 9), so the test is armed against a regression to that rule. The link to the skill's text is through test 5 (Claim 30).
+`SLUG='[abcdefghijklmnopqrstuvwxyz0123456789-]+'` (`scripts/lib/dev-cycle-read.sh:225`), and "the slug is lowercase letters, digits and hyphens only" (`skills/dev-cycle/SKILL.md:1079-1080`). Listing `docs/working/briefs` and `docs/working/briefs/closed` against `^[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9-]+\.md$` gives no nonconforming names.
 
-**Evidence:** `test/skills/code-review-report-names.bats:109-129`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/report-names.txt`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/old-rule-collisions.txt`
+**Evidence:** `scripts/lib/dev-cycle-read.sh:225-226`; `skills/dev-cycle/SKILL.md:1079-1080`
 
 ---
 
-## Claim 34: "git's dot rules (a part may end with . but never start with one)"
+## Claim 21: "git refuses `..` in a branch name and a `.` at the start of any of its parts, so writing `/` as `..` keeps `feat/x` apart from `feat-x`, and the `.pr<N>` and detached forms are no branch's."
 
-**Location:** `test/skills/code-review-report-names.bats:115-116`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
+**Location:** `skills/code-review/SKILL.md:1318-1320`
+**Type:** Invariant
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers git 2.39.5's `check-ref-format --branch`. Does not establish anything about the test's assertions, which do not depend on this comment.
-**Legibility-target:** for-author
+**Scope:** Same as Claim 5a. It does not cover the `.pr<N>`-vs-`.<sha>` distinction, which the skill does not argue (see Claim 5b for the research doc's version).
+**Legibility-target:** for-orchestrator-synthesis
 
-`a./b` → rc=0, but `a.` → rc=128 and `a/b.` → rc=128 (2026-12-15T20:34:58Z). A part may end with `.` only if it is not the last part, because the whole name cannot end with `.`. The precise version: "a part other than the last may end with ., and none may start with one".
+`git check-ref-format` refuses `a..b`, `.a/b`, `a/.b` and `.pr42` (`probes.txt`).
 
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/check-ref-format.txt`
-
----
-
-## Claim 35: "every build-loop name passes the gate's real own-file rule, and other keys do not"
-
-**Location:** `test/skills/code-review-report-names.bats:131`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the first half fully (Claim 19). The second half covers one non-loop key, `2026-12-15.fix..critic-report-names`. Does not establish "other keys" in general.
-**Legibility-target:** for-author
-
-The negative check uses only `branch_key 2026-12-15 fix/critic-report-names` (`:142-143`). A non-loop key whose branch ends in `-<stem>` passes `ownfile`. The probe on `docs/reviews/security-review-2026-12-16.x-2026-12-15-critic-report-names.md` with stem `2026-12-15-critic-report-names` returned rc=0 (2026-12-15T20:34:52Z). The precise title would be "... and this branch's non-loop key does not". This is not a collision between reviews; it is a scope note on the title.
-
-**Evidence:** `test/skills/code-review-report-names.bats:131-146`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/ownfile-probe.txt`
+**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/probes.txt`
 
 ---
 
-## Claim 36: "Armed: the same report under a non-loop key is not this brief's own."
+## Claim 22: "Both key kinds keep the `-` after the date that the gate's rubric reader (`rubric_lines` in `scripts/lib/rubric-check.sh`) groups dated rubrics by."
 
-**Location:** `test/skills/code-review-report-names.bats:140`
+**Location:** `skills/code-review/SKILL.md:1320-1322`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the specific non-loop key the test uses. Does not establish the general case (Claim 35).
+**Scope:** Same as Claim 6. It covers the stem key and all three `-_` forms.
 **Legibility-target:** for-orchestrator-synthesis
 
-The probe returned rc=1 for `docs/reviews/security-review-2026-12-15.fix..critic-report-names.md` with stem `2026-12-15-critic-report-names`. The test asserts `[ "$status" -ne 0 ]` (`:144`) and passed.
+See Claim 6: `scripts/lib/rubric-check.sh:291` and `regex.txt`.
 
-**Evidence:** `test/skills/code-review-report-names.bats:140-144`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/ownfile-probe.txt`
+**Evidence:** `scripts/lib/rubric-check.sh:291`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/regex.txt`
 
 ---
 
-## Claim 37: "every key starts with an ISO date, so lexical glob order is date order and the last match is the newest."
+## Claim 23: "Within one review-fix loop, each pass rewrites these files in place, as it updates the rubric (git keeps each pass that was committed)"
 
-**Location:** `test/skills/helpers.bash:95-96`
+**Location:** `skills/code-review/SKILL.md:1324-1325`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the qualified git-history claim. It does not establish that a pass is committed before the next one overwrites it.
+**Legibility-target:** for-orchestrator-synthesis
+
+The qualifier now matches Claim 7's evidence (`workflows/pr-prep.md:25`; 435b9d65).
+
+**Evidence:** `skills/code-review/SKILL.md:1324-1328`; `workflows/pr-prep.md:25`
+
+---
+
+## Claim 24: "e.g. `code-review-rubric-2026-07-29-_feat..auth-tokens.md` for branch `feat/auth-tokens`"
+
+**Location:** `skills/code-review/references/rubric.md:11`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the example against the key rule. It does not establish the date.
+**Legibility-target:** for-orchestrator-synthesis
+
+`<date>-_` + `feat/auth-tokens` with `/` → `..` gives `2026-07-29-_feat..auth-tokens` (`skills/code-review/SKILL.md:1306-1308`).
+
+**Evidence:** `skills/code-review/references/rubric.md:9-12`; `skills/code-review/SKILL.md:1306-1308`
+
+---
+
+## Claim 25: "A *new* file is created only when the key changes (outside a build loop, a new date or branch; a build loop's key never changes). Outside a build loop, a new date mid-loop is a continuation"
+
+**Location:** `skills/code-review/references/rubric.md:16-18`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement with SKILL.md's key rule (pass-1 row C4). It does not establish the unchanged rationale at :19 ("stopping each loop from destroying the prior loop's findings"), which in a build loop holds only through git history, since later loops update the same file.
+**Legibility-target:** for-orchestrator-synthesis
+
+SKILL.md: "the key stays the same for the loop's whole life, across days and dispatches" (`skills/code-review/SKILL.md:1304-1305`), and "Several dated files for one branch are normal outside a build loop" (`:116-117`).
+
+**Evidence:** `skills/code-review/references/rubric.md:14-20`; `skills/code-review/SKILL.md:116-117,1304-1305`
+
+---
+
+## Claim 26: "this is the one case where a prior loop's rubric is updated in place, and in a build loop, whose key never changes, it is how every later loop on the same brief starts"
+
+**Location:** `skills/code-review/references/rubric.md:27`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers agreement with Step 1's closed-loop rule (pass-1 row C5). It does not establish that Step 1's parallel wording ("same dated file", `SKILL.md:126`) was aligned. That line is outside the diff and still true, since a stem key starts with a date.
+**Legibility-target:** for-orchestrator-synthesis
+
+```
+# skills/code-review/SKILL.md:123-126
+its `Commit:` line, the previous loop has ended and this pass starts a new one: use full-branch
+scope, treat the file as having no short-circuit marker, and remove both marker lines (if this
+pass updates the same dated file) or leave them out (if it starts a new one). …
+```
+(excerpt ends mid-line at :126; the paragraph continues to :136 — read)
+
+With a fixed key, a build loop never "starts a new one", so every later loop takes the in-place branch.
+
+**Evidence:** `skills/code-review/references/rubric.md:22-29`; `skills/code-review/SKILL.md:121-127`
+
+---
+
+## Claim 27: "Why named per review rather than overwritten: … Every other report this skill produces is named per review the same way."
+
+**Location:** `skills/code-review/references/rubric.md:55-59`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the Output Locations tree: every entry but `override-log.md` uses `<key>`. It does not take a view on the design rationale itself.
+**Legibility-target:** for-orchestrator-synthesis
+
+The tree (`skills/code-review/SKILL.md:1273-1288`) lists all 14 report entries as `…-<key>.md`, and `override-log.md` is the stated exception (`:1290`). This fixes pass-1 row C4's second half.
+
+**Evidence:** `skills/code-review/SKILL.md:1273-1290`; `skills/code-review/references/rubric.md:55-59`
+
+---
+
+## Claim 28: "`REPORT_PATH=docs/reviews/code-review-rubric-<key>.md`" (usage comment)
+
+**Location:** `test/skills/code-review-format.bats:7`
+**Type:** Staleness
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the name form. It does not establish anything about the suite's checks.
+**Legibility-target:** for-orchestrator-synthesis
+
+The comment matches the tree entry `code-review-rubric-<key>.md` (`skills/code-review/SKILL.md:1274`). This fixes pass-1 row C6.
+
+**Evidence:** `test/skills/code-review-format.bats:7`; `skills/code-review/SKILL.md:1274`
+
+---
+
+## Claim 29: "the key is a build loop's brief stem or <date>-_<branch with / as ..>" (file header) and "a non-loop key is <date>-_<branch>, each / as .." (`branch_key` comment)
+
+**Location:** `test/skills/code-review-report-names.bats:5,37-38`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the branch form and its tie to the skill's examples. The header leaves out the `.pr<N>` and detached forms, which still fit `<date>-_…`. It does not establish that the test ties those forms to the skill (Claim 36).
+**Legibility-target:** for-orchestrator-synthesis
+
+`branch_key() { printf '%s-_%s' "$1" "${2//\//..}"; }` (`:38`). Mutation M1 (`.` in place of `-_`) fails test 5 against the skill's worked examples (`mutations.txt`).
+
+**Evidence:** `test/skills/code-review-report-names.bats:3-9,36-38`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/mutations.txt`
+
+---
+
+## Claim 30: "# A build loop is recognised mechanically, by its brief's Branch: line." (and the assertion under it)
+
+**Location:** `test/skills/code-review-report-names.bats:73-75`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers what the assertion pins (the phrase is present, and removing it fails test 3). It does not establish that recognition is mechanical: the skill gives the Branch: line as the second of two routes, and an agent does the matching.
+**Legibility-target:** for-author
+
+The assertion `grep -qF -- 'its \`Branch:\` line names the branch under'` fires when the phrase is removed (mutation M6: `not ok 3`, `mutations.txt`). The skill's rule has two routes, and the first is prose-driven:
+
+```
+# skills/code-review/SKILL.md:1299-1300
+- **For a build-loop brief**: when the review serves a brief, `docs/working/briefs/<stem>.md`
+  (the run's instructions name it, or its `Branch:` line names the branch under review), the
+```
+(excerpt ends :1300; the bullet continues to :1305 — read)
+
+Precise version: "A build loop can be recognised by its brief's Branch: line, as well as by its instructions."
+
+**Evidence:** `test/skills/code-review-report-names.bats:73-75`; `skills/code-review/SKILL.md:1299-1305`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/mutations.txt`
+
+---
+
+## Claim 31: test 4's revised assertion, "step 6 does not rule out the skill name as the kind", now checks `never \`security-reviewer-review\``
+
+**Location:** `test/skills/code-review-report-names.bats:91-92`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the assertion's power to fail when the "never" goes. It does not establish anything about other negations elsewhere in the skill.
+**Legibility-target:** for-orchestrator-synthesis
+
+The step text breaks the phrase across a line ("`never`\n   `` `security-reviewer-review` ``", `skills/code-review/SKILL.md:920-921`), which the `tr '\n' ' ' | tr -s ' '` flattening joins. With "never" replaced by "or", test 4 fails (mutation M5, `mutations.txt`). This fixes pass-1 row A6.
+
+**Evidence:** `test/skills/code-review-report-names.bats:86-95`; `skills/code-review/SKILL.md:919-921`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/mutations.txt`
+
+---
+
+## Claim 32: "# (a part other than the last may end with ., and none may start with one)."
+
+**Location:** `test/skills/code-review-report-names.bats:118-119`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers git 2.39.5's `check-ref-format` on these cases. It does not cover every other ref rule (`.lock`, `@{`, and so on).
+**Legibility-target:** for-orchestrator-synthesis
+
+`a./b` is accepted, while `a/b.`, `x.`, `a/.b` and `.a/b` are refused (`probes.txt`). This fixes pass-1 row A7.
+
+**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/probes.txt`
+
+---
+
+## Claim 33: "review_name "$k" "$l" "2026-12-15-_.a1b2c3d"; echo   # detached HEAD" / "… "2026-12-15-_.pr42"; echo      # --pr 42"
+
+**Location:** `test/skills/code-review-report-names.bats:124-125`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers that the literals equal the skill's current forms and that the collision test includes them. It does not establish that they follow the skill if it changes: they are hard-coded (Claim 36).
+**Legibility-target:** for-orchestrator-synthesis
+
+The skill: "`(`2026-12-15-_.pr42`)` … detached HEAD … uses `.<short HEAD SHA>`" (`skills/code-review/SKILL.md:1310-1311`). Test 6 passes (`bats.txt`).
+
+**Evidence:** `test/skills/code-review-report-names.bats:112-133`; `skills/code-review/SKILL.md:1309-1311`
+
+---
+
+## Claim 34: "ownfile is a suffix match, so a non-loop key for a branch whose name ends in -<stem> would pass it too …; this checks the same report under this brief's own branch's non-loop key." / title "… and the branch's non-loop key does not"
+
+**Location:** `test/skills/code-review-report-names.bats:135-138`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the narrowed title (pass-1 row A8) and the suffix-match note. It does not establish any other non-loop key.
+**Legibility-target:** for-orchestrator-synthesis
+
+The armed check uses `branch_key 2026-12-15 fix/critic-report-names` (`:149`), which is refused, and a `…-_x-<stem>.md` name passes (`probes.txt`). Test 7 passes (`bats.txt`).
+
+**Evidence:** `test/skills/code-review-report-names.bats:135-153`; `scripts/lib/dev-cycle-read.sh:1049-1054`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/probes.txt`
+
+---
+
+## Claim 35: "The gate's rubric reader (rubric_lines) groups dated rubrics by this pattern and reads only the newest per slug; a key it does not match makes it read every dated file … The pattern is copied here and held to the gate's own text, so a change on either side fails this test."
+
+**Location:** `test/skills/code-review-report-names.bats:155-159`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the gate behaviour (Claims 6 and 8) and that the `grep -qF` ties the copied regex to `rubric-check.sh`. Note that any gate edit to the regex fails the test, including a harmless widening. It does not establish the landings consequence beyond Claim 8's static trace.
+**Legibility-target:** for-orchestrator-synthesis
+
+```bash
+# test/skills/code-review-report-names.bats:161-163
+  local re='^code-review-rubric-([0-9]{4}-[0-9]{2}-[0-9]{2})-(.+)\.md$' k n
+  grep -qF -- "$re" "$REPO_ROOT/scripts/lib/rubric-check.sh" \
+    || fail "scripts/lib/rubric-check.sh no longer holds the pattern this test copies"
+```
+(excerpt ends :163; the test continues to :169 — read)
+
+Widening the gate's regex to `[-.]` fails test 8 (mutation M4, `mutations.txt`).
+
+**Evidence:** `test/skills/code-review-report-names.bats:155-169`; `scripts/lib/rubric-check.sh:291`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/mutations.txt`
+
+---
+
+## Claim 36: test title "every key form keeps the gate's dated-rubric pattern"
+
+**Location:** `test/skills/code-review-report-names.bats:160-169`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers `latest_rubric` (`:98-105`, read whole). Does not establish any caller: `rg -n latest_rubric` finds only its definition and a string mention in `test/skills/eval-helpers-freshness.bats:511`.
+**Verification mode:** executed
+**Scope:** Covers what the test proves today: all four forms, as this test writes them, match the gate's regex. It does not establish that the `.pr<N>` and detached forms track the skill. They are hard-coded literals, and no test in the file reads them from Output Locations.
 **Legibility-target:** for-author
 
 ```bash
-# test/skills/helpers.bash:98-105
+# test/skills/code-review-report-names.bats:164-165
+  for k in 2026-12-15-critic-report-names "$(branch_key 2026-12-15 feat/x)" \
+    "$(branch_key 2026-12-15 main)" 2026-12-15-_.pr42 2026-12-15-_.a1b2c3d; do
+```
+(excerpt ends :165; the loop continues to :169 — read)
+
+The stem and branch forms are protected: changing `branch_key` back to `.` fails tests 5 and 8 (M1). The other two forms are not. Rewriting the skill's `--pr` example to `2026-12-15.pr42` (M2), or its detached form to `<date>..<short HEAD SHA>` (M3), which is pass-1's shape and misses the gate pattern, leaves all 8 tests passing (`mutations.txt`). Precise version: the test pins the regex and this test's own four key forms. To make "every key form" hold against the skill, test 5 could also grep the skill for the `` `2026-12-15-_.pr42` `` example and for `` `.<short HEAD SHA>` ``.
+
+**Evidence:** `test/skills/code-review-report-names.bats:97-110,160-169`; `skills/code-review/SKILL.md:1309-1311`; `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-critic-report-names/review/p2/fc/mutations.txt`
+
+---
+
+## Claim 37: "every key starts with an ISO date, so glob order follows the dates in the names (a build loop's key keeps its brief's date for the loop's whole life), and the last match is taken as newest."
+
+**Location:** `test/skills/helpers.bash:93-97`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the comment against `latest_rubric`'s loop and the key rule. It does not establish an order within one date, where stem and `-_` keys interleave by collation. It also does not establish any use: `latest_rubric` has no caller in `test/` (only a string match in `test/skills/eval-helpers-freshness.bats:511`).
+**Legibility-target:** for-orchestrator-synthesis
+
+```bash
+# test/skills/helpers.bash:99-107
 latest_rubric() {
   local f newest=""
   for f in docs/reviews/code-review-rubric-*.md; do
@@ -636,132 +777,60 @@ latest_rubric() {
 }
 ```
 
-Every new key does start with a date, but in a build loop that date is the brief's date and stays fixed while the loop runs ("the key stays the same for the loop's whole life, across days", `skills/code-review/SKILL.md:1302-1303`). A loop rubric reviewed days after its brief therefore sorts by the brief's date, not the review's. On one date, a loop key (`DATE-…`) and a non-loop key (`DATE.…`) are ordered by the separator character, not by time. The precise version: glob order is the order of the dates in the keys.
+The comment now says "taken as newest" rather than "is the newest", and it names the loop-date caveat. This fixes pass-1 row A9.
 
-**Evidence:** `test/skills/helpers.bash:91-105`, `skills/code-review/SKILL.md:1298-1303`
+**Evidence:** `test/skills/helpers.bash:93-107`; `test/skills/eval-helpers-freshness.bats:511`
 
 ---
 
-## Claim 38: "Critic reports were named by date alone, so two branches reviewed on one day added the same docs/reviews/ path (2026-12-14, security-review-2026-12-15.md)."
+## Claim 38: "A1: the non-loop key becomes <date>-_<branch> (was <date>.<branch>), so the gate's rubric reader, which landings.sh also uses, still groups dated rubrics; a new bats case holds the pattern to the gate's text."
 
-**Location:** `4fc5f9ac (commit message):1`
+**Location:** commit 40b5fa1d message
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the change, the landings.sh caller and the new bats case. Its "every key form" limits are in Claim 36.
+**Legibility-target:** for-orchestrator-synthesis
+
+See Claims 6, 8, 18 and 35 (`scripts/lib/landings.sh:91`; `test/skills/code-review-report-names.bats:160-169`).
+
+**Evidence:** `git log -1 --format=%B 40b5fa1d`; `scripts/lib/landings.sh:91`; `test/skills/code-review-report-names.bats:160-169`
+
+---
+
+## Claim 39: "A2 … C1, C2 … A4, A5, C3, C4, C5: stage steps cite Output Locations; Step 1 names the encoded branch; rubric.md wording no longer assumes date-stamped files. A3, A6-A9, C6-C8: research doc and test wording and assertions. … Notes: the gate notes (ownfile suffix match, slug grouping, comments) are in the research doc's "For the dev cycle""
+
+**Location:** commit 40b5fa1d message
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Same evidence as Claim 1.
+**Scope:** Covers that each named row has a matching change in 40b5fa1d (rows from `docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md`). It does not establish that each fix is correct: C7's replacement count is itself wrong (Claim 1), and A3's research text is checked in Claim 7.
 **Legibility-target:** for-orchestrator-synthesis
 
-See Claim 1. On main the tree read "`├── security-review-<date>.md`" (`git show main:skills/code-review/SKILL.md`, line 1276).
+Row-to-change map (paraphrased, no quote available because the map spans six files of the diff): A2 → Claim 17; C1 → Claim 18; C2 → Claim 19; A4 → Claim 15; A5 → Claim 16; C3 → Claim 14; C4 → Claims 25 and 27; C5 → Claim 26; A3 → Claim 7; A6 → Claim 31; A7 → Claim 32; A8 → Claim 34; A9 → Claim 37; C6 → Claim 28; C7 → Claim 1 (changed, still wrong); C8 → Claim 2 (the "about 40" figure replaced). The Notes line holds: the research doc's lines 166, 167 and 165 cover the suffix match, the slug grouping and the SLUG comments.
 
-**Evidence:** `docs/working/cycles/cycle-2026-12-14.md:861`
-
----
-
-## Claim 39: "The rubric and fact-check names wrote / as -, merging feat/x with feat-x, and put -r<N> after the slug, so fix/foo-r1's merged report was fix/foo's first replicate."
-
-**Location:** `4fc5f9ac (commit message):1`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Same evidence as Claim 9. On main, rubric.md:9-11 said "where `<branch-slug>` is the branch name with `/` replaced by `-`".
-**Legibility-target:** for-orchestrator-synthesis
-
-See Claim 9. The main-side text is in `git show main:skills/code-review/references/rubric.md` at lines 9-11, and replicates were `...-<branch-slug>-r<N>.md` (main SKILL.md line 496).
-
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/old-rule-collisions.txt`
-
----
-
-## Claim 40: "Build loops named reports after their brief stem instead, which the loop-pass rubric lookup could not find."
-
-**Location:** `4fc5f9ac (commit message):1`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Same as Claim 7, including the caveat about unprefixed branches.
-**Legibility-target:** for-orchestrator-synthesis
-
-See Claim 7.
-
-**Evidence:** `skills/code-review/SKILL.md:111-125`
-
----
-
-## Claim 41: "Stage steps, Step 1, Stage 2 step 6 and references/rubric.md cite it."
-
-**Location:** `4fc5f9ac (commit message):2`
-**Type:** Architectural
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Same as Claim 22.
-**Legibility-target:** for-author
-
-Step 1, Stage 2 step 6, rubric.md and the Stage 1 k=1 and replicate steps link Output Locations. The stale-replicate guard, the Stage 1 merge and Stage 2.5 steps 3-4 use `<key>` without a link (`skills/code-review/SKILL.md:504,555,1062,1067`).
-
-**Evidence:** `skills/code-review/SKILL.md:113,453,498,504,555,919,1062,1067,1258`
-
----
-
-## Claim 42: "New test/skills/code-review-report-names.bats pins it, including against the gate's real ownfile."
-
-**Location:** `4fc5f9ac (commit message):2`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Same as Claim 19. Covers the 7 tests passing. Does not establish the residues named in Claims 32 and 35.
-**Legibility-target:** for-orchestrator-synthesis
-
-See Claim 19. The suite was 7/7 ok, exit 0, at 2026-12-15T20:31:44Z. Every `test/skills/code-review-*.bats` suite passed as well: 120 ok, exit 0, run between 20:33:26Z and 20:34:46Z.
-
-**Evidence:** `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/report-names.txt`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/code-review-all.txt`
-
----
-
-## Claim 43: "critic skills' standalone defaults left as they are (code-review passes the name; editing them stales 30 eval reports)"
-
-**Location:** `4fc5f9ac (commit message):3`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that the diff leaves the four critic SKILL.md files alone, that step 6 passes the path, and the stale effect (Claim 11). Does not establish a standalone critic run's own collision behaviour, which the research doc records as still open.
-**Legibility-target:** for-orchestrator-synthesis
-
-`git diff main...HEAD --stat` lists no `skills/*-review*/` or `skills/*-reviewer/` file. Step 6 says "Instruct the agent to save its critique as `docs/reviews/<kind>-<key>.md`" (`skills/code-review/SKILL.md:918`). For the count and the effect of an edit, see Claim 11.
-
-**Evidence:** `skills/code-review/SKILL.md:918-920`, `/tmp/claude-1000/s/019119643728/scratchpad/crn-fc-logs/stale-probe.txt`
+**Evidence:** `git log -1 --format=%B 40b5fa1d`; `docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md`; `docs/working/research-2026-12-15-critic-report-names.md:165-167`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 3** (`docs/working/research-2026-12-15-critic-report-names.md:19`): "(6 per unit)" is wrong. The skill-named shape has 12 files per unit for u0a, u0b and u0c, 8 for the u1/u2a units and 4 for the later ones. Fix the count or drop it.
-
-### Stale
-- None.
+- **Claim 1** (`docs/working/research-2026-12-15-critic-report-names.md:19`): "8 or 4 for later units" is wrong. Later units have 4 to 24 skill-named reports (u1c 11, u1d 10, u2a1 12, u2a3 20, u2a3b 24). The pass-1 C7 fix inherited pass-1's own miscount. Fix: "4 to 24 for later units", or drop the count.
+- **Claim 5b** (`docs/working/research-2026-12-15-critic-report-names.md:89`): "a PR number is not hex" is false (decimal digits are hex digits). `.pr<N>` differs from `.<sha>` because `p` and `r` are not hex. Fix: "`pr<N>` is not hex".
 
 ### Mostly Accurate
-- **Claim 17** (`docs/working/research-2026-12-15-critic-report-names.md:134`): pr-prep commits review artifacts before merging, not per pass. Earlier passes are reachable only if they were committed.
-- **Claim 21** (`skills/code-review/SKILL.md:508`): "glob `r*.md`" describes the old `-r<N>.md` tail. Under the new names the glob in question is `code-fact-check-report-r*`.
-- **Claim 22** (`skills/code-review/SKILL.md:1292-1293`): "the stage steps ... cite it". The stale-replicate guard (:504), Stage 1 merge (:555) and Stage 2.5 (:1062, :1067) use `<key>` without a link. "Stated once" holds.
-- **Claim 32** (`test/skills/code-review-report-names.bats:88-89`): the assertion only checks that `security-reviewer-review` is present in step 6, not that it is ruled out.
-- **Claim 34** (`test/skills/code-review-report-names.bats:115-116`): only a non-final part may end with `.` (`a.` and `a/b.` are refused).
-- **Claim 35** (`test/skills/code-review-report-names.bats:131`): "other keys do not" is tested on one key. A non-loop key for a branch ending `-<stem>` passes `ownfile` (probe rc=0).
-- **Claim 37** (`test/skills/helpers.bash:95-96`): a loop key's date is the brief's date, fixed for the loop's life, so glob order is key-date order, not review order. `latest_rubric` has no caller.
-- **Claim 41** (`4fc5f9ac` message): same residue as Claim 22.
+- **Claim 4** (`docs/working/research-2026-12-15-critic-report-names.md:88`): a stem may go on from the date with `-` (SLUG allows a leading hyphen), not only a letter or digit. The `_` argument holds.
+- **Claim 30** (`test/skills/code-review-report-names.bats:73`): "recognised mechanically, by its brief's Branch: line": the skill gives that as the second of two routes, after the run's instructions.
+- **Claim 36** (`test/skills/code-review-report-names.bats:160`): "every key form" holds only for this test's hard-coded `.pr42` and `.a1b2c3d` literals. Changing the skill's `--pr` or detached form to one the gate misses fails no test (mutations M2, M3).
 
 ### Unverifiable
-- **Claim 6** (`docs/working/research-2026-12-15-critic-report-names.md:23`): "about 40 other critic shapes". The grouping rule for a "shape" is not given.
-- **Claim 16** (`docs/working/research-2026-12-15-critic-report-names.md:90`): case-only branch collisions on a case-insensitive file system. Checking it needs such a file system.
+- **Claim 2b** (`docs/working/research-2026-12-15-critic-report-names.md:23`): "most of them a loop's own" cannot be read from file names. Checking it would need each file's adding commit, sorted into build-loop merges and other commits.
 
 ## Goal-Alignment Note
 - Success criterion (restated verbatim): A markdown report saved to /workspace/.worktrees/wt-2026-12-15-critic-report-names/docs/reviews/code-fact-check-report-2026-12-15-critic-report-names.md, structured per the code-fact-check skill.
-- Answered: yes
-- Out of scope: (a) The brief's status line is still `Status: open`, and the branch does not touch the brief. Its acceptance criteria ask for the flip "in the change that merges this work". (b) The usage comment at `test/skills/code-review-format.bats:7` still shows the old rubric shape `code-review-rubric-2026-07-29-my-branch.md`, and the plan fixed only the code-fact-check-format and helpers comments. (c) `docs/reviews/hallucination-patterns.md` was not updated, because this run was told to write only this file. Claim 3 is a miscount of the kind the log has recorded before; the orchestrator can decide whether to log it.
-- Escalate: nothing
+- Answered: yes. All claims in 40b5fa1d's diff and commit message were checked, with the bats suite run and the new test's power to fail tested by mutation.
+- Out of scope: the pass-1 commit 4fc5f9ac and unchanged context lines, except where a changed claim depends on them (Step 1's "same dated file" at `SKILL.md:126`, and rubric.md:19's unchanged rationale, noted in the Scope fields of Claims 14, 25 and 26).
+- Escalate: Claim 1 belongs to the hallucination log's measured-value class, but this run was told to write only this report, so `docs/reviews/hallucination-patterns.md` was not updated. The orchestrator can append it.

@@ -123,7 +123,7 @@ is no such file, or its stamp is missing, is not an ancestor (including a git er
 or equals HEAD, use full-branch scope. If that file carries a `Loop closed at <sha>` line under
 its `Commit:` line, the previous loop has ended and this pass starts a new one: use full-branch
 scope, treat the file as having no short-circuit marker, and remove both marker lines (if this
-pass updates the same dated file) or leave them out (if it starts a new one). If the branch has no name (detached HEAD), do not guess:
+pass updates the same file) or leave them out (if it starts a new one). If the branch has no name (detached HEAD), do not guess:
 require an explicit `--range` or `--full`. State the scope used and where it came from in the plan
 summary (Step 7). Only the final confirming pass (the one run to declare the branch clean) runs
 without `--loop-pass`, and it keeps the full-branch default; when it is clean, it adds
@@ -1297,18 +1297,19 @@ kind as the tree lists it, then `-r<N>` for a fact-check replicate only (a label
 the key, never after it), then this review's key:
 
 - **For a build-loop brief**: when the review serves a brief, `docs/working/briefs/<stem>.md`
-  (the run's instructions name it, or its `Branch:` line names the branch under review), the
-  key is `<stem>`, the brief's file name without `.md`, e.g.
+  (the run's instructions name it, or its `Branch:` line names the branch under review and
+  the run has no `--pr`), the key is `<stem>`, the brief's file name without `.md`, e.g.
   `security-review-2026-12-15-critic-report-names.md`. Every name then ends in `-<stem>.md`,
   which is what the build-loop gate counts as the loop's own review file (`ownfile` in
   `scripts/lib/dev-cycle-read.sh`), and the key stays the same for the loop's whole life,
-  across days and dispatches.
+  across days and dispatches. "In a build loop", here, in Step 1 and in
+  `references/rubric.md`, means a review keyed this way, whether a loop or a person runs it.
 - **Otherwise**: `<date>-_<branch>`, the review's date, then `-_`, then the branch under
   review with each `/` written as `..` and every other character as it is: branch `feat/x`
   gives `security-review-2026-12-15-_feat..x.md` and `feat-x` gives
   `security-review-2026-12-15-_feat-x.md`. A `--pr <N>` review uses `.pr<N>` in place of the
   branch (`2026-12-15-_.pr42`), since head branches repeat across forks, and a review with no
-  branch (detached HEAD) uses `.<short HEAD SHA>`.
+  branch (detached HEAD) uses `.<short HEAD SHA>` (`2026-12-15-_.a1b2c3d`).
 
 Two different reviews never share a name; a later run with the same key continues the same
 review's files, as the loop rules below intend. The kinds are fixed and none is another's
@@ -1368,7 +1369,7 @@ capture format, the append procedure, and why the log is not write-only are in
   upstream critique into the downstream prompt for that pair only.
 - **Be honest about convergence.** Don't present a minority finding as consensus. Convergence
   detection is semantic (overlapping concern in the same code region), not mechanical.
-- **The rubric is designed for re-runs, and is date-stamped per review.** Within one
+- **The rubric is designed for re-runs, and is named per review.** Within one
   review-fix loop, re-runs update the statuses in the same
   `code-review-rubric-<key>.md`. A new key means a new file —
   never overwrite a prior review's rubric, since it is the only durable record of what the
