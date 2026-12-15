@@ -44,9 +44,10 @@ accept() { entry ANSWERED "$(hashof)"; bmode; }
 changed() { sec; [[ "$output" == *"changed: "* && "${output#*changed: }" == *"$1"* ]] || { echo "want $1 in: $output"; return 1; }; }  # $1 listed
 # both LABEL WANT: the rule and --check-answer on the same commit, the heading pinned to the current state. The rule
 # writes the baseline if and only if --check-answer prints "keep Q-001" (the accept rule's property is the "only if").
-# WANT: w written, d declined, r refused, or - (whatever --check-answer reads). NW counts the writes.
+# WANT: w written, d declined (the line carries --check-answer's word, which the skill routes on), r refused, or -
+# (whatever --check-answer reads). NW counts the writes, NT the cases.
 both() {
-    local ca rule; rm -f .git/cw-git-exec-state
+    local ca rule; rm -f .git/cw-git-exec-state; NT=$((NT + 1))
     run --separate-stderr bash "$DC" --check-answer Q-001; ca="$output"
     bmode; rule="$output"
     if [[ "$rule" == "baseline written: $h" ]]; then
@@ -54,7 +55,7 @@ both() {
     else
         [[ "$ca" != "keep Q-001" && ! -e .git/cw-git-exec-state ]] || { echo "$1: --check-answer: $ca, but the rule: $rule"; return 1; }
     fi
-    case "$2" in w) [[ "$rule" == "baseline written: $h" ]] ;; d) [[ "$rule" == "declined: "* ]] ;; r) [[ "$rule" == "refuse baseline: "* ]] ;; -) : ;; *) false ;; esac \
+    case "$2" in w) [[ "$rule" == "baseline written: $h" ]] ;; d) [[ "$rule" == "declined: Q-001's answer on the default branch reads ${ca% Q-001} to --check-answer, not keep"* ]] ;; r) [[ "$rule" == "refuse baseline: "* ]] ;; -) : ;; *) false ;; esac \
         || { echo "$1: want $2, got: $rule (--check-answer: $ca)"; return 1; }
 }
 @test "first run lists what git would act on, then a clean repo matches its baseline" {
@@ -144,7 +145,7 @@ both() {
     changed "~ entry-order $R/.git/config"
 }
 @test "the accept rule is a filter on --check-answer: over one corpus of entries and histories it writes exactly when that prints keep" {
-    h="$(hashof)"; NW=0; local a q=docs/working/questions.md
+    h="$(hashof)"; NW=0; NT=0; local a q=docs/working/questions.md
     # Objection shapes: the A19 examples of brief 2026-12-09-git-exec-state-accept-rule first, then the carried tests' others.
     local shapes=('1. **Answer:** [2]' '#### Answer: [2]' '**Reply:** [2]' 'No, revert this.' $'Q\xe2\x80\x91001: [2]'
         'seen, but revert it' 'Q-001: seen, but revert it' 'no, find out who added this' '[2]' drop 'seenx' '- **Answer:** seen' 'Q-002: seen' '| Answer | [2] |'
@@ -202,16 +203,18 @@ both() {
         entry ANSWERED "$h"; afile 12-9-26 "$a"; both "a file line --check-answer may not read: $a" -
     done
     # An open entry a file answers: --check-answer's line ends " from PATH:LINE" (its row 21, whose contract names these
-    # cases), and the rule refuses each, saying whether the cycle will close the entry (an option) or leave it open (none).
+    # cases), and the rule refuses each, saying what the file line reads.
     entry OPEN "$h"; afile 12-9-26 'Q-001: seen'; both "an open entry a file answers seen" r
-    [[ "$output" == *"not marked ANSWERED"*"(unrecognized from docs/human-author/answers-12-9-26.txt:1) picks no option, so the cycle leaves the entry open"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"not marked ANSWERED"*"(unrecognized from docs/human-author/answers-12-9-26.txt:1) picks no option ("* ]] || { echo "$output"; return 1; }
     entry OPEN "$h"; afile 12-9-26 'Q-001: [2]'; both "an open entry a file answers [2]" r
-    [[ "$output" == *"(drop from docs/human-author/answers-12-9-26.txt:1), and the cycle closes the entry first" ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"(drop from docs/human-author/answers-12-9-26.txt:1), and this mode reads only a closed entry" ]] || { echo "$output"; return 1; }
     entry OPEN "$h"; afile 12-9-26 'Q-001: [1]'; both "an open entry a file answers" r
-    [[ "$output" == *"not marked ANSWERED"*"(keep from docs/human-author/answers-12-9-26.txt:1), and the cycle closes the entry first" ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"not marked ANSWERED"*"(keep from docs/human-author/answers-12-9-26.txt:1), and this mode reads only a closed entry" ]] || { echo "$output"; return 1; }
     ans 'Q-001: [1] (from docs/human-author/answers-12-9-26.txt:1)'; both "the cycle's close of that file answer" w
     afile 12-9-26 'Q-001: [2]'; both "the file line changed after the close" r
     [ "$NW" -ge 30 ] || { echo "only $NW cases wrote a baseline: the corpus no longer tests the accept side"; return 1; }
+    # The revisit trigger of this test's run time (docs/reviews/override-log.md, 2026-12-15): past 150 cases it moves to its own file.
+    [ "$NT" -le 150 ] || { echo "the corpus has $NT cases: move this test to its own file"; return 1; }
 }
 @test "tag mode only adds fields: untagged, its records are the launcher's" {
     source "$(dirname "$DC")/../devcontainer-config/cc-exit-scan.sh"
@@ -253,11 +256,15 @@ both() {
     [ "$(snapshot)" == "$before" ]  # it writes only its own file
 }
 @test "the scan and each file it sources are loaded by ges_load, staged by install.sh and GATE_CODE" {
-    local top f g n=0; top="$(dirname "$(dirname "$DC")")"
+    local top f g g2 loop n=0; top="$(dirname "$(dirname "$DC")")"
+    # ges_load's own list is its loop line; the scan's place in it is "$GES_SCAN", which the line above the function names.
+    loop="$(sed -n '/^ges_load()/,/^}/s/^ *for f in \(.*\); do$/\1/p' "$top/scripts/lib/git-exec-state.sh")"; [ -n "$loop" ]
+    grep -q '^GES_SCAN=.*GES_SCAN="\$GES_SCAN/devcontainer-config/cc-exit-scan\.sh"' "$top/scripts/lib/git-exec-state.sh"
     g="$(sed -n "s/^GATE_CODE='\(.*\)'\$/\1/p" "$top/scripts/lib/dev-cycle-read.sh")"; [ -n "$g" ]
-    for f in cc-exit-scan.sh $(sed -n 's/^source .*\/\([a-z-]*\.sh\)"$/\1/p' "$top/devcontainer-config/cc-exit-scan.sh"); do
+    for f in cc-exit-scan.sh $(sed -n 's/^[[:space:]]*\(source\|\.\) .*\/\([a-z-]*\.sh\)".*$/\2/p' "$top/devcontainer-config/cc-exit-scan.sh"); do
         n=$((n + 1))  # three lists that move together (the lib sources a launcher tool): add a new sourced file to each
-        grep -qF -- "/$f" <(grep -B1 -A3 '^ges_load()' "$top/scripts/lib/git-exec-state.sh") || { echo "ges_load does not check $f"; return 1; }
+        if [ "$f" = cc-exit-scan.sh ]; then g2='"$GES_SCAN"'; else g2="/$f\""; fi
+        [[ " $loop " == *"$g2"* ]] || { echo "ges_load does not check $f"; return 1; }
         grep -q -- "extract_commit .*claude-home/devcontainer-config.* devcontainer-config/$f" "$top/devcontainer-config/install.sh" || { echo "install.sh does not stage $f"; return 1; }
         [[ "devcontainer-config/$f" =~ $g ]] || { echo "GATE_CODE does not match $f"; return 1; }
     done

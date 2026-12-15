@@ -1361,14 +1361,14 @@ answers_index() {
 # 18 | H keep, drop or done, a file line with R unrecognized and HINT an option other than H | skip ID: its entry in W reads H but P:L, a bare ID: line, has HINT on its next line | t7
 # 19 | H answered, R1 keep, drop or done and not H | skip ID: its entry in W reads H but SRC reads R1 | t5 t7
 # 20 | H keep, drop or done, its first answer line an ID: line REC (an **Answer...** label line above it hides it) starting "ID: [N] (from docs/human-author/answers-" (N 1-3) and ending ")", and no file line P:L (not passed over) with R option N and REC "ID: [N] (from P:" then digits and ")" | skip ID: its entry in W records "REC", but no line of that answers file on the default branch reads that option for ID now (deleted, changed, or the file gone) | t19
-# 21 | H open, SRC set | R1 ID from SRC | t5 t7
-# 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
+# 21 | H open, SRC set | R1 ID from SRC | t5 t7 t20
+# 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7 t20
 # Every result but a skip sets ANSWER_HEADING (t16, through --approved's heading
 # check); an answer only in a working tree or on a branch is not read (t17).
-# A line ends " from PATH:LINE" exactly when the entry is open (row 21); a bare
-# "keep ID", "drop ID" or "done ID" is an entry marked ANSWERED (row 22).
-# lib/git-exec-state.sh's ges_baseline relies on that to refuse an open entry
-# (git-exec-state.bats, "an open entry a file answers"): change them together.
+# A bare "keep ID", "drop ID" or "done ID" is an entry marked ANSWERED (row 22), and a line ends
+# " from PATH:LINE" only when the entry is open (row 21; an open entry no file answers prints "open ID").
+# lib/git-exec-state.sh's ges_baseline relies on both to refuse an open entry
+# (t20, its cases "an open entry a file answers"): change them together.
 # Tests (test/scripts/; each prefix starts exactly one @test title, which the
 # contract-table case in dev-cycle.bats checks):
 #   t1  dev-cycle.bats  --check-answer reads keep-or-drop answers in the archive's real shapes
@@ -1390,6 +1390,7 @@ answers_index() {
 #   t17  dev-cycle.bats  --check-answer reads main's commit
 #   t18  dev-cycle.bats  a fence refusal in a questions file outranks a duplicate heading
 #   t19  dev-cycle.bats  --check-answer holds a closing line from an answers file to that file
+#   t20  git-exec-state.bats  the accept rule is a filter on --check-answer
 # Why: an old file's Q-NNN may name another question (the ID-collision
 # history), so a file read for an entry dates on or after its Opened:; a bare
 # line's HINT can only refuse, never answer (Q-415 [1] kept that); a recorded

@@ -90,7 +90,8 @@
 #             The lib's check_answer comment lists every case.
 #   --git-exec-baseline  write section 7c's baseline (lib/git-exec-state.sh; its only write) when --check-answer's reading of Q-NNN is
 #             "keep Q-NNN" and the entry's heading is "Q-NNN · git-exec-state-" and the current hash's first 16 digits (section 7c prints it).
-#             One line, exit 0: "baseline written: HASH", "changed again: ...", "declined: ..." or "refuse baseline: WHY".
+#             One line, exit 0: "baseline written: HASH", "changed again: ...", "declined: Q-NNN's answer ... reads WORD to
+#             --check-answer ..." (WORD its drop, done or unrecognized) or "refuse baseline: WHY".
 #   --check-brief, --check-branch, --check-answer and --git-exec-baseline need a default branch
 #   found by name (origin/HEAD, main or master): they read its commit.
 #
@@ -810,7 +811,7 @@ printf '\n%s\n\n' "## 7c. Git exec state"
 # cc-exit-scan.sh's snapshot, values hashed, against --git-exec-baseline's baseline (lib/git-exec-state.sh's header).
 if ! ges_ok; then echo "**Git exec state was NOT checked** — lib/git-exec-state.sh is missing beside this script, a symlink, or does not parse"
 else rec=0; ges_t=$SECONDS; ges_recorded && rec=1; ges_run ges_section "$rec" || true
-  # The scan walks the whole checkout, about 0.1 s per repository or worktree in it: most of a digest's time, so it is shown.
+  # Shown because the scan's walk of the checkout is most of a digest's time.
   echo "Section 7c took $((SECONDS - ges_t)) s."; fi
 
 printf '\n%s\n\n' "## 8. Skipped inputs"

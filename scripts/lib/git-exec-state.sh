@@ -78,7 +78,7 @@ ges_split() {
 }
 ges_list() { awk -v max=50 'NR <= max { print } END { if (NR > max) print "… " NR - max " more" }'; }  # a cut list says so
 GES_DEFAULTS='^ +\+ core\.(repositoryformatversion|filemode|bare|logallrefupdates|ignorecase|precomposeunicode|symlinks) '
-# ges_tail HASH ENTRY: the section's closing lines (dev-cycle.sh prints its elapsed time after them): the hash line and, when the state needs an entry (ENTRY non-empty: a change
+# ges_tail HASH ENTRY: the section's closing lines: the hash line and, when the state needs an entry (ENTRY non-empty: a change
 # or a first run), the heading to file it under, which ges_baseline requires.
 ges_tail() { echo; echo "$GES_HASHLINE $1"; [[ -z "$2" ]] || echo "Entry heading: Q-NNN · $GES_SLUG${1:0:16}"; }
 # ges_section RECORDED DIR: the section; RECORDED 1 (a record holds a hash line) makes a missing baseline a change.
@@ -118,10 +118,13 @@ ges_recorded() { local f; for f in docs/working/cycles/cycle-*.md; do rawfile "$
 # cycle closes the entry; a bare "keep ID" is an entry marked ANSWERED (check_answer's contract says so). The entry's
 # heading (ANSWER_HEADING) pins the answer to one state, as a merge entry's pins a tip: "ID · git-exec-state-" and the
 # hash's first 16 digits. This lib reads no line of the questions files or the answers files, so an answer is what
-# check_answer reads: its leading option, whatever text follows it, and "seen" or prose is unrecognized, which declines.
+# check_answer reads (the option rule is its own: OPTION_AWK's comment in the reader lib): text after the option is not
+# read, and "seen" or prose is unrecognized, which declines. The messages below state what was read, never what the
+# cycle does next: that is the skill's 7c lines.
 ges_refuse() { echo "refuse baseline: $1"; }
 ges_decline() { echo "declined: $1, so the state is not accepted"; }
-# ges_baseline ID DIR: one line, exit 0. "baseline written: HASH"; "declined: ..." (answered, and not keep); "changed
+# ges_baseline ID DIR: one line, exit 0. "baseline written: HASH"; "declined: ID's answer ... reads WORD to --check-answer
+# ..." (answered, and not keep: WORD is check_answer's drop, done or unrecognized, which the skill routes on); "changed
 # again: ..." (the heading pins another state); "refuse baseline: ..." (an entry still open, an answers file's reading of
 # one included; a skip, in check_answer's words; a line in no known shape; a heading that is not 7c's; a fault).
 ges_baseline() {
@@ -131,15 +134,15 @@ ges_baseline() {
   case "$out" in
     "keep $1") ;;
     "drop $1"|"done $1"|"unrecognized $1")
-      ges_decline "$1's answer on the default branch reads ${out% "$1"} to --check-answer, not keep (an answer that leads with [1], 1 or keep accepts; seen or prose picks no option)"; return ;;
+      ges_decline "$1's answer on the default branch reads ${out% "$1"} to --check-answer, not keep ([1] or keep alone accepts; seen or prose picks no option)"; return ;;
     "open $1") ges_refuse "$1 is not marked ANSWERED in the questions files on the default branch"; return ;;
     "skip $1: "*) out="${out#"skip $1: "}"; ges_refuse "${out//$'\n'/ }"; return ;;
     *)  # answer_word (the reader lib) is the one classifier of an answers file's " from PATH:LINE" suffix
-      w="$(answer_word "$out" "$1")"; b="$1 is not marked ANSWERED in the questions files on the default branch"
+      out="${out//$'\n'/ }"; w="$(answer_word "$out" "$1")"; b="$1 is not marked ANSWERED in the questions files on the default branch"
       case "$w" in
         "$out") ges_refuse "--check-answer printed a line in no known shape for $1" ;;
-        "keep $1"|"drop $1"|"done $1") ges_refuse "$b: an answers file answers it (${out/ "$1" / }), and the cycle closes the entry first" ;;
-        *) ges_refuse "$b, and its answers file line (${out/ "$1" / }) picks no option, so the cycle leaves the entry open: a line that leads with [1], 1 or keep accepts" ;;
+        "keep $1"|"drop $1"|"done $1") ges_refuse "$b: an answers file answers it (${out/ "$1" / }), and this mode reads only a closed entry" ;;
+        *) ges_refuse "$b, and its answers file line (${out/ "$1" / }) picks no option ([1] or keep alone accepts)" ;;
       esac; return ;;
   esac
   [[ "$ANSWER_HEADING" =~ ^"$1 · $GES_SLUG"([0123456789abcdef]{16})$ ]] \
