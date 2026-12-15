@@ -2,7 +2,7 @@ Commit: e55f1399
 # Code Fact-Check Report
 
 **Repository:** /workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348 (branch `research/probe-rerun-2-1-348`)
-**Scope:** full branch diff `git diff refs/heads/main...HEAD` at e55f1399 (main = ded8a10e): claim-bearing file `docs/working/research-2026-12-15-probe-rerun-2-1-348.md`, backed by `runs/probe-rerun-2-1-348-2026-12-15/**`; the pass-1 rubric `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md`; commit messages `git log refs/heads/main..HEAD`. Replicate N=2 of 3, final confirming pass.
+**Scope:** full branch diff `git diff refs/heads/main...HEAD` at e55f1399 (main = ded8a10e): claim-bearing file `docs/working/research-2026-12-15-probe-rerun-2-1-348.md`, backed by `runs/probe-rerun-2-1-348-2026-12-15/**`; the pass-1 rubric `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md`; commit messages `git log refs/heads/main..HEAD`. Replicate N=2 of 3, final confirming pass.
 **Checked:** 2026-12-15
 **Total claims checked:** 41
 **Summary:** 29 verified, 6 mostly accurate, 0 stale, 1 incorrect, 5 unverifiable
@@ -673,7 +673,7 @@ Run E4: the outer `timeout 2` exited 124, and then `1898506 1898506 1 timeout 20
 
 ## Claim 27: Rubric: A1-A6, C1, C2, C5 and C7-C10 "Fixed (472e287d)"
 
-**Location:** `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md:19-41`
+**Location:** `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md:19-41`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
@@ -696,13 +696,13 @@ Run E4: the outer `timeout 2` exited 124, and then `1898506 1898506 1 timeout 20
 - the `normalize.py` note (C9)
 - the "stored baseline" note (C10)
 
-**Evidence:** `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md:17-44`, `docs/working/research-2026-12-15-probe-rerun-2-1-348.md:33`, `docs/working/research-2026-12-15-probe-rerun-2-1-348.md:121-130`
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md:17-44`, `docs/working/research-2026-12-15-probe-rerun-2-1-348.md:33`, `docs/working/research-2026-12-15-probe-rerun-2-1-348.md:121-130`
 
 ---
 
 ## Claim 28: Rubric C12 and C13: six Unverifiable claims (3b, 4, 9, 11, 13b, 20b); "Commit f076bc36 says 'Main added a line'; main added two items and moved one, net +1 below line 45"
 
-**Location:** `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md:43-44`
+**Location:** `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md:43-44`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
@@ -710,9 +710,9 @@ Run E4: the outer `timeout 2` exited 124, and then `1898506 1898506 1 timeout 20
 **Legibility-target:** for-orchestrator-synthesis
 **Scope:** Covers agreement with the pass-1 report and with the roadmap diff from cc4e280f to ded8a10e. It does not re-verdict the six Unverifiable atoms, which this pass also found Unverifiable (Claims 2b, 7, 8, 9b, 18b).
 
-The pass-1 report's Unverifiable list is `3b, 4, 9, 11, 13b, 20b` (`code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348.md:592-598`). `git diff cc4e280f ded8a10e -- docs/roadmap.md` adds the `lite-review.py` and override-log items after line 45, and moves "read a range line in an answers file" out of the Now block, to line 526. The net shift is +1 for cites below `:45`.
+The pass-1 report's Unverifiable list is `3b, 4, 9, 11, 13b, 20b` (`code-fact-check-report-2026-12-15-probe-rerun-2-1-348.md:592-598`). `git diff cc4e280f ded8a10e -- docs/roadmap.md` adds the `lite-review.py` and override-log items after line 45, and moves "read a range line in an answers file" out of the Now block, to line 526. The net shift is +1 for cites below `:45`.
 
-**Evidence:** `docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348.md:576-598`, `docs/roadmap.md:42-57`
+**Evidence:** `docs/reviews/code-fact-check-report-2026-12-15-probe-rerun-2-1-348.md:576-598`, `docs/roadmap.md:42-57`
 
 ---
 
@@ -781,7 +781,7 @@ These parts are right:
 
 "All about the doc" does not hold for one of the five Mostly-accurate claims. Pass-1 Claim 27 is about commit f076bc36's message: `- **Claim 27** (commit f076bc36): main added two roadmap items ...` (`code-fact-check-report-…:587`). Precise version: "the Incorrect and four of the five Mostly accurate are about the doc; one is about a commit message".
 
-**Evidence:** `docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348.md:8-9`, `docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348.md:582-587`, `docs/reviews/security-review-2026-12-15-probe-rerun-2-1-348.md:37`
+**Evidence:** `docs/reviews/code-fact-check-report-2026-12-15-probe-rerun-2-1-348.md:8-9`, `docs/reviews/code-fact-check-report-2026-12-15-probe-rerun-2-1-348.md:582-587`, `docs/reviews/security-review-2026-12-15-probe-rerun-2-1-348.md:37`
 
 ---
 
@@ -826,7 +826,7 @@ These parts are right:
 
 ## Goal-Alignment Note
 
-- **Success criterion (restated verbatim):** a code-fact-check report saved to /workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348/docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348-r2.md, structured per the code-fact-check skill, with `Commit: e55f1399` as its first line.
+- **Success criterion (restated verbatim):** a code-fact-check report saved to /workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348/docs/reviews/code-fact-check-report-r2-2026-12-15-probe-rerun-2-1-348.md, structured per the code-fact-check skill, with `Commit: e55f1399` as its first line.
 - **Answered:** yes. All nine focus areas in the brief were checked against raw output or code. The doc's verdict, that no row changed and every no-quota result held on 2.1.348, survives: every comparison row re-read here matches its stored output. The R15 residual is confirmed by re-running the hook probe (E1) and the guard tier (E3).
 - **Out of scope:** no `claude` binary was run and no network was used. The P8, corpus and Edit-deny sessions were not re-executed. R0-R4, R6, R7 and R10 were not re-read line by line against the 2.1.347 doc.
 - **Escalate:** Claim 4b is a factual miscount in a sentence that pass 1's A3 fix wrote. It changes no verdict. The five Unverifiable atoms are the same class pass 1 found, all resting on uncommitted scratch output.

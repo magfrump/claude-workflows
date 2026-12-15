@@ -24,7 +24,7 @@ No red findings.
 | A6 | M7 cites "s5", never defined in the doc | Docs | Mostly accurate | Fact-check claim 19b | for-author | — | ✅ Fixed | 472e287d |
 | A7 | doc:33 says three `claude --version` reads are looser; five are (the Edit-deny harness's `run-all.sh.txt:15,45` too) | Docs | Incorrect (doc-only) | Fact-check final, r2 (r1, r3 Mostly accurate) | for-author | — | ✅ Fixed | 00ada194 |
 | A8 | doc:14/:127 "refuses every `>` redirect": `/dev/null` and fd duplications pass; it is every redirect to a file | Docs | Mostly accurate | Fact-check final, all three | for-author | — | ✅ Fixed | 00ada194 |
-| A9 | doc:127 tee `$HOME` approval also needs `Bash(echo:*)` when fed from `echo x |` | Docs | Mostly accurate | Fact-check final, r2 (executed) | for-author | — | ✅ Fixed | 00ada194 |
+| A9 | doc:127 tee `$HOME` approval also needs `Bash(echo:*)` when `echo x` feeds it | Docs | Mostly accurate | Fact-check final, r2 (executed) | for-author | — | ✅ Fixed | 00ada194 |
 | A10 | doc:121: 21 of the 22 partial paths hold only the uid, not the scratchpad id | Docs | Mostly accurate | Fact-check final, r1+r2 | for-author | — | ✅ Fixed | 00ada194 |
 | A11 | doc:129: eight `harness/*.txt` files, not seven | Docs | Mostly accurate | Fact-check final, all three | for-author | — | ✅ Fixed | 00ada194 |
 | A12 | doc:129: `cr-fake` ignores HARNESS_DIR and reads `fakeapi-log.py` from CRFAKE_DIR (`tools/cr-fake.sh.txt:10,30`) | Docs | Mostly accurate | Fact-check final, all three (+ tech-debt T1) | for-author | — | ✅ Fixed | 00ada194 |

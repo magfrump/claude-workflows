@@ -2,7 +2,7 @@ Commit: e55f1399
 # Code Fact-Check Report
 
 **Repository:** /workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348 (branch `research/probe-rerun-2-1-348`)
-**Scope:** full branch diff `git diff refs/heads/main...HEAD` at e55f1399, the loop's final confirming pass. Merged from replicates `-r1.md`, `-r2.md` and `-r3.md` (all `Commit: e55f1399`), most severe verdict wins. The pass-1 k=1 report this file held before is in git history at 208ec5fb.
+**Scope:** full branch diff `git diff refs/heads/main...HEAD` at e55f1399, the loop's final confirming pass. Merged from replicates `code-fact-check-report-r1-…`, `-r2-…` and `-r3-2026-12-15-probe-rerun-2-1-348.md` (all `Commit: e55f1399`), most severe verdict wins. The pass-1 k=1 report this file held before is in git history at 208ec5fb.
 **Checked:** 2026-12-15
 **Total claims checked:** 9 clusters needing attention, listed below. The Verified and Unverifiable clusters are summarised in the last section; per-claim detail is in the replicates (r1: 38 claims, r2: 41, r3: 33).
 **Summary:** 1 incorrect, 7 mostly accurate, 1 unverifiable cluster, 0 stale. Every other cluster was verified by all the replicates that raised it.

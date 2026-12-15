@@ -4,7 +4,7 @@ Commit: e55f1399
 
 **Scope:** full branch diff `git diff refs/heads/main...HEAD` at e55f1399, with the delta since pass 1 (f076bc36..e55f1399) checked line by line
 **Date:** 2026-12-15
-**Based on:** the final code-fact-check (k=3, merged; attention items supplied by the orchestrator) and the pass-1 rubric `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md` (C4-C6)
+**Based on:** the final code-fact-check (k=3, merged; attention items supplied by the orchestrator) and the pass-1 rubric `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md` (C4-C6)
 
 ## Data Flow and Hot Paths
 

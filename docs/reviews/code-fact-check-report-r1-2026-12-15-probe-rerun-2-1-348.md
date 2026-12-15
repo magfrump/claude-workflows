@@ -15,7 +15,7 @@ Execution provenance. Every executed claim ran in the scratch dir `/tmp/claude-1
 
 ## Claim 1: "✅ Fixed | 472e287d" (rubric rows A1-A6 and the "Fixed (472e287d …)" Consider rows C1, C2, C5, C7, C8, C9, C10)
 
-**Location:** `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md:19-41`
+**Location:** `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md:19-41`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
@@ -34,7 +34,7 @@ Execution provenance. Every executed claim ran in the scratch dir `/tmp/claude-1
 - C5, C7, C9, C10: the "Re-running next time" bullet is rewritten.
 - C8: the "Nothing triggers the next re-run" bullet is added.
 
-**Evidence:** `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md:19-41`, `git show 472e287d`
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md:19-41`, `git show 472e287d`
 
 ---
 
@@ -426,7 +426,7 @@ The markers are plain substring tests: `"review_md": "REVIEW.md" in t`, and `bui
 - `archive/benchmark/test/crb-audit-clone.bats`;
 - this doc.
 
-The other two are this branch's own pass-1 review files, `docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348.md` and `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md`. They were committed in 208ec5fb, after the sentence was written in 472e287d. "Cited only by" therefore omits them at HEAD. They review this doc and are not independent citers, so the conclusion ("No roadmap item, brief or decision cites it") stands. A precise version would add "and this branch's own review files".
+The other two are this branch's own pass-1 review files, `docs/reviews/code-fact-check-report-2026-12-15-probe-rerun-2-1-348.md` and `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md`. They were committed in 208ec5fb, after the sentence was written in 472e287d. "Cited only by" therefore omits them at HEAD. They review this doc and are not independent citers, so the conclusion ("No roadmap item, brief or decision cites it") stands. A precise version would add "and this branch's own review files".
 
 **Evidence:** `docs/working/research-2026-12-15-probe-rerun-2-1-348.md:100`, `git grep -l 'REVIEW\.md'` (paraphrased — no quote available because the claim covers a file list returned by grep, listed above)
 
@@ -697,9 +697,9 @@ To execute it, `FC1/nest.sh` runs `timeout 2 bash ./inner.sh`, where `inner.sh` 
 **Legibility-target:** for-orchestrator-synthesis
 **Scope:** Covers the counts in the committed pass-1 reports' headers and the rubric; does not re-verify the pass-1 verdicts themselves.
 
-The pass-1 fact-check header reads `**Total claims checked:** 33` and `**Summary:** 21 verified, 5 mostly accurate, 0 stale, 1 incorrect, 6 unverifiable` (`docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348.md:8-9`). I read only those header lines. The security review has one `**Severity:** Medium` finding, with "Confidence: High for the hook's decision (executed)" (`docs/reviews/security-review-2026-12-15-probe-rerun-2-1-348.md:37,41`). The rubric has "No red findings." and six amber rows A1-A6, each `✅ Fixed` with 472e287d (Claim 1).
+The pass-1 fact-check header reads `**Total claims checked:** 33` and `**Summary:** 21 verified, 5 mostly accurate, 0 stale, 1 incorrect, 6 unverifiable` (`docs/reviews/code-fact-check-report-2026-12-15-probe-rerun-2-1-348.md:8-9`). I read only those header lines. The security review has one `**Severity:** Medium` finding, with "Confidence: High for the hook's decision (executed)" (`docs/reviews/security-review-2026-12-15-probe-rerun-2-1-348.md:37,41`). The rubric has "No red findings." and six amber rows A1-A6, each `✅ Fixed` with 472e287d (Claim 1).
 
-**Evidence:** `docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348.md:8-9`, `docs/reviews/security-review-2026-12-15-probe-rerun-2-1-348.md:33-41`, `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md:9-24`
+**Evidence:** `docs/reviews/code-fact-check-report-2026-12-15-probe-rerun-2-1-348.md:8-9`, `docs/reviews/security-review-2026-12-15-probe-rerun-2-1-348.md:33-41`, `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md:9-24`
 
 ---
 
@@ -780,6 +780,6 @@ The committed outputs back each part:
 
 ## Goal-Alignment Note
 
-Success criterion, restated verbatim: "a code-fact-check report saved to /workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348/docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348-r1.md, structured per the code-fact-check skill, with `Commit: e55f1399` as its first line."
+Success criterion, restated verbatim: "a code-fact-check report saved to /workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348/docs/reviews/code-fact-check-report-r1-2026-12-15-probe-rerun-2-1-348.md, structured per the code-fact-check skill, with `Commit: e55f1399` as its first line."
 
 This report is at that path, with `Commit: e55f1399` as its first line and the skill's header, per-claim fields and attention summary. Every claim carries a Legibility-target, a Verification mode and a Scope line. It covers each item the brief lists under "Claims that particularly need checking" (1 → Claims 2a, 2b, 21-24; 2 → 4-6; 3 → 25-30; 4 → 18a, 18b; 5 → 17; 6 → 3a, 3b; 7 → 9-16b; 8 → 19-20; 9 → 1, 31-34). No claim is Incorrect, so nothing is added to `docs/reviews/hallucination-patterns.md`. The only repo write is this report. Executed outputs stay in the scratch dir named in the header. No `claude` binary ran, no network call was made, and every probe ran under `timeout` and is stopped.

@@ -2,7 +2,7 @@ Commit: e55f1399
 # Code Fact-Check Report
 
 **Repository:** /workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348 (branch `research/probe-rerun-2-1-348`)
-**Scope:** branch diff `git diff refs/heads/main...HEAD` at e55f1399 (final confirming pass, replicate 3 of 3): the claim-bearing `docs/working/research-2026-12-15-probe-rerun-2-1-348.md`, the backing files under `runs/probe-rerun-2-1-348-2026-12-15/`, the pass-1 rubric `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md`, and the commit messages of `git log refs/heads/main..HEAD`
+**Scope:** branch diff `git diff refs/heads/main...HEAD` at e55f1399 (final confirming pass, replicate 3 of 3): the claim-bearing `docs/working/research-2026-12-15-probe-rerun-2-1-348.md`, the backing files under `runs/probe-rerun-2-1-348-2026-12-15/`, the pass-1 rubric `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md`, and the commit messages of `git log refs/heads/main..HEAD`
 **Checked:** 2026-12-15
 **Total claims checked:** 33
 **Summary:** 26 verified, 6 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
@@ -15,7 +15,7 @@ Execution provenance: all executed checks ran on 2026-12-15 between 23:29 and 23
 
 ## Claim 1: "the six amber rows are fixed in 472e287d" / rubric rows A1-A6, C1, C2, C5, C7-C10 "Fixed (472e287d)"
 
-**Location:** `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md:19-40`
+**Location:** `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md:19-40`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
@@ -348,10 +348,10 @@ The three named reads are as described: `echo "claude --version (in $W): $(cd "$
 **Verification mode:** executed
 **Scope:** Covers `git grep -l 'REVIEW\.md'` at e55f1399 and `rg` from the repo root; does not establish whether the two extra files should count as citers (they are review artifacts of this branch, not decisions).
 
-- Command: `git grep -l 'REVIEW\.md' | grep -v '^runs/'`; cwd the worktree; exit 0; 2026-12-15T23:31Z. Output: `archive/benchmark/test/crb-audit-clone.bats`, the seven named `docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-*.md`, both `docs/working/feedback/` audits, `docs/working/research-2026-12-15-which-code-review-runs.md`, this doc — and two more: `docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348.md` and `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md`.
+- Command: `git grep -l 'REVIEW\.md' | grep -v '^runs/'`; cwd the worktree; exit 0; 2026-12-15T23:31Z. Output: `archive/benchmark/test/crb-audit-clone.bats`, the seven named `docs/reviews/code-fact-check-report-2026-12-14-which-code-review-runs-*.md`, both `docs/working/feedback/` audits, `docs/working/research-2026-12-15-which-code-review-runs.md`, this doc — and two more: `docs/reviews/code-fact-check-report-2026-12-15-probe-rerun-2-1-348.md` and `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md`.
 - Those two were added in 208ec5fb, after the doc's list was written (472e287d), and are this branch's own pass-1 review. The conclusion ("No roadmap item, brief or decision cites it") holds: `git grep -l 'REVIEW\.md' -- docs/roadmap.md docs/decisions docs/working/briefs` returns nothing. `.gitignore:27` lists `docs/working/research-*.md`, and `rg -l 'REVIEW\.md' .` from the root omits both research docs, as the parenthesis says. Precise version: add "and this branch's own pass-1 fact-check report and rubric".
 
-**Evidence:** `.gitignore:27`, `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md:20`, command output recorded inline above
+**Evidence:** `.gitignore:27`, `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md:20`, command output recorded inline above
 
 ---
 
@@ -524,7 +524,7 @@ True for two: `python3 "$H/fakeapi.py" …` (`tools/modgap-deny-fake.sh.txt:58`,
 
 208ec5fb says `fact-check k=1 (33 claims, 1 Incorrect, 5 Mostly accurate, all about the doc)`; the pass-1 report's header reads `**Total claims checked:** 33` and `**Summary:** 21 verified, 5 mostly accurate, 0 stale, 1 incorrect, 6 unverifiable`, and the commit adds the five review files. 472e287d's list (the cp/tee residual, REVIEW.md citers, s5, R15 control, `--version` exceptions, BASE= on six scripts, recipe, 22 paths, successor watch) matches its diff (Claim 1); `Notes: stored probe scripts left as they ran` holds (its stat touches only the doc and two new `review/` files). e55f1399 changes only `-Status: open` / `+Status: done` in the brief. 2c6d94ef's "the skilltool probe was not run" matches W1.
 
-**Evidence:** `docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348.md:1-9`, `git show 472e287d --stat`, `git show e55f1399`
+**Evidence:** `docs/reviews/code-fact-check-report-2026-12-15-probe-rerun-2-1-348.md:1-9`, `git show 472e287d --stat`, `git show e55f1399`
 
 ---
 
@@ -539,7 +539,7 @@ True for two: `python3 "$H/fakeapi.py" …` (`tools/modgap-deny-fake.sh.txt:58`,
 
 The merge's roadmap diff adds two items (`lite-review.py` crashes … at the new :46, and `fix the override-log pre-filter's silent skips`) and moves `read a range line in an answers file` from the Now block to `:523`, net +1 below :45. f076bc36 changes `:54`/`:55`/`:56` to `:55`/`:56`/`:57` and `358-363` to `359-364`, but leaves `docs/roadmap.md:44-45` unchanged (both versions of the line carry `roadmap.md:44-45`). So not every cite moved, and "a line" is net, not literal. The pass-1 rubric already recorded this as C13 (Won't-Fix).
 
-**Evidence:** `git diff c251c204^1 c251c204 -- docs/roadmap.md`, `git show f076bc36`, `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md:44`
+**Evidence:** `git diff c251c204^1 c251c204 -- docs/roadmap.md`, `git show f076bc36`, `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md:44`
 
 ---
 
@@ -566,6 +566,6 @@ The merge's roadmap diff adds two items (`lite-review.py` crashes … at the new
 
 ## Goal-Alignment Note
 
-The success criterion, verbatim: "a code-fact-check report saved to /workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348/docs/reviews/code-fact-check-report-2026-12-15-research-probe-rerun-2-1-348-r3.md, structured per the code-fact-check skill, with `Commit: e55f1399` as its first line."
+The success criterion, verbatim: "a code-fact-check report saved to /workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348/docs/reviews/code-fact-check-report-r3-2026-12-15-probe-rerun-2-1-348.md, structured per the code-fact-check skill, with `Commit: e55f1399` as its first line."
 
 This report is saved at that path, opens with `Commit: e55f1399`, and follows the skill's header, per-claim fields (plus Legibility-target) and attention summary. It covers every claim group in the brief (items 1-9). No finding is Incorrect or blocking. All six Mostly-accurate items are wording or count fixes in the doc or one commit message. The doc's main conclusions hold: every probe held on 2.1.348, P8 holds against a hook `ask`, and the `$HOME` residual is real and goes to the auto-approve item.

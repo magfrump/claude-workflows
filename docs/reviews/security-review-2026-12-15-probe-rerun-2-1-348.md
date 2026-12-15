@@ -2,7 +2,7 @@
 
 **Scope:** `git diff refs/heads/main...HEAD` (49 files, research-only): `docs/working/research-2026-12-15-probe-rerun-2-1-348.md`, `runs/probe-rerun-2-1-348-2026-12-15/{tools,harness,results,review}/*.txt`, pass-1 review files, brief status line
 **Date:** 2026-12-15
-**Based on:** final-pass code-fact-check (k=3, merged) attention items in the loop brief; pass-1 rubric `docs/reviews/code-review-rubric-2026-12-15-research-probe-rerun-2-1-348.md`; threat model H1/S1 from `main:docs/constraints.md`
+**Based on:** final-pass code-fact-check (k=3, merged) attention items in the loop brief; pass-1 rubric `docs/reviews/code-review-rubric-2026-12-15-probe-rerun-2-1-348.md`; threat model H1/S1 from `main:docs/constraints.md`
 
 Commit: e55f1399
 
