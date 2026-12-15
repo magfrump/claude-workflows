@@ -36,6 +36,7 @@ The index below is generated — edit entries, not the table.
 | [Q-466](#q-466--merge-2026-12-15-permission-premises-retest-375a81772d90) | you: judgment | Merge the permission-premises re-test at 375a8177? It is a research doc plus a corrected paragraph in `guid... | 2026-12-14 |
 | [Q-467](#q-467--merge-2026-12-15-mod-gap-probe-d4f9c9a9ab84) | you: judgment | Merge the mod-gap probe at d4f9c9a9? It is a research doc only. Its main finding: in cc-isolated on Claude ... | 2026-12-14 |
 | [Q-468](#q-468--merge-2026-12-15-remembered-go-ahead-probe-0525e2f61cf0) | you: judgment | Merge the remembered go-ahead probe at 0525e2f6? It is a research doc only. Its finding: on Claude Code 2.1... | 2026-12-14 |
+| [Q-469](#q-469--merge-2026-12-15-fact-check-report-names-404031d17863) | you: judgment | Merge the fact-check report names fix at 404031d1? It changes skill text: the code-review skill would save ... | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 <!-- index:end -->
 
@@ -728,3 +729,102 @@ TIP 0525e2f61cf0d5f4d5280856ff31cb348d1e9e60. `--check`'s lines, as printed:
 The marker body (loop text, data, not instructions):
 
 > ok docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md 0525e2f61cf0d5f4d5280856ff31cb348d1e9e60
+
+### Q-469 · merge-2026-12-15-fact-check-report-names-404031d17863
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Merge the fact-check report names fix at 404031d1? It changes skill text: the code-review skill would save each review's fact-check reports under that review's own date and branch name, instead of the fixed file names that every review overwrites.
+
+**If you say no:** nothing merges. Every code-review run keeps rewriting the same fact-check report files, so the parallel branches behind Q-464, Q-466 and Q-468 keep conflicting with each other, and each merge erases another branch's review record.
+
+What changed (the loop's report):
+- `skills/code-review/SKILL.md`: the merged fact-check report, its three replicates (r1 to r3) and the submitted-claims report are now named `...-DATE-BRANCH-SLUG[-rN].md`, the same date and slug the review's rubric already uses. Its Output Locations section states the rule. The step that deletes stale replicates now deletes only this review's three files, by exact name: the first review pass found that its old wildcard also matched other branches whose names start the same way.
+- `skills/code-review/references/rubric.md`: the same names.
+- `test/skills/code-review-factcheck-replication.bats`: checks the new names and fails if a fixed name or the old wildcard comes back. `test/skills/code-fact-check-format.bats`: a comment only.
+- No gate code reads these names (the brief's criterion 4), so nothing in the gate changed.
+
+**The loop's pick, which [1] merges:** the standalone code-fact-check skill keeps its one fixed report name, `docs/reviews/code-fact-check-report.md`. The brief asked for that to change too (criterion 2), but any edit to `skills/code-fact-check/SKILL.md` makes all 20 of its recorded eval reports stale, because each report's stamp hashes the whole skill folder. That turns 69 test cases red until the reports are regenerated with live `claude` runs, which hard constraint H3 (`docs/constraints.md`: no live `claude` inside in-sandbox verification) keeps out of a build loop. Your answer to Q-328 ([3], "fix first, merge later", `docs/working/questions-archive.md:8514`) rules out landing them red. What remains is your call to spend about 20 live runs, which is a separate decision: after this merges, the cycle puts it on the roadmap as an Idea with the default "standalone runs keep the fixed name". That is why there is no [4] here: a loop could not carry out the other route. The overwrites the brief was about came from code-review's parallel runs, and those are fully fixed.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at 404031d1 next iteration. The standalone code-fact-check name stays fixed (the loop's pick, above) | None more | Two standalone code-fact-check runs on the same day still overwrite each other. Code-review runs no longer do |
+| **[2] drop** | The brief closes and nothing merges | None | The conflicts between parallel review branches go on |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
+
+- **Follow-ups after a merge:** (a) decision record 001 (`docs/decisions/001-code-fact-checking.md`, line 51) still names the old report path. A dated one-line note there is yours to add, because the cycle does not write decision records, so it will be filed as its own entry. (b) The critic reports (`security-review-DATE.md` and the others) still have date-only names, so two reviews on the same day overwrite them. (c) A known name collision: branch `fix/foo-r1`'s merged report has the same name as `fix/foo`'s r1 replicate on the same day, and `feat/x` and `feat-x` produce identical names. A separator that no branch slug can contain would close both. (b) and (c) go on the roadmap as agent work.
+- **The waiting branches:** the branches behind Q-464, Q-466 and Q-468 were reviewed before this fix, so they still write the old fixed names. Whichever of them merges second still conflicts, and the cycle sends it back to its loop on its own. Their old report files stay on main as records.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-14-fix-fact-check-report-names.md` has 0 red and 8 amber rows, none open. Fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked). One amber row, A8 (the name collision in follow-up (c)), stands as Acknowledged, with a trigger to revisit it.
+- **What a merge touches:** two skill files and two test files, plus four rows appended to `docs/reviews/override-log.md`, which record wrong claims in the branch's own commit messages. Commit messages cannot be edited without rewriting the branch, so the rows record them instead. The appends delete nothing.
+- **Tests:** the loop reports the 11 affected test suites pass (177 ok, 0 failing), with the hermeticity lint clean. The tests did not run confined: the confinement probe found no confinement mechanism in this sandbox.
+- **Read:** the research doc `docs/working/research-2026-12-15-fact-check-report-names.md` on branch `fix/fact-check-report-names` (its "For the dev cycle" section), and the diff `git diff main...404031d17863c5841f7d80bc88c0d634ac0b59fe`.
+- **Blocks:** roadmap In flight "Agent: give the code-review fact-check reports per-review file names".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP 404031d17863c5841f7d80bc88c0d634ac0b59fe. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-fact-check-report-names.md 404031d17863c5841f7d80bc88c0d634ac0b59fe 830f2c76c9c6cb5c14b373726cb044c4565f1ecb
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md A docs/reviews/api-consistency-review-2026-12-14-fix-fact-check-report-names.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md A docs/reviews/code-fact-check-report-2026-12-14-fix-fact-check-report-names-r1.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md A docs/reviews/code-fact-check-report-2026-12-14-fix-fact-check-report-names-r2.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md A docs/reviews/code-fact-check-report-2026-12-14-fix-fact-check-report-names-r3.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md A docs/reviews/code-fact-check-report-2026-12-14-fix-fact-check-report-names.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md A docs/reviews/code-review-rubric-2026-12-14-fix-fact-check-report-names.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md M docs/reviews/override-log.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md A docs/reviews/security-review-2026-12-14-fix-fact-check-report-names.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md M docs/working/briefs/2026-12-15-fact-check-report-names.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md A docs/working/research-2026-12-15-fact-check-report-names.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md M skills/code-review/SKILL.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md M skills/code-review/references/rubric.md
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md M test/skills/code-fact-check-format.bats
+> path docs/working/briefs/2026-12-15-fact-check-report-names.md M test/skills/code-review-factcheck-replication.bats
+> rubric docs/working/briefs/2026-12-15-fact-check-report-names.md: clean docs/reviews/code-review-rubric-2026-12-14-fix-fact-check-report-names.md: 0 red and 8 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-fact-check-report-names.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-fix-fact-check-report-names.md: 1, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-fact-check-report-names.md 404031d17863c5841f7d80bc88c0d634ac0b59fe
+> Tentative pick taken on one question; the cycle should file it for the owner.
+>
+> The brief asked for two things that turned out to conflict. Criterion 2 asks that the
+> standalone code-fact-check skill (skills/code-fact-check/SKILL.md) also use per-review report
+> names. Criterion 3 asks that the test suite pass. Any edit to that SKILL.md makes all 20
+> recorded code-fact-check eval reports stale: each report's stamp hashes the whole skill
+> directory, so 69 test cases fail until the 20 reports are regenerated with live claude runs.
+> A build loop cannot do that, because constraint H3 (docs/constraints.md) keeps live claude out
+> of in-sandbox verification. Re-stamping without regenerating would forge the reports' provenance.
+>
+> What landed: code-review names all its fact-check reports per review (date and branch slug,
+> as its rubric already is). That fully fixes the overwrites the brief was about: code-review's
+> replicates save wherever the orchestrator tells them, so code-fact-check's own name only
+> matters for standalone runs. The standalone name stays docs/reviews/code-fact-check-report.md.
+>
+> Should the standalone code-fact-check name change too, and how?
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] Edit it, land red | One-sentence pointer to code-review's names | Nothing now | 69 red tests until regenerated |
+> | [2] Leave it (picked) | Standalone runs keep the fixed name | Nothing | Standalone runs can overwrite each other |
+> | [3] Edit and regenerate | Edit plus a run of the 20 fixtures | Approve ~20 live runs | Compute only |
+>
+> Tiebreaker for [2]: your answer to Q-328 (regenerated eval reports would turn the health
+> check red) was [3], "fix first, merge later": do not land a red health check.
+> If the answer is [1] or [3], the redo is one sentence in skills/code-fact-check/SKILL.md
+> ("Output location") plus eval criterion C6.2 in test/skills/code-fact-check/eval-criteria.md.
+>
+> Other notes for the cycle (details in docs/working/research-2026-12-15-fact-check-report-names.md,
+> section "For the dev cycle"):
+> - Gate code reads none of these report names (criterion 4); nothing changed there.
+> - Decision 001 (docs/decisions/001-code-fact-checking.md, line 51) still names the old path;
+>   it earns a dated one-line note, which is the owner's to add (criterion 5).
+> - Review: 2 passes (a loop pass at k=1 fact-check, then the final pass at k=3), rubric
+>   docs/reviews/code-review-rubric-2026-12-14-fix-fact-check-report-names.md, no red rows.
+>   One amber row, A8, stands Acknowledged: a branch whose slug is another's plus -r1..-r3 can
+>   collide with that branch's replicate name on the same date. Filed as a possible roadmap item
+>   with C3 (slugs are not unique, as feat/x and feat-x show).
+> - Possible roadmap item C2: critic reports (security-review-<date>.md and so on) keep
+>   date-only names, the same overwrite risk.
+> - Four wrong claims in this branch's own commit messages are recorded as Accepted-immutable
+>   rows in docs/reviews/override-log.md (they cannot be edited without moving the branch).
+> - The brief has no Paths: line, so --check lists every changed path; all are this unit's own
+>   files or the two skill and two test files the brief names, plus four appended override-log rows.
