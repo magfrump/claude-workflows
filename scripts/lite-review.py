@@ -205,10 +205,9 @@ def unparsed_rows(text, kept=None):
     parse_findings keep nothing, so every numbered line from that first
     mention on counts then. The kept rows are the line indices _parse reports
     (main() passes them from its one parse; without them _parse runs again),
-    not every line FINDING_RE accepts, so a
-    valid row that sat
-    outside the block parse_findings read (under `**FINDINGS:**`, above a
-    later `FINDINGS:`) counts too. A pipe-less numbered line counts: the count
+    not every line FINDING_RE accepts, so a valid row that sat outside the
+    block parse_findings read (under `**FINDINGS:**`, above a later
+    `FINDINGS:`) counts too. A pipe-less numbered line counts: the count
     may hold a line that is not a finding, and misses none that starts "N."
     at or below the first mention.
     Does not change the accept spec (FINDING_RE) or the exit code.

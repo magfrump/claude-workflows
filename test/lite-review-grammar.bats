@@ -215,9 +215,11 @@ This is a sentence of prose with no delimiter at all.
 }
 
 @test "NUMBERED_RE is FINDING_RE's own prefix, so every parsed row is counted as numbered" {
-  # unparsed_rows counts the numbered lines parse_findings did not keep. If the
-  # accept spec ever widens its row prefix (say to `1)`), this pin fails, so the
-  # count is widened with it instead of silently missing the new shape.
+  # unparsed_rows counts the numbered lines parse_findings did not keep, so
+  # NUMBERED_RE must match every line FINDING_RE accepts. This is a textual
+  # check: a change that rewrites the literal prefix (say `\d+[.)]` for `1)`)
+  # fails it, but an appended quantifier (`\d+\.?`) or a top-level alternation
+  # would pass it, so such a change needs its own look at NUMBERED_RE.
   run python3 - "$REPO_ROOT/scripts/lite-review.py" <<'PY'
 import importlib.util, sys
 spec = importlib.util.spec_from_file_location("lite_review", sys.argv[1])

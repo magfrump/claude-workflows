@@ -100,8 +100,8 @@ print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "nu
 }
 
 @test "a row the parser drops is counted and printed, not dropped in silence (exit stays 0)" {
-  # Two locations in the path field (here joined by `;`): the commonest dropped
-  # shape in the 2026-12-15 fix-drift replay, under any joiner.
+  # Two locations in the path field (here joined by `;`): one of the two
+  # commonest dropped shapes in the 2026-12-15 fix-drift replay, with row labels.
   stub_reply 'FINDINGS:
 1. guide.md:2 | Low | unverified claim | Layer order | Nothing in the diff shows the layer order.
 2. guide.md:2; docs/other.md:9 | Medium | docs | Two places | Both say the old thing.'
