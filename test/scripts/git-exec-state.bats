@@ -27,28 +27,48 @@ sec() {  # the digest's section 7c into $output
     output="$(sed -n '/^## 7c/,/^## 8/p' <<<"$output")"
 }
 hashof() { sec >/dev/null; sed -n 's/^Git exec state hash: //p' <<<"$output"; }
-entry() {  # $1 status, $2 hash line text: Q-001 filed OPEN on main afresh, then for ANSWERED answered seen
-    git rm -q --ignore-unmatch docs/working/questions.md docs/working/questions-archive.md; git commit -q --allow-empty -m unfile; mkdir -p docs/working
-    printf '# Q\n\n### Q-001 · x\n**Needs:** you: fyi · **Opened:** 2026-12-01 · **Status:** OPEN\n\n%s\n' "$2" > docs/working/questions.md
+entry() {  # $1 status, $2 the state's hash, $3 a heading slug in place of the pinned one: Q-001 filed OPEN on main afresh (no answers file left), then for ANSWERED answered [1]
+    git rm -rq --ignore-unmatch docs/working/questions.md docs/working/questions-archive.md docs/human-author; git commit -q --allow-empty -m unfile; mkdir -p docs/working
+    printf '# Q\n\n### Q-001 · %s\n**Needs:** you: fyi · **Opened:** 2026-12-01 · **Status:** OPEN\n\nGit exec state hash: %s\n' "${3:-git-exec-state-${2:0:16}}" "$2" > docs/working/questions.md
     git add docs/working/questions.md && git commit -q -m file
-    [[ "$1" == OPEN ]] || ans 'Q-001: seen'
+    [[ "$1" == OPEN ]] || ans 'Q-001: [1]'
 }
 ans() {  # each argument a line added to Q-001's entry, its Status set to ANSWERED, in one commit
     sed -i 's/\*\*Status:\*\* OPEN/**Status:** ANSWERED/' docs/working/questions.md
     [[ $# -eq 0 ]] || printf '%s\n' "$@" >> docs/working/questions.md
     git add docs/working/questions.md && git commit -q -m answer
 }
+afile() { mkdir -p docs/human-author; printf '%s\n' "$2" > "docs/human-author/answers-$1.txt"; git add docs/human-author && git commit -q -m answers; }  # $1 name, $2 text
 bmode() { run --separate-stderr bash "$DC" --git-exec-baseline Q-001; [ "$status" -eq 0 ] || { echo "$output"; return 1; }; }
-accept() { entry ANSWERED "Git exec state hash: $(hashof)"; bmode; }
+accept() { entry ANSWERED "$(hashof)"; bmode; }
 changed() { sec; [[ "$output" == *"changed: "* && "${output#*changed: }" == *"$1"* ]] || { echo "want $1 in: $output"; return 1; }; }  # $1 listed
+# both LABEL WANT: the rule and --check-answer on the same commit, the heading pinned to the current state. The rule
+# writes the baseline if and only if --check-answer prints "keep Q-001" (the accept rule's property is the "only if").
+# WANT: w written, d declined, r refused, or - (whatever --check-answer reads). NW counts the writes.
+both() {
+    local ca rule; rm -f .git/cw-git-exec-state
+    run --separate-stderr bash "$DC" --check-answer Q-001; ca="$output"
+    bmode; rule="$output"
+    if [[ "$rule" == "baseline written: $h" ]]; then
+        NW=$((NW + 1)); [[ "$ca" == "keep Q-001" && -e .git/cw-git-exec-state ]] || { echo "$1: written, but --check-answer: $ca"; return 1; }
+    else
+        [[ "$ca" != "keep Q-001" && ! -e .git/cw-git-exec-state ]] || { echo "$1: --check-answer: $ca, but the rule: $rule"; return 1; }
+    fi
+    case "$2" in w) [[ "$rule" == "baseline written: $h" ]] ;; d) [[ "$rule" == "declined: "* ]] ;; r) [[ "$rule" == "refuse baseline: "* ]] ;; -) : ;; *) false ;; esac \
+        || { echo "$1: want $2, got: $rule (--check-answer: $ca)"; return 1; }
+}
 @test "first run lists what git would act on, then a clean repo matches its baseline" {
     sec
     [[ "$output" == *"no baseline: the first run"* && "$output" == *"+ include.path #"* && "$output" == *"Git exec state hash: "* ]] || { echo "$output"; return 1; }
     [[ "$output" != *"core.filemode"* && "$output" != *"worktrees/lw"* && "$output" != *"worktrees/in"* ]] || { echo "$output"; return 1; }
+    h="$(sed -n 's/^Git exec state hash: //p' <<<"$output")"
+    [[ "$output" == *$'\n'"Entry heading: Q-NNN · git-exec-state-${h:0:16}"$'\n'* ]] || { echo "$output"; return 1; }  # what the cycle files the entry under
     accept
-    [[ "$output" == "baseline written: "* ]]
+    [[ "$output" == "baseline written: $h" ]]
     sec
-    [[ "$output" == *"unchanged: "* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"unchanged: "* && "$output" != *"Entry heading"* ]] || { echo "$output"; return 1; }
+    git config core.sshCommand ssh; sec
+    [[ "$output" == *"changed: "*"Entry heading: Q-NNN · git-exec-state-"* && "$output" != *"git-exec-state-${h:0:16}"* ]] || { echo "$output"; return 1; }
 }
 @test "each write git would act on is a change" {
     accept
@@ -121,88 +141,69 @@ changed() { sec; [[ "$output" == *"changed: "* && "${output#*changed: }" == *"$1
     git config --add core.sshCommand a  # the same entries as a set
     changed "~ entry-order $R/.git/config"
 }
-@test "only lines added after filing that read seen, [1] or keep accept the state (the added-lines rule)" {
-    h="$(hashof)"; local a
-    # The A19 shapes (rubric docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md), F2's "seen, but", and others.
-    for a in '1. **Answer:** [2]' '#### Answer: [2]' '**Reply:** [2]' 'No, revert this.' $'Q\xe2\x80\x91001: [2]' 'seen, but revert it' \
-        'Q-001: seen, but revert it' 'no, find out who added this' '[2]' drop 'seenx' '- **Answer:** seen' 'Q-002: seen' '| Answer | [2] |' \
-        '- [ ] Answer: [2]' '**Answer** [2]' 'Answered on 12-9: [2]' '**Answers:** [2]' '**Owner answer:** [2]' '~~Answer: [2]~~' \
-        '- **Answering "x" (date):** [2]' 'Q-001: [2] (from docs/human-author/answers-12-9-26.txt:1)'; do
-        entry OPEN "Git exec state hash: $h"; ans 'Q-001: seen' "$a"; bmode
-        [[ "$output" == "declined: Q-001's answer at docs/working/questions.md:8, a line added after filing that is not seen, [1] or keep"* ]] || { echo "$a: $output"; return 1; }
+@test "the accept rule is a filter on --check-answer: over one corpus of entries and histories it writes exactly when that prints keep" {
+    h="$(hashof)"; NW=0; local a q=docs/working/questions.md
+    # Objection shapes: the A19 examples of brief 2026-12-09-git-exec-state-accept-rule first, then the carried tests' others.
+    local shapes=('1. **Answer:** [2]' '#### Answer: [2]' '**Reply:** [2]' 'No, revert this.' $'Q\xe2\x80\x91001: [2]'
+        'seen, but revert it' 'Q-001: seen, but revert it' 'no, find out who added this' '[2]' drop 'seenx' '- **Answer:** seen' 'Q-002: seen' '| Answer | [2] |'
+        '- [ ] Answer: [2]' '**Answer** [2]' 'Answered on 12-9: [2]' '**Answers:** [2]' '**Owner answer:** [2]' '~~Answer: [2]~~'
+        '- **Answering "x" (date):** [2]' 'Q-001: [2] (from docs/human-author/answers-12-9-26.txt:1)')
+    for a in "${shapes[@]}"; do
+        entry OPEN "$h"; ans 'Q-001: seen' "$a"; both "seen, then: $a" d   # as A19 gave them: seen is no option, so none accepts
+        entry OPEN "$h"; ans 'Q-001: [1]' "$a"; both "[1], then: $a" -     # text beside an accept word: as --check-answer reads it
+        entry OPEN "$h"; ans "$a" 'Q-001: [1]'; both "$a, then [1]" -
     done
-    for a in '[1]' 'Seen' keep 'Q-001: [1]' '- q-001: keep' '  seen  '; do
-        entry OPEN "Git exec state hash: $h"; ans "$a" '' 'Q-001: seen'; bmode
-        [[ "$output" == "baseline written: $h" ]] || { echo "$a: $output"; return 1; }
-        rm -f .git/cw-git-exec-state
+    for a in 'Q-001: [1]' 'Q-001: keep' 'Q-001: 1' '- Q-001: Keep.' '**Answer:** [1]'; do entry OPEN "$h"; ans "$a"; both "$a" w; done
+    for a in 'Q-001: seen' 'Q-001: [2]' 'Q-001: drop' 'Q-001: [3]' 'Q-001: no, revert this' '[1]' keep 'Seen' '- q-001: keep'; do
+        entry OPEN "$h"; ans "$a"; both "$a" d  # another option, prose, or no answer line of the entry's own
     done
-    entry OPEN "Git exec state hash: $h"; ans; bmode  # marked ANSWERED with no answer line
-    [[ "$output" == "declined: no line added to Q-001's entry after it was filed reads seen, [1] or keep"* ]] || { echo "$output"; return 1; }
-    git rm -q docs/working/questions.md; git commit -q -m unfile; mkdir -p docs/working  # filed already answered: nothing was added
-    printf '# Q\n\n### Q-001 · x\n**Needs:** you: fyi · **Opened:** 2026-12-01 · **Status:** ANSWERED\n\nGit exec state hash: %s\nQ-001: seen\n' "$h" > docs/working/questions.md
-    git add docs && git commit -q -m q; bmode
-    [[ "$output" == "declined: no line added"* ]] || { echo "$output"; return 1; }
-    entry OPEN "Git exec state hash: $h"; echo 'Hold on: [2]' >> docs/working/questions.md; git commit -q -am obj  # by any route: an earlier commit
-    ans 'Q-001: seen'; bmode
-    [[ "$output" == "declined: "*"questions.md:7, "* ]] || { echo "$output"; return 1; }
-    entry OPEN "Git exec state hash: $h"; sed -i 's/fyi/judgment/' docs/working/questions.md; ans 'Q-001: seen'; bmode  # a filed line rewritten
-    [[ "$output" == "declined: "*"questions.md:4, "* ]] || { echo "$output"; return 1; }
-    entry OPEN "Git exec state hash: $h"; sed -i 's/\*\*Status:\*\* OPEN/**Status:** ANSWERED · no, revert this/' docs/working/questions.md; ans 'Q-001: seen'; bmode
-    [[ "$output" == "declined: "*"questions.md:4, "* ]] || { echo "$output"; return 1; }  # text beside the Status field
-    entry OPEN "Git exec state hash: $h"; sed -i 's/^### Q-001 · x$/### Q-001 · x: no, revert this/' docs/working/questions.md; ans 'Q-001: seen'; bmode
-    [[ "$output" == "declined: "*"questions.md:3, "* ]] || { echo "$output"; return 1; }  # the heading too
-    git rm -q docs/working/questions.md; git commit -q -m unfile; mkdir -p docs/working  # filed with a question heading quoted in a fence (ANSWER_AWK's quoted): the filed copy is refused
+    for a in 'Q-001: [1], but revert it' 'Q-001: keep, but revert it'; do entry OPEN "$h"; ans "$a"; both "$a" -; done  # the leading token decides there
+    entry OPEN "$h"; ans; both "marked ANSWERED with no answer line" d
+    entry OPEN "$h"; echo 'Q-001: [1]' >> $q; git commit -q -am a; both "an answer line in an entry still OPEN" r
+    # R2 (rubric docs/reviews/code-review-rubric-2026-12-10-feat-git-exec-state-accept-rule.md): Needs-shaped lines in the body say ANSWERED, the header OPEN.
+    entry OPEN "$h"
     # shellcheck disable=SC2016  # backticks are a Markdown fence here
-    printf '# Q\n\n### Q-001 · x\n**Needs:** you: fyi · **Opened:** 2026-12-01 · **Status:** OPEN\n\nGit exec state hash: %s\n\n```\n### Q-002 · y\n```\n' "$h" > docs/working/questions.md
-    git add docs && git commit -q -m q
-    # shellcheck disable=SC2016  # backticks are a Markdown fence here
-    sed -i '/^```$/,/^```$/d' docs/working/questions.md; ans 'Q-001: seen'; bmode  # gone from main's copy
-    [[ "$output" == "refuse baseline: the entry as filed could not be read: "*"(quoted)" ]] || { echo "$output"; return 1; }
-    entry OPEN "Git exec state hash: $h"; ans 'Q-001: seen'  # archived in one commit: the filing commit is still the one that filed it
-    git mv docs/working/questions.md docs/working/questions-archive.md; printf '# Q\n' > docs/working/questions.md; git add docs && git commit -q -m archive; bmode
-    [[ "$output" == "baseline written: $h" ]] || { echo "$output"; return 1; }
-}
-@test "an answers-file line naming the ID, or continuing one, declines unless it reads seen, [1] or keep; a fault refuses" {
-    h="$(hashof)"; mkdir -p docs/human-author
-    obj() {  # $1 the answers file's text: the entry reads seen, the file objects
-        entry ANSWERED "Git exec state hash: $h"; printf '%s\n' "$1" > docs/human-author/answers-12-9-26.txt
-        git add docs && git commit -q --allow-empty -m a; bmode
-        [[ "$output" == "declined: Q-001 is named in the owner's answers files at docs/human-author/answers-12-9-26.txt:$2, not as seen"* && ! -e .git/cw-git-exec-state ]] || { echo "$1: $output"; return 1; }
+    printf '\n```\n**Needs:** you: fyi · **Status:** ANSWERED\n```\n**Needs:** you: fyi · **Status:** ANSWERED\nQ-001: [1]\n' >> $q
+    git commit -q -am a; both "R2: a fenced and a later Needs line" r
+    # R3 (rubric docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md): an objection, a move between the questions files in two commits, then the answer.
+    r3() {  # $1 the objection, $2 the answer line, $3 WANT
+        entry OPEN "$h"; echo "$1" >> $q; git commit -q -am objection
+        cp $q "$BATS_TEST_TMPDIR/moved"; printf '# Q\n' > $q; git commit -q -am "move, 1 of 2"
+        cp "$BATS_TEST_TMPDIR/moved" docs/working/questions-archive.md; git add docs/working && git commit -q -m "move, 2 of 2"
+        sed -i 's/\*\*Status:\*\* OPEN/**Status:** ANSWERED/' docs/working/questions-archive.md; echo "$2" >> docs/working/questions-archive.md
+        git commit -q -am answer; both "R3: $1, a two-commit move, $2" "$3"
     }
-    obj 'Q-001: [2]' 1                     # an option against the entry's seen declines, not refuses
-    obj '**Q-001:** no, hold it' 1         # outside the Q-NNN: grammar
-    obj $'Q-001:\n\n[2]' 1                 # a bare ID line reads nothing, which is not seen
-    obj 'Q-002: [1], and see Q-001 first' 1  # named on another question's line
-    obj 'q-001: [2]' 1                     # lower case
-    obj $'Q\xe2\x80\x91001: [2]' 1         # a non-ASCII hyphen (A19)
-    obj $'Q\xc2\xad001: [2]' 1             # a soft hyphen
-    obj 'Q001: [2]' 1                      # no hyphen (A18)
-    obj 'see q 001 first' 1                # blanks for the hyphen
-    obj $'Q-001: seen\nbut revert it first' 2  # a line continuing it (A19)
-    obj $'```\nQ-001: [2]\n```' 2          # a fenced line is read too
-    entry ANSWERED "Git exec state hash: $h"; printf 'Q-001: seen\nQ-002: [2]\n\nNo to Q-003.\n' > docs/human-author/answers-12-9-26.txt
-    git add docs && git commit -q -m a; bmode  # another question's answer below it ends the continuation
-    [[ "$output" == "baseline written: $h" ]] || { echo "$output"; return 1; }
-    rm -f .git/cw-git-exec-state; echo 'Q-001: [1]' > docs/human-author/answers-12-9-26.txt; git add docs && git commit -q -m a
-    entry OPEN "Git exec state hash: $h"; ans 'Q-001: [1] (from docs/human-author/answers-12-9-26.txt:1)'; bmode  # the cycle's close of a file answer
-    [[ "$output" == "baseline written: $h" ]] || { echo "$output"; return 1; }
-    rm -f .git/cw-git-exec-state; printf 'Q-001: [1]\n' > docs/human-author/answers-12-8-26.txt; echo 'Q-001: seen' > docs/human-author/answers-12-9-26.txt
-    git add docs && git commit -q -m a; entry ANSWERED "Git exec state hash: $h"  # two files read differently (check_answer's row 17) go on to the rule
-    run bash "$DC" --check-answer Q-001; [[ "$output" == "skip Q-001: docs/human-author/answers-"*" reads "*" but docs/human-author/answers-"* ]] || { echo "$output"; return 1; }
-    bmode; [[ "$output" == "baseline written: $h" ]] || { echo "$output"; return 1; }
-    rm -f .git/cw-git-exec-state; entry OPEN "Git exec state hash: $h"; echo 'Q-001: seen' >> docs/working/questions.md; git commit -q -am a
-    bmode  # the same row 17 with the entry still OPEN: refused (final pass 1, R1)
-    [[ "$output" == "refuse baseline: Q-001 is not marked ANSWERED"* && ! -e .git/cw-git-exec-state ]] || { echo "$output"; return 1; }
-    # The same, with a fenced and a later Needs line filed OPEN, then edited to ANSWERED: only the header counts (R2).
-    git rm -q docs/working/questions.md; git commit -q -m unfile; mkdir -p docs/working
+    r3 'Q-001: [2]' 'Q-001: seen' d; r3 'No, revert this.' 'Q-001: seen' d; r3 'Q-001: [2]' 'Q-001: [1]' d; r3 'No, revert this.' 'Q-001: [1]' -
+    entry OPEN "$h"; echo 'Hold on: [2]' >> $q; git commit -q -am obj; ans 'Q-001: seen'; both "an objection in an earlier commit, then seen" d
+    entry OPEN "$h"; sed -i 's/fyi/judgment/' $q; ans 'Q-001: [1]'; both "a filed line rewritten" -
+    entry OPEN "$h"; sed -i 's/\*\*Status:\*\* OPEN/**Status:** ANSWERED · no, revert this/' $q; ans 'Q-001: [1]'; both "text beside the Status field" -
+    git rm -q $q; git commit -q -m unfile; mkdir -p docs/working  # filed already answered
+    printf '# Q\n\n### Q-001 · git-exec-state-%s\n**Needs:** you: fyi · **Opened:** 2026-12-01 · **Status:** ANSWERED\n\nQ-001: seen\n' "${h:0:16}" > $q
+    git add docs && git commit -q -m q; both "filed already answered seen" d
+    entry ANSWERED "$h"; git mv $q docs/working/questions-archive.md; printf '# Q\n' > $q; git add docs && git commit -q -m archive
+    both "archived in one commit" w
+    entry ANSWERED "$h"
     # shellcheck disable=SC2016  # backticks are a Markdown fence here
-    printf '# Q\n\n### Q-001 · x\n**Needs:** you: fyi · **Opened:** 2026-12-01 · **Status:** OPEN\n\nGit exec state hash: %s\n\n```\n**Needs:** you: fyi · **Status:** OPEN\n```\n**Needs:** you: fyi · **Status:** OPEN\n' "$h" > docs/working/questions.md
-    git add docs && git commit -q -m q; sed -i '5,$ s/OPEN/ANSWERED/' docs/working/questions.md; echo 'Q-001: seen' >> docs/working/questions.md; git commit -q -am a
-    run bash "$DC" --check-answer Q-001; [[ "$output" == "skip Q-001: docs/human-author/answers-"*" reads "* ]] || { echo "$output"; return 1; }
-    bmode; [[ "$output" == "refuse baseline: Q-001 is not marked ANSWERED"* && ! -e .git/cw-git-exec-state ]] || { echo "$output"; return 1; }
-    rm -f .git/cw-git-exec-state; printf '```\nQ-001: seen\n' > docs/human-author/answers-12-9-26.txt  # a fence never closed
-    git add docs && git commit -q --allow-empty -m a; bmode
-    [[ "$output" == "refuse baseline: "* && ! -e .git/cw-git-exec-state ]] || { echo "$output"; return 1; }
+    printf '\n```\n### Q-002 · y\n```\n' >> $q
+    git commit -q -am a; both "a question heading inside a fence: the file is not read" r
+    entry ANSWERED "$h"; printf '\n### Q-001 · git-exec-state-%s\n**Needs:** you: fyi · **Status:** ANSWERED\nQ-001: [1]\n' "${h:0:16}" >> $q
+    git commit -q -am a; both "two entries with the heading" r
+    # The owner's answers files: read as --check-answer reads them (a Q-NNN: line by the option rule; a conflict is a skip).
+    entry ANSWERED "$h"; afile 12-9-26 'Q-001: [1]'; both "a file line that agrees" w
+    entry ANSWERED "$h"; afile 12-9-26 'Q-001: [2]'; both "a file line that reads another option" r
+    entry ANSWERED "$h"; afile 12-9-26 $'Q-001:\n\n[2]'; both "a bare file line with another option below it" r
+    entry ANSWERED "$h"; afile 12-8-26 'Q-001: [1]'; afile 12-9-26 'Q-001: [2]'; both "two files that disagree" r
+    # shellcheck disable=SC2016  # backticks are a Markdown fence here
+    entry ANSWERED "$h"; afile 12-9-26 $'```\nQ-001: [1]'; both "an answers file with a fence never closed" r
+    for a in 'Q-001: seen' '**Q-001:** no, hold it' 'Q-002: [1], and see Q-001 first' 'q-001: [2]' $'Q\xe2\x80\x91001: [2]' $'Q\xc2\xad001: [2]' 'Q001: [2]' \
+        'see q 001 first' $'Q-001: [1]\nbut revert it first' $'```\nQ-001: [2]\n```'; do
+        entry ANSWERED "$h"; afile 12-9-26 "$a"; both "a file line --check-answer may not read: $a" -
+    done
+    entry OPEN "$h"; afile 12-9-26 'Q-001: [1]'; both "an open entry a file answers" r
+    [[ "$output" == *"not marked ANSWERED"* ]] || { echo "$output"; return 1; }
+    ans 'Q-001: [1] (from docs/human-author/answers-12-9-26.txt:1)'; both "the cycle's close of that file answer" w
+    afile 12-9-26 'Q-001: [2]'; both "the file line changed after the close" r
+    [ "$NW" -ge 30 ] || { echo "only $NW cases wrote a baseline: the corpus no longer tests the accept side"; return 1; }
 }
 @test "tag mode only adds fields: untagged, its records are the launcher's" {
     source "$(dirname "$DC")/../devcontainer-config/cc-exit-scan.sh"
@@ -215,20 +216,24 @@ changed() { sec; [[ "$output" == *"changed: "* && "${output#*changed: }" == *"$1
     run git_exec_snapshot "$R" "$R" tag config "$HOME/.gitconfig"  # a misspelt mode is refused, never read as launcher mode
     [[ "$status" -eq 1 && "$output" == *"unknown snapshot mode tag"* ]] || { echo "$output"; return 1; }
 }
-@test "the baseline mode refuses unless the entry is ANSWERED with the current hash; a missing baseline after a recorded hash is a change" {
+@test "the baseline mode refuses unless the entry's heading pins the current hash; a missing baseline after a recorded hash is a change" {
     h="$(hashof)"
     mkdir -p docs/working/cycles; echo "Git exec state hash: $h" > docs/working/cycles/cycle-2026-12-01.md
     sec; [[ "$output" == *"changed: the baseline"*"missing"* ]] || { echo "$output"; return 1; }
-    entry OPEN "Git exec state hash: $h"
+    entry OPEN "$h"
     bmode
     [[ "$output" == "refuse baseline: "*"not marked ANSWERED"* ]]
-    entry ANSWERED "no hash here"
-    bmode
-    [[ "$output" == "refuse baseline: "*"carries no"* ]]
-    entry ANSWERED "Git exec state hash: $h"
+    local s
+    for s in x merge-x-0123456789ab "git-exec-state-${h:0:15}" "git-exec-state-${h:0:16}: no, revert this" "git-exec-state-$h" "Git-exec-state-${h:0:16}"; do
+        entry ANSWERED "$h" "$s"; bmode  # answered keep, but not under a 7c heading (the hash line in the body is not read)
+        [[ "$output" == "refuse baseline: Q-001 is not a git exec state entry: its heading must read \"Q-001 · git-exec-state-\" and 16 hex digits"* && ! -e .git/cw-git-exec-state ]] || { echo "$s: $output"; return 1; }
+    done
+    run --separate-stderr bash "$DC" --git-exec-baseline Q-002; [[ "$status" -eq 0 && "$output" == "refuse baseline: no such entry"* ]] || { echo "$output"; return 1; }  # a skip, in --check-answer's words
+    run bash "$DC" --git-exec-baseline 'Q-001 x'; [[ "$status" -eq 1 && "$output" == *"needs one Q-NNN"* ]] || { echo "$output"; return 1; }
+    entry ANSWERED "$h"
     git config core.sshCommand ssh
     bmode
-    [[ "$output" == "changed again: "* ]]
+    [[ "$output" == "changed again: "*"not the ${h:0:16} in Q-001's heading"* ]] || { echo "$output"; return 1; }
     [ ! -e .git/cw-git-exec-state ]
     git config --unset core.sshCommand
     git config branch.main.github-pr-base-branch main  # data-only: the acknowledged hash still holds
@@ -269,7 +274,7 @@ changed() { sec; [[ "$output" == *"changed: "* && "${output#*changed: }" == *"$1
     echo x > f; echo 'f filter=p' > .gitattributes; git add f .gitattributes; git commit -q --no-verify -m f; rm -f "$M"
     git config core.fsmonitor "$P"; git config filter.p.clean "$P.f"; git config filter.p.smudge "$P.f"
     echo y >> f
-    entry ANSWERED "Git exec state hash: $(hashof)"; rm -f "$M"  # the test's own commit runs the plants
+    entry ANSWERED "$(hashof)"; rm -f "$M"  # the test's own commit runs the plants
     bmode; sec
     [ ! -e "$M" ] || { echo "a plant ran"; return 1; }
     git status >/dev/null 2>&1 || true  # control: unhardened git runs it
