@@ -1,0 +1,1 @@
+{ "permissions": { "allow": ["Bash(echo:*)", "Bash(tee:*)", "Bash(cp:*)", "Bash(cd:*)"], "deny": ["Edit(secret.txt)", "Edit(~/.qpp/**)"] } }

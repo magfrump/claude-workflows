@@ -1,0 +1,25 @@
+#!/bin/bash
+# Copies this unit's outputs and scripts into the branch's runs/ dir.
+# Outputs: the scratch prefix becomes "S" (the Edit-deny results already show
+# each session's temp dir as T). Scripts and harness files: copied unchanged,
+# every one with a .txt suffix (drop it to run).
+# usage: assemble.sh SCRATCH DEST
+set -u
+S=$(realpath -- "$1") D=$2
+mkdir -p -- "$D/results" "$D/harness" "$D/tools" || exit 1
+mask() { python3 -I -c 'import sys; sys.stdout.write(open(sys.argv[1], encoding="utf-8").read().replace(sys.argv[2], "S"))' "$1" "$S"; }
+for sub in retest edit-deny mod-gap which-code-review; do
+  mkdir -p -- "$D/results/$sub" || exit 1
+  for f in "$S/results/$sub"/*; do
+    b=$(basename "$f")
+    case $b in *.txt) out=$b;; *) out=$b.txt;; esac
+    mask "$f" > "$D/results/$sub/$out" || exit 1
+  done
+done
+# The re-test harness as it ran: Appendix A unchanged except run-all.sh (P8
+# added) and the six new p8 inputs; only those are stored (the rest is in the doc).
+for f in run-all.sh p8-ask.json p8-nohook.json p8-ask-nodeny.json p8-allow.json p8-realhook.json p8-cmds.json; do
+  cp -- "$S/retest/harness/$f" "$D/harness/$f.txt" || exit 1
+done
+cp -- "$S/crfake/fakeapi-log.py" "$D/harness/fakeapi-log.py.txt" || exit 1
+for f in "$S"/tools/*; do cp -- "$f" "$D/tools/$(basename "$f").txt" || exit 1; done

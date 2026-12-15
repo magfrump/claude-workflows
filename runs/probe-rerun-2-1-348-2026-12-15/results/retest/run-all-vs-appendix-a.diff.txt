@@ -1,0 +1,12 @@
+--- appendix-a/run-all.sh
++++ run-all.sh
+@@ -39,4 +39,9 @@
+ # P7: Edit deny against `..`, `.` and `//` spellings, the Edit tool and
+ # NotebookEdit, with a hook "ask" and with no hook (existing target files).
+ for n in p7-ask p7-nohook; do QPP_TIER=user QPP_FIXTURES=1 r "$n" "$n.json" p7-cmds.json; done
++# P8 (added 2026-12-15 for the 2.1.348 re-run): an Edit(...) deny on a Bash
++# write while a hook answers "ask" (the case the re-test's "For the dev cycle"
++# names as uncovered), with no-hook, no-deny and allow-hook controls, and the
++# real auto-approve hook (does it approve the $HOME spelling native deny misses?).
++for n in p8-nohook p8-ask p8-ask-nodeny p8-allow p8-realhook; do QPP_TIER=user QPP_FIXTURES=1 r "$n" "$n.json" p8-cmds.json; done
+ claude --version

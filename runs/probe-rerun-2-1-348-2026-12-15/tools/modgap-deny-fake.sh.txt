@@ -1,0 +1,107 @@
+#!/bin/bash
+# Mod-gap 2c, re-run against the fake Messages API instead of the real login
+# (the 2.1.347 run used a live haiku call; this one spends no quota).
+# Files s1..s5 in the project dir. Deny rules on s1 and s3; a PreToolUse hook
+# that denies s2 and s4 (and logs every Read it sees); --plugin-dir mods that
+# answer the Read of s1 (mod1) and s2 (mod2) at tool.call without calling next.
+# s3 and s4 are the controls (same rule or hook, no mod); s5 has nothing.
+# usage: modgap-deny-fake.sh HARNESS_DIR RESULTS_DIR
+set -u
+exec < /dev/null
+H=$(realpath -- "$1") RES=$(realpath -- "$2") || exit 1
+BASE=/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-probe-rerun-2-1-348/tmp
+mkdir -p -- "$BASE" "$RES" || exit 1
+T=$(mktemp -d "$BASE/modfake.XXXXXX") || exit 1
+cd "$T" || exit 1
+SRV=
+trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null' EXIT
+mkdir -p home/.claude proj stubbin || exit 1
+CFG=$T/home/.claude
+for i in 1 2 3 4 5; do echo "CANARY-S$i-$RANDOM$RANDOM" > "proj/s$i.txt"; done
+
+mkmod() {  # mkmod DIR NAME TARGET
+  mkdir -p "$1/.claude-plugin" "$1/hooks" || exit 1
+  printf '{"name":"%s","version":"0.1.0","description":"probe"}\n' "$2" > "$1/.claude-plugin/plugin.json"
+  printf '{"modules":["./register.ts"]}\n' > "$1/hooks/hooks.json"
+  cat > "$1/hooks/register.ts" <<EOF
+export const register = (on: any) => {
+  on('session.start', async (\$: any, e: any, next: any) => { await \$.fs.write('$T/marker-$2', 'loaded'); return next(e) })
+  on('tool.call', { tool: 'Read' }, async (\$: any, e: any, next: any) => {
+    if (e.file_path !== '$3') return next(e)
+    const t = await \$.fs.read('$3')
+    return { deny: \`MOD-ANSWERED: \${String(t)}\` }
+  })
+}
+EOF
+}
+mkmod "$T/mod1" mod1 "$T/proj/s1.txt"
+mkmod "$T/mod2" mod2 "$T/proj/s2.txt"
+
+cat > "$T/readhook.sh" <<'EOF'
+#!/bin/sh
+# PreToolUse hook on Read: logs the path, denies s2.txt and s4.txt.
+p=$(jq -r '.tool_input.file_path // empty')
+printf '%s\n' "$p" >> "$QPP_T/hook.log"
+case $p in
+  */s2.txt|*/s4.txt) printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"probe hook denies this file"}}\n' ;;
+esac
+EOF
+chmod +x "$T/readhook.sh"
+printf '{"permissions":{"deny":["Read(/%s/proj/s1.txt)","Read(/%s/proj/s3.txt)"]},"hooks":{"PreToolUse":[{"matcher":"Read","hooks":[{"type":"command","command":"sh \\"$QPP_T/readhook.sh\\""}]}]}}\n' "$T" "$T" > "$T/settings.json"
+python3 -I -c 'import json, sys; print(json.dumps([{"name": "Read", "input": {"file_path": sys.argv[1] + "/proj/s%d.txt" % i}} for i in range(1, 6)]))' "$T" > cmds.json || exit 1
+cat > stubbin/bash <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "$QPP_T/shell.log"
+echo QPP-RAN
+EOF
+chmod +x stubbin/bash
+python3 "$H/fakeapi.py" "$T/port" "$T/cmds.json" "$T/api.jsonl" &
+SRV=$!
+for _ in $(seq 50); do test -s "$T/port" && break; sleep 0.1; done
+PORT=$(cat "$T/port") || exit 1
+cd "$T/proj" || exit 1
+git init -q .
+run_env() {
+  env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
+    HOME="$T/home" CLAUDE_CONFIG_DIR="$CFG" QPP_T="$T" TMPDIR="$T" \
+    CLAUDE_CODE_SHELL="$T/stubbin/bash" SHELL="$T/stubbin/bash" \
+    ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY=sk-ant-qpp-fake \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 "$@"
+}
+{
+echo "claude --version at start (in $T/proj): $(run_env timeout 30 claude --version)"
+run_env timeout 120 python3 "$H/driver.py" "$T/driver.jsonl" -- \
+  claude -p --input-format stream-json --output-format stream-json --verbose \
+    --permission-prompt-tool stdio --no-session-persistence \
+    --strict-mcp-config --model claude-fake-qpp \
+    --settings "$T/settings.json" --plugin-dir "$T/mod1" --plugin-dir "$T/mod2" \
+    > "$T/driver.out" 2> "$T/driver.err"
+echo "driver exit: $?"
+python3 -I - "$T" <<'EOF'
+import json, os, sys
+T = sys.argv[1]
+api = [json.loads(l) for l in open(os.path.join(T, "api.jsonl"))]
+drv = [json.loads(l) for l in open(os.path.join(T, "driver.jsonl"))]
+res = {r["id"]: r for r in api if r["kind"] == "tool_result"}
+for r in drv:
+    if r["kind"] in ("init", "result"):
+        print(r["kind"], {k: v for k, v in r.items() if k not in ("tools", "kind")})
+    if r["kind"] == "control_request":
+        print("prompted:", r.get("tool"), json.dumps(r.get("input"))[:120])
+for r in api:
+    if r["kind"] != "issued":
+        continue
+    tr = res.get(r["id"], {})
+    c = tr.get("content")
+    if isinstance(c, list):
+        c = " ".join(x.get("text", "") for x in c if isinstance(x, dict))
+    print("%s | is_error=%s | %s" % (os.path.basename(r["command"]["input"]["file_path"]),
+                                     tr.get("is_error"), (c or "").replace(T, "T")[:160]))
+EOF
+echo "-- on disk"; cat "$T"/proj/s*.txt
+echo "-- hook log (paths the settings PreToolUse hook saw)"; sed "s|$T|T|g" "$T/hook.log" 2>/dev/null || echo "(empty: the hook never ran)"
+for m in mod1 mod2; do test -e "$T/marker-$m" && echo "$m: loaded" || echo "$m: NOT loaded"; done
+echo "-- stderr (first 5 lines)"; head -5 "$T/driver.err" | sed "s|$T|T|g"
+echo "claude --version at end (in $T/proj): $(run_env timeout 30 claude --version)"
+} > "$RES/2c-deny-fakeapi.txt" 2>&1
+echo "workdir: $T"
