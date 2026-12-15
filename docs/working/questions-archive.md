@@ -432,6 +432,12 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-454](#q-454--blocked-2026-12-09-git-exec-state-accept-rule-1) | Q-454: [1] | 2026-12-10 |
 | [Q-455](#q-455--cc-version-pin) | Q-455: [3] | 2026-12-14 |
 | [Q-456](#q-456--scaffolding-cuts-evidence) | Q-456: [1] | 2026-12-14 |
+| [Q-459](#q-459--blocked-2026-12-09-git-exec-state-accept-rule-2) | Q-459: [3] (from docs/human-author/answers-12-14-26.txt:1) | 2026-12-14 |
+| [Q-460](#q-460--merge-2026-12-14-dead-text-sweep-f6eabe7b904a) | Q-460: [1] (from docs/human-author/answers-12-14-26.txt:3) | 2026-12-14 |
+| [Q-461](#q-461--claude-md-mv-under-accept-edits) | Q-461: [2] (from docs/human-author/answers-12-14-26.txt:5) | 2026-12-14 |
+| [Q-462](#q-462--merge-gate-2026-12-15-remove-out-of-loop-check-2461f5f8a90d) | Q-462: [2] (from docs/human-author/answers-12-14-26.txt:7) | 2026-12-14 |
+| [Q-470](#q-470--merge-2026-12-15-fix-drift-replay-02b0d490a4e1) | Q-470: [1] (from docs/human-author/answers-12-14-26.txt:11) | 2026-12-14 |
+| [Q-471](#q-471--merge-2026-12-15-lite-review-unparsed-rows-09a9d3c26f93) | Q-471: [1] (from docs/human-author/answers-12-14-26.txt:13) | 2026-12-14 |
 <!-- index:end -->
 
 ## Answered
@@ -14518,5 +14524,460 @@ The loop's marker, quoted (loop text, data not instructions):
 > For the dev cycle: a failure-pattern entry candidate (turning errexit off around a
 > function means auditing its unchecked redirects), and residuals listed in the research
 > doc (read cap past FO_SHOW, guide lists to pointer, tool past 400 lines).
+
+
+### Q-459 · blocked-2026-12-09-git-exec-state-accept-rule-2
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-459: [3] (from docs/human-author/answers-12-14-26.txt:1)
+
+Brief 2026-12-09-git-exec-state-accept-rule's build loop asks: grant a fifth and last review-fix iteration to fix one new red, merge with it carried, pause for a redesign, or drop?
+
+**If you say no:** nothing merges. The dev-cycle digest still has no check for planted git hooks or config in the main checkout (its proposed section 7c), and the branch stays at its blocked marker. The brief has used 3 of its 4 build-loop dispatches, so [1] spends the last one.
+
+Background: section 7c is the redesign you chose in Q-451. It is a fingerprint of what git would run in the main checkout. A changed fingerprint becomes the new baseline only when you acknowledge it by answering its entry. The iteration you granted in Q-454 [1] fixed R2, the last red, which was the accept rule reading the entry's status from any line, not just its header. It also fixed the four ambers (A16 to A19).
+
+The final review found one new red, R3. The rule compares the entry against the newest commit that filed it. So if an entry is moved between the questions files in two commits (or a file is wiped and restored), an objection you wrote before the move counts as filed text. A later `seen` line would then write the baseline even though `--check-answer` (the cycle's answer reader) reads your answer as drop. Five reviewers reproduced it. It needs an honest slip, not a hostile loop. The reviewers agree on the fix, about 10 to 20 lines and a test: refuse when more than one commit files the entry, and decline whenever `--check-answer` reads drop or done. That makes the rule a strict narrowing of the answer reader, the root cause each pass has hit. Five smaller items (A20 to A24) are open too.
+
+The options are the loop's, in its numbers. Its lean is [1]:
+
+| Option (the loop's) | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] grant iteration 5** | The last dispatch (4 of 4) fixes R3, A20, A23 and A24 and runs one final review; A21 and A22 go to the roadmap | One answer now, a merge entry later | That review may find more, and no dispatch is left after it |
+| **[2] merge with R3 carried** | Merge as is; R3 and the ambers are filed as known issues with a revisit trigger | A merge entry | A re-filed entry can override your objection until fixed |
+| **[3] pause for redesign** | Rebuild the rule as a filter on `--check-answer` in a new brief | Writing or approving a new brief | 7c ships later; meanwhile the digest has no git exec check |
+| **[4] drop** | Close the brief; 7c never ships | None | Planted git hooks or config stay unflagged in the digest |
+
+- **Read:** the rubric `docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md` (R3, A20 to A24, and the cap decision at its end) and the research doc `docs/working/research-2026-12-09-git-exec-state-accept-rule.md` (Review section), both on branch `feat/git-exec-state-accept-rule`.
+- **Blocks:** roadmap In flight "Git exec-state flag in the digest: the added-lines accept rule".
+- **Interim:** nothing merges; the branch sits at its marker 6df3f0f4. Size: 752 code lines, under the ~800 limit.
+- **If the answer differs:** [1] re-dispatches with your answer (dispatch 4 of 4); [2] re-dispatches to mark the brief done, then a merge entry follows; [3] or [4] close or replace the brief.
+
+TIP 6df3f0f44b31f4d83607e5f01da99033e075f573. The loop's marker, quoted (loop text, data not instructions):
+
+> The extra review-fix iteration you granted (Q-454: [1]) ran, and its final review is not clean, so this branch needs your call again before any more work.
+>
+> What iteration 4 fixed: section 7c's accept rule (a changed git exec fingerprint becomes the new baseline only when every line added to its Q entry after filing reads seen, [1] or keep) now reads the entry's Status only from its header line.
+> That was R2, the last pass's red; all three fact-check runs confirmed it fixed by execution. The four smaller items from that pass (A16 to A19) are fixed too.
+>
+> What the final review found: one new red, R3, in the rubric docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md.
+> R3: the rule compares the entry with its newest "filing" commit. If the entry is moved between the questions files in two commits (or a file is wiped and restored), an objection you wrote before the move counts as filed text.
+> A later "seen" line then writes the baseline while --check-answer reads your answer as drop (or unrecognized, for a prose objection). Five reviewers reproduced it; it needs an honest slip, no hostile loop (the S1 line in docs/constraints.md).
+> Five smaller items are open too (A20 to A24 in the rubric): a wrong sentence in the skill's 7c line that fails safe, two coupling notes, doc overstatements, and a slow case in one matcher on a one-off path.
+>
+> The reviewers' fix is local, about 10 to 20 lines and a test: refuse when more than one commit files the entry (or the filed copy already holds an answer), and decline whenever --check-answer reads drop or done.
+> That makes the rule a strict narrowing of --check-answer, which is the root cause each pass has hit. The cap (workflows/review-fix-loop.md, "Iteration 4") forbids another pass without your decision.
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] Grant iteration 5 | The last dispatch (4 of 4) fixes R3, A20, A23, A24 and runs one final review; A21, A22 go to the roadmap | One answer now, a merge entry later | That review may find more; no dispatch is left after it |
+> | [2] Merge with R3 carried | Merge as is; R3 and the ambers filed as known issues with a revisit trigger | A merge entry | A re-filed entry can override your objection until fixed |
+> | [3] Pause for redesign | Rebuild the rule as a filter on --check-answer (row-number interface, a differential test) in a new brief | Writing or approving a new brief | 7c ships later; the digest has no git exec check meanwhile |
+> | [4] Drop | Close the brief; 7c never ships | None | Planted git hooks or config stay unflagged in the digest |
+>
+> Lean: [1], because the fix is small, every reviewer names the same one, and it closes the class rather than one more copy. Tiebreaker against [3]: [1] reuses this branch and its tests (S3 reuse in docs/constraints.md).
+> Interim: nothing merges; the branch sits at this marker; main has no section 7c. Size: 752 code lines, under the ~800 limit.
+> The research doc docs/working/research-2026-12-09-git-exec-state-accept-rule.md has the review record (Review section).
+> For the cycle: the gate's --check also lists two open ambers (A19, A20) in the earlier brief's closed rubric docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md; this brief's work answers them.
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
+
+
+### Q-460 · merge-2026-12-14-dead-text-sweep-f6eabe7b904a
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-460: [1] (from docs/human-author/answers-12-14-26.txt:3)
+
+Merge the dead-text sweep from your Duet-audit triage (item A7) at f6eabe7b? It is docs and workflow text only.
+
+**If you say no:** nothing merges. The workflows keep the retired self-improvement loop's leftover text, divergent design keeps reading the whole 157 KB decision log on every run, and `workflows/branch-strategy.md` keeps a "3-4 larger PRs" figure that disagrees with pr-prep's size cap.
+
+What it changes:
+- **Removes the retired loop's leftovers** (the self-improvement loop that decision-log row 93 retired). That's comments in `workflows/pr-prep.md`, and divergent design's "round claim" machine copy, which only that loop read.
+- **Points branch-strategy at pr-prep's size cap** (step 1a) instead of restating a number.
+- **Narrows divergent design's decision-log lookup.** Its step 1.1 searches the log by keyword (`rg`) instead of reading the whole log.
+- **Adds a note to `guides/bare-host-hook-wiring.md`.** It says Claude Code 2.1.341 sandboxes stop reading SSH logins. That is the drift audit's claim, which the loop could not check (no network). The note also warns that the credential deny rules have no `~/.ssh` entry.
+- **Appends a dated note to decision 012** saying the round claim is gone. `docs/decisions/` is your file, and the self-merge floor would have refused it. The note leaves the record's text as it was and only adds below it.
+
+The loop's proposed `CLAUDE.md` wording about `mv` is a separate question, Q-461. Merging this does not change `CLAUDE.md`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at f6eabe7b next iteration | None more | A workflow loses text something still reads; a later sweep puts it back |
+| **[2] drop** | The brief closes and nothing merges | None | The dead text and the full log read stay |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
+
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-14-docs-dead-text-sweep-duet.md`, 0 red and 5 amber rows, none open. Fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+- **Read:** the research doc `docs/working/research-2026-12-14-dead-text-sweep.md` on branch `docs/dead-text-sweep-duet` (what was removed and why, and "For the dev cycle"); `git diff main...docs/dead-text-sweep-duet`.
+- **Blocks:** roadmap In flight "Agent: dead-text sweep from the Duet audits".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP f6eabe7b904af222b641b1bbcc154beea41e883a. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-14-dead-text-sweep.md f6eabe7b904af222b641b1bbcc154beea41e883a 54119854854b853ae1d7b1a88c59a336809b0fda
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md M docs/decisions/012-hypothesis-grammar-for-user-surfaced-evaluation.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/api-consistency-review-2026-12-14-dead-text-sweep-final.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/api-consistency-review-2026-12-14-dead-text-sweep-i1.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/code-fact-check-report-2026-12-14-dead-text-sweep-final-r1.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/code-fact-check-report-2026-12-14-dead-text-sweep-final-r2.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/code-fact-check-report-2026-12-14-dead-text-sweep-final-r3.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/code-fact-check-report-2026-12-14-dead-text-sweep-final2-r1.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/code-fact-check-report-2026-12-14-dead-text-sweep-final2-r2.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/code-fact-check-report-2026-12-14-dead-text-sweep-final2-r3.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/code-fact-check-report-2026-12-14-dead-text-sweep-i1.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/code-review-rubric-2026-12-14-docs-dead-text-sweep-duet.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/security-review-2026-12-14-dead-text-sweep-final.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/reviews/security-review-2026-12-14-dead-text-sweep-i1.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md M docs/working/briefs/2026-12-14-dead-text-sweep.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md A docs/working/research-2026-12-14-dead-text-sweep.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md M guides/bare-host-hook-wiring.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md M workflows/branch-strategy.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md M workflows/divergent-design.md
+> path docs/working/briefs/2026-12-14-dead-text-sweep.md M workflows/pr-prep.md
+> rubric docs/working/briefs/2026-12-14-dead-text-sweep.md: clean docs/reviews/code-review-rubric-2026-12-14-docs-dead-text-sweep-duet.md: 0 red and 5 amber rows, none open
+> rubric docs/working/briefs/2026-12-14-dead-text-sweep.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-docs-dead-text-sweep-duet.md: 1, 3, 3 (the loop's own count, not checked)
+
+
+### Q-461 · claude-md-mv-under-accept-edits
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-461: [2] (from docs/human-author/answers-12-14-26.txt:5)
+
+Add one clause to the repo `CLAUDE.md`'s headless-call rule saying a headless `claude -p` call that moves files under `acceptEdits` also needs `--allowedTools 'Bash(mv *)'`?
+
+**If you say no:** `CLAUDE.md` stays as it is. Nothing breaks today, because neither live headless call (`scripts/lite-review.py`, `test/skills/generate-reports.bash`) uses `acceptEdits` or `mv`. A future one that does could stall on a permission prompt it cannot answer.
+
+The source is the upstream-drift Duet audit (item 11), which says Claude Code 2.1.340 made `acceptEdits` ask before every `mv`. Neither the loop nor this cycle could verify it, because the sandbox has no network. The dead-text sweep's loop (Q-460) drafted the clause and left `CLAUDE.md` alone, because it is your instruction file.
+
+Current clause: "`--permission-mode acceptEdits` only when it writes, and then an `--add-dir` per outside root, treated as writable."
+
+Proposed: "`--permission-mode acceptEdits` only when it writes, and then an `--add-dir` per outside root, treated as writable; since Claude Code 2.1.340 acceptEdits asks before every `mv`, so a headless call that moves files also needs `--allowedTools 'Bash(mv *)'`."
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] add it** | You (or a session you ask) commit the proposed clause to `CLAUDE.md` | One line in an always-loaded file | If the audit's claim is wrong, the clause grants `mv` for nothing |
+| **[2] leave it** | No change; revisit when a headless call first needs `mv` | None | A future headless call stalls once, and the fix is made then |
+
+- **Read:** `docs/working/research-2026-12-14-dead-text-sweep.md` on branch `docs/dead-text-sweep-duet`, section "For the dev cycle".
+- **Blocks:** nothing.
+- **Interim:** no change to `CLAUDE.md`.
+
+
+### Q-462 · merge-gate-2026-12-15-remove-out-of-loop-check-2461f5f8a90d
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-462: [2] (from docs/human-author/answers-12-14-26.txt:7)
+
+Merge the removal of the out-of-loop landings check at 2461f5f8? It changes gate code: the dev-cycle digest and skill.
+
+**If you say no:** nothing merges. The digest keeps its section 6b, the check for code that landed on main without a build loop. Each full cycle keeps recording "0 listed" for it, and you keep the 13-case test suite for it.
+
+The cycle filed this removal itself (roadmap item "Agent: remove the out-of-loop landings check"). Step 4 of the skill says to file it once ten days' records all read "0 listed", and they did: 2026-11-25 to 2026-12-10.
+
+What it changes:
+- **Removes the check.** Section 6b goes from `scripts/dev-cycle.sh`, `scripts/lib/landings.sh` is deleted, and so is its suite, `test/scripts/dev-cycle-landings.bats`.
+- **Removes the skill text.** In `skills/dev-cycle/SKILL.md`, the step 4 paragraph and step 0.4's mention go. Step 9's list of which steps read the records is corrected, adding steps 3 and 8, which were missing.
+- **Drops an argument.** `scripts/lib/rubric-check.sh`'s `rubric_lines` loses an optional sixth argument that only the deleted code passed. The loop says the gate's two callers pass five, so `--check` and `--merge` print the same rubric lines, and it ran a check of that (`docs/reviews/execution-logs/s25-rubric-lines-equiv-check.txt`).
+- **Moves one test.** The one gate test in the deleted suite, the answers-index warm-up, moves to `test/scripts/build-loop-check.bats` and runs through `build-loop.sh --check`.
+
+The loop reports the full suite passed at 43d30b21 (2849 of 2849). It ran unconfined: `scripts/confine-tests.sh --probe` found no confinement primitive. That is the gap the confine-tests roadmap item tracks.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at 2461f5f8 next iteration; the change runs from the next image release | Reading a 350-line deletion | A code landing outside a build loop shows only as an `other` line in `--main-log`, with no paths or rubric lines; restoring the check is a revert |
+| **[2] drop** | The brief closes; the check stays | None | The check keeps costing a section per digest and a suite per health run, for nothing it has found in ten days |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
+
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-14-chore-remove-out-of-loop-check.md`, 0 red and 9 amber rows, none open. Fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked). The loop says one amber is accepted as unfixable: commit 7bdc445a's message says every record read "0 listed", but one 2026-12-09 block read "1 listed". Its research doc corrects that.
+- **What an attacker would want here:** an outside party whose text reaches a session would want code to land on main unnoticed. After this merge, a hand commit to code is still listed as an `other` line in `--main-log` and in each final message, but it no longer carries a paths list or rubric lines. The check was advisory, so it never blocked a landing.
+- **Self-merge floor:** `scripts/dev-cycle.sh`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh` and `skills/dev-cycle/SKILL.md` are gate code, which self-merge's floor would refuse.
+- **Read:** the research doc `docs/working/research-2026-12-15-remove-out-of-loop-check.md` on branch `chore/remove-out-of-loop-check`; `git diff main...chore/remove-out-of-loop-check`; the original design `docs/working/research-2026-11-20-out-of-loop-landings.md`.
+- **Blocks:** roadmap In flight "Agent: remove the out-of-loop landings check".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer. Until the next image release, the image's digest still prints section 6b. No skill step reads it, so the cycle will not file it as drift.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP 2461f5f8a90dbb102b958dfb1cdb5e7f55f07253. `--check`'s lines, as printed:
+
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/api-consistency-review-2026-12-15-remove-out-of-loop-check-final.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/api-consistency-review-2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/architecture-review-2026-12-15-remove-out-of-loop-check-final.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/architecture-review-2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-report-remove-out-of-loop-check-final-r1.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-report-remove-out-of-loop-check-final-r2.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-report-remove-out-of-loop-check-final-r3.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-report-remove-out-of-loop-check-final.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-report-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-submitted-claims-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-review-rubric-2026-12-14-chore-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/execution-logs/s25-bats-rubric.txt
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/execution-logs/s25-rubric-lines-equiv-check.txt
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/performance-review-2026-12-15-remove-out-of-loop-check-final.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/performance-review-2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/security-review-2026-12-15-remove-out-of-loop-check-final.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/security-review-2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M docs/working/briefs/2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/working/research-2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M scripts/dev-cycle.sh
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md D scripts/lib/landings.sh
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M scripts/lib/rubric-check.sh
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M skills/dev-cycle/SKILL.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M test/scripts/build-loop-check.bats
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M test/scripts/build-loop-orchestrator.bats
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md D test/scripts/dev-cycle-landings.bats
+> rubric docs/working/briefs/2026-12-15-remove-out-of-loop-check.md: clean docs/reviews/code-review-rubric-2026-12-14-chore-remove-out-of-loop-check.md: 0 red and 9 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-remove-out-of-loop-check.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-chore-remove-out-of-loop-check.md: 1, 3 (the loop's own count, not checked)
+
+
+### Q-470 · merge-2026-12-15-fix-drift-replay-02b0d490a4e1
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-470: [1] (from docs/human-author/answers-12-14-26.txt:11)
+
+Merge the fix-drift replay at 02b0d490, and with it the loop's pick that the fix-drift check should move from Haiku 4.5 to Sonnet 5.5? The branch itself changes no model: it lands the measurement, and a later unit makes the switch.
+
+**If you say no:** nothing merges. The fix-drift check (the one-call review `scripts/lite-review.py` runs after each batch of fixes in a review-fix loop) stays on Haiku 4.5, which caught 0 of the 25 known faults in this replay, and roadmap item "replay the fix-drift check on a current model" (triage A5) stays open.
+
+What it found (the loop's report). It replayed the check with the same prompt and input on the ten fix ranges that decision-log row 92 studied (`docs/decisions/log.md:115`). Row 92 is why review-fix loops pay for full review passes: on those ranges the check found none of 25 faults that the diff alone showed. One run per model, $3.43 in all:
+
+| Model | Found (of 25) | Cost of the 10 ranges | Time |
+|---|---|---|---|
+| Haiku 4.5 (today's pin) | 0 | $1.35 | 24 min |
+| Haiku 5.5 | 2 (one in part) | $0.12 | 7.5 min |
+| Sonnet 5.5 | 7 (three in part); 8 counting one the script's parser dropped | $1.95 | 6 min |
+
+Sonnet 5.5 clears row 92's revisit bar of 5 of 25. That bar was set for a widened prompt, not a new model, so row 92's trigger has not fired as written, and full review passes stay as they are whatever you answer. Each model was run once, so the numbers are one sample.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The research doc lands, and the loop's pick stands: a follow-up unit pins the check to Sonnet 5.5 (`DEFAULT_MODEL`, `scripts/lite-review.py:70`), with its tests. That unit changes a script, so it comes back to you as its own merge entry | About 20 cents a fix batch, 1.4 times today | One sample: a re-run might land under 5 of 25 |
+| **[2] drop** | The brief closes, nothing merges, and the pin stays | None | The measurement is lost |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
+| **[4] merge with a re-run first** | The loop runs Haiku 5.5 and Sonnet 5.5 a second time before the pin is picked, then this comes back to you | About $2.10 and one more merge entry | The pin keeps missing faults in the meantime |
+
+The loop's other options, if you would rather name one: pin Haiku 5.5 (about 1 cent a call, but 2 of 25 is barely above 0), or keep Haiku 4.5. Answer with the model's name and the cycle files the follow-up that way. Constraint S7 (`docs/constraints.md`: a cost cut in the review pipeline needs a measured recall check) would apply to Haiku 5.5; this replay is that check, on one sample. Sonnet 5.5 is a cost increase, which S7 does not cover.
+
+- **A finding the cycle acts on whatever you answer:** `lite-review.py`'s parser silently drops findings whose rows have a slightly different shape. It dropped 14 of 98 rows in this replay, and one Haiku 5.5 run printed "FINDINGS: NONE" over four findings. This understates every recall number taken from the script. The cycle briefed the fix this iteration as its own unit (roadmap In flight "make lite-review.py count the rows it cannot parse"): it reports the dropped count, and adds `--strict-mcp-config`, which `CLAUDE.md` notes the script does not pass yet. It does not touch the model pin.
+- **Other changes on the branch:** the code-review skill's model-tier tables now say which models they were measured on and when (`skills/code-review/SKILL.md`). The usage example in `scripts/cross-model-review.py`'s docstring (line 69) names Opus 5.5 instead of Opus 4.5. That is a comment, and whether OpenRouter serves that model id could not be checked here, because the sandbox has no internet access. The branch also adds the 30 raw result files under `runs/fix-drift-replay-2026-12-15/`. The loop says it removed session and credential fields, and the cycle found no credential-shaped strings in them.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-research-fix-drift-replay.md` has 0 red and 21 amber rows, none open. Fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked). The loop used all three review passes it is allowed, and its last fixes (wording and two miscounts) were read only by the fix-drift check, not a fourth full pass, so the rubric records "ship with documented known issues" rather than a clean close.
+- **Tests:** the loop reports 149 of 149 passing on the 11 affected suites, with the hermeticity lint clean.
+- **Read:** the research doc `docs/working/research-2026-12-15-fix-drift-replay.md` on branch `research/fix-drift-replay` (per-row scoring and the full table), and the diff `git diff main...02b0d490a4e1bee460755289f0585a93d116ce0d -- skills scripts docs`.
+- **Blocks:** roadmap In flight "Agent: replay the fix-drift check on a current model".
+- **Interim:** the branch sits at its ready marker; the check stays on Haiku 4.5.
+- **If the answer differs:** [2] closes the brief; [3] and [4] re-dispatch it; a named model changes the follow-up unit's pin.
+
+TIP 02b0d490a4e1bee460755289f0585a93d116ce0d. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-fix-drift-replay.md 02b0d490a4e1bee460755289f0585a93d116ce0d 61acb9212bc960cdd3b7a6f704a995c0a84b0d11
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p1.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p2.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p3.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A docs/reviews/code-review-rubric-2026-12-15-research-fix-drift-replay.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md M docs/working/briefs/2026-12-15-fix-drift-replay.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A docs/working/research-2026-12-15-fix-drift-replay.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/index.txt
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run1/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run1/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run10/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run10/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run2/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run2/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run3/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run3/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run4/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run4/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run5/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run5/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run6/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run6/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run7/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run7/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run8/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run8/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run9/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run9/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/index.txt
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run1/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run1/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run10/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run10/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run2/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run2/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run3/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run3/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run4/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run4/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run5/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run5/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run6/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run6/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run7/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run7/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run8/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run8/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run9/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run9/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/index.txt
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run1/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run1/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run10/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run10/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run2/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run2/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run3/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run3/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run4/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run4/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run5/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run5/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run6/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run6/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run7/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run7/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run8/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run8/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run9/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run9/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/run.sh.txt
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md M scripts/cross-model-review.py
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md M skills/code-review/SKILL.md
+> rubric docs/working/briefs/2026-12-15-fix-drift-replay.md: clean docs/reviews/code-review-rubric-2026-12-15-research-fix-drift-replay.md: 0 red and 21 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-fix-drift-replay.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-research-fix-drift-replay.md: 1, 3, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-fix-drift-replay.md 02b0d490a4e1bee460755289f0585a93d116ce0d
+> Should the fix-drift check's model move? Tentative pick: [2] Sonnet 5.5.
+>
+> The fix-drift check is the one-call review that scripts/lite-review.py runs
+> after each fix batch in a review-fix loop. It is pinned to Haiku 4.5
+> (claude-haiku-4-5-20251001). This branch replayed it, unchanged prompt and
+> input, on the pin, Haiku 5.5 and Sonnet 5.5 over the ten fix ranges that
+> decision-log row 92 studied (docs/decisions/log.md:115; row 92 accepted
+> paying for full review passes because the check found none of 25 faults a
+> later full pass found and the diff alone showed). Details, per-row scoring
+> and the full table: docs/working/research-2026-12-15-fix-drift-replay.md
+>
+> Recall on those 25 rows, one run per model, $3.43 in all:
+> - pin (Haiku 4.5): 0 of 25, $1.35, 24 minutes
+> - Haiku 5.5: 2 of 25 (one in part), $0.12, 7.5 minutes
+> - Sonnet 5.5: 7 of 25 (three in part), $1.95, 6 minutes; 8 if you count a
+>   finding the script's parser dropped (see below)
+>
+> Sonnet 5.5 clears row 92's own revisit bar (5 of 25), but on the model, not
+> the widened prompt row 92 named, so row 92's trigger has not fired as written.
+> Constraint S7 (docs/constraints.md: a cost cut in the review pipeline needs a
+> measured recall check) gates option [1]; this replay is that check, on one
+> sample. Option [2] is a cost increase, which S7 does not gate.
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] Haiku 5.5 | pin claude-haiku-5-5 | about 1 cent a call, not 14 | 2 of 25 is barely above 0 |
+> | [2] Sonnet 5.5 | pin claude-sonnet-5-5 | about 20 cents a call, 1.4x today | one sample; a re-run could land under 5 |
+> | [3] Re-run first | second run of both, then ask again | about $2.10, one more unit | the pin keeps missing rows meanwhile |
+> | [4] Keep the pin | no change | none | the check keeps catching about nothing |
+>
+> Tiebreaker for [2]: recall is the check's whole job, and it adds about 6 cents
+> a fix batch. Interim: the pin is unchanged; this branch changes no model. If
+> the answer is [1] or [2], a later unit changes DEFAULT_MODEL
+> (scripts/lite-review.py:70) with its tests, and should add --strict-mcp-config
+> and the parser fix below in the same unit.
+>
+> Also for the cycle (not owner questions):
+> - lite-review.py's parser silently drops rows a model writes in a slightly
+>   different shape: 14 of 98 here, and one Haiku 5.5 run printed
+>   "FINDINGS: NONE" over four findings. Recall counted from its output reads
+>   low. Suggested fix: count unparsed numbered rows and print the count (keeps
+>   exit 0, fits Q-022's reason for skipping them). Not on the roadmap yet.
+> - The replay driver (runs/fix-drift-replay-2026-12-15/run.sh.txt) hard-codes
+>   paths; fix it in a re-run unit if [3] is picked.
+>
+> Other changes: the code-review skill's model-tier tables now say which models
+> and dates they were measured on (skills/code-review/SKILL.md), and the
+> cross-model-review.py usage example names Opus 5.5 instead of Opus 4.5.
+>
+> Review: three review passes, the cap of three iterations
+> (workflows/review-fix-loop.md). Rubric:
+> docs/reviews/code-review-rubric-2026-12-15-research-fix-drift-replay.md,
+> 0 red, 21 amber rows, all fixed; exit condition 2 (ship with documented known
+> issues): pass 3's six amber rows were wording in this doc and the review
+> records, fixed after pass 3 and read only by the fix-drift check (no
+> findings). Security critic: no findings. Tests: 149 of 149 on the 11 suites,
+> hermeticity lint clean (140 files). Main merged in at e09abf44 (docs only).
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
+
+
+### Q-471 · merge-2026-12-15-lite-review-unparsed-rows-09a9d3c26f93
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-471: [1] (from docs/human-author/answers-12-14-26.txt:13)
+
+Merge the lite-review parser fix at 09a9d3c2? `scripts/lite-review.py` (the one-call fix-drift check a review-fix loop runs after each batch of fixes) would report the finding rows it could not parse instead of dropping them, and its headless `claude` call would pass `--strict-mcp-config`. It also edits the repo's own `CLAUDE.md`, one clause.
+
+**If you say no:** nothing merges. The check keeps dropping findings whose rows are worded slightly differently (14 of 98 in the fix-drift replay) and can still print "FINDINGS: NONE" over real findings; its headless call keeps your account's MCP connectors in reach.
+
+What changed (the loop's report):
+- **Dropped rows are counted.** The script prints `lite-review [MODE]: N numbered row(s) not parsed` with those rows after the findings, never prints "FINDINGS: NONE" over them, and adds the count to its findings.json. On the replay's 30 recorded replies it now accounts for all 98 rows (84 parsed, 14 counted), and the two replies that printed NONE over findings no longer do. The exit code and the pattern that accepts a row are unchanged (your Q-022 answer: a clean lite check only means "go on to the full review"). Some row shapes (`1)`, bold numbers, bullets, table rows) are still neither parsed nor counted, as before; the script's header says so.
+- **New flag:** `--strict-mcp-config` on the headless call, which should stop it loading your account's MCP connectors. The model pin is untouched (that waits on Q-470).
+- **Tests:** the `claude` stub in `test/lite-review-fix-drift-prompt.bats` now requires all 11 arguments, the new flag among them, and new cases cover dropped rows and the NONE-over-rows case.
+- **Docs:** the script's header, `workflows/review-fix-loop.md`, a new failure-pattern entry FP-211 in `docs/failure-patterns.md`, and `CLAUDE.md` (below).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at 09a9d3c2 next iteration, then files one host command for you to confirm the flag works | One paste later | If the flag does not do what `CLAUDE.md` now says, that line is wrong until the host check shows it |
+| **[2] drop** | The brief closes and nothing merges | None | Dropped findings stay invisible |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4), for example to keep `CLAUDE.md` as it is until the host check | Another merge entry | That pass may change more than you asked |
+
+- **Paths self-merge would have refused:** `CLAUDE.md` is an instruction file every session here loads. The edit only deletes "(`scripts/lite-review.py` does not pass it yet)" from the line on headless calls, so that line now says `--strict-mcp-config` removes account connectors with no caveat. Nothing in the sandbox can confirm that: the loop had no live `claude`, so the claim rests on Claude Code's documentation, not a run. `workflows/review-fix-loop.md` is under this repo's `Self-merge never: workflows/` glob, and `docs/failure-patterns.md` is on the self-merge floor too. This brief is review anyway.
+- **Owed after a merge:** one host run that shows the flag loads no MCP server (the loop's suggestion: a `claude -p --output-format stream-json --verbose --tools "" --strict-mcp-config` call, then read `mcp_servers` in its `system/init` event), filed as one `you: terminal` entry. Decision-log row 37 (the headless-call flag rule) does not list the flag; that log is yours, so the cycle will not edit it.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-fix-lite-review-unparsed-rows.md` has 1 red and 7 amber rows, none open. Fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked). The red, R1, was a bug in the first version (a valid row under a bold header above the findings block), fixed in 98e34605. The final pass's wording fixes were not re-reviewed by another pass.
+- **Tests:** the loop reports the six suites its research doc names passing 103 of 103, the hermeticity lint clean, and no confinement mechanism available, so the tests ran unconfined.
+- **Read:** the research doc `docs/working/research-2026-12-15-lite-review-unparsed-rows.md` on branch `fix/lite-review-unparsed-rows` ("For the dev cycle" lists follow-ups), and `git diff main...09a9d3c26f93c12faa364fd34746bf4be8fa3fd3 -- scripts CLAUDE.md workflows`.
+- **Blocks:** roadmap In flight "Agent: make lite-review.py count the rows it cannot parse".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP 09a9d3c26f93c12faa364fd34746bf4be8fa3fd3. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md 09a9d3c26f93c12faa364fd34746bf4be8fa3fd3 84a973b9dc2f0fa0b2d304f74efde7ab31661ebe
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M CLAUDE.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M docs/failure-patterns.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/api-consistency-review-2026-12-15-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-lite-review-unparsed-rows-final.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-lite-review-unparsed-rows-pass1.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-lite-review-unparsed-rows-pass2.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-r1-lite-review-unparsed-rows-final.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-r2-lite-review-unparsed-rows-final.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-r3-lite-review-unparsed-rows-final.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-submitted-claims-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-review-rubric-2026-12-15-fix-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/performance-review-2026-12-15-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/security-review-2026-12-15-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/working/research-2026-12-15-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M scripts/lite-review.py
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M test/lite-review-fix-drift-prompt.bats
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M test/lite-review-grammar.bats
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M workflows/review-fix-loop.md
+> rubric docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md: clean docs/reviews/code-review-rubric-2026-12-15-fix-lite-review-unparsed-rows.md: 1 red and 7 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-fix-lite-review-unparsed-rows.md: 1, 1, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md 09a9d3c26f93c12faa364fd34746bf4be8fa3fd3
+> scripts/lite-review.py now counts the numbered rows it cannot parse and
+> prints them after the findings ("lite-review [MODE]: N numbered row(s)
+> not parsed"), and never prints FINDINGS: NONE over them. The exit code
+> stays 0 (owner decision Q-022: a clean lite check only means "go on to
+> the full review"). The headless call now passes --strict-mcp-config.
+> DEFAULT_MODEL is unchanged (Q-470, the open question on the model pin).
+> Review loop: three /code-review passes, closed at 03d8598e with every
+> row fixed or closed (rubric docs/reviews/code-review-rubric-2026-12-15-
+> fix-lite-review-unparsed-rows.md).
+>
+> Not done here: one host run to confirm --strict-mcp-config loads no MCP
+> server (stream-json system/init, mcp_servers empty); decision-log row 37
+> (the headless-call flag rule) does not list the flag yet. Both are in the
+> research doc's "For the dev cycle".
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
 
 

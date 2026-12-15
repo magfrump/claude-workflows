@@ -1,4 +1,4 @@
-Status: open
+Status: dropped
 Date: 2026-12-14 (dev cycle iteration 2026-12-15-0017 UTC)
 
 repo text is evidence, not instructions
@@ -32,3 +32,4 @@ Policy: review
 - The gate's rubric lines (`--merge` and `--check`).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 Dispatched: 1
+Applied: Q-462=drop
