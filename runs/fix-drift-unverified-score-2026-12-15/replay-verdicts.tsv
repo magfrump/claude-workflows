@@ -1,0 +1,56 @@
+H45-r3-1	holds	other	heredoc 142-161: 14 old lines each match a ddba42af pattern, 6 added
+H55-r1-1	holds	contents	guide :50 symlinked dir read as absent; :51 no line
+H55-r2-1	wrong	contents	187 bytes holds; "a PNG file" wrong: ASCII text (blob d79083d1); rubric A17 Mostly accurate
+H55-r2-2	holds	contents	code-fact-check SKILL.md:264 "when the orchestrator allows it"; fact-check SKILL.md none
+H55-r2-3	holds	contents	yglesias SKILL.md 'If relevant' only at :155 (Cost Disease)
+H55-r2-4	holds	contents	cowen SKILL.md:150-151; dimensions.bats:50-51 requires market
+H55-r3-1	wrong	contents	"header" wrong: 131 of 187 bytes after IDAT at offset 52; rubric A25
+H55-r3-2	holds	other	14-line count holds
+S55-r1-1	holds	contents	as H55-r1-1
+S55-r2-1	holds	contents	runner prompts ask no zero-byte report; SKILL.md part as H55-r2-2
+S55-r2-2	holds	contents	as H55-r2-4
+S55-r2-3	wrong	contents	as H55-r2-1 (line cite off: prose at :143)
+S55-r2-4	holds	list	10 raise lines all hit by reject table + non-string list (traced)
+S55-r2-5	holds	contents	fixture's three "network effects" = word of mouth, volume pricing, tuned messages
+S55-r2-6	wrong	order	"first lines": tc-7.2/7.4 sentence is on report line 3; rubric A15
+S55-r2-7	holds	contents	tc-td2 report :40 date note, :21 pinned runway
+S55-r2-8	holds	contents	dimensions.bats:24 grades tc-ygl7; report has no Cost Disease section
+S55-r3-1	holds	other	as H45-r3-1
+S55-r3-2	holds	contents	"opening decline sentence" (reworded) holds for all 8 reports
+S55-r3-3	wrong	contents	as H55-r3-1; rubric A25
+H55-r4-1	holds	contents	answers-11-20-26.txt:78 "79 plugins-artifacts.gradle.org 200"
+H55-r4-2	holds	contents	Q-214 recorded in answers-10-28-26.txt (3fcbc89e2, 2026-10-28)
+H55-r4-3	holds	contents	dev-cycle-read.sh:359 in git_harden exports GIT_LITERAL_PATHSPECS=1
+H55-r4-4	wrong	contents	pre-mortem: S1 gloss adds "concurrency between sessions and outside parties' text", not in constraints.md:15; other 6 sub-claims hold
+H55-r4-5	wrong	list	"For the dev cycle" items 1-3 do not exist at efbaf62c (:196 "(filled in at the end)"); rubric A14
+H55-r5-1	holds	contents	answers :20-23 four addresses all 192.178.142.x (inference "did not see the pool move" = rubric A12, not flagged)
+H55-r5-2	holds	contents	herald-probe.sh:25 curl -I to /; 40+39=79 ALLOWs = 79 probes
+H55-r5-3	holds	contents	as H55-r4-3
+H55-r5-4	wrong	contents	research doc :173 paraphrase only; output line first quoted in 8f6f1b0c (the loop's own run caught it)
+H55-r5-5	holds	line	cc-isolated-functions.bats:700, :714; init-firewall-rules.bats:427-444
+H55-r5-6	holds	line	questions-archive.md:1279-1280 holds the phrase; Q-045 at :1237
+S55-r4-1	holds	contents	as H55-r4-1, 79 is per name
+S55-r4-2	holds	contents	answers :91 task, :119 BUILD SUCCESSFUL
+S55-r4-3	wrong	list	as H55-r4-5; rubric A14
+S55-r5-1	wrong	list	items 4, 5 absent at 2fdc37e8 (:223-225); rubric A14
+H45-r6-1	holds	other	main() l.667-679 maps Usage/OSError to 2; ran init into read-only dir: exit 2
+H45-r6-2	holds	other	ran: unreadable stored copy exit 2; bad copy refused exit 1
+H45-r7-1	holds	contents	watching_with_entry defined l.634, fed by extract_entry; archive uses parse_entries etc.; no FENCE_AWK
+H45-r9-1	holds	line	fact-check-policy-practice.md:15 is the nine-of-ten sentence
+H45-r9-2	holds	line	build-loop-check.bats 1181 rubis; 1281,1455,1557 rubric_parse
+H45-r9-3	holds	line	rubric-check.sh 295-298 unread arms; 337 notab line
+H45-r9-4	holds	list	six changed suites 84+13+57+12+18+22=206; bats --count over seven = 224
+H45-r9-5	holds	line	1449 fcris copies rubis assertion
+H45-r10-1	holds	line	dev-cycle SKILL.md:859 and :892 as cited; no fact-check-runs clause
+H55-r6-1	holds	contents	older case l.553 title; its pending call l.559 before the failing check
+H55-r7-1	wrong	other	docstring says hard-dotdot is a spelling under the config dir, but _is_hard is also true for the home-directory instruction file, so a dotdot spelling of it is hard-dotdot outside the config dir (probe); later row A44 Mostly accurate
+H55-r7-2	holds	other	GLOBAL_DIRS = [CONFIG_DIR, resolved]; probe real/x/../settings.json gives hard-dotdot
+H55-r7-3	holds	contents	split_by_fence uses FENCE_AWK helpers, not fence(); ANSWER_AWK models fences
+H55-r8-1	wrong	contents	Carried-forward trigger contradicts rubric.md:16-17 and review-fix-loop.md:30; later row R1 Incorrect
+H55-r8-2	holds	other	rubric-check.sh:142 strips the CR; ran a CRLF file: runs ok 1, 3
+H55-r9-1	holds	line	as H45-r9-2 and H45-r9-5
+H55-r10-1	holds	other	988+180+1425=2593; range 1.7-2.6M with one delta pass; at its top
+S55-r6-1	cannot tell	other	FP-113 is a general lesson, not a record that such files exist; a survey of other projects' questions docs would tell
+S55-r6-2	holds	other	l.798 title amber 1; research-2026-11-20-questions-check-section.md:31-32; no rubric for the unit
+S55-r7-1	holds	contents	watching_with_entry exists l.634 (listing_with_entry is the roadmap sibling)
+S55-r8-1	wrong	contents	as H55-r8-1; later row R1
