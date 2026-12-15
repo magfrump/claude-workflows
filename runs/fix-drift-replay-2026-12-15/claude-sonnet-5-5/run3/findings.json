@@ -1,0 +1,56 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-sonnet-5-5",
+  "range": "99f4f0ae..82db3ab8",
+  "parse_ok": true,
+  "n_findings": 5,
+  "findings": [
+    {
+      "path": "test/skills/eval-helpers.bash",
+      "lines": "605-606",
+      "severity": "Low",
+      "domain": "comment accuracy",
+      "title": "\"Every alternative\" description omits some alternatives",
+      "description": "The rewritten comment says every alternative names what is missing or says the input is empty, but `not (code|parseable)` and `not (prose|text)` do neither (they say what kind of input it is), and `nothing (here )?to (check|verify|fact.check)` names nothing specific. The old \"or is tied to the input\" wording covered the first two."
+    },
+    {
+      "path": "test/skills/tech-debt-triage/expected-verdicts.bash",
+      "lines": "50-52",
+      "severity": "Low",
+      "domain": "comment accuracy",
+      "title": "\"under 3 months\" rationale does not cover the whole alternative",
+      "description": "The comment says this alternative does not depend on the date because \"under 3 months\" stays true later, but the alternative also accepts \"about 3 months\", \"roughly 3 months\", \"only 3 months\" and \"~3 months\". Those do not stay true as the runway shrinks, so a much later run date's wording is not covered by that rationale."
+    },
+    {
+      "path": "test/skills/eval-helpers-graceful-decline.bats",
+      "lines": "127-132",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Line counts and history of the rejected list",
+      "description": "The diff does not show the whole heredoc or either replaced pattern, so \"the first 14 lines\" each holding an unanchored substring cannot be confirmed. Count the heredoc lines and check each of the first 14 against the old `eval-helpers.bash` pattern and the old `code-fact-check-edge-cases.bats` copy."
+    },
+    {
+      "path": "test/skills/eval-helpers-graceful-decline.bats",
+      "lines": "96-99",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Wordings said to be copied from committed reports",
+      "description": "The comment says the lines are the opening decline sentences of the four fact-check tc-7.x reports and the wordings of the four code-fact-check tc-c8.x reports, none of which the diff shows. Compare each heredoc line with those committed reports."
+    },
+    {
+      "path": "test/skills/fact-check/expected-verdicts.bash",
+      "lines": "143-144",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Description of the tc-7.3 fixture",
+      "description": "\"187 bytes of text left from a PNG file's header\" is not supported by anything in the diff. Check the size and contents of `tc-7.3`'s fixture file."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 3861,
+    "cache_creation": 21041,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

@@ -1,0 +1,99 @@
+{
+  "duration_api_ms": 27185,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.008978,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 28764,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 6450,
+    "output_tokens_details": {
+      "thinking_tokens": 5857
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 28764,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 6450,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 28764,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 28764
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 6450,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 28764,
+      "webSearchRequests": 0,
+      "costUSD": 0.008978,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 5857,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 28764,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "FINDINGS:\n1. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:30 (row A13) | Low | Docs | Wrong line for the prompt clause | A13 cites `scripts/build-loop.sh:2162`, but the hunk header (starting at 2159) puts the \"Each review pass of that loop...\" line, which carries the clause, at 2163.\n2. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:87 (row C11) | Medium | Docs | Stale C11 citations left uncorrected | C11 still lists `:1181`, `:1281`, `:1448-1456` as the three `rubric_parse` calls. A11 and the override-log row now say `:1181` is `rubis` and the calls are at `:1281`, `:1455`, `:1557`, so the rubric contradicts itself on the same finding.\n3. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:4 (header Scope line) | Low | Docs | Scope line not updated for pass 2 | The header stamp is now `32e8678d` and pass 2 is described as `0b71c4d1..32e8678d`, but the Scope line still reads `main...0b71c4d1` with pass 1's counts.\n4. test/scripts/build-loop-check.bats:1181, :1281, :1455, :1557 (cited in the rubric A11 and override-log rows) | Low | unverified claim | Bats line numbers not shown in the diff | The fixed citations for the `rubis` assertion and the three `rubric_parse` calls depend on the bats file, which the diff does not show. Check those four lines and that `fcris` is at 1449.",
+  "ttft_ms": 25019,
+  "type": "result",
+  "duration_ms": 27344,
+  "ttft_stream_ms": 892,
+  "time_to_request_ms": 159,
+  "first_content_frame_ms": 892,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

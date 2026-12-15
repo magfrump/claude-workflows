@@ -1,0 +1,16 @@
+#!/bin/bash
+# usage: run.sh MODEL  -- replays the ten ranges through lite-review.py fix-drift
+set -u
+M=$1
+REPO=/workspace/.worktrees/wt-2026-12-15-fix-drift-replay
+OUT=/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-fix-drift-replay/replay/$M
+mkdir -p "$OUT" || exit 1
+i=0
+for r in 13562ca9..06cdbbec 0830c605..125fe9fc 99f4f0ae..82db3ab8 c4ffb10d..efbaf62c 2b5bd342..2fdc37e8 f79dcd92..847b9f6f f8b25b80..81147a4d 43492dba..2857de7b 32e8678d..6c431b84 6c431b84..ce8a908b; do
+  i=$((i+1))
+  d="$OUT/run$i"
+  mkdir -p "$d"
+  timeout 660 python3 "$REPO/scripts/lite-review.py" --repo "$REPO" --range "$r" --mode fix-drift --model "$M" --out "$d" > "$d/stdout.txt" 2> "$d/stderr.txt"
+  echo "$r rc=$?" >> "$OUT/index.txt"
+done
+touch "$OUT/DONE"

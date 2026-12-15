@@ -1,0 +1,99 @@
+{
+  "duration_api_ms": 25710,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.122778,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 21041,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 3861,
+    "output_tokens_details": {
+      "thinking_tokens": 3128
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21041,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3861,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 21041,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 21041
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 3861,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 21041,
+      "webSearchRequests": 0,
+      "costUSD": 0.122778,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3128,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 21041,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "FINDINGS:\n1. test/skills/eval-helpers.bash:605-606 | Low | comment accuracy | \"Every alternative\" description omits some alternatives | The rewritten comment says every alternative names what is missing or says the input is empty, but `not (code|parseable)` and `not (prose|text)` do neither (they say what kind of input it is), and `nothing (here )?to (check|verify|fact.check)` names nothing specific. The old \"or is tied to the input\" wording covered the first two.\n2. test/skills/tech-debt-triage/expected-verdicts.bash:50-52 | Low | comment accuracy | \"under 3 months\" rationale does not cover the whole alternative | The comment says this alternative does not depend on the date because \"under 3 months\" stays true later, but the alternative also accepts \"about 3 months\", \"roughly 3 months\", \"only 3 months\" and \"~3 months\". Those do not stay true as the runway shrinks, so a much later run date's wording is not covered by that rationale.\n3. test/skills/eval-helpers-graceful-decline.bats:127-132 | Low | unverified claim | Line counts and history of the rejected list | The diff does not show the whole heredoc or either replaced pattern, so \"the first 14 lines\" each holding an unanchored substring cannot be confirmed. Count the heredoc lines and check each of the first 14 against the old `eval-helpers.bash` pattern and the old `code-fact-check-edge-cases.bats` copy.\n4. test/skills/eval-helpers-graceful-decline.bats:96-99 | Low | unverified claim | Wordings said to be copied from committed reports | The comment says the lines are the opening decline sentences of the four fact-check tc-7.x reports and the wordings of the four code-fact-check tc-c8.x reports, none of which the diff shows. Compare each heredoc line with those committed reports.\n5. test/skills/fact-check/expected-verdicts.bash:143-144 | Low | unverified claim | Description of the tc-7.3 fixture | \"187 bytes of text left from a PNG file's header\" is not supported by anything in the diff. Check the size and contents of `tc-7.3`'s fixture file.",
+  "ttft_ms": 21137,
+  "type": "result",
+  "duration_ms": 25857,
+  "ttft_stream_ms": 568,
+  "time_to_request_ms": 149,
+  "first_content_frame_ms": 568,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

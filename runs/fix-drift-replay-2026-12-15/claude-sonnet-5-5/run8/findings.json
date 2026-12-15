@@ -1,0 +1,40 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-sonnet-5-5",
+  "range": "43492dba..2857de7b",
+  "parse_ok": true,
+  "n_findings": 3,
+  "findings": [
+    {
+      "path": "skills/code-review/references/rubric.md",
+      "lines": "45-48",
+      "severity": "Low",
+      "domain": "docs",
+      "title": "\"Prints as missing\" no longer holds for every rubric",
+      "description": "The fix stops `rubric_lines` printing any `fact-check-runs` line for a file with no red or amber table. The edited paragraph still says `--check`/`--merge` print the line, that \"a rubric without the line prints as `missing`\", and that a bad or repeated line is named, with no such exception."
+    },
+    {
+      "path": "skills/code-review/references/rubric.md",
+      "lines": "42-44",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "New-loop triggers not shown in the diff",
+      "description": "The added text says a new loop is one of: the first on a branch, one that finds `Loop closed at`, or one whose file opens with the Carried forward table. Check these against the loop-boundary and marker-reset rules in `skills/code-review/SKILL.md` (Step 1 and the short-circuit marker rules) and elsewhere in `rubric.md`."
+    },
+    {
+      "path": "docs/reviews/override-log.md",
+      "lines": "954",
+      "severity": "Informational",
+      "domain": "docs",
+      "title": "Line range for the rubric.md rule is out of date",
+      "description": "The new row cites `skills/code-review/references/rubric.md:29-45` for the whole `Fact-check runs:` rule, but this commit lengthens that paragraph by about three lines, so its end (the `--check`/`--merge` and not-checked sentences) now falls past line 45."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 8016,
+    "cache_creation": 54653,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

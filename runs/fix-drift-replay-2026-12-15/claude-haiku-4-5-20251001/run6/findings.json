@@ -1,0 +1,15 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-4-5-20251001",
+  "range": "f79dcd92..847b9f6f",
+  "parse_ok": true,
+  "n_findings": 0,
+  "findings": [],
+  "tokens": {
+    "input": 9,
+    "output": 15609,
+    "cache_creation": 28221,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

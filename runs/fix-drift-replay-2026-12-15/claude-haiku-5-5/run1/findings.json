@@ -1,0 +1,24 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-5-5",
+  "range": "13562ca9..06cdbbec",
+  "parse_ok": true,
+  "n_findings": 1,
+  "findings": [
+    {
+      "path": "guides/cross-project-board.md",
+      "lines": "38",
+      "severity": "Medium",
+      "domain": "prose drift",
+      "title": "\"Every such line starts UNREADABLE\" is contradicted by the board's own output",
+      "description": "The paragraph now says every unreadable-project line starts `UNREADABLE` or `no questions doc on main`. The same diff's tests and `collect_repo` produce `feedback UNREADABLE: \u2026`, `weekly UNREADABLE: \u2026` and `feedback NOT COMPARED: \u2026` lines, which start with the line kind instead. Reword the sentence or list those prefixes."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 7646,
+    "cache_creation": 48995,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}
