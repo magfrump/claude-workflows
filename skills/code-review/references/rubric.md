@@ -117,6 +117,8 @@ advisory band could never be estimated. Mark each row `🟢 Open`, `Fixed`, `Won
 
 ## ↩️ Considered Overrides
 
+Scan: pre-filter, 41 of 1052 rows
+
 Rows lifted from `docs/reviews/override-log.md` that matched the current diff per the
 Step 3.5 scan. Each row records how the current run treated the prior call.
 
@@ -126,6 +128,8 @@ Step 3.5 scan. Each row records how the current run treated the prior call.
 
 If no rows matched, replace the table with the single line: "No prior overrides
 matched this diff." The heading must still appear so absence is auditable across runs.
+The `Scan:` line stays either way; when the pre-filter could not run, it reads
+`Scan: full read (<its stderr line, or the scope>)` (SKILL.md Step 3.5).
 
 ---
 

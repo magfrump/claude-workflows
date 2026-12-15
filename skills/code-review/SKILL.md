@@ -70,7 +70,7 @@ sub-agent you dispatched has reported.
 If a sub-agent fails or returns empty, say so in the synthesis rather than filling the gap
 yourself — a silent gap reads as coverage the review never had.
 
-Read `docs/reviews/override-log.md` during Step 3.5 of "Before You Begin" and surface every
+Scan `docs/reviews/override-log.md` during Step 3.5 of "Before You Begin" (through its pre-filter script) and surface every
 matching row in both deliverables. When the scan returns nothing, emit the "no prior overrides
 matched this diff" sentinel explicitly — without it the log becomes write-only and nobody can
 tell a clean scan from a skipped one. See [Override-Log](#override-log) for capture format.
@@ -170,7 +170,13 @@ If the diff touches files that appear in a prior `docs/reviews/*.md` report from
 
 ### Step 3.5: Scan the override log for prior decisions matching the current diff
 
-Read `docs/reviews/override-log.md` in full **before** rendering any findings. (Create the file if it does not yet exist using the format in [`references/override-log.md` § Capture format](references/override-log.md#capture-format) — the first override row landing in this run is itself capture, not just consumption.) For each row in the log's entry table, decide whether it applies to the current diff by checking, in order:
+Read the log's candidate rows **before** rendering any findings. (Create `docs/reviews/override-log.md` if it does not yet exist using the format in [`references/override-log.md` § Capture format](references/override-log.md#capture-format) — the first override row landing in this run is itself capture, not just consumption.) The log is too large to read whole on every pass (about 470 KB), so get the candidates from the pre-filter, with the scope from Step 1 as a git range (`main...HEAD` by default, `<sha>..HEAD` on a loop pass, or the `--range` value):
+
+```bash
+python3 scripts/override-log-prefilter.py --range main...HEAD
+```
+
+It prints a `#` summary line, then the table header and each row that names a changed file, a file in a changed file's directory, a path the changed lines name, a function the diff edits, this branch or one of its commits, or no file at all, verbatim after `L<line> <rule>` (the script's header lists the rules). It drops only rows none of these reach, and it never writes the log. Apply the checks below to the printed rows. Read `docs/reviews/override-log.md` in full instead when the scope is not a git range (`--files`, `--staged`, `--pr`), or when the script exits non-zero: its stderr line names what it could not read. Either way, the rubric's `## ↩️ Considered Overrides` section opens with one line saying how the scan ran: `Scan: pre-filter, <N> of <M> rows` (from the summary line), or `Scan: full read (<the stderr line, or the scope>)`. For each candidate row, decide whether it applies to the current diff by checking, in order:
 
 1. **Location match.** The `Finding` cell records a `path/to/file:line` location. If the file is in the current diff and the line is within ±20 lines of a changed hunk, the entry is a candidate.
 2. **Category match.** If no location match, but the finding's category (security/auth, performance, API consistency, lint-style Nit, etc.) overlaps a critic that is about to run AND a file in the same subsystem is touched, the entry is a candidate.
@@ -1328,7 +1334,8 @@ capture format, the append procedure, and why the log is not write-only are in
 - **Fact-check report size management.** If the report exceeds 200 lines, paste only the
   "Claims Requiring Attention" summary (Incorrect, Stale, Mostly Accurate) into critic prompts.
 - **The override log is append-only and must be read on every run.** Step 3.5 reads
-  `docs/reviews/override-log.md` before any findings are rendered; both deliverables
+  `docs/reviews/override-log.md` before any findings are rendered (the rows its pre-filter
+  prints, or the whole file when the pre-filter cannot run); both deliverables
   must cite the matching rows (or explicitly state none matched). New overrides
   produced by human review on this run get appended to the log per
   [Capturing new overrides](references/override-log.md#capturing-new-overrides). Never overwrite, date-stamp, or
