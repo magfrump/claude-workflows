@@ -50,13 +50,34 @@ stage1_flat() {
 }
 
 @test "replicates write per-replicate report paths and the merged report is canonical" {
-  stage1 | grep -qE 'code-fact-check-report-r<N>\.md' \
+  stage1 | grep -qF 'code-fact-check-report-<date>-<branch-slug>-r<N>.md' \
     || fail "no per-replicate report path in Stage 1"
-  stage1 | grep -qE 'code-fact-check-report\.md' \
+  stage1 | grep -qF 'code-fact-check-report-<date>-<branch-slug>.md' \
     || fail "the canonical merged report path is not named"
   # The Output Locations tree must list the replicate files so they persist for audit.
-  echo "$SKILL_CONTENT" | grep -qE 'code-fact-check-report-r1\.md' \
+  echo "$SKILL_CONTENT" | grep -qF 'code-fact-check-report-<date>-<branch-slug>-r1.md' \
     || fail "Output Locations does not list the replicate reports"
+}
+
+# Fixed names let parallel reviews of different branches overwrite one another's
+# reports (brief 2026-12-15-fact-check-report-names); every fact-check report name
+# carries the review's date and branch slug, as the rubric's does.
+@test "no fact-check report is saved under a fixed, per-repo name" {
+  local d hits
+  # skills/code-fact-check/SKILL.md keeps its standalone name for now: editing it
+  # stales every recorded code-fact-check eval report (see the research doc).
+  for d in "$REPO_ROOT/workflows" "$REPO_ROOT/patterns"; do
+    [ -d "$d" ] || fail "missing $d"
+  done
+  hits=$(grep -rnE 'code-fact-check-(report(-r[0-9N*]|-r<N>|-r\{[0-9,]*\})?|submitted-claims)\.md' \
+    "$REPO_ROOT/skills/code-review" "$REPO_ROOT/workflows" "$REPO_ROOT/patterns" || true)
+  [ -z "$hits" ] || fail "fixed fact-check report name: $hits"
+  # The stale-replicate guard deletes what it names; a -r* glob would also match
+  # another branch whose slug extends this one's with "-r..." (fix-foo-retry).
+  hits=$(grep -rnF -- '<branch-slug>-r*' "$REPO_ROOT/skills/code-review" || true)
+  [ -z "$hits" ] || fail "open-ended replicate glob: $hits"
+  echo "$SKILL_CONTENT" | grep -qF 'code-fact-check-submitted-claims-<date>-<branch-slug>.md' \
+    || fail "the Stage 2.5 submitted-claims report is not named per review"
 }
 
 @test "the merge aggregator is most-severe-wins, not majority" {

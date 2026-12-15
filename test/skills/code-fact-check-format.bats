@@ -4,7 +4,7 @@
 # Validates the output format of code-fact-check reports.
 #
 # Usage: Set REPORT_PATH to a generated report, then run:
-#   REPORT_PATH=docs/reviews/code-fact-check-report.md bats test/skills/code-fact-check-format.bats
+#   REPORT_PATH=docs/reviews/code-fact-check-report-<date>-<branch-slug>.md bats test/skills/code-fact-check-format.bats
 
 bats_require_minimum_version 1.5.0
 
