@@ -25,8 +25,9 @@ Workflow: research-plan-implement (no plan-approval gate), then pr-prep's review
   `test/cc-push.bats` and `test/cc-isolated-functions.bats` cite historical reports at specific
   commits; they are records, left as they are. Recorded eval outputs under
   `test/skills/code-fact-check/output/` quote the old path; they are past model outputs, left.
-- Prior art in `docs/reviews/`: loops that worked around the clash used
-  `code-fact-check-report-<date>-<unit>[-final][-rN].md`, the replicate suffix last.
+- Prior art in `docs/reviews/`: loops that worked around the clash mostly used
+  `code-fact-check-report-[<date>-]<unit>[-final][-rN].md`, the replicate suffix last (271 files;
+  24 put `final-rN` before the date).
 
 ## Gate dependency check (acceptance criterion 4)
 
@@ -147,7 +148,8 @@ Failure-pattern skip: the bug is FP-064's pattern (a per-repo fixed artifact nam
 - Gate code does not depend on the old names (criterion 4): nothing to change there.
 - Decision 001 line 51 names the old path; it earns a dated one-line note (criterion 5),
   which is the owner's to add.
-- The branches behind Q-464, Q-466 and Q-468 still write the old fixed paths; when they merge
+- The branches behind Q-464 and Q-466 still write all five old fixed paths, and Q-468's the
+  fixed merged and submitted-claims paths (its replicates already have their own names); when they merge
   after this, their reports land under the old names (records, left as they are), and their next
   reviews use the new names.
 - Open gap, not filed by this unit: no branch slug is defined for a detached HEAD, for the rubric
@@ -158,3 +160,11 @@ Failure-pattern skip: the bug is FP-064's pattern (a per-repo fixed artifact nam
 - Commit cdecb6a6's message says "25" eval reports (there are 20) and that Output Locations
   states the names once; both are recorded as Accepted-immutable rows in
   `docs/reviews/override-log.md` and corrected here and in SKILL.md.
+- Possible roadmap item (review rubric C3 and A8): branch slugs are not unique. `feat/x` and
+  `feat-x` share every name, and a slug that is another's plus `-r1`, `-r2` or `-r3` makes that
+  branch's merged report share a name with the other's replicate, which the stale-replicate guard
+  can then delete on the same date. The rubric's own name has the first gap too. A separator
+  no slug can produce (for example `--`) would close both.
+- Commit cdecb6a6's "no review deletes or reads another's" (false at that commit) and commit
+  2e0e581a's "C2-C4 deferred" (C3 was missing until now) are also recorded as Accepted-immutable
+  rows in `docs/reviews/override-log.md`.

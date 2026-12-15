@@ -1,158 +1,136 @@
-# Security Review — fix/fact-check-report-names (loop pass 1)
+Commit: 8f66744b
 
-Commit: cdecb6a6
-**Scope:** branch diff `git diff main...HEAD` (skills/code-review/SKILL.md, skills/code-review/references/rubric.md, test/skills/code-fact-check-format.bats, test/skills/code-review-factcheck-replication.bats, research doc)
+# Security Review — fix/fact-check-report-names (final pass, full branch)
+
+**Scope:** `git diff main...HEAD` (cdecb6a6, 2e0e581a, 8f66744b); security-relevant files: `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `test/skills/code-review-factcheck-replication.bats`, `test/skills/code-fact-check-format.bats` (comment only). `docs/reviews/*` and `docs/working/*` are review/plan artifacts and were not treated as executable surface.
 **Date:** 2026-12-14
-**Based on:** docs/reviews/code-fact-check-report-2026-12-14-fix-fact-check-report-names.md (k=1); threat model S1/H1 from docs/constraints.md on main, as pasted in the brief
+**Based on:** code-fact-check replicates `docs/reviews/code-fact-check-report-2026-12-14-fix-fact-check-report-names-r{1,2,3}.md` (k=3, final pass) as summarised in the orchestrator brief; pass-1 rubric `docs/reviews/code-review-rubric-2026-12-14-fix-fact-check-report-names.md`.
+**Threat model:** `docs/constraints.md` on main, S1 (gates defend against honest slips by a same-uid loop, not a hostile one) and H1, as pasted in the brief.
 
 ## Trust Boundary Map
 
-The diff changes instructions (prose an orchestrating agent executes), not code. The security-relevant surface is the file I/O those instructions direct: how a report path is built from the branch name, and which files the stale-replicate guard deletes in a git-tracked, shared `docs/reviews/` directory.
-
 ```
-B1 (moved): [branch name, from git]          → [slug: "/" → "-", by the orchestrating agent] → [report path under docs/reviews/]
-B2 (moved): [files in docs/reviews/ matching the guard's r* glob, written by other reviews/sessions] → [stale-replicate guard: Commit: match] → [delete / overwrite]
-B3:         [replicate reports on disk]      → [consumer filter: this review's name + Commit: = HEAD] → [merge step, rubric ✅ cross-check]
+B1: [git-tracked docs/reviews/ files inherited by a worktree (other branches' / earlier runs' reports)] → [stale-replicate guard: exact name + Commit: line match] → [delete/overwrite, or read as this run's replicate]
+B2: [branch name (refname, same-uid author)] → [slug derivation: "/" → "-"]                         → [file path an agent writes, deletes or reads under docs/reviews/]
+B3: [replicate / merged report contents]      → [Stage 3 rule-4 cross-check, Commit: filter]        → [rubric ✅ rows]
 ```
 
+The diff changes no boundary's location; it changes the *names* B1 and B2 resolve to, and narrows the B1 deletion set from a `-r*` glob (pass 1) to three exact names (2e0e581a).
+
+Input-source classification:
+
 ```
-S1: branch name                         — runtime-mutable (any session creates branches) — trusted for naming files of this review;
-                                          UNTRUSTED as an identity key (not injective: slug can collide or prefix-match another review's slug)
-S2: other reviews' files in docs/reviews — runtime-mutable (concurrent sessions, inherited via git) — UNTRUSTED for read-as-own-evidence
-                                          and for delete decisions; must be filtered by name and Commit:
-S3: current HEAD short SHA              — request-time (git) — trusted for the Commit: comparison
-S4: date (YYYY-MM-DD)                   — code-constant format — trusted
+S1: other reviews' report files in docs/reviews/ — runtime-mutable (any merge to main) — UNTRUSTED as "this run's" data for read sinks; their existence is trusted (must not be deleted)
+S2: branch name → <branch-slug>                  — runtime-mutable (any same-uid session) — trusted for naming under S1; UNTRUSTED toward shell-string interpolation (valid refnames may contain `$(`, `{`, `,`)
+S3: <date>                                       — request-time (wall clock)             — trusted (all sinks); collision-relevant only
+S4: current HEAD short SHA                       — request-time                          — trusted (all sinks)
 ```
 
-What enters from outside the review: other reviews' report files (S2), and a branch name (S1) the review turns into a path. The diff's assumption is that `<date>-<branch-slug>` uniquely identifies one review, so a glob built from it touches only that review's files. That holds for equality but not for the `-r*` glob, which treats any slug that starts with this slug plus `-r` as its own.
+What crosses: files written by other reviews (S1) enter a worktree through git; the guard decides by name (S2+S3) and `Commit:` (S4) whether they are this run's to delete or read. The diff assumes `<date>-<branch-slug>` is unique per review; it is not (Finding 1). No code in `scripts/` or `hooks/` reads any of these names (fact-check: "gate code reads none of these names"), so no gate consumes these files.
 
 ## Findings
 
-#### Stale-replicate guard glob reaches another branch's reports when one slug is a prefix of the other plus `-r`
+#### 1. Exact per-review names still collide across branches, so the guard can delete another review's report
 
-**Severity:** Medium
-**Location:** `skills/code-review/SKILL.md:501-510`
-**Boundary:** B2, S1
-**Move:** #11 (enumerate bypasses for every guardrail), #4 (TOCTOU / concurrent sessions)
-**Confidence:** Medium
+**Severity:** Low
+**Location:** `skills/code-review/SKILL.md:501-510` (guard), `skills/code-review/SKILL.md:1285-1293` (naming rule, "a review never renames, moves or deletes another review's reports"); slug rule `skills/code-review/references/rubric.md:9-11`
+**Boundary:** B1, B2
+**Move:** 11 (bypass enumeration on the guard), 4 (check/use across sessions)
+**Confidence:** High (mechanism); Low (likelihood)
 **Legibility-target:** for-author
 
-Evidence (verbatim):
-
+Evidence:
 ```
    **Stale-replicate guard:** before dispatching, delete or overwrite any existing replicate
-   of this review, `docs/reviews/code-fact-check-report-<date>-<branch-slug>-r*.md`, whose
-   `Commit:` line does not match the current HEAD
-...
-   rubric-selection failure class). Replicates with another date or branch slug belong to
-   other reviews: never delete, overwrite or read them.
+   of this review, `docs/reviews/code-fact-check-report-<date>-<branch-slug>-r1.md`, `-r2.md`
+   or `-r3.md` (those three names exactly, never a `-r*` glob: ...
+```
+```
+name with `/` replaced by `-`.
+```
+```
+it updates the rubric; a new date or branch means new files, and a review never renames,
+moves or deletes another review's reports.
 ```
 
-On the same date, the guard's glob for branch `feat/interview-profile`, which is `code-fact-check-report-2026-12-14-feat-interview-profile-r*.md`, also matches the merged report `...-feat-interview-profile-run2.md` and the replicates `...-feat-interview-profile-run2-r1.md` of branch `feat/interview-profile-run2`. That pair is real: both branches were merged to main (from `git log main --merges`). Those files carry the other branch's HEAD in `Commit:`, so the guard as written classifies them stale and deletes them. If that review is running at the same time, it then loses its merged report or replicates partway through. A missing replicate drops it to k=2 or triggers the "fewer than two" checkpoint. A missing merged report means the Stage 3 ✅ cross-check reads nothing for that review. The concurrency is between honest sessions, which S1 keeps in scope. The next sentence ("Replicates with another date or branch slug ... never delete") forbids exactly this deletion, but nothing in the glob or the procedure enforces it. An agent that runs the glob it was given and checks only `Commit:` breaks that sentence without noticing. The same over-match reaches the readers: rubric.md:320 tells the ✅ cross-check to read "this review's `code-fact-check-report-<date>-<branch-slug>-r*.md`" filtered by `Commit:`. The `Commit:` filter does exclude the other branch's files there, so the read side only depends on that filter, and nothing is lost. Fact-check claim "new bats regex misses forms like -r{1,2,3}.md" is unrelated, but the bats test likewise checks only that the names are present, not that the glob is anchored.
+The guard's exactness fix closes the `-r*` over-match, but the name space itself is not injective: (a) branch `fix/foo-r1`'s merged report `code-fact-check-report-<date>-fix-foo-r1.md` is byte-identical to `fix/foo`'s r1 replicate name (confirmed 3/3 by the final fact-check); (b) `feat/x` and `feat-x` produce the same slug for every file (pass-1 C3). If either pair is reviewed on the same date and one has merged to main before the other's worktree is created or updated, the second review's guard finds a file under its own exact name with a foreign `Commit:` and deletes it, and that deletion lands on main at merge. This is an honest-slip/concurrency path (in scope under S1), but the impact is loss of a review artifact from the working tree (recoverable from git history) and no gate, hook or script reads these files; the Commit filter at rule 4 (`rubric.md:320-323`) prevents a foreign report from being *read* as this run's unless both branches sit at the same HEAD. No security property (gate integrity, H1, a trust decision) is violated, so the Medium floor rule does not apply; it is a data-retention defect that contradicts the skill's own "never deletes another review's reports" sentence.
 
-**Recommendation:** Anchor the replicate pattern to digits: `code-fact-check-report-<date>-<branch-slug>-r[1-3].md`, or "`-r<N>.md` with N = 1, 2 or 3", in the guard and in rubric.md:320. Then state the "match the whole name; a longer slug is another review" rule next to the pattern instead of only as a separate prose prohibition. Optionally add a bats assertion that the guard's pattern has no bare `-r*`.
+**Recommendation:** Either make the slug injective for these files (e.g. a separator the slug cannot produce, such as `code-fact-check-report-<date>--<branch-slug>--r1.md`, or encode `-` in the slug) or soften the guard to "overwrite only; rename a foreign-Commit file aside rather than delete" and drop the absolute "never deletes" sentence. Deferring with C3 is reasonable given the impact.
 
-#### Branch-slug mapping is not injective (`feat/x` and `feat-x` share every report name)
+#### 2. Branch slug reaches agent-composed shell commands unquoted; valid refnames can carry `$(…)` and braces
 
-**Severity:** Informational
-**Location:** `skills/code-review/SKILL.md:1283-1291`; `skills/code-review/references/rubric.md:9-11`
-**Boundary:** B1, S1
-**Move:** #1 (trust boundaries: per-consequence trust of S1)
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence (verbatim):
-
-```
-rubric this review writes (the date, and the branch name with `/` replaced by `-`, per
-```
-
-Branches `feat/x` and `feat-x` reviewed on the same date write the same fact-check file names and the same rubric name. The rubric already has this property (inherited, not introduced), and this diff extends it to five more files. The probability is low because branch names in this repo use one `/` convention. The text also gives no rule for what happens on a collision. No historical pair was checked for this exact collision. Recorded for awareness, since fixing it would mean changing the rubric's shared naming scheme too.
-
-**Recommendation:** None required now. If ever needed, do it in rubric.md's slug definition so every report keeps one name scheme.
-
-#### Slug interpolated into a shell glob for deletion (out of scope (constraints S1))
-
-**Severity:** Informational
-**Location:** `skills/code-review/SKILL.md:501-503`
-**Boundary:** B1, B2
-**Move:** #2 (implicit sanitization assumption)
-**Confidence:** Low
+**Severity:** Informational — out of scope (constraints S1) for crafted names
+**Location:** `skills/code-review/SKILL.md:495-510`, `:553`, `:1055`, `:1060`; `skills/code-review/references/rubric.md:9-11`
+**Boundary:** B2
+**Move:** 2 (implicit sanitization assumption), 12 (path-construction sweep)
+**Confidence:** Medium
 **Legibility-target:** for-orchestrator-synthesis
 
-Evidence (verbatim):
-
+Evidence (executed: `git check-ref-format --branch`):
 ```
-   of this review, `docs/reviews/code-fact-check-report-<date>-<branch-slug>-r*.md`, whose
+OK fix/a{b,c}
+OK fix/$(x)
+BAD fix/a*b
+BAD fix/a[b]
+BAD fix/a..b
 ```
 
-Git ref names forbid space, `*`, `?`, `[`, `\`, `~`, `^`, `:` and `..`, but allow `{ } $ ; & | ( ) ' "` and backtick. If an agent pastes the slug unquoted into an `rm`/`ls` command, a branch named with brace or `$` characters would widen the glob or run a substitution. Only a deliberately crafted branch name reaches this, which is out of scope (constraints S1). It is noted once and not counted toward any HALT.
+Refname rules exclude `*`, `?`, `[`, `..` and spaces, so the slug cannot path-traverse or glob-expand, and pass-1 C6 (unquoted slug in a glob) is now moot because the guard names exact files. But `$(…)` and `{a,b}` survive into the slug, and the skill gives agents no quoting instruction when they compose `rm`/`cat` commands from the path. Exploiting this needs a deliberately crafted branch name, which S1 places out of scope; an honest branch name with these characters is implausible. The same exposure predates this diff for the rubric name.
 
-**Recommendation:** None required. CLAUDE.md's argv/quoting rule already covers it.
+**Recommendation:** No action required under S1. If foreign-author hardening lands (2027Q1), add one line telling agents to pass report paths as quoted argv.
 
 ## Untested bypass candidates
 
-Every candidate for the stale-replicate guard (move #11) was traced statically:
-
-1. Prefix slug plus `-r…` (e.g. `-run2`, `-rework`, `-refactor`): traced and matched by the glob. This is Finding 1.
-2. Same slug from `/` vs `-` branch names: traced, and the names collide. This is Finding 2.
-3. Old fixed-name files (`code-fact-check-report-r1.md` etc., still on main in `docs/reviews/`): traced. The new glob requires `<date>-` after `report-`, so it does not match them, and the new consumers do not read them. Cleared.
-4. Replicate with no `Commit:` line from another review: the "no Commit: ⇒ stale, delete" rule applies only to files the glob matched, so it is in scope only through candidate 1. Covered by Finding 1.
-
-No candidate went untested. Candidate 1 was only traced statically: no live loop pass was run.
+Guard (move 11) candidates enumerated: (1) `-r*` prefix over-match `fix-foo-retry` — tested, closed by exact names (bats `no fact-check report is saved under a fixed, per-repo name` passes at HEAD, 19/19). (2) Merged-vs-replicate name collision `fix/foo-r1` — tested by reading, Finding 1. (3) Slug aliasing `feat/x` vs `feat-x` — tested by reading, Finding 1. (4) Same-HEAD foreign file passing the Commit filter — traced by reading only; reachable only in combination with (2)/(3) at a shared commit (e.g. two branches cut from the same main commit with no commits yet). Not executed: no fixture exercises the guard as an agent would run it, since the guard is prose instructions, not code.
 
 ## Endorsement Claims
 
-- **Claim:** No path in `skills/code-review/SKILL.md` or `references/rubric.md` on this branch still names a fixed (per-repo) fact-check report file.
-  **Location:** `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`
-  **Evidence:** read-static
-  **Verified:** the diff hunks at SKILL.md:451, 495, 502, 551, 1053, 1058, 1265-1269 and rubric.md:320, plus the fact-check report's Verified row for the same claim and the new bats test's regex.
-  **Not verified:** `workflows/review-fix-loop.md` and `patterns/orchestrated-review.md` mentions of fact-check report paths. Also `skills/code-fact-check/SKILL.md`'s standalone output name, which is unchanged on purpose.
+- **Claim:** The stale-replicate guard's deletion set is the three names `…-<branch-slug>-r1.md`, `-r2.md`, `-r3.md` and contains no `<branch-slug>-r*` pattern anywhere under `skills/code-review`.
+  **Location:** `skills/code-review/SKILL.md:501-510`; `test/skills/code-review-factcheck-replication.bats:66-80`
+  **Evidence:** executed
+  **Verified:** `bats test/skills/code-review-factcheck-replication.bats` → 19/19 ok at 8f66744b; the test greps `-F '<branch-slug>-r*'` over `skills/code-review` and fails on a hit. Fact-check (3/3) reports the test fails on the cdecb6a6 skill files.
+  **Not verified:** how an executing agent renders those names into a shell command (the guard is prose; no harness runs it).
   **route: code-fact-check**
-
-- **Claim:** The narrowed guard no longer deletes other branches' replicates whose slug does not begin with this review's `<date>-<branch-slug>-r`. Fixed-name legacy replicates are included in that.
-  **Location:** `skills/code-review/SKILL.md:501-510`
-  **Evidence:** read-static
-  **Verified:** the glob text `code-fact-check-report-<date>-<branch-slug>-r*.md` against the file names listed in `docs/reviews/`.
-  **Not verified:** how an orchestrating agent actually expands the glob at run time (no loop pass was executed). Prefix-colliding slugs are a stated exception (Finding 1).
-
-- **Claim:** No gate script reads these report names, so the rename does not change any H1-bound gate's inputs.
-  **Location:** `scripts/build-loop.sh`, `scripts/lib/`
-  **Evidence:** read-static (taken from the fact-check report's Verified row, not re-run)
-  **Verified:** fact-check report statement "gate code (scripts/build-loop.sh, scripts/lib/) reads none of these names".
-  **Not verified:** `hooks/` and `scripts/health-check.sh` were not grepped for `code-fact-check-report`.
+- **Claim:** Every Stage 1/2.5/3 write and read site in the diff names the per-review form (`<date>-<branch-slug>`), and no fixed `code-fact-check-report.md`/`-r<N>.md`/`submitted-claims.md` name remains in `skills/code-review`, `workflows` or `patterns`.
+  **Location:** `skills/code-review/SKILL.md:451,495,502,553,1055,1060,1267-1271`; `skills/code-review/references/rubric.md:320`
+  **Evidence:** executed
+  **Verified:** grep over skills/workflows/patterns (above) and the bats fixed-name test.
+  **Not verified:** `skills/code-fact-check/SKILL.md:477` still names fixed `code-fact-check-report.md` for standalone runs (deliberate per brief); a standalone run inside a code-review worktree is not read by code-review under the new names.
   **route: code-fact-check**
+- **Claim:** No script or hook in `scripts/` or `hooks/` reads a fact-check report by name, so the rename changes no gate's input (H1 unaffected).
+  **Location:** `scripts/`, `hooks/`
+  **Evidence:** read-static
+  **Verified:** grep for `code-fact-check-report|code-fact-check-submitted` returned no hits in `scripts/` or `hooks/`; agrees with the fact-check.
+  **Not verified:** gates invoked from outside this repo (e.g. `~/.claude` installed copies) that might read the old fixed names.
 
 ## Primitive sweep
 
-Primitive: file delete/overwrite in docs/reviews/ (path construction from a branch slug)
-
+Primitive: file path construction + delete/overwrite/read (agent-executed, from slug S2)
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `skills/code-review/SKILL.md:501-510` (stale-replicate guard: delete/overwrite) | S1 slug, S2 files on disk, S3 HEAD | `Commit:` ≠ HEAD, glob `-r*` | Finding 1 (prefix over-match) |
-| `skills/code-review/SKILL.md:495` (replicate write path) | S1, S4 | exact name `-r<N>` | cleared: exact name, overwrite of this review's own file is intended |
-| `skills/code-review/SKILL.md:451` (k=1 loop-pass write of merged report) | S1, S4 | exact name | cleared: rewrite in place is the stated design (SKILL.md:1289-1290); Finding 2 covers collisions |
-| `skills/code-review/SKILL.md:551` (merged report write) | S1, S4 | exact name | cleared: same as above |
-| `skills/code-review/SKILL.md:1053` (submitted-claims write) | S1, S4 | exact name | cleared: same as above |
-| `skills/code-review/SKILL.md:1058` (append to merged report) | S1, S4 | exact name | cleared: same as above |
-| `skills/code-review/references/rubric.md:320` (read for ✅ cross-check) | S1, S2, S3 | glob `-r*` + `Commit:` = HEAD | cleared for reads: the `Commit:` filter excludes the prefix-colliding branch's files; share the fix from Finding 1 |
-| `test/skills/code-review-factcheck-replication.bats:66-75` | code-constant paths | n/a | cleared: grep only, no I/O beyond read |
+| `skills/code-review/SKILL.md:501-510` (delete stale replicates) | S1, S2, S3, S4 | exact names + Commit match | Finding 1 (collision deletes foreign report); Finding 2 (unquoted slug, out of scope) |
+| `skills/code-review/SKILL.md:495` (replicate write) | S2, S3 | none needed (own file) | Finding 1 (can overwrite a colliding foreign file) |
+| `skills/code-review/SKILL.md:451` (k=1 loop-pass merged write) | S2, S3 | none | Finding 1 (same collision class, no guard runs) |
+| `skills/code-review/SKILL.md:553` (merged write) | S2, S3 | none | Finding 1 |
+| `skills/code-review/SKILL.md:1055` (submitted-claims write) | S2, S3 | none | cleared — no `-rN` suffix collision; slug aliasing only (Finding 1b) |
+| `skills/code-review/SKILL.md:1060` (append to merged) | S2, S3 | none | Finding 1 (could append to a colliding foreign report) |
+| `skills/code-review/references/rubric.md:320-323` (read replicates) | S1, S2 | Commit filter | cleared — foreign Commit filtered out; same-HEAD residual noted under Untested |
+| `test/skills/code-review-factcheck-replication.bats:66-80` | S3-free, repo files | n/a | cleared — grep over repo paths only; no network tools, no exec of untrusted text |
 
 ## Summary Table
 
-| # | Finding | Severity | Boundary | Location | Confidence |
-|---|---------|----------|----------|----------|------------|
-| 1 | Stale-replicate guard `-r*` glob deletes a prefix-slug branch's reports | Medium | B2, S1 | `skills/code-review/SKILL.md:501-510` | Medium |
-| 2 | Branch-slug mapping not injective (`feat/x` vs `feat-x`) | Informational | B1, S1 | `SKILL.md:1283-1291`, `rubric.md:9-11` | High |
-| 3 | Slug unquoted into a deletion glob (out of scope (constraints S1)) | Informational | B1, B2 | `SKILL.md:501-503` | Low |
+| # | Finding | Severity | Boundary | Location | Confidence | Legibility-target |
+|---|---------|----------|----------|----------|------------|-------------------|
+| 1 | Per-review names collide (`fix/foo-r1` merged = `fix/foo` r1; `feat/x` = `feat-x`); guard can delete another review's report | Low | B1, B2 | `skills/code-review/SKILL.md:501-510,1285-1293` | High (mechanism) / Low (likelihood) | for-author |
+| 2 | Slug reaches agent shell commands unquoted; refnames permit `$(…)`, `{a,b}` | Informational — out of scope (constraints S1) | B2 | `skills/code-review/SKILL.md:495-510` | Medium | for-orchestrator-synthesis |
 
 ## Overall Assessment
 
-The change does what it sets out to do. Per-review names stop parallel reviews of different branches from overwriting one another's fact-check reports, and the guard no longer deletes other branches' replicates in general. There is one gap that can be fixed in place. The guard's `-r*` glob is wider than "this review's replicates" and matches any branch whose slug extends this one with `-r…`. A pair like that (`feat/interview-profile` / `feat/interview-profile-run2`) exists in this repo's merge history, so on a shared date one review can delete another's merged report and replicates. Anchoring the pattern to `-r[1-3].md` in the guard and in rubric.md:320 closes it. Nothing here is architectural, and no HALT pattern applies. No findings remain within the code paths read beyond the above. Endorsement claims are pending execution verification.
+The change is a naming change to agent instructions with no code on a gate path; the pass-1 over-match (A1) is fixed and test-pinned. The residual issue is that `<date>-<branch-slug>` is not unique per review, so the guard can still delete a different review's report in narrow same-date cases — a data-retention defect that contradicts the skill's own "never deletes another review's reports" wording, not a security breach (no gate or hook reads these files, and the Commit filter keeps foreign files from being read). Fixable in place; the single most important follow-up is either an injective file-name separator or softening the absolute "never deletes" sentence. Two endorsement claims are execution-backed; the third is read-static with its hop named, so: no blocking findings within the code paths read; the read-static endorsement is pending execution verification.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): A markdown report saved to docs/reviews/security-review-2026-12-14-fix-fact-check-report-names.md (in the worktree), structured per the security-reviewer skill.
-- Answered: yes. The report is saved with trust boundary map, findings, bypass candidates, endorsements, primitive sweep, summary and assessment.
-- Out of scope: hostile branch names (S1); prose-accuracy items already in the fact-check report (20 vs 25 eval reports, "one statement of those names"); skills/code-fact-check/SKILL.md (deliberately unchanged).
-- Escalate: Finding 1 (Medium). Anchor the replicate glob to `-r[1-3].md` in SKILL.md:502 and rubric.md:320 before merge.
-- Decisions I made: rated Finding 1 Medium under the floor rule (a named mechanism, reachable through honest concurrent sessions) and put the low likelihood in Confidence. I treated the agent-executed prose as the "code" under review.
+
+- **Success criterion (verbatim):** "A markdown report saved to docs/reviews/security-review-2026-12-14-fix-fact-check-report-names.md (in the worktree; overwrite the pass-1 file there, which is this loop's own), structured per the security-reviewer skill, with first line `Commit: 8f66744b`."
+- **Answered:** Saved at that path with first line `Commit: 8f66744b`; structured per the skill (boundary map, source table, findings with Legibility-target, untested bypasses, endorsements, primitive sweep, summary, assessment).
+- **Out of scope:** Crafted branch names (S1); `skills/code-fact-check/SKILL.md` standalone name (deliberately unchanged); commit-message accuracy findings from the fact-check (not security).
+- **Escalate:** None. No HALT pattern matched.
