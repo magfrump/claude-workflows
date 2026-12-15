@@ -57,7 +57,7 @@ The raw model output of these runs was never committed. So the claim text comes 
   - **other**: counts, git history and provenance, code behaviour stated in a comment, arithmetic.
 - **Also found by.** For each wrong row I looked for whether a later review pass (a rubric row) or the loop's own check found the same false prose.
 - **Row numbers.** R01–R65 are this doc's recorded rows (appendix A2). A rubric's row is always written with the word, as in "rubric R1".
-- **Arithmetic.** `rates.py` computes every rate, count, share, weekly rate and cost estimate below with python3, and checks its inputs before it prints. Its output is `rates.txt`. The git counts are in `searches.txt`.
+- **Arithmetic.** `rates.py` computes, with python3, every rate and share in the Rates tables, the strict readings, the uncaught wrong claims, the per-shape distinct rates, the weekly rates and the cost estimates, and checks its inputs before it prints. A few counts were made by reading the records and the TSVs: the 61 runs and their split, the 19 commit-body rows and their commits, and the 13 recorded rows without a file line. Its output is `rates.txt`. The git counts are in `searches.txt`.
 
 ## Rates (acceptance criterion 3)
 
@@ -120,7 +120,7 @@ Each item below is one distinct claim (13 in all), with what else found it.
 | override-log "rows 88 and 89", "row 161" were file line numbers (R43) | a line number | material | **none**; reworded in the next commit |
 | a diffstat sentence lists 2 of 3 changed files outside `docs/` (R60) | what a list includes | material | **none**; fixed in the same commit |
 
-So five wrong claims were found by nothing but this check: H55-r4-4, R25, R38, R43 and R60 (`rates.txt` prints the count from the `caught_elsewhere` column). The last four were fixed at once, so no full pass ever had the chance to find them; whether one would have is not known. H55-r4-4 has had that chance, and no pass found it.
+So five wrong claims were found by nothing but this check: H55-r4-4, R25, R38, R43 and R60 (`rates.txt` prints them from the `caught_elsewhere` column, naming R38's group by its replay row, H55-r5-4). The last four were fixed at once, so no full pass ever had the chance to find them; whether one would have is not known. H55-r4-4 has had that chance, and no pass found it.
 
 ## Proposal (acceptance criterion 4): decline to narrow
 
@@ -136,8 +136,8 @@ That leaves at most one viable narrowing, so no divergent-design pass was run (t
 **What the class costs.** Each finding is one lookup by the loop agent. The records show 65 in 7.3 weeks (2026-10-25 to 2026-12-15), about 9 a week, most of which hold. Against that, it catches about one false claim in seven distinct ones (13 of 97), 6 of them material, and five that no other pass caught.
 
 **What more data would cost, if the owner wants a narrowing of line-number claims tested properly.** Line numbers are 15 of the 121 rows (12.4%; 14 of 105 distinct claims). Fifteen more line-number rows (to reach 30) means about 121 more findings at that share. Where the line-number rows come from matters more than the share, though:
-- **A new replay on Sonnet 5.5, the default model, cannot be priced.** Its 20 replay rows include no line-number claim at all, so at its observed rate no number of runs reaches 30. On a model that does emit them, Haiku 4.5 (5 in 10 runs) needs about 30 runs, about $4 at list price ($0.135 a call), and Haiku 5.5 (3 in 10) about 50 runs, about $0.62; but those rows would not describe the model the narrowing would apply to. Any replay also needs new fix ranges, not the same ten, or it mostly re-flags the same prose.
-- **Waiting for live loops:** at least 16 weeks at the recorded rate of 7 line-number rows in 7.3 weeks (0.96 a week). That rate comes from loops that ran mostly on Haiku 4.5; under Sonnet 5.5 it is likely lower, so 16 weeks is a floor. It also only works if the loops start recording each unverified claim's PATH:LINE and outcome: 13 of the 65 recorded rows could not be tied to a file line from their record alone; 9 were matched by hand (marked "~" in A2) and 4 not at all (R26–R29). That would be a one-line change to `workflows/review-fix-loop.md` (out of this brief's scope).
+- **A new replay on Sonnet 5.5, the default model, cannot be priced.** Its 20 replay rows include no line-number claim at all, so at its observed rate no number of runs reaches 30. On a model that does emit them, Haiku 4.5 (5 in 10 runs) needs about 30 runs, about $4 at list price ($0.135 a call), and Haiku 5.5 (3 in 10) about 50 runs, about $0.62; but those rows would not describe the model the narrowing would apply to. These are straight-line figures from very few rows that cluster in one or two ranges (4 of Haiku 4.5's 5 come from one range), so the true number of runs could be several times larger or smaller. Any replay also needs new fix ranges, not the same ten, or it mostly re-flags the same prose. And the dollars are the small part: every run's unverified rows must be scored, about 30 rows for the Haiku 4.5 replay and 130 for Haiku 5.5, against this branch's 121.
+- **Waiting for live loops:** about 16 weeks (15.6) at the recorded rate of 7 line-number rows in 7.3 weeks (0.96 a week), but the estimate is rough in both directions. All 7 rows come from records of 2026-11-25 to 2026-12-14, the last 3 weeks of the window; at that pace it would be about 6 weeks. Fuller recording would also raise the rate. Against that, the rows came from loops that ran mostly on Haiku 4.5, and under Sonnet 5.5 the rate is likely lower. Roughly 6 to 16 weeks, then, or more under Sonnet. It also only works if the loops start recording each unverified claim's PATH:LINE and outcome: 13 of the 65 recorded rows could not be tied to a file line from their record alone; 9 were matched by hand (marked "~" in A2's PATH:LINE column) and 4 not at all (R26–R29). That would be a one-line change to `workflows/review-fix-loop.md` (out of this brief's scope).
 
 The same point cuts the other way: if the default model seldom makes line-number claims, dropping them would save few lookups. That is one more reason for keeping the class.
 
@@ -146,7 +146,7 @@ The same point cuts the other way: if the default model seldom makes line-number
 - **Which rows count as "recorded".** I counted any committed record of a labelled unverified-claim outcome, in commit bodies (the brief's search) and in docs, and kept the 6 unlabelled rows apart (R60–R65). The brief's commit-body search alone gives 19 rows, too few to score shapes.
 - **Unparsed replay rows.** Kept, and marked. The parsed-only rate is shown beside the full rate; it barely moves (37/49 against 42/55).
 - **Minor against material.** I report both. A strict reading that counts only material errors gives 94/103 (91%) if the minor-wrong rows are left out, or 104/113 (92%) if they count as holding; `rates.txt` prints both. Even on that reading, every named shape but "order" has a material wrong row that no full pass caught: R38, R43 and R60.
-- **Review files.** This branch's review reports are named `<report>-p<N>-2026-12-15-fix-drift-unverified-claim-score.md` and its rubric `code-review-rubric-2026-12-15-fix-drift-unverified-claim-score.md`, without the `research-` branch prefix, so that the self-merge gate reads them as this brief's own files. Each later review pass therefore gives its range explicitly.
+- **Review files.** This branch's review reports are named `<report>-p<N>-2026-12-15-fix-drift-unverified-claim-score.md` and its rubric `code-review-rubric-2026-12-15-fix-drift-unverified-claim-score.md`, without the `research-` branch prefix and with the pass marker (`p1`, `final`) before the date rather than after it, so that the self-merge gate, which takes a review as the brief's own only if its name ends in `-2026-12-15-fix-drift-unverified-claim-score.md`, reads them as this brief's own files. Each later review pass therefore gives its range explicitly.
 - **Divergent design.** Not run: fewer than three narrowings are viable (above).
 
 ## Gotchas
@@ -162,7 +162,7 @@ The same point cuts the other way: if the default model seldom makes line-number
   - auto-send-back (over 894a0cab);
   - constraints-amend (ce133901..ebb487a1, 3 rows);
   - first-open (over d33c68a1).
-- **A side finding:** `scripts/harness-feedback.py`'s docstring says `pending` exits 3 when a file cannot be read. At 847b9f6f a permission-denied file gives exit 2, because `pending` catches only `Usage`. This is not an unverified-claim row and nothing here changes it; it is listed for the cycle.
+- **A side finding, already fixed:** at 847b9f6f, `scripts/harness-feedback.py`'s `pending` exited 2 on a permission-denied file although its docstring said 3, because it caught only `Usage`. 95ec963b1 (2026-11-26, before this brief's dispatch) added the `OSError` case, so main exits 3. Nothing is left for the cycle.
 - **The two scorers of the 187-byte claim** (the loop and rubric A17) disagreed on one word ("a PNG file"). Minor-wrong rows like it are judgment calls. Material rows are not, and they alone are enough to keep every named shape but "order".
 
 ## For the dev cycle
@@ -187,23 +187,22 @@ Should the fix-drift check stop flagging some kinds of "unverified claim"?
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
 | **[1] Keep the class** (recommended) | No change | None | Loops keep spending a lookup on claims that are true, about 6 in 7 |
-| **[2] Drop line-number claims** | The prompt stops flagging cited line numbers; 14 of 15 such claims held | One merge review | A wrong citation like R43 reaches the next full pass or main |
-| **[3] Record, then re-score** | Loops record each flagged claim's file:line and outcome; re-score in 16 weeks or more | Nothing now; one more read later | Nothing changes for 16 weeks or more; the same cost as [1] meanwhile |
+| **[2] Drop line-number claims** | The prompt stops flagging cited line numbers; 13 of 14 such claims held | One merge review | A wrong citation like R43 reaches the next full pass or main |
+| **[3] Record, then re-score** | Loops record each flagged claim's file:line and outcome; re-score once 30 line-number claims are recorded, roughly 6 to 16 weeks or more | Nothing now; one more read later | Nothing changes for weeks to months; the same cost as [1] meanwhile |
 
 - **Interim:** [1]; nothing changes until you answer.
-- **If the answer differs:** [2] means a prompt change to `PROMPT_FIX_DRIFT` in `scripts/lite-review.py`, its pinned test, and a decision-log row amending row 77. [3] means a one-line change to `workflows/review-fix-loop.md` and a re-score brief later.
+- **If the answer differs:** [2] means a prompt change to `PROMPT_FIX_DRIFT` in `scripts/lite-review.py`, its pinned test, and a new row in `docs/decisions/log.md` amending row 77 (the 2026-10-25 row that added this class). [3] means a one-line change to `workflows/review-fix-loop.md` and a re-score brief later.
 
 - **Not this branch's work, for the cycle to weigh:**
   - The constraint-S1 gloss in `docs/working/research-2026-11-26-egress-android-review-fix-loop.md:117` is still wrong on main. S1 does not mention "concurrency between sessions and outside parties' text". A record fix belongs to a later brief.
-  - `scripts/harness-feedback.py`'s docstring says `pending` exits 3 on an unreadable file; the code exits 2 for a permission-denied one (see Gotchas).
 
 ## Appendix: the scored rows
 
 Every row's full text, verdict, shape and evidence are in `runs/fix-drift-unverified-score-2026-12-15/`. Run the scripts from that directory, in this order:
-1. `extract-replay-rows.py ../fix-drift-replay-2026-12-15` gives `replay-rows.json`, the 56 replay rows as read from the replies.
-2. `build-replay-table.py replay-rows.json replay-verdicts.tsv` gives `replay-scored.tsv`, the replay rows with their verdicts. `replay-verdicts.tsv` holds my verdicts; the script holds the judgments on the wrong rows.
-3. `rates.py replay-scored.tsv recorded-rows.tsv recorded-verdicts.tsv` gives `rates.txt`. `recorded-rows.tsv` and `recorded-verdicts.tsv` hold the 65 recorded rows and their verdicts.
-4. `appendix.py replay-scored.tsv recorded-rows.tsv recorded-verdicts.tsv` gives `appendix.md.txt`, the tables below.
+1. `python3 -I extract-replay-rows.py ../fix-drift-replay-2026-12-15 > replay-rows.json`: the 56 replay rows as read from the replies.
+2. `python3 -I build-replay-table.py replay-rows.json replay-verdicts.tsv > replay-scored.tsv`: the replay rows with their verdicts. `replay-verdicts.tsv` holds my verdicts; the script holds the judgments on the wrong rows.
+3. `python3 -I rates.py replay-scored.tsv recorded-rows.tsv recorded-verdicts.tsv > rates.txt`. `recorded-rows.tsv` and `recorded-verdicts.tsv` hold the 65 recorded rows and their verdicts.
+4. `python3 -I appendix.py replay-scored.tsv recorded-rows.tsv recorded-verdicts.tsv > appendix.md.txt`: the tables below.
 
 `searches.sh.txt` and `searches.txt` hold the git searches and their counts. Every script runs with `python3 -I` and writes to standard output.
 

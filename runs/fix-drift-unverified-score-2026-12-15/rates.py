@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Rates for the scored unverified-claim rows: overall, by source, by shape, by model, and
-every derived number the research doc quotes (the strict rates, the uncaught wrong claims,
-the line-number shares, the weekly rates and the cost of more data).
+the derived numbers the research doc's Rates, Proposal and Choices sections quote (the
+strict rates, the uncaught wrong claims, the per-shape distinct rates, the line-number
+shares, the weekly rates and the cost of more data). A few counts in the doc's "What was
+counted" section (the 61 runs, the 19 commit-body rows' commits) come from reading records.
 
 Usage: python3 -I rates.py replay-scored.tsv recorded-rows.tsv recorded-verdicts.tsv > rates.txt
 A rate is holds / scored, where scored = holds + wrong (cannot-tell rows are listed apart).
@@ -48,6 +50,11 @@ SAME = [
 def fail(msg):
     sys.exit(f"rates.py: {msg}")
 
+SHAPE_NAMES = {"another file's contents", "another file's order", "a line number",
+               "what a list includes", "other"}
+NO_TEXT = {"R26", "R27", "R28", "R29"}   # notes whose text no record keeps
+if len(ids) != len(rows) or len({r["id"] for r in recorded_rows}) != len(recorded_rows):
+    fail("an id appears twice")
 if {r["verdict"] for r in rows} - {"holds", "wrong", "cannot tell"}:
     fail(f"unknown verdicts: {sorted({r['verdict'] for r in rows})}")
 for r in rows:
@@ -55,6 +62,11 @@ for r in rows:
         fail(f"{r['id']}: wrong_extent {r['wrong_extent']!r} does not fit verdict {r['verdict']!r}")
     if (r["caught_elsewhere"] in {"yes", "no"}) != (r["verdict"] == "wrong"):
         fail(f"{r['id']}: caught_elsewhere {r['caught_elsewhere']!r} does not fit verdict {r['verdict']!r}")
+    if not (r["shape"] in SHAPE_NAMES or (r["shape"] == "" and r["id"] in NO_TEXT)):
+        fail(f"{r['id']}: unknown shape {r['shape']!r}")
+for r in recorded:
+    if r["agree"] not in {"yes", "no", "open"} or (r["agree"] == "open") != (r["verdict"] == "cannot tell"):
+        fail(f"{r['id']}: agree {r['agree']!r} does not fit verdict {r['verdict']!r}")
 if {r["id"] for r in recorded_rows} != {r["id"] for r in recorded}:
     fail("recorded-rows.tsv and recorded-verdicts.tsv hold different ids")
 if len(cycle) != 19 or not cycle <= {r["id"] for r in recorded}:
@@ -63,8 +75,9 @@ by_id = {r["id"]: r for r in rows}
 for g in SAME:
     if not g <= ids:
         fail(f"SAME names unknown ids: {sorted(g - ids)}")
-    if len({(by_id[i]["verdict"], by_id[i]["wrong_extent"], by_id[i]["shape"]) for i in g}) != 1:
-        fail(f"SAME group disagrees on verdict, extent or shape: {sorted(g)}")
+    if len({(by_id[i]["verdict"], by_id[i]["wrong_extent"], by_id[i]["shape"], by_id[i]["caught_elsewhere"])
+            for i in g}) != 1:
+        fail(f"SAME group disagrees on verdict, extent, shape or caught_elsewhere: {sorted(g)}")
 
 # --- rates --------------------------------------------------------------------------
 def line(label, rs):
@@ -121,8 +134,20 @@ for r in rows:
 print()
 print(line("distinct claims (repeats once)", distinct))
 dw = [r for r in distinct if r["verdict"] == "wrong"]
+members = {}
+for g in SAME:
+    members[sorted(g)[0]] = sorted(g)
+def name(i):
+    return f"{i} (= {', '.join(m for m in members[i] if m != i)})" if i in members else i
 unc = [r["id"] for r in dw if r["caught_elsewhere"] == "no"]
-print(f"distinct wrong claims caught by no other pass: {len(unc)} of {len(dw)}: {', '.join(unc)}")
+print(f"distinct wrong claims caught by no other pass: {len(unc)} of {len(dw)}: {', '.join(name(i) for i in unc)}")
+print("distinct claims by shape (the brief's keep rule):")
+dby = defaultdict(list)
+for r in distinct:
+    dby[r["shape"] or NOT_RECORDED].append(r)
+for sh in sorted(dby):
+    u = [name(r["id"]) for r in dby[sh] if r["verdict"] == "wrong" and r["caught_elsewhere"] == "no"]
+    print("  " + line(sh, dby[sh]) + f"  uncaught: {', '.join(u) or 'none'}")
 
 # --- strict readings ----------------------------------------------------------------
 c = Counter(r["verdict"] for r in rows)

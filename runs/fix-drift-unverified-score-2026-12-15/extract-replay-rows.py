@@ -4,7 +4,8 @@
 Reads each run's raw-envelope.json `result` text (the model's whole reply), not only
 findings.json, so rows the script's parser dropped are kept and marked parsed=False.
 Usage: python3 -I extract-replay-rows.py REPLAY_DIR > replay-rows.json
-It exits if a run's findings.json holds an unverified-claim row the reply text did not give.
+It exits if a run's findings.json holds an unverified-claim row the reply text did not give,
+or if a reply line that says "unverified" was not read as a row.
 """
 import glob, json, os, re, sys
 
@@ -42,5 +43,9 @@ for mdir, tag in models.items():
         found = sum(1 for r in rows[start:] if r["parsed"])
         if kept != found:
             sys.exit(f"{d}: findings.json has {kept} unverified-claim rows, the reply gave {found}")
+        # Every reply line that says "unverified" must have become a row, or its layout was missed.
+        raw = sum(1 for line in env.get("result", "").splitlines() if "unverified" in line.lower())
+        if raw != k:
+            sys.exit(f"{d}: {raw} reply lines say unverified, {k} rows were read")
 json.dump(rows, sys.stdout, indent=1)
 print()

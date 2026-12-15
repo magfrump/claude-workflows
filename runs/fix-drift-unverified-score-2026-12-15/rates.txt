@@ -49,7 +49,14 @@ wrong rows:
   R60        material  what a list includes     caught elsewhere: no  also found by: none before the fix (fixed in the same commit as the record)
 
 distinct claims (repeats once)       rows 105  holds 84/97 (87%)  wrong 13/97 (material 6)  cannot tell 8
-distinct wrong claims caught by no other pass: 5 of 13: H55-r4-4, H55-r5-4, R25, R43, R60
+distinct wrong claims caught by no other pass: 5 of 13: H55-r4-4, H55-r5-4 (= R38), R25, R43, R60
+distinct claims by shape (the brief's keep rule):
+  (text not recorded)                  rows   4  holds 0/0 (-)  wrong 0/0 (material 0)  cannot tell 4  uncaught: none
+  a line number                        rows  14  holds 13/14 (93%)  wrong 1/14 (material 1)  cannot tell 0  uncaught: R43
+  another file's contents              rows  53  holds 47/53 (89%)  wrong 6/53 (material 2)  cannot tell 0  uncaught: H55-r4-4, H55-r5-4 (= R38)
+  another file's order                 rows   1  holds 0/1 (0%)  wrong 1/1 (material 0)  cannot tell 0  uncaught: none
+  other                                rows  22  holds 18/19 (95%)  wrong 1/19 (material 0)  cannot tell 3  uncaught: none
+  what a list includes                 rows  11  holds 6/10 (60%)  wrong 4/10 (material 3)  cannot tell 1  uncaught: R25, R60
 
 material only, minor-wrong rows dropped: holds 94/103 (91%)
 material only, minor-wrong rows counted as holding: 104/113 (92%)

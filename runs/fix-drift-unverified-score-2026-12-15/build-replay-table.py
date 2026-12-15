@@ -41,6 +41,8 @@ with open(sys.argv[2]) as f:
     for line in f:
         if line.strip():
             i, v, s, note = line.rstrip("\n").split("\t", 3)
+            if i in verdicts:
+                sys.exit(f"{i}: listed twice in {sys.argv[2]}")
             if v not in VERDICTS or s not in SHAPES:
                 sys.exit(f"{i}: unknown verdict or shape: {v!r} {s!r}")
             verdicts[i] = (v, SHAPES[s], note)
