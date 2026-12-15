@@ -1265,6 +1265,15 @@ $(UF Q-002 questions-archive.md)" --main "$M"
 drop Q-002" ] || { show; return 1; }
 }
 
+@test "--cycle-diff takes a --file-answered close of an entry a range line answers, citing the range's line; a refused range closes nothing (brief 2026-12-15-answers-file-range-line)" {
+    fa; git checkout -q main; printf '%s\n' '# answers' 'Q-001..002: [1]' 'Q-007..7: [1] or so' > "$A"; commit_all range
+    git checkout -q chore/dev-cycle-2026-10-12; git reset -q --hard main
+    close Q-001 "$(FL Q-001 1 2)"; cd_is "$(UF Q-001)"; cd_is ok --file-answered Q-001
+    close Q-002 "$(FL Q-002 1 2)"; cd_is ok --file-answered Q-001 --file-answered Q-002; git reset -q --hard
+    close Q-002 "$(FL Q-002 2 2)"; cd_is "refuse docs/working/questions.md: Q-002's closing line \"$(FL Q-002 2 2)\" is not \"$(FL Q-002 1 2)\", which --check-answer's \"keep Q-002 from $A:2\" on the default branch gives" --file-answered Q-002; git reset -q --hard
+    close Q-007 "$(FL Q-007 1 3)"; cd_is "refuse docs/working/questions.md: Q-007 is in --file-answered, but --check-answer reads \"skip Q-007: $A:3, a range line, answers with something other than one plain option ([1], [2] or [3], nothing after it), so it is not read for Q-007\" on the default branch, not keep, drop or done from an answers file" --file-answered Q-007
+}
+
 @test "--cycle-diff refuses a --file-answered close of any other shape, naming the gap (brief 2026-12-09-answers-file-close-line)" {
     fa; G="the one --check-answer's"
     # Another option, another line or path than the one check_answer reads, a short line.
