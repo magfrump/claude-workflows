@@ -2,7 +2,16 @@
 
 Watches the agents own and close: conditions and events being waited on, moved
 out of `questions.md` (decision 040). Same entry grammar; a closed watch gets
-Status ANSWERED and moves under `## Closed`.
+Status ANSWERED and moves under `### Q-489 · claude-code-version-moves-past-2-1-348
+**Needs:** trigger · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Has the container's Claude Code moved past 2.1.348? The probe re-run merged at ed166cb5 found every no-quota probe that held on 2.1.347 still holds on 2.1.348, and four roadmap items rest on those results (the mod gap, the auto-approve hook narrowing, the guard brief, the `ask` Idea).
+
+- **Read:** `docs/working/research-2026-12-15-probe-rerun-2-1-348.md` (its re-run steps: the harness files, the `BASE=` line to edit, the version mask to widen) · closed watch Q-476 (the 2.1.347 watch this succeeds).
+- **Condition:** a cycle record, a loop's research doc or an owner line names a Claude Code version in the container other than 2.1.348 (the container installs `latest`: owner, Q-455 [3]). When it fires, the re-run becomes one agent item, adding the row the 2.1.348 review asked for: whether Claude Code alone, with no hook, runs a `$HOME/...` write under a `Bash(cp:*)` allow rule while an `Edit(...)` deny covers the path.
+- **Interim:** the results stand for 2.1.348.
+
+## Closed`.
 
 | Route | Meaning |
 |---|---|
