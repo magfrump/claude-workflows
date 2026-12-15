@@ -443,7 +443,7 @@ From `git diff 27d7c4e4..d3d0c87b`: A1 → item 3 rewritten (Claim 14). A2 → `
 **Legibility-target:** for-author
 **Scope:** Covers the tip of the doc and the committed review files; does not establish removal from history.
 
-The tip now reads `"subscriptionType": "max"   (plan tier removed)` and `one personal uploaded plugin, @synced` (`:49`, `:52`); a `git grep` at d3d0c87b over `docs/` for both removed values returns nothing. But commit 27d7c4e4 on this branch still holds the removed lines (the range's diff shows them as `-` lines on the `planTier` field and the `Synced from claude.ai:` row; values not repeated here, so this report does not re-disclose them), so a merge carries both values into main's history. Whether that matters depends on whether the repo is published; a squash of the branch would drop them.
+The tip now reads `"subscriptionType": "<removed>"   (plan tier removed)` and `one personal uploaded plugin, @synced` (`:49`, `:52`); a `git grep` at d3d0c87b over `docs/` for both removed values returns nothing. But commit 27d7c4e4 on this branch still holds the removed lines (the range's diff shows them as `-` lines on the `planTier` field and the `Synced from claude.ai:` row; values not repeated here, so this report does not re-disclose them), so a merge carries both values into main's history. Whether that matters depends on whether the repo is published; a squash of the branch would drop them.
 
 **Evidence:** `docs/working/research-2026-12-15-mod-gap-probe.md:49`, `:52`; `git show 27d7c4e4`
 

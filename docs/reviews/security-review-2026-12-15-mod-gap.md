@@ -151,14 +151,14 @@ By the doc's own quote, managed-settings hooks run before every mod's `tool.call
 
 **Evidence:**
 ```
-49: "authMethod": "claude.ai", "subscriptionType": "max", "planTier": "<removed>"
+49: "authMethod": "claude.ai", "subscriptionType": "<removed>", "planTier": "<removed>"
 52: Synced from claude.ai: <personal-plugin>@synced  (~/.claude/plugins/synced/<org>_<id>/<personal-plugin>~g2)
 182: on('tool.call', { tool: 'Read' }, async ($, e: any, next) => {
 ```
 
 Email, org and account IDs are redacted (`<org>_<id>`, "identity fields removed"), and no secret appears. What remains is the plan tier, the name of a personal account plugin, and a ready recipe for an unfixed gap in this setup. None of it is a credential. In a private, solo repo (the memory rule says never push) this is fine. If the repo is public, it tells readers which bypass is still open until the follow-up lands.
 
-**Recommendation:** Drop `planTier` and `subscriptionType` (line 25's "personal Max plan" is enough), and write the synced plugin as `<plugin>@synced`. Keep the recipe if the repo stays private.
+**Recommendation:** Drop `planTier` and `subscriptionType` (line 25's "personal <tier> plan" is enough), and write the synced plugin as `<plugin>@synced`. Keep the recipe if the repo stays private.
 
 #### 7. Host-paste ergonomics: `exit 1` closes the owner's terminal, and `{{.Config.Image}}` can name a rebuilt image
 

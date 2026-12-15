@@ -71,7 +71,7 @@ The load-bearing part, no `sec-default`, holds (Claim 3). Tighten: either drop `
 
 ---
 
-## Claim 3: "`cc-plugin-sec-default` is not loaded" (2a: **Refuted**), with "a personal claude.ai Max plan, with no managed settings"
+## Claim 3: "`cc-plugin-sec-default` is not loaded" (2a: **Refuted**), with "a personal claude.ai <tier> plan, with no managed settings"
 
 **Location:** `docs/working/research-2026-12-15-mod-gap-probe.md:14`, `:57`
 **Type:** Configuration
@@ -79,7 +79,7 @@ The load-bearing part, no `sec-default`, holds (Claim 3). Tighten: either drop `
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers sec-default's absence from `claude plugin list` and the absence of `/etc/claude-code/`; does not establish the plan fields (`subscriptionType: max`, `planTier`), because this pass did not run `claude auth status` (it prints identity), and does not establish whether managed settings arrive from a source other than `/etc/claude-code/`.
+**Scope:** Covers sec-default's absence from `claude plugin list` and the absence of `/etc/claude-code/`; does not establish the plan fields (`subscriptionType: <removed>`, `planTier`), because this pass did not run `claude auth status` (it prints identity), and does not establish whether managed settings arrive from a source other than `/etc/claude-code/`.
 
 `FC/plugin-list.txt` holds no line containing `sec-default` (paraphrased — no quote available because the claim covers absence: the full list is quoted in Claim 2, and no line in it names sec-default). Claim 1's output shows `no /etc/claude-code`.
 
