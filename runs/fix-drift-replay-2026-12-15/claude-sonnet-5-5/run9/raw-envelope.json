@@ -1,0 +1,99 @@
+{
+  "duration_api_ms": 32612,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.162776,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 28743,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 4780,
+    "output_tokens_details": {
+      "thinking_tokens": 4238
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 28743,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 4780,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 28743,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 28743
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 4780,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 28743,
+      "webSearchRequests": 0,
+      "costUSD": 0.162776,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 4238,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 28743,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "FINDINGS:\n1. docs/reviews/override-log.md:956 | Low | docs | Byte count in the f4597df5 row is now stale | The row says \"the research doc gives 456 and 515\", but this commit changes the research doc to \"538 bytes (456 as first built...)\", so it now gives 456 and 538.\n2. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:30,63 | Low | docs | Line citations into rubric.md are off | By the diff's hunk numbering at 32e8678d, the Carried-forward-table clause R1 quotes is at lines 42-43 (R1 cites 39-41), and \"a rubric without the line prints as `missing`\" is at line 46 (A14 cites :44).\n3. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:84 | Low | docs | Row C11 keeps the citations that A11 calls wrong | A11 says `:1181` is `rubis` and the three `rubric_parse` calls are at `:1281`, `:1455` and `:1557`, and the override log was corrected. Row C11 still gives `:1181`, `:1281`, `:1448-1456` as the three `source \u2026; rubric_parse` sites.\n4. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:13 | Informational | docs | \"The seven suites below\" are not listed | Nothing below names all seven; row C14 names only `test/scripts/build-loop-merge.bats` and calls the rest \"the six suites the branch changes\".",
+  "ttft_ms": 30030,
+  "type": "result",
+  "duration_ms": 33056,
+  "ttft_stream_ms": 1054,
+  "time_to_request_ms": 446,
+  "first_content_frame_ms": 1055,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

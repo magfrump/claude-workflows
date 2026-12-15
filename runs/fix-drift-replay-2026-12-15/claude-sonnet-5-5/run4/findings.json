@@ -1,0 +1,48 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-sonnet-5-5",
+  "range": "c4ffb10d..efbaf62c",
+  "parse_ok": true,
+  "n_findings": 4,
+  "findings": [
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md",
+      "lines": "46-70",
+      "severity": "Low",
+      "domain": "documentation",
+      "title": "Unfilled `FIXSHA` placeholder",
+      "description": "The amber and green status cells say \"Fixed in FIXSHA\" instead of naming a commit, so the record does not identify where any fix landed. Substitute the real SHA."
+    },
+    {
+      "path": "devcontainer-config/egress/android.txt",
+      "lines": "62-63",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "\"all 79 of herald's probes\" is unsupported",
+      "description": "The diff's only supporting note (rubric C2) says the name was admitted at two addresses and answered 200, with no count. Check questions-archive Q-255 and `docs/human-author/answers-11-20-26.txt` that 79 is the number of probes of this name, all returning 200, and not a total across names."
+    },
+    {
+      "path": "devcontainer-config/egress/android.txt",
+      "lines": "40-41",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Herald's build command is not shown by any source in the diff",
+      "description": "The text now names `:app:assembleDebug --refresh-dependencies`, where the old comment said only \"a debug build\". Check the exact task and flag against Q-255 or herald's pasted answer."
+    },
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md",
+      "lines": "46-69",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "\"For the dev cycle\" items 1-3 are not shown",
+      "description": "The rubric and the new override-log rows say the cross-tenant probe paste (item 1), row 76, decision 039 and the RESIDUAL comment (item 2) and the uncommitted answer file (item 3) are routed there, but this commit's research-doc hunk adds only the pre-mortem. Check that `docs/working/research-2026-11-26-egress-android-review-fix-loop.md` has that section with those three items."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 3601,
+    "cache_creation": 31551,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

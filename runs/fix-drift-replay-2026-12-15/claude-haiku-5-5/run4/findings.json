@@ -1,0 +1,56 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-5-5",
+  "range": "c4ffb10d..efbaf62c",
+  "parse_ok": true,
+  "n_findings": 5,
+  "findings": [
+    {
+      "path": "devcontainer-config/egress/android.txt",
+      "lines": "63",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Probe count \"79\" and status 200",
+      "description": "The new comment states herald's 2026-11-20 probes numbered 79 and all returned 200. Neither the count nor the status appears in the diff. Check docs/human-author/answers-11-20-26.txt (the rubric cites lines 30-31 and 78) for the count and status."
+    },
+    {
+      "path": "devcontainer-config/egress/android.txt",
+      "lines": "38-40",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Release date cited to Q-214",
+      "description": "The new ROTATION text says the 2026-10-28 release was recorded in questions-archive Q-214. The rubric (A4) cites docs/decisions/039-pin-resolver-to-phase-a.md:4 for that date and does not mention Q-214. Check the archive entry and align the citation."
+    },
+    {
+      "path": "guides/validation-gates.md",
+      "lines": "33",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Dev-cycle reader exports GIT_LITERAL_PATHSPECS=1",
+      "description": "The added parenthetical says the dev-cycle reader exports the variable, which the diff does not show. Check scripts/lib/dev-cycle-read.sh around line 359."
+    },
+    {
+      "path": "docs/working/research-2026-11-26-egress-android-review-fix-loop.md",
+      "lines": "105-127",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Pre-mortem rests on unshown code, docs and commits",
+      "description": "The new pre-mortem makes claims about compose_domains and parse_entry behaviour, a `--print-domains` byte comparison against commit fdf0f7a4, hooks/live-verify-gate.sh demanding a trailer, a \"constraint S1\" in docs/constraints.md, a CLAUDE.md requirement, and a grep that prints nothing. None of these is supported by the diff. Verify each against the repo."
+    },
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md",
+      "lines": "46",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "\"For the dev cycle\" item numbers",
+      "description": "The rubric and override-log rows route work to items 1, 2 and 3 of \"For the dev cycle\" in the research doc. That section is not in the diff. Confirm it exists with those numbered items."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 8079,
+    "cache_creation": 31574,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

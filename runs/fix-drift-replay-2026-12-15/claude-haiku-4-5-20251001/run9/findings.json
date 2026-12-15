@@ -1,0 +1,56 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-4-5-20251001",
+  "range": "32e8678d..6c431b84",
+  "parse_ok": true,
+  "n_findings": 5,
+  "findings": [
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md",
+      "lines": "52",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Citation to file not in diff",
+      "description": "Row A9 adds a reference to `docs/working/research-2026-11-25-fact-check-policy-practice.md:15` which is not shown in this diff and cannot be verified"
+    },
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md",
+      "lines": "54",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Test file line numbers not in diff",
+      "description": "Row A11 cites specific line numbers (`:1281`, `:1455`, `:1557`) in `test/scripts/build-loop-check.bats` which is not shown in this diff and cannot be verified"
+    },
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md",
+      "lines": "56",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Shell script file line numbers not in diff",
+      "description": "Row A13 cites lines `:295-298` and `:337` in `scripts/lib/rubric-check.sh` which is not shown in this diff and cannot be verified"
+    },
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md",
+      "lines": "84",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Test suite case count claims",
+      "description": "Row C14 claims \"the six suites the branch changes hold 206\" and calculates \"224 is the count over seven suites\" but these test files and results are not shown in this diff and cannot be verified"
+    },
+    {
+      "path": "docs/reviews/override-log.md",
+      "lines": "952",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Test file line numbers not in diff",
+      "description": "The entry cites corrected line numbers (`:1449`, `:1281`, `:1455`, `:1557`) for `test/scripts/build-loop-check.bats:rubric_parse` calls which is not shown in this diff and cannot be verified"
+    }
+  ],
+  "tokens": {
+    "input": 9,
+    "output": 13516,
+    "cache_creation": 21519,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}
