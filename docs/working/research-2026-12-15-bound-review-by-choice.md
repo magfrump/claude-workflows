@@ -3,7 +3,7 @@
 - **Goal**: Bound, in the text of `skills/dev-cycle/SKILL.md`, when a brief that could self-merge may be written `Policy: review` "by choice", so that it reaches the owner as a merge entry only for a reason that entry can still act on.
 - **Problem framing**: The step that sets a brief's policy lets the cycle choose review with any one-sentence reason, and the cycle filled that gap with the Rules' "needs the owner" test, applied to the merge instead of to the act. Considered and discarded: "the merge entry's format hides that only [1] is live" (the hypothesis record's rank 4): true, but it explains why the owner could not see the empty entries, not why they were filed, and it is a separate roadmap item.
 - **Project state**: this branch changes three passages of the dev-cycle skill, one bats test and the failure-pattern library · standalone, the first of the two fixes the hypothesis record ranks · not blocked (cite: docs/working/dd-question-entry-beliefs.md)
-- **Task status**: in-progress (review-fix loop: pass 1 found 0 red and 5 amber, pass 2 found 0 red and 7 amber, all fixed; the last pass pending)
+- **Task status**: complete (review-fix loop, three iterations: pass 1 found 0 red and 5 amber, pass 2 found 0 red and 7 amber, all fixed; pass 3 found 0 red and 0 amber and closed the loop at 2ffecdd9)
 
 Brief: `docs/working/briefs/2026-12-15-bound-review-by-choice.md` (dispatched at 5913dbe1, dispatch 1). Branch `fix/bound-review-by-choice`. Workflow: research-plan-implement with no plan gate, then pr-prep's failure-pattern advisory and its review-fix loop. The plan is a section of this doc: `docs/working/plan-*.md` is gitignored, and this is the one file the loop force-adds. No checkpoint file: the change is three passages in one file, built in the session that planned it.
 
@@ -222,7 +222,7 @@ Failure modes considered. `/pre-mortem`: not triggered (no enforcement file by `
 | The positive test is satisfied by any merge entry | the sentence requires a named choice and option; pinned by the test |
 | The record's reason is promised but the template still says nothing | prose in step 8, pinned; the template's line pinned unchanged by the existing case |
 
-Risks: the text is read by a model, so its effect shows only in later cycle records (the watch). Estimated context cost: research ~60k, implementation ~15k, review ~80k. Actual context cost (post-implementation): the review cost far more than estimated. Its subagents used about 545k tokens in pass 1 (four agents) and about 1,037k in pass 2 (six agents), by their completion notices; the main loop's own context was not measured, and the last pass's count is in the handoff.
+Risks: the text is read by a model, so its effect shows only in later cycle records (the watch). Estimated context cost: research ~60k, implementation ~15k, review ~80k. Actual context cost (post-implementation): the review cost far more than estimated. Its subagents used about 545k tokens in pass 1 (four agents) and about 1,037k in pass 2 (six agents), by their completion notices; the main loop's own context was not measured; pass 3's count is under Verification.
 
 ## Rollback
 
@@ -247,6 +247,7 @@ Risks: the text is read by a model, so its effect shows only in later cycle reco
 - Size: 53 changed code lines against main before review (pr-prep step 1a's count); 60 after review pass 1's fixes; 59 after pass 2's.
 - After review pass 1's fixes: the same eight suites again, 206 of 206; `bash scripts/lib/migrations.sh check` exit 0; `scripts/hermeticity-lint --root .` exit 0.
 - After review pass 2's fixes: the same three checks again, with the same results (206 of 206, exit 0, exit 0).
+- After review pass 3 and the merge of the default branch (one conflict, in `docs/reviews/override-log.md`, both sides' rows kept): the same three checks on the merged tip, with the same results; size still 59. Pass 3's subagents used about 1,026k tokens (seven agents).
 
 ## Files read
 
