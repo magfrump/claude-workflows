@@ -1,0 +1,72 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-5-5",
+  "range": "2b5bd342..2fdc37e8",
+  "parse_ok": true,
+  "n_findings": 7,
+  "findings": [
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md",
+      "lines": "56-59",
+      "severity": "Medium",
+      "domain": "placeholder",
+      "title": "Unreplaced \"FIXSHA\" in status cells",
+      "description": "Rows A8-A11 and C9, C10, C12-C14, C16, C17 say \"Fixed in FIXSHA\" with the literal placeholder, so the record cannot be traced to the fix commit."
+    },
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md",
+      "lines": "50",
+      "severity": "Low",
+      "domain": "drift",
+      "title": "Row A1 quotes superseded guide wording",
+      "description": "Row A1 quotes the guide as \"not for every tenant of that front end\", but this diff changes the guide to \"not for every tenant of those front ends\"."
+    },
+    {
+      "path": "devcontainer-config/egress/android.txt",
+      "lines": "44-48",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Herald pool claim",
+      "description": "The comment says dl.google.com's answers \"stayed within one /24\" during the 2026-11-20 check, which the diff does not show. Check the 2026-11-20 herald probe output (docs/human-author/answers-11-20-26.txt) for the address spread."
+    },
+    {
+      "path": "devcontainer-config/egress/android.txt",
+      "lines": "66-69",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Herald probe method claim",
+      "description": "The comment says each probe was a HEAD request to the root path and that the proxy admitted no other connection to the name, which the diff does not show. Check the pasted herald output and proxy logs for the request method and connection history."
+    },
+    {
+      "path": "guides/validation-gates.md",
+      "lines": "33",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "git_harden exporter location",
+      "description": "The guide names `git_harden` in scripts/lib/dev-cycle-read.sh as exporting GIT_LITERAL_PATHSPECS=1; the diff does not show this. Check that git_harden near line 359 exports that variable."
+    },
+    {
+      "path": "docs/working/research-2026-11-26-egress-android-review-fix-loop.md",
+      "lines": "181",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Archive line correction",
+      "description": "The row changes the citation to questions-archive.md:1279-1280, which the diff does not show. Check that those lines contain \"not that it would for every tenant\"."
+    },
+    {
+      "path": "devcontainer-config/egress/android.txt",
+      "lines": "31",
+      "severity": "Informational",
+      "domain": "prose error",
+      "title": "Truncated hostname",
+      "description": "\"services.\" is a truncated form of services.gradle.org and should be written in full."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 10939,
+    "cache_creation": 31271,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

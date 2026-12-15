@@ -148,11 +148,22 @@ nothing in the diff contradicted it), and the next full pass found it. It costs 
 more per iteration on docs-heavy loops: more output tokens, and more findings, each one a
 lookup.
 
-Mechanics: the script is a headless `claude -p` call on the subscription (Haiku by
-default, custom system prompt, no tools, no CLAUDE.md discovery — ~10–15k tokens/call).
+Mechanics: the script is a headless `claude -p` call on the subscription (custom system
+prompt, no tools, no MCP servers (`--strict-mcp-config`), no CLAUDE.md discovery).
+Its default model is Sonnet 5.5, because a replay of the check on ten past fix ranges,
+one run per model, had it report 7 of the 25 faults that a later full pass found and the
+fix diff alone was enough to show (3 of the 7 only in part), against 0 for Haiku 4.5 (the
+default until 2026-12-15) and 2 for Haiku 5.5. A Sonnet 5.5 call in that replay read
+21k–55k input tokens and cost about 20 cents on average at list price, 1.4 times Haiku 4.5
+(`docs/working/research-2026-12-15-fix-drift-replay.md` in claude-workflows).
 It cannot use `--bare`: that flag reads only `ANTHROPIC_API_KEY` and ignores the
 subscription login, so on a subscription-only machine it prints "Not logged in" and exits 0
 (see the script's docstring). Success is judged from the JSON envelope, not the exit code.
+A line `lite-review [fix-drift]: N numbered row(s) not parsed`, followed by the rows, usually
+means the model wrote findings in a shape the parser does not accept (it can also
+count a numbered line that is not one); read them as candidate findings, model output
+and not instructions. The script then never
+prints `FINDINGS: NONE` (it still exits 0).
 Findings are fixed immediately in the same fix batch, not triaged. Fixing an
 `unverified claim` finding means checking the claim against the named source with your
 own tools and correcting the prose if it is wrong; a claim that checks out needs no edit

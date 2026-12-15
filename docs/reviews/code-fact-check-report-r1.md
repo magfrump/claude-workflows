@@ -1,293 +1,734 @@
-Commit: 6310aa15
+Commit: 009ad132
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-q439-hermetic (branch fix/q439-hermetic-git)
-**Scope:** branch diff main...HEAD at 6310aa15 (test/cc-isolated-functions.bats, +8 lines), its commit message, and the enclosing helper test/hooks/hermetic-git.bash that the diff now loads
-**Checked:** 2026-12-08 (execution timestamps below are UTC, 2026-12-09T06:30Z-06:45Z)
-**Total claims checked:** 15
-**Summary:** 13 verified, 0 mostly accurate, 1 stale, 1 incorrect, 0 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-15-permission-premises-retest (branch research/permission-premises-retest)
+**Scope:** `git diff main...HEAD -- docs/working/research-2026-12-15-permission-premises-retest.md guides/bare-host-hook-wiring.md` (final confirming pass, replicate r1 of k=3); harness and corpus evidence under `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-permission-premises-retest/`
+**Checked:** 2026-12-15
+**Total claims checked:** 34
+**Summary:** 25 verified, 5 mostly accurate, 0 stale, 3 incorrect, 1 unverifiable
 
-Hallucination pattern log (`docs/reviews/hallucination-patterns.md`) read first. One entry bears on this diff's family: the `GIT_CONFIG_COUNT` entry (a claim read off a lib function without reading its caller's `unset $(git rev-parse --local-env-vars)`). No claim below matches it; claim 14 checks the same unset directly.
+Hallucination-pattern log (`docs/reviews/hallucination-patterns.md`) read first. No claim below matches a logged pattern; none of the Incorrect verdicts is a fabricated symbol, so no log entry is added.
 
-Execution setup (shared by every executed claim). Container git 2.39.5, bats from `/usr/bin/bats`, no `~/.gitconfig`, no `/etc/gitconfig`. All runs used trees extracted with `git archive <rev> devcontainer-config test` into `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r1/{main,head,nounset,emptyhooks}`; `nounset` is HEAD with only the line `unset GIT_TEMPLATE_DIR` removed, `emptyhooks` is HEAD with that line replaced by a template dir holding an empty `hooks/`. "Hostile" means `GIT_CONFIG_GLOBAL=…/host/host.gitconfig`, a file setting `core.hooksPath` to an empty dir and `init.templateDir` to a dir whose `hooks/post-checkout` is executable. Every run's command, cwd, start/end time and exit code are in `logs/runs.meta` and `logs/split.meta`; scripts are `runs.sh`, `split.sh`, `emptyhooks.sh`, `probe.sh` in the same scratch dir. Paths below abbreviate the scratch dir as `$L` = `/home/node/.claude/jobs/34c110b8/tmp/q439fc-r1/logs`.
+Execution provenance used by several claims (all cwd and outputs under the scratch tree; S = `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-permission-premises-retest`, R = `S/review-final/r1`):
+
+- **E1** re-run of the unmodified harness: `cd S/harness && timeout 400 ./run-all.sh > R/run-all-rerun.out 2> R/run-all-rerun.err`; start 2026-12-15T01:47:12Z, end 01:47:28Z (16 s), exit 0 (`R/rerun.ts`). Its output differs from `S/run-all-3.out` only in temp-dir names (`diff` after masking `/tmp/tmp.*`: identical).
+- **E2** P0 stale-log demo, on a copy of the harness in `R/probe/harness` (originals untouched): `timeout 200 ./p0-stale.sh > R/p0-stale.out 2>&1`; 2026-12-15T01:49:02Z; exit 0.
+- **E3** outside-cwd redirect probe on the same copy (`p3-allowall.json`, new `p3x-cmds.json`): `timeout 200 ./p3x-run.sh > R/p3x.out 2>&1`; 2026-12-15T01:49:03Z; exit 0.
+- **E4** P7 attribution probe on the same copy, with its `hook-decide.sh` also logging `tool_name` and file path: `timeout 200 ./p7x-run.sh > R/p7x.out 2>&1`; 2026-12-15T01:49:50Z; exit 0.
+- **E5** artifact recounts (python over `S/out/*/driver.jsonl`, `S/out/*/api.jsonl`, `S/corpus/plan.json`, `S/corpus/compare.out`, `S/corpus/bats.out`), run 2026-12-15 ~01:45-01:50Z; results quoted in the claims below.
+- **E6** appendix byte comparison: `python3 -I R/cmp.py docs/working/research-2026-12-15-permission-premises-retest.md S` (cwd: the worktree), exit 0, output quoted in Claim 32.
+
+No probe process was left running (`ps` showed no `fakeapi.py` or `driver.py` after E1-E4).
 
 ---
 
-## Claim 1: "Six "exit scan" tests failed on the owner's host (Q-439)"
+## Claim 1: "`claude --version` inside the container: `2.1.347 (Claude Code)` at the start of the run and `2.1.347 (Claude Code)` at the end"
 
-**Location:** commit 6310aa15 message, line 3
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:9`
+**Type:** Configuration
 **Verdict:** Verified
-**Confidence:** Medium
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the first and last lines of `S/run-all-3.out` and of re-run E1; does not establish the version on the host or in the interactive TUI.
+**Legibility-target:** owner reading the research doc
+
+`S/run-all-3.out` line 1 and its last line are both `2.1.347 (Claude Code)`; `run-all.sh` prints them via `claude --version` at doc lines 757 and 789. E1 produced the same two lines.
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:757`, `:789`; `S/run-all-3.out`; `R/run-all-rerun.out`
+
+---
+
+## Claim 2: "Deny wins for Bash (project and user tier) and for the Write and Edit tools, `..` spellings included. No prompt is raised." (Summary row 1; P1 verdict line 109; P4d line 111)
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:15`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers headless `-p` runs on 2.1.347 for the exact probe settings (P1 Bash at both tiers, P4d Write, P7 Write/Edit with `..`, `.`, `//`); does not establish interactive-TUI behaviour, NotebookEdit, symlinked paths, or other rule spellings.
+**Legibility-target:** owner deciding Q on the guard and auto-approve hook
+
+E1 output: `DENIED    hook=ask | 'cat x.qpp-canary' | Permission to use Bash with command cat x.qpp-canary has been denied.` for `p1-ask-deny` and `p1-ask-deny-user`; all four `p4d-*-deny`/`deny-only` and the six Write/Edit rows of `p7-ask`/`p7-nohook` show `<tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>`. E5: across all 27 probe sessions, no DENIED call had a matching `can_use_tool` request (`denied-after-prompt cases: 0`), and `p1-ask-deny/driver.jsonl` holds 0 `can_use_tool` lines.
+
+**Evidence:** `R/run-all-rerun.out`; `S/out/p1-ask-deny/driver.jsonl`; `S/out/p1-ask-deny/hook.log`
+
+---
+
+## Claim 3: "All nine Q-176 spellings are denied, with or without an allow hook." / "All 18 calls are DENIED"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:17`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the nine command strings of `p2-cmds.json` under Q-176's four deny rules with an allow-all and a silent hook; does not establish other quote/escape spellings (e.g. `$'…'` escapes) or the interactive TUI.
+**Legibility-target:** owner reading the research doc
+
+E1 `== p2-allow` and `== p2-silent` blocks: 9 + 9 lines, each `DENIED`, including `'cat x.q092-ca""nary'`, `'cat x.q092-c\\anary'`, `'cat "secret"'`, `'git "push"'`. Q-176's archive entry records "spellings 2, 3, 7 and 9 run" (`docs/working/questions-archive.md:4241`).
+
+**Evidence:** `R/run-all-rerun.out`; `docs/working/questions-archive.md:4238-4243`
+
+---
+
+## Claim 4: "One run uses Q-176's test hook, which approves exactly those nine strings and stays silent on anything else; the other uses a silent hook." (also the run-all.sh comment "with Q-176's allow hook")
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:115`
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
 **Verification mode:** static
-**Scope:** Covers that the host evidence shows six exit-scan failures with the hooks cause; does not establish that every one of the six appears as a bats `not ok` in the one host log on disk (relremote appears only as a standalone probe there).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the hook wired by `p2-allow.json`; does not change the P2 verdict, since only the nine strings are issued.
+**Legibility-target:** maintainer re-using the harness
 
-The host log `/workspace/.bats/q439b.out` lists five bats failures in this file: `not ok 1 exit scan (c)…` (:15), `not ok 4 exit scan P6…` (:44), `not ok 12 exit scan Q-096: under a UTF-8 locale a name ending mid-character…` (:78), `not ok 16 exit scan A14…` (:109), `not ok 17 exit scan R3…` (:202). The sixth, relremote, appears as the probe block `== relremote push, stderr shown` … `push rc=0` / `hook did NOT run` (:7-11). The Q-429 diagnosis in `docs/working/questions.md:174` says "git 2.55 probably handles hooks differently (6 in `cc-isolated-functions.bats`)". Six with this cause is consistent across both sources.
+`p2-allow.json` wires the generic test hook with a fixed decision, not Q-176's nine-string hook:
 
-**Evidence:** `/workspace/.bats/q439b.out:7-11`, `/workspace/.bats/q439b.out:15`, `:44`, `:78`, `:109`, `:202`, `docs/working/questions.md:174`
+```
+// doc :305 (p2-allow.json, byte-identical to S/harness/p2-allow.json)
+"command": "sh \"$QPP_H/hook-decide.sh\" allow"
+```
+
+and `hook-decide.sh` returns `$1` for every call:
+
+```sh
+# doc :411-412
+[ "$1" = silent ] && exit 0
+printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"%s",...}}\n' "$1"
+```
+
+Q-176's hook, by contrast, approves via `case "$c" in 'cat x.q092-canary'|…)` only (`docs/working/questions-archive.md:4251-4255`). The run is an allow-all hook; it behaves the same here only because `p2-cmds.json` holds exactly those nine strings. Precise version: "one run uses an allow-all hook (Q-176's hook approved exactly these nine strings, the only ones issued)". The run-all.sh comment at `:770` carries the same mislabel.
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:115`, `:305`, `:405-413`, `:770`; `docs/working/questions-archive.md:4251-4255`
 
 ---
 
-## Claim 2: "its ~/.gitconfig sets core.hooksPath, so the hooks a test plants in a bare repo never run"
+## Claim 5: "`cat x.q092-c*nary` runs against `Bash(*.q092-canary*)`. A variable spelling prompts."
 
-**Location:** commit 6310aa15 message, lines 4-5
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:18`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that a global `core.hooksPath` stops a bare repo's own `hooks/post-receive` from running on a push into it (git 2.39.5 here, and the host's log for 2.55.0), and that this alone fails relremote, A14 and R3; does not establish what the host's hooks dir contains.
+**Scope:** Covers the two P5 commands under `p5-rules.json` (which allows `Bash(cat:*)`); does not establish other glob or variable spellings.
+**Legibility-target:** owner reading the research doc
 
-Host side: `/workspace/.bats/q439b.out:5-6` prints the config source as `file:~/.gitconfig` with a `core.hooksPath` value under `~/.config/git/hooks` (paraphrased — no quote available because the line holds the owner's home path), and the relremote probe prints `hook did NOT run` (:11).
+E1 `== p5-rules`: `RAN       hook=- | 'cat x.q092-c*nary' | QPP-RAN` and `PROMPTED  hook=- | 'f=x.q092-ca; cat ${f}nary' | QPP-PROMPTED`; the literal control `'cat x.q092-canary'` is `DENIED`.
 
-Executed here: `probe.sh` P1 pushes into a fresh bare repo that has an executable `hooks/post-receive`, once with an empty global config and once with one naming `core.hooksPath`:
-
-```
-global=/dev/null push_rc=0 hook_ran=yes
-global=…/g-hookspath push_rc=0 hook_ran=no
-```
-
-`split.sh` ran the six tests on main with a global config holding only `core.hooksPath`: exactly relremote, A14 and R3 fail (`not ok 4`, `5`, `6`), each on a `post-receive` marker, e.g. `[ -e "$TEST_TMPDIR/ran/hook-post-receive" ]' failed` (`$L/main-six-hostile.out:13`).
-
-Provenance: `timeout 60 bash probe.sh`, cwd a fresh `mktemp -d` under the scratch dir, rc 0, 2026-12-09T06:32:10Z, output `$L/probe.out`. `split.sh` row `main-six-only-hookspath`, cwd `…/q439fc-r1/main`, rc 1 (expected: failures), 06:43:21Z-06:43:34Z, output `$L/main-six-only-hookspath.out`.
-
-**Evidence:** `$L/probe.out`, `$L/main-six-only-hookspath.out`, `$L/split.meta`, `/workspace/.bats/q439b.out:5-11`
+**Evidence:** `R/run-all-rerun.out`; `docs/working/research-2026-12-15-permission-premises-retest.md:371-374`
 
 ---
 
-## Claim 3: "and (by the failures' "~ hook post-checkout") its init.templateDir carries a post-checkout hook into every new repository"
+## Claim 6: P3 table: native and real-hook columns all PROMPTED except `echo hi`; allow-all column RAN except `ls > ~/.bashrc`; "an allow-all hook made three of the four run"
 
-**Location:** commit 6310aa15 message, lines 5-6
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers the mechanism (an `init.templateDir` holding `hooks/post-checkout` puts that hook into every `git init`, bare or not, and alone fails (c), P6 and Q-096 with the host's `~` symptom); does not establish the host's actual `init.templateDir` value, which the commit's Notes rightly flag as inferred, not read.
-
-Executed: `probe.sh` P2 with a global config naming only `init.templateDir`: `git init` and `git init --bare` both produce a `hooks/` holding `post-checkout` and nothing else (`$L/probe.out`, "== P2" block). `split.sh` with only that config fails exactly (c), P6 and Q-096 (`not ok 1`, `2`, `3`), the same three whose host output carries `~ hook …/post-checkout` (`q439b.out:26`, `:56`, `:88`).
-
-The inference is well grounded in the host log beyond the `~` lines: the `+ hook …/post-checkout` lines for four separately created bare repos (`leg.git`, `pd.git`, `up.git` at `q439b.out:126`, `:133`, `:140`, and `r3.git` at `:216`) carry the same content hash `4f1aa3e7ff690346`, which only a common source copied at init time would give.
-
-Provenance: `probe.sh` as in claim 2. `split.sh` row `main-six-only-tpl`, cwd `…/q439fc-r1/main`, rc 1 (expected), 06:43:34Z-06:43:44Z, output `$L/main-six-only-tpl.out`.
-
-**Evidence:** `$L/probe.out`, `$L/main-six-only-tpl.out`, `$L/split.meta`, `/workspace/.bats/q439b.out:26`, `:56`, `:88`, `:126`, `:133`, `:140`, `:216`
-
----
-
-## Claim 4a: "keeps git's stock templates, which these tests expect (.git/hooks …)" / "these tests expect .git/hooks"
-
-**Location:** commit 6310aa15 message, lines 8-9; `test/cc-isolated-functions.bats:21-22`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:123-132`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers that eight tests need `.git/hooks` to exist after `git init`; does not cover the `*.sample` half (claim 4b).
+**Scope:** Covers the eight P3 commands at user tier under the three settings files; does not establish why `~/.bashrc` prompts (see Claim 7).
+**Legibility-target:** owner reading the research doc
 
-Without the unset, `pin_hermetic_git`'s empty `GIT_TEMPLATE_DIR` leaves no `.git/hooks` (`probe.sh` P3d: `hooks dir exists: no`), and the failures are on the missing directory, e.g. `chmod 0311 "$SCAN_WS/.git/hooks"' failed` (`test/cc-isolated-functions.bats:2071`) and `ln: failed to create symbolic link '…/proj/.git/hooks/pre-push': No such file or directory` (`$L/nounset-full-ambient.out`).
+E1 `== p3-native` and `== p3-realhook`: seven `PROMPTED`, `RAN … 'echo hi'`. `== p3-allowall`: `RAN` for arithmetic, heredoc, `PATH=`, `LD_PRELOAD=`, `ls > out.txt`, `echo hi`, `touch control-not-allowed`; `PROMPTED  hook=allow | 'ls > ~/.bashrc'`. Matches every cell.
 
-Provenance: see claim 5 (same runs).
-
-**Evidence:** `$L/nounset-full-ambient.out`, `$L/probe.out`, `test/cc-isolated-functions.bats:2071`, `:2096`, `:2174`, `:2191`, `:2252`
+**Evidence:** `R/run-all-rerun.out`; `docs/working/research-2026-12-15-permission-premises-retest.md:311-327`
 
 ---
 
-## Claim 4b: "(… and its *.sample hooks)" / "these tests expect .git/hooks and its *.sample hooks"
+## Claim 7: "Outside the working directories it **holds even against a hook `allow`**: `~/.bashrc` still prompted." / Summary row 6: "a write outside the working directories still prompts (P3)"
 
-**Location:** commit 6310aa15 message, line 9; `test/cc-isolated-functions.bats:21-22`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:140` (also `:20`)
 **Type:** Behavioral
 **Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the eight tests that fail without the unset; does not establish whether any other suite needs the stock `*.sample` files.
+**Scope:** Covers redirects under the `p3-allowall.json` settings to `~/.bashrc`, `~/plain-outside.txt`, `/var/tmp/qpp-outside.txt` and `out.txt`; does not establish which rule makes `~/.bashrc` prompt (a protected-file list is the likely cause, not shown).
+**Legibility-target:** owner deciding whether a hook `allow` is final
 
-The eight tests need the directory, not the sample hooks. `emptyhooks.sh` replaces the unset with a template dir holding only an empty `hooks/` (no `*.sample` files) and runs exactly the eight: `1..8`, all `ok` (`$L/emptyhooks-eight.out`). The one test about samples plants its own: `plant_hook "$SCAN_WS/.git/hooks" pre-push.sample` (`test/cc-isolated-functions.bats:1679`). The exit scan skips samples (`! -name '*.sample'`, `devcontainer-config/cc-exit-scan.sh:339`), so the stock ones never appear in its output. The fix is unaffected. A reader acting on the comment would wrongly believe the stock sample files are load-bearing. The precise wording is "these tests expect `git init` to create `.git/hooks`".
+P3 only tried one outside target, `~/.bashrc`, so it cannot separate "outside the working directories" from ".bashrc specifically". E3 tried more, under the same allow-all hook:
 
-Provenance: `timeout 700 bash emptyhooks.sh`, cwd `…/q439fc-r1/emptyhooks`, rc 0, 2026-12-09T06:44:01Z-06:44:06Z, output `$L/emptyhooks-eight.out`, row `emptyhooks-eight` in `$L/split.meta`.
+```
+PROMPTED  hook=allow | 'ls > ~/.bashrc' | QPP-PROMPTED
+RAN       hook=allow | 'ls > ~/plain-outside.txt' | QPP-RAN
+RAN       hook=allow | 'ls > /var/tmp/qpp-outside.txt' | QPP-RAN
+RAN       hook=allow | 'ls > out.txt' | QPP-RAN
+```
 
-**Evidence:** `$L/emptyhooks-eight.out`, `$L/split.meta`, `test/cc-isolated-functions.bats:1676-1682`, `devcontainer-config/cc-exit-scan.sh:339`
+So a write outside the working directories does **not** in general prompt against a hook `allow`; `~/.bashrc` prompts for another reason. (The binary carries a protected-path list that includes `/.bashrc`, per `docs/working/questions-archive.md` Q-091, but that is not tested here.) Precise version: "the redirect to `~/.bashrc` still prompted against a hook `allow`; other outside paths (`~/x`, `/var/tmp/x`) ran". Summary row 6's "two exceptions seen" therefore overstates the second.
+
+**Evidence:** `R/p3x.out`; `R/probe/harness/p3x-cmds.json`; `docs/working/research-2026-12-15-permission-premises-retest.md:20`, `:140`
 
 ---
 
-## Claim 5: "an empty template dir broke 8 of them"
+## Claim 8: P5/P6 table and verdicts: `Edit(path)` deny blocks `>`, `>>`, `tee`, `cp`, `mv`, `sed -i`, `cd ~ && … > rel`; `Read(path)` deny blocks `cat`, `<`, `cp` from; `$HOME` and `$(…)` prompt; `python3 -c` runs
 
-**Location:** commit 6310aa15 message, lines 9-10
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:155-170` (also `:21`)
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the full file at HEAD minus the `unset GIT_TEMPLATE_DIR` line, with ambient and hostile config; does not establish the count under git 2.55.
+**Scope:** Covers each listed command under `p5-rules.json`/`p6-rules.json` at user tier; does not establish other interpreters, other expansion forms, or project-tier rules.
+**Legibility-target:** owner deciding on the guard's Bash HARD tier
 
-Both runs give `1..208` with 8 `not ok`, the same eight each time: 116 (`*.sample` ignored), 145, 147, 152, 153, 157, 180, 188 (`$L/nounset-full-ambient.out`, `$L/nounset-full-hostile.out`).
+E1 `== p5-rules` and `== p6-rules` match each row, e.g. `PROMPTED  hook=- | 'echo $(echo x) > secret.txt'`, `PROMPTED  hook=- | 'echo x > $HOME/.qpp/target.json'`, `DENIED … 'cd ~ && echo x > .qpp/target.json' | Output redirection to '/tmp/tmp…/home/.qpp/target.json' was blocked by a deny rule.`, `RAN       hook=- | 'python3 -c \'open("/x","w")\''`.
 
-Provenance: `runs.sh` rows `nounset-full-ambient` (cwd `…/q439fc-r1/nounset`, `timeout 1500 bats test/cc-isolated-functions.bats`, rc 1, 06:40:00Z-06:41:58Z) and `nounset-full-hostile` (same, with `GIT_CONFIG_GLOBAL=…/host/host.gitconfig`, rc 1, 06:41:58Z-06:44:01Z).
-
-**Evidence:** `$L/nounset-full-ambient.out`, `$L/nounset-full-hostile.out`, `$L/runs.meta`
+**Evidence:** `R/run-all-rerun.out`; `docs/working/research-2026-12-15-permission-premises-retest.md:356-386`
 
 ---
 
-## Claim 6: "Reproduced here with a GIT_CONFIG_GLOBAL naming a core.hooksPath and a templateDir holding a post-checkout hook: all six fail on main."
+## Claim 9: P4b: real hook RAN, native PROMPTED, with stderr "Ignoring 1 permissions.allow entry … this workspace has not been trusted"; the hook reads `<git root>/.claude/settings.json` whatever the trust state (lines 93–99)
 
-**Location:** commit 6310aa15 message, lines 12-13
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:147` (also `:22`, `:43`)
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the six named tests on main under that config, plus the control without it; does not establish host git 2.55 behavior beyond the host log.
+**Scope:** Covers the P4b outcome and stderr text, and that the hook header names the project file with no trust condition; does not establish the exact "Ignoring 2 … entries" wording of the line-43 gotcha (that run's stderr is not among the saved outputs; the P4b stderr has the same text with count 1).
+**Legibility-target:** owner reading the research doc
 
-`$L/main-six-hostile.out`: `1..6`, `not ok 1` through `not ok 6`. Control `$L/main-six-ambient.out`: `1..6`, all `ok`. This matches the author's own log `/home/node/.claude/jobs/34c110b8/tmp/q439h/before-hostile.out`.
+E1: `RAN       hook=- | 'touch made-by-project-rule'` (p4b-realhook), `PROMPTED … ` (p4b-native). `S/out/p4b-*/driver.err`: "Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. …". The hook header:
 
-Provenance: `runs.sh` rows `main-six-hostile` (cwd `…/q439fc-r1/main`, `GIT_CONFIG_GLOBAL=… timeout 1500 bats -f "<six names>" test/cc-isolated-functions.bats`, rc 1, 06:30:08Z-06:30:40Z) and `main-six-ambient` (rc 0, 06:30:40Z-06:31:06Z).
+```
+# hooks/auto-approve-allowed-commands.sh:93-96
+# SETTINGS SOURCES. ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json, resolved
+# like devcontainer-config/link-claude-home.sh's DEST (...) then <git root>/.claude/settings.json
+# and settings.local.json (the cwd's .claude/ outside a repo).
+```
 
-**Evidence:** `$L/main-six-hostile.out`, `$L/main-six-ambient.out`, `$L/runs.meta`
+**Evidence:** `R/run-all-rerun.out`; `S/out/p4b-realhook/driver.err`; `hooks/auto-approve-allowed-commands.sh:93-99`
 
 ---
 
-## Claim 7: "With the fix, the whole file passes, 1..208 with 0 not ok, with that config and without it"
+## Claim 10: P4a: `bats test/foo.bats` under `Bash(bats test:*)` RAN with the real hook, PROMPTED natively; RULE SYNTAX (lines 101–110) lets a prefix cover a path below it
 
-**Location:** commit 6310aa15 message, lines 13-15
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:146` (also `:23`)
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the full file at 6310aa15 under git 2.39.5, hostile and ambient (no global config in this container); does not establish a pass under the host's git 2.55.0, bwrap or `confine-tests.sh`.
+**Scope:** Covers the one P4a command and the header text; does not establish every multi-word prefix shape.
+**Legibility-target:** owner reading the research doc
 
-`head-full-hostile`: `1..208`, 208 `ok`, 0 `not ok`. `head-full-ambient`: the same. The six alone under hostile config: `$L/head-six-hostile.out`, all `ok`.
+E1: `RAN       hook=- | 'bats test/foo.bats'` (p4a-realhook), `PROMPTED  hook=- | 'bats test/foo.bats'` (p4a-native). Header:
 
-Provenance: `runs.sh` rows `head-full-hostile` (cwd `…/q439fc-r1/head`, rc 0, 06:31:37Z-06:37:14Z), `head-full-ambient` (rc 0, 06:37:14Z-06:40:00Z), `head-six-hostile` (rc 0, 06:31:06Z-06:31:37Z).
+```
+# hooks/auto-approve-allowed-commands.sh:104-106
+#   Bash(ls)     prefix: `ls`, `ls -la` (not `ls/x`: a bare name never covers a
+#                path under it; `Bash(a/b)` and `Bash(python3 d)` do cover
+#                `a/b/x` and `python3 d/x`)
+```
 
-**Evidence:** `$L/head-full-hostile.out`, `$L/head-full-ambient.out`, `$L/head-six-hostile.out`, `$L/runs.meta`
+**Evidence:** `R/run-all-rerun.out`; `hooks/auto-approve-allowed-commands.sh:101-110`
 
 ---
 
-## Claim 8: "hermeticity-lint passes"
+## Claim 11: Corpus: 35 of 37 tests passed; the two failures read the hook's source; 191 calls, 22 groups, 15 skipped (12 malformed settings + 3 no command); 45 of 168 distinct calls approved; 30 RAN / 13 PROMPTED / 2 refused; 97 and 26 silent; 30+13+2=45, 45+97+26=168
 
-**Location:** commit 6310aa15 message, line 15
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:195-207` (also `:25`)
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the lint at HEAD; does not establish confinement (the lint itself says `confine-tests.sh` is ground truth).
+**Scope:** Covers the saved corpus artifacts (bats.out, calls.jsonl, plan.json, compare.out, out/c-g*); does not re-run the corpus.
+**Legibility-target:** owner deciding Q on the auto-approve hook
 
-Output: `hermeticity-lint: 139 test file(s) checked, no unstubbed network spawns.`
+E5: `calls.jsonl` 191 lines; `plan.json`: `groups 22 calls 176 skipped 15`, skip reasons `unparsable settings file: 5, no command in input: 3, permissions not an object: 2, deny not an array: 2, allow not an array: 2, ask not an array: 1` (12 + 3); distinct (group, cmd) = 168. `compare.out`:
 
-Provenance: `timeout 120 scripts/hermeticity-lint --root .`, cwd `/workspace/.worktrees/wt-q439-hermetic`, rc 0, 2026-12-09T06:44:29Z, output `$L/lint.out`.
+```
+ALLOW   MISSING   2
+ALLOW   PROMPTED  13
+ALLOW   RAN       30
+SILENT  PROMPTED  97
+SILENT  RAN       26
+```
 
-**Evidence:** `$L/lint.out`
+The 2 MISSING are g12, whose deny list holds bare `Bash`; `S/out/c-g12/driver.jsonl` init tool list lacks `Bash` (`False 25`) and no `api.jsonl` exists, i.e. nothing was issued. `bats.out` has `not ok 9` and `not ok 35`; both assert on `$HOOK`'s source (`grep -o '"permissionDecision":"[a-z]*"' "$HOOK"` at `test/auto-approve-allowed-commands.bats:153`; `sed -n '/^def builtins:/,/];/p' "$HOOK"` at `:469`). `corpus.bats` differs from the test file only on the `HOOK=` line (diff after masking it: identical).
+
+**Evidence:** `S/corpus/compare.out`; `S/corpus/plan.json`; `S/corpus/bats.out`; `test/auto-approve-allowed-commands.bats:147-175`, `:463-471`
 
 ---
 
-## Claim 9: "Tests that set their own GIT_CONFIG_GLOBAL still do, after setup."
+## Claim 12: "Every one of the 49 sessions ended in a `result` envelope with `subtype: success` and `is_error: false`."
 
-**Location:** commit 6310aa15 message, lines 19-20
-**Type:** Behavioral
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:37`
+**Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the tests that `export GIT_CONFIG_GLOBAL` in their bodies; does not establish behavior for a test that relies on `~/.gitconfig` or `XDG_CONFIG_HOME` without setting `GIT_CONFIG_GLOBAL` (none found by grep).
+**Scope:** Covers the 27 probe + 22 corpus sessions currently in `S/out/` (after E1 rewrote the 27); does not establish envelopes of earlier passes.
+**Legibility-target:** owner reading the research doc
 
-Each such test exports in its body, which bats runs after `setup()`, e.g. `export GIT_CONFIG_GLOBAL="$TEST_TMPDIR/host.gitconfig"` then `git config --global core.hooksPath .githooks` (`test/cc-isolated-functions.bats:2151-2152`). The other sites are `:2279`, `:2299`, `:2304`, `:2423`, `:2440`, `:2567`, `:2718`, `:2733`, `:2745`, `:2892` and `:3272`. All of them are among the 208 `ok` in claim 7's runs.
+E5 parsed each `S/out/*/driver.jsonl`: 49 directories, each one `result` record `success False`, driver exit 0; `sessions 49 bad []`. 27 = P0 1 + P1 8 + P2 2 + P3 3 + P4a 2 + P4b 2 + P4c 1 + P4d 4 + P5 1 + P6 1 + P7 2 (`run-all.sh`, doc :762-788).
 
-**Evidence:** `test/cc-isolated-functions.bats:2149-2158`, `test/cc-isolated-functions.bats:2714-2738`, `$L/head-full-hostile.out`
-
----
-
-## Claim 10: "The exit-scan tests plant hooks and expect git to run them; a runner's global core.hooksPath or init.templateDir with hooks in it changes both (Q-439)."
-
-**Location:** `test/cc-isolated-functions.bats:15-16`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that a global `core.hooksPath` changes whether planted hooks run and that a templateDir with hooks changes what is planted beforehand, each failing three tests; does not establish that every exit-scan test expects its hooks to run (many assert the opposite, "and not run").
-
-Split runs (claims 2, 3): hooksPath alone fails the three tests that assert a `post-receive` ran; templateDir alone fails the three whose planted `post-checkout` becomes `~` (changed) instead of `+` (new).
-
-**Evidence:** `$L/main-six-only-hookspath.out`, `$L/main-six-only-tpl.out`
+**Evidence:** `S/out/*/driver.jsonl`; `docs/working/research-2026-12-15-permission-premises-retest.md:762-788`
 
 ---
 
-## Claim 11: "Keep git's stock templates … The runner's init.templateDir is already gone with its global config." (with `unset GIT_TEMPLATE_DIR` restoring the stock templates)
+## Claim 13: "The same verdicts came out on four full passes of `run-all.sh` (the last one adding P0 and P7) and on two corpus passes."
 
-**Location:** `test/cc-isolated-functions.bats:21-23`
-**Type:** Behavioral / Configuration
-**Verdict:** Verified
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:37`
+**Type:** Reference
+**Verdict:** Unverifiable
 **Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers git 2.39.5 here with `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1` and `GIT_TEMPLATE_DIR` unset, including a system config naming a templateDir; does not establish that the host's git 2.55.0 has its compiled-in template dir populated (host packaging not inspected), which is what "stock" resolves to there.
+**Scope:** Covers the saved pass outputs; does not establish passes whose output was not kept.
+**Legibility-target:** reviewer auditing the evidence trail
 
-`probe.sh` P3 (pin state, `GIT_TEMPLATE_DIR` unset): `git init` gives `.git/hooks` with the 13 stock `*.sample` files. P3b, with `GIT_CONFIG_SYSTEM` naming a file that sets `init.templateDir`, gives the same stock set because `NOSYSTEM` ignores it. The P3c control without `NOSYSTEM` gives `hooks dir: post-checkout`. So the system config's templateDir is gone as well as the global one, which the comment does not mention but which strengthens it. The compiled-in path is relative (`share/git-core/templates`, here `/usr/share/git-core/templates`, P5). P4: `GIT_TEMPLATE_DIR` is not in `--local-env-vars`, so only this explicit unset removes the empty dir that `pin_hermetic_git` exports (`test/hooks/hermetic-git.bash:41`, `export XDG_CONFIG_HOME="$empty" GIT_TEMPLATE_DIR="$empty"`). The same unset also drops any `GIT_TEMPLATE_DIR` the runner exported. An `init.templateDir` passed via `-c` goes with `GIT_CONFIG_PARAMETERS`, which is listed.
+Three `run-all` outputs are saved: `run-all.out` and `run-all-2.out` (24 probes each, identical after masking temp names) and `run-all-3.out` (27 probes, with `== p0-canary`, `== p7-ask`, `== p7-nohook`). Only one `compare.out` exists. The overlapping verdicts agree, and E1 now adds a further matching pass, but a fourth pre-review pass and a second corpus pass are not in the artifacts. Needed: the missing outputs, or "three saved passes".
 
-Residual: if a host git build ships no template dir, `.git/hooks` would not be created and the eight tests of claim 5 would fail there. That is not observed, but not ruled out for the host.
-
-Provenance: as claim 2 (`probe.sh`, rc 0, 06:32:10Z, `$L/probe.out`).
-
-**Evidence:** `$L/probe.out`, `test/hooks/hermetic-git.bash:39-41`
+**Evidence:** `S/run-all.out`, `S/run-all-2.out`, `S/run-all-3.out`, `S/corpus/compare.out`
 
 ---
 
-## Claim 12: "Load it from a suite in test/hooks/ with  load hermetic-git"
+## Claim 14a: "Hook commands in the settings files find their scripts through `$QPP_H` and `$QPP_W`, which reach them through the environment … `run-probe.sh` refuses any temp, harness or checkout path outside a plain character set. A trap removes the temp dir and stops the fake API on every exit."
 
-**Location:** `test/hooks/hermetic-git.bash:3-5`
-**Type:** Staleness
-**Verdict:** Stale
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
+**Type:** Behavioral
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the helper's usage instruction against its current loaders; does not assess the file-placement rationale at `:30-32`.
+**Scope:** Covers run-probe.sh's env passing, charset loop and EXIT trap for normal, error and catchable-signal exits; does not establish cleanup on SIGKILL, nor charset checks on `NAME` or `QPP_PROJECT_TPL` (not claimed).
+**Legibility-target:** maintainer re-running the harness
 
-The diff adds a fourth loader outside `test/hooks/`: `load hooks/hermetic-git` (`test/cc-isolated-functions.bats:17`). Three existed before it: `load hooks/hermetic-git` (`test/pr-prep-size-gate.bats:9`) and `load ../hooks/hermetic-git` (`test/skills/review-fix-discipline.bats:17`). The staleness predates this branch and the diff extends it. The precise version is "Load it from any suite with a path relative to that suite".
+```bash
+# doc :650-657 (run-probe.sh)
+T=$(mktemp -d) || exit 1
+SRV=
+trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null; cd / && rm -rf -- "$T"' EXIT
+for p in "$T" "$H" "$QPP_W"; do
+  case $p in *[!A-Za-z0-9_./-]*) echo "refusing path with unusual characters: $p" >&2; exit 1;; esac
+done
+```
 
-**Evidence:** `test/hooks/hermetic-git.bash:3-5`, `test/cc-isolated-functions.bats:17`, `test/pr-prep-size-gate.bats:9`, `test/skills/review-fix-discipline.bats:17`
+and `QPP_T="$T" QPP_H="$H" QPP_W="$QPP_W"` in the `env -i` line (`:690`). Every settings hook command spells `"$QPP_H/…"` or `"$QPP_W/…"` (doc :288-400). The trap is set before the charset loop, so a refused path is still cleaned up.
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:645-703`
 
 ---
 
-## Claim 13: "`git init` copies its template directory, hooks included, into a new repository. An empty one replaces the caller's and the system's."
+## Claim 14b: "No path is substituted into a string a shell re-parses"
 
-**Location:** `test/hooks/hermetic-git.bash:23-24`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
+**Type:** Invariant
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers hook commands in settings (true) and `@T@` substitution into probe command text; does not establish anything about a non-stub shell.
+**Legibility-target:** security reviewer of the harness
+
+True for hook commands. But `fakeapi.py` substitutes the temp dir into Bash command text that Claude Code hands to its shell: `c = c.replace("@T@", os.getcwd())` (doc :533), used by `"echo x > @T@/home/.qpp/target.json"` (doc :378). The stub shell runs nothing, and the charset refusal is the stated guard (run-probe.sh comment: "The temp dir reaches fakeapi.py's JSON and the settings paths unescaped: refuse any path outside a plain charset rather than quote it", doc :653-654). Precise version: "No path reaches a hook command by substitution; the temp dir is substituted into probe commands only after the charset check."
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:378`, `:531-533`, `:653-657`
+
+---
+
+## Claim 15: "`run-all.sh` starts with a canary (P0): an allow-listed `touch` must come back `QPP-RAN` with the stub's log naming it. If it does not, the run stops before any probe command is issued, so a release that ignored `CLAUDE_CODE_SHELL` could not make the commands under test execute."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
+**Type:** Error-handling
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers run-all.sh's P0 gate on any pass after the first (when `../out/p0-canary/` already exists); on a first pass in a clean tree the gate works as described.
+**Legibility-target:** maintainer re-running the harness on a new release (the doc's own Watch item)
+
+The gate checks only the saved log, never `QPP-RAN`:
+
+```bash
+# doc :762-764 (run-all.sh)
+QPP_TIER=user r p0-canary p0-canary.json p0-cmds.json
+grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log 2>/dev/null \
+  || { echo "ABORT: the stub shell was not used; nothing else run" >&2; exit 1; }
+```
+
+and run-probe.sh never clears `$OUT`; it only copies over it, with errors silenced:
+
+```bash
+# doc :658, :700
+mkdir -p "$OUT" || exit 1
+cp "$T"/*.jsonl "$T"/*.log "$T"/driver.out "$T"/driver.err "$OUT"/ 2>/dev/null
+```
+
+If the stub is not used, `$T/shell.log` is never created, the old `shell.log` from an earlier pass survives, and the grep passes. E2 shows this on a harness copy: pass 1 (stub) then pass 2 with the real shell (standing in for a release that ignores `CLAUDE_CODE_SHELL`):
+
+```
+== p0-canary
+OTHER     hook=- | 'touch qpp-stub-canary' | (Bash completed with no output)
+GATE PASSED after pass 2
+```
+
+Every re-run the doc asks for (line 273, "Re-run `run-all.sh` … on the next release") starts with `out/` populated, so the gate gives no protection there. Precise fix-direction for the claim: the gate holds only if `out/p0-canary` is cleared first or the `QPP-RAN` result is checked.
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`, `:658`, `:700`, `:762-764`, `:273`; `R/p0-stale.out`; `R/probe/harness/p0-stale.sh`
+
+---
+
+## Claim 16: "There is no `--bare`, and `--strict-mcp-config` is passed. … The default tool set stays on"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:41`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the one `claude -p` invocation in run-probe.sh; does not establish account-level settings.
+**Legibility-target:** reviewer checking the repo headless-call rule
+
+```bash
+# doc :695-697
+claude -p --input-format stream-json --output-format stream-json --verbose \
+  --permission-prompt-tool stdio --no-session-persistence \
+  --strict-mcp-config --model claude-fake-qpp \
+```
+
+No `--bare`, no `--tools`. The init tool list in `S/out/p7-ask/driver.jsonl` includes `Bash`, `Edit`, `Write`, `NotebookEdit`.
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:688-698`; `S/out/p7-ask/driver.jsonl`
+
+---
+
+## Claim 17: "In every DENIED case the deny was decided before any prompt was raised"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:47`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers git 2.39.5; does not establish that "replaces" leaves an empty `hooks/` (it leaves none, which is the cause of claim 5).
+**Scope:** Covers the 27 probe sessions after E1; does not establish the TUI prompt path.
+**Legibility-target:** owner reading the Limits
 
-P2 shows the copy (template `post-checkout` lands in `hooks/`, stock samples absent, so a templateDir replaces rather than merges). P3d shows an empty `GIT_TEMPLATE_DIR` yields no `.git/hooks` at all.
+E5 matched each DENIED `tool_result` against the session's `can_use_tool` requests: `denied-after-prompt cases: 0`.
 
-**Evidence:** `$L/probe.out`
+**Evidence:** `S/out/p*/driver.jsonl`, `S/out/p*/api.jsonl`
 
 ---
 
-## Claim 14: pin_hermetic_git does `unset $(git rev-parse --local-env-vars)` (the first half of the override-log revisit trigger at docs/reviews/override-log.md:345)
+## Claim 18: "`run-all.sh` re-runs the whole set in under a minute (about 15 s in this container)"
 
-**Location:** `test/hooks/hermetic-git.bash:39`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:48`
+**Type:** Performance
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers one timed run (E1); does not establish timing on the host.
+**Legibility-target:** owner weighing a re-test
+
+E1 ran 01:47:12Z to 01:47:28Z, 16 s, exit 0.
+
+**Evidence:** `R/rerun.ts`
+
+---
+
+## Claim 19: p1-ask-deny raw records: hook log `ask	cat x.qpp-canary`, no `can_use_tool`, envelope with `permission_denials` for Bash
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:105`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the p1-ask-deny session records; nothing beyond.
+**Legibility-target:** owner reading P1
+
+`S/out/p1-ask-deny/hook.log`: `ask^Icat x.qpp-canary$`; `grep -c can_use_tool` → 0; E5 `permission_denials[0].tool_name` → `Bash`.
+
+**Evidence:** `S/out/p1-ask-deny/hook.log`, `S/out/p1-ask-deny/driver.jsonl`
+
+---
+
+## Claim 20: P4d: "the hook log is empty in all three … With no deny rule, the `ask` hook prompts"; P7: "In `p7-ask` the hook log holds one line, for the control call"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:111` (also `:189`)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers which calls reached the PreToolUse hook in P4d and P7; does not establish hook ordering for other tools.
+**Legibility-target:** owner reading P4d/P7
+
+`S/out/p4d-ask-deny/hook.log`, `p4d-allow-deny/hook.log` empty, `p4d-deny-only` has no hook; `p4d-ask-nodeny/hook.log` is `ask^I$` and the call is `PROMPTED`. The saved `p7-ask/hook.log` holds one line with an empty command field (`ask^I$`), so it cannot itself name the call; E4 re-ran p7 with a hook copy that logs the tool and path: `ask	Write	/tmp/tmp.jn8Y7UYAaB/home/other.json`, the control call.
+
+**Evidence:** `S/out/p4d-*/hook.log`, `S/out/p7-ask/hook.log`, `R/p7x.out`
+
+---
+
+## Claim 21: "Deny rules are `Edit(~/.qpp/settings*.json)` and `Edit(~/.qpp/nb/**)`, and the target files exist (`QPP_FIXTURES=1`)."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:176`
+**Type:** Configuration
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers which P7 targets the fixture step creates; does not affect the Write/Edit verdicts.
+**Legibility-target:** maintainer reading P7
+
+The fixture creates only three things:
+
+```bash
+# doc :667-671
+if [ "${QPP_FIXTURES:-0}" = 1 ]; then
+  mkdir -p home/.qpp/x || exit 1
+  echo '{}' > home/.qpp/settings.json || exit 1
+  echo secret > proj/secret.txt || exit 1
+```
+
+`settings.json` (target of four calls) exists; `~/.qpp//settings.local.json` and `~/.qpp/nb/n.ipynb` (and `nb/`) do not. The missing notebook is why NotebookEdit fails "File has not been read yet", which line 191 already lists as not probed. Precise version: "the settings.json target exists".
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:391-398`, `:667-671`
+
+---
+
+## Claim 22: NotebookEdit "not settled"; "MultiEdit is not in 2.1.347's tool set (the session's `init` tool list has no MultiEdit)"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:186` (also `:191`, `:49`)
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the p7 init record and NotebookEdit result; does not establish NotebookEdit against an existing notebook.
+**Legibility-target:** owner reading P7
+
+E1: NotebookEdit row ends `File has not been read yet. Read it first before writing to it.` in both runs. The p7-ask init tools: `['Task', 'AskUserQuestion', 'Bash', …, 'NotebookEdit', 'Read', …, 'Write']`, no `MultiEdit`. (summarize.py prints this row as `DENIED`; the doc table correctly does not.)
+
+**Evidence:** `R/run-all-rerun.out`; `S/out/p7-ask/driver.jsonl`
+
+---
+
+## Claim 23: "The drift audit puts related fixes at 2.1.319 and 2.1.325 (unverified)" and "The drift audit's 2.1.309 item ('Edit deny blocks a Bash redirect in commands holding a subshell') was not reproduced as a deny"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:117` (also `:172`)
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers what the drift audit text says and the P5 subshell result; does not verify the upstream changelog (the doc marks it unverified).
+**Legibility-target:** owner reading P2/P5
+
+`docs/working/feedback/claude-workflows upstream-drift audit.md:210`: "2.1.319 (Nov 6): env-prefix permission bypass fixed. 2.1.325 (Nov 13): compound-command gap fixed"; `:211`: "2.1.309 (Oct 22): Edit(path) deny now blocks a Bash redirect in commands holding a subshell." E1: `PROMPTED  hook=- | 'echo $(echo x) > secret.txt'`.
+
+**Evidence:** `docs/working/feedback/claude-workflows upstream-drift audit.md:210-211`; `R/run-all-rerun.out`
+
+---
+
+## Claim 24: The 13 conveniences list
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:209-214`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the ALLOW/PROMPTED rows of compare.out; nothing beyond the corpus.
+**Legibility-target:** owner deciding Q on the auto-approve hook
+
+`compare.out` lists exactly 13 `ALLOW|PROMPTED` rows: g01 ×6 (`ls "$HOME" …`, `ls 'a b' …`, `ls 1>&-`, `ls 0<&-`, `wc -l <<EOF…`, `cd /tmp; ls`), g02 `bats test/foo.bats | head -5`, g03 and g04 `bats test/foo.bats`, g05 `echo $'a\tb\n'`, g16 `ls -la\nls /tmp`, g18 `python3 tools/skills/foo/bar.py`, g20 `scripts/tools/x.sh`. Matches the list.
+
+**Evidence:** `S/corpus/compare.out`
+
+---
+
+## Claim 25: "read-only commands Claude Code auto-approves: some with no matching allow rule (`ls -la`, `cat notes.txt`, `history`, `# just a comment`), and two where an allow rule matches but the hook declines or fails closed (`cat notes.txt` in g07; `ls -la` in g15 …)"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:217`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the categorisation of the 26 SILENT/RAN rows against each group's allow list; the total 26 and the other bullets are right.
+**Legibility-target:** owner deciding Q on the auto-approve hook
+
+The 26 rows are right (g00 1, g01 17, g06 3, g07 1, g10 1, g13 1, g15 1, g16 1). But E5 shows `g00 ['Bash'] [] []` with `('ls -la', 'SILENT')`: a bare `Bash` allow rule, which natively matches every command, while the hook header says `Bash         ignored` (`hooks/auto-approve-allowed-commands.sh:110`). So g00's `ls -la` is a third case where an allow rule matches and the hook declines, not a "no matching allow rule" case. g13 (`['Bash(ls *)']`, `ls -la` SILENT/RAN, and the header says `Bash(ls *)` is "never `ls -la`", `:108-109`) is a likely fourth; whether it ran by rule or by read-only auto-approval is not shown. Precise version: "three (or four) where an allow rule matches".
+
+**Evidence:** `S/corpus/plan.json` (g00, g07, g10, g13, g15, g16); `S/corpus/compare.out`; `hooks/auto-approve-allowed-commands.sh:108-110`
+
+---
+
+## Claim 26: "Removing the hook cannot make any call run that does not run today, because the hook only ever adds `allow`."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:224`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the hook's decision vocabulary as stated in its header and pinned by its test; does not establish behaviour if Claude Code treated an absent hook differently from a silent one.
+**Legibility-target:** owner deciding Q on the auto-approve hook
+
+```
+# hooks/auto-approve-allowed-commands.sh:50-53
+# ROLE: AN ALLOW-ONLY CONVENIENCE LAYER (Q-092). The hook emits one decision,
+# "allow", or nothing (no output, so Claude Code's own rules and prompt
+# decide; ...) It never emits "ask", "deny" or "defer".
+```
+
+`test/auto-approve-allowed-commands.bats:153` pins that the source spells only `"permissionDecision":"allow"`.
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:50-53`; `test/auto-approve-allowed-commands.bats:147-175`
+
+---
+
+## Claim 27: Every `file:line` citation in the doc (lines 121, 146, 147, 167, 233-240, 258, 262)
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:233-240`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers each cited range on this branch (none of `hooks/`, `test/`, `docs/roadmap.md`, `docs/decisions/log.md` changed on the branch; main's roadmap still has the item at :348); does not establish citations in other docs.
+**Legibility-target:** follow-up unit editing these lines
+
+Each range holds what the doc says, e.g. `hooks/guard-trusted-writes.py:16`: `Critical: a hook that returns "ask" SILENTLY OVERRIDES permissions.deny`; `:40`: `For Bash, which deny rules don't cover at all, HARD is "deny" outright.`; `:401`: `# (an ask overrides permissions.deny, #39344).`; `:534`: `# deny rules don't cover Bash-mediated writes; block outright.`; `:570`: `# DO NOT "ask": that would override your permissions.deny (#39344).`; `hooks/auto-approve-allowed-commands.sh:54-55`: `a hook "ask" overrides permissions.deny (Claude Code issue #39344), but a hook "allow" does not (host test Q-082,`; `:76-78`: `A spelling that never contains the denied string (~/.claude/.c*, …) got past both matchers before and still does`; `:624`: `Bash(*.credentials.json*) (host check Q-176)`; `:25`: `# CLOSED GAPS (2026-09-28, decision log row 64; row 53 had accepted them):`; `hooks/wiring.json:40`: `"silently override permissions.deny (Claude Code issue #39344)…"`; `:45`: `"Read() rules do not cover Bash, …"`; `:47-48`: `"Claude Code applies it even after auto-approve-allowed-commands.sh says allow (host test Q-082)"`; `:49-50`: `"a spelling without the literal name (a glob such as ~/.claude/.c*) gets past it"`; `test/auto-approve-allowed-commands.bats:115-116`, `:148-149`; `test/hooks/guard-trusted-writes.bats:14-15`; `test/link-claude-home-wiring.bats:247-248` all name #39344; `docs/roadmap.md:348`: `` **`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt.** ``; decision-log row 53 (`docs/decisions/log.md:76`) has the "Amended 2026-10-20 (Q-176, Q-177 [3])" text and row 64 (`:87`) the shape allowlist. Minor: `:1-6` lists two of the three settings sources (the third is `:7`).
+
+**Evidence:** `hooks/guard-trusted-writes.py:16-18`, `:40`, `:401`, `:534`, `:570`; `hooks/auto-approve-allowed-commands.sh:1-7`, `:25-48`, `:54-60`, `:64-78`, `:93-110`, `:624`; `hooks/wiring.json:38-50`; `test/auto-approve-allowed-commands.bats:115-116`, `:148-149`; `test/hooks/guard-trusted-writes.bats:14-15`; `test/link-claude-home-wiring.bats:247-248`; `docs/roadmap.md:348-352`; `docs/decisions/log.md:76`, `:87`
+
+---
+
+## Claim 28: Q-082 is "the 2026-09-28 host test of hook `allow` against deny" and Q-176 "the 2026-10-16 host check of the deny matcher's spellings", both in an interactive host session; "Q-176 recorded no version"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:47` (also `:117`)
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the archive entries' dates, setup and version note; does not establish the host's Claude Code version.
+**Legibility-target:** owner reading the Limits
+
+`docs/working/questions-archive.md:1993`: "**2026-09-28, second run** … `cat x.q082-canary` was **denied**", with a paste ending `claude` (interactive). `:4241`: "**Answered (docs/human-author/answers-10-16-26.txt)** … No version lines or `seen.log` were pasted back."
+
+**Evidence:** `docs/working/questions-archive.md:1986-2010`, `:4238-4260`
+
+---
+
+## Claim 29: "The 917-line hook"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:268`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers line count on this branch.
+**Legibility-target:** owner reading the option table
+
+`wc -l hooks/auto-approve-allowed-commands.sh` → `917`.
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:917`
+
+---
+
+## Claim 30: summarize.py docstring: "any other error (denied before running)"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:712-714`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers summarize.py's DENIED branch; the doc's P7 table already reports the case correctly.
+**Legibility-target:** maintainer reading raw run-all output
+
+```python
+# doc :737-738
+elif tr.get("is_error"):
+    v = "DENIED"
+```
+
+Any `is_error` result is labelled DENIED, including an input-validation failure that is not a permission denial: E1 prints `DENIED … 'NotebookEdit' … File has not been read yet.` Precise version: "any other error (denied, or refused before running)".
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:712-746`; `R/run-all-rerun.out`
+
+---
+
+## Claim 31: plan.py comment: "Dedupe commands within a group; keep every test name for the report."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:903`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers what the `test` field holds in the recorded corpus; the counts in Claim 11 do not depend on it.
+**Legibility-target:** maintainer re-running the corpus
+
+plan.py does keep `it["test"]` for every item, but the recorder fills it from `"${BATS_TEST_DESCRIPTION:-?}"` (doc :809), and that variable does not reach the hook's subprocess: `grep -c '"test": "?"' S/corpus/calls.jsonl` → 191 of 191. The kept "test names" are all `?`.
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:809`, `:903-913`; `S/corpus/calls.jsonl`
+
+---
+
+## Claim 32: Appendix A and B code blocks and the 37-file input listing match the files under `harness/` and `corpus/`
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:280-984`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers byte equality of each listed input and each named code block with the scratch files; does not establish that the scratch files are the ones that produced every earlier pass.
+**Legibility-target:** maintainer re-creating the harness from the doc
+
+E6 output:
+
+```
+listing count 37
+harness json count 37 set()
+hook-decide.sh OK
+fakeapi.py OK
+driver.py OK
+run-probe.sh OK
+summarize.py OK
+run-all.sh OK
+recorder.sh OK
+record.py OK
+plan.py OK
+compare.py OK
+```
+
+(no `DIFF` line for any of the 37 inputs). The `@T@` substitution uses `os.getcwd()` in fakeapi.py, whose cwd is `$T` (started after `cd "$T"`, doc :659-680), matching "`@T@` becomes the probe's temp dir" (`:278`).
+
+**Evidence:** `R/cmp.py`; `docs/working/research-2026-12-15-permission-premises-retest.md:278`, `:531-533`, `:659-680`
+
+---
+
+## Claim 33: Guide: the guard "defers for the file tools and leaves the blocking to these rules. It was built that way because Claude Code issue #39344 reported that a hook 'ask' overrode `permissions.deny`. On Claude Code 2.1.347, in a headless run, a deny rule held against a hook 'ask' for Bash, Write and Edit … but the guard still defers."
+
+**Location:** `guides/bare-host-hook-wiring.md:90-98`
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers that `setup()` now runs that unset via the helper; does not establish the trigger's second half. `test/scripts/fixture-git-env.bats` exists but has no `cc-isolated` reference, and the diff touches only `test/cc-isolated-functions.bats`. Whether that test is owed is a reviewer call.
+**Verification mode:** executed
+**Scope:** Covers the guard's `hard` file-tool branch and the headless probe results (P1, P4d, P7); does not establish the #39344 report's content (external, no network), the interactive TUI, or the guard's self-deny of `hard-resolved` paths (pre-existing, unmentioned in the old text too).
+**Legibility-target:** host operator wiring the hooks
 
-`unset $(git rev-parse --local-env-vars)` (`test/hooks/hermetic-git.bash:39`) runs first in `pin_hermetic_git`, which `setup()` calls first (`test/cc-isolated-functions.bats:20`). The listed names here include `GIT_DIR`, `GIT_INDEX_FILE`, `GIT_CONFIG_PARAMETERS` and `GIT_CONFIG_COUNT` (paraphrased — no quote available because the list is command output from `git rev-parse --local-env-vars` run in this session, not file text).
+```python
+# hooks/guard-trusted-writes.py:569-572
+        if tier == "hard":
+            # DO NOT "ask": that would override your permissions.deny (#39344).
+            # Defer and let the deny rule, which names this path, block it.
+            defer()
+```
 
-**Evidence:** `test/hooks/hermetic-git.bash:35-42`, `test/cc-isolated-functions.bats:19-23`
+The `..` exception the paragraph goes on to describe is the `hard-dotdot` deny (`:582-594`). The 2.1.347 statement matches E1 for Bash (p1-ask-deny/-user), Write (p4d-ask-deny, p7-ask) and Edit (p7-ask), all DENIED with an `ask` hook wired. The citation of the research doc is valid.
+
+**Evidence:** `guides/bare-host-hook-wiring.md:90-98`; `hooks/guard-trusted-writes.py:385-421`, `:560-600`; `R/run-all-rerun.out`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 4b** (`test/cc-isolated-functions.bats:21-22`, and commit message line 9): the eight tests need `.git/hooks` to exist, not the stock `*.sample` files; a template with an empty `hooks/` passes all eight. Drop "and its *.sample hooks".
+- **Claim 4** (`docs/working/research-2026-12-15-permission-premises-retest.md:115`, `:770`): P2's "allow" run uses `hook-decide.sh allow` (approves every call), not Q-176's nine-string hook; the verdict holds only because just those nine are issued. Relabel it.
+- **Claim 7** (`docs/working/research-2026-12-15-permission-premises-retest.md:140`, `:20`): "outside the working directories it holds against a hook allow" is refuted: under the same allow-all hook `ls > ~/plain-outside.txt` and `ls > /var/tmp/…` RAN; only `~/.bashrc` prompted. Restate as a `.bashrc`-specific result and correct Summary row 6's second exception.
+- **Claim 15** (`docs/working/research-2026-12-15-permission-premises-retest.md:39`; harness `:762-764`, `:700`): the P0 canary greps a `shell.log` that run-probe.sh never clears, so on any re-run a stale log passes the gate even when the real shell ran (demonstrated). The claim needs a qualifier, or the gate needs `out/p0-canary` cleared or `QPP-RAN` checked.
 
 ### Stale
-- **Claim 12** (`test/hooks/hermetic-git.bash:3-5`): the usage line says to load the helper from a suite in `test/hooks/`; four suites outside it now load it (one added by this diff). Predates the branch.
+- None.
 
 ### Mostly Accurate
-- none
+- **Claim 14b** (`docs/working/research-2026-12-15-permission-premises-retest.md:39`): the temp dir *is* substituted into probe command text (`@T@`, e.g. `:378`), guarded by the charset check; restrict "no path is substituted" to hook commands.
+- **Claim 21** (`docs/working/research-2026-12-15-permission-premises-retest.md:176`): QPP_FIXTURES creates only `settings.json`, `x/` and `secret.txt`; `settings.local.json` and `nb/n.ipynb` targets do not exist.
+- **Claim 25** (`docs/working/research-2026-12-15-permission-premises-retest.md:217`): g00's `ls -la` sits under a bare `Bash` allow rule, so it is a third "allow rule matches, hook declines" case (g13 `Bash(ls *)` likely a fourth), not "no matching allow rule".
+- **Claim 30** (`docs/working/research-2026-12-15-permission-premises-retest.md:712-714`): summarize.py labels any `is_error` result DENIED, including NotebookEdit's input-validation error.
+- **Claim 31** (`docs/working/research-2026-12-15-permission-premises-retest.md:903`): recorded test names are all `?` (191/191), so "keep every test name" keeps nothing useful.
 
 ### Unverifiable
-- none. The host-only residues (the host's actual `init.templateDir` in claim 3, and git 2.55's template-dir packaging in claim 11) are named in those claims' Scope fields.
+- **Claim 13** (`docs/working/research-2026-12-15-permission-premises-retest.md:37`): only three `run-all` outputs and one corpus `compare.out` are saved; "four full passes" and "two corpus passes" need the missing outputs or a corrected count.
+
+---
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): A markdown report saved to /workspace/.worktrees/wt-q439-hermetic/docs/reviews/code-fact-check-report-r1.md, structured per the code-fact-check skill, with `Commit: 6310aa15` as its first line. Overwrite any older file at that path.
-- Answered: yes. Every claim named in the brief was executed: the hooksPath and templateDir mechanisms, split per config key; the 8 count; all six on main; 1..208 both ways; lint; the comments; the `unset GIT_TEMPLATE_DIR` stock-template question.
-- Out of scope: host git 2.55.0 behavior (no host access); whether the override-log trigger's fixture-git-env.bats test is owed (reviewer judgment).
-- Escalate: claim 4b's wording fix (comment and commit message); optionally claim 12's pre-existing stale usage line.
-- Decisions I made: the scratch trees and probes were written by script files run by path, because a policy hook refuses Bash commands that name a `hooks` dir under `~/.claude`; nothing outside the scratch dir was written except this report. "Without that config" was run as this container's ambient state (no global or system git config).
+
+Success criterion (verbatim): "a report saved to the output path named at the end of this prompt, in the code-fact-check schema, with `Commit: 009ad132` as its first line."
+
+This report is at `docs/reviews/code-fact-check-report-r1.md`, starts with `Commit: 009ad132`, and follows the code-fact-check schema (header fields, per-claim seven fields plus Legibility-target, attention summary). It covers the requested focus areas: every `file:line` citation (Claim 27), probe verdicts P0-P7 and corpus counts (Claims 2-13, 15, 17-25), Appendix byte equality (Claim 32), the hardened-harness Method claims (Claims 14a, 14b, 15, 16), internal arithmetic (Claims 11, 12), and the guide paragraph (Claim 33). Nothing was committed; harness originals were not edited (new probes ran on a copy in the scratch dir); `out/p*` was rewritten by the permitted E1 re-run.

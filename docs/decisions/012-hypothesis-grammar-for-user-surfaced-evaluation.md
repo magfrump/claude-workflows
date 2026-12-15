@@ -107,6 +107,8 @@ This pillar is **producer-only**: it specifies the planner's output grammar so f
 
 > **Note (2026-09-21, Q-038):** Because nothing consumes round claims, the morning summary does not surface them — including the `planner` tag described for `hypothesis_source` above, which the summary applies only to per-task rows in `hypothesis-log.md`. Divergent-design's Path C once said its unresolved overnight choice reached the user through the round claim and the morning summary; it did not. Path C now files a `you: judgment` entry in `docs/working/questions.md` as the user-facing copy and keeps the round claim as the machine copy (`workflows/divergent-design.md` step 4, Path C). The morning summary remains the channel for per-task hypothesis evaluation; `questions.md` is the channel for decisions waiting on the user.
 
+> **Note (2026-12-14, triage A7):** The machine copy is gone. Decision log row 93 retired the self-improvement loop, the only multi-round context that emitted round claims, and `workflows/divergent-design.md` no longer asks for the `## Hypothesis: this round's claim` section: Path C reaches the user through the `questions.md` entry alone (`docs/working/research-2026-12-14-dead-text-sweep.md`). This record stays as history.
+
 ## What was added relative to decision 010
 
 - Hypothesis schema gains `evaluator`, `requires`, `evaluation_window` fields

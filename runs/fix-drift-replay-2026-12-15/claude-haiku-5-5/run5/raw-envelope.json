@@ -1,0 +1,99 @@
+{
+  "duration_api_ms": 47659,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.0117239,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 31271,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 10939,
+    "output_tokens_details": {
+      "thinking_tokens": 9909
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 31271,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 10939,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 31271,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 31271
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 10939,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 31271,
+      "webSearchRequests": 0,
+      "costUSD": 0.0117239,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 9909,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 31271,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "FINDINGS:\n1. docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md:56-59 | Medium | placeholder | Unreplaced \"FIXSHA\" in status cells | Rows A8-A11 and C9, C10, C12-C14, C16, C17 say \"Fixed in FIXSHA\" with the literal placeholder, so the record cannot be traced to the fix commit.\n2. docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md:50 | Low | drift | Row A1 quotes superseded guide wording | Row A1 quotes the guide as \"not for every tenant of that front end\", but this diff changes the guide to \"not for every tenant of those front ends\".\n3. devcontainer-config/egress/android.txt:44-48 | Low | unverified claim | Herald pool claim | The comment says dl.google.com's answers \"stayed within one /24\" during the 2026-11-20 check, which the diff does not show. Check the 2026-11-20 herald probe output (docs/human-author/answers-11-20-26.txt) for the address spread.\n4. devcontainer-config/egress/android.txt:66-69 | Low | unverified claim | Herald probe method claim | The comment says each probe was a HEAD request to the root path and that the proxy admitted no other connection to the name, which the diff does not show. Check the pasted herald output and proxy logs for the request method and connection history.\n5. guides/validation-gates.md:33 | Low | unverified claim | git_harden exporter location | The guide names `git_harden` in scripts/lib/dev-cycle-read.sh as exporting GIT_LITERAL_PATHSPECS=1; the diff does not show this. Check that git_harden near line 359 exports that variable.\n6. docs/reviews/override-log.md:80-83 and rubric C18 (line ~91) | Low | unverified claim | Lite-check output \"quoted in the research doc\" | Both say the research doc now quotes the lite check's output line, but the research doc hunk changes only the line-number citation. Check docs/working/research-2026-11-26-egress-android-review-fix-loop.md for that quotation.\n7. docs/reviews/override-log.md:80-83; rubric C11 and C18 (lines ~86, ~91) | Low | unverified claim | Test-file line references | The records cite test/cc-isolated-functions.bats:700 and :714 and test/init-firewall-rules.bats:427, none shown in the diff. Check those line numbers in the test files.\n8. docs/working/research-2026-11-26-egress-android-review-fix-loop.md:181 | Low | unverified claim | Archive line correction | The row changes the citation to questions-archive.md:1279-1280, which the diff does not show. Check that those lines contain \"not that it would for every tenant\".\n9. devcontainer-config/egress/android.txt:31 | Informational | prose error | Truncated hostname | \"services.\" is a truncated form of services.gradle.org and should be written in full.",
+  "ttft_ms": 44337,
+  "type": "result",
+  "duration_ms": 47787,
+  "ttft_stream_ms": 1618,
+  "time_to_request_ms": 129,
+  "first_content_frame_ms": 1618,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

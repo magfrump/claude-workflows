@@ -1,0 +1,32 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-5-5",
+  "range": "6c431b84..ce8a908b",
+  "parse_ok": true,
+  "n_findings": 2,
+  "findings": [
+    {
+      "path": "scripts/lib/rubric-check.sh",
+      "lines": "37-42",
+      "severity": "Medium",
+      "domain": "Docs (comment claim)",
+      "title": "Header omits shapes the rubric and override log say it lists",
+      "description": "The rubric's row C15 and the new override-log row say \"the lib's header lists these shapes\", including an HTML comment and a near-miss without its hyphen. The new header text lists only list marks, markup before the colon, and \"inside a table or a sentence\", so the HTML-comment and no-hyphen shapes are not listed."
+    },
+    {
+      "path": "docs/working/research-2026-11-26-code-review-every-pass.md",
+      "lines": "388",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Token comparison is arithmetically unclear",
+      "description": "The Review record says 2,593k is \"the top of\" the 1.4M\u20132.1M range for a two-pass loop plus fix rounds, but 2,593k exceeds 2.1M and the range for the actual number of fix rounds is never stated. Check the \"Token estimate\" section above and restate the comparison."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 13592,
+    "cache_creation": 39177,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

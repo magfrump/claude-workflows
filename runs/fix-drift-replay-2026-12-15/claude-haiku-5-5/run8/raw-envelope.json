@@ -1,0 +1,99 @@
+{
+  "duration_api_ms": 93890,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.021880000000000004,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 54674,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 21890,
+    "output_tokens_details": {
+      "thinking_tokens": 21225
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 54674,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 21890,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 54674,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 54674
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 21890,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 54674,
+      "webSearchRequests": 0,
+      "costUSD": 0.021880000000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 21225,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 54674,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "FINDINGS:\n1. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:row C12 | Low | Docs (stale count) | C12 gives the wrong post-fix line count | Row C12 says `scripts/build-loop.sh` \"grows from 2865 to 2875 lines\", but the research doc in this diff (\"gains 12 lines and loses 1\") and the new override-log row (\"2865 to 2876\") both give 2876.\n2. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:rows C3, C7 | Low | Docs (stale references) | Rows cite pre-fix line numbers | C3 cites `rubric-check.sh:220` and C7 cites `:113` and `:313`, while the override-log rows added in this diff cite `:324` and `:116` for the same code. The fix shifted lines by +3 at line 104.\n3. workflows/pr-prep.md:181 | Low | Docs (workflow) | Step 3a drops the \"earlier rubric is open\" condition | The added text uses the stamp range \"when it has one\", but the rubric's A5 row in this same diff records the skill's rule as applying when the earlier rubric is open.\n4. skills/code-review/references/rubric.md:38-47 | Low | unverified claim | Named loop-start markers not shown | The new paragraph names \"`Loop closed at`\" and a file opening with the \"Carried forward\" table as loop starts. Check `skills/code-review/SKILL.md`'s marker rules for those exact markers, since the diff does not show them.\n5. scripts/lib/rubric-check.sh:108 | Low | unverified claim | CRLF end claimed as read | The lib header, rubric.md's grammar and the test name \"a CRLF end are read\" depend on a CR being accepted, but the shown `$FCG` ends `[ \\t]*\\z` with no `\\r`. Check whether a CR is stripped before the match.",
+  "ttft_ms": 91966,
+  "type": "result",
+  "duration_ms": 94287,
+  "ttft_stream_ms": 1303,
+  "time_to_request_ms": 402,
+  "first_content_frame_ms": 1303,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

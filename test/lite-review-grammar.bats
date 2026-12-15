@@ -213,3 +213,20 @@ This is a sentence of prose with no delimiter at all.
   [[ "${lines[1]}" == *'"title": "T2"'* ]]
   [[ "${lines[1]}" != *'prose'* ]]
 }
+
+@test "NUMBERED_RE is FINDING_RE's own prefix, so every parsed row is counted as numbered" {
+  # unparsed_rows counts the numbered lines parse_findings did not keep, so
+  # NUMBERED_RE must match every line FINDING_RE accepts. This is a textual
+  # check: a change that rewrites the literal prefix (say `\d+[.)]` for `1)`)
+  # fails it, but an appended quantifier (`\d+\.?`) or a top-level alternation
+  # would pass it, so such a change needs its own look at NUMBERED_RE.
+  run python3 - "$REPO_ROOT/scripts/lite-review.py" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("lite_review", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+print(mod.FINDING_RE.pattern.startswith(mod.NUMBERED_RE.pattern))
+PY
+  [ "$status" -eq 0 ]
+  [ "$output" = "True" ]
+}
