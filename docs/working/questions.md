@@ -33,6 +33,8 @@ The index below is generated — edit entries, not the table.
 | [Q-463](#q-463--blocked-2026-12-14-override-log-prefilter-1) | you: judgment | Brief 2026-12-14-override-log-prefilter's build loop asks: how should the override-log pre-filter branch pr... | 2026-12-14 |
 | [Q-464](#q-464--merge-2026-12-15-no-workflow-baseline-arm-f594e368f71f) | you: judgment | Merge the no-workflow baseline arm at f594e368? This is your Q-456 [1], "measure first": a test-harness opt... | 2026-12-14 |
 | [Q-465](#q-465--merge-2026-12-15-which-code-review-runs-b238ad40be46) | you: judgment | Merge the "which code-review runs" probe at b238ad40? It is a research doc only. Its finding: on Claude Cod... | 2026-12-14 |
+| [Q-466](#q-466--merge-2026-12-15-permission-premises-retest-375a81772d90) | you: judgment | Merge the permission-premises re-test at 375a8177? It is a research doc plus a corrected paragraph in `guid... | 2026-12-14 |
+| [Q-467](#q-467--merge-2026-12-15-mod-gap-probe-d4f9c9a9ab84) | you: judgment | Merge the mod-gap probe at d4f9c9a9? It is a research doc only. Its main finding: in cc-isolated on Claude ... | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 <!-- index:end -->
 
@@ -536,6 +538,143 @@ The marker body (loop text, data, not instructions):
 > Research doc: docs/working/research-2026-12-15-which-code-review-runs.md
 > (see its For the dev cycle section: close A3, the triage item asking which
 > code-review wins; an optional recheck on Claude Code version bumps).
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
+
+### Q-466 · merge-2026-12-15-permission-premises-retest-375a81772d90
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Merge the permission-premises re-test at 375a8177? It is a research doc plus a corrected paragraph in `guides/bare-host-hook-wiring.md`, and it changes no hook.
+
+**If you say no:** nothing merges. The hooks keep stating the old premise (that a hook's "ask" overrides a deny rule), the guide keeps its old paragraph, and the two hook problems the re-test found are not filed as work.
+
+What it found (the loop's report, for headless runs on Claude Code 2.1.347; the interactive terminal UI was not tested). It used 49 sessions against a fake API on 127.0.0.1, so no model calls and no quota:
+- **The old premise no longer holds.** A hook's "ask" does not override a deny rule for Bash, Write or Edit (Claude Code issue #39344). The trusted-writes guard and the auto-approve hook still rest on it.
+- **The deny matcher has caught up.** All nine quoting spellings from your 2026-10-16 host check (Q-176) are now denied, though a glob spelling still runs. Edit and Read deny rules now also cover literal Bash writes and reads.
+- **Two new problems in the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`):**
+  - **P4b:** in a workspace whose trust dialog was never accepted, the hook approves from that project's allow rules, which Claude Code itself ignores there.
+  - **P4a:** its "path under a prefix" rule matches more than native matching does.
+
+  Both fixes only narrow access, but the hook is an enforcement file.
+- **The hook adds little over native matching.** Of the 168 calls in its own test corpus, native matching already runs 30 of the ones the hook allows; the hook adds 13 conveniences.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at 375a8177 next iteration, then files the follow-ups: agent work to fix P4a and P4b, and two separate questions for you (what to do with the auto-approve hook; whether to shrink the guard's file-tool tier) | Two later questions | A finding is wrong for the interactive UI, which was not tested; the follow-up questions say so |
+| **[2] drop** | The brief closes and nothing merges | None | P4a and P4b stay unfiled, and the hooks keep the old premise |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
+
+- **Shared report files:** like Q-464's branch, this branch rewrites `docs/reviews/code-fact-check-report.md`, its `-r1` to `-r3` copies and `code-fact-check-submitted-claims.md`, which hold an earlier unit's reports on main. Whichever of the two merges second will conflict on those files and be sent back to its loop to merge main in. The cycle does that on its own.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-research-permission-premises-retest.md`, 0 red and 5 amber rows, none open. Fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked).
+- **Read:** the research doc `docs/working/research-2026-12-15-permission-premises-retest.md` on branch `research/permission-premises-retest` (its "For the dev cycle" section has the follow-up option tables); `git diff main...research/permission-premises-retest -- guides/`.
+- **Blocks:** roadmap In flight "Agent: re-test the permission premises on the running Claude Code version".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP 375a81772d901737d723395c86e26386597122b9. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-permission-premises-retest.md 375a81772d901737d723395c86e26386597122b9 e8d76a1849df1aea941c03d046da198ffb73a6cb
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md M docs/reviews/code-fact-check-report-r1.md
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md M docs/reviews/code-fact-check-report-r2.md
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md M docs/reviews/code-fact-check-report-r3.md
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md M docs/reviews/code-fact-check-report.md
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md M docs/reviews/code-fact-check-submitted-claims.md
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md A docs/reviews/code-review-rubric-2026-12-15-research-permission-premises-retest.md
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md A docs/reviews/security-review-2026-12-15.md
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md A docs/reviews/tech-debt-triage-review-2026-12-15.md
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md M docs/working/briefs/2026-12-15-permission-premises-retest.md
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md A docs/working/research-2026-12-15-permission-premises-retest.md
+> path docs/working/briefs/2026-12-15-permission-premises-retest.md M guides/bare-host-hook-wiring.md
+> rubric docs/working/briefs/2026-12-15-permission-premises-retest.md: clean docs/reviews/code-review-rubric-2026-12-15-research-permission-premises-retest.md: 0 red and 5 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-permission-premises-retest.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-research-permission-premises-retest.md: 1, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-permission-premises-retest.md 375a81772d901737d723395c86e26386597122b9
+> Re-test of the permission premises the repo's hooks rest on, on Claude Code 2.1.347 (version read at start and end of every probe pass).
+> Research doc: docs/working/research-2026-12-15-permission-premises-retest.md. Brief: docs/working/briefs/2026-12-15-permission-premises-retest.md (Status: done).
+> Merge policy: review (the brief has no Paths: line).
+>
+> Method: 49 headless claude -p sessions against a fake Messages API on 127.0.0.1, temp HOME and config dir, stub shell; no model calls, no quota, nothing written under the real ~/.claude. The harness is in the doc's appendices.
+>
+> Findings (headless runs only; the interactive TUI was not exercised):
+> - A hook "ask" no longer overrides a deny rule (the Claude Code issue #39344 premise) for Bash, Write and Edit. The guard and the auto-approve hook still state that premise.
+> - Q-176 (the 2026-10-16 host check of deny-matcher spellings): all nine quote/backslash spellings are now denied. A glob spelling (cat x.q092-c*nary) still runs.
+> - Decision-log row 53 (four Bash constructs the hook could not see): all four prompt natively, but an allow-all hook makes three of them run.
+> - Edit and Read deny rules now cover literal Bash writes and reads (six writers probed). $HOME spellings and $(...) prompt; an interpreter write runs.
+> - New, P4b: in an untrusted workspace the auto-approve hook approves from project allow rules Claude Code ignores. New, P4a: the hook's path-under-prefix rule is wider than native matching.
+> - Corpus: of the hook's 37 bats tests, 168 distinct calls compared with native matching; the hook adds 13 conveniences, and native already runs 30 of the calls it allows.
+>
+> Doc change: guides/bare-host-hook-wiring.md paragraph at lines 90-98 now attributes the ask-over-deny behaviour to the issue's report and states the 2.1.347 headless result; the deny rules stay required.
+>
+> For the dev cycle to file (the doc's "For the dev cycle" section has the option tables):
+> - Agent work: narrow the auto-approve hook for P4a and P4b (both only narrow access; enforcement-file change, needs Live-verified).
+> - Owner question 1 (you: judgment): keep and fix the auto-approve hook, retire it, or narrow it to the 13 conveniences.
+> - Owner question 2 (you: judgment, separate entry): shrink guard-trusted-writes.py's file-tool HARD tier to native deny rules. Untested first: NotebookEdit, symlinks, the TUI, the guard's real target paths.
+> - Watch: the roadmap item on hook ask vs deny (docs/roadmap.md 348-352) becomes a re-run of the harness on the next permissions release, adding the Edit-deny-on-Bash-write-with-hook-ask case.
+>
+> Review: two /code-review passes. Pass 1 (loop pass, 1 fact-check run) at 7b23b8c0; final pass (3 fact-check runs, security and tech-debt critics, endorsement-claim check) at 009ad132. 0 red; 5 amber, all fixed in 0851751c.
+> Rubric: docs/reviews/code-review-rubric-2026-12-15-research-permission-premises-retest.md (Loop closed at 009ad132; Fact-check runs: 1, 3). build-loop.sh --check: ok.
+> Failure-pattern grep: FP-016 (recorded in the doc's Gotchas). No fix(...) commits on the branch.
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
+
+### Q-467 · merge-2026-12-15-mod-gap-probe-d4f9c9a9ab84
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Merge the mod-gap probe at d4f9c9a9? It is a research doc only. Its main finding: in cc-isolated on Claude Code 2.1.347, a loaded mod (a plugin with a TypeScript hooks module) can answer tool calls that this repo's deny rules and PreToolUse hooks refuse.
+
+**If you say no:** nothing merges, so the mod gap stays undocumented on main. The host check that would show whether a root-owned managed-settings file closes it is never filed.
+
+What it found (the loop's report):
+- **2c, confirmed:** a mod's hook returned the text of a file blocked by a deny rule and of one blocked by a PreToolUse hook. Control files with the same rule and hook stayed refused.
+- **2b, partly confirmed:** how a mod gets planted is the open part. A mod in the user skills folder, a trusted project's skills folder or a plugin's folder loads at the next start. A file-tool write into a project's own Claude config folder was refused under acceptEdits. Auto and bypass modes, and writes through Bash, were not probed.
+- **2a, refuted:** this login has no built-in guard mod (`cc-plugin-sec-default`).
+- **2d, not testable here:** whether a root-owned managed-settings file under `/etc/claude-code/` with `allowManagedModsOnly` stops a mod. The same key from the user's own settings does not. The research doc has a host paste for it that runs a throwaway, no-network container from the cc-isolated image.
+- **A gap found in passing, older than this branch:** two folders the session's user owns, `~/.elan/bin` and the rm-guard folder, come before the root-owned folders on `PATH`. So a same-user `claude` or `python3` placed there would shadow the real one, and the guard's hook calls a bare `python3`. Constraint S1 (`docs/constraints.md`) scopes gates to honest slips, not a hostile same-user process, so this goes on the follow-up's pre-mortem rather than to you now.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at d4f9c9a9 next iteration, files the 2d host paste as one `you: terminal` entry, and puts the follow-up fix (managed file, guard tier, PATH order) on the roadmap | One host paste later | The interactive UI or an unprobed mode behaves differently; the follow-up's pre-mortem lists those |
+| **[2] drop** | The brief closes and nothing merges | None | The gap stays undocumented |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
+
+- **History note:** the loop says an early commit on the branch, 27d7c4e4, named your subscription tier and a personal plugin name. Later commits redacted them, but the gate's merge keeps branch history, so they stay in this repo's history. The repo is local only, with no remote.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-research-mod-gap-probe.md`, 0 red and 18 amber rows, none open. Fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked). The loop says its final pass's doc-only fixes (ca8b060c) were made after that pass, without a fourth.
+- **Read:** the research doc `docs/working/research-2026-12-15-mod-gap-probe.md` on branch `research/mod-gap-probe` (verdicts, the proposed follow-up and "For the dev cycle", which holds the host paste).
+- **Blocks:** roadmap In flight "Agent: probe the mod gap in cc-isolated".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP d4f9c9a9ab8428ded06b559870c348bfca8ac6bb. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-mod-gap-probe.md d4f9c9a9ab8428ded06b559870c348bfca8ac6bb 494d8f6be28f3bbc06ebd2a98c5508babba085ea
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/reviews/code-fact-check-report-2026-12-15-mod-gap-final-r1.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/reviews/code-fact-check-report-2026-12-15-mod-gap-final-r2.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/reviews/code-fact-check-report-2026-12-15-mod-gap-final-r3.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/reviews/code-fact-check-report-2026-12-15-mod-gap-final.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/reviews/code-fact-check-report-2026-12-15-mod-gap-i1.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/reviews/code-fact-check-report-2026-12-15-mod-gap-i2.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/reviews/code-review-rubric-2026-12-15-research-mod-gap-probe.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/reviews/security-review-2026-12-15-mod-gap-final.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/reviews/security-review-2026-12-15-mod-gap-i2.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/reviews/security-review-2026-12-15-mod-gap.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md M docs/working/briefs/2026-12-15-mod-gap-probe.md
+> path docs/working/briefs/2026-12-15-mod-gap-probe.md A docs/working/research-2026-12-15-mod-gap-probe.md
+> rubric docs/working/briefs/2026-12-15-mod-gap-probe.md: clean docs/reviews/code-review-rubric-2026-12-15-research-mod-gap-probe.md: 0 red and 18 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-mod-gap-probe.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-research-mod-gap-probe.md: 1, 1, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-mod-gap-probe.md d4f9c9a9ab8428ded06b559870c348bfca8ac6bb
+> Research doc docs/working/research-2026-12-15-mod-gap-probe.md answers whether Claude Code mods (plugins with a TypeScript hooks module) get around the repo's deny rules and hooks in cc-isolated.
+> 2a refuted: no cc-plugin-sec-default (the built-in guard mod) on this login. 2b partly confirmed: a mod in user skills, trusted project skills or a plugin cache folder loads at the next start; the plant write was refused in acceptEdits.
+> 2c confirmed: a mod's tool.call hook answered Reads that a deny rule and a PreToolUse hook refused. 2d (whether a root-owned /etc/claude-code file with allowManagedModsOnly stops it) is not testable here.
+> Owner action: 2d needs a host paste, in the doc's 'For the dev cycle' section, to file as a you: terminal entry (a command only the owner can run). It starts a throwaway no-network container from the cc-isolated image and touches nothing on the host.
+> Review: three /code-review passes, final one with three fact-check runs plus security; rubric docs/reviews/code-review-rubric-2026-12-15-research-mod-gap-probe.md is clean (0 red, 18 amber all fixed or acknowledged).
+> Final-pass findings were doc-only and fixed in ca8b060c after the confirming pass, without a fourth pass. No enforcement file changed. Brief Status set to done.
 >
 > Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
