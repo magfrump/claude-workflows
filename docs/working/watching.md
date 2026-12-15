@@ -42,6 +42,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-446](#q-446--merge-approval-revisit-3) | trigger | Ask again whether a gate-only build-loop change may land with the release paste as your approval, if merge ... | 2026-12-09 |
 | [Q-457](#q-457--linux-sandbox-new-repositories) | trigger | Has Claude Code shipped a Linux way for sandboxed sessions to create and commit in new or foreign git workt... | 2026-12-14 |
 | [Q-476](#q-476--claude-code-version-moves-past-2-1-347) | trigger | Has the container's Claude Code moved past 2.1.347? Three probes merged on 2026-12-14 hold for that version... | 2026-12-14 |
+| [Q-482](#q-482--by-choice-briefs-after-the-bound) | trigger | After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle... | 2026-12-15 |
 <!-- index:end -->
 
 ## Open
@@ -301,6 +302,17 @@ Has the container's Claude Code moved past 2.1.347? Three probes merged on 2026-
 
 - **Read:** `docs/working/research-2026-12-15-permission-premises-retest.md` ("For the dev cycle": re-run `run-all.sh` and the corpus, adding the case no probe covered, an `Edit(...)` deny on a Bash write while a hook answers `ask`) · `docs/working/research-2026-12-15-which-code-review-runs.md` ("For the dev cycle": the `skilltool` probe, about $0.5 of quota) · `docs/working/research-2026-12-15-mod-gap-probe.md` (its findings name 2.1.347) · roadmap Idea "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt", which the re-test answers for headless runs on this version only.
 - **Interim:** the three results stand for 2.1.347. The condition: a cycle record, a loop's research doc or an owner line names a Claude Code version in the container other than 2.1.347 (the container installs `latest`: owner, Q-455 [3]). When it fires, the re-runs become one agent item: the permission probes cost no quota, and the item names the which-code-review probe's cost.
+
+### Q-482 · by-choice-briefs-after-the-bound
+**Needs:** trigger · **Opened:** 2026-12-15 · **Status:** OPEN
+
+After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle still write a brief as review by choice for a reason the bound says is not one?
+
+- **Read:** `docs/working/research-2026-12-15-bound-review-by-choice.md` (section "For the dev cycle", the watch's full text, the brief's criterion 4) · `skills/dev-cycle/SKILL.md` step 8 (the bound) · roadmap Done "bound \"review by choice\" in the dev-cycle skill" once moved.
+- **Window:** the first ten cycle record files (`docs/working/cycles/cycle-*.md`) dated after the release that carries aea56a73 is installed (until then the image's old sentence steers every cycle). Count with `rg -n '^8\. briefs: .*review by choice' docs/working/cycles/`, reading each line; a line from a record outside the window does not count (the nine from `cycle-2026-12-14.md` predate the bound). A brief marked without the form `(review by choice: REASON)` counts as one whose reason names no choice.
+- **Fires on:** the first by-choice brief in the window whose reason is one the bound names as not a reason (quota, a later change to what is the owner's, the kind of path or how widely it runs, a path the floor or a never glob refuses), or that names no choice and no option ([2] drop or [3] changes needed). Then file agent work, its own review unit, to replace the allowed set with "the owner's word only" (the research doc's candidate 6).
+- **Second look, no rule change by itself:** two by-choice briefs in the window whose merge entries the owner answered [1] with nothing changed.
+- **Interim:** the bound stands as merged. Closes itself after the tenth record in the window with no firing, the close line giving the count and each reason.
 
 ## Closed
 
