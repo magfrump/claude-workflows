@@ -37,6 +37,7 @@ The index below is generated — edit entries, not the table.
 | [Q-467](#q-467--merge-2026-12-15-mod-gap-probe-d4f9c9a9ab84) | you: judgment | Merge the mod-gap probe at d4f9c9a9? It is a research doc only. Its main finding: in cc-isolated on Claude ... | 2026-12-14 |
 | [Q-468](#q-468--merge-2026-12-15-remembered-go-ahead-probe-0525e2f61cf0) | you: judgment | Merge the remembered go-ahead probe at 0525e2f6? It is a research doc only. Its finding: on Claude Code 2.1... | 2026-12-14 |
 | [Q-469](#q-469--merge-2026-12-15-fact-check-report-names-404031d17863) | you: judgment | Merge the fact-check report names fix at 404031d1? It changes skill text: the code-review skill would save ... | 2026-12-14 |
+| [Q-470](#q-470--merge-2026-12-15-fix-drift-replay-02b0d490a4e1) | you: judgment | Merge the fix-drift replay at 02b0d490, and with it the loop's pick that the fix-drift check should move fr... | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 <!-- index:end -->
 
@@ -828,3 +829,180 @@ The marker body (loop text, data, not instructions):
 >   rows in docs/reviews/override-log.md (they cannot be edited without moving the branch).
 > - The brief has no Paths: line, so --check lists every changed path; all are this unit's own
 >   files or the two skill and two test files the brief names, plus four appended override-log rows.
+
+### Q-470 · merge-2026-12-15-fix-drift-replay-02b0d490a4e1
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Merge the fix-drift replay at 02b0d490, and with it the loop's pick that the fix-drift check should move from Haiku 4.5 to Sonnet 5.5? The branch itself changes no model: it lands the measurement, and a later unit makes the switch.
+
+**If you say no:** nothing merges. The fix-drift check (the one-call review `scripts/lite-review.py` runs after each batch of fixes in a review-fix loop) stays on Haiku 4.5, which caught 0 of the 25 known faults in this replay, and roadmap item "replay the fix-drift check on a current model" (triage A5) stays open.
+
+What it found (the loop's report). It replayed the check with the same prompt and input on the ten fix ranges that decision-log row 92 studied (`docs/decisions/log.md:115`). Row 92 is why review-fix loops pay for full review passes: on those ranges the check found none of 25 faults that the diff alone showed. One run per model, $3.43 in all:
+
+| Model | Found (of 25) | Cost of the 10 ranges | Time |
+|---|---|---|---|
+| Haiku 4.5 (today's pin) | 0 | $1.35 | 24 min |
+| Haiku 5.5 | 2 (one in part) | $0.12 | 7.5 min |
+| Sonnet 5.5 | 7 (three in part); 8 counting one the script's parser dropped | $1.95 | 6 min |
+
+Sonnet 5.5 clears row 92's revisit bar of 5 of 25. That bar was set for a widened prompt, not a new model, so row 92's trigger has not fired as written, and full review passes stay as they are whatever you answer. Each model was run once, so the numbers are one sample.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The research doc lands, and the loop's pick stands: a follow-up unit pins the check to Sonnet 5.5 (`DEFAULT_MODEL`, `scripts/lite-review.py:70`), with its tests. That unit changes a script, so it comes back to you as its own merge entry | About 20 cents a fix batch, 1.4 times today | One sample: a re-run might land under 5 of 25 |
+| **[2] drop** | The brief closes, nothing merges, and the pin stays | None | The measurement is lost |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
+| **[4] merge with a re-run first** | The loop runs Haiku 5.5 and Sonnet 5.5 a second time before the pin is picked, then this comes back to you | About $2.10 and one more merge entry | The pin keeps missing faults in the meantime |
+
+The loop's other options, if you would rather name one: pin Haiku 5.5 (about 1 cent a call, but 2 of 25 is barely above 0), or keep Haiku 4.5. Answer with the model's name and the cycle files the follow-up that way. Constraint S7 (`docs/constraints.md`: a cost cut in the review pipeline needs a measured recall check) would apply to Haiku 5.5; this replay is that check, on one sample. Sonnet 5.5 is a cost increase, which S7 does not cover.
+
+- **A finding the cycle acts on whatever you answer:** `lite-review.py`'s parser silently drops findings whose rows have a slightly different shape. It dropped 14 of 98 rows in this replay, and one Haiku 5.5 run printed "FINDINGS: NONE" over four findings. This understates every recall number taken from the script. The cycle briefed the fix this iteration as its own unit (roadmap In flight "make lite-review.py count the rows it cannot parse"): it reports the dropped count, and adds `--strict-mcp-config`, which `CLAUDE.md` notes the script does not pass yet. It does not touch the model pin.
+- **Other changes on the branch:** the code-review skill's model-tier tables now say which models they were measured on and when (`skills/code-review/SKILL.md`). The usage example in `scripts/cross-model-review.py`'s docstring (line 69) names Opus 5.5 instead of Opus 4.5. That is a comment, and whether OpenRouter serves that model id could not be checked here, because the sandbox has no internet access. The branch also adds the 30 raw result files under `runs/fix-drift-replay-2026-12-15/`. The loop says it removed session and credential fields, and the cycle found no credential-shaped strings in them.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-research-fix-drift-replay.md` has 0 red and 21 amber rows, none open. Fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked). The loop used all three review passes it is allowed, and its last fixes (wording and two miscounts) were read only by the fix-drift check, not a fourth full pass, so the rubric records "ship with documented known issues" rather than a clean close.
+- **Tests:** the loop reports 149 of 149 passing on the 11 affected suites, with the hermeticity lint clean.
+- **Read:** the research doc `docs/working/research-2026-12-15-fix-drift-replay.md` on branch `research/fix-drift-replay` (per-row scoring and the full table), and the diff `git diff main...02b0d490a4e1bee460755289f0585a93d116ce0d -- skills scripts docs`.
+- **Blocks:** roadmap In flight "Agent: replay the fix-drift check on a current model".
+- **Interim:** the branch sits at its ready marker; the check stays on Haiku 4.5.
+- **If the answer differs:** [2] closes the brief; [3] and [4] re-dispatch it; a named model changes the follow-up unit's pin.
+
+TIP 02b0d490a4e1bee460755289f0585a93d116ce0d. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-fix-drift-replay.md 02b0d490a4e1bee460755289f0585a93d116ce0d 61acb9212bc960cdd3b7a6f704a995c0a84b0d11
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p1.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p2.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A docs/reviews/code-fact-check-report-2026-12-15-fix-drift-replay-p3.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A docs/reviews/code-review-rubric-2026-12-15-research-fix-drift-replay.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md M docs/working/briefs/2026-12-15-fix-drift-replay.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A docs/working/research-2026-12-15-fix-drift-replay.md
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/index.txt
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run1/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run1/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run10/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run10/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run2/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run2/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run3/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run3/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run4/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run4/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run5/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run5/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run6/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run6/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run7/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run7/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run8/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run8/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run9/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-4-5-20251001/run9/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/index.txt
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run1/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run1/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run10/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run10/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run2/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run2/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run3/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run3/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run4/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run4/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run5/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run5/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run6/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run6/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run7/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run7/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run8/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run8/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run9/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-haiku-5-5/run9/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/index.txt
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run1/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run1/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run10/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run10/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run2/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run2/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run3/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run3/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run4/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run4/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run5/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run5/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run6/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run6/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run7/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run7/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run8/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run8/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run9/findings.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/claude-sonnet-5-5/run9/raw-envelope.json
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md A runs/fix-drift-replay-2026-12-15/run.sh.txt
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md M scripts/cross-model-review.py
+> path docs/working/briefs/2026-12-15-fix-drift-replay.md M skills/code-review/SKILL.md
+> rubric docs/working/briefs/2026-12-15-fix-drift-replay.md: clean docs/reviews/code-review-rubric-2026-12-15-research-fix-drift-replay.md: 0 red and 21 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-fix-drift-replay.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-research-fix-drift-replay.md: 1, 3, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-fix-drift-replay.md 02b0d490a4e1bee460755289f0585a93d116ce0d
+> Should the fix-drift check's model move? Tentative pick: [2] Sonnet 5.5.
+>
+> The fix-drift check is the one-call review that scripts/lite-review.py runs
+> after each fix batch in a review-fix loop. It is pinned to Haiku 4.5
+> (claude-haiku-4-5-20251001). This branch replayed it, unchanged prompt and
+> input, on the pin, Haiku 5.5 and Sonnet 5.5 over the ten fix ranges that
+> decision-log row 92 studied (docs/decisions/log.md:115; row 92 accepted
+> paying for full review passes because the check found none of 25 faults a
+> later full pass found and the diff alone showed). Details, per-row scoring
+> and the full table: docs/working/research-2026-12-15-fix-drift-replay.md
+>
+> Recall on those 25 rows, one run per model, $3.43 in all:
+> - pin (Haiku 4.5): 0 of 25, $1.35, 24 minutes
+> - Haiku 5.5: 2 of 25 (one in part), $0.12, 7.5 minutes
+> - Sonnet 5.5: 7 of 25 (three in part), $1.95, 6 minutes; 8 if you count a
+>   finding the script's parser dropped (see below)
+>
+> Sonnet 5.5 clears row 92's own revisit bar (5 of 25), but on the model, not
+> the widened prompt row 92 named, so row 92's trigger has not fired as written.
+> Constraint S7 (docs/constraints.md: a cost cut in the review pipeline needs a
+> measured recall check) gates option [1]; this replay is that check, on one
+> sample. Option [2] is a cost increase, which S7 does not gate.
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] Haiku 5.5 | pin claude-haiku-5-5 | about 1 cent a call, not 14 | 2 of 25 is barely above 0 |
+> | [2] Sonnet 5.5 | pin claude-sonnet-5-5 | about 20 cents a call, 1.4x today | one sample; a re-run could land under 5 |
+> | [3] Re-run first | second run of both, then ask again | about $2.10, one more unit | the pin keeps missing rows meanwhile |
+> | [4] Keep the pin | no change | none | the check keeps catching about nothing |
+>
+> Tiebreaker for [2]: recall is the check's whole job, and it adds about 6 cents
+> a fix batch. Interim: the pin is unchanged; this branch changes no model. If
+> the answer is [1] or [2], a later unit changes DEFAULT_MODEL
+> (scripts/lite-review.py:70) with its tests, and should add --strict-mcp-config
+> and the parser fix below in the same unit.
+>
+> Also for the cycle (not owner questions):
+> - lite-review.py's parser silently drops rows a model writes in a slightly
+>   different shape: 14 of 98 here, and one Haiku 5.5 run printed
+>   "FINDINGS: NONE" over four findings. Recall counted from its output reads
+>   low. Suggested fix: count unparsed numbered rows and print the count (keeps
+>   exit 0, fits Q-022's reason for skipping them). Not on the roadmap yet.
+> - The replay driver (runs/fix-drift-replay-2026-12-15/run.sh.txt) hard-codes
+>   paths; fix it in a re-run unit if [3] is picked.
+>
+> Other changes: the code-review skill's model-tier tables now say which models
+> and dates they were measured on (skills/code-review/SKILL.md), and the
+> cross-model-review.py usage example names Opus 5.5 instead of Opus 4.5.
+>
+> Review: three review passes, the cap of three iterations
+> (workflows/review-fix-loop.md). Rubric:
+> docs/reviews/code-review-rubric-2026-12-15-research-fix-drift-replay.md,
+> 0 red, 21 amber rows, all fixed; exit condition 2 (ship with documented known
+> issues): pass 3's six amber rows were wording in this doc and the review
+> records, fixed after pass 3 and read only by the fix-drift check (no
+> findings). Security critic: no findings. Tests: 149 of 149 on the 11 suites,
+> hermeticity lint clean (140 files). Main merged in at e09abf44 (docs only).
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
