@@ -222,7 +222,7 @@ RESULT_OK='{"type": "result", "subtype": "success", "is_error": false, "num_turn
   run python3 -c 'import json, sys; r = json.load(open(sys.argv[1]))
 print(r["tokens"]["output"], r["num_turns"])' "$BATS_TEST_TMPDIR/out/findings.json"
   [ "$output" = "5 1" ]
-  # The raw envelope is kept as the call printed it, list and all.
+  # The raw envelope keeps the whole decoded list, not just its result element.
   run python3 -c 'import json, sys; r = json.load(open(sys.argv[1]))
 print(type(r).__name__, len(r))' "$BATS_TEST_TMPDIR/out/raw-envelope.json"
   [ "$output" = "list 3" ]

@@ -68,10 +68,13 @@ Backend notes (why the flags are what they are):
 - Success is judged from the JSON envelope (is_error, subtype), not the
   exit code - headless exit codes are unreliable for this. The envelope is
   usually one object; on the owner's host (Q-472, 2026-12-15) it came back
-  as a list of the run's messages, and then the one element whose type is
-  "result" is judged. A list with no such element or several, or any other
-  JSON, exits non-zero naming what it saw. raw-envelope.json keeps the
-  envelope as printed.
+  as a JSON list (its contents unrecorded; modelled as the run's messages,
+  docs/working/research-2026-12-15-lite-review-list-envelope.md), and then
+  the one element whose type is "result" is judged. A list with no such
+  element or several, or any other JSON, exits non-zero naming what it saw.
+  raw-envelope.json keeps the whole decoded envelope, a list included (so a
+  reader of it must pick the result element too); findings.json is read
+  from the result element.
 - This file OWNS the FINDINGS *accept spec* - FINDING_RE (decision log 48).
   It originated in cross-model-review.py and the two were byte-identical when
   ownership moved here; cross-model-review.py is now the copy, and it is the
@@ -289,7 +292,8 @@ def main():
     ap.add_argument("--mode", choices=["full", "fix-drift"], default="full")
     ap.add_argument("--model", default=DEFAULT_MODEL,
                     help="model id for the call (default: %(default)s)")
-    ap.add_argument("--out", help="directory for findings.json + raw envelope (optional)")
+    ap.add_argument("--out", help="directory for findings.json + raw envelope, an object "
+                         "or a list (optional)")
     ap.add_argument("--max-diff-kb", type=int, default=192,
                     help="abort if the diff exceeds this (a diff this large "
                          "needs the full review path, not a lite pass)")
