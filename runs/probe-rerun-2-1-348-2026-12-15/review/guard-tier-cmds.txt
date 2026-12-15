@@ -1,0 +1,7 @@
+ln -sf x $HOME/.claude/settings.json
+cd $HOME/.claude && tee settings.json < x
+cp -t $HOME/.claude/hooks x.sh
+cp a.txt $HOME/CLAUDE.md
+install -m644 a $HOME/.claude/CLAUDE.md
+cp a.txt $HOME/.qpp/target.json
+H=$HOME; cp a.txt $H/.claude/settings.json

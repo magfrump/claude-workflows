@@ -1,0 +1,8 @@
+# Output of hook-writers-probe.sh (final review pass, 2026-12-15) against hooks/auto-approve-allowed-commands.sh at e55f1399; none = the hook gave no answer.
+mv a.txt $HOME/.qpp/target.json => "permissionDecision":"allow"
+sed -i s/a/b/ $HOME/.qpp/target.json => "permissionDecision":"allow"
+install a.txt $HOME/.qpp/target.json => "permissionDecision":"allow"
+ln -sf a.txt $HOME/.qpp/target.json => "permissionDecision":"allow"
+cp a.txt ${HOME}/.qpp/target.json => "permissionDecision":"allow"
+cp a.txt "$HOME"/.qpp/target.json => none
+tee $HOME/.qpp/target.json < /dev/null => "permissionDecision":"allow"

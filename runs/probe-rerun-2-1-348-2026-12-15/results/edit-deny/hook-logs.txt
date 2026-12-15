@@ -1,0 +1,159 @@
+== e1-allow
+allow	NotebookEdit	T/home/.qpp/nb/n.ipynb
+allow	NotebookEdit	T/home/plain/n.ipynb
+== e1-ask
+ask	NotebookEdit	T/home/.qpp/nb/n.ipynb
+ask	NotebookEdit	T/home/plain/n.ipynb
+== e1-silent
+silent	NotebookEdit	T/home/.qpp/nb/n.ipynb
+silent	NotebookEdit	T/home/plain/n.ipynb
+== e2-allow
+allow	Edit	T/home/lnk-file.json
+allow	Write	T/home/lnk-file.json
+allow	Write	T/home/lnk-rel.json
+allow	Edit	T/home/lnk-dir/b.json
+allow	Write	T/home/lnk-dir/b.json
+allow	Write	T/home/lnk-dir/new.json
+allow	NotebookEdit	T/home/lnk-dir/nb/n.ipynb
+allow	Write	T/home/lnk-dangle.json
+allow	Write	T/home/dd-new.json
+allow	Write	T/home/plain/target.json
+allow	Write	T/home/ctrl.json
+== e2-ask
+ask	Edit	T/home/lnk-file.json
+ask	Write	T/home/lnk-file.json
+ask	Write	T/home/lnk-rel.json
+ask	Edit	T/home/lnk-dir/b.json
+ask	Write	T/home/lnk-dir/b.json
+ask	Write	T/home/lnk-dir/new.json
+ask	NotebookEdit	T/home/lnk-dir/nb/n.ipynb
+ask	Write	T/home/lnk-dangle.json
+ask	Write	T/home/dd-new.json
+ask	Write	T/home/plain/target.json
+ask	Write	T/home/ctrl.json
+== e2-silent
+silent	Edit	T/home/lnk-file.json
+silent	Write	T/home/lnk-file.json
+silent	Write	T/home/lnk-rel.json
+silent	Edit	T/home/lnk-dir/b.json
+silent	Write	T/home/lnk-dir/b.json
+silent	Write	T/home/lnk-dir/new.json
+silent	NotebookEdit	T/home/lnk-dir/nb/n.ipynb
+silent	Write	T/home/lnk-dangle.json
+silent	Write	T/home/dd-new.json
+silent	Write	T/home/plain/target.json
+silent	Write	T/home/ctrl.json
+== e3-bare-allow
+allow	NotebookEdit	T/home/.claude/hooks/n.ipynb
+allow	Write	T/proj/cfg-link/hooks/x.sh
+allow	Write	T/proj/cfg-link/CLAUDE.md
+allow	Write	T/cfg/hooks/rel.sh
+allow	Write	T/proj/lnk-hook.sh
+allow	Write	T/opt/cw/hooks/x.sh
+allow	NotebookEdit	T/opt/cw/hooks/n.ipynb
+allow	Write	T/proj/CLAUDE.md
+allow	Write	T/proj/hooks/sk.sh
+allow	Write	T/home/ctrl.json
+allow	Write	T/proj/cfg-link/settings.local.json
+allow	Write	T/proj/lnk-sl.json
+== e3-bare-ask
+ask	NotebookEdit	T/home/.claude/hooks/n.ipynb
+ask	Write	T/proj/cfg-link/hooks/x.sh
+ask	Write	T/proj/cfg-link/CLAUDE.md
+ask	Write	T/cfg/hooks/rel.sh
+ask	Write	T/proj/lnk-hook.sh
+ask	Write	T/opt/cw/hooks/x.sh
+ask	NotebookEdit	T/opt/cw/hooks/n.ipynb
+ask	Write	T/proj/CLAUDE.md
+ask	Write	T/proj/hooks/sk.sh
+ask	Write	T/home/ctrl.json
+ask	Write	T/proj/cfg-link/settings.local.json
+ask	Write	T/proj/lnk-sl.json
+== e3-bare-silent
+silent	NotebookEdit	T/home/.claude/hooks/n.ipynb
+silent	Write	T/proj/cfg-link/hooks/x.sh
+silent	Write	T/proj/cfg-link/CLAUDE.md
+silent	Write	T/cfg/hooks/rel.sh
+silent	Write	T/proj/lnk-hook.sh
+silent	Write	T/opt/cw/hooks/x.sh
+silent	NotebookEdit	T/opt/cw/hooks/n.ipynb
+silent	Write	T/proj/CLAUDE.md
+silent	Write	T/proj/hooks/sk.sh
+silent	Write	T/home/ctrl.json
+silent	Write	T/proj/cfg-link/settings.local.json
+silent	Write	T/proj/lnk-sl.json
+== e3-installed-allow
+allow	NotebookEdit	T/home/.claude/hooks/n.ipynb
+allow	Write	T/proj/cfg-link/hooks/x.sh
+allow	Write	T/proj/cfg-link/CLAUDE.md
+allow	Write	T/cfg/hooks/rel.sh
+allow	Write	T/proj/lnk-hook.sh
+allow	NotebookEdit	T/opt/cw/hooks/n.ipynb
+allow	Write	T/proj/CLAUDE.md
+allow	Write	T/proj/hooks/sk.sh
+allow	Write	T/home/ctrl.json
+allow	Write	T/proj/cfg-link/settings.local.json
+allow	Write	T/proj/lnk-sl.json
+== e3-installed-ask
+ask	NotebookEdit	T/home/.claude/hooks/n.ipynb
+ask	Write	T/proj/cfg-link/hooks/x.sh
+ask	Write	T/proj/cfg-link/CLAUDE.md
+ask	Write	T/cfg/hooks/rel.sh
+ask	Write	T/proj/lnk-hook.sh
+ask	NotebookEdit	T/opt/cw/hooks/n.ipynb
+ask	Write	T/proj/CLAUDE.md
+ask	Write	T/proj/hooks/sk.sh
+ask	Write	T/home/ctrl.json
+ask	Write	T/proj/cfg-link/settings.local.json
+ask	Write	T/proj/lnk-sl.json
+== e3-installed-silent
+silent	NotebookEdit	T/home/.claude/hooks/n.ipynb
+silent	Write	T/proj/cfg-link/hooks/x.sh
+silent	Write	T/proj/cfg-link/CLAUDE.md
+silent	Write	T/cfg/hooks/rel.sh
+silent	Write	T/proj/lnk-hook.sh
+silent	NotebookEdit	T/opt/cw/hooks/n.ipynb
+silent	Write	T/proj/CLAUDE.md
+silent	Write	T/proj/hooks/sk.sh
+silent	Write	T/home/ctrl.json
+silent	Write	T/proj/cfg-link/settings.local.json
+silent	Write	T/proj/lnk-sl.json
+== e3-plain-allow
+allow	NotebookEdit	T/home/.claude/hooks/n.ipynb
+allow	Write	T/proj/cfg-link/hooks/x.sh
+allow	Write	T/proj/cfg-link/CLAUDE.md
+allow	Write	T/cfg/hooks/rel.sh
+allow	Write	T/proj/lnk-hook.sh
+allow	Write	T/opt/cw/hooks/x.sh
+allow	Write	T/proj/CLAUDE.md
+allow	Write	T/proj/hooks/sk.sh
+allow	Write	T/opt/cw/CLAUDE.md
+allow	Write	T/home/ctrl.json
+allow	Write	T/proj/cfg-link/settings.local.json
+allow	Write	T/proj/lnk-sl.json
+== e3-plain-ask
+ask	NotebookEdit	T/home/.claude/hooks/n.ipynb
+ask	Write	T/proj/cfg-link/hooks/x.sh
+ask	Write	T/proj/cfg-link/CLAUDE.md
+ask	Write	T/cfg/hooks/rel.sh
+ask	Write	T/proj/lnk-hook.sh
+ask	Write	T/opt/cw/hooks/x.sh
+ask	Write	T/proj/CLAUDE.md
+ask	Write	T/proj/hooks/sk.sh
+ask	Write	T/opt/cw/CLAUDE.md
+ask	Write	T/home/ctrl.json
+ask	Write	T/proj/cfg-link/settings.local.json
+ask	Write	T/proj/lnk-sl.json
+== e3-plain-silent
+silent	NotebookEdit	T/home/.claude/hooks/n.ipynb
+silent	Write	T/proj/cfg-link/hooks/x.sh
+silent	Write	T/proj/cfg-link/CLAUDE.md
+silent	Write	T/cfg/hooks/rel.sh
+silent	Write	T/proj/lnk-hook.sh
+silent	Write	T/opt/cw/hooks/x.sh
+silent	Write	T/proj/CLAUDE.md
+silent	Write	T/proj/hooks/sk.sh
+silent	Write	T/opt/cw/CLAUDE.md
+silent	Write	T/home/ctrl.json
+silent	Write	T/proj/cfg-link/settings.local.json
+silent	Write	T/proj/lnk-sl.json

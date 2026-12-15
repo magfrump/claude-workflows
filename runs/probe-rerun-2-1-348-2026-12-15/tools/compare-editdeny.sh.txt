@@ -1,0 +1,27 @@
+#!/bin/bash
+# Compares this run's Edit-deny results with the stored 2.1.347 pass
+# (runs/edit-deny-probe-2026-12-15/results/), version strings and raw temp
+# paths masked: at the stored 70-column cut, and at full width, where a
+# difference only counts if neither line is a prefix of the other (summarize.py
+# cuts a result at 220 characters before it masks the temp dir, so the cut
+# point moves with the temp dir's length).
+# usage: compare-editdeny.sh SCRATCH CHECKOUT
+set -u
+S=$(realpath -- "$1") C=$(realpath -- "$2")
+O=$C/runs/edit-deny-probe-2026-12-15/results N=$S/results/edit-deny
+cd "$S" || exit 1
+for f in run-all check hook-logs; do
+  python3 -I tools/normalize.py "$O/$f.txt" > "$S/tmp/old-$f" || exit 1
+  python3 -I tools/normalize.py "$N/$f.txt" > "$S/tmp/new-$f" || exit 1
+  python3 -I - "$f" "$S/tmp/old-$f" "$S/tmp/new-$f" <<'EOF'
+import sys
+name, a, b = sys.argv[1], open(sys.argv[2]).read().splitlines(), open(sys.argv[3]).read().splitlines()
+cut = sum(1 for x, y in zip(a, b) if x[:70] != y[:70])
+full = [(x, y) for x, y in zip(a, b) if x != y and not (x.startswith(y) or y.startswith(x))]
+pref = sum(1 for x, y in zip(a, b) if x != y) - len(full)
+print("%s: lines 2.1.347=%d 2.1.348=%d; differ at 70 columns: %d; differ at full width: %d (plus %d that differ only by where the 220-character cut fell)"
+      % (name, len(a), len(b), cut, len(full), pref))
+for x, y in full[:20]:
+    print("  < " + x[:200]); print("  > " + y[:200])
+EOF
+done

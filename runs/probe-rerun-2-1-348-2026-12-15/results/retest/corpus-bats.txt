@@ -1,0 +1,106 @@
+1..37
+ok 1 project allow entries are honored when the global settings.json has only a deny list
+ok 2 project allow entries are honored when the global settings.json has no permissions key at all
+ok 3 a command outside every allow list still falls through to the normal prompt
+ok 4 a pipeline is allowed only when every component is allow-listed
+ok 5 a command the parser cannot read falls through instead of being allowed
+ok 6 an unparseable bash -c inner script falls through instead of being allowed
+ok 7 a parseable allow-listed command is still allowed after the fail-closed change
+ok 8 reproduction: the $(( )) exfiltration is refused with no Bash deny rule (log 64)
+not ok 9 the hook's stdout is empty or exactly the allow decision: never ask, deny or defer
+# (in test file corpus.bats, line 157)
+#   `[ "$(grep -o '"permissionDecision":"[a-z]*"' "$HOOK" | sort -u)" = '"permissionDecision":"allow"' ]' failed
+ok 10 deny rules in the settings files no longer change the hook's decision (Q-092)
+ok 11 a word whose quoting or escaping splits its text is not approved (Q-177 [3])
+ok 12 whole quoted words and -opt="value" are still approved (Q-177 [3])
+ok 13 the hook ignores a --deny argument (the option was removed in Q-092)
+ok 14 a malformed global settings file means nothing is approved
+ok 15 settings files of the wrong shape fail closed
+ok 16 non-string rule entries are skipped, as Claude Code drops them, not refused
+ok 17 an unparseable project settings.json fails closed even when settings.local.json is well formed
+ok 18 the global settings file is read from CLAUDE_CONFIG_DIR, as link-claude-home.sh writes it
+ok 19 a relative CLAUDE_CONFIG_DIR fails closed instead of reading another directory's allow rules
+ok 20 a newline in the global settings path fails closed
+ok 21 a NUL inside a settings allow rule fails closed instead of splitting into two rules
+ok 22 a NUL inside a settings deny or ask rule fails closed
+ok 23 a NUL inside a --permissions rule drops that rule only
+ok 24 rule table: Bash(ls) is a command prefix
+ok 25 rule table: Bash(rm:*) is a word prefix
+ok 26 rule table: Bash(ls *) is a literal prefix, not a glob
+ok 27 rule table: a bare Bash rule is ignored
+ok 28 a redirect that can write a file, or read a path, is not approved
+ok 29 substitutions, arithmetic, tests and compound commands are not approved
+ok 30 assignments, declarations and parameter-expansion operators are not approved
+ok 31 interpreters, wrappers and non-literal command names are not approved
+ok 32 a command that extracts to nothing is not approved (used to be: 'no commands found, allowing')
+ok 33 shell builtins other than cd, pwd, echo, true, false and type are not approved
+ok 34 a bare-name rule does not approve a path under that name; a path-prefix rule still does
+not ok 35 the hook's builtin list matches this bash's compgen -b
+# (in test file corpus.bats, line 474)
+#   `[ "$have" = "$want" ] || { diff <(echo "$want") <(echo "$have"); return 1; }' failed
+# 1,61c1
+# < .
+# < :
+# < [
+# < alias
+# < bg
+# < bind
+# < break
+# < builtin
+# < caller
+# < cd
+# < command
+# < compgen
+# < complete
+# < compopt
+# < continue
+# < declare
+# < dirs
+# < disown
+# < echo
+# < enable
+# < eval
+# < exec
+# < exit
+# < export
+# < false
+# < fc
+# < fg
+# < getopts
+# < hash
+# < help
+# < history
+# < jobs
+# < kill
+# < let
+# < local
+# < logout
+# < mapfile
+# < popd
+# < printf
+# < pushd
+# < pwd
+# < read
+# < readarray
+# < readonly
+# < return
+# < set
+# < shift
+# < shopt
+# < source
+# < suspend
+# < test
+# < times
+# < trap
+# < true
+# < type
+# < typeset
+# < ulimit
+# < umask
+# < unalias
+# < unset
+# < wait
+# ---
+# >
+ok 36 the approvable shapes are still approved
+ok 37 the parse_commands extractor still lists commands the hook refuses to approve
