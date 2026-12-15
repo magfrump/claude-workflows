@@ -279,6 +279,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-09 (iteration 2026-12-10-0543 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-10 (iteration 2026-12-10-0820 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met (Q-452 merged on its first entry, no re-ask).
 - **2026-12-10 (iteration 2026-12-10-2059 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-15 (iteration 2026-12-15-0809 UTC):** scan not run in this session's cycles (the skill names no such command; steps 3 of 2026-12-15-0630 and 0743 read the count by hand as 0). Two approved merges were refused for a conflict with main on 2026-12-14 and sent back: Q-464 (the no-workflow baseline arm) and Q-468 (the remembered go-ahead probe). Neither has a second merge entry yet, so the count stays 0. Each will get one at its new tip; the baseline arm's loop reports the same patch id outside `docs/`, which would make its entry a re-ask the carry covers. Read again at the step 3 after those entries land.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
