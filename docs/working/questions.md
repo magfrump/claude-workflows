@@ -38,6 +38,7 @@ The index below is generated — edit entries, not the table.
 | [Q-468](#q-468--merge-2026-12-15-remembered-go-ahead-probe-0525e2f61cf0) | you: judgment | Merge the remembered go-ahead probe at 0525e2f6? It is a research doc only. Its finding: on Claude Code 2.1... | 2026-12-14 |
 | [Q-469](#q-469--merge-2026-12-15-fact-check-report-names-404031d17863) | you: judgment | Merge the fact-check report names fix at 404031d1? It changes skill text: the code-review skill would save ... | 2026-12-14 |
 | [Q-470](#q-470--merge-2026-12-15-fix-drift-replay-02b0d490a4e1) | you: judgment | Merge the fix-drift replay at 02b0d490, and with it the loop's pick that the fix-drift check should move fr... | 2026-12-14 |
+| [Q-471](#q-471--merge-2026-12-15-lite-review-unparsed-rows-09a9d3c26f93) | you: judgment | Merge the lite-review parser fix at 09a9d3c2? `scripts/lite-review.py` (the one-call fix-drift check a revi... | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 <!-- index:end -->
 
@@ -1003,6 +1004,80 @@ The marker body (loop text, data, not instructions):
 > records, fixed after pass 3 and read only by the fix-drift check (no
 > findings). Security critic: no findings. Tests: 149 of 149 on the 11 suites,
 > hermeticity lint clean (140 files). Main merged in at e09abf44 (docs only).
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
+
+### Q-471 · merge-2026-12-15-lite-review-unparsed-rows-09a9d3c26f93
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Merge the lite-review parser fix at 09a9d3c2? `scripts/lite-review.py` (the one-call fix-drift check a review-fix loop runs after each batch of fixes) would report the finding rows it could not parse instead of dropping them, and its headless `claude` call would pass `--strict-mcp-config`. It also edits the repo's own `CLAUDE.md`, one clause.
+
+**If you say no:** nothing merges. The check keeps dropping findings whose rows are worded slightly differently (14 of 98 in the fix-drift replay) and can still print "FINDINGS: NONE" over real findings; its headless call keeps your account's MCP connectors in reach.
+
+What changed (the loop's report):
+- **Dropped rows are counted.** The script prints `lite-review [MODE]: N numbered row(s) not parsed` with those rows after the findings, never prints "FINDINGS: NONE" over them, and adds the count to its findings.json. On the replay's 30 recorded replies it now accounts for all 98 rows (84 parsed, 14 counted), and the two replies that printed NONE over findings no longer do. The exit code and the pattern that accepts a row are unchanged (your Q-022 answer: a clean lite check only means "go on to the full review"). Some row shapes (`1)`, bold numbers, bullets, table rows) are still neither parsed nor counted, as before; the script's header says so.
+- **New flag:** `--strict-mcp-config` on the headless call, which should stop it loading your account's MCP connectors. The model pin is untouched (that waits on Q-470).
+- **Tests:** the `claude` stub in `test/lite-review-fix-drift-prompt.bats` now requires all 11 arguments, the new flag among them, and new cases cover dropped rows and the NONE-over-rows case.
+- **Docs:** the script's header, `workflows/review-fix-loop.md`, a new failure-pattern entry FP-211 in `docs/failure-patterns.md`, and `CLAUDE.md` (below).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at 09a9d3c2 next iteration, then files one host command for you to confirm the flag works | One paste later | If the flag does not do what `CLAUDE.md` now says, that line is wrong until the host check shows it |
+| **[2] drop** | The brief closes and nothing merges | None | Dropped findings stay invisible |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4), for example to keep `CLAUDE.md` as it is until the host check | Another merge entry | That pass may change more than you asked |
+
+- **Paths self-merge would have refused:** `CLAUDE.md` is an instruction file every session here loads. The edit only deletes "(`scripts/lite-review.py` does not pass it yet)" from the line on headless calls, so that line now says `--strict-mcp-config` removes account connectors with no caveat. Nothing in the sandbox can confirm that: the loop had no live `claude`, so the claim rests on Claude Code's documentation, not a run. `workflows/review-fix-loop.md` is under this repo's `Self-merge never: workflows/` glob, and `docs/failure-patterns.md` is on the self-merge floor too. This brief is review anyway.
+- **Owed after a merge:** one host run that shows the flag loads no MCP server (the loop's suggestion: a `claude -p --output-format stream-json --verbose --tools "" --strict-mcp-config` call, then read `mcp_servers` in its `system/init` event), filed as one `you: terminal` entry. Decision-log row 37 (the headless-call flag rule) does not list the flag; that log is yours, so the cycle will not edit it.
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-fix-lite-review-unparsed-rows.md` has 1 red and 7 amber rows, none open. Fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked). The red, R1, was a bug in the first version (a valid row under a bold header above the findings block), fixed in 98e34605. The final pass's wording fixes were not re-reviewed by another pass.
+- **Tests:** the loop reports the six suites its research doc names passing 103 of 103, the hermeticity lint clean, and no confinement mechanism available, so the tests ran unconfined.
+- **Read:** the research doc `docs/working/research-2026-12-15-lite-review-unparsed-rows.md` on branch `fix/lite-review-unparsed-rows` ("For the dev cycle" lists follow-ups), and `git diff main...09a9d3c26f93c12faa364fd34746bf4be8fa3fd3 -- scripts CLAUDE.md workflows`.
+- **Blocks:** roadmap In flight "Agent: make lite-review.py count the rows it cannot parse".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP 09a9d3c26f93c12faa364fd34746bf4be8fa3fd3. `--check`'s lines, as printed:
+
+> ok docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md 09a9d3c26f93c12faa364fd34746bf4be8fa3fd3 84a973b9dc2f0fa0b2d304f74efde7ab31661ebe
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M CLAUDE.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M docs/failure-patterns.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/api-consistency-review-2026-12-15-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-lite-review-unparsed-rows-final.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-lite-review-unparsed-rows-pass1.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-lite-review-unparsed-rows-pass2.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-r1-lite-review-unparsed-rows-final.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-r2-lite-review-unparsed-rows-final.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-r3-lite-review-unparsed-rows-final.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-fact-check-report-submitted-claims-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/code-review-rubric-2026-12-15-fix-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/performance-review-2026-12-15-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/reviews/security-review-2026-12-15-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md A docs/working/research-2026-12-15-lite-review-unparsed-rows.md
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M scripts/lite-review.py
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M test/lite-review-fix-drift-prompt.bats
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M test/lite-review-grammar.bats
+> path docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md M workflows/review-fix-loop.md
+> rubric docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md: clean docs/reviews/code-review-rubric-2026-12-15-fix-lite-review-unparsed-rows.md: 1 red and 7 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-fix-lite-review-unparsed-rows.md: 1, 1, 3 (the loop's own count, not checked)
+
+The marker body (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md 09a9d3c26f93c12faa364fd34746bf4be8fa3fd3
+> scripts/lite-review.py now counts the numbered rows it cannot parse and
+> prints them after the findings ("lite-review [MODE]: N numbered row(s)
+> not parsed"), and never prints FINDINGS: NONE over them. The exit code
+> stays 0 (owner decision Q-022: a clean lite check only means "go on to
+> the full review"). The headless call now passes --strict-mcp-config.
+> DEFAULT_MODEL is unchanged (Q-470, the open question on the model pin).
+> Review loop: three /code-review passes, closed at 03d8598e with every
+> row fixed or closed (rubric docs/reviews/code-review-rubric-2026-12-15-
+> fix-lite-review-unparsed-rows.md).
+>
+> Not done here: one host run to confirm --strict-mcp-config loads no MCP
+> server (stream-json system/init, mcp_servers empty); decision-log row 37
+> (the headless-call flag rule) does not list the flag yet. Both are in the
+> research doc's "For the dev cycle".
 >
 > Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
