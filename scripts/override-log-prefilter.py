@@ -1,35 +1,34 @@
 #!/usr/bin/env python3
 """override-log-prefilter: print the override-log rows a code review must consider.
 
-Step 3.5 of skills/code-review/SKILL.md runs this in place of reading
-docs/reviews/override-log.md whole (about 470 KB). It only drops rows that
-none of the rules below can reach; the model applies Step 3.5's match rules to
-the rest. The log is never written. Design, measurements and recall check:
+Step 3.5 of skills/code-review/SKILL.md runs this instead of reading
+docs/reviews/override-log.md whole (about 470 KB). It drops the rows no rule
+below reaches; the model applies Step 3.5's match rules to the rest. It never
+writes the log. Design, measurements and recall check:
 docs/working/research-2026-12-14-override-log-prefilter.md.
 
 Usage: override-log-prefilter.py --range RANGE [--log PATH] [--branch NAME]
-RANGE is the review scope (main...HEAD, <stamp>..HEAD); the script runs git
-diff and git rev-list on it. --branch defaults to the checked-out branch,
---log to docs/reviews/override-log.md at the repository root.
+(RANGE: main...HEAD, <stamp>..HEAD; defaults: checked-out branch, the log)
 
-Each printed row is verbatim after `L<line> <rules> `. The rules:
-  path       names a changed file, a trailing part of its path, or a directory
-             holding it (Step 3.5's location rule)
-  subsystem  names a file in a changed file's directory (the category rule's
-             "same subsystem"); docs/working/ and docs/reviews/ do not count
-  mention    names a path that a changed line names, outside docs/reviews/
-             (the substantive rule, for a design doc about code it does not
-             change)
-  ident      names a function the diff defines or edits, or a snake_case word
-             on a changed code line (the substantive rule's moved function)
-  branch     its PR ref is the branch under review (earlier loop passes)
+Each row printed is verbatim after `L<line> <rules> `. A row is printed if it:
+  path       names a changed file (renames as both names), a trailing part of
+             its path or a directory holding it (Step 3.5's location rule)
+  subsystem  names a file in a changed file's directory (the category rule),
+             other than directly in docs/working/, its briefs/ or docs/reviews/
+  mention    names a path a changed line names, outside docs/reviews/
+  ident      names a function defined on a changed line or named by a hunk
+             header (git's nearest definition above, maybe the previous one),
+             or a snake_case word on a changed code line (substantive rule)
+  branch     has the branch under review as its PR ref (earlier loop passes)
   commit     names a commit in RANGE (Accepted-immutable rows)
-  nopath     names no file, so no path rule could reach it
+  nopath     holds no path-like token at all. A row whose only path is its PR
+             ref (408 of 1052 on 2026-12-14) is reached only by branch, commit
+             or ident; the research doc's recall check covers that gap.
 
-Exit 0: a `#` summary line, then the table header and rows. Exit 2: it could
-not run (bad arguments, git failed, an empty diff, an unreadable log, an
-undated line in its table); a stderr line names the gap, and the caller reads
-the log in full. Unread input is never "no rows" (FP-070, FP-120).
+Exit 0: a `#` summary line, the table header, the rows. Exit 2 (bad arguments,
+git failed, an empty diff, an unreadable log, an undated table line): a stderr
+line names the gap and the caller reads the log in full; unread input is never
+"no rows" (FP-070, FP-120). --help exits 0; an unexpected error exits 1.
 """
 
 import argparse
@@ -45,10 +44,8 @@ RECORD_DIRS = {"docs/working", "docs/working/briefs", "docs/reviews"}
 REVIEW_DIR = "docs/reviews/"
 ROW_RE = re.compile(r"^\| ?\d{4}-\d\d-\d\d ?\|")
 # A path: a token with a slash, or a bare file name with a known extension.
-PATH_RE = re.compile(
-    r"(?<![\w./~-])((?:[\w.~-]+/)+[\w.-]*|[\w.-]+\.(?:sh|py|md|bats|bash|json|"
-    r"txt|ya?ml|toml|js|ts|tsx|jsx|cfg|conf|ini|lock|env))"
-)
+PATH_RE = re.compile(r"(?<![\w./~-])((?:[\w.~-]+/)+[\w.-]*|[\w.-]+\.(?:sh|py|md|bats"
+                     r"|bash|json|txt|ya?ml|toml|js|ts|tsx|jsx|cfg|conf|ini|lock|env))")
 SHA_RE = re.compile(r"(?<![0-9a-fA-F])([0-9a-f]{7,40})(?![0-9a-fA-F])")
 # Definitions in python, bash and bats, and snake_case or SCREAMING_CASE words.
 NAME_RES = (
@@ -80,18 +77,18 @@ def git(args, cwd):
 
 
 def diff_facts(diff_text):
-    """Changed paths, other paths the changed lines name, and identifiers
-    (from code files only: names defined, and snake_case words)."""
-    paths, mentions, idents = set(), set(), set()
+    """Paths the changed lines name, and identifiers (from code files only:
+    names defined, and snake_case words). Changed paths come from
+    --name-only, which also lists binary, mode-only and quoted names."""
+    mentions, idents = set(), set()
     prose, review_record = True, False
     for line in diff_text.splitlines():
         if line.startswith("diff --git "):
             prose = True
             continue
         if line.startswith(("--- ", "+++ ")):
-            name = line[4:].strip()
+            name = line[4:].strip().strip('"')  # git quotes unusual names
             if name != "/dev/null" and name[:2] in ("a/", "b/"):
-                paths.add(name[2:])
                 prose = name.endswith(PROSE_EXT)
                 review_record = name[2:].startswith(REVIEW_DIR)
             continue
@@ -107,7 +104,7 @@ def diff_facts(diff_text):
         if not prose:
             idents.update(n for rx in NAME_RES for n in rx.findall(text)
                           if distinctive(n))
-    return paths, mentions - paths, idents
+    return mentions, idents
 
 
 def distinctive(name):
@@ -194,11 +191,15 @@ def main(argv):
         log = args.log or os.path.join(top, DEFAULT_LOG)
         branch = (args.branch if args.branch is not None
                   else git(["branch", "--show-current"], top).strip())
-        diff = git(["diff", "--no-color", "--no-ext-diff", args.rng, "--"], top)
+        # --no-renames: a renamed file is its old and its new path.
+        names = git(["diff", "--name-only", "-z", "--no-renames", args.rng, "--"], top)
+        paths = set(names.split("\0")) - {""}
+        diff = git(["diff", "--no-color", "--no-ext-diff", "--no-renames", args.rng, "--"], top)
         # A...B lists both sides' commits unless asked for the right side only.
         side = ["--right-only"] if "..." in args.rng else []
         commits = git(["rev-list", *side, args.rng, "--"], top).split()
-        paths, mentions, idents = diff_facts(diff)
+        mentions, idents = diff_facts(diff)
+        mentions -= paths
         if not paths:
             raise PrefilterError(
                 f"git diff {args.rng} names no changed file; read the log in full")

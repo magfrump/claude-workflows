@@ -5,7 +5,7 @@
 
 ## Criterion 1: the roadmap's token-saving Ideas
 
-`docs/roadmap.md` (search "token") holds this item itself (line 54, filed 2026-12-14 from triage A6) and seven token-saving Ideas filed 2026-12-09 (lines 140-149). None covers the override-log read:
+`docs/roadmap.md` (search "token") holds this item itself (line 54, filed 2026-12-14 from triage A6) and eight token-saving Ideas filed 2026-12-09 (lines 142-149; the roadmap's intro line says seven). None covers the override-log read:
 
 - "Check whether the fix discipline cut review passes": a research read of past rubrics. No overlap.
 - "Gate the core critics on what a loop pass's scope touches" and "A docs-only panel for docs-only scopes": both edit the "Core critics" part of `skills/code-review/SKILL.md`, Stage 2's critic selection. This unit edits Step 3.5. They touch different sections and compose: fewer critics per pass, fewer log rows per pass. No conflict, though a branch carrying either would merge text near this one only if it also rewrote Step 3.5.
@@ -18,11 +18,11 @@ So the brief proceeds; no blocked marker.
 - `skills/code-review/SKILL.md` Step 3.5 (was line 173): "Read `docs/reviews/override-log.md` in full", then three match rules in order: location (file in the diff, line within ±20 of a hunk), category (critic category overlaps and "a file in the same subsystem is touched"), substantive (same claim, e.g. a function that moved). Line 73 and the Important Reminders bullet restate "read on every run".
 - `skills/code-review/references/override-log.md`: capture format; `Accepted-immutable` rows are machine-written during a run and Step 3.5 treats them like a settled Won't-Fix. Unchanged by this unit.
 - `skills/code-review/references/rubric.md`: the rubric template's `## ↩️ Considered Overrides` section, with the "No prior overrides matched this diff." sentinel.
-- The log: 1,052 dated rows after `## Entries`, one table with no blank lines; not strictly reverse-chronological (2026-11-26 rows at the top, 2026-12-09 at the bottom). 16 rows have more than six cells because a cell holds an escaped `\|`; only the PR ref (cell 2) is read by column. Three rows name no file at all.
+- The log: 1,052 dated rows after `## Entries`, one table with no blank lines; not strictly reverse-chronological (2026-11-26 rows at the top, 2026-12-09 at the bottom). 16 rows have more than six cells because a cell holds a `|` (11 escaped, 5 bare); only the PR ref (cell 2) is read by column. Three rows hold no path-like token at all; 408 more name no path outside their PR ref (a branch name such as `review/q086`).
 
 ## Invariants
 
-- The log stays append-only and is never written by the pre-filter (bats case "the log is read, never written").
+- The log stays append-only and is never written by the pre-filter (bats case "golden: each rule keeps its row and drops the rest; the log is unchanged").
 - `Accepted-immutable` rows keep working: they name the branch under review (PR ref) and the commit whose message they record, and the `branch` and `commit` rules print every row that names either. A run still appends them as before; Step 3.5's append text is unchanged (`test/skills/code-review-assurance-contract.bats:235` still passes).
 - Both deliverables still cite matching rows or the sentinel (`test/skills/code-review-format.bats`).
 - H2 (fail closed, a cost-saving pre-step falls through to the full step): every failure exits 2 with a stderr line naming the gap, and Step 3.5 then reads the log whole and says so in the rubric's `Scan:` line.
@@ -51,11 +51,11 @@ D dominates: it is the only option that keeps the measured recall and needs no l
 Rules in D, each a superset step for one of Step 3.5's rules (the script header lists them; the model still applies the ±20-line and category judgments to what is printed):
 
 - `path`: the row names a changed file, a trailing part of its path, or a directory holding it (location rule).
-- `subsystem`: the row names a file in a changed file's directory (category rule's "same subsystem"); `docs/working/` and `docs/reviews/` are left out because every unit adds its own record there.
+- `subsystem`: the row names a file in a changed file's directory (category rule's "same subsystem"); files directly in `docs/working/`, `docs/working/briefs/` and `docs/reviews/` are left out because every unit adds its own record there (deeper folders still count, which only adds rows).
 - `mention`: the row names a path that a changed line names (substantive rule, for design docs and briefs that discuss code they do not change; the `answers-2026-09-20` rows in the 2026-12-03 design review were reached only this way). Changed lines under `docs/reviews/` are left out: rubrics and the log itself cite every path.
-- `ident`: the row names a function the diff defines or edits (hunk header or changed line) or a snake_case or SCREAMING_CASE word on a changed code line (substantive rule's "function moved" example). Plain lowercase words are dropped: `land`, `check` and `names` are function names here too, and each matched 36 to 116 rows.
+- `ident`: the row names a function defined on a changed line or named by a hunk header (git's nearest definition above the hunk, which for an edit near a function's top can be the previous function) or a snake_case or SCREAMING_CASE word on a changed code line (substantive rule's "function moved" example). Plain lowercase words are dropped: `land`, `check` and `names` are function names here too, and each matched 36 to 116 rows.
 - `branch` and `commit`: overrides from earlier passes of the same loop, and `Accepted-immutable` rows about this branch's commits.
-- `nopath`: no path rule can reach a row that names no file, so it is always printed.
+- `nopath`: a row with no path-like token at all (3 rows) is always printed. A row whose only path-like token is its PR ref (408 rows, 159 KB) is not: printing those always would add about a third of the log to every run. They are reached by `branch`, `commit` or `ident`, and otherwise only a full read would show them. Pass 1's fact-check found this gap (the rule first claimed to cover every row that names no file); the recall check below is the evidence that it costs little, and it is the open question at the end of this doc.
 
 ### Other choices (one line each)
 
@@ -73,9 +73,9 @@ Output size against the full log, today's log (469,397 bytes, 1,052 rows):
 | `feat/first-open-wiring` (merge 29eb7c4b, 19 paths) | 184 | 96,032 | 20.5% |
 | `test/q429-flake-git-config-gaps` (merge 7cbad4ec, 17 paths) | 108 | 52,866 | 11.3% |
 | `feat/first-open-host-tool` (merge 7c60c192, 66 paths) | 262 | 133,965 | 28.5% |
-| this branch (4 paths, two of them `skills/code-review/`) | 210 | 107,476 | 22.9% |
+| this branch at 7f10210e (5 paths; this doc's own path mentions drive most rows) | 326 | 162,531 | 34.6% |
 
-Over the 14 reviews of the recall check (each with the log as its branch left it): median 33.5%, mean 31.2%, range 11.3% to 51.9%. At about 117k tokens for the whole log, a run reads about 39k at the median, saving about 78k tokens per pass. The largest outputs come from diffs to the most-reviewed files (`scripts/build-loop.sh`: 202 rows name it), where the rows are real location candidates.
+Over the 14 reviews of the recall check (each with the log as its branch left it): median 33.5%, mean 31.2%, range 11.3% to 51.9%. At about 117k tokens for the whole log, a run reads about 39k at the median, saving about 78k tokens per pass. The largest outputs come from diffs to the most-reviewed files (the c62c12bc diff to `scripts/build-loop.sh`, `scripts/dev-cycle.sh` and their library: 202 rows tagged `path`), where the rows are real location candidates.
 
 ## Recall check (S7)
 
@@ -90,10 +90,21 @@ Scratch inputs (cases list, outputs) were in the session scratchpad and are repr
 ## Gotchas
 
 - Failure-pattern grep: FP-039, FP-070, FP-120
+- Failure-pattern skip: pass 1's two fixes (changed paths git's --name-only lists but the patch parse missed, and rows the nopath rule claimed but did not keep) are FP-070/FP-120 again: input the filter did not read reported as no match.
 - FP-039 (a missing helper was swallowed and tempted a made-up fallback): Step 3.5 names the fallback exactly (read in full) and the rubric's `Scan:` line records it, so a failed script cannot pass as a clean scan.
 - FP-070 (a gate failed open and recorded a skip) and FP-120 (an empty observation judged OK): an empty diff, an unreadable log or an undated line in the table exits 2, never "0 rows".
 - `git diff A...B` and `git rev-list A...B` differ: rev-list needs `--right-only`, or it lists the base side's commits too.
 - The default `git diff` hunk header names a function only when the hunk starts below its definition line; a definition inside the context lines is seen only if that line changed.
+
+## Open question: rows that name only their branch
+
+The pre-filter never prints a row whose only path-like text is its PR ref unless it names the branch under review, a commit in the range or a changed function. 408 of today's 1,052 rows are like that (mostly fact-check rows about old commit messages). A full read showed them to Step 3.5's "substantive match" rule; the pre-filter does not. Tentative pick: [1], because the recall check (29 of 30 cited rows printed, none of the 29 by `nopath`) is the only measurement there is, and [2] gives back most of the saving.
+
+| Option | What it means | Cost | If it's wrong |
+|---|---|---|---|
+| **[1] Leave them out (pick)** | As built; the script header names the gap | none | a substantive match on an old commit-message row is not seen |
+| **[2] Always print them** | `nopath` covers rows with no path outside the PR ref | about 159 KB (40k tokens) more per run | the saving falls from about two thirds to about a third |
+| **[3] Print a short index of them** | date, PR ref and the first ~100 characters of each | about 50 KB more per run, and a read per row the model expands | the model may not expand a row it should |
 
 ## Files read
 

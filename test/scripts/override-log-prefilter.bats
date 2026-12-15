@@ -2,7 +2,7 @@
 # @category fast
 # shellcheck disable=SC2154  # bats sets $stderr under --separate-stderr
 # scripts/override-log-prefilter.py (code-review Step 3.5): the golden case pins each rule's
-# kept and dropped rows, the refusals exit 2 and the gap. Only python3 and git run.
+# kept and dropped rows, the refusals exit 2 and the gap. Nothing networked runs.
 
 bats_require_minimum_version 1.5.0
 
@@ -37,8 +37,7 @@ setup() {
     write_log "$R/docs/reviews/override-log.md"
 }
 
-# The log's prose, the header and one row per rule, plus rows each rule must
-# drop. SHA7 is replaced with the branch commit's short hash.
+# One row per rule, then rows each rule must drop; SHA7 becomes the branch commit.
 write_log() {
     cat > "$1" <<'EOF'
 # Code Review Override Log
@@ -67,11 +66,15 @@ EOF
     sed -i "s/SHA7/$SHA7/" "$1"
 }
 
-@test "golden: each rule keeps its row and drops the rest" {
+@test "golden: each rule keeps its row and drops the rest; the log is unchanged" {
     cd "$R" || exit 1
+    before=$(git hash-object docs/reviews/override-log.md)
     run --separate-stderr python3 "$PF" --range main...HEAD
     [ "$status" -eq 0 ] || fail "exit $status: $stderr"
-    [[ "${lines[0]}" == "# override-log-prefilter: 8 of 12 rows (log "*" bytes, rows below "*" bytes); range main...HEAD, 3 changed paths, 1 commits, branch feat/x" ]] \
+    [ "$(git hash-object docs/reviews/override-log.md)" = "$before" ]
+    log_bytes=$(wc -c < docs/reviews/override-log.md)
+    rows_bytes=$(printf '%s\n' "${lines[@]:1}" | wc -c)
+    [[ "${lines[0]}" == "# override-log-prefilter: 8 of 12 rows (log $log_bytes bytes, rows below $rows_bytes bytes); range main...HEAD, 3 changed paths, 1 commits, branch feat/x" ]] \
         || fail "summary line: ${lines[0]}"
     expected="$(cat <<EOF
 | Date | PR ref | Finding | Original verdict | Override verdict | Reason |
@@ -88,17 +91,6 @@ EOF
 )"
     [ "$(printf '%s\n' "${lines[@]:1}")" = "$expected" ] \
         || fail "rows differ: $(printf '%s\n' "${lines[@]:1}")"
-}
-
-@test "summary byte counts are the log's and the printed rows'; the log is unchanged" {
-    cd "$R" || exit 1
-    before=$(git hash-object docs/reviews/override-log.md)
-    run --separate-stderr python3 "$PF" --range main...HEAD
-    [ "$status" -eq 0 ]
-    log_bytes=$(wc -c < docs/reviews/override-log.md)
-    rows_bytes=$(printf '%s\n' "${lines[@]:1}" | wc -c)
-    [[ "${lines[0]}" == *"(log $log_bytes bytes, rows below $rows_bytes bytes)"* ]] || fail "${lines[0]}"
-    [ "$(git hash-object docs/reviews/override-log.md)" = "$before" ]
 }
 
 @test "--branch, --log and a two-dot range" {
@@ -120,8 +112,18 @@ EOF
     [[ "${lines[0]}" == "# override-log-prefilter: 1 of 12 rows"* && "${lines[3]}" == "L18 nopath "* ]] || fail "$output"
 }
 
-# Each refusal exits 2 with nothing on stdout and one stderr line naming the
-# gap: the fall-through Step 3.5 turns into a full read.
+@test "binary files and both sides of a rename count as changed paths" {
+    cd "$R" || exit 1
+    git switch -q -c feat/z main
+    git mv scripts/other.sh scripts/moved.sh
+    printf '\000\001' > blob.bin
+    git add scripts blob.bin && git commit -q -m "rename and binary"
+    run --separate-stderr python3 "$PF" --range main...HEAD
+    [[ "${lines[0]}" == *", 3 changed paths,"* && "$output" == *"L13 path "* ]] || fail "$output"
+}
+
+# Each refusal exits 2 with nothing on stdout and a stderr line naming the gap:
+# the fall-through Step 3.5 turns into a full read.
 refuses() {
     local want="$1"; shift
     run --separate-stderr python3 "$PF" "$@"
