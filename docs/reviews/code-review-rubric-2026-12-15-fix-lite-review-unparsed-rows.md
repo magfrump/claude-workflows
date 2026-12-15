@@ -32,9 +32,9 @@ Pass 1 short-circuited on R1 and collected no amber. Pass 2's fact-check ambers 
 | A2 | Research doc: "not by re-running the regex" overstated; R1 needed the later block to parse a row | Docs | Mostly Accurate | Fact-check pass 2 (claim 3) | for-author | — | Fixed (ae6c24ab) | — |
 | A4 | Research doc line 33 still said `unparsed_rows` re-runs `_parse`; main() passes `kept` from its one parse | Docs | Stale | Fact-check final (claim 1; r1, r2, r3) | for-author | — | Fixed (commit after 03d8598e) | — |
 | A5 | Research doc "101 of 101" is 103 of 103 at 03d8598e | Docs | Stale | Fact-check final (claim 2; r1, r2, r3) | for-author | — | Fixed (commit after 03d8598e) | — |
-| A6 | NUMBERED_RE pin comment said any widening of the accept prefix fails it; a textual startswith misses `\d+\.?` or a top-level alternation | Docs | Mostly Accurate | Fact-check final (claim 3; r1, r2, r3) | for-author | — | Fixed (comment says what it catches and what it does not, commit after 03d8598e) | — |
+| A6 | NUMBERED_RE pin comment said any widening of the accept prefix fails it; a textual startswith misses `\d+\.?` or a top-level alternation | Docs | Mostly Accurate | Fact-check final (claim 3; r1, r2, r3) | for-author | — | Fixed (the comment names the shapes the pin catches and misses; commit after 03d8598e) | — |
 | A7 | Test comment called two-location rows "the commonest" dropped shape; a 4-4 tie with row labels | Docs | Mostly Accurate | Fact-check final (claim 4; r1, r2) | for-author | — | Fixed ("one of the two commonest", commit after 03d8598e) | — |
-| A3 | Commit message 98e34605 lacks the "when a later block parses a row" qualifier | Docs | Mostly Accurate | Fact-check pass 2 (claim 21) | for-author | — | Won't-Fix | A pushed-to-branch commit message cannot change without a rebase, which this loop may not do; the research doc carries the precise wording. |
+| A3 | Commit message 98e34605 lacks the "when a later block parses a row" qualifier | Docs | Mostly Accurate | Fact-check pass 2 (claim 21) | for-author | — | Accepted-immutable | Commit message 98e34605 cannot change without a rebase, which this loop may not do; this rubric row is the record (the build loop does not write the override log), and the research doc carries the precise wording. |
 
 ---
 
