@@ -192,3 +192,85 @@ FINDINGS: NONE'
   bad="$(printf '%s\n' "$calls" | grep -vE -- '--mode[ =]fix-drift')" || true
   [ -z "$bad" ] || { echo "lite-review call without --mode fix-drift: $bad"; return 1; }
 }
+
+# The list-shaped envelope (Q-472's host run, 2026-12-15): `--output-format json`
+# printed a JSON list on the owner's Claude Code, and lite-review.py raised
+# AttributeError on `env.get`. Modelled shape (see
+# docs/working/research-2026-12-15-lite-review-list-envelope.md): the run's
+# messages in order, a system init element first and the result element last.
+# Each argument is one more element after the init and assistant ones, as JSON.
+stub_list_reply() {
+  export STUB_ENVELOPE="$BATS_TEST_TMPDIR/envelope.json"
+  python3 -c 'import json, sys
+els = [{"type": "system", "subtype": "init", "session_id": "s", "tools": [], "mcp_servers": [],
+        "model": "claude-sonnet-5-5"},
+       {"type": "assistant", "session_id": "s",
+        "message": {"role": "assistant", "content": [{"type": "text", "text": "FINDINGS: NONE"}]}}]
+els += [json.loads(a) for a in sys.argv[1:]]
+print(json.dumps(els))' "$@" > "$STUB_ENVELOPE"
+}
+RESULT_OK='{"type": "result", "subtype": "success", "is_error": false, "num_turns": 1, "result": "FINDINGS:\n1. guide.md:2 | Low | docs | From the list | Read from the result element.", "usage": {"input_tokens": 3, "output_tokens": 5}}'
+
+@test "a list envelope is read by its result element" {
+  stub_list_reply "$RESULT_OK"
+  run python3 "$REPO_ROOT/scripts/lite-review.py" --repo "$REPO" --range HEAD~1..HEAD \
+    --mode fix-drift --out "$BATS_TEST_TMPDIR/out"
+  [ "$status" -eq 0 ]
+  [[ "$output" != *"AttributeError"* ]]
+  [[ "$output" == *"lite-review [fix-drift]: 1 finding(s):"* ]]
+  [[ "$output" == *"| From the list"* ]]
+  run python3 -c 'import json, sys; r = json.load(open(sys.argv[1]))
+print(r["tokens"]["output"], r["num_turns"])' "$BATS_TEST_TMPDIR/out/findings.json"
+  [ "$output" = "5 1" ]
+  # The raw envelope is kept as the call printed it, list and all.
+  run python3 -c 'import json, sys; r = json.load(open(sys.argv[1]))
+print(type(r).__name__, len(r))' "$BATS_TEST_TMPDIR/out/raw-envelope.json"
+  [ "$output" = "list 3" ]
+}
+
+@test "a list envelope with an error result fails, naming the result element's verdict" {
+  stub_list_reply '{"type": "result", "subtype": "error_max_turns", "is_error": true, "result": "ran out"}'
+  run python3 "$REPO_ROOT/scripts/lite-review.py" --repo "$REPO" --range HEAD~1..HEAD --mode fix-drift
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"lite-review: call failed: is_error=True subtype=error_max_turns result=ran out"* ]]
+  [[ "$output" != *"FINDINGS"* ]]
+}
+
+@test "a list envelope with no result element, or two, fails closed naming what it saw" {
+  stub_list_reply
+  run python3 "$REPO_ROOT/scripts/lite-review.py" --repo "$REPO" --range HEAD~1..HEAD --mode fix-drift
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"lite-review: call verdict unread: list envelope holds 0 result element(s), not 1; element types: ['system', 'assistant']"* ]]
+  [[ "$output" != *"FINDINGS"* ]]
+  stub_list_reply "$RESULT_OK" '{"type": "result", "subtype": "error_during_execution", "is_error": true}'
+  run python3 "$REPO_ROOT/scripts/lite-review.py" --repo "$REPO" --range HEAD~1..HEAD --mode fix-drift
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"list envelope holds 2 result element(s), not 1; element types: ['system', 'assistant', 'result', 'result']"* ]]
+  [[ "$output" != *"finding(s)"* ]]
+}
+
+@test "an envelope that is neither an object nor a list fails closed naming its type" {
+  export STUB_ENVELOPE="$BATS_TEST_TMPDIR/envelope.json"
+  printf '%s\n' '"FINDINGS: NONE"' > "$STUB_ENVELOPE"
+  run python3 "$REPO_ROOT/scripts/lite-review.py" --repo "$REPO" --range HEAD~1..HEAD --mode fix-drift
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"lite-review: call verdict unread: envelope is a str, not an object or a list: FINDINGS: NONE"* ]]
+  [[ "$output" != *"lite-review [fix-drift]"* ]]
+}
+
+@test "an object envelope still reads as before, and an object error still fails" {
+  stub_reply 'FINDINGS:
+1. guide.md:2 | Low | docs | From the object | Read as before.'
+  run python3 "$REPO_ROOT/scripts/lite-review.py" --repo "$REPO" --range HEAD~1..HEAD \
+    --mode fix-drift --out "$BATS_TEST_TMPDIR/out"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"| From the object"* ]]
+  run python3 -c 'import json, sys; r = json.load(open(sys.argv[1]))
+print(type(r).__name__, r["subtype"])' "$BATS_TEST_TMPDIR/out/raw-envelope.json"
+  [ "$output" = "dict success" ]
+  export STUB_ENVELOPE="$BATS_TEST_TMPDIR/envelope.json"
+  printf '%s\n' '{"type": "result", "subtype": "success", "is_error": true, "result": "x"}' > "$STUB_ENVELOPE"
+  run python3 "$REPO_ROOT/scripts/lite-review.py" --repo "$REPO" --range HEAD~1..HEAD --mode fix-drift
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"call failed: is_error=True subtype=success"* ]]
+}

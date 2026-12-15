@@ -66,7 +66,12 @@ Backend notes (why the flags are what they are):
 - --strict-mcp-config with no --mcp-config: --tools "" does not remove MCP
   servers (the account's connectors among them), and this flag loads none.
 - Success is judged from the JSON envelope (is_error, subtype), not the
-  exit code - headless exit codes are unreliable for this.
+  exit code - headless exit codes are unreliable for this. The envelope is
+  usually one object; on the owner's host (Q-472, 2026-12-15) it came back
+  as a list of the run's messages, and then the one element whose type is
+  "result" is judged. A list with no such element or several, or any other
+  JSON, exits non-zero naming what it saw. raw-envelope.json keeps the
+  envelope as printed.
 - This file OWNS the FINDINGS *accept spec* - FINDING_RE (decision log 48).
   It originated in cross-model-review.py and the two were byte-identical when
   ownership moved here; cross-model-review.py is now the copy, and it is the
@@ -257,6 +262,24 @@ def run_claude(prompt, model, timeout_s):
                  f"{proc.stdout[:2000]}\n{proc.stderr[:2000]}")
 
 
+def result_of(env):
+    """The result object to judge: a dict envelope itself, or the one element
+    of a list envelope whose type is "result". Anything else exits non-zero,
+    naming what it saw (fail closed: no verdict is read from a guess)."""
+    if isinstance(env, dict):
+        return env
+    if isinstance(env, list):
+        results = [e for e in env if isinstance(e, dict) and e.get("type") == "result"]
+        if len(results) == 1:
+            return results[0]
+        types = [e.get("type") if isinstance(e, dict) else type(e).__name__ for e in env]
+        sys.exit(f"lite-review: call verdict unread: list envelope holds "
+                 f"{len(results)} result element(s), not 1; element types: "
+                 f"{str(types)[:500]}")
+    sys.exit(f"lite-review: call verdict unread: envelope is a "
+             f"{type(env).__name__}, not an object or a list: {str(env)[:200]}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -284,7 +307,8 @@ def main():
     template = PROMPT_FIX_DRIFT if args.mode == "fix-drift" else PROMPT_FULL
     prompt = template.format(label=args.rev_range, diff=diff)
 
-    env = run_claude(prompt, args.model, args.timeout)
+    raw = run_claude(prompt, args.model, args.timeout)
+    env = result_of(raw)
     # judge by the envelope, not the exit code
     if env.get("is_error") or env.get("subtype") != "success":
         sys.exit(f"lite-review: call failed: is_error={env.get('is_error')} "
@@ -319,7 +343,7 @@ def main():
         with open(os.path.join(args.out, "findings.json"), "w") as fh:
             json.dump(record, fh, indent=2)
         with open(os.path.join(args.out, "raw-envelope.json"), "w") as fh:
-            json.dump(env, fh, indent=2)
+            json.dump(raw, fh, indent=2)
 
     if not parse_ok:
         print(f"lite-review: PARSE FAILURE - raw output:\n{text}")
