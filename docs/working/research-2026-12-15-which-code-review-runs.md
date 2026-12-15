@@ -57,7 +57,7 @@ echo "tmp=$T" >> "$OUT/$MODE.exit"
 
 The prompt goes in on stdin, not as an argument, because `--tools` is variadic and would take a following argument as a tool name. The typed and baseline runs use `--tools ""` in the throwaway repo, not an empty directory, so both see the same cwd and their token counts compare fairly; with no tools, nothing could act on the repo.
 
-The script is quoted as it ran. Before reusing it, fix two weaknesses the review found: OUTDIR must be an absolute path, because the script changes directory before it writes; and the script does not remove its temp dir (for this research that was done by hand), and it creates the dir before checking the mode.
+The script is quoted as it ran, except that the `baseline` mode and its mention in the usage comment were added after the typed, safemode-typed and skilltool runs; the executable lines those three runs used are otherwise identical. Before reusing it, fix two weaknesses the review found: OUTDIR must be an absolute path, because the script changes directory before it writes; and the script does not remove its temp dir (for this research that was done by hand), and it creates the dir before checking the mode.
 
 ### Evidence
 
@@ -69,7 +69,7 @@ The interactive menu probe used Python's `pty` module. It started `claude --stri
 |---|---|---|---|---|
 | baseline | false / success / 1 | yes (once) | `cache_creation_input_tokens` 16,447; reply `OK` | 0.132 |
 | typed | false / success / 1 | yes (once) | `cache_creation_input_tokens` 54,301 (+37,854 over baseline). The reply uses vocabulary found only in the harness skill: "3 fact-check replicates plus up to 3 critics", "`--range`/`--files`", "rubric". | 0.465 |
-| skilltool | false / success / 3 | yes (once) | Tool use `{"skill": "code-review", "args": "--loop-pass"}`; result `Launching skill: code-review`. The next user message (108,918 JSON characters) opens `Base directory for this skill: /home/node/.claude/skills/code-review` and contains `# Code Review Orchestrator`. | 0.513 |
+| skilltool | false / success / 3 | yes (once) | Tool use `{"skill": "code-review", "args": "--loop-pass"}`; result `Launching skill: code-review`. The next user message (about 108.9k JSON characters) opens `Base directory for this skill: /home/node/.claude/skills/code-review` and contains `# Code Review Orchestrator`. | 0.513 |
 | safemode-typed (control) | false / success / **0** | yes (once; 21 skills listed vs 61) | The expanded user message is the built-in prompt (contains `REVIEW.md`, `git diff origin/HEAD...HEAD`). The model's reply was then blocked by an API safeguard (`[reasoning_extraction]`), so `num_turns` is 0 even though `is_error` is false. Only the expansion matters here. | 0.061 |
 
 Total probe spend: about $1.17 API-equivalent, from the owner's subscription quota.
@@ -106,10 +106,10 @@ None needed. No statement in `guides/` or `docs/` (outside `docs/decisions/`) sa
 
 ## Review passes in this unit
 
-Each review pass of pr-prep's review-fix loop was a run of the Skill tool with `code-review`. In each, the loaded text opened `Base directory for this skill: /home/node/.claude/skills/code-review` and contained `# Code Review Orchestrator`, so the passes ran the **harness skill**, not the built-in. The rubric is `docs/reviews/code-review-rubric-2026-12-14-research-which-code-review-runs.md`.
+Each review pass of pr-prep's review-fix loop was a run of the Skill tool with `code-review`. In each, the loaded text opened `Base directory for this skill: /home/node/.claude/skills/code-review` and contained `# Code Review Orchestrator`, so the passes ran the **harness skill**, not the built-in. That evidence is the orchestrating session's Skill tool results, which no committed file records; the committed review artifacts are in the harness skill's format (k=1/k=3 fact-check replicates, a red/amber/green rubric with a `Fact-check runs:` line), which the built-in does not produce. The rubric is `docs/reviews/code-review-rubric-2026-12-14-research-which-code-review-runs.md`.
 
 ## For the dev cycle
 
-- **Close A3 (triage item: which `code-review` wins) as "harness wins on 2.1.347".** No owner question and no rename.
+- **Close A3 (triage item: which `code-review` wins) as "harness wins on 2.1.347, for the user-level skill against the built-in, with no project-level `code-review` skill or command present".** No owner question and no rename.
 - **Residual risk: a later Claude Code version could reorder the precedence.** 2.1.346 already touched name-clash handling. A cheap recheck exists: the `skilltool` probe above. It costs about $0.5, and the loaded text either opens with the harness skill's base directory or it does not. If the cycle wants that as a watch on Claude Code version bumps, it files one. This unit does not write the watch file.
 - **Optional cheaper discriminator for a future health check:** the `/code-review` description in the init event's `slash_commands` is not exposed, but the TUI menu and the Skill tool listing both show the description. A model-free check could compare the menu text, which costs no quota, against the harness skill's `description:`. That is an idea only, with no brief.
