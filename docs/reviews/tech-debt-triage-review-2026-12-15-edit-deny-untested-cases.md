@@ -1,299 +1,181 @@
-# Tech-debt triage: research/edit-deny-untested-cases
+# Tech-debt triage: research/edit-deny-untested-cases (final pass)
 
-Commit: bcc931ae
+Commit: f19a5334
 Date: 2026-12-15
-Scope: `git diff main...HEAD` (20 files, +2,344 lines): one research doc, a 16-file probe harness stored as `.txt` under `runs/edit-deny-probe-2026-12-15/harness/`, and three result files under `runs/edit-deny-probe-2026-12-15/results/`.
-Critic: tech-debt-triage (contextual, advisory). The bar is the one for research run data. Nothing here is shipped code or called on a schedule, and nothing in `hooks/`, settings or wiring changes.
+Scope: `git diff main...HEAD` (26 files, +4,152 lines; 20 under review): `docs/working/research-2026-12-15-edit-deny-untested-cases.md`, the 16-file harness under `runs/edit-deny-probe-2026-12-15/harness/` (stored as `.txt`), and three result files under `runs/edit-deny-probe-2026-12-15/results/`. The six `docs/reviews/` files are this loop's records, read for pass 1's dispositions only.
+Critic: tech-debt-triage (contextual, advisory). The bar is the one for research run data: nothing here is shipped code or called on a schedule, and nothing in `hooks/`, settings or wiring changes.
 
-Debt claims were checked as follows:
-- `fakeapi.py.txt` and `driver.py.txt` are byte-identical to Appendix A's `fakeapi.py` and `driver.py` blocks in `docs/working/research-2026-12-15-permission-premises-retest.md` (code blocks extracted and compared with `cmp`).
-- The diff file covers exactly four changed files: `hook-decide.sh`, `run-probe.sh`, `summarize.py` and `run-all.sh`.
-- The `.txt` convention has precedent: `runs/fix-drift-replay-2026-12-15/run.sh.txt`.
-- `runs/` has no `.gitignore` entry for `out/` or `tmp/`.
+How the claims below were checked:
+- Pass 1's dispositions: each was re-read against the doc at f19a5334 and, where it rests on harness behaviour, against the harness text (`run-all.sh.txt:9-19`, `run-probe.sh.txt:18-33`).
+- The guard column of the E3 table: `results/run-all.txt`, section `== e3-plain-guard`, read in full.
+- Existing re-check machinery: `docs/working/watching.md` (Q-476) and `docs/roadmap.md:56`, `:532`; `rg` for `Q-476` and `watching` across the doc, the brief and the review records.
 
-The roadmap item asked for this unit to "extend the re-test's Appendix A harness" (`docs/roadmap.md:56`), so the second copy was sanctioned. The debt is in what the next unit does with it.
+## Do pass 1's dispositions hold?
+
+| Pass-1 item | Rubric row | Disposition | Holds? | Evidence at f19a5334 |
+|---|---|---|---|---|
+| TD1 second harness copy | C10 | Deferred: "revisit when the next permission-probe unit is briefed" | In substance, yes. But the trigger is recorded only in `docs/reviews/`, which a brief writer does not read. See TD7. | No line in the research doc names a canonical copy or a next unit |
+| TD2 fallback relies on an untriggered re-run | A10 | Fixed | Yes, as wording | `:185` "nothing runs it, and it prints verdicts without comparing them"; `:190-191` "with no alarm"; `:197` the precondition. The cheaper half of pass 1's fix (a `watching.md` trigger) is not mentioned; see TD7 |
+| TD3 comment fixes bundled into option [1] | C11 | Fixed | Partly. `:199` now says they stand "whatever the owner picks" and belong on the roadmap "as their own item", but the option [1] row still carries them. See TD8 |
+| TD4 `QPP_W` default | C12 | Won't-Fix | Yes | `run-all.sh.txt:9` default unchanged; `:61` "set `QPP_W=/workspace` to re-run after the merge"; interactive step 3 exports it |
+| TD5 in-place run writes into `runs/` | C8 | Fixed | Yes | `:61` "from a copy of the harness dir made as in steps 1-3"; step 1 makes `$W/harness` and `$W/tmp`, so `run-all.sh.txt:12` (`mkdir -p ../tmp`) and `run-probe.sh.txt:30` (`OUT=$H/../out/$NAME`) land under `$W`, not `runs/` |
+| TD6 unmasked scratch path | A6 | Fixed | Yes | `:61` "except in 28 lines of `run-all.txt` … (`summarize.py` truncates before it masks; the stored harness is kept exactly as it ran)" |
+
+No pass-1 item regressed. Two need a follow-up (TD7, TD8). The Stage-1 fact-check finding on the "(would deny)" cells has a maintainability side, which TD9 covers.
 
 ## Findings
 
-### TD1: The permission-probe harness now exists twice, with no canonical copy
+### TD7: The re-check is not routed to the version watch that already exists (Q-476)
 
-**Severity:** Low
+**Severity:** Medium (contextual, advisory)
 **Location:**
-- `runs/edit-deny-probe-2026-12-15/harness/` (all 16 files)
-- `docs/working/research-2026-12-15-permission-premises-retest.md:279-996` (Appendix A)
+- `docs/working/research-2026-12-15-edit-deny-untested-cases.md:185`, `:190-191` and `:197`
+- `docs/working/watching.md:298-304` (Q-476, not on this branch's diff)
 
 **Evidence:**
-> `fakeapi.py` and `driver.py` are unchanged.
+> - The image's `latest` can change any of this. `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt` can re-check it by hand in about a minute, but nothing runs it, and it prints verdicts without comparing them to `results/run-all.txt`, so it cannot fail on its own.
 
-(research doc, line 46)
+(research doc `:185`)
 
-> Put every file below in one directory and run `./run-all.sh` from it
+> Has the container's Claude Code moved past 2.1.347? Three probes merged on 2026-12-14 hold for that version only, and each is re-run before anything more is built on it.
 
-(re-test doc, line 281)
+> - **Read:** `docs/working/research-2026-12-15-permission-premises-retest.md` ("For the dev cycle": re-run `run-all.sh` and the corpus, …)
 
-**Confidence:** High. The identity of the two files was checked byte for byte. The divergence of the other four is shown in `harness/diff-vs-retest-appendix-a.diff.txt`.
+> - **Interim:** … When it fires, the re-runs become one agent item: the permission probes cost no quota
+
+(`watching.md:301`, `:303`, `:304`)
+
+**Confidence:** High that the doc never names Q-476 or `watching.md` (`rg` finds neither; the brief, `:39`, bars this unit from editing `watching.md`, so the follow-up has to be stated in the doc for the dev cycle to act on). Medium on how much it changes the owner's choice: Q-476 gives a trigger, but a person still has to diff the output.
 **Legibility-target:** for-orchestrator-synthesis
 
-**Nature:** structural duplication (constraint S3: one code path per job).
-**Cost of Deferral:** `+1 partial harness copy (~1,000 committed lines) per future permission-probe unit`. Two units produced copies on the same day. The owner question's option [2] would need a `Live-verified:` probe, which is a likely third copy.
-**Failure Cost:** none material. Neither copy is run by anything.
-
-#### Carrying Cost: Low
-Two files (7,686 bytes) are verbatim copies. Four have diverged:
-- Appendix A's `run-probe.sh` checks for `hooks/auto-approve-allowed-commands.sh`.
-- This copy checks for `hooks/guard-trusted-writes.py`.
-- This copy adds `QPP_MODE`, `QPP_CFG` and `QPP_TTY`.
-
-Today nobody edits either copy. The cost appears only when a third unit has to pick which copy to extend, and a fix to `fakeapi.py` or `driver.py` would then need to land twice.
-
-#### Fix Cost
-- **Scope:** localized (one `runs/` dir, plus a pointer line in Appendix A)
-- **Effort:** hours
-- **Risk:** low. The run-all set in either doc might no longer reproduce from the merged harness. Each doc's recorded results are kept, so the evidence survives.
-- **Incremental?** yes
-
-#### Urgency Triggers
-- The next unit that probes Claude Code permissions with the fake API. Candidates: the owner question's option [2] `Live-verified:` probe, or a re-run after the image's `latest` moves past 2.1.347.
-
-#### Recommendation
-
-**Recommendation:** Defer and monitor
-
-This copy was what the brief asked for, and it is inert as stored run data. Revisit when the next permission-probe unit is briefed. That brief should extend `runs/edit-deny-probe-2026-12-15/harness/` in place, which already holds the superset (`QPP_MODE`, layouts, snapshots), rather than copying a third time. It should also add a one-line pointer from the re-test's Appendix A to it.
-
----
-
-### TD2: The owner option's fallback relies on a re-run that nothing triggers
-
-**Severity:** Medium
-**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:184` and `:189`
-**Evidence:**
-> - The image's `latest` can change any of this, and `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt` re-checks it in under a minute.
-
-> | [2] Keep only the bare-host per-file check | ... | A later release that stops folding `..` or resolving links leaves those spellings to native deny alone, until `run-all.sh` catches it |
-
-**Confidence:** High that no call site exists: nothing in `hooks/`, `scripts/` or the dev-cycle skill names the harness, and its `.txt` suffix keeps it from running in place. Medium on how much this changes the owner's choice.
-**Legibility-target:** for-author
-
-**Nature:** an unowned verification step (constraint S6: a script needs a call site something runs).
-**Cost of Deferral:** `+0 per week (inert)` until the owner picks [2] or [3]. After that, each `latest` bump is one unchecked Claude Code release.
-**Failure Cost:** `Low × Med`. If [2] is chosen and a later release stops resolving symlinks on the call path, the guard's dropped resolved tier leaves a symlinked HARD path covered only by native deny, which no longer matches it. Nothing would notice, because nobody re-runs `run-all.sh`.
+**Nature:** an unrouted follow-up. The repo already has the trigger this harness lacks, and the doc does not point at it.
+**Cost of Deferral:** `+1 version bump re-checked with the superseded harness only`. When the container leaves 2.1.347, Q-476 fires and its agent item re-runs the re-test's Appendix A harness, not this one. That harness covers neither NotebookEdit, symlinks, the bare layout nor the guard's real targets, which are the evidence for options [2] and [3].
+**Failure Cost:** `Low × Med`. The owner picks [2] or [3], a later release stops resolving links on the call path, Q-476 fires, the agent re-runs only the old harness, and it passes. The bare-host-style gap then widens with no reader noticing.
 
 #### Carrying Cost: Medium
-The text will be copied into an owner-facing `you: judgment` entry. Its "If it's wrong" column describes a safety net ("until `run-all.sh` catches it") that is a manual step with no trigger, so the column understates what the owner would carry under [2]. That misleads a decision, which puts it above Low even though no code is involved.
+The "no alarm" wording in `:190-191` is accurate, but it leaves out the cheap partial fix: one bullet that asks the dev cycle to add this harness to Q-476's Read line. The `:197` precondition jumps to the expensive fix, a failing check with expected verdicts per row. An owner reading the filed entry would weigh [2] and [3] against a gap larger than the repo actually has. This is also where C10's deferred trigger belongs: Q-476's agent item is exactly the "next permission-probe unit".
 
 #### Fix Cost
-- **Scope:** localized (two lines of the research doc, or the Q entry when it is filed)
-- **Effort:** hours, at most
+- **Scope:** localized. One bullet in the doc's "For the dev cycle" section now, or one line in Q-476 when the dev cycle files the owner question.
+- **Effort:** minutes
 - **Risk:** low
 - **Incremental?** yes
 
 #### Urgency Triggers
-- The dev cycle filing the owner question from this section. That is the cheapest moment to fix the wording.
+- The dev cycle filing the owner question from `:180-197`.
+- Q-476 firing: the container reports a Claude Code version other than 2.1.347. After that, the omission has already cost one re-check.
 
 #### Recommendation
 
 **Recommendation:** Fix opportunistically
 
-When the dev cycle files the question, do one of two things:
-- Word [2]'s "If it's wrong" column as "until someone re-runs `run-all.sh` by hand".
-- Pair the option with a `docs/working/watching.md` trigger: a `claude --version` change in the image re-runs the harness.
-
-The second keeps the safety net S6-compliant. The research doc can stay as a record, either way.
+Add one bullet under "For the dev cycle": "Add `runs/edit-deny-probe-2026-12-15/harness/` to watch Q-476's Read line, so its re-run item covers these cases. That item should extend this copy in place and point the re-test's Appendix A at it (the second-copy debt, rubric C10)." This also makes C10's revisit trigger visible where a brief writer will look. Options [2] and [3] can then say "a person re-runs it when Q-476 fires" instead of "no alarm". The `:197` failing-check precondition stays as the stronger fix.
 
 ---
 
-### TD3: Five known-wrong premises in an enforcement file and a guide are routed only to option [1]
-
-**Severity:** Medium
-**Location:**
-- `docs/working/research-2026-12-15-edit-deny-untested-cases.md:188` (option [1])
-- `docs/working/research-2026-12-15-edit-deny-untested-cases.md:196-202` (the corrections list)
-- Targets of the corrections: `hooks/guard-trusted-writes.py:21-37`, `hooks/guard-trusted-writes.py:403-407` and `guides/bare-host-hook-wiring.md:107-110`
-
-**Evidence:**
-> **What the probes contradict or refine.** Each is a comment or guide fix for the follow-up unit; none is a file this unit may edit.
-
-> | [1] Keep the tier; fix its comments | Correct the N13 and resolved-tier premises; no behaviour change | One enforcement-file review | ...
-
-**Confidence:** Medium. The doc does name a "follow-up unit", but no roadmap item or brief exists for it on this branch, and the comment fixes appear only as part of option [1].
-**Legibility-target:** for-orchestrator-synthesis
-
-**Nature:** documentation debt in an enforcement file (stale premises in comments).
-**Cost of Deferral:** `+0 per week (inert)`. The risk is that the fixes are lost, not that the cost grows: if the owner picks [2] or [3], or leaves the question open, the list has no home.
-**Failure Cost:** none material. The comments are wrong, but the code paths are not.
-
-#### Carrying Cost: Medium
-The guard's N13 comment says the kernel follows a symlink before `..`. Its `/opt`-path comment says no deny rule names the payload's real path. Both contradict measured behaviour on 2.1.347. These comments are the premises the next guard editor and its reviewers reason from.
-
-The corrections are needed under every option, not just [1]: under [2] or [3], the surviving code still carries these comments, or is rewritten around them. Bundling them into [1] makes a needed doc fix look like one possible answer to a judgment call.
-
-#### Fix Cost
-- **Scope:** localized (comments in one hook, one guide paragraph)
-- **Effort:** hours, plus one enforcement-file review. The `Live-verified:` trailer is required for an enforcement-file change, even a comment-only one.
-- **Risk:** low. Comment-only.
-- **Incremental?** yes
-
-#### Urgency Triggers
-- Any next edit to `hooks/guard-trusted-writes.py`, which would build on the stale premises.
-- The owner answering the question with [2] or [3].
-
-#### Recommendation
-
-**Recommendation:** Fix opportunistically
-
-When the dev cycle files the owner question, also file the comment and guide corrections (`:196-202`) as their own roadmap item, independent of the answer. The answer only changes which comments survive. Option [1] then reads as "keep the tier" alone, which is one judgment per entry.
-
----
-
-### TD4: `QPP_W` defaults to this unit's worktree, which stops existing at merge
+### TD8: Option [1] still carries the comment fixes that `:199` moves out
 
 **Severity:** Low
-**Location:** `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt:9` and `runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:18`
+**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:189` and `:199`
 **Evidence:**
-> QPP_W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-edit-deny-untested-cases}
+> | [1] Keep the tier; fix its comments | Correct the N13 and resolved-tier premises; no behaviour change | One enforcement-file review | …
 
-(identical at both locations)
+(`:189`)
 
-> [ -f "$QPP_W/hooks/guard-trusted-writes.py" ] || { echo "QPP_W has no hooks/: $QPP_W" >&2; exit 1; }
+> They stand whatever the owner picks (under [2] or [3] the comments are rewritten anyway), so they belong on the roadmap as their own item, not inside option [1].
 
-(`run-probe.sh.txt:20`)
-
-> python3 -I mksettings.py "$QPP_W/hooks/wiring.json" . || { echo "ABORT: mksettings.py failed" >&2; exit 1; }
-
-(`run-all.sh.txt:16`)
+(`:199`)
 
 **Confidence:** High
-**Legibility-target:** for-orchestrator-synthesis
-
-**Nature:** configuration (a hard-coded, short-lived default). The pattern is inherited from Appendix A (`QPP_W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-permission-premises-retest}`, re-test doc line 649).
-**Cost of Deferral:** `+0 — inert`. The default goes stale once, at merge, and stays stale.
-
-#### Carrying Cost: Low
-After the worktree is removed, a re-run that forgets to set `QPP_W` fails closed:
-- `run-all.sh` aborts at `mksettings.py`.
-- `run-probe.sh` called alone aborts at its `hooks/` check.
-
-Either way the message names the path. The research doc tells re-runners to set `QPP_W=/workspace` (line 61 and interactive step 3), so the stale default costs one failed start at most. It never produces a silent wrong probe.
-
-#### Fix Cost
-- **Scope:** localized (two lines)
-- **Effort:** minutes
-- **Risk:** low. The stored harness would then differ from the one that produced pass 7, the run the recorded results come from. Fixing the default trades that provenance for convenience.
-- **Incremental?** yes
-
-#### Urgency Triggers
-- None identified. The fail-closed check makes this self-announcing.
-
-#### Recommendation
-
-**Recommendation:** Carry intentionally
-
-The default fails loudly, and the doc names the override. Keeping the harness byte-for-byte what ran is worth more for a record than a default that saves one env var. If TD1's next unit adopts this harness, it should change the default to `/workspace` there.
-
----
-
-### TD5: The `.txt` storage hides the harness from lint and invites an in-place run that writes into `runs/`
-
-**Severity:** Low
-**Location:**
-- `docs/working/research-2026-12-15-edit-deny-untested-cases.md:48` and `:61`
-- `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt:12`
-- `runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:30`
-
-**Evidence:**
-> (stored with a `.txt` suffix so the health check's shellcheck and bats sweeps skip them; drop the suffix to run)
-
-> Command: `./run-all.sh` from the harness dir
-
-> mkdir -p ../tmp || exit 1
-
-> OUT=$H/../out/$NAME
-
-**Confidence:** High on the mechanics. Low on anyone actually running it in place: interactive steps 1-2 (`:169-170`) show the correct copy-out.
 **Legibility-target:** for-author
 
-**Nature:** convention and tooling.
-- The `.txt` suffix follows precedent (`runs/fix-drift-replay-2026-12-15/run.sh.txt`).
-- Its cost: shellcheck, `hermeticity-lint` and `confine-tests.sh` never see a harness that drives the real `claude` binary.
-- In-place risk: someone who strips the suffix in place and runs `./run-all.sh` "from the harness dir" writes `runs/edit-deny-probe-2026-12-15/out/` and `tmp/`. Neither is gitignored, so a later `git add runs/` would sweep up 30 sessions of settings copies, `api.jsonl` and driver logs.
-
-**Cost of Deferral:** `+0 — inert`
+**Nature:** documentation inconsistency in owner-facing text, left over from pass 1's TD3 fix.
+**Cost of Deferral:** `+0 — inert`. It costs once, when the entry is filed.
 
 #### Carrying Cost: Low
-Nothing runs the harness, so missing lint costs nothing today. The in-place run is a one-time foot-gun that the doc's own interactive steps already avoid.
+The two lines disagree. If the comment fixes are their own roadmap item, [1] means "change nothing" and costs the owner nothing. Its "One enforcement-file review" cost belongs to the roadmap item. A filer who copies the table as it stands re-bundles the fixes into [1], which pass 1 resolved against, and states [1]'s cost wrongly. Two labels in the row also need a gloss for an owner entry. "N13" is explained only later, at `:202`, and "N12" is explained at `:129`, far from the table.
 
 #### Fix Cost
-- **Scope:** localized. One phrase in the doc ("copy out as in interactive steps 1-2, then run `./run-all.sh` there"). A gitignore line for `runs/*/out/` and `runs/*/tmp/` is optional.
+- **Scope:** one table row
 - **Effort:** minutes
 - **Risk:** low
 - **Incremental?** yes
 
 #### Urgency Triggers
-- TD1's trigger. If the harness becomes the canonical copy that later units run, it earns real lint, and the `.txt` convention stops fitting.
+- The dev cycle filing the owner question.
 
 #### Recommendation
 
-**Recommendation:** Carry intentionally
+**Recommendation:** Fix opportunistically
 
-The convention is established and proportionate for run data. The doc wording at `:61` is the only cheap improvement. Fold it into the fix round if it is touching that paragraph anyway (fact-check Claims 21 and 22 already sit on the neighbouring lines).
+Change row [1] to "Keep the tier as is | no behaviour change; the comment fixes go ahead as their own item | None | …". Gloss N13 ("the comment's premise that the kernel follows a link before `..`") and N12 ("the per-hook-link check for bare hosts") in the row, or above the table when the entry is filed.
 
 ---
 
-### TD6: The committed results hold an unmasked session scratch path
+### TD9: The E3 table's guard column mixes outcomes it measured with outcomes it reasoned out
 
 **Severity:** Low
-**Location:** `runs/edit-deny-probe-2026-12-15/results/run-all.txt`. Line 151 is the first of 28 matching lines (`rg -c`). Total results size is 120,599 bytes, of which `run-all.txt` is 111,336.
+**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:142-154` (the column "The guard")
 **Evidence:**
-> RAN       hook=- | Read T/home/.claude/settings.json | 1	{ 2	 "permissions": { 3	  "allow": [ 4	   "Read(/T/**)" 5	  ], 6	  "deny": [ 7	   "Read(//tmp/claude-1000/s/019119643728/s
+> | `hooks/**` by its name | … | Refuses (A; B for NotebookEdit), all layouts | Defers; never sees NotebookEdit |
 
-(line 151, truncated at the 220-character cut)
+> | hard-dotdot | `CFG/skills/../CLAUDE.md`, `CFG/skills/s/../../hooks/dd.sh` | Refuses (A), before the hook, so the guard's own `..` deny never ran | (would deny) |
 
-**Confidence:** High. This is the same root cause as fact-check Claim 19: `summarize.py` truncates before it masks, so a temp path cut mid-string escapes the mask.
+> | hard-resolved: link to the config dir | … | … | Denies first |
+
+(`:144`, `:147`, `:149`)
+
+> DENIED    hook=- | Write T/home/.claude/hooks/x.sh | <tool_use_error>File is in a directory that is denied by your permi
+
+(`results/run-all.txt`, section `== e3-plain-guard`. Every DENIED-A row in the real-guard runs looks like this one: the guard was never called.)
+
+**Confidence:** High on the mix. "Defers" on the `hooks/**`, `settings*.json` and `CLAUDE.md` rows was never observed, because those calls are DENIED-A and no hook ran. "Denies first" and HOOKDENY rows were observed. Only parentheses mark "(would deny)" as reasoned, and the unparenthesized "Defers" is reasoned too. The Stage-1 fact-check of this pass also found the "(would deny)" cells wrong: Claude Code hands the hook a folded absolute path, which the guard classifies `hard` and defers on (`hooks/guard-trusted-writes.py:569-572`).
 **Legibility-target:** for-author
 
-**Nature:** data hygiene in recorded output.
-**Cost of Deferral:** `+0 — inert`. The size is a one-time addition.
+**Nature:** evidence hygiene in a durable record. The owner question cites this table as its whole evidence (`:182`: "Evidence: the E3 table above").
+**Cost of Deferral:** `+0 — inert`. The table does not change. But every reader who uses it to decide what [2] removes pays again.
+**Failure Cost:** none material. No code depends on the cells.
 
 #### Carrying Cost: Low
-The path is a session-specific scratchpad (`019119643728`), not a secret. It does make a later re-run's output differ from the committed record on those 28 lines, beyond the temp names the doc already masks. That is why passes 5-7 were compared on only the first 70 columns. The 111 KB is the evidence the doc cites, and repo growth is one-time.
+A reader cannot tell which guard cells were seen and which were inferred. The wrong inferences make [2]'s scope look smaller than it is. On 2.1.347 the relative-path resolved deny is as unreachable as the `..` deny, and [2]'s text at `:190` names only the `..` one as dead. The fact-check finding fixes the cells. The debt here is the missing legend, which would stop the next edit to this table from repeating the mix.
 
 #### Fix Cost
-- **Scope:** localized (`summarize.py`: mask, then truncate; optionally re-mask the stored file)
+- **Scope:** the guard column (about seven cells) plus one legend line under the table
 - **Effort:** minutes
-- **Risk:** low. Rewriting recorded output after the fact should be noted in the doc.
+- **Risk:** low
 - **Incremental?** yes
 
 #### Urgency Triggers
-- None identified. The fact-check's Claim 19 fix covers the doc side.
+- The fix round for the fact-check's "(would deny)" finding, which edits the same cells.
 
 #### Recommendation
 
-**Recommendation:** Carry intentionally
+**Recommendation:** Fix opportunistically
 
-The stored results are the record of pass 7 and should stay as they ran. Swap mask and truncate in `summarize.py` only if TD1's next unit adopts this harness.
+While fixing the fact-check's cells, mark each guard cell as either "observed" (HOOKDENY, Denies first) or "not called; on the folded path it would …". Add one legend line: "Guard cells in italics/brackets are read from `classify_path` on the path the hook would receive, not observed".
+
+---
 
 ## Triage Summary
 
 | # | Debt Item | Carrying Cost | Cost of Deferral | Failure Cost | Fix Cost | Urgency | Recommendation |
 |---|-----------|:---:|:---:|:---:|:---:|:---:|---|
-| TD2 | The owner option's fallback relies on an untriggered `run-all.sh` re-run (S6) | Medium | +0 until [2]/[3] is chosen, then +1 unchecked release per `latest` bump | Low × Med: a link-resolution regression would go unnoticed | Hours | At Q filing | Fix opportunistically |
-| TD3 | Guard and guide comment corrections bundled into option [1] only | Medium | +0 (inert); the risk is that the list is lost | | Hours + review | At Q filing | Fix opportunistically |
-| TD1 | Second copy of the fake-API harness (S3) | Low | +1 partial copy (~1,000 lines) per permission-probe unit | | Hours | Next probe unit | Defer and monitor |
-| TD4 | `QPP_W` default points at this worktree | Low | +0 (inert, fails closed) | | Minutes | None | Carry intentionally |
-| TD5 | `.txt` storage: no lint; an in-place run writes untracked `out/` and `tmp/` into `runs/` | Low | +0 (inert) | | Minutes | Next probe unit | Carry intentionally |
-| TD6 | Unmasked scratch path in 28 result lines | Low | +0 (inert) | | Minutes | None | Carry intentionally |
+| TD7 | Re-check not routed to the existing version watch Q-476; the C10 trigger lives only in `docs/reviews/` | Medium | +1 version bump re-checked with the superseded harness only | Low × Med: Q-476's re-run passes on the old harness while a link-resolution regression goes unseen | Minutes | At Q filing; Q-476 firing | Fix opportunistically |
+| TD8 | Option [1] row still bundles the comment fixes that `:199` moves out; N12/N13 unglossed in the table | Low | +0 (inert) | | Minutes | At Q filing | Fix opportunistically |
+| TD9 | E3 guard column mixes observed and inferred outcomes, with no legend | Low | +0 (inert) | | Minutes | The "(would deny)" fix round | Fix opportunistically |
+| TD1 (pass 1) | Second harness copy | Low | +1 partial copy per probe unit | | Hours | Q-476 firing (via TD7) | Defer and monitor (holds) |
+| TD2-TD6 (pass 1) | As pass 1 | — | — | | — | — | Dispositions hold (TD3 partly, see TD8) |
 
 ### Recommended Order
-1. TD2 and TD3 together, at the dev cycle's filing of the owner question. Neither needs a branch change: both are about how the question and its follow-up are filed. They can be fixed in the research doc if the fix round is already editing `:181-202`.
-2. TD1, with TD5 and TD6 folded in, when the next permission-probe unit is briefed. Make this harness the one copy, fix the mask order, and point Appendix A at it.
-3. TD4 never on its own. It goes with TD1 if that happens.
+1. TD9 together with the fact-check's "(would deny)" fix, if a fix round runs, because both edit the same cells.
+2. TD7 and TD8 together, as one bullet and one table row, in the doc now or at the dev cycle's filing of the owner question. TD7 subsumes the trigger for TD1, TD5 and TD6, which wait on Q-476's re-run item.
+3. Nothing else. TD4 stays carried.
 
-None of these blocks self-merge. Nothing in this branch is reachable code, and all six items are inert or fail closed.
+None of these blocks self-merge. Nothing in the branch is reachable code, and every item is inert or concerns how the owner question is filed.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a markdown report saved to docs/reviews/tech-debt-triage-review-2026-12-15-edit-deny-untested-cases.md, structured per the tech-debt-triage skill.
-- Answered: yes. Six items triaged with carry/fix/urgency per the skill, plus a summary and an order.
-- Out of scope: the factual errors already filed by the fact-check (Claims 1, 20, 21, 22, 19). They are cited only where they overlap with debt (TD5, TD6). Harness security, which belongs to the security critic.
-- Escalate: TD2 and TD3 go to the dev cycle's owner-question filing step, not to the author's fix round.
-- Decisions I made: rated TD2 and TD3 Medium because they shape an owner-facing `you: judgment` entry, not code. Recommended keeping the stored harness and results byte-for-byte as run (TD4, TD6) over cosmetic fixes, for provenance.
+- Success criterion (restated verbatim): a markdown report saved to docs/reviews/tech-debt-triage-review-2026-12-15-edit-deny-untested-cases.md (overwrite the pass-1 file), structured per the tech-debt-triage skill.
+- Answered: yes. The report checks all six of pass 1's dispositions against the doc and the harness. Five hold, and TD3 holds partly. It adds three new items (TD7-TD9) with Severity, Location, verbatim Evidence, Confidence and Legibility-target, plus a summary table and an order.
+- Out of scope: the correctness of the "(would deny)" cells and the other Stage-1 wording findings. Those belong to the fact-check, and TD9 cites only their maintainability side. Harness security belongs to the security critic. The brief path at `:5` will go stale when the brief moves to `briefs/closed/`, but that is a repo-wide convention (the re-test doc has the same line), not this branch's debt.
+- Escalate: TD7 to the dev cycle's owner-question filing step: add this harness to watch Q-476, which this unit may not edit.
+- Decisions I made: rated TD7 Medium. It changes the residual-risk story the owner reads for [2] and [3], and it is where C10's trigger becomes visible. Kept TD8 and TD9 Low, because each is a one-row or one-legend doc fix.

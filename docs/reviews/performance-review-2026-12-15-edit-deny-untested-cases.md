@@ -1,200 +1,159 @@
-Commit: bcc931ae
+Commit: f19a5334
 
-# Performance Review: research/edit-deny-untested-cases
+# Performance Review: research/edit-deny-untested-cases (final confirming pass)
 
-**Scope:** `git diff main...HEAD` in /workspace/.worktrees/wt-2026-12-15-edit-deny-untested-cases (20 files, all new). I covered the harness under `runs/edit-deny-probe-2026-12-15/harness/*.txt`, the committed results, and the research doc's run claims.
+**Scope:** `git diff main...HEAD` on `research/edit-deny-untested-cases` (HEAD f19a5334), self-read. Under review: the research doc, `runs/edit-deny-probe-2026-12-15/harness/*.txt` and `results/*.txt`. The `docs/reviews/` files are this loop's records, read as evidence only.
 **Date:** 2026-12-15
-**Based on:** docs/reviews/code-fact-check-report-2026-12-15-edit-deny-untested-cases.md (k=1). The parts I used: Claim 12 (`fakeapi.py` and `driver.py` are identical to Appendix A), Claim 13 (harness safety, Verified), and Claim 18's scope note: "Does not establish 'under a minute', which was not timed."
+**Based on:** this pass's Stage-1 fact-check, k=3 (`docs/reviews/code-fact-check-report-r{1,2,3}-2026-12-15-edit-deny-untested-cases.md`), and the pass-1 rubric (`docs/reviews/code-review-rubric-2026-12-15-edit-deny-untested-cases.md`, rows C5-C9 and C13).
 
 ## Data Flow and Hot Paths
 
-`run-all.sh` runs 30 sessions one after another. That count is fact-checked (Claim 18: 1 + 4 + 4 + 15 + 2 + 4).
+Since pass 1 (bcc931ae), only the research doc changed (`git diff --stat bcc931ae HEAD`: `runs/` unchanged, the doc +20/-17). So pass 1's data-flow analysis still holds:
+- `run-all.sh` runs 30 sessions one after another.
+- Each session is a `mktemp -d`, fixtures, a snapshot, `fakeapi.py` and `driver.py` → `claude -p` under `timeout ${QPP_TIMEOUT:-120}`, then a second snapshot, a copy into `../out/NAME`, and the EXIT trap.
+- Inputs are fixed by the command files, at most 37 calls per session.
 
-For each session, `run-probe.sh` does the following:
-- Makes a `mktemp -d` under `../tmp`.
-- Writes the settings, runs `fixtures.py` and takes a `snap.py` snapshot.
-- Starts `fakeapi.py` in the background and waits up to 50 × 0.1 s for its port file.
-- Runs `driver.py` → `claude -p` under `timeout ${QPP_TIMEOUT:-120}`.
-- Takes a second snapshot, copies the logs to `../out/NAME`, and removes the temp dir in the EXIT trap.
+**Path temperature: cold for everything.** A person runs the harness by hand, and nothing calls it (fact-check r2 Claim 37 / r3 Claim 35: no caller). Every severity below is therefore capped at Low.
 
-After each session, `run-all.sh` runs `summarize.py`. `check.py` is a separate, manual step over the out dirs.
+**Baseline:** none was measured. The doc's "under a minute here (wall clock, not recorded)" (`:61`) is Unverifiable in the fact-check (r2 Claim 15b, r3 Claim 15). So every timing statement below is speculative.
 
-Data sizes are small and fixed by the command files. I counted the entries:
-- p0: 1, e1: 5, e2: 21, e3: 37 commands.
-- So a session makes at most about 38 Messages API requests.
+This pass has two jobs:
+1. Check that pass 1's performance dispositions are stated accurately in the doc.
+2. Look for anything pass 1 missed in the unchanged harness.
 
-`fakeapi.py` re-scans the whole message history on each request, so a session costs O(N²) block visits. With N ≤ 37 that is about 1,400 visits, which is noise next to the `json.loads` of each request body. `snap.py` reads at most 80 characters per file. `summarize.py` looks up results in a dict (`res`, line 25).
+**Pass-1 dispositions, checked against the doc at f19a5334:**
 
-**Path temperature: cold for everything.** A person runs it by hand. Nothing calls it on a schedule (brief). The only real-world cost is wall-clock time for the person re-running it, plus repo and review size.
+| Rubric row | Disposition | In the doc? | Verdict |
+|---|---|---|---|
+| C5: a timed-out session exits 0, the run goes on, and a stalled release costs about 60 min | Fixed: stated in Limits | `:68` "A session that hits its `timeout` still lets `run-all.sh` go on" | **Partly.** The control flow is stated (fact-check r2/r3 Claim 18 Verified, executed). The cost of up to 120 s per session is not stated, and `:185` still gives the owner "about a minute" with no qualifier. See finding 2 |
+| C6: quadratic list membership in `check.py`/`summarize.py` | Won't-Fix | not needed | Accurate: inputs are bounded by tens of fixture lines and ≤ 37 calls |
+| C7: `run-all.txt` is 111 KB | Won't-Fix | not needed | Accurate: `results/` is unchanged since pass 1's measurement |
+| C8: a run in place writes untracked `out/` and `tmp/` into `runs/` | Fixed: Method says to run from a copy | `:61` "from a copy of the harness dir made as in steps 1-3 … (a run in place would write untracked `out/` and `tmp/` dirs into `runs/`)" | **Accurate** (see Endorsements) |
+| C9: `driver.py` waits 60 s after the result with no handler | Won't-Fix: byte-identical to Appendix A | not needed | The Won't-Fix stands. Its premise, pass 1's "the session's cost stays inside finding 1's 120 s limit", is true for wall-clock time but not for the process. See finding 1 |
+| C13: outer `timeout 250` fires first, leaving orphans | Fixed: stated in Limits | `:68` "the inner `timeout` and the session survive, re-parented, for up to `QPP_TIMEOUT` (120 s); stop them by PID" | **Accurate** (r1 Claim 11, r2 Claim 19 and r3 Claim 18 Verified, executed on stand-ins) |
 
-**Baseline:** none was measured. The doc's "30 sessions, under a minute here" (research doc line 61, repeated at line 184 as "re-checks it in under a minute") was not timed (fact-check Claim 18). So every timing finding below is speculative. The byte counts in finding 3 are my own measurement.
-
-**Probe:** I ran a bash analogue of `run-probe.sh`'s control flow from my scratch dir (/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-edit-deny-untested-cases/review-pass1/perf/). It started no `claude`, and nothing was left running:
-- A `set -u` script that runs `timeout 1 sleep 5`, records `$?` and then echoes printed `inner exit: 124` and exited with **rc=0**.
-- A script with an EXIT trap that was killed by an outer `timeout 1` ran its trap (`trap-ran`, rc=124).
+**Probe** (scratch dir `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-edit-deny-untested-cases/review-final/perf/`, inside a `mktemp -d`; no `claude` was run; the one child left over was stopped by PID and confirmed gone):
+- A: a `driver.py`-shaped parent runs `Popen(["sleep","30"])`, closes stdin and calls `p.wait(timeout=1)`, all under `timeout 5`. Output: `inner rc=1`, `elapsed=1s`, `child 1065791 still alive after timeout returned` with `PPID 1`, and `subprocess.TimeoutExpired: Command '['sleep', '30']' timed out after 1 seconds`.
+- B: a `set -u` script runs `timeout 1 sleep 5`, then echoes. Output: `inner: 124`, `script rc=0`. This re-confirms C5's control flow.
 
 ## Findings
 
-#### 1. A hung session costs the full 120 s and does not stop the run: worst case about an hour, against the documented "under a minute"
+#### 1. A second orphan path not in Limits: if `claude` lingers after the result, `driver.py`'s own 60 s wait raises and leaves it running with no bound
 
 **Severity:** Low
-**Location:** `runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:95-106`, `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt:17-20`
-**Move:** Asymptotic behaviour: degrades gracefully or hits a cliff
-**Classification:** Macro (wall-clock time scales as sessions × timeout once sessions hang) / Cold path (manual research run)
-**Confidence:** High for the control flow (read, plus the analogue probe above). Low for how likely a hang is.
-**Legibility-target:** for-author
-**Baseline:** no baseline available — flagged as speculative
-
-**Evidence** (`run-probe.sh.txt`):
-```
-  timeout "${QPP_TIMEOUT:-120}" python3 "$H/driver.py" "$T/driver.jsonl" -- \
-...
-echo "driver exit: $?" >> "$T/driver.err"
-fi
-python3 -I "$H/snap.py" "$T" > "$OUT/snap-after.txt"
-...
-echo "done: $OUT"
-```
-
-**Evidence** (`run-all.sh.txt`):
-```
-  timeout 250 ./run-probe.sh "$@" >/dev/null || { echo "ABORT: probe $1 failed" >&2; exit 1; }
-  echo "== $1"; python3 -I summarize.py "../out/$1"
-```
-
-Here is what happens when the inner `timeout` fires:
-- The 124 is written to `driver.err`.
-- `run-probe.sh` has `set -u` but no `-e`, so it keeps going and exits 0 through the final `echo`. The analogue probe shows this: rc=0 after an inner 124.
-- Because of that, `r()`'s abort never fires.
-- `summarize.py`'s exit status is not checked either. If no API call happened at all, `open(... "api.jsonl")` raises, and the loop still moves on.
-
-Something that makes every session stall would cost 30 × ~120 s ≈ 60 min before the script ends with a normal-looking last `claude --version` line. Examples: a new `latest` that blocks at startup, or one that stops honouring `ANTHROPIC_BASE_URL`. The doc promises re-runners about a minute (line 184). That is roughly a 60× cliff, and it is easy to read as a slow pass, not a broken one.
-
-**Recommendation:**
-- Have `run-probe.sh` exit non-zero when the driver's status is 124, so `r()` aborts on the first hang. For example, keep `$?` in a variable and `exit 3` after the copies when it is 124.
-- Optionally lower the `QPP_TIMEOUT` default to about 30 s for `-p` runs. A normal session is a few seconds, if the doc's untimed figure holds.
-- Wrap `run-all.sh` in `SECONDS`/`date +%s` so "under a minute" becomes a recorded baseline.
-
-#### 2. `check.py` diffs snapshots with list membership, which is quadratic in the number of files under T
-
-**Severity:** Informational
-**Location:** `runs/edit-deny-probe-2026-12-15/harness/check.py.txt:28-31`
-**Move:** What's the size of N / asymptotic behaviour
-**Classification:** Macro (O(B·A) string compares) / Cold path (manual, run once per pass)
-**Confidence:** Medium. The quadratic shape is certain; the size of N is not measured.
-**Legibility-target:** for-orchestrator-synthesis
-**Baseline:** no baseline available — flagged as speculative
-
-**Evidence:**
-```
-    before = lines(os.path.join(d, "snap-before.txt"))
-    after = lines(os.path.join(d, "snap-after.txt"))
-    gone = [l for l in before if l not in after]
-    new = [l for l in after if l not in before]
-```
-
-N is the number of snapshot lines left after the `STATE` filter. That means the fixtures (tens of files) plus any files Claude Code writes under `T` (`TMPDIR=$T` and the config dir) whose path the filter does not name. Today N is small and the cost is negligible.
-
-The size is set by whatever a future `latest` writes under `CFG` or `TMPDIR`, not by this repo. At about 10⁴ unfiltered lines this becomes about 10⁸ compares per probe. `summarize.py:62` has the same shape (issued calls × hook-log lines, each ≤ about 37), which is bounded by the command files and needs no change.
-
-**Recommendation:** Build `set(after)` and `set(before)` once and test membership against those, keeping the list iteration so the output order does not change. It is a two-line change. This is optional at today's sizes.
-
-#### 3. The committed `run-all.txt` is 111 KB raw but about 3 KB compressed: the cost falls on review context, not repo size
-
-**Severity:** Informational
-**Location:** `runs/edit-deny-probe-2026-12-15/results/run-all.txt` (914 lines)
-**Move:** Price the deployment environment (repo and review cost)
-**Classification:** Micro (fixed, one-time) / Cold path
-**Confidence:** High (measured)
-**Legibility-target:** for-orchestrator-synthesis
-**Baseline:** `run-all.txt` measured with `wc -c` and `gzip -9c | wc -c` at bcc931ae on 2026-12-15: 111,336 bytes raw, 3,239 bytes compressed. Same check for the other two: `check.txt` 3,964 / 551 and `hook-logs.txt` 5,299 / 559.
-
-**Evidence:** `914 lines, max 283, total 110422` (awk over `run-all.txt`), with 30 `== ` blocks.
-
-What this costs:
-- Git stores the file zlib-compressed, so the history cost is a few KB.
-- The pr-prep size gate already leaves out `runs/` (`test/pr-prep-size-gate.bats:54`, "step 1a's command counts code but not docs/, runs/ or test/skills/*/output/").
-- The real cost is review: the diff passes 100 KB, which moved this review pass to self-read delivery.
-
-The file is the research doc's primary evidence: line-cited by the fact-check, and the record the "same verdict on every line" comparison across passes is made against. Trimming it would weaken what it is for.
-
-**Recommendation:** No change. If later probe units grow it a lot, consider committing it gzipped or keeping only the first 70 columns the pass comparison uses. Do not trim this one.
-
-#### 4. Re-run output lands in un-ignored `out/` and `tmp/` dirs under `runs/`
-
-**Severity:** Informational
-**Location:** `runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:30`, `:41`, `:103-105`, `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt:12-13`
-**Move:** Trace the memory lifecycle (on-disk growth)
-**Classification:** Micro / Cold path
-**Confidence:** Medium
-**Legibility-target:** for-author
-**Baseline:** no baseline available — flagged as speculative
-
-**Evidence:**
-```
-OUT=$H/../out/$NAME
-...
-cp "$T"/*.jsonl "$T"/*.log "$T"/driver.out "$T"/driver.err "$T"/cmds.json "$OUT"/ 2>/dev/null
-```
-`git check-ignore -v runs/edit-deny-probe-2026-12-15/out/x runs/edit-deny-probe-2026-12-15/tmp/x` printed nothing (rc=1).
-
-The doc says "drop the suffix to run" (line 48). If someone does that in place, each pass writes 30 out dirs into `runs/edit-deny-probe-2026-12-15/out/` and makes `tmp/` there. Each out dir holds two snapshots, `api.jsonl`, `driver.jsonl` with the init tool list, and the settings. Each pass replaces the out dirs (`rm -rf -- "$OUT"`), so this does not grow without limit. But none of it is ignored, so a later `git add runs/` would commit it. A temp dir is left in `tmp/` only if `run-probe.sh` gets SIGKILL: the EXIT trap ran under `timeout`'s SIGTERM in the probe.
-
-**Recommendation:** Add `runs/edit-deny-probe-2026-12-15/out/` and `tmp/` to `.gitignore`, or say in the doc to copy the harness to a scratch dir before running it.
-
-#### 5. `driver.py` stops reading after `result` and waits 60 s with no handler (pre-existing, unchanged from Appendix A)
-
-**Severity:** Informational
-**Location:** `runs/edit-deny-probe-2026-12-15/harness/driver.py.txt:57-71`
+**Location:** `runs/edit-deny-probe-2026-12-15/harness/driver.py.txt:23-24`, `:61-71`; `runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:95-100`; `docs/working/research-2026-12-15-edit-deny-untested-cases.md:68`
 **Move:** Trace the resource lifecycle
-**Classification:** Micro / Cold path
-**Confidence:** Low. It depends on Claude Code writing to stdout or lingering after `result`, which was not seen.
-**Legibility-target:** for-orchestrator-synthesis
+**Classification:** Macro (an unbounded process lifetime, at most one per session) / Cold path (manual research run)
+**Confidence:** High for the mechanism (read, plus probe A). Low for how likely it is: not observed, and no stored file records whether `claude` exited promptly.
+**Legibility-target:** for-author
 **Baseline:** no baseline available — flagged as speculative
 
-**Evidence:**
+**Evidence** (`driver.py.txt`):
 ```
-    elif t == "result":
-        ...
+p = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                     text=True, bufsize=1)
+...
         p.stdin.close()
         break
 ...
 p.wait(timeout=60)
 log({"kind": "exit", "code": p.returncode})
 ```
+**Evidence** (`run-probe.sh.txt`):
+```
+  timeout "${QPP_TIMEOUT:-120}" python3 "$H/driver.py" "$T/driver.jsonl" -- \
+...
+echo "driver exit: $?" >> "$T/driver.err"
+```
+**Evidence** (research doc `:68`): "If `run-all.sh`'s outer `timeout 250` fires before a session's own `timeout`, the trap removes `T` but the inner `timeout` and the session survive, re-parented, for up to `QPP_TIMEOUT` (120 s); stop them by PID"
 
-After `break`, nothing drains `p.stdout`. If `claude` writes more than a pipe buffer after `result`, or does not exit on stdin EOF, `p.wait` takes the full 60 s and raises `TimeoutExpired`. In that case the `exit` record is never logged, and the session's cost stays inside finding 1's 120 s limit. Fact-check Claim 12 found this file identical to the re-test's, so it is not new in this branch.
+Here is the path:
+- Suppose `claude` does not exit within 60 s of stdin EOF after its `result`.
+- `p.wait(timeout=60)` raises `TimeoutExpired`, and `driver.py` exits 1 without killing its child.
+- `timeout`'s watched process has exited, so `timeout` returns 1 and never signals its process group.
+- `claude` is re-parented to PID 1 (probe A: `PPID 1`). The EXIT trap then removes `T` under it.
 
-**Recommendation:** None needed for this unit. If the harness is reused, drain or close `p.stdout` before `wait`, and catch `TimeoutExpired`: kill the child and log `{"kind": "exit", "code": "timeout"}`.
+Unlike the outer-timeout case in Limits, no `timeout` bounds this process. It lives until `claude` exits on its own, with its `HOME` and config dir deleted. A pass could leave up to 30 of them.
+
+This does not reach the wall clock, which stays inside 60 s per session, so pass 1's finding 5 was right on time. It does reach process lifetime, and the Limits line names only the other orphan path. The code is pre-existing (byte-identical to Appendix A, fact-check Claim 6/12), so C9's Won't-Fix on the harness stands.
+
+**Recommendation:** Keep the harness as is. Add one clause to the Limits bullet, for example: "…and if `claude` outlives `driver.py`'s 60 s post-result wait, it is left running with no timeout; check `ps` after a pass." If the harness is reused, `p.kill()` in a `TimeoutExpired` handler closes the path.
+
+#### 2. C5 is stated as control flow but not as cost; the owner-facing "about a minute" has no qualifier
+
+**Severity:** Informational
+**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:61`, `:68`, `:185`
+**Move:** Asymptotic behaviour: degrades gracefully or hits a cliff
+**Classification:** Macro (sessions × timeout) / Cold path
+**Confidence:** High (read; fact-check r2/r3 Claim 18 Verified for the control flow; r2 Claim 15b / r3 Claim 15 Unverifiable for the timing)
+**Legibility-target:** for-author
+**Baseline:** no baseline available — flagged as speculative
+
+**Evidence:**
+- `:61` "30 sessions, under a minute here (wall clock, not recorded)."
+- `:68` "A session that hits its `timeout` still lets `run-all.sh` go on"
+- `:185` "`runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt` can re-check it by hand in about a minute, but nothing runs it"
+
+Pass 1's C5 was about cost: up to 120 s per hung session, about 60 min for 30. The fix states that the run goes on, but not what that costs. The owner-facing bullet at `:185` repeats the untimed figure without `:61`'s "not recorded".
+
+One refinement to pass 1's wording ("normal-looking output"): a hung run would mostly be visible.
+- A startup hang leaves no `api.jsonl`, and `summarize.py.txt:22` raises on the missing file.
+- A hang mid-run prints `NO-RESULT` lines (`summarize.py.txt:49-50`).
+
+So the open issue is the time, not invisibility.
+
+**Recommendation:** Optional doc touch. At `:185` write "about a minute (untimed)". At `:68` add "each costing up to `QPP_TIMEOUT` (120 s)".
+
+#### 3. The suggested asserting check would make this harness unattended and inherit findings 1-2
+
+**Severity:** Informational
+**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:197`
+**Move:** Find the work that moved to the wrong place (manual → unattended)
+**Classification:** Micro (fixed per run) / Cold path today; it becomes a scheduled path if built
+**Confidence:** Medium. The check is not built and has no brief.
+**Legibility-target:** for-orchestrator-synthesis
+**Baseline:** no baseline available — flagged as speculative
+
+**Evidence:** "turning `run-all.sh` into a check that fails (expected verdict per row, run on a `claude --version` change) would give their residual risk the detector it now lacks."
+
+A per-row verdict comparison would catch a hang, because rows would be missing or show `NO-RESULT`. Three things would come with it, though:
+- The harness's exit 0 on an inner timeout.
+- Both orphan paths: Limits' outer-timeout case, and finding 1.
+- A worst case of 30 × 120 s with no measured baseline to size the timeout against.
+
+An unattended run makes these the default, not a footnote.
+
+**Recommendation:** Nothing on this branch. If the dev cycle files that item, its brief should require three things: an inner timeout fails the run; no process outlives the run (kill the child on `TimeoutExpired`, `ps` check at the end); one timed pass to set `QPP_TIMEOUT` against a recorded baseline.
 
 ## Endorsements
 
-- `fakeapi.py` writes the port to `PORTFILE + ".tmp"` and `os.replace`s it into place, so `run-probe.sh`'s `test -s "$T/port"` poll cannot read a partial port. The wait is capped at 50 × 0.1 s, and then `PORT=$(cat ...) || exit 1` fails closed, so a fake API that fails to start costs at most about 5 s and aborts the run. [read: runs/edit-deny-probe-2026-12-15/harness/fakeapi.py.txt:132-135, runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:66-69]
-- `snap.py` does not follow directory symlinks, so the fixture links back into the config dir (`proj/cfg-link`, `proj/sk`, `home/lnk-dir`) do not double the walk or loop it. Reads are capped at 80 characters per file. [fact-check: claim 5 — Verified (states "`snap.py` does not follow links")]
-- Every session runs under two nested timeouts (inner 120 s on the driver, outer 250 s on `run-probe.sh`), and an outer kill still runs the EXIT trap that stops the fake API and removes the temp dir. [unverified — submitted as claim: checked only on a bash analogue, not on `run-probe.sh` itself]
-- The `claude` stderr goes to a file (`2> "$T/driver.err"`), not to a pipe `driver.py` would have to drain, so stderr cannot fill a pipe and block the session. [read: runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:95-99, runs/edit-deny-probe-2026-12-15/harness/driver.py.txt:23-24]
+- C8's copy procedure keeps re-run output out of `runs/`. `OUT=$H/../out/$NAME` and `mkdir -p ../tmp`, from `$W/harness` (interactive step 1, `mkdir -p "$W/harness" "$W/tmp" && cd "$W/harness"`), resolve to `$W/out` and `$W/tmp`. [read: runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:30, runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt:12-13, docs/working/research-2026-12-15-edit-deny-untested-cases.md:170-171]
+- The Limits statements on the no-fail re-run and on the outer-timeout orphans (C5's control flow, C13) match executed stand-ins. [fact-check: r2 Claim 18 — Verified; r2 Claim 19 — Verified; r3 Claim 18 — Verified]
+- When the inner `timeout` itself fires (as opposed to finding 1's path), GNU `timeout` without `--foreground` signals its whole process group. So `claude`, which `driver.py` started in that group, is stopped together with the driver. [unverified — submitted as claim]
+- The committed `results/` files are byte-unchanged since pass 1's size measurement (111,336 B raw for `run-all.txt`), so C7's Won't-Fix rests on a current number. [read: `git diff --stat bcc931ae HEAD` lists no `runs/` path]
 
 ## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | A hung session costs 120 s and does not abort; worst case about 60 min, against "under a minute" | Low | `harness/run-probe.sh.txt:95-106`, `harness/run-all.sh.txt:17-20` | High (control flow) / Low (how likely) |
-| 2 | `check.py` snapshot diff is O(B·A) list membership | Informational | `harness/check.py.txt:28-31` | Medium |
-| 3 | `run-all.txt` 111,336 B raw / 3,239 B gzip: costs review context, not repo size | Informational | `results/run-all.txt` | High |
-| 4 | Re-run `out/` and `tmp/` under `runs/` are not ignored | Informational | `harness/run-probe.sh.txt:30,41,103-105`, `harness/run-all.sh.txt:12-13` | Medium |
-| 5 | `driver.py` 60 s `wait` with undrained stdout and no handler (pre-existing) | Informational | `harness/driver.py.txt:57-71` | Low |
+| 1 | A second orphan path: `driver.py`'s 60 s `wait` raises and leaves `claude` with no bound; Limits names only the outer-timeout path | Low | `harness/driver.py.txt:23-24,61-71`; `harness/run-probe.sh.txt:95-100`; doc `:68` | High (mechanism) / Low (likelihood) |
+| 2 | C5 stated as control flow, not cost; `:185` "about a minute" has no qualifier | Informational | doc `:61`, `:68`, `:185` | High |
+| 3 | The suggested asserting check would run the harness unattended and inherit 1-2 | Informational | doc `:197` | Medium |
 
 ## Overall Assessment
 
-The performance side is fine for what this is: a cold research harness run by hand, with inputs fixed by command files of at most 37 entries. No finding blocks the merge.
+The performance posture is unchanged from pass 1 and fine for a cold research harness run by hand: bounded inputs, no hot path, and no finding that blocks the merge.
 
-The one worth a small edit is finding 1. A hang can neither abort the run nor show up in it, so a broken `latest` would turn the promised one-minute re-check into an hour of normal-looking output. It is a few lines in `run-probe.sh`, and it also lets the "under a minute" claim be measured, which it has not been (fact-check Claim 18). Findings 2-5 are optional hardening for when the harness is reused.
+Of pass 1's six performance dispositions:
+- C8 and C13 are stated accurately.
+- C6, C7 and C9's Won't-Fix reasons hold.
+- C5 is stated as control flow but not as cost.
 
-The committed results are large raw but compress about 34× (111,336 / 3,239 bytes). They are the evidence the doc rests on, so keeping them is right. No profiling is needed. A single timed `run-all.sh` pass would settle the one baseline the doc states.
+The one new item is a second orphan path (finding 1). It is pre-existing and conditional on `claude` lingering after stdin EOF. Its cost is a stray process, not wall-clock time. One clause in Limits would state it, and the harness can stay byte for byte as it ran. No profiling is needed. A single timed `run-all.sh` pass would give the doc's only timing figure a baseline.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a markdown report saved to docs/reviews/performance-review-2026-12-15-edit-deny-untested-cases.md, structured per the performance-reviewer skill.
-- Answered: yes. I covered all the areas the brief named: port wait, timeouts, fakeapi per-request work, `snap.py`'s walk, the `summarize`/`check` scans, 30 sequential sessions, and results size.
-- Out of scope: correctness of the verdicts and the counts (fact-check Claims 1, 20-22). `summarize.py`'s 220-character truncation (Claim 19) is a display question, not a performance one. Running the harness itself, which needs a live `claude` session (forbidden by the brief).
-- Escalate: finding 1, if the author wants the re-run to fail fast. Otherwise nothing.
-- Decisions I made: I treated every path as cold, because it is a manual research tool, so the severity cap is Low. I counted the doc's "under a minute" as untimed, following fact-check Claim 18, so all timing findings are speculative.
+- Success criterion (verbatim): a markdown report saved to docs/reviews/performance-review-2026-12-15-edit-deny-untested-cases.md (overwrite the pass-1 file), structured per the performance-reviewer skill.
+- Answered: yes. I checked the pass-1 dispositions C5-C9 and C13 against the doc at f19a5334, and re-read the unchanged harness for anything pass 1 missed.
+- Out of scope: verdict correctness and the E3 guard-column wording (fact-check's Incorrect finding). Security of the harness. Running `claude`, which the brief forbids.
+- Escalate: finding 1, if the author wants Limits to list every orphan path before merge. Otherwise nothing.
+- Decisions I made: I treated every path as cold, so the cap is Low. I modelled finding 1 with `sleep` standing in for `claude`, so whether 2.1.347 ever lingers after stdin EOF is not shown. I did not commit, per the brief.

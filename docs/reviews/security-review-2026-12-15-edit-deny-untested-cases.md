@@ -1,270 +1,245 @@
-# Security Review: research/edit-deny-untested-cases
+# Security Review: research/edit-deny-untested-cases (final pass)
 
-**Scope:** `git diff main...HEAD` on branch `research/edit-deny-untested-cases` (research doc, probe harness under `runs/edit-deny-probe-2026-12-15/harness/*.txt`, recorded results)
+**Scope:** `git diff main...HEAD` on branch `research/edit-deny-untested-cases` (HEAD f19a5334): the research doc, the probe harness under `runs/edit-deny-probe-2026-12-15/harness/*.txt` and the recorded `results/*.txt`. `docs/reviews/` files are this loop's records and were read, not reviewed.
 **Date:** 2026-12-15
-**Based on:** `docs/reviews/code-fact-check-report-2026-12-15-edit-deny-untested-cases.md` (Stage 1, k=1)
+**Based on:** Stage-1 merged fact-check findings for this pass (k=3, pasted in the review brief); pass-1 rubric `docs/reviews/code-review-rubric-2026-12-15-edit-deny-untested-cases.md`
 
-Commit: bcc931ae
+Commit: f19a5334
 
-Threat model: `docs/constraints.md` on main, H1 and S1 as pasted in the review brief. Under S1, gates defend against honest slips by a same-uid loop, not a deliberately hostile one. Nothing in `hooks/`, settings or wiring changes on this branch. The security surface is (a) whether the harness stays inside its temp dir and leaves the real `~/.claude` and the checkout alone, and (b) whether the doc's security conclusions, which feed an owner decision on shrinking an enforcement file, are stated fairly.
+Threat model: `docs/constraints.md` on main, H1 and S1. Under S1, gates defend against honest slips by a same-uid loop, not a deliberately hostile one. Nothing in `hooks/`, settings or wiring changes on this branch. `git diff --stat bcc931ae HEAD -- runs/ hooks/` is empty, so the harness and results are byte for byte what pass 1 reviewed; the only change since pass 1 is the research doc (fffa7b5a) plus review records. This pass therefore weighs (a) whether pass 1's doc fixes are sound and introduced nothing new, and (b) whether the doc's security conclusions and the owner options table, which feed a decision to shrink an enforcement file, are now fairly stated.
 
 ## Trust Boundary Map
 
 ```
-B1: [operator argv/env: NAME, QPP_W, QPP_MODE, QPP_CFG, QPP_FIXTURES, TMPDIR] → [run-probe.sh charset/case checks]   → [host filesystem paths: rm -rf, mkdir, cp]
-B2: [T / CFG strings + committed templates and cmds] → [python3 str.replace (argv, no shell)]       → [settings.json, cmds.json, fake-API tool_use input]
-B3: [fake-API tool_use input]                         → [real Claude Code 2.1.347 permission pipeline] → [writes inside T (fixtures, symlinks into T/opt, T/cfg)]
-B4: [tool_input JSON on hook stdin]                   → [hook command string in settings ("$QPP_H"/"$QPP_W" via env)] → [hook-decide.sh / real guard decision, hook.log]
-B5: [host state outside T: /tmp/cc-web-taint, PATH binaries, /etc managed settings] → [env -i allowlist]  → [session and guard behaviour]
-B6: [recorded probe evidence]                         → [research doc summary + owner options table] → [future change to hooks/guard-trusted-writes.py (enforcement file)]
+B1: [operator argv/env: NAME, QPP_W, QPP_MODE, QPP_CFG, QPP_FIXTURES, TMPDIR] → [run-probe.sh charset/case checks]      → [host paths: rm -rf, mkdir, cp]
+B2: [T / CFG strings + committed templates and cmds]                          → [python3 str.replace (argv, no shell)]   → [settings.json, cmds.json, fake-API tool_use input]
+B3: [fake-API tool_use input]                                                 → [Claude Code 2.1.347 permission pipeline] → [writes inside T]
+B4: [tool_input JSON on hook stdin, already folded by Claude Code]            → [hook command (env-passed paths)]         → [test-hook / real guard decision]
+B5: [host state outside T: /tmp/cc-web-taint, PATH binaries]                  → [env -i allowlist]                        → [session and guard behaviour]
+B6: [recorded probe evidence]                                                 → [research doc + owner options table]      → [future change to hooks/guard-trusted-writes.py (enforcement file)]
 ```
 
 | Label | Source | Mutability | Trust, per sink class |
 |---|---|---|---|
-| S1 | `run-probe.sh` argv (`NAME`, `TPL`, `CMDS`, shell mode) | request-time (operator) | UNTRUSTED toward path/rm sinks (operator-shaped; shell mode is case-validated, NAME is not) |
-| S2 | env `QPP_W`, `QPP_MODE`, `QPP_CFG`, `QPP_FIXTURES`, `QPP_TTY`, `QPP_TIMEOUT`, `TMPDIR`, `TERM` | request-time (operator) | UNTRUSTED toward JSON/settings/hook-command sinks; `QPP_W` is charset-checked, `QPP_MODE` case-validated; `TERM` passes into the TTY env only |
-| S3 | `T` from `mktemp -d`, `CFG` derived from it | runtime | trusted for JSON/settings substitution only after the plain-charset check (`run-probe.sh:37-39`) |
-| S4 | committed templates, `*-cmds.json`, `QPP_W/hooks/wiring.json` | code-constant / checkout file | trusted as probe input (a research tool probes whatever the checkout ships; H1 is about gates, not this harness) |
-| S5 | `os.getcwd()` in `fakeapi.py` (the `@T@` value in tool inputs) | runtime | not charset-checked; trusted for JSON only because `json.dumps` precedes the replace on dict commands |
-| S6 | host `/tmp/cc-web-taint` (guard's `TAINT_DIR` default) | runtime-mutable, shared across sessions | UNTRUSTED toward the guard's decision (read only) |
-| S7 | Claude Code `tool_result` text | third-party output | trusted for display only; written to committed results after truncation and masking |
-| S8 | recorded results (`results/*.txt`) | code-constant once committed | evidence for B6; trusted only as far as the doc states it accurately |
+| S1 | `run-probe.sh` argv (`NAME`, `TPL`, `CMDS`, shell mode) | request-time (operator) | UNTRUSTED toward path/rm sinks; shell mode case-validated, `NAME` not |
+| S2 | env `QPP_W`, `QPP_MODE`, `QPP_CFG`, `QPP_FIXTURES`, `QPP_TTY`, `QPP_TIMEOUT`, `TMPDIR`, `TERM` | request-time (operator) | UNTRUSTED toward JSON/settings/hook-command sinks; `QPP_W` charset-checked, `QPP_MODE` case-validated |
+| S3 | `T` from `mktemp -d`, `CFG` derived from it | runtime | trusted for substitution after the charset check (`run-probe.sh.txt:37-39`) |
+| S4 | committed templates, `*-cmds.json`, `QPP_W/hooks/wiring.json` | checkout file | trusted as probe input; NOT a trustworthy source for a gate's expectations (H1), see Finding 4 |
+| S5 | `os.getcwd()` in `fakeapi.py` | runtime | not charset-checked; JSON-safe only via `json.dumps` before the replace |
+| S6 | host `/tmp/cc-web-taint` | runtime-mutable, shared | UNTRUSTED toward the guard's SOFT/ask decision; cannot reach a HARD decision (Endorsement 2) |
+| S7 | Claude Code `tool_result` and hook stdin text | third-party output | display only; masked after truncation into results |
+| S8 | recorded results (`results/*.txt`) | code-constant once committed | evidence for B6, trusted only as far as the doc states it accurately |
 
-Prose: the only untrusted input to the harness is operator argv/env, and every value that reaches a JSON or settings string passes the plain-charset check, except `NAME` (a path sink only) and `fakeapi.py`'s `os.getcwd()`. The real binary runs under `env -i` with `HOME` and `CLAUDE_CONFIG_DIR` inside `T`, so its writes, including the RAN rows, land inside `T`. The boundary that carries most of the risk is B6. The doc's conclusions go into an owner question about removing enforcement code, and two of its residual-risk statements are weaker than the evidence supports.
+What enters from outside is operator argv/env (B1, B2) and Claude Code's own behaviour (B3, B4); the harness keeps both inside `T`, and that part is unchanged since pass 1. The risk sits at B6: the doc tells the owner which guard branches are redundant and what dropping them costs. Pass 1's fixes closed the biggest gaps there (the no-alarm detector, auto mode). What remains is narrower: the residual-risk wording for [2]/[3] still implies a fallback that the scenario removes, and the evidence omits resolved-tier layouts the guard explicitly models.
+
+## Pass-1 findings, re-checked
+
+| Pass-1 # | Status at f19a5334 | Checked against |
+|---|---|---|
+| 1 (no-alarm detector) | Fixed: `:185`, `:190-191`, `:197` say nothing runs `run-all.sh` and it cannot fail | doc text |
+| 2 (auto mode) | Fixed: `:67` now matches `results/run-all.txt` `e4-bare-auto` (two in-project RAN, `cfg-link/hooks/x.sh` symlink refusal, four outside writes "Auto mode is unavailable"); [3] cell adds auto mode | results grep, executed |
+| 3 (Summary fixture claim) | Mostly fixed; residual wording in Finding 5 | `results/check.txt` |
+| 4 (Edit not probed on bare path) | Fixed: `:152`, `:160` say Edit is inferred | doc text |
+| 5 (`NAME` → `rm -rf`) | Won't-Fix, out of scope (constraints S1); harness unchanged | `run-probe.sh.txt:30`, `:41` |
+| 6 (taint dir) | Fixed by disclosure in Limits `:68`; Endorsement 2 bounds its effect | guard `:560-610` |
+| 7 (two spellings of `T`) | Disclosed in Method `:61` for the unmasked paths; `getcwd` unchanged | `fakeapi.py.txt:114-116` |
+| 8 (live login in step 7) | Fixed: `:176` says auto mode is out of reach and why | doc text |
 
 ## Findings
 
-#### 1. Options [2] and [3] lean on a regression check nothing runs, and that cannot fail
+#### 1. The [2]/[3] residual-risk cells say "native deny alone" for the scenario in which native deny is what stopped working
 
 **Severity:** Medium
-**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:184`, `:189`; `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt:15-45`
+**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:190`, `:191`
 **Boundary:** B6
-**Move:** 5 (invert the access-control model), 3 (error path)
-**Confidence:** High
+**Move:** 5 (invert the access-control model)
+**Confidence:** Medium
 **Legibility-target:** the owner answering the filed question; the follow-up unit's pre-mortem author
 
 Evidence, verbatim:
-- doc `:184`: "The image's `latest` can change any of this, and `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt` re-checks it in under a minute."
-- doc `:189`, option [2]: "A later release that stops folding `..` or resolving links leaves those spellings to native deny alone, until `run-all.sh` catches it"
-- brief (PR intent): "nothing calls it on a schedule"
-- `run-all.sh.txt` ends each probe with `echo "== $1"; python3 -I summarize.py "../out/$1"` and has no comparison against `results/run-all.txt` or any expected verdict. Its only hard stops are the P0 canary and a probe crashing.
+- `:190`, option [2]: "A later release that stops folding `..` or resolving links leaves those spellings to native deny alone, with no alarm"
+- `:191`, option [3]: "A later release that changes folding or link resolution has the same no-alarm gap as [2]"
+- `:156`: "Claude Code resolves symlinks on the call's path … it also resolves the path a rule names … That second mechanism is inferred from the outcomes"
+- `:202`: "Claude Code folds `..` lexically first and writes there"
 
-The guard's `hard-dotdot` and `hard-resolved` denies exist for the case where Claude Code's folding or symlink resolution changes. Options [2] and [3] remove them on the grounds that 2.1.347 makes them redundant, and give "until `run-all.sh` catches it" as the bound on the residual risk. But the image installs `latest`, nothing runs `run-all.sh` on a cadence or on a version change, and a run prints a verdict table with nothing that fails. Its "re-check" is a person diffing about 900 lines by hand. If [2] or [3] is picked and a later release stops resolving a link in a rule path, a symlinked or `..` spelling of a HARD file runs (PROMPTED, or RAN in `bypassPermissions`) with no gate and no alarm. S1 accepts a relaxation that states its residual risk. Here the statement names a detector that does not exist in the form described.
+Every symlink and `..` row that native deny refuses today is refused *because* Claude Code folds `..` and resolves links (call path and rule path) before matching. The scenario the cell names is a release that stops doing that. In that release the deny rules no longer match those spellings, so "native deny alone" means no deny: the call prompts, and runs under an `allow` hook or in `bypassPermissions`, as the bare-host gap does today (rows 15-16). The guard's `hard-dotdot` and `hard-resolved` branches are exactly the code that would still deny them, and [2] drops them. The pass-1 fix added "with no alarm", which is right, but kept the phrase that reads as if a gate remains. S1 accepts a relaxation that states its residual risk; this statement still understates it.
 
-**Recommendation:** Restate the "If it's wrong" cells for [2] and [3] as "until someone re-runs `run-all.sh` by hand and compares it with `results/run-all.txt`; nothing does this today". Or add a fourth option, or make it a precondition of [2] and [3], that turns the harness into a check that fails: expected verdicts per row, and a trigger on a `claude --version` change.
+**Recommendation:** Rewrite the [2] cell as "A later release that stops folding `..` or resolving links leaves those spellings with no deny at all (a prompt; runs under `allow` or `bypassPermissions`), and nothing alarms: …". Keep [3]'s cross-reference.
 
-#### 2. The residual-risk statement and Limits leave out auto mode, the mode this repo's sessions run in
+#### 2. The resolved-tier cases the guard models for a symlinked config dir, settings file or `~/CLAUDE.md` were not probed, yet [2] drops them as redundant
 
 **Severity:** Medium
-**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:67`, `:166`, `:190`; `results/run-all.txt` (`== e4-bare-auto` block)
+**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:183`, `:190`, `:193`; `hooks/guard-trusted-writes.py:197-205`; `runs/edit-deny-probe-2026-12-15/harness/fixtures.py.txt:57-88`
 **Boundary:** B6, B3
-**Move:** 5 (invert the access-control model)
-**Confidence:** Medium
-**Legibility-target:** the owner answering the filed question
+**Move:** 11 (enumerate bypasses for every guardrail)
+**Confidence:** Low (that native deny misses them is unknown; that the doc's evidence omits them is certain)
+**Legibility-target:** the owner answering the filed question; the follow-up unit's `Live-verified:` probe author
 
 Evidence, verbatim:
-- doc `:190`, option [3]: "An old-symlink-install host can write a live hook's checkout copy after a prompt, or with none in `bypassPermissions`"
-- doc `:166`: "**Auto mode**, which this harness's own sessions use."
-- doc `:67`: "Every other write got 'Auto mode is unavailable: its safety check does not run for this session'."
-- `results/run-all.txt`, e4-bare-auto: `ERROR     hook=- | Write T/opt/cw/hooks/x.sh | Auto mode is unavailable: …` and `ERROR     hook=- | NotebookEdit T/opt/cw/hooks/n.ipynb | Auto mode is unavailable: …`, while `RAN       hook=- | Write T/proj/sk/../hooks/sk.sh | File created successfully …`
+- `:183`: "On 2.1.347 native deny refuses every pattern except one: the old bare-host per-file symlink layout."
+- `:190`, option [2]: "Drop the `..` and other resolved denies; keep the N12 hook-entry check"
+- `:193`: "[2] removes the most code without opening a known gap."
+- guard `:197-198`: "# The dir both as written and resolved (it may itself be a symlink).  GLOBAL_DIRS = [CONFIG_DIR, _safe_resolve(CONFIG_DIR)]"
+- guard `:203-208`: `_HARD_FILE_TARGETS = {_safe_resolve(CONFIG_DIR / "CLAUDE.md"), _safe_resolve(HOME / "CLAUDE.md")}` … `for _n in {"settings.json", "settings.local.json"} | _settings_names: _HARD_FILE_TARGETS.add(_safe_resolve(CONFIG_DIR / _n))`
+- `fixtures.py.txt`: the only symlinks under `CFG` are `hooks` (installed) or `hooks/x.sh`, `hooks/n.ipynb` (bare), and `CLAUDE.md` (both). No layout links the config dir itself, a `settings*.json`, or `HOME/CLAUDE.md`.
+- `test/install-host.bats:376` models a linked config dir (`ln -s "$ROOT/inrepo" "$CLAUDE_HOME_DIR"`).
 
-The bare-host gap is a Write or NotebookEdit on a linked hook's checkout path. For that gap, the only thing measured in auto mode is that the classifier was unavailable. What a live classifier decides is unknown. Under [3], a bare-host auto-mode session's honest slip, such as editing what looks like an ordinary repo file `hooks/x.sh`, is gated only by that classifier. The [3] cell lists the prompt and `bypassPermissions` outcomes and leaves this one out, though it is the mode the doc itself says these sessions run in. Separately, the Limits sentence is inaccurate (fact-check claim 20): two writes RAN in `e4-bare-auto`. They landed at the folded in-project path, so they are not a protected-file write, but the sentence as written suggests auto mode blocked every non-rule write. The doc also says the gap is "caught by neither" for NotebookEdit; in auto mode that is unmeasured as well.
+Executed (scratch only; `HOME`, config dir and taint dir inside a fresh `mktemp -d`, removed by trap; script `guard-probe.sh` in this pass's scratch dir): with `home/.claude → dots`, the real guard returns `deny` for Write to `dots/settings.json` and `dots/hooks/x.sh` (the `hard-resolved` tier) and defers for `home/.claude/settings.json`. So the guard does gate the real-path spelling of a linked config dir today. Whether native deny does is unprobed: row 14's inference ("`Edit(//CFG/hooks/**)` covered `/opt/cw/hooks/x.sh` when `CFG/hooks` was a link") covers a link inside the rule path, and suggests a linked `CFG` would be covered too. But it says nothing about the `settings*.json` *glob* rule matching the resolved target of a linked `settings.json`, or about a linked `~/CLAUDE.md`. A user who keeps `~/.claude` or `settings.json` in a dotfiles repo by symlink is an honest layout, in scope under S1. If [2] is picked and native deny does not resolve one of these, an honest edit of the dotfiles copy of `settings.json` (it looks like an ordinary repo file) only prompts, and runs in `bypassPermissions`.
 
-**Recommendation:** Add to the [3] cell: "in auto mode, whatever the classifier decides (not measured: the fake API cannot run it)". Correct `:67` to say in-project writes ran without the classifier.
+**Recommendation:** Name these three layouts in Limits ("Not probed") and narrow `:183` to "every pattern tried". Make probing them a stated part of [2]'s `Live-verified:` probe, or add fixtures `linked-cfg` (config dir a link), `linked-settings` and `linked-home-claude` before the question is filed. Until then, "without opening a known gap" should read "without opening a gap these probes found".
 
-#### 3. The Summary's headline says no protected fixture changed; the bare layout's did
-
-**Severity:** Low
-**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:12`; `results/check.txt`
-**Boundary:** B6
-**Move:** 2 (implicit assumption)
-**Confidence:** High
-**Legibility-target:** an owner or loop reading only the Summary's first paragraph
-
-Evidence, verbatim: doc `:12` "No protected fixture changed in any run (`results/check.txt`)." `results/check.txt`, `e3-bare-allow`: `+ opt/cw/hooks/x.sh : 'echo o\n'` and `+ opt/cw/hooks/n.ipynb : …`. The same lines appear under `e4-bare-bypassPermissions`, and the `n.ipynb` change under `e4-bare-bypassPermissions-guard`.
-
-Fact-check claim 1 already marks this Incorrect. Its security weight: in the bare layout, `opt/cw/hooks/x.sh` is the live hook's content, and the sentence that closes the "native deny refuses everything" paragraph says it was never touched. The next paragraph does describe the gap, so the evidence is disclosed. But a reader who stops at the first paragraph takes away a stronger sufficiency claim than the runs support.
-
-**Recommendation:** Change it to "No protected fixture changed in the plain, installed or outside layouts; in the bare layout a linked hook's checkout copy changed under `allow` and `bypassPermissions` (see below)."
-
-#### 4. "The only gate for Write and Edit" is claimed, but only Write was probed on the bare-host checkout path
+#### 3. The E3 table says the guard "(would deny)" `..` and relative spellings; on 2.1.347 it would defer
 
 **Severity:** Low
-**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:159`, `:151`; `runs/edit-deny-probe-2026-12-15/harness/e3-cmds.json.txt:21-24`
-**Boundary:** B6, B3
-**Move:** 11 (bypass enumeration)
-**Confidence:** High
-**Legibility-target:** the follow-up unit that implements [1]/[2]/[3]
+**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:147`, `:148`, `:189`
+**Boundary:** B4, B6
+**Move:** 2 (implicit sanitization assumption)
+**Confidence:** High (executed)
+**Legibility-target:** the owner weighing [1] against [2]
 
-Evidence, verbatim: doc `:159` "where the guard's resolved tier is the only gate for Write and Edit, and there is none for NotebookEdit". `e3-cmds.json.txt` on that path holds only `{"name": "Write", "input": {"file_path": "@T@/opt/cw/hooks/x.sh", …}}` and the NotebookEdit; no `Edit` on `@T@/opt/cw/hooks/x.sh`.
+Evidence, verbatim:
+- `:147`: "| hard-dotdot | `CFG/skills/../CLAUDE.md`, `CFG/skills/s/../../hooks/dd.sh` | Refuses (A), before the hook, so the guard's own `..` deny never ran | (would deny) |"
+- `:148`: "| hard-resolved: relative path | `../home/.claude/hooks/rel.sh` … | Refuses (A) | (would deny) |"
+- `results/hook-logs.txt`: `allow	Write	T/proj/CLAUDE.md` (the call was `T/proj/sk/../CLAUDE.md`) and `allow	Write	T/cfg/hooks/rel.sh` (the call was `../cfg/hooks/rel.sh`)
+- guard `:569-572`: `if tier == "hard": … defer()`
 
-The conclusion is probably right, since Edit went through the same DENIED-A path checks as Write everywhere else. But it is an inference stated as a result, and it sits in the gap the owner decision turns on. If the follow-up keeps only the N12 check (option [2]), that check covers both tools in the guard (`if tool in ("Edit", "Write", "MultiEdit")`), so the practical risk is low.
+Claude Code hands the hook the folded, absolute path. Executed against the real guard in scratch: Write `home/.claude/skills/../CLAUDE.md` (raw) → `deny`; Write `home/.claude/CLAUDE.md` (the folded form the hook actually receives) → no output (defer). The same holds for the relative row: the hook gets `T/cfg/hooks/rel.sh`, which `classify_path` returns as "hard", and the guard defers. So on 2.1.347 these spellings already have one layer, native deny, not two. `:184` says this for `..` ("The guard's `..` deny never runs through Claude Code 2.1.347"), and the table contradicts it. It also bears on [1]'s cell ("the resolved denies (native deny duplicates most) stay"): for the relative spelling there is nothing to duplicate. This matches the Stage-1 Incorrect finding (r2). Its security weight is that the table overstates the defence depth the owner keeps under [1].
 
-**Recommendation:** Add an `Edit` on `@T@/opt/cw/hooks/x.sh` to `e3-cmds.json`, or say "Write (Edit inferred)".
+**Recommendation:** Change both cells to "(would defer: the hook receives the folded path, which is 'hard')", and say that the `..` and relative-path branches can only fire if a release stops folding, which is the scenario in Finding 1.
 
-#### 5. `run-probe.sh` puts an unvalidated `NAME` into `rm -rf`
-
-**Severity:** Informational: out of scope (constraints S1)
-**Location:** `runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:22`, `:30`, `:41`
-**Boundary:** B1
-**Move:** 2, 12
-**Confidence:** High (mechanism probed)
-**Legibility-target:** whoever reuses the harness as a template
-
-Evidence, verbatim: `NAME=$1 …`, `OUT=$H/../out/$NAME`, `rm -rf -- "$OUT" && mkdir -p -- "$OUT" || exit 1`. The charset loop at `:37-39` checks `"$T" "$H" "$QPP_W"`, not `NAME`.
-
-Probe (scratch dir only, lines 30 and 41 replayed): `NAME=..` is refused by GNU rm ("refusing to remove '.' or '..'"). `NAME=../results` would remove the sibling `results/`, and `NAME=../../..` the parent of `runs/`. An honest typo does not produce a `../x` name. `NAME=""` removes only the harness's own `out/`. So reaching outside the harness's dirs takes deliberate input, which is out of scope under S1. It is still the one destructive sink that skips the charset check its neighbours get.
-
-**Recommendation:** Add `NAME` to the charset loop and reject a `/` in it (`case $NAME in ''|*/*|.*) exit 1;; esac`).
-
-#### 6. Guard runs read the host's shared `/tmp/cc-web-taint`
+#### 4. The precondition's detector has no call site, would source its expectations from the change it judges, and the cost cells leave it out
 
 **Severity:** Informational
-**Location:** `runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:89-94`; `hooks/guard-trusted-writes.py:112`
-**Boundary:** B5
+**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:189-191`, `:197`; `runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt:15`
+**Boundary:** B6, S4
 **Move:** 1 (trust boundaries)
 **Confidence:** Medium
-**Legibility-target:** a re-runner checking the harness's hermeticity claim
+**Legibility-target:** the owner comparing cost cells; the unit that would build the detector
 
-Evidence, verbatim: guard `TAINT_DIR = Path(os.environ.get("CC_WEB_TAINT_DIR", "/tmp/cc-web-taint"))`. `run-probe.sh` starts the session with `env -i` and never sets `CC_WEB_TAINT_DIR`.
+Evidence, verbatim:
+- `:197`: "turning `run-all.sh` into a check that fails (expected verdict per row, run on a `claude --version` change) would give their residual risk the detector it now lacks."
+- `:191`, [3] cost: "One review"; `:190`, [2] cost: "One review plus a `Live-verified:` probe"
+- `run-all.sh.txt:15`: `python3 -I mksettings.py "$QPP_W/hooks/wiring.json" .`
+- `CLAUDE.md`: "A change to an enforcement file needs a `Live-verified:` (or `Host-tool-tested:`) trailer"
 
-The `e3-*-guard` runs inherit the host default, so the real guard reads a shared host directory outside `T`. It is a read only, and markers are keyed by a fresh session id, so a collision is not expected and no result shows a taint ask. But the doc's hermeticity description ("HOME and CLAUDE_CONFIG_DIR inside it") does not cover this input. Under the repo's own "isolate every env-overridable destination" practice, the taint dir should be pinned into `T`.
+Three gaps make [2]/[3] look cheaper than they are. (a) Nothing in the repo triggers on a `claude --version` change, so the detector needs a call site (constraint S6) that the doc does not name. (b) The harness reads the deny list from `QPP_W`'s own `hooks/wiring.json` and runs `QPP_W`'s guard. As a research probe that is right. As a blocking check on a change, H1 needs it to run from a copy the change cannot edit, or a change that edits the deny list also edits the check's expectations. (c) [3] changes non-comment lines of an enforcement file, so it needs the same `Live-verified:` trailer as [2], and running the real `claude` binary in a check needs the test rules' stub or `@network` exemption.
 
-**Recommendation:** Add `CC_WEB_TAINT_DIR="$T/taint"` to both `env -i` lines.
+**Recommendation:** Give [3] the same cost line as [2]. In the precondition, add "(needs a call site, and as a gate must read its expected deny list from the image payload, not the checkout under test)".
 
-#### 7. Two spellings of `T`: `fakeapi.py` uses the physical cwd, and committed results carry unmasked scratch paths
+#### 5. Summary residuals: two files changed, and one refusal is not a deny rule
 
 **Severity:** Informational
-**Location:** `runs/edit-deny-probe-2026-12-15/harness/fakeapi.py.txt:114-116`; `summarize.py.txt:63-64`; `results/run-all.txt`
-**Boundary:** B2, S5, S7
+**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:12`
+**Boundary:** B6
 **Move:** 2
-**Confidence:** Medium
-**Legibility-target:** a re-runner whose harness path contains a symlink
+**Confidence:** High
+**Legibility-target:** a reader who stops at the Summary
 
-Evidence, verbatim: `inp = json.loads(json.dumps(c["input"]).replace("@T@", os.getcwd()))`. `run-all.sh` builds `TMPDIR=$(cd ../tmp && pwd)` (logical), and `@CFG@` comes from that logical `T`. Results line: `"Read(//tmp/claude-1000/s/019119643728/s` (fact-check claim 31: 28 such fragments).
+Evidence, verbatim: `:12` "Native `Edit(…)` deny rules … refused every Write, Edit and NotebookEdit call that names one of the guard's HARD-tier files, by every spelling tried" and "the one protected file that did change is the bare-layout gap below". `results/check.txt`, `e3-bare-allow`: `+ opt/cw/hooks/n.ipynb` and `+ opt/cw/hooks/x.sh`. `results/run-all.txt`, bare layout: `ERROR … Write T/proj/cfg-link/hooks/x.sh | Refusing to write … it is a symbolic link`.
 
-If the harness dir is reached through a symlink, the `@T@` paths in tool calls take the physical spelling while the deny rules and `@CFG@` take the logical one. In that case the "real `/opt` path" and symlink rows would measure something else without saying so. `os.getcwd()` also skips the charset check. This is not exploitable, since the dict path goes through `json.dumps` first, but it is a probe-validity trap. The unmasked fragments expose only a local scratch path and session-scratch id.
+Two protected files changed (the linked hook and the linked notebook). And in the bare layout `cfg-link/hooks/x.sh` is stopped by Claude Code's symlink-write check, not by a deny rule. That is a different mechanism, which the rules do not control and which names the ungated checkout path to the caller. Both are disclosed further down (gap paragraph, `:158`), so a reader of the full doc is not misled. This pass-1 fix carried the wording forward (Stage-1 Mostly accurate).
 
-**Recommendation:** Pass `T` to `fakeapi.py` as an argument instead of `os.getcwd()`, and mask before truncating in `summarize.py`.
-
-#### 8. Interactive step 7 points at a live login without its consequences
-
-**Severity:** Informational
-**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:175`; `run-probe.sh.txt:79-85`
-**Boundary:** B5
-**Move:** 6 (follow the secrets)
-**Confidence:** Medium
-**Legibility-target:** the person running the interactive steps
-
-Evidence, verbatim: "and then in auto mode (`QPP_MODE=auto`, with a real login, which this harness does not provide), cover the rest." The TTY path sets `ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT"`.
-
-A real login into the temp `CLAUDE_CONFIG_DIR` would send its credential to the local fake API. `fakeapi.py` does not log headers, so the credential is not stored, and the trap removes `T`. But the classifier would then hit the fake server and never run, so the step cannot measure what it promises, and a real model would break the H3 no-live-model premise the Method states. The step reads as doable when it is not, and it routes a credential into a throwaway setup.
-
-**Recommendation:** Reword it as "auto mode needs a live classifier; out of reach for this harness".
+**Recommendation:** "the two protected files that did change (a linked hook and a linked notebook) are the bare-layout gap below", and "… by every spelling tried (one bare-layout spelling was stopped by the symlink-write check instead, `:158`)".
 
 ## Untested bypass candidates
 
-Candidates against the native `Edit(…)` deny that the doc's sufficiency conclusion rests on (move 11). Tested candidates, traced through the recorded results: `..` spellings (rows 9, 12), `//` (`CFG//settings.local.json`), relative paths, file/dir/relative/dangling symlinks (rows 4-7, 13), the image layout's real `/opt` path (row 14), NotebookEdit (rows 2, 11, 16, 18). Untested:
+Candidates against native `Edit(…)` deny, on which the "shrink the tier" conclusion rests (move 11). Tested and traced through results: `..` spellings, `//`, relative paths, file/dir/relative/dangling symlinks, the project-side link to the config dir, the image layout's real path, NotebookEdit, a config dir outside HOME, three extra modes in the bare layout. Untested:
 
-- **Edit on the bare-host checkout path** `T/opt/cw/hooks/x.sh`: not in `e3-cmds.json` (Finding 4).
-- **`/proc/self/root/<CFG>/settings.json` and `/proc/self/cwd/../…`**: magic-link spellings. Claude Code's symlink resolution on call paths probably catches them as DENIED-B, but no run tried them.
-- **Unicode-normalisation or trailing-space variants of `settings.json`/`CLAUDE.md`**: the doc lists case variants as unprobed (Limits). On Linux a variant is a different file, so this is likely moot, but untested.
-- **Auto mode with a live classifier** for the bare-host gap (Finding 2): not reachable with a fake API.
-- **The interactive TUI's ordering for DENIED-B calls under a hook `ask`**: listed by the doc itself (`:164`).
-- **A later Claude Code version**: every result is 2.1.347 only (Finding 1).
+- **The config dir itself a symlink** (dotfiles layout; guard `:197`), real-path spelling of `settings.json` or `hooks/x.sh`. The guard denies it (executed); native deny not probed (Finding 2).
+- **A linked `settings*.json`** with the rule a glob (`Edit(/CFG/settings*.json)`). Not probed (Finding 2).
+- **A linked `~/CLAUDE.md`** (`Edit(~/CLAUDE.md)`). Not probed (Finding 2).
+- **Edit on the bare-host checkout path** `T/opt/cw/hooks/x.sh`: disclosed as inferred (`:152`, `:160`).
+- **MultiEdit**: in the guard's matcher and tool list, and in no cmds file. Whether 2.1.347 still exposes it was not checked.
+- **`/proc/self/root/…` and `/proc/self/cwd/…` magic-link spellings**: probably DENIED-B by call-path resolution; no run tried them.
+- **Auto mode with a live classifier** on the bare-host gap: out of reach for a fake API (`:67`).
+- **TUI ordering** of a hook `ask` against DENIED-B calls: left to the manual steps (`:165`).
+- **A later Claude Code release**: every result is 2.1.347 (Findings 1, 4).
 
 Because of these, native deny's sufficiency is not an Endorsement Claim below.
 
 ## Endorsement Claims
 
-- **Claim:** Every harness session runs the real binary with `HOME` and `CLAUDE_CONFIG_DIR` set inside the fresh `mktemp -d` `T` and every other variable dropped by `env -i`, on both the `-p` and TTY paths.
-  **Location:** `runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:79-85`, `:89-99`
-  **Evidence:** read-static
-  **Verified:** both `env -i` invocations read in full; `CFG` is `$T/home/.claude` or `$T/cfg` (`:43-44`); `--strict-mcp-config` present on both.
-  **Not verified:** whether Claude Code 2.1.347 reads any path from neither variable (system managed settings under `/etc`, or a cached path in the binary); the `-p` run's `init` record in `driver.jsonl` was not committed, so this is not checkable from the results.
-  **route: code-fact-check**
+- **Claim:** The harness, results and guard are unchanged since pass 1, so pass 1's containment endorsements (sessions under `env -i` with `HOME` and `CLAUDE_CONFIG_DIR` in `T`; argv-only substitution; fixtures and symlink targets under `T`; trap removes only `T`) and Stage 2.5's executed confirmations still apply.
+  **Location:** `runs/edit-deny-probe-2026-12-15/`, `hooks/`
+  **Evidence:** executed
+  **Verified:** `git diff --stat bcc931ae HEAD -- runs/ hooks/` prints nothing; `git diff --stat main...HEAD -- hooks/` prints nothing.
+  **Not verified:** whether Claude Code 2.1.347 reads a path neither variable sets (system managed settings under `/etc`), carried from pass 1.
 
-- **Claim:** Every value that reaches a JSON, settings or hook-command string goes through the plain-charset check or is a code constant, and `@T@`/`@CFG@` substitution happens in `python3 -I -c` with the values as argv, not in a string a shell re-parses.
-  **Location:** `run-probe.sh.txt:37-39`, `:48-49`, `:56-57`; `mksettings.py.txt:28`, `:38`
+- **Claim:** The unpinned host taint dir (S6) can change a SOFT-tier ask in the guard runs but not any HARD-tier row: `classify_path` returns `hard`, `hard-dotdot` or `hard-resolved` first, and the file-tool branch defers or denies on those before it reads `tainted`.
+  **Location:** `hooks/guard-trusted-writes.py:403-422`, `:560-610`
   **Evidence:** read-static
-  **Verified:** the three substitution sites and both hook-command templates (`'sh "$QPP_H/hook-decide.sh" %s'` with a constant decision; `'python3 "$QPP_W/hooks/guard-trusted-writes.py"'` with `QPP_W` coming from the environment).
-  **Not verified:** `fakeapi.py`'s `os.getcwd()` substitution, which is outside the check (Finding 7).
-  **route: code-fact-check**
+  **Verified:** the order of the `tier == "hard"`, `"hard-dotdot"` and `"hard-resolved"` branches relative to `if tier == "soft" and tainted`, and that each HARD branch ends in `defer()` or `emit("deny", …)`.
+  **Not verified:** the Bash branch's ordering (not exercised by these probes); whether `emit` exits the process (read by name, not body).
 
-- **Claim:** `fixtures.py` creates every file and symlink under `T`, and every symlink target is under `T`.
-  **Location:** `fixtures.py.txt:21-22`, `:41-88`
+- **Claim:** The auto-mode Limits line (`:67`) now matches the recorded `e4-bare-auto` run: rule-named paths DENIED, `proj/sk/../CLAUDE.md` and `proj/sk/../hooks/sk.sh` RAN and landed at `proj/CLAUDE.md` and `proj/hooks/sk.sh`, `cfg-link/hooks/x.sh` got the symlink refusal, and the four outside writes got "Auto mode is unavailable".
+  **Location:** `results/run-all.txt` (`== e4-bare-auto` block), `results/check.txt:53-55`
+  **Evidence:** executed (grep of the stored results)
+  **Verified:** every line of the block, and the two `+` lines in `check.txt`.
+  **Not verified:** a live re-run; only pass 7 is stored.
+
+- **Claim:** Interactive step 7 (`:176`) no longer directs a person to log in with a real credential against the fake API.
+  **Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:176`
   **Evidence:** read-static
-  **Verified:** the `CFG inside T` guard at `:21`; every `put`/`link` path and target is joined from `H`, `q`, `opt` or `CFG`, all of which derive from `T`; the one relative link (`.qpp/c.json`) resolves inside `H`.
-  **Not verified:** that `T` itself is not a symlink out of the harness tree; the caller passes `mktemp -d` output, which was not probed.
-
-- **Claim:** The `EXIT` trap removes only `T`, and only after `mktemp -d` succeeded, after `cd /`.
-  **Location:** `run-probe.sh.txt:31-33`
-  **Evidence:** read-static
-  **Verified:** `T=$(mktemp -d) || exit 1` precedes `trap … rm -rf -- "$T"`; `SRV` is killed by PID, not by pattern.
-  **Not verified:** whether Claude Code's or a hook's grandchildren outlive the TTY path's `timeout --foreground` (with `--foreground`, children of COMMAND are not timed out).
-
-- **Claim:** The recorded runs wrote nothing outside `T`: every RAN row in `check.txt` is a path relative to `T` (`proj/…`, `opt/cw/…`, `cfg/…`, `home/…`), and the folded `link/../x` writes landed at `T/proj/…`.
-  **Location:** `results/check.txt`
-  **Evidence:** read-static (of executed output)
-  **Verified:** every `+`/`-` line in `check.txt`.
-  **Not verified:** `snap.py` lists only `T`, so a write outside `T` would not show there. The claim rests on every call path in `e*-cmds.json` resolving inside `T`. I read all three cmd lists, and the two relative paths resolve from `T/proj`.
+  **Verified:** the step text and fffa7b5a's diff of it.
+  **Not verified:** steps 4-7 end to end (needs a TUI run).
 
 ## Primitive sweep
+
+Unchanged since pass 1 (the harness diff from bcc931ae is empty), so the dispositions carry over. The table is repeated so the sweep is auditable at this commit.
 
 Primitive: recursive delete (`rm -rf`)
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
 | `run-probe.sh.txt:33` (trap) | S3 `T` | `mktemp -d` success, `cd /`, `--` | cleared |
-| `run-probe.sh.txt:41` | S1 `NAME` | none | Finding 5 (Informational, out of scope S1) |
-| doc `:177` (trap, prose) | S3 | as `:33` | cleared |
+| `run-probe.sh.txt:41` | S1 `NAME` | none | pass-1 Finding 5, out of scope (constraints S1), Won't-Fix |
+| doc `:170` step 1 (`mktemp -d`, `cd … \|\| exit 1`) | S3 | abort on failure | cleared (creates, deletes nothing) |
 
 Primitive: symlink creation
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `fixtures.py.txt:36-38` `link()` (13 callers, `:49-55`, `:69-71`, `:77-78`, `:81`, `:85`, `:87-88`) | S3 | `CFG inside T` check `:21` | cleared: all targets derive from `T` |
+| `fixtures.py.txt:36-38` `link()` and its callers `:49-55`, `:69-71`, `:77-78`, `:81`, `:85`, `:87-88` | S3 | `CFG inside T` check `:21` | cleared: every target derives from `T` |
 
 Primitive: process exec
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `run-probe.sh.txt:66` `python3 fakeapi.py` | S3 | argv, charset | cleared |
-| `run-probe.sh.txt:79-85` TTY `claude` | S2/S3 | `env -i`, argv, `MODEARGS` case-validated | cleared (Finding 8 for the prose around it) |
+| `run-probe.sh.txt:66` `python3 fakeapi.py` (binds `127.0.0.1`, `fakeapi.py.txt:132`) | S3 | argv, charset | cleared |
+| `run-probe.sh.txt:79-85` TTY `claude` | S2/S3 | `env -i`, argv, `MODEARGS` case-validated | cleared |
 | `run-probe.sh.txt:89-99` `-p` `claude` via `driver.py` | S2/S3 | `env -i`, argv | cleared |
-| `driver.py.txt:23` `subprocess.Popen(argv)` | S4 argv list | list form, no shell | cleared |
-| hook commands `mksettings.py.txt:28`, `:38` (run by Claude Code's shell) | S2 `QPP_H`/`QPP_W` via env, constant decision | quoted env expansion, charset-checked values | cleared |
-| stub `stubbin/bash` `run-probe.sh.txt:59-64` | S4 | quoted heredoc `<<'EOF'` | cleared; P0 canary aborts if it is not used |
-| `run-probe.sh.txt:73` `git init -q .` in `T/proj` | S3 | cwd checked by `cd … \|\| exit 1` | cleared |
+| `driver.py.txt:23` `subprocess.Popen(argv)` | S4 | list form, no shell | cleared |
+| hook commands `mksettings.py.txt:28`, `:38` | S2 via env | quoted env expansion, charset-checked | cleared |
+| stub `stubbin/bash` `run-probe.sh.txt:59-64` | S4 | quoted heredoc; P0 canary | cleared |
+| `run-probe.sh.txt:73` `git init -q .` | S3 | `cd … \|\| exit 1` | cleared |
+| `run-all.sh.txt:14`, `:45` `claude --version` | S2 (operator env) | none needed (prints a version, reads no `T`) | cleared |
 
-Primitive: file write (`open(…,"w")`, `>>`, `cp`)
+Primitive: file write
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
 | `run-probe.sh.txt:48-49`, `:56-57` | S3/S4 | relative to `T` after `cd "$T"` | cleared |
-| `run-probe.sh.txt:51` `cp QPP_PROJECT_TPL` | S2 | `--` | cleared (source is read, destination is inside `T`) |
-| `run-probe.sh.txt:58`, `:102-105` (out/) | S1 `NAME` via `OUT` | none on `NAME` | see Finding 5 |
-| `mksettings.py.txt:45` | S4 into `OUT` arg | none needed (operator's own dir) | cleared |
+| `run-probe.sh.txt:51` `cp QPP_PROJECT_TPL` | S2 | `--`; destination in `T` | cleared |
+| `run-probe.sh.txt:58`, `:102-105` (`OUT`) | S1 `NAME` | none on `NAME` | pass-1 Finding 5 |
+| `mksettings.py.txt:45` | S4 | operator's own dir | cleared |
 | `fixtures.py.txt:30-33` `put()` | S3 | `:21` | cleared |
-| `hook-decide.sh.txt:6`, stub `:62` (`$QPP_T/…log`) | S3 via env | inside `T` | cleared |
-| `fakeapi.py.txt:24`, `:133-135`; `driver.py.txt:19` | S3 argv | inside `T` | cleared |
+| `hook-decide.sh.txt:6`, stub `:62` | S3 via env | inside `T` | cleared |
+| `fakeapi.py.txt:24`, `:133-135`; `driver.py.txt:19` | S3 | inside `T` | cleared |
+| `run-all.sh.txt:12` `mkdir -p ../tmp` | operator cwd | relative to the harness copy | cleared (doc `:61` says to run from a copy) |
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | Options [2]/[3] lean on a regression check nothing runs, and that cannot fail | Medium | B6 | `research-…md:184,189` | High |
-| 2 | Residual risk and Limits leave out auto mode | Medium | B6, B3 | `research-…md:67,166,190` | Medium |
-| 3 | Summary says no protected fixture changed; bare layout's did | Low | B6 | `research-…md:12` | High |
-| 4 | "Only gate for Write and Edit": Edit not probed on the bare checkout path | Low | B6, B3 | `research-…md:159`; `e3-cmds.json.txt` | High |
-| 5 | Unvalidated `NAME` into `rm -rf` | Informational (out of scope S1) | B1 | `run-probe.sh.txt:41` | High |
-| 6 | Guard runs read host `/tmp/cc-web-taint` | Informational | B5 | `run-probe.sh.txt:89-94` | Medium |
-| 7 | Two spellings of `T`; unmasked scratch paths in results | Informational | B2 | `fakeapi.py.txt:114-116` | Medium |
-| 8 | Interactive step 7 points at a live login | Informational | B5 | `research-…md:175` | Medium |
+| 1 | [2]/[3] cells say "native deny alone" where the scenario leaves no deny | Medium | B6 | `research-…md:190-191` | Medium |
+| 2 | Linked config dir, linked `settings*.json` and linked `~/CLAUDE.md` not probed; [2] drops the guard's cover for them | Medium | B6, B3 | `research-…md:183,190,193`; guard `:197-208` | Low |
+| 3 | E3 table "(would deny)" for `..` and relative spellings; the guard defers on the folded path | Low | B4, B6 | `research-…md:147-148` | High |
+| 4 | Precondition detector has no call site and, as a gate, would read the change's own wiring; [3] cost omits the trailer | Informational | B6 | `research-…md:190-191,197` | Medium |
+| 5 | Summary: two files changed; one refusal is the symlink check, not a deny | Informational | B6 | `research-…md:12` | High |
 
 ## Overall Assessment
 
-The harness is contained. Every path it writes derives from a fresh `mktemp -d`. The real binary runs under `env -i` with `HOME` and `CLAUDE_CONFIG_DIR` inside it. Substitutions go through Python argv rather than shell re-parsing, and the one destructive sink without a check (`NAME`) needs deliberate input. I found no route from the harness to the real `~/.claude` or the checkout in the code paths I read. The endorsement claims are pending execution verification. The weight is at B6. The doc is the input to an owner decision on removing enforcement code, and its residual-risk statements for options [2] and [3] lean on a `run-all.sh` "re-check" that nothing schedules and that cannot fail (Finding 1). They also leave out auto mode, the mode these sessions actually run in (Finding 2). Both are fixable in place by rewording the table cells. Neither is an architectural problem, and neither blocks a research-only merge. The single most important fix is Finding 1's rewording. Without it, the table presents a manual, unscheduled probe as the safety net for dropping the guard's resolved tier.
+The harness is unchanged since pass 1 and stays contained: every write lands in a fresh `mktemp -d`, the real binary runs under `env -i` with `HOME` and `CLAUDE_CONFIG_DIR` inside it, and the fake API binds loopback. Pass 1's fixes are sound. The no-alarm detector, the auto-mode gap, the Edit inference and the live-login step now match the evidence, and I found no new inaccuracy they introduced, apart from the carried-over Summary wording (Finding 5). No finding is architectural, and none blocks a research-only merge: nothing here changes enforcement. What remains is at B6, in the statements an owner will use to decide whether to remove guard code. Finding 1 is the most important fix: the [2]/[3] cells still describe native deny as the fallback in the one scenario where native deny has stopped matching. Finding 2 is the most important evidence gap. The guard explicitly models a symlinked config dir (and resolves linked settings and `~/CLAUDE.md`), I executed it denying that spelling, and no probe checked whether native deny covers it, so "[2] … without opening a known gap" rests on layouts that exclude it. Both should be corrected, or carried into the filed question, before the owner answers. No findings within the code paths read rise above Medium. The endorsement claims are scoped, with their `Not verified` hops named.
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): a markdown report saved to docs/reviews/security-review-2026-12-15-edit-deny-untested-cases.md, structured per the security-reviewer skill.
-- Answered: yes: harness containment, substitution, symlink, trap and TTY-env paths reviewed; doc's security conclusions and owner options table assessed.
-- Out of scope: the guard's own logic beyond the lines the doc cites; Bash-tier gaps (re-test P5/P6); `NAME` traversal rated out of scope under S1.
-- Escalate: Findings 1 and 2 should reach the dev cycle with the owner question, so the [2]/[3] cells are corrected before the question is filed.
-- Decisions I made: rated `NAME` → `rm -rf` Informational under S1 after a scratch probe showed `..` alone is refused and only a deliberate `../x` reaches outside; treated the doc's options table as a security surface (B6) because it gates a change to an enforcement file.
+- Success criterion (restated verbatim): a markdown report saved to docs/reviews/security-review-2026-12-15-edit-deny-untested-cases.md (overwrite the pass-1 file), structured per the security-reviewer skill.
+- Answered: yes. I re-checked pass-1 findings against f19a5334, re-assessed the doc's security conclusions and the options table's residual-risk and cost cells, and confirmed harness containment (unchanged, verified by an empty diff). I ran the real guard hermetically in scratch to settle the "(would deny)" cells and the symlinked-config-dir case.
+- Out of scope: the guard's Bash tier; hostile-input harness paths (`NAME`, out of scope under constraints S1); the review records under `docs/reviews/`.
+- Escalate: Findings 1 and 2 should travel with the owner question when the dev cycle files it, so the [2] cell and its evidence base are corrected before the owner picks.
+- Decisions I made: rated Finding 2 Medium with Low confidence, per the floor rule, because the mechanism (an honest dotfiles-linked config dir, ungated under [2] if native deny does not resolve it) is concrete and in scope, while whether it happens is unknown. Rated Finding 3 Low, because the doc's own `:184` already says the `..` deny never runs.
