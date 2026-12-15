@@ -199,8 +199,9 @@ _stamp_harness_hash() {
 }
 
 # The stamp's first line. Bump it whenever the set or meaning of the lines
-# changes, so every older stamp reads as stale ("stamp format") rather than as
-# a changed input.
+# check_report_stamp reads changes, so every older stamp reads as stale
+# ("stamp format") rather than as a changed input. The no-workflow arm's
+# trailing "arm" line (below) is never read, so adding it needed no bump.
 REPORT_STAMP_FORMAT="format 2"
 
 # report_stamp <skills_test_dir> <skill> <fixture>: the provenance stamp of a

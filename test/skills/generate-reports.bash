@@ -418,10 +418,10 @@ for f in "$FIXTURE_DIR"/*; do
   if [ -n "$FIXTURE_PREFIX" ]; then
     [[ "$(basename "$f")" == ${FIXTURE_PREFIX}* ]] || continue
   fi
-  # The arm infix is reserved: such a fixture's skill-arm files would be
+  # The arm suffix is reserved: such a fixture's skill-arm files would be
   # another fixture's no-workflow files.
   if [[ "$(basename "$f")" == *.no-workflow ]]; then
-    echo "Error: fixture name ends in the reserved arm infix .no-workflow: $(basename "$f")" >&2
+    echo "Error: fixture name ends in the reserved arm suffix .no-workflow (it would share the no-workflow arm's file names): $(basename "$f")" >&2
     exit 1
   fi
   fixtures+=("$f")

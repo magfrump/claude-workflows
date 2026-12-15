@@ -1,8 +1,8 @@
-Commit: f9aeebed
-Fact-check runs: 1
+Commit: f732ad6c
+Fact-check runs: 1, 1
 # Code Review Rubric
 
-**Scope:** feat/no-workflow-baseline-arm, full branch 9c29f339...f9aeebed (pass 1, `--loop-pass`) | **Reviewed:** 2026-12-15 | **Status: 🟡 CONDITIONAL PASS** — 5 amber item(s) awaiting resolution or justification
+**Scope:** feat/no-workflow-baseline-arm; pass 1 full branch 9c29f339...f9aeebed, pass 2 f9aeebed..f732ad6c (both `--loop-pass`) | **Reviewed:** 2026-12-15 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
 ---
 
@@ -35,6 +35,11 @@ None.
 | C5 | The cut unit says to re-run both arms, but the baseline's inputs do not change with a workflow edit (`research doc:187`). | performance #1 | Informational | for-author | — | Fixed a4d677a8 |
 | C6 | Research-doc wording: "not by exit code" (runs are judged by exit code and result event, :10); skill-arm stamps did change (harness line, :17); outcome table cites (dd1 r:5-9 has 3 rows and the cron is pruned on delay; dd2's 22 KB is r:3, :84); "labelled no assumption" vs dd2 r:12's caveat (:124). | Fact-check claims 1, 4, 13, 19 | Mostly Accurate (loop records) | for-author | — | Fixed a4d677a8 |
 | C7 | Refusal quotes with `%q` while `FIXTURE_*` errors use `'...'`; matches the `CLAUDE_FLAGS` precedent. | api-consistency #5 | Informational | for-author | — | Won't-Fix (matches the CLAUDE_FLAGS `%q` precedent; no override-log row: green, no human decision) |
+| C8 | Research doc :17 "as for any generator edit": the harness hash skips comment and blank lines, so only a code-line edit changes it (pass 2). | Fact-check pass 2, claim 2 | Mostly Accurate (loop records) | for-author | — | Fixed (pass-2 fix commit) |
+| C9 | Refusal message says "infix" for what the code calls `ARM_SUFFIX` and the rule calls an ending (`generate-reports.bash:421-425`) (pass 2). | api-consistency pass 2 #1 | Minor | for-author | — | Fixed (pass-2 fix commit) |
+| C10 | The stamp-format bump rule read as universal next to the arm-line exception (`runner-contract.bash:201-216`) (pass 2). | api-consistency pass 2 #2 | Informational | for-author | — | Fixed (pass-2 fix commit) |
+| C11 | The new `skill_has_reports` negative case sits in `generate-reports-arm.bats`, apart from its siblings in `eval-helpers-gating.bats` (pass 2). | api-consistency pass 2 #3 | Informational | for-author | — | Won't-Fix (the function-level test covers all three consumers; the arm suite is where the arm's contract lives; green, no human decision, so no override-log row) |
+| C12 | `skill_has_reports` ignores `.failed` markers, so an all-failed skill-arm regeneration reads as NOT RUN, not a failure; pre-existing on main, unmasked here (`runner-contract.bash:144-151`) (pass 2). | security pass 2 #1 | Informational | for-author | — | Deferred (out of this brief's scope; revisit trigger: a skill-arm regeneration that fails on every fixture; listed for the cycle in the research doc) |
 
 ---
 

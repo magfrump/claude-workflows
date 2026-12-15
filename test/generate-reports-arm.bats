@@ -193,14 +193,14 @@ EOF
   done
 }
 
-@test "a fixture named with the reserved .no-workflow infix is refused before any run" {
+@test "a fixture named with the reserved .no-workflow suffix is refused before any run" {
   mv "$TEST_TMPDIR/test/skills/demo/fixtures/tc-1-thing" \
     "$TEST_TMPDIR/test/skills/demo/fixtures/tc-1-thing.no-workflow"
   local arm
   for arm in skill no-workflow; do
     REPORT_ARM="$arm" run bash "$GEN" demo
     [ "$status" -eq 1 ] || { echo "$arm accepted it: $output"; return 1; }
-    [[ "$output" == *"reserved arm infix .no-workflow: tc-1-thing.no-workflow"* ]]
+    [[ "$output" == *"reserved arm suffix .no-workflow (it would share the no-workflow arm's file names): tc-1-thing.no-workflow"* ]]
     [ -z "$(ls "$CALLS")" ]
   done
 }

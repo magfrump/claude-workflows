@@ -14,7 +14,7 @@
 
 ## Invariants
 
-- The skill arm's argv, file names and stamp format are unchanged; its stamps' informational `harness` line does change, as for any generator edit, which only warns (a stamp's `runner` line gates freshness, so `test/skills/divergent-design/runner.bash` is not edited).
+- The skill arm's argv, file names and stamp format are unchanged; its stamps' informational `harness` line does change, as for any edit to a generator code line, which only warns (a stamp's `runner` line gates freshness, so `test/skills/divergent-design/runner.bash` is not edited).
 - Headless rule (repo `CLAUDE.md`): no `--bare`, least access, `--strict-mcp-config`, judge by the envelope. The new arm passes the same flags; only `--system-prompt-file` and `fixture_base` drop out.
 - Fail closed (constraint H2, gates refuse loudly): an unknown `REPORT_ARM` refuses before any run and names the value.
 
@@ -142,3 +142,4 @@ No cut is proposed for the over-trigger, 200k-context, ritual, one-owner, routin
 - RPI fixtures under `test/skills/research-plan-implement/`, which the brief and the audit assumed exist, so W1, W2 and the RPI half of the routing layer can be measured with this arm.
 - DD fixtures with no dominant option (two or more options survive the hard constraints), so the routing layer's real question, whether wider divergence changes the decision, has data.
 - A run with hooks and the global CLAUDE.md loaded (not `--safe-mode`), which is the only way to measure G1-G3 overtriggering; that needs a different isolation design than this runner's.
+- Found in review, not part of this measurement: `skill_has_reports` (`test/skills/runner-contract.bash`) ignores `.failed` markers, so a skill-arm regeneration that fails on every fixture reads as NOT RUN rather than failing (pre-existing on main; the five no-workflow reports had masked it on this branch until they stopped counting).
