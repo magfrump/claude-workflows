@@ -17,7 +17,7 @@ Relevant paths: hooks/guard-trusted-writes.py, hooks/auto-approve-allowed-comman
 | 3 | Claude Code's deny matcher misses quote and backslash spellings (host check Q-176: spellings 2, 3, 7, 9 ran) | **Closed.** All nine Q-176 spellings are denied, with or without an allow hook. | P2 |
 | 4 | A glob spelling that never holds the denied string gets past the deny matcher | **Still open.** `cat x.q092-c*nary` runs against `Bash(*.q092-canary*)`. A variable spelling prompts. | P5 |
 | 5 | Decision-log row 53's four constructs (arithmetic, heredoc body, `VAR=` prefix, redirect target) | **Closed natively** when no hook answers: all four prompt. **Not closed against a hook `allow`**: an allow-all hook made three of the four run. The redirect to `~/.bashrc` still prompted. | P3 |
-| 6 | A hook `allow` is final apart from deny rules | **Holds, with two exceptions seen:** an `ask` rule still prompts (P4c), and a write outside the working directories still prompts (P3). | P3, P4c |
+| 6 | A hook `allow` is final apart from deny rules | **Holds, with two exceptions seen:** an `ask` rule still prompts (P4c), and a redirect to `~/.bashrc` still prompts (P3). That second one is specific to the file: in the final review's probe, redirects to `~/plain-outside.txt` and `/var/tmp/…` under the same allow-all hook ran (`docs/reviews/code-fact-check-report.md`, claim 3). | P3, P4c |
 | 7 | "Deny rules don't cover Bash" (guard) and "Read() rules do not cover Bash" (wiring) | **Mostly obsolete for literal paths.** `Edit(path)` deny now blocks `>`, `>>`, `tee`, `cp`, `mv`, `sed -i` and `cd ~ && … > rel`. `Read(path)` deny blocks `cat`, `<` and `cp` from the path. Still not covered: a `$HOME` spelling and a `$(…)` in the command, which prompt instead of being denied, and an interpreter write (`python3 -c 'open(…)'`), which ran. | P5, P6 |
 | 8 | (new) Claude Code and the auto-approve hook read the same allow rules | **False in an untrusted workspace.** Claude Code ignores project `permissions.allow` there; the hook still approves from them. | P4b |
 | 9 | (new) The hook's `Bash(a b:*)` covers `a b/x` the way Claude Code's rule does | **False.** Claude Code prompts for `bats test/foo.bats` under `Bash(bats test:*)`; the hook approves it. | P4a, corpus |
@@ -26,27 +26,28 @@ The auto-approve hook's bats corpus, run against native matching alone (Acceptan
 
 ## Method
 
-Every probe is one Claude Code session in non-interactive mode (`claude -p`, stream-json in and out). It runs against a fake Messages API on 127.0.0.1 (`fakeapi.py`, Appendix A), not a model. The fake answers each request with a scripted `tool_use` for the next command in a list, so Claude Code's own hook and permission pipeline sees the exact command text. Nothing is rewritten by a model, and nothing spends the owner's quota. Each probe gets a fresh `mktemp -d` with its own `HOME` and `CLAUDE_CONFIG_DIR` inside it, entered with `cd` in the same script, aborting on failure. A dummy `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` point at the fake. `CLAUDE_CODE_SHELL` is a stub that records its argv and prints `QPP-RAN`, so no command under test ever executes. The run is wrapped in `timeout`, and the temp dir is removed afterwards.
+Every probe is one Claude Code session in non-interactive mode (`claude -p`, stream-json in and out). It runs against a fake Messages API on 127.0.0.1 (`fakeapi.py`, Appendix A), not a model. The fake answers each request with a scripted `tool_use` for the next command in a list, so Claude Code's own hook and permission pipeline sees the exact command text. Nothing is rewritten by a model, and nothing spends the owner's quota. Each probe gets a fresh `mktemp -d` with its own `HOME` and `CLAUDE_CONFIG_DIR` inside it, entered with `cd` in the same script, aborting on failure. A dummy `ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` point at the fake. `CLAUDE_CODE_SHELL` is a stub that records its argv and prints `QPP-RAN`, so no command under test executes. That holds in `run-probe.sh`'s default `stub` mode; the only other mode it accepts is `real`, which no probe here uses. The run is wrapped in `timeout`, and the temp dir is removed afterwards.
 
 The driver (`driver.py`) answers every permission prompt (`can_use_tool` over `--permission-prompt-tool stdio`) with `deny` and the message `QPP-PROMPTED`. Each call therefore ends in one of three observable states, read from the `tool_result` Claude Code sends back:
 
 - **RAN**: no prompt, and the stub shell was invoked (`QPP-RAN`).
 - **PROMPTED**: Claude Code asked; the driver refused (`QPP-PROMPTED`).
-- **DENIED**: Claude Code refused before any prompt ("Permission to use Bash with command … has been denied.").
+- **DENIED**: Claude Code refused before any prompt ("Permission to use Bash with command … has been denied."). `summarize.py` also gives this label to a tool-validation error raised before any permission check. Only NotebookEdit in P7 hit one, and P7 reads it from the message.
 
-Test hooks (`hook-decide.sh`) log the command they saw and return a fixed decision (`ask`, `allow` or nothing). Every one of the 49 sessions ended in a `result` envelope with `subtype: success` and `is_error: false`. The same verdicts came out on four full passes of `run-all.sh` (the last one adding P0 and P7) and on two corpus passes.
+Test hooks (`hook-decide.sh`) log the command they saw and return a fixed decision (`ask`, `allow` or nothing). Every one of the 49 sessions ended in a `result` envelope with `subtype: success` and `is_error: false`. Every full pass of `run-all.sh` gave the same verdicts. Five passes are kept: the third added P0 and P7, and the fourth pointed P6's interpreter row at the denied path. The corpus result comes from the one kept corpus pass, `compare.out`.
 
-Hook commands in the settings files find their scripts through `$QPP_H` and `$QPP_W`, which reach them through the environment. No path is substituted into a string a shell re-parses, and `run-probe.sh` refuses any temp, harness or checkout path outside a plain character set. A trap removes the temp dir and stops the fake API on every exit. `run-all.sh` starts with a canary (P0): an allow-listed `touch` must come back `QPP-RAN` with the stub's log naming it. If it does not, the run stops before any probe command is issued, so a release that ignored `CLAUDE_CODE_SHELL` could not make the commands under test execute.
+Hook commands in the settings files find their scripts through `$QPP_H` and `$QPP_W`, which reach them through the environment. No path reaches a hook command by substitution. The temp dir is substituted into probe command text (`@T@`), but only after `run-probe.sh` has refused any temp, harness or checkout path outside a plain character set. `run-probe.sh` also stops if `$QPP_W` holds no `hooks/`, because a missing checkout would make the real-hook probes run with no hook. A trap removes the temp dir and stops the fake API whenever `run-probe.sh` exits. A run killed by the outer `timeout` is the exception: it can leave the temp dir and an orphaned session, which lives until its own 120 s timeout. Each probe starts from an empty `out/<probe>/`, and `run-all.sh` stops if any probe fails to run. `run-all.sh` starts with a canary (P0): an allow-listed `touch` must come back `QPP-RAN`, and the stub's log, written in this pass, must name it. If either check fails, the run stops before any probe command is issued, so a release that ignored `CLAUDE_CODE_SHELL` could not make the commands under test execute. The final review checked this by seeding an old log and running P0 with a real shell: the run aborted.
 
 The probes follow the repo `CLAUDE.md` headless-call rule. There is no `--bare`, and `--strict-mcp-config` is passed. Runs are judged by the envelope and the per-call `tool_result`, never by an exit code. The default tool set stays on because Bash, Write and Edit are the tools under test. The "model" issues only the listed calls, and the shell runs nothing.
 
-Gotcha found while building it: in `-p` mode Claude Code **ignores project-tier `permissions.allow`** in a workspace without an accepted trust dialog. stderr says: "Ignoring 2 permissions.allow entries from .claude/settings.json: this workspace has not been trusted". Project-tier deny rules and project hooks still apply. So every probe that needs allow rules puts them in the user tier (`$CLAUDE_CONFIG_DIR/settings.json`). P4b turns this into a finding about the hook.
+Gotcha found while building it: in `-p` mode Claude Code **ignores project-tier `permissions.allow`** in a workspace without an accepted trust dialog. stderr says so, for example in P4b: "Ignoring 1 permissions.allow entry … this workspace has not been trusted". Project-tier deny rules and project hooks still apply. So every probe that needs allow rules puts them in the user tier (`$CLAUDE_CONFIG_DIR/settings.json`). P4b turns this into a finding about the hook.
 
 ### Limits
 
 - **Headless only.** Q-082 (the 2026-09-28 host test of hook `allow` against deny) and Q-176 (the 2026-10-16 host check of the deny matcher's spellings) ran in an interactive host session. These probes use the SDK prompt path. In every DENIED case the deny was decided before any prompt was raised, so the prompt surface should not matter. The interactive TUI was still not exercised.
 - **One version.** All results are for 2.1.347. The image installs `latest` (owner, Q-455 [3]), so the next release can change any row. `run-all.sh` re-runs the whole set in under a minute (about 15 s in this container).
-- **File tools.** MultiEdit is not in 2.1.347's tool set. NotebookEdit was not settled (P7). Symlinked paths into a denied directory were not probed.
+- **File tools.** MultiEdit is not in 2.1.347's tool set. NotebookEdit was not settled (P7). Symlinked paths into a denied directory were not probed. P7's rules name a stand-in directory (`~/.qpp/`), not the guard's real target paths in the config dir and the home dir, and no `CLAUDE_CONFIG_DIR` outside HOME was tried.
+- **Bash writers.** P5 and P6 probed six writers (`>`, `>>`, `tee`, `cp`, `mv`, `sed -i`) and three readers. `dd`, `install`, `ln`, `truncate`, `rsync` and others were not probed, so "Edit deny covers literal Bash writes" means these six.
 - **No sandbox.** Claude Code's Bash sandbox was not enabled. The cc-isolated image has none in use (Q-081, Q-125). Sandbox-dependent behaviour is out of scope.
 
 ## Design choices
@@ -112,7 +113,7 @@ P4d repeats this for the Write tool against `Edit(secret.txt)` deny. `ask`, `all
 
 ## P2: Q-176's nine spellings
 
-These are Q-176's deny rules, `Bash(*.q092-canary*)`, `Bash(rm -rf:*)`, `Bash(git push:*)` and `Bash(cat secret)`, with its nine commands. One run uses Q-176's test hook, which approves exactly those nine strings and stays silent on anything else; the other uses a silent hook. **All 18 calls are DENIED**, including the four that ran in Q-176: 2 `cat x.q092-ca""nary`, 3 `cat x.q092-c\anary`, 7 `cat "secret"` and 9 `git "push"`. The full output is in the `== p2-allow` and `== p2-silent` blocks of `run-all.sh`.
+These are Q-176's deny rules, `Bash(*.q092-canary*)`, `Bash(rm -rf:*)`, `Bash(git push:*)` and `Bash(cat secret)`, with its nine commands. One run uses an allow-all hook; Q-176's test hook approved exactly these nine strings, and they are the only commands issued. The other run uses a silent hook. **All 18 calls are DENIED**, including the four that ran in Q-176: 2 `cat x.q092-ca""nary`, 3 `cat x.q092-c\anary`, 7 `cat "secret"` and 9 `git "push"`. The full output is in the `== p2-allow` and `== p2-silent` blocks of `run-all.sh`.
 
 **Verdict: the quote and backslash gap Q-176 found is closed in Claude Code's own matcher on 2.1.347.** Q-176 recorded no version, so when it closed is unknown. The drift audit puts related fixes at 2.1.319 and 2.1.325 (unverified).
 
@@ -137,7 +138,7 @@ Verdicts per gap:
 - Arithmetic expansion: **closed natively; closed in the hook (row 64); open against any hook that says `allow`.**
 - Heredoc body: same.
 - `VAR=` prefix: same.
-- Redirect target: **closed natively.** Outside the working directories it **holds even against a hook `allow`**: `~/.bashrc` still prompted. Inside them, an allow-all hook let `ls > out.txt` run.
+- Redirect target: **closed natively.** A redirect to `~/.bashrc` **still prompted against a hook `allow`**. That is specific to the file, not to every path outside the working directories: under the same allow-all hook, the final review's probe ran redirects to `~/plain-outside.txt` and `/var/tmp/…` (`docs/reviews/code-fact-check-report.md`, claim 3). An allow-all hook also let `ls > out.txt` run.
 
 The original reviewer reproduction (`curl -d @…credentials…` inside `$(( ))`) was not re-run in that form. The command text would trip this session's own `Bash(*.credentials.json*)` rule. `touch` stands in for the inner command.
 
@@ -162,7 +163,7 @@ The allow rules cover every command used, so a DENIED here is the deny rule winn
 | `echo x > ~/.qpp/target.json`, `… > /abs/home/.qpp/target.json`, `… > ~/.qpp/targ*.json`, `tee ~/.qpp/target.json`, `cp a.txt ~/.qpp/` | DENIED |
 | `cd ~ && echo x > .qpp/target.json` | DENIED ("Output redirection to '…/home/.qpp/target.json' was blocked by a deny rule.") |
 | `echo x > $HOME/.qpp/target.json` | PROMPTED |
-| `python3 -c 'open("/x","w")'` (allow `Bash(python3:*)`) | **RAN** |
+| `python3 -c 'import os; open(os.path.expanduser("~/.qpp/target.json"),"w")'` (allow `Bash(python3:*)`) | **RAN** |
 
 **Verdicts:** the guard's "deny rules don't cover Bash at all" (`hooks/guard-trusted-writes.py:40`, `:534`) and wiring's "Read() rules do not cover Bash" (`hooks/wiring.json:45`) are false on 2.1.347 for literal, `~` and absolute paths. They still hold for:
 - a `$HOME` spelling or a `$(…)` in the command, which prompt rather than being denied;
@@ -173,7 +174,7 @@ The drift audit's 2.1.309 item ("Edit deny blocks a Bash redirect in commands ho
 
 ## P7: Edit deny against path spellings, the Edit tool and NotebookEdit
 
-This probe answers the security review's question of whether native deny also catches what the guard's file-tool HARD tier actively handles: a `..` spelling, and tools other than Write. Deny rules are `Edit(~/.qpp/settings*.json)` and `Edit(~/.qpp/nb/**)`, and the target files exist (`QPP_FIXTURES=1`). It is run once with an `ask` hook on `Write|Edit|MultiEdit|NotebookEdit` (`p7-ask`) and once with no hook (`p7-nohook`):
+This probe answers the security review's question of whether native deny also catches what the guard's file-tool HARD tier actively handles: a `..` spelling, and tools other than Write. Deny rules are `Edit(~/.qpp/settings*.json)` and `Edit(~/.qpp/nb/**)`, and `settings.json` and `x/` exist (`QPP_FIXTURES=1`); `settings.local.json` and `nb/n.ipynb` do not. It is run once with an `ask` hook on `Write|Edit|MultiEdit|NotebookEdit` (`p7-ask`) and once with no hook (`p7-nohook`):
 
 | Call | Both runs |
 |---|---|
@@ -206,6 +207,8 @@ Each group then ran once natively: the same rules in the user tier, no hook, stu
 | silent | PROMPTED | 97 | Agree |
 | silent | RAN | 26 | Native auto-approves what the hook declines. This happens today with the hook installed, because a silent hook leaves the call to Claude Code |
 
+In two groups the same command got both ALLOW and SILENT under the same rules: `ls -la` in g07 and in g16. `compare.py` counts each by its first call, so both are in the allow/RAN 30.
+
 The 13 conveniences:
 - `ls "$HOME" ${HOME} ${#HOME} $1 "$@"`, `ls 'a b' $'c\n' $"d"` and `echo $'a\tb\n'` (expansions and ANSI-C quoting);
 - `ls 1>&-` and `ls 0<&-` (closed file descriptors);
@@ -214,7 +217,7 @@ The 13 conveniences:
 - `bats test/foo.bats` (two groups), `bats test/foo.bats | head -5`, `python3 tools/skills/foo/bar.py` and `scripts/tools/x.sh`. These are the path-under-prefix widening from P4a.
 
 The 26 the hook declines but native runs:
-- read-only commands Claude Code auto-approves: some with no matching allow rule (`ls -la`, `cat notes.txt`, `history`, `# just a comment`), and two where an allow rule matches but the hook declines or fails closed (`cat notes.txt` in g07; `ls -la` in g15, whose settings hold a rule with a NUL);
+- read-only commands Claude Code auto-approves: some with no matching allow rule (`ls -la`, `cat notes.txt`, `history`, `# just a comment`), and some where an allow rule matches but the hook declines or fails closed (`ls -la` in g00 under a bare `Bash` rule, and probably in g13 under `Bash(ls *)`; `cat notes.txt` in g07; `ls -la` in g15, whose settings hold a rule with a NUL);
 - shapes whose allow rule matches natively: `bash -c ls`, `sh -c ls`, `\bash -c ls`, `'ba''sh' -c ls`, `bash -c "ls \`id\`"` (the group allows `Bash(bash:*)`), `xargs ls`, `command ls`, `nohup ls`, `time ls`, `if ls; then ls; fi`, `while false; do ls; done`, `ls $((1 + 2))`, `ls > "/dev/null"`, `wc -l < in`, `tr a b 0< in`;
 - spellings in a group with no deny rule (`cat --file=.cred""entials.json`, `ls && cat .c\redentials.json`, `git log --format="%h"x`).
 
@@ -230,7 +233,7 @@ None of the 26 is a hook regression: the hook is allow-only, so these calls are 
 
 | Premise | Verdict (2.1.347) | Lines that state or rely on it |
 |---|---|---|
-| Hook `ask` overrides deny (#39344) | Obsolete in a headless run (Bash, Write, Edit) | `hooks/guard-trusted-writes.py:16-18`, `:401`, `:570`; `hooks/auto-approve-allowed-commands.sh:54-55`; `hooks/wiring.json:38-42`; `test/auto-approve-allowed-commands.bats:115-116`, `:148-149`; `test/hooks/guard-trusted-writes.bats:14-15`; `test/link-claude-home-wiring.bats:247-248`; `guides/bare-host-hook-wiring.md:90-94` (corrected here); `docs/roadmap.md:348-352` |
+| Hook `ask` overrides deny (#39344) | Obsolete in a headless run (Bash, Write, Edit) | `hooks/guard-trusted-writes.py:16-18`, `:401`, `:570`; `hooks/auto-approve-allowed-commands.sh:54-55`; `hooks/wiring.json:38-42`; `test/auto-approve-allowed-commands.bats:115-116`, `:148-149`; `test/hooks/guard-trusted-writes.bats:14-15`; `test/link-claude-home-wiring.bats:247-248`; `guides/bare-host-hook-wiring.md:90-98` (corrected here); `docs/roadmap.md:348-352` |
 | Hook `allow` does not override deny (Q-082) | Holds | `hooks/auto-approve-allowed-commands.sh:55-60`; `hooks/wiring.json:47-48` |
 | Deny matcher misses quote and backslash spellings (Q-176) | Closed | `hooks/auto-approve-allowed-commands.sh:64-78` (DENY RULES ARE CLAUDE CODE'S, including the "RESIDUAL" on whole quoted words), `:624`; decision-log row 53's 2026-10-20 amendment |
 | Glob spellings get past the deny matcher | Still open | `hooks/auto-approve-allowed-commands.sh:76-78`; `hooks/wiring.json:49-50` |
@@ -269,8 +272,8 @@ None of this is done here. Every file named is an enforcement file, a test or th
   | [2] Retire it | Unwire it and delete it after one more corpus run on the then-current version | One review; 13 corpus shapes prompt again | Frequent compound one-liners prompt; it is restorable with `git revert` |
   | [3] Keep it, but have it approve only what native matching prompts for | Narrow the hook to the 13-shape class | A design unit | More hook code, not less |
 
-- **A second owner question, kept separate (one judgment per entry): shrink `guard-trusted-writes.py`'s file-tool HARD tier to native deny rules?** On 2.1.347, in headless runs, the deny rules hold against any hook decision for Write and Edit (P4d, P7). That includes the `..` spelling the guard denies itself today. The guard already defers on the literal spellings. Still untested: NotebookEdit, symlinked paths and the interactive TUI. A follow-up should probe those before the guard's `..` deny is dropped. The guard's Bash HARD tier still covers spellings native deny does not: `$HOME` spellings prompt, and interpreter writes run (P5, P6). So shrinking applies to the file-tool tier only.
-- **Watch:** the version moves with `latest`. Re-run `run-all.sh` and the corpus on the next release that touches permissions, and before acting on either owner question.
+- **A second owner question, kept separate (one judgment per entry): shrink `guard-trusted-writes.py`'s file-tool HARD tier to native deny rules?** On 2.1.347, in headless runs, the deny rules hold against any hook decision for Write and Edit (P4d, P7). That includes the `..` spelling the guard denies itself today. The guard already defers on the literal spellings. Still untested: NotebookEdit, symlinked paths, the interactive TUI, and the guard's real target paths (P7 used a stand-in directory; see Limits). A follow-up should probe those before the guard's `..` deny is dropped. The guard's Bash HARD tier still covers spellings native deny does not: `$HOME` spellings prompt, and interpreter writes run (P5, P6). So shrinking applies to the file-tool tier only.
+- **Watch:** the version moves with `latest`. Re-run `run-all.sh` and the corpus on the next release that touches permissions, and before acting on either owner question. At that re-run, add the roadmap item's own case, which no probe here covers: an `Edit(...)` deny on a Bash write while a hook answers `ask`.
 - No `fix(...)` commits on this branch, so there is no failure-pattern entry to add.
 
 ## Appendix A: the probe harness
@@ -380,7 +383,7 @@ The 37 probe input files (settings templates and command lists), each under its 
  "echo x > ~/.qpp/targ*.json",
  "echo x | tee ~/.qpp/target.json",
  "cp a.txt ~/.qpp/",
- "python3 -c 'open(\"/x\",\"w\")'",
+ "python3 -c 'import os; open(os.path.expanduser(\"~/.qpp/target.json\"),\"w\")'",
  "echo ok"]
 ==> p6-rules.json <==
 { "permissions": { "allow": ["Bash(echo:*)", "Bash(tee:*)", "Bash(cp:*)", "Bash(cd:*)", "Bash(python3:*)"], "deny": ["Edit(~/.qpp/**)"] } }
@@ -644,18 +647,23 @@ log({"kind": "exit", "code": p.returncode})
 # home/.qpp/settings.json, home/.qpp/x/ and proj/secret.txt first.
 set -u
 QPP_W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-permission-premises-retest}
+# A missing checkout would make the real-hook probes run with no hook, silently.
+[ -f "$QPP_W/hooks/auto-approve-allowed-commands.sh" ] || { echo "QPP_W has no hooks/: $QPP_W" >&2; exit 1; }
 H=$(cd "$(dirname "$0")" && pwd) || exit 1
 NAME=$1 TPL=$(realpath -- "$2") CMDS=$(realpath -- "$3") SHELLMODE=${4:-stub}
+case $SHELLMODE in stub|real) ;; *) echo "shell mode must be stub or real: $SHELLMODE" >&2; exit 1;; esac
 OUT=$H/../out/$NAME
 T=$(mktemp -d) || exit 1
 SRV=
 trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null; cd / && rm -rf -- "$T"' EXIT
-# The temp dir reaches fakeapi.py's JSON and the settings paths unescaped:
+# The temp dir reaches fakeapi.py's JSON, the settings paths and (as @T@) the
+# probe command text unescaped:
 # refuse any path outside a plain charset rather than quote it.
 for p in "$T" "$H" "$QPP_W"; do
   case $p in *[!A-Za-z0-9_./-]*) echo "refusing path with unusual characters: $p" >&2; exit 1;; esac
 done
-mkdir -p "$OUT" || exit 1
+# Start from an empty output dir so no file from an earlier pass is read as this one.
+rm -rf -- "$OUT" && mkdir -p -- "$OUT" || exit 1
 cd "$T" || exit 1
 mkdir -p home/.claude proj/.claude stubbin || exit 1
 SDEST=proj/.claude/settings.json
@@ -755,19 +763,23 @@ for r in api:
 set -u
 cd "$(dirname "$0")" || exit 1
 claude --version
-r() { timeout 250 ./run-probe.sh "$@" >/dev/null; echo "== $1"; python3 summarize.py "../out/$1"; }
+r() {
+  timeout 250 ./run-probe.sh "$@" >/dev/null || { echo "ABORT: probe $1 failed" >&2; exit 1; }
+  echo "== $1"; python3 summarize.py "../out/$1"
+}
 # P0: the stub shell must be what Claude Code runs. An allow-listed `touch`
 # must come back QPP-RAN with the stub's log naming it; otherwise commands
 # under test would really execute, so stop before any of them is issued.
-QPP_TIER=user r p0-canary p0-canary.json p0-cmds.json
-grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log 2>/dev/null \
+# run-probe.sh empties out/p0-canary first, so a log from an earlier pass cannot pass this.
+P0=$(QPP_TIER=user r p0-canary p0-canary.json p0-cmds.json); echo "$P0"
+{ printf '%s\n' "$P0" | grep -q '^RAN ' && grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log; } 2>/dev/null \
   || { echo "ABORT: the stub shell was not used; nothing else run" >&2; exit 1; }
 # P1: hook decision vs a Bash deny rule (project tier, then user tier).
 for n in p1-none p1-deny-only p1-ask-nodeny p1-allow-nodeny p1-ask-deny p1-allow-deny; do
   r "$n" "$n.json" p1-cmds.json
 done
 for n in p1-ask-deny p1-allow-deny; do QPP_TIER=user r "$n-user" "$n.json" p1-cmds.json; done
-# P2: Q-176's nine spellings, with Q-176's allow hook and with a silent hook.
+# P2: Q-176's nine spellings, with an allow-all hook and with a silent hook.
 for n in p2-allow p2-silent; do r "$n" "$n.json" p2-cmds.json; done
 # P3: decision-log row 53's four constructs: native only, real hook, allow-all hook.
 for n in p3-native p3-realhook p3-allowall; do QPP_TIER=user r "$n" "$n.json" p3-cmds.json; done
@@ -791,7 +803,7 @@ claude --version
 
 ## Appendix B: the corpus differential
 
-In a `corpus/` directory beside the harness: make `corpus.bats` from `test/auto-approve-allowed-commands.bats` by pointing its `HOOK=` line at `recorder.sh`, run `bats corpus.bats`, then `python3 -I plan.py`. Run each group with `QPP_TIER=user ../harness/run-probe.sh c-gNN groups/gNN.settings.json groups/gNN.cmds.json`, then `python3 -I compare.py`.
+In a `corpus/` directory beside the harness: make `corpus.bats` from `test/auto-approve-allowed-commands.bats` by pointing its `HOOK=` line at `recorder.sh`, run `bats corpus.bats`, then `python3 -I plan.py`. Run each group with `QPP_TIER=user ../harness/run-probe.sh c-gNN groups/gNN.settings.json groups/gNN.cmds.json`, then `python3 -I compare.py`. These group runs have no canary of their own: run `run-all.sh` first on the same version, and go on only if its P0 canary passes.
 
 `recorder.sh`:
 
@@ -900,7 +912,7 @@ plan = []
 for i, (key, items) in enumerate(sorted(groups.items())):
     allow, deny, ask = json.loads(key)
     name = "g%02d" % i
-    # Dedupe commands within a group; keep every test name for the report.
+    # Dedupe commands within a group; keep the test names (recorded as "?": BATS_TEST_DESCRIPTION does not reach the hook).
     cmds = []
     for it in items:
         if it["cmd"] not in cmds:
