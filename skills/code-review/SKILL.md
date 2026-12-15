@@ -425,7 +425,8 @@ fact-check Agent dispatch (k=3 and k=1 loop-pass alike).** Fact-check verdicts a
 load-bearing (the Incorrect channel blocks; verdicts feed Stage-1.5 gating), so the
 stage must not silently degrade with whatever model the session happens to run.
 Measured basis (`archive/docs/2026-08-19-fc-model-sweep-results-2026-08-15.md`; 3 models × 2
-canon cells × 2 replicates, identical prompts): sonnet — *even with this skill text
+canon cells × 2 replicates, identical prompts; measured on the Agent tool's `sonnet`, `opus`
+and `fable` aliases on 2026-08-15, model versions not recorded): sonnet — *even with this skill text
 as its role prompt* — produced 3 false "Verified" attestations on known-bad claims
 in 4 replicates (once after finding the refuting code), so the Stage-2 rule
 "sonnet acceptable with role-skill prompts" does **not** extend to Stage 1; opus and
@@ -966,6 +967,9 @@ For each critic agent, you MUST:
 
 Set `model` explicitly on every critic dispatch. Measured on this repo's and two other
 repos' history (`archive/docs/2026-08-06-experiment-results-code-review-2026-07-29.md`, Results 7–9):
+
+Measured on haiku 4.5, sonnet 5, opus 5 and fable 5, 2026-07-29 to 2026-07-30; a newer
+model in a tier has not been re-measured here.
 
 | Tier | Validated blocking defects recovered | Precision of its own findings |
 |---|---|---|
