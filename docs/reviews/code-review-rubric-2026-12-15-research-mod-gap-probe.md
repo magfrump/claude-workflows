@@ -1,9 +1,10 @@
-Commit: d3d0c87b
-Fact-check runs: 1, 1
+Commit: 293e1702
+Loop closed at 293e1702
+Fact-check runs: 1, 1, 3
 
 # Code Review Rubric
 
-**Scope:** research/mod-gap-probe, full branch main...HEAD (loop pass 2 reviewed 27d7c4e4..d3d0c87b) | **Reviewed:** 2026-12-15 | **Status: 🟡 CONDITIONAL PASS** — 0 amber item(s) awaiting resolution or justification (A10, A11 Acknowledged; final confirming pass pending)
+**Scope:** research/mod-gap-probe, full branch main...HEAD (final confirming pass, full branch main...293e1702, k=3 fact-check plus security; earlier passes 27d7c4e4 and 27d7c4e4..d3d0c87b) | **Reviewed:** 2026-12-15 | **Status: ✅ PASS** — 0 red; every amber item fixed or acknowledged with a revisit trigger (A10, A11, A16 Acknowledged)
 
 ---
 
@@ -37,6 +38,13 @@ stand. Each must carry a resolution or author note.
 | A9 | Pass-2 wording: the summary stated the symlink-swap plant as a result (it is inferred); the "where seated" quote marks; the ceiling cite (`:21041-21042`); "or at least report" (the linker already warns on stderr). | Documentation | Mostly accurate | code-fact-check pass 2, claims 1, 4, 10, 13 | for-author | — | ✅ Fixed (b6c2db39) | — |
 | A10 | Claim 7b: the dev-mods auto-enable sentence comes from the Skill-tool text injected into this session and is not on disk, so a fact-check cannot read it. | Documentation | Unverifiable | code-fact-check pass 2 | for-author | — | ✅ Acknowledged | The doc now quotes the sentence verbatim from this session's transcript and says it is not on disk. Loading the skill to re-check would start a dev-mods watch. The verdict does not rest on this sentence. Revisit if the follow-up unit's design relies on the dev-mods auto-enable: its pre-mortem lists that family as not probed. |
 | A11 | Commit 27d7c4e4 on this branch still holds the plan tier and the personal synced plugin name, which the tip removed. A non-squash merge keeps them in main's history. | Disclosure | Mostly accurate (C2 residue) | code-fact-check pass 2, claim 20b | for-author | — | ✅ Acknowledged | The build loop may only add commits, so it cannot rewrite 27d7c4e4. A squash at merge drops it. The values are a subscription tier and a plugin name, not credentials. Reopen if the branch is merged without a squash while the repo is public. |
+| A12 | Gotchas line "Failure-pattern grep: no matches found" is false: `bypass` matches FP-157 (`docs/failure-patterns.md:299`) and the `reflection-escape` category row (`:79`). | Documentation | Incorrect (high), doc only | code-fact-check final (r1, r2, r3) | for-author | — | ✅ Fixed (ca8b060c) | — |
+| A13 | "This is the only control the engine documents that binds a mod" is wrong: the declarations also name `allowManagedHooksOnly` (`d.ts:3814-3815`) and a managed `plugin.register` refusal (`d.ts:6938-6949`), which fails open if the judge throws (`d.ts:6943-6944`). The follow-up had no alternative to weigh item 1 against. | Documentation / Security | Incorrect (medium), doc only; Low | code-fact-check final r2; security-reviewer final, finding 2 | for-author | — | ✅ Fixed (ca8b060c) | — |
+| A14 | Inferred claims stated as probed: 2b "refuted for default and acceptEdits" (only acceptEdits into a project `.claude/` ran); 2c verdict "every PreToolUse hook in `hooks/wiring.json`" (only `--settings` ran); and the "Not probed" list left out default mode, `~/.claude` targets, the user `settings.json` deny rule and the wiring.json hook. | Documentation / Security | Mostly accurate; Low | code-fact-check final (r1, r2, r3); security-reviewer final, finding 4 | for-author | — | ✅ Fixed (ca8b060c) | — |
+| A15 | Skipped-critics signal said "1 file"; the diff is now six Markdown files (the skip still holds). | Documentation | Stale | code-fact-check final r3 | for-author | — | ✅ Fixed (ca8b060c) | — |
+| A16 | Host paste, docker half: not runnable here (no Docker). Whether `runuser -u node` keeps the npm-global `PATH` entry is unestablished. | Documentation | Unverifiable | code-fact-check final r2 | for-orchestrator-synthesis | — | ✅ Acknowledged | The paste prints the version and a liveness line, and its read-out text says an empty version or `session started: NO` proves nothing. Revisit if the owner's run prints either: the paste then needs an explicit `PATH` for `runuser`. |
+| A17 | Item 1's root-owned install does not root the engine: node-owned `~/.elan/bin` and the rm-guard folder come first on `PATH`, so a same-uid `claude` or `python3` there shadows the real one, and the guard's hook command uses a bare `python3`. An H1 gap that predates this branch. | Security | Medium | security-reviewer final, finding 1 | for-orchestrator-synthesis | — | ✅ Fixed (ca8b060c) | The doc now lists the family and names absolute-path launches in items 1 and 5. Fixing the live container is the follow-up unit's work. |
+| A18 | Disclosure residue: the subscription tier stayed in the doc (`:14`, `:49`, under a "plan tier removed" label) and in four review records. | Disclosure | Low | security-reviewer final, finding 3; code-fact-check final r2 | for-author | — | ✅ Fixed (ca8b060c) | Redacted in the doc and in every review record of this loop. Commit history keeps it (see A11). |
 
 ---
 
@@ -52,6 +60,7 @@ stand. Each must carry a resolution or author note.
 | C6 | The linker restore and a session-start scan run where a swap or a mod can get ahead of them. | security-reviewer pass 2, finding 5 | Low | for-author | — | ✅ Fixed (b6c2db39) |
 | C7 | Coverage residue: synced and dev-mods missing from the 2d row; `--plugin-url` and the other linker entries missing from the families. | security-reviewer pass 2, finding 6 | Low | for-author | — | ✅ Fixed (b6c2db39) |
 | C8 | `--safe-mode` also drops the repo's own hooks. | security-reviewer pass 2, finding 7 | Informational | for-author | — | ✅ Fixed (b6c2db39) |
+| C9 | A mod committed under `.claude/` and arriving by checkout or merge is not in the families list (gitignored; only a deliberate force-add gets there, out of scope under S1). | security-reviewer final, finding 5 | Informational | for-author | — | ✅ Fixed (ca8b060c) |
 
 ---
 
@@ -79,7 +88,7 @@ None.
 
 | Critic | Reason | Signal |
 |---|---|---|
-| performance-reviewer | Diff is copy-only, with no logic, query or dependency change | `git diff --stat main...HEAD`: 1 file, `docs/working/*.md` only |
+| performance-reviewer | Diff is copy-only, with no logic, query or dependency change | `git diff --stat main...HEAD`: Markdown files only, under `docs/working/` and `docs/reviews/`, no code |
 | api-consistency-reviewer | No public API surface touched | Doc only; no exported symbol, schema, flag or config key changed |
 
 ---
