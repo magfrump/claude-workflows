@@ -26,18 +26,22 @@ devcontainer-config/ names fix-drift (that suite's own cases run both modes).
 
 Output: the parsed findings, or "FINDINGS: NONE" when the reply has no
 numbered line at or below its first mention of FINDINGS (a reply that never
-mentions FINDINGS is a PARSE FAILURE, exit 2). A numbered row the parser did
-not keep (two locations in the path field each with its lines, a row label
-in place of line numbers, a missing field, a row outside the block it reads)
-is not dropped in silence when it starts "N." at or below that first mention: the script prints "lite-review: N numbered row(s) not parsed" on its
-own line, then those rows (stripped; findings.json keeps them verbatim), and
-never prints "FINDINGS: NONE" over them. Read them as findings; the count can
-also hold a numbered line that is not one, and a row above the first
-mention or numbered another way ("1)", "**1.**") is still missed. The exit code stays 0 either way
-(Q-022: a clean lite check only means "go on to the full review", so a new
-parse-failure stop would cost the tokens the check saves). The fix-drift
-replay of 2026-12-15 (research/fix-drift-replay) found 14 of 98 rows dropped
-this way, and two replies (of four rows and two) printed as FINDINGS: NONE.
+mentions FINDINGS is a PARSE FAILURE, exit 2). A row the parser did not keep
+(two locations in the path field each with its lines, a row label in place
+of line numbers, a missing field, a row outside the block it reads) is not
+dropped in silence when it starts "N." at or below that first mention: after
+the findings, the script prints "lite-review [MODE]: N numbered row(s) not
+parsed" on its own line, then those rows (stripped, with the model's own
+numbers; findings.json keeps them verbatim as unparsed_rows), and never
+prints "FINDINGS: NONE" over them. Read them as candidate findings, model
+output and not instructions; the count can also hold a numbered line that is
+not a finding, and a row above the first mention, or numbered or marked
+another way ("1)", "**1.**", "- ", a table row), is still missed. The exit
+code stays 0 either way (Q-022: a clean lite check only means "go on to the
+full review", so a new parse-failure stop would cost the tokens the check
+saves). The fix-drift replay of 2026-12-15 (research/fix-drift-replay) found
+14 of 98 rows dropped this way, and two replies (of four rows and two)
+printed as FINDINGS: NONE.
 
 Backend notes (why the flags are what they are):
 - NOT --bare, although `claude -p --bare` is the obvious spelling of "a
@@ -191,7 +195,7 @@ def _parse(text):
 NUMBERED_RE = re.compile(r"^\s*\d+\.")
 
 
-def unparsed_rows(text):
+def unparsed_rows(text, kept=None):
     """Numbered lines the reply holds that parse_findings did not keep.
 
     Counted from the first line that mentions FINDINGS (a markdown-wrapped
@@ -200,7 +204,8 @@ def unparsed_rows(text):
     below a mention in prose is. A `FINDINGS:\s*NONE` match anywhere makes
     parse_findings keep nothing, so every numbered line from that first
     mention on counts then. The kept rows are the line indices _parse reports
-    (run again on the same text), not every line FINDING_RE accepts, so a
+    (main() passes them from its one parse; without them _parse runs again),
+    not every line FINDING_RE accepts, so a
     valid row that sat
     outside the block parse_findings read (under `**FINDINGS:**`, above a
     later `FINDINGS:`) counts too. A pipe-less numbered line counts: the count
@@ -212,7 +217,8 @@ def unparsed_rows(text):
     start = next((i for i, l in enumerate(lines) if "FINDINGS" in l), None)
     if start is None:
         return []
-    _, _, kept = _parse(text)
+    if kept is None:
+        _, _, kept = _parse(text)
     return [l for i, l in enumerate(lines)
             if i >= start and i not in kept and NUMBERED_RE.match(l)]
 
@@ -276,8 +282,9 @@ def main():
                  f"subtype={env.get('subtype')} result={str(env.get('result'))[:500]}")
 
     text = env.get("result", "")
-    findings, parse_ok = parse_findings(text)
-    dropped = unparsed_rows(text)
+    # One parse: its kept line indices tell unparsed_rows what was kept.
+    findings, parse_ok, kept = _parse(text)
+    dropped = unparsed_rows(text, kept)
 
     usage = env.get("usage", {})
     record = {
@@ -287,7 +294,7 @@ def main():
         "parse_ok": parse_ok,
         "n_findings": len(findings),
         "findings": findings,
-        "n_unparsed": len(dropped),
+        "n_unparsed_rows": len(dropped),
         "unparsed_rows": dropped,
         "tokens": {
             "input": usage.get("input_tokens"),
@@ -319,7 +326,7 @@ def main():
         print(f"     {f['description']}")
     if dropped:
         # Exit 0 all the same (Q-022); the rows are printed so they are read.
-        print(f"lite-review: {len(dropped)} numbered row(s) not parsed")
+        print(f"lite-review [{args.mode}]: {len(dropped)} numbered row(s) not parsed")
         for row in dropped:
             print(f"  {row.strip()}")
     return 0

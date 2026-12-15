@@ -213,3 +213,18 @@ This is a sentence of prose with no delimiter at all.
   [[ "${lines[1]}" == *'"title": "T2"'* ]]
   [[ "${lines[1]}" != *'prose'* ]]
 }
+
+@test "NUMBERED_RE is FINDING_RE's own prefix, so every parsed row is counted as numbered" {
+  # unparsed_rows counts the numbered lines parse_findings did not keep. If the
+  # accept spec ever widens its row prefix (say to `1)`), this pin fails, so the
+  # count is widened with it instead of silently missing the new shape.
+  run python3 - "$REPO_ROOT/scripts/lite-review.py" <<'PY'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("lite_review", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+print(mod.FINDING_RE.pattern.startswith(mod.NUMBERED_RE.pattern))
+PY
+  [ "$status" -eq 0 ]
+  [ "$output" = "True" ]
+}

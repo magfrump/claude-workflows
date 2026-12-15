@@ -109,11 +109,11 @@ print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "nu
     --mode fix-drift --out "$BATS_TEST_TMPDIR/out"
   [ "$status" -eq 0 ]
   [[ "$output" == *"lite-review [fix-drift]: 1 finding(s):"* ]]
-  [[ "$output" == *$'\nlite-review: 1 numbered row(s) not parsed\n'* ]]
+  [[ "$output" == *$'\nlite-review [fix-drift]: 1 numbered row(s) not parsed\n'* ]]
   [[ "$output" == *"2. guide.md:2; docs/other.md:9 | Medium | docs | Two places"* ]]
   [[ "$output" != *"FINDINGS: NONE"* ]]
   run python3 -c 'import json, sys; r = json.load(open(sys.argv[1]))
-print(r["n_findings"], r["n_unparsed"], r["unparsed_rows"][0][:14])' "$BATS_TEST_TMPDIR/out/findings.json"
+print(r["n_findings"], r["n_unparsed_rows"], r["unparsed_rows"][0][:14])' "$BATS_TEST_TMPDIR/out/findings.json"
   [ "$output" = "1 1 2. guide.md:2;" ]
 }
 
@@ -126,7 +126,7 @@ print(r["n_findings"], r["n_unparsed"], r["unparsed_rows"][0][:14])' "$BATS_TEST
   [ "$status" -eq 0 ]
   [[ "$output" != *"FINDINGS: NONE"* ]]
   [[ "$output" == *"lite-review [fix-drift]: 0 finding(s):"* ]]
-  [[ "$output" == *$'\nlite-review: 2 numbered row(s) not parsed\n'* ]]
+  [[ "$output" == *$'\nlite-review [fix-drift]: 2 numbered row(s) not parsed\n'* ]]
   [[ "$output" == *"1. guide.md:30 (row A13)"* ]]
 }
 
@@ -138,13 +138,13 @@ print(r["n_findings"], r["n_unparsed"], r["unparsed_rows"][0][:14])' "$BATS_TEST
   run python3 "$REPO_ROOT/scripts/lite-review.py" --repo "$REPO" --range HEAD~1..HEAD --mode fix-drift
   [ "$status" -eq 0 ]
   [[ "$output" != *"FINDINGS: NONE"* ]]
-  [[ "$output" == *"lite-review: 1 numbered row(s) not parsed"* ]]
+  [[ "$output" == *"lite-review [fix-drift]: 1 numbered row(s) not parsed"* ]]
   stub_reply '**FINDINGS:**
 1. guide.md:2 | Low | docs | T | D'
   run python3 "$REPO_ROOT/scripts/lite-review.py" --repo "$REPO" --range HEAD~1..HEAD --mode fix-drift
   [ "$status" -eq 0 ]
   [[ "$output" != *"FINDINGS: NONE"* ]]
-  [[ "$output" == *"lite-review: 1 numbered row(s) not parsed"* ]]
+  [[ "$output" == *"lite-review [fix-drift]: 1 numbered row(s) not parsed"* ]]
 }
 
 @test "a valid row under a bold header above the parsed block is counted, not lost" {
@@ -160,7 +160,7 @@ FINDINGS:
   [ "$status" -eq 0 ]
   [[ "$output" == *"lite-review [fix-drift]: 1 finding(s):"* ]]
   [[ "$output" == *"| Below"* ]]
-  [[ "$output" == *$'\nlite-review: 1 numbered row(s) not parsed\n  1. guide.md:2 | Low | docs | Above | D'* ]]
+  [[ "$output" == *$'\nlite-review [fix-drift]: 1 numbered row(s) not parsed\n  1. guide.md:2 | Low | docs | Above | D'* ]]
 }
 
 @test "a clean reply with a numbered preamble above the block still prints FINDINGS: NONE" {

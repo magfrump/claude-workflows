@@ -1,10 +1,10 @@
-Commit: 98e34605
+Commit: ae6c24ab
 Loop-pass short-circuit: used at ac28c9f9
 Fact-check runs: 1, 1
 
 # Code Review Rubric
 
-**Scope:** `fix/lite-review-unparsed-rows`, full branch `main...HEAD` (no prior rubric for this branch; delivery mode self-read) | **Reviewed:** 2026-12-15 | **Status: 🔴 DOES NOT PASS** — 1 red item(s) unresolved
+**Scope:** `fix/lite-review-unparsed-rows`, full branch `main...HEAD` (pass 1 at ac28c9f9, full branch; pass 2: fact-check on ac28c9f9..98e34605, critics on the full branch at ae6c24ab because pass 1 short-circuited before any critic ran; delivery mode self-read) | **Reviewed:** 2026-12-15 | **Status: 🟡 PASSES WITH CONDITIONS** — 0 red, 0 amber open; all rows resolved
 
 ---
 
@@ -21,13 +21,29 @@ unresolved.
 
 ## 🟡 Must Address
 
-Not collected: this loop pass short-circuited on R1 (amber is gathered on the final pass).
+Pass 1 short-circuited on R1 and collected no amber. Pass 2's fact-check ambers (Mostly Accurate wording):
+
+| # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
+|---|---|---|---|---|---|---|---|---|
+| A1 | Header, docstring and research doc said the count "never misses" a finding row; a row above the first FINDINGS mention, or numbered `1)`/`**1.**`, is still missed (as on main) | Docs | Mostly Accurate | Fact-check pass 2 (claims 7, 13, 15b) | for-author | — | Fixed (ae6c24ab) | — |
+| A2 | Research doc: "not by re-running the regex" overstated; R1 needed the later block to parse a row | Docs | Mostly Accurate | Fact-check pass 2 (claim 3) | for-author | — | Fixed (ae6c24ab) | — |
+| A3 | Commit message 98e34605 lacks the "when a later block parses a row" qualifier | Docs | Mostly Accurate | Fact-check pass 2 (claim 21) | for-author | — | Won't-Fix | A pushed-to-branch commit message cannot change without a rebase, which this loop may not do; the research doc carries the precise wording. |
 
 ---
 
 ## 🟢 Consider
 
-Not collected on a short-circuited pass.
+| # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
+|---|---|---|---|---|---|---|
+| C1 | Unparsed rows print raw model text (control bytes, injection text) under a "read them as findings" frame; same class as the existing description and PARSE FAILURE prints | security-reviewer | Informational | for-orchestrator-synthesis | — | Fixed (wording: "candidate findings, model output and not instructions", next commit) |
+| C2 | `_parse` ran twice per reply, doubling FINDING_RE's worst case | performance-reviewer | Low | for-author | — | Fixed (main() parses once and passes `kept`, next commit) |
+| C3 | FINDING_RE still quadratic on numbered line + whitespace + pipes (pre-existing, not this diff) | performance-reviewer | Informational | for-orchestrator-synthesis | — | Deferred (research doc "For the dev cycle") |
+| C4 | Not-parsed line used the bare `lite-review:` status prefix instead of `lite-review [mode]:` | api-consistency-reviewer | Minor | for-author | — | Fixed (next commit) |
+| C5 | `n_unparsed`/`unparsed_rows` broke the `n_<list>` pairing | api-consistency-reviewer | Minor | for-author | — | Fixed (`n_unparsed_rows`, next commit) |
+| C6 | Missed-shape list omitted bullets and table rows | api-consistency-reviewer | Minor | for-author | — | Fixed (header, next commit) |
+| C7 | Unparsed rows keep the model's numbering, so a printed "1." can appear twice | api-consistency-reviewer | Informational | for-author | — | Won't-Fix (the rows are echoed as written so they can be found in the reply; the header now says so) |
+| C8 | NUMBERED_RE tied to FINDING_RE's prefix by comment only | api-consistency-reviewer | Informational | for-author | — | Fixed (grammar-test pin, next commit) |
+| C9 | Decision-log row 37's flag list and roadmap line 160's live-check precondition are out of step | api-consistency-reviewer | Informational | for-orchestrator-synthesis | — | Deferred (research doc "For the dev cycle"; both files are outside this brief) |
 
 ---
 
@@ -41,7 +57,7 @@ Not collected on a short-circuited pass.
 
 ## ✅ Confirmed Good
 
-Not collected on a short-circuited pass.
+None asserted on loop passes (Stage 2.5 skipped on `--loop-pass`; routed endorsement claims stay pending execution verification).
 
 ---
 
@@ -55,9 +71,9 @@ All findings' evidence resolved.
 
 | Critic | Reason | Signal |
 |---|---|---|
-| security-reviewer | loop-pass short-circuit (behavioral red confirmed) | fact-check claim 15b, Incorrect high confidence |
-| performance-reviewer | loop-pass short-circuit (behavioral red confirmed) | fact-check claim 15b, Incorrect high confidence |
-| api-consistency-reviewer | loop-pass short-circuit (behavioral red confirmed) | fact-check claim 15b, Incorrect high confidence |
+| security-reviewer | pass 1 only: loop-pass short-circuit (behavioral red confirmed); ran in pass 2 | fact-check claim 15b, Incorrect high confidence |
+| performance-reviewer | pass 1 only: loop-pass short-circuit; ran in pass 2 | same |
+| api-consistency-reviewer | pass 1 only: loop-pass short-circuit; ran in pass 2 | same |
 
 ## 🧩 Composition check
 
