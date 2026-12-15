@@ -68,6 +68,10 @@ setup() {
 teardown() {
   # The exit-scan tests make dirs unlistable (chmod 0311); rm -rf needs them back.
   chmod -R u+rwx "$TEST_TMPDIR" 2>/dev/null || true
+  # Leave the dir before removing it: bats runs rm after teardown, and an rm
+  # that is a /bin/sh script (Claude Code's rm guard) prints 'sh: 0: getcwd()
+  # failed' from a deleted cwd (research-2026-12-15-health-check-getcwd-warning).
+  cd /
   rm -rf "$TEST_TMPDIR"
 }
 
