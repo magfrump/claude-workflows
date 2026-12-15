@@ -12,7 +12,7 @@
 #        scripts/dev-cycle.sh --check-branch NAME...
 #        scripts/dev-cycle.sh --check-fix PATH...
 #        scripts/dev-cycle.sh --check-answer Q-NNN...
-#        scripts/dev-cycle.sh --git-exec-baseline Q-NNN
+#        scripts/dev-cycle.sh --git-exec-baseline Q-NNN   (the one mode that writes: section 7c's baseline)
 #
 #   --since   start of the cycle window: commits whose committer date, in the
 #             committer's own time zone (git's %cs), is on or after this date.
@@ -809,7 +809,9 @@ skipdir docs/working/weekly || true
 printf '\n%s\n\n' "## 7c. Git exec state"
 # cc-exit-scan.sh's snapshot, values hashed, against --git-exec-baseline's baseline (lib/git-exec-state.sh's header).
 if ! ges_ok; then echo "**Git exec state was NOT checked** — lib/git-exec-state.sh is missing beside this script, a symlink, or does not parse"
-else rec=0; ges_recorded && rec=1; ges_run ges_section "$rec" || true; fi
+else rec=0; ges_t=$SECONDS; ges_recorded && rec=1; ges_run ges_section "$rec" || true
+  # The scan walks the whole checkout, about 0.1 s per repository or worktree in it: most of a digest's time, so it is shown.
+  echo "Section 7c took $((SECONDS - ges_t)) s."; fi
 
 printf '\n%s\n\n' "## 8. Skipped inputs"
 if [[ ${#SKIPPED[@]} -eq 0 ]]; then

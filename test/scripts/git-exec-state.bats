@@ -29,7 +29,7 @@ sec() {  # the digest's section 7c into $output
 hashof() { sec >/dev/null; sed -n 's/^Git exec state hash: //p' <<<"$output"; }
 entry() {  # $1 status, $2 the state's hash, $3 a heading slug in place of the pinned one: Q-001 filed OPEN on main afresh (no answers file left), then for ANSWERED answered [1]
     git rm -rq --ignore-unmatch docs/working/questions.md docs/working/questions-archive.md docs/human-author; git commit -q --allow-empty -m unfile; mkdir -p docs/working
-    printf '# Q\n\n### Q-001 · %s\n**Needs:** you: fyi · **Opened:** 2026-12-01 · **Status:** OPEN\n\nGit exec state hash: %s\n' "${3:-git-exec-state-${2:0:16}}" "$2" > docs/working/questions.md
+    printf '# Q\n\n### Q-001 · %s\n**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** OPEN\n\nGit exec state hash: %s\n' "${3:-git-exec-state-${2:0:16}}" "$2" > docs/working/questions.md
     git add docs/working/questions.md && git commit -q -m file
     [[ "$1" == OPEN ]] || ans 'Q-001: [1]'
 }
@@ -61,6 +61,8 @@ both() {
     sec
     [[ "$output" == *"no baseline: the first run"* && "$output" == *"+ include.path #"* && "$output" == *"Git exec state hash: "* ]] || { echo "$output"; return 1; }
     [[ "$output" != *"core.filemode"* && "$output" != *"worktrees/lw"* && "$output" != *"worktrees/in"* ]] || { echo "$output"; return 1; }
+    # The scan's attribute text GES_PERL parses: a link's target is hashed (the loop-worktrees test holds the layout formats).
+    [[ "$output" == *"hooks/pre-push  link -> #"*" file "* && "$output" != *"hook.sh"* && "$output" == *$'\n'"Section 7c took "*" s."* ]] || { echo "$output"; return 1; }
     h="$(sed -n 's/^Git exec state hash: //p' <<<"$output")"
     [[ "$output" == *$'\n'"Entry heading: Q-NNN · git-exec-state-${h:0:16}"$'\n'* ]] || { echo "$output"; return 1; }  # what the cycle files the entry under
     accept
@@ -175,10 +177,10 @@ both() {
     }
     r3 'Q-001: [2]' 'Q-001: seen' d; r3 'No, revert this.' 'Q-001: seen' d; r3 'Q-001: [2]' 'Q-001: [1]' d; r3 'No, revert this.' 'Q-001: [1]' -
     entry OPEN "$h"; echo 'Hold on: [2]' >> $q; git commit -q -am obj; ans 'Q-001: seen'; both "an objection in an earlier commit, then seen" d
-    entry OPEN "$h"; sed -i 's/fyi/judgment/' $q; ans 'Q-001: [1]'; both "a filed line rewritten" -
+    entry OPEN "$h"; sed -i 's/you: judgment/you: fyi/' $q; ans 'Q-001: [1]'; both "a filed line rewritten" -
     entry OPEN "$h"; sed -i 's/\*\*Status:\*\* OPEN/**Status:** ANSWERED · no, revert this/' $q; ans 'Q-001: [1]'; both "text beside the Status field" -
     git rm -q $q; git commit -q -m unfile; mkdir -p docs/working  # filed already answered
-    printf '# Q\n\n### Q-001 · git-exec-state-%s\n**Needs:** you: fyi · **Opened:** 2026-12-01 · **Status:** ANSWERED\n\nQ-001: seen\n' "${h:0:16}" > $q
+    printf '# Q\n\n### Q-001 · git-exec-state-%s\n**Needs:** you: judgment · **Opened:** 2026-12-01 · **Status:** ANSWERED\n\nQ-001: seen\n' "${h:0:16}" > $q
     git add docs && git commit -q -m q; both "filed already answered seen" d
     entry ANSWERED "$h"; git mv $q docs/working/questions-archive.md; printf '# Q\n' > $q; git add docs && git commit -q -m archive
     both "archived in one commit" w
@@ -186,7 +188,7 @@ both() {
     # shellcheck disable=SC2016  # backticks are a Markdown fence here
     printf '\n```\n### Q-002 · y\n```\n' >> $q
     git commit -q -am a; both "a question heading inside a fence: the file is not read" r
-    entry ANSWERED "$h"; printf '\n### Q-001 · git-exec-state-%s\n**Needs:** you: fyi · **Status:** ANSWERED\nQ-001: [1]\n' "${h:0:16}" >> $q
+    entry ANSWERED "$h"; printf '\n### Q-001 · git-exec-state-%s\n**Needs:** you: judgment · **Status:** ANSWERED\nQ-001: [1]\n' "${h:0:16}" >> $q
     git commit -q -am a; both "two entries with the heading" r
     # The owner's answers files: read as --check-answer reads them (a Q-NNN: line by the option rule; a conflict is a skip).
     entry ANSWERED "$h"; afile 12-9-26 'Q-001: [1]'; both "a file line that agrees" w
@@ -199,8 +201,14 @@ both() {
         'see q 001 first' $'Q-001: [1]\nbut revert it first' $'```\nQ-001: [2]\n```'; do
         entry ANSWERED "$h"; afile 12-9-26 "$a"; both "a file line --check-answer may not read: $a" -
     done
+    # An open entry a file answers: --check-answer's line ends " from PATH:LINE" (its row 21, whose contract names these
+    # cases), and the rule refuses each, saying whether the cycle will close the entry (an option) or leave it open (none).
+    entry OPEN "$h"; afile 12-9-26 'Q-001: seen'; both "an open entry a file answers seen" r
+    [[ "$output" == *"not marked ANSWERED"*"(unrecognized from docs/human-author/answers-12-9-26.txt:1) picks no option, so the cycle leaves the entry open"* ]] || { echo "$output"; return 1; }
+    entry OPEN "$h"; afile 12-9-26 'Q-001: [2]'; both "an open entry a file answers [2]" r
+    [[ "$output" == *"(drop from docs/human-author/answers-12-9-26.txt:1), and the cycle closes the entry first" ]] || { echo "$output"; return 1; }
     entry OPEN "$h"; afile 12-9-26 'Q-001: [1]'; both "an open entry a file answers" r
-    [[ "$output" == *"not marked ANSWERED"* ]] || { echo "$output"; return 1; }
+    [[ "$output" == *"not marked ANSWERED"*"(keep from docs/human-author/answers-12-9-26.txt:1), and the cycle closes the entry first" ]] || { echo "$output"; return 1; }
     ans 'Q-001: [1] (from docs/human-author/answers-12-9-26.txt:1)'; both "the cycle's close of that file answer" w
     afile 12-9-26 'Q-001: [2]'; both "the file line changed after the close" r
     [ "$NW" -ge 30 ] || { echo "only $NW cases wrote a baseline: the corpus no longer tests the accept side"; return 1; }
@@ -216,7 +224,7 @@ both() {
     run git_exec_snapshot "$R" "$R" tag config "$HOME/.gitconfig"  # a misspelt mode is refused, never read as launcher mode
     [[ "$status" -eq 1 && "$output" == *"unknown snapshot mode tag"* ]] || { echo "$output"; return 1; }
 }
-@test "the baseline mode refuses unless the entry's heading pins the current hash; a missing baseline after a recorded hash is a change" {
+@test "the baseline mode writes only under a heading that pins the current hash (another heading refuses, another hash is changed again) and writes only its own file; a missing baseline after a recorded hash is a change" {
     h="$(hashof)"
     mkdir -p docs/working/cycles; echo "Git exec state hash: $h" > docs/working/cycles/cycle-2026-12-01.md
     sec; [[ "$output" == *"changed: the baseline"*"missing"* ]] || { echo "$output"; return 1; }
@@ -243,6 +251,17 @@ both() {
     bmode
     [[ "$output" == "baseline written: $h" ]]
     [ "$(snapshot)" == "$before" ]  # it writes only its own file
+}
+@test "the scan and each file it sources are loaded by ges_load, staged by install.sh and GATE_CODE" {
+    local top f g n=0; top="$(dirname "$(dirname "$DC")")"
+    g="$(sed -n "s/^GATE_CODE='\(.*\)'\$/\1/p" "$top/scripts/lib/dev-cycle-read.sh")"; [ -n "$g" ]
+    for f in cc-exit-scan.sh $(sed -n 's/^source .*\/\([a-z-]*\.sh\)"$/\1/p' "$top/devcontainer-config/cc-exit-scan.sh"); do
+        n=$((n + 1))  # three lists that move together (the lib sources a launcher tool): add a new sourced file to each
+        grep -qF -- "/$f" <(grep -B1 -A3 '^ges_load()' "$top/scripts/lib/git-exec-state.sh") || { echo "ges_load does not check $f"; return 1; }
+        grep -q -- "extract_commit .*claude-home/devcontainer-config.* devcontainer-config/$f" "$top/devcontainer-config/install.sh" || { echo "install.sh does not stage $f"; return 1; }
+        [[ "devcontainer-config/$f" =~ $g ]] || { echo "GATE_CODE does not match $f"; return 1; }
+    done
+    [ "$n" -ge 2 ]
 }
 @test "a scan beside a link to scripts/ is never sourced; an unparseable config, an unreadable dir or a missing scan prints NOT checked" {
     L="$BATS_TEST_TMPDIR/claude"; mkdir -p "$L/devcontainer-config"; ln -s "$(dirname "$DC")" "$L/scripts"

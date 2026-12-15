@@ -1365,6 +1365,10 @@ answers_index() {
 # 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
 # Every result but a skip sets ANSWER_HEADING (t16, through --approved's heading
 # check); an answer only in a working tree or on a branch is not read (t17).
+# A line ends " from PATH:LINE" exactly when the entry is open (row 21); a bare
+# "keep ID", "drop ID" or "done ID" is an entry marked ANSWERED (row 22).
+# lib/git-exec-state.sh's ges_baseline relies on that to refuse an open entry
+# (git-exec-state.bats, "an open entry a file answers"): change them together.
 # Tests (test/scripts/; each prefix starts exactly one @test title, which the
 # contract-table case in dev-cycle.bats checks):
 #   t1  dev-cycle.bats  --check-answer reads keep-or-drop answers in the archive's real shapes
