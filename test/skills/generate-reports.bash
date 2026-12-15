@@ -6,6 +6,7 @@
 #   ./generate-reports.bash fact-check tc-2.4-inaccurate  # single fixture (prefix match)
 #   ./generate-reports.bash code-fact-check               # all code-fact-check fixtures
 #   ./generate-reports.bash <skill>                       # any skill with a runner.bash
+#   REPORT_ARM=no-workflow ./generate-reports.bash <skill> # the baseline arm (see "Arms")
 #
 # Output:
 #   test/skills/<skill>/output/<fixture>.report.md   — the generated report
@@ -89,7 +90,25 @@
 #                       not grant it.
 # So the model cannot reach expected-verdicts.bash or eval-criteria.md.
 #
+# Arms. REPORT_ARM picks what the model is given besides the fixture:
+#   skill (default) — the skill's SKILL.md is the system prompt and a tree
+#                     runner's fixture_base copies its files (a workflow, a
+#                     rubric) into the temp repo. Writes the files named above.
+#   no-workflow     — the baseline: the same fixture prompt, tools, mode and
+#                     flags, but no --system-prompt-file (Claude Code's own
+#                     default system prompt, with --safe-mode still dropping
+#                     user skills, plugins and memory) and no fixture_base, so
+#                     no skill or workflow text reaches the model. It measures
+#                     which of a skill's rules the model follows unaided
+#                     (docs/working/research-2026-12-15-no-workflow-baseline-arm.md).
+#                     Writes <fixture>.no-workflow.{report.md,stamp,failed,
+#                     transcript.jsonl} beside the skill arm's files, which it
+#                     never touches; no eval suite grades them. Its stamp adds
+#                     an "arm no-workflow" line.
+# Any other value is refused before a run.
+#
 # Environment:
+#   REPORT_ARM     — skill (default) or no-workflow; see "Arms" above
 #   CLAUDE_MODEL   — model to use (default: inherits from claude config)
 #   CLAUDE_FLAGS   — additional flags to pass to claude -p (refused under
 #                    FIXTURE_BASH=deny-record; see DENY_RECORD_FLAGS)
@@ -102,6 +121,16 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SKILL="${1:?Usage: generate-reports.bash <skill> [fixture-prefix]}"
 FIXTURE_PREFIX="${2:-}"
+
+REPORT_ARM="${REPORT_ARM:-skill}"
+case "$REPORT_ARM" in
+  skill) ARM_SUFFIX="" ;;
+  no-workflow) ARM_SUFFIX=".no-workflow" ;;
+  *)
+    echo "Error: REPORT_ARM must be skill or no-workflow, got $(printf '%q' "$REPORT_ARM")" >&2
+    exit 1
+    ;;
+esac
 
 SKILL_FILE="$SCRIPT_DIR/../../skills/${SKILL}/SKILL.md"
 FIXTURE_DIR="$SCRIPT_DIR/${SKILL}/fixtures"
@@ -175,31 +204,34 @@ generate_one() {
   local fixture_path="$1"
   local fixture_name
   fixture_name="$(basename "$fixture_path")"
-  local report_path="$OUTPUT_DIR/${fixture_name}.report.md"
-  local transcript_path="$OUTPUT_DIR/${fixture_name}.transcript.jsonl"
+  # ARM_SUFFIX is empty for the skill arm, so its names are unchanged.
+  local out_stem="$OUTPUT_DIR/${fixture_name}${ARM_SUFFIX}"
+  local report_path="${out_stem}.report.md"
+  local transcript_path="${out_stem}.transcript.jsonl"
   # <fixture>.failed records that the run itself failed (claude exited non-zero,
   # the stream's result event is an error or missing, or a transcript check
   # below voided it). eval_fixture fails any fixture that has one, because a
   # failed run's report can still hold text (an auth error, whitespace) that
   # the absence-only checks would pass.
-  local failed_path="$OUTPUT_DIR/${fixture_name}.failed"
+  local failed_path="${out_stem}.failed"
   # <fixture>.stamp ties the report to the inputs that produced it
   # (runner-contract.bash report_stamp: skills/<skill>/, runner.bash, the
   # fixture; the shared harness only warns). It is computed now, before the run, so an input
   # edited while claude runs leaves a stamp that no longer matches, and written
   # only after every check passed. eval_fixture and the format suites fail a
   # report whose stamp is missing or differs from the current tree.
-  local stamp_path="$OUTPUT_DIR/${fixture_name}.stamp" stamp
+  local stamp_path="${out_stem}.stamp" stamp
   # Nothing from a previous run may survive to be scored as this run's,
   # whichever step below fails.
   rm -f "$report_path" "$transcript_path" "$failed_path" "$stamp_path"
   stamp="$(report_stamp "$SCRIPT_DIR" "$SKILL" "$fixture_name")"
+  [ "$REPORT_ARM" = skill ] || stamp+=$'\n'"arm $REPORT_ARM"
   # Fail-closed: the marker exists from here until every check has passed, so
   # a run interrupted or aborted at any step (set -e, a signal) is never graded
   # (review iteration 4, A23).
   printf '%s\n' "generation did not finish" > "$failed_path"
 
-  echo "--- Generating: $fixture_name ---"
+  echo "--- Generating: $fixture_name (arm: $REPORT_ARM) ---"
 
   # One argv element for the value, so CLAUDE_MODEL cannot smuggle flags
   # (review iteration 2, C16).
@@ -224,8 +256,11 @@ generate_one() {
   local prompt
   prompt="$(fixture_prompt "$subject_name")"
 
-  local -a claude_args=(-p --system-prompt-file "$SKILL_FILE"
-    --strict-mcp-config --restricted --safe-mode)
+  local -a claude_args=(-p)
+  if [ "$REPORT_ARM" = skill ]; then
+    claude_args+=(--system-prompt-file "$SKILL_FILE")
+  fi
+  claude_args+=(--strict-mcp-config --restricted --safe-mode)
   local out_path="$report_path"
   if [ "$FIXTURE_TRANSCRIPT" = 1 ]; then
     claude_args+=(--output-format stream-json --verbose)
@@ -259,7 +294,8 @@ generate_one() {
     stdin_text="$(printf '%s\n\n%s' "$prompt" "$fixture_content")"
   else
     if [ "$FIXTURE_MODE" = "tree" ]; then
-      if declare -F fixture_base >/dev/null; then
+      # The no-workflow arm skips it: what it copies is skill or workflow text.
+      if [ "$REPORT_ARM" = skill ] && declare -F fixture_base >/dev/null; then
         fixture_base "$temp_dir" "$fixture_path"
       fi
       cp -R "$fixture_path"/. "$temp_dir"/
@@ -379,7 +415,7 @@ if [ ${#fixtures[@]} -eq 0 ]; then
   exit 1
 fi
 
-echo "Generating reports for ${#fixtures[@]} fixture(s) using skill: $SKILL"
+echo "Generating reports for ${#fixtures[@]} fixture(s) using skill: $SKILL (arm: $REPORT_ARM)"
 echo "Output: $OUTPUT_DIR"
 echo ""
 
@@ -388,5 +424,9 @@ for fixture in "${fixtures[@]}"; do
 done
 
 echo ""
-echo "Done. Run eval tests with:"
-echo "  bats test/skills/${SKILL}-eval.bats"
+if [ "$REPORT_ARM" = skill ]; then
+  echo "Done. Run eval tests with:"
+  echo "  bats test/skills/${SKILL}-eval.bats"
+else
+  echo "Done. No eval suite grades the $REPORT_ARM arm; read its reports and transcripts."
+fi
