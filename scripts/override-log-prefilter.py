@@ -12,10 +12,10 @@ Each row printed is verbatim after `L<line> <rules> `. A row is printed if it:
   subsystem  names a file in a changed file's directory (the category rule),
              other than directly in docs/working/, its briefs/ or docs/reviews/
   mention    names a path a changed line names, outside docs/reviews/
-  ident      names a distinctive name (with _, -, a digit or inner capital)
-             from a code file: defined or a snake/SCREAMING_CASE word on a
-             changed line, or in a hunk header (git's funcname line, or a diff
-             driver's; not always the enclosing function) (substantive rule)
+  ident      names a name that passes distinctive() below, from a code file:
+             defined or a snake/SCREAMING_CASE word on a changed line, or in a
+             hunk header (git's funcname line, or a diff driver's; not always
+             the enclosing function) (substantive rule)
   branch     has the branch under review as its PR ref (earlier loop passes)
   commit     names a commit in the range (Accepted-immutable rows)
   nopath     holds no path-like token. A row whose only path is its PR ref
@@ -104,8 +104,8 @@ def diff_facts(diff_text):
 
 def distinctive(name):
     """Plain words such as `land` or `check` name functions here too, but
-    each matches dozens of rows' prose, so a name needs _, -, a digit or an
-    inner capital."""
+    each matches dozens of rows' prose, so a name needs 4+ characters, one of
+    _, -, a digit or an inner capital, and to be outside COMMON_IDENTS."""
     return (len(name) >= 4 and name not in COMMON_IDENTS
             and bool(re.search(r"[_\-0-9]|.[A-Z]", name)))
 

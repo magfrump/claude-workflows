@@ -1,7 +1,7 @@
 - **Goal**: Stop `code-review` from reading `docs/reviews/override-log.md` whole on every run: a script prints the rows that bear on the diff, and Step 3.5 reads those (brief `docs/working/briefs/2026-12-14-override-log-prefilter.md`, triage item A6).
 - **Problem framing**: A cost cut inside the review pipeline, so the question is which rows Step 3.5's three match rules could ever reach, not which rows are recent or loud. Considered and discarded: "archive or split the log" (out of scope, and it rewrites an append-only record); "keep the last N days" (drops old rows that still match, see the recall check).
 - **Project state**: Default branch at ec055635; the log is 469,397 bytes, 1,052 rows, read whole at `skills/code-review/SKILL.md:173` (cite: ec055635 | feat/override-log-prefilter | docs/reviews/override-log.md).
-- **Task status**: Implemented and measured; review-fix loop in progress.
+- **Task status**: Implemented and measured. The review-fix loop passed its three-iteration cap and was escalated; the owner's answer (Q-463: [1], one more pass, then merge if clean) granted iteration 5, the final confirming pass.
 
 ## Criterion 1: the roadmap's token-saving Ideas
 
@@ -25,7 +25,7 @@ So the brief proceeds; no blocked marker.
 - The log stays append-only and is never written by the pre-filter (bats case "golden: each rule keeps its row and drops the rest; the log is unchanged").
 - `Accepted-immutable` rows keep working: they name the branch under review (PR ref) and the commit whose message they record, and the `branch` and `commit` rules print every row that names either. A run still appends them as before; Step 3.5's append text is unchanged (`test/skills/code-review-assurance-contract.bats:235` still passes).
 - Both deliverables still cite matching rows or the sentinel (`test/skills/code-review-format.bats`).
-- H2 (fail closed, a cost-saving pre-step falls through to the full step): every failure exits 2 with a stderr line naming the gap, and Step 3.5 then reads the log whole and says so in the rubric's `Scan:` line.
+- H2 (fail closed, a cost-saving pre-step falls through to the full step): every refusal exits 2 with a stderr line naming the gap, a crash exits 1, and on either Step 3.5 reads the log whole and says so in the rubric's `Scan:` line.
 
 ## Prior art
 
@@ -40,7 +40,7 @@ Seeds: S7 (a cut in the review pipeline is recall-neutral by construction or gat
 
 | Option | Recall against Step 3.5's rules | Size (median share of log, 14 diffs) | Verdict |
 |---|---|---|---|
-| A. Date window (last N days) | Fails: 16 of the 30 citations below are rows from September or October | depends on N | Out (S7) |
+| A. Date window (last N days) | Fails: 16 of the 31 citations below are rows from September or October | depends on N | Out (S7) |
 | B. Changed paths only (exact or trailing-part match) | Misses the category rule's "same subsystem" and the substantive rule; in the recall check, 8 of 31 citations were reached only by the other rules | about 15% | Out (S7) |
 | C. Category keywords | No mechanical category field in the log; a keyword guess is a judgment | unknown | Out (H4 spirit, S7) |
 | D. Mix of mechanical rules, full rows (chosen) | 30 of 31 cited rows; the miss was marked "Not applicable" by its own review | 33.5% | In |
@@ -85,22 +85,27 @@ Fourteen December 2026 rubrics whose `Considered Overrides` section cites rows. 
 - 1 not printed: `feat/run-tests-jobs` 2026-09-30 (install.sh's `/proc` scan), which the 2026-12-08 test-run-resume rubric listed and marked "Not applicable".
 - The 2026-12-09 first-open-wiring citation "C15" was first missed by the keyword search; the final review found its row (`override-log.md:1122`, PR ref `feat/first-open-host-tool`, "rubric C15"), which the script prints on 29eb7c4b by `path` and `mention`.
 
-Scratch inputs (cases list, outputs) were in the session scratchpad and are reproducible from the merges named above. This is a check on rows past reviews cited, not on rows they should have cited and did not; a row no review cited is not evidence either way.
+Scratch inputs (cases list, outputs) were in the session scratchpad and were not kept, so the tallies cannot be re-checked from this doc alone; redoing the check means collecting the December rubrics' `Considered Overrides` citations again (rubric C6, deferred with an override-log row). This is a check on rows past reviews cited, not on rows they should have cited and did not; a row no review cited is not evidence either way.
 
 ## Gotchas
 
 - Failure-pattern grep: FP-039, FP-070, FP-120
 - Failure-pattern skip: the fix commits repeat known patterns: unread input reported as no match (FP-070/FP-120: changed paths the patch parse missed, diff config that hid the prefixes or marked files binary, a content line read as a file header, a table line above the header), and a rule narrower than its description (nopath), which is a documentation fix.
-- Follow-up, not done here (pass-2 performance review, `docs/reviews/performance-review-2026-12-14-override-log-prefilter-pass2.md`): over the last 40 merges the output median is 25.6% of the log, and most of it comes from `mention` reading paths out of `docs/working/` research docs, briefs and `questions.md`, plus bare file names (`SKILL.md`) and `docs/` tokens matching nearly every diff. Excluding those sources would bring the median to about 7% (the performance review's estimate; its filter is not committed), but it drops rows the recall check has not been re-run on (S7), so it waits for a recall re-check.
+- Follow-up, not done here (pass-2 performance review, `docs/reviews/performance-review-2026-12-14-override-log-prefilter-pass2.md`): over the last 40 merges the output median is 25.6% of the log, and most of it comes from `mention` reading paths out of changed lines under `docs/working/` and in `docs/roadmap.md`. Dropping that `mention` input alone would bring the median to 6.7% (the performance review's counterfactual; its filter is not committed), but it drops rows the recall check has not been re-run on (S7), so it waits for a recall re-check. The same review's separate finding, that bare file names (`SKILL.md`) and directory tokens such as `docs/` match nearly every diff, waits on the same re-check.
 - The installed skill reaches the script at `~/.claude/scripts/` (a link to the root-owned `/opt/claude-workflows/scripts`), so the saving starts only once an image built after this merge is installed; until then the missing file exits non-zero and Step 3.5 reads the log in full.
 - FP-039 (a missing helper was swallowed and tempted a made-up fallback): Step 3.5 names the fallback exactly (read in full) and the rubric's `Scan:` line records it, so a failed script cannot pass as a clean scan.
 - FP-070 (a gate failed open and recorded a skip) and FP-120 (an empty observation judged OK): an empty diff, an unreadable log or an undated line in the table exits 2, never "0 rows".
 - `git diff A...B` and `git rev-list A...B` differ: rev-list needs `--right-only`, or it lists the base side's commits too.
+- `workflows/review-fix-loop.md` ("Re-flagged settled decisions") described the skill as reading the log "in full"; iteration 5 drops those two words.
+- The fix loop's own scan of new findings against the log (`workflows/review-fix-loop.md`, the same section, and pr-prep step 3b) is a separate read this unit does not change.
+- Declined findings from iterations 1 to 4 had no override-log rows; iteration 5 appends them, twelve rows dated 2026-12-14.
 - The default `git diff` hunk header names a function only when the hunk starts below its definition line; a definition inside the context lines is seen only if that line changed.
 
 ## Open question: rows that name only their branch
 
-The pre-filter never prints a row whose only path-like text is its PR ref unless another rule ties it to the diff (the branch under review, a commit in the range, a changed name, or a path a changed line names). 405 of today's 1,052 rows are like that (about 145 mention a fact-check and 48 a commit message, with overlap; many are ordinary Consider-tier findings). A full read showed them to Step 3.5's "substantive match" rule; the pre-filter does not. Tentative pick: [1], because the recall check (29 of 30 cited rows printed, none of the 29 by `nopath`) is the only measurement there is, and [2] gives back most of the saving.
+Shown to the owner inside Q-463's entry (the cap escalation), which said the tentative pick stands unless they say otherwise; the answer, `Q-463: [1]`, chose among the cap options and did not change it.
+
+The pre-filter never prints a row whose only path-like text is its PR ref unless another rule ties it to the diff (the branch under review, a commit in the range, a changed name, or a path a changed line names). 405 of today's 1,052 rows are like that (about 145 mention a fact-check and 48 a commit message, with overlap; many are ordinary Consider-tier findings). A full read showed them to Step 3.5's "substantive match" rule; the pre-filter does not. Tentative pick: [1], because the recall check (30 of 31 cited rows printed, none of the 30 by `nopath`) is the only measurement there is, and [2] gives back about half the saving.
 
 | Option | What it means | Cost | If it's wrong |
 |---|---|---|---|

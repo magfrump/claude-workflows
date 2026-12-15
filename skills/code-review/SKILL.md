@@ -1347,7 +1347,7 @@ capture format, the append procedure, and why the log is not write-only are in
   "Claims Requiring Attention" summary (Incorrect, Stale, Mostly Accurate) into critic prompts.
 - **The override log is append-only and must be read on every run.** Step 3.5 reads
   `docs/reviews/override-log.md` before any findings are rendered (the rows its pre-filter
-  prints, or the whole file when the pre-filter cannot run); both deliverables
+  prints, or the whole file where Step 3.5 says to read it in full); both deliverables
   must cite the matching rows (or explicitly state none matched). New overrides
   produced by human review on this run get appended to the log per
   [Capturing new overrides](references/override-log.md#capturing-new-overrides). Never overwrite, date-stamp, or
