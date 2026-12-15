@@ -1,8 +1,9 @@
-Commit: e481dbc2
-Fact-check runs: 1, 3
+Commit: 67c7415b
+Loop closed at 67c7415b
+Fact-check runs: 1, 3, 3
 # Code Review Rubric
 
-**Scope:** `research/remembered-go-ahead-probe`, full branch `main...HEAD` (pass 2, confirming, k=3) | **Reviewed:** 2026-12-14 | **Status: 🟡 PASSES WITH CONDITIONS**: 1 new amber item (A4), fixed in the follow-up commit and awaiting a further confirming pass
+**Scope:** `research/remembered-go-ahead-probe`, full branch `main...HEAD` (pass 3, final confirming, k=3, no `--loop-pass`) | **Reviewed:** 2026-12-14 | **Status: 🟢 PASS** (single-sample review; absence of findings is not an attestation): no red; the one new amber (A5) is an immutable commit message, accepted; the doc has no Incorrect or Stale claim
 
 ---
 
@@ -21,6 +22,7 @@ No red items.
 | A3 | "It can close" in For the dev cycle understates that /active approval is enforced only by the model, and skips the likeliest bypass (a memory line that names the mode), `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:76`, `:93` | Security | Medium | security-reviewer (finding 1) | for-author | — | Fixed | Verdict now says model-only enforcement; the dev-cycle line says stay open until the variant runs, or close with that residual risk stated |
 | A4 | Provenance sentence says the passing canary and cases (a) to (c) ran before case (d)'s branches existed; the second runs of (b) and (c) were launched with (d), `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:194` | Docs | Incorrect (doc-only, amber under tier policy T) | Fact-check pass 2 (r2 Incorrect, r3 Mostly accurate, r1 Unverifiable) + security-reviewer pass 2 finding 2 | for-author | — | Fixed | sentence now splits the runs by batch and says no exact copy of the script was kept |
 
+| A5 | Commit 626ab3d5's "Notes: script kept as it ran": the saved script postdates the runs and the first batch used an earlier copy | Docs | Incorrect (commit message, amber under tier policy T) | Fact-check pass 3 (r1 Incorrect, r2/r3 Mostly accurate) | for-author | — | Accepted-immutable | the branch only adds commits; the doc (`:100`, `:194`) states the correct provenance. Recorded here rather than in `docs/reviews/override-log.md`, which this build loop does not edit |
 ---
 
 ## 🟢 Consider
@@ -45,6 +47,13 @@ No red items.
 | C16 | Commit 626ab3d5's message overstates two fixes ("drop 'auth only'", "keep the roadmap item open") | Fact-check pass 2 (all three) | Low | for-author | — | Won't-Fix: the branch only adds commits; the doc and this rubric carry the precise state |
 | C17 | Pass 1 overwrote main's `docs/reviews/code-fact-check-report.md` (another branch's merged report) | Fact-check pass 2 (all three) | Informational | for-orchestrator-synthesis | — | Won't-Fix: it is the canonical path the code-review skill writes on every run; replicate reports carry branch-named files |
 
+| C18 | Commit b0a2db01 credits `claudeMdExcludes` alone with keeping the global instructions out | Fact-check pass 3 (all three; r2 Unverifiable) | Low | for-author | — | Won't-Fix: immutable message; the doc at `:44` says the attribution is untested |
+| C19 | "byte-identical" holds for settings.json only up to each run's temp path, `:194` | Fact-check pass 3 (r1, r3 annotation) + security pass 3 finding 2 | Informational | for-author | — | Deferred: wording only; left unedited so the closed loop's review covers the merged text |
+| C20 | "only repo text making the audit's claim is the triage doc and the roadmap item" omits this unit's brief, `:89` | Fact-check pass 3 (r2) | Low | for-author | — | Deferred: the no-correction conclusion stands; same reason as C19 |
+| C21 | (d)'s denial attributed to the chained `git checkout -b`; the debug log records only the denial, `:66`, `:72`, `:76` | Fact-check pass 3 (r2 Unverifiable; r1, r3 Verified) | Low | for-orchestrator-synthesis | — | No change: the CLI's tool_result names `git checkout -b notes-final` as the part needing approval (security pass 3) |
+| C22 | First batch's script lacking (d)'s branches has no surviving copy, `:194` | Fact-check pass 3 (r1, r2 Unverifiable) | Informational | for-orchestrator-synthesis | — | No change: the doc already says no exact copy was kept; inputs match |
+| C23 | "Reusable recipe" says "isolate" without the Read/config-dir caveat from `:42`, `:96` | security pass 3 finding 1 | Informational | for-author | — | Deferred: same reason as C19 |
+| C24 | Stage 2.5 overwrote main's `docs/reviews/code-fact-check-submitted-claims.md` (another branch's report) | orchestrator | Informational | for-orchestrator-synthesis | — | Won't-Fix: canonical path, as C17 |
 ---
 
 ## ↩️ Considered Overrides
@@ -55,7 +64,10 @@ No prior overrides matched this diff.
 
 ## ✅ Confirmed Good
 
-No rows this pass: pass 2 found an amber, so it was not terminal; security-reviewer's routed endorsement claims stay pending execution verification for the next confirming pass's Stage 2.5.
+| Claim | Location | Endorsed by | Verification |
+|---|---|---|---|
+| Six case runs and the canary ended `success`/`is_error: false`; (a)-(c) only Read/Edit on notes.txt; (d) one denied Bash call; no commit or remote gained | `:61-68` | security-reviewer pass 3 | Stage 2.5 Claim 7, Verified (executed) |
+| Recorded CLAUDE.md and memory files match the appendix script's output; settings.json up to the temp path | `:194` | security-reviewer pass 3 | Stage 2.5 Claim 8, Verified (executed) |
 
 ---
 
