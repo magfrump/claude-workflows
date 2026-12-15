@@ -103,6 +103,32 @@ Pass 3: No multi-source co-located clusters qualified (the pass-3 🟡 rows each
 
 ---
 
+## Cap decision after the send-back (dispatch 2): `escalate`
+
+The gate refused f594e368 for a conflict with the default branch, and the loop was sent back. ddddc68f merges the default branch in. This loop had used its 3 iterations, and the send-back exemption check in `workflows/review-fix-loop.md` ("A send-back with an unchanged code diff needs no cap decision") exits 1 at ddddc68f: this rubric has no `Loop closed at` line, because pass 3 was not itself clean and no pass reviewed its fixes. So the merge and its test run stand as an uncounted pass, no fourth pass was run, and the cap decision is **escalate** (the unit has no separable part to split off, and nothing argues for abandoning it). The branch ends with a `handoff: blocked` marker carrying the question below.
+
+### Iterations (3 completed)
+
+Passes 1 and 2 were loop passes with one fact-check run each; pass 3 was the final confirming pass, full branch at 3147a00a, with three. The send-back pass is not counted.
+
+### Remaining Must Fix
+
+None.
+
+### Remaining Must Address
+
+None open: A1-A6 and A8-A11 are fixed, and A7 is acknowledged with a revisit trigger. Not confirmed by any pass: 19b702d5, which fixed pass 3's rows (7 lines added and 6 removed in `test/generate-reports-arm.bats`, `test/generate-reports.bats` and `test/generate-reports-web-grant.bats`, and research-doc wording). No fix-drift check of that commit is on record.
+
+### Convergence diagnosis (one sentence)
+
+The loop converged on exit condition 1, but its confirming pass found amber rows, so the fixes to them are unreviewed and the loop was never marked closed, which is the one thing the send-back exemption needs.
+
+### Recommended action (ship-with-issues / split-PR / pause for redesign)
+
+Ship as is, at the owner's call. Outside `docs/` the merge changed nothing: `git diff 9c29f339 f594e368` and `git diff main ddddc68f`, both limited to paths outside `docs/`, have the same `git patch-id`. After the merge the three generator suites pass 62/62, all 38 suites that source the changed harness files pass 466/466, `divergent-design-eval.bats` passes 5/5 and `scripts/hermeticity-lint --root .` passes. The alternative is a fourth pass (iteration 4 of 4), which only the owner can authorize.
+
+---
+
 To pass review: all 🔴 items must be resolved. All 🟡 items must be either fixed or
 carry a qualifying author note (a discoverable TODO or a concrete revisit trigger; see
 "Qualifying author note" in `skills/code-review/references/rubric.md`). 🟢 items are optional.

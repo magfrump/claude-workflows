@@ -56,6 +56,16 @@ Other choices (one line each): the arm is an env var (`REPORT_ARM`), like `CLAUD
 
 `test/skills/generate-reports.bash`, `test/skills/runner-contract.bash`, `test/skills/divergent-design/{runner.bash,expected-verdicts.bash,eval-criteria.md}`, `test/skills/divergent-design-eval.bats`, `test/generate-reports.bats`, `test/generate-reports-web-grant.bats`, `workflows/divergent-design.md` (steps 1-2, output discipline), `docs/working/triage-2026-12-14-duet-audits.md`, the scaffolding audit, `.gitignore`, `docs/failure-patterns.md` (grep).
 
+## Send-back: merge with the default branch (dispatch 2)
+
+The gate refused f594e368 because the branch conflicted with the default branch. ddddc68f merges main (4bb0ca12) in.
+
+- **Conflicts:** six, all review reports that this loop and reviews merged to main had both written under fixed names (`docs/reviews/code-fact-check-report.md` and its `-r1`, `-r2`, `-r3` replicates, `code-fact-check-submitted-claims.md`, `security-review-2026-12-15.md`). Neither side is discarded: main's file stays at each fixed name, and this loop's report moves, byte-identical, to the per-review name main's code-review skill now prescribes, with the suffix `2026-12-15-no-workflow-baseline-arm`. The performance and api-consistency reports did not conflict; they are renamed the same way so a later same-day review on main cannot collide with them.
+- **Code:** unchanged. The diff outside `docs/` against the merge base before the merge and against main after it have the same `git patch-id`.
+- **What main changed that this unit reads:** `workflows/divergent-design.md`, in two places (step 1's search of prior decisions, and Path C's round claim, removed). The display template that W3 is about is untouched, so the proposal in "For the dev cycle" stands. The committed skill-arm reports were generated at 0f0912f1, against the workflow as it was before that edit; a report stamp does not cover the files `fixture_base` copies, so the eval does not flag this, and nothing was regenerated (a second run is out of this brief's size). `docs/failure-patterns.md` gained FP-211; the two greps under "Gotchas" return the same entries on the merged list.
+- **Tests after the merge:** the three generator suites 62/62; all 38 bats suites that source the changed harness files 466/466; `test/skills/divergent-design-eval.bats` 5/5 (the same harness warnings as before); `scripts/hermeticity-lint --root .` passes; `scripts/confine-tests.sh --probe` exits 3 with the first line quoted under "Gotchas".
+- **Review:** no pass was run. The loop had used its three iterations, and the send-back exemption check in `workflows/review-fix-loop.md` exits 1, because the rubric has no `Loop closed at` line (pass 3 found amber rows, and their fixes in 19b702d5 were never reviewed). The cap decision is `escalate`, recorded in the rubric, and the branch ends blocked on the owner's choice between merging as is and one more review pass.
+
 ## The run
 
 Command (the measurement, not a test), from the worktree root at 0f0912f1:
