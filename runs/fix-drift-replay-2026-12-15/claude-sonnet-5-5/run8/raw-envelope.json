@@ -1,0 +1,99 @@
+{
+  "duration_api_ms": 56254,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.29877600000000004,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 54653,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 8016,
+    "output_tokens_details": {
+      "thinking_tokens": 7564
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 54653,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 8016,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 54653,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 54653
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 8016,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 54653,
+      "webSearchRequests": 0,
+      "costUSD": 0.29877600000000004,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 7564,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 54653,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "FINDINGS:\n1. skills/code-review/references/rubric.md:45-48 | Low | docs | \"Prints as missing\" no longer holds for every rubric | The fix stops `rubric_lines` printing any `fact-check-runs` line for a file with no red or amber table. The edited paragraph still says `--check`/`--merge` print the line, that \"a rubric without the line prints as `missing`\", and that a bad or repeated line is named, with no such exception.\n2. skills/code-review/references/rubric.md:42-44 | Low | unverified claim | New-loop triggers not shown in the diff | The added text says a new loop is one of: the first on a branch, one that finds `Loop closed at`, or one whose file opens with the Carried forward table. Check these against the loop-boundary and marker-reset rules in `skills/code-review/SKILL.md` (Step 1 and the short-circuit marker rules) and elsewhere in `rubric.md`.\n3. docs/reviews/override-log.md:954 | Informational | docs | Line range for the rubric.md rule is out of date | The new row cites `skills/code-review/references/rubric.md:29-45` for the whole `Fact-check runs:` rule, but this commit lengthens that paragraph by about three lines, so its end (the `--check`/`--merge` and not-checked sentences) now falls past line 45.",
+  "ttft_ms": 53907,
+  "type": "result",
+  "duration_ms": 56447,
+  "ttft_stream_ms": 726,
+  "time_to_request_ms": 192,
+  "first_content_frame_ms": 726,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

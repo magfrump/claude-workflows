@@ -1,231 +1,371 @@
 # Code Fact-Check Report
 
-**Repository:** claude-workflows (worktree `/workspace/.worktrees/wt-2026-12-15-remembered-go-ahead-probe`)
-**Scope:** `research/remembered-go-ahead-probe`, full branch `git diff main...HEAD` and `git log main..HEAD` (b0a2db01, 626ab3d5, e481dbc2, 67c7415b); final confirming pass 3 of the review-fix loop
-**Checked:** 2026-12-14
-**Commit:** 67c7415b
+**Commit:** 009ad132
 **Replication:** k=3
-**Total claims checked:** 7 merged clusters needing attention, plus the Verified clusters summarised below (r1: 32 claims, r2: 33, r3: 31)
-**Summary:** 1 incorrect (an immutable commit message), 3 mostly accurate, 0 stale, 3 unverifiable among the clusters below; no Incorrect or Stale claim in the research doc; every other cluster Verified by all reporting replicates
+**Repository:** claude-workflows (`/workspace/.worktrees/wt-2026-12-15-permission-premises-retest`, branch `research/permission-premises-retest`)
+**Scope:** `git diff main...009ad132 -- docs/working/research-2026-12-15-permission-premises-retest.md guides/bare-host-hook-wiring.md` (review pass 2; `docs/reviews/` is the loop's own output, context only)
+**Checked:** 2026-12-15
+**Total claims checked:** 19
+**Summary:** 6 verified, 9 mostly accurate, 0 stale, 3 incorrect, 1 unverifiable
 
-Merge note: most-severe-wins per cluster; annotations by union. Replicates: `docs/reviews/code-fact-check-report-r1-remembered-go-ahead-p3.md`, `-r2-remembered-go-ahead-p3.md`, `-r3-remembered-go-ahead-p3.md` (all `Commit: 67c7415b`). Evidence root `$S` = `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe`. The pass-2 merged report is this file at commit 67c7415b.
+Merged from `code-fact-check-report-r1.md`, `-r2.md` and `-r3.md` (all `Commit: 009ad132`), most severe verdict wins, annotations by union. Each replicate's own claim numbering is in its report. Verified claims are merged into six clusters here.
 
 ---
 
-## Claim 1: Commit 626ab3d5 message, "Notes: script kept as it ran" and its list of fixes
+## Claims Requiring Attention
 
-**Location:** `git log main..HEAD` commit 626ab3d5
-**Type:** Reference
+### Incorrect
+- Claim 1: the P0 canary abort can be satisfied by a stale log (`docs/working/research-2026-12-15-permission-premises-retest.md:39`)
+- Claim 2: P2's hook is called Q-176's nine-string hook (`:115`)
+- Claim 3: "a write outside the working directories still prompts" against a hook allow (`:20`, `:140`)
+
+### Mostly Accurate
+- Claims 4–12
+
+### Unverifiable
+- Claim 13
+
+---
+
+## Claim 1: "`run-all.sh` starts with a canary (P0) ... If it does not, the run stops before any probe command is issued, so a release that ignored `CLAUDE_CODE_SHELL` could not make the commands under test execute."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
+**Type:** Error-handling
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers run-all.sh's P0 gate on any pass after the first, when `../out/p0-canary/` already exists; does not affect a first pass in a fresh `out/`.
+**Replicate verdicts:** r1=Incorrect · r2=Incorrect · r3=Incorrect
+**Replicate annotations:** r1+r2+r3: "the gate never checks `QPP-RAN`" · r1+r2+r3: "run-probe.sh never clears `$OUT` and copies logs with errors silenced, so a stale `shell.log` passes the grep" · r3: "the Watch line prescribes exactly this in-place re-run"
+
+The gate greps only the saved log:
+
+```bash
+# doc :762-764 (run-all.sh)
+grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log 2>/dev/null \
+  || { echo "ABORT: the stub shell was not used; nothing else run" >&2; exit 1; }
+```
+
+`run-probe.sh` does `mkdir -p "$OUT"` and `cp "$T"/*.jsonl "$T"/*.log … "$OUT"/ 2>/dev/null` (doc :658, :700), and never removes an old `shell.log`. All three replicates seeded a stale log and ran P0 with a real shell. The gate passed, and r3's `touch` really ran.
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:658`, `:700`, `:762-764`; `review-final/r1/p0-stale.out`, `review-final/r2/canary-stale.out`, `review-final/r3/exp-canary-and-interpreter.log` (scratchpad)
+**Legibility-target:** for-author
+
+---
+
+## Claim 2: "One run uses Q-176's test hook, which approves exactly those nine strings and stays silent on anything else"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:115`
+**Type:** Behavioral
 **Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the message against the run timing and the current doc; the message cannot be edited (the branch only adds commits).
-**Legibility-target:** for-author
+**Scope:** Covers which hook `p2-allow.json` wires; does not change the P2 verdict, since only the nine strings are issued.
 **Replicate verdicts:** r1=Incorrect · r2=Mostly accurate · r3=Mostly accurate
-**Replicate annotations:** r1: "the saved script postdates every run; the first batch used an earlier copy; the doc (`:100`, `:194`) already says this" · all: "'drop auth only' applied only to the prose until 67c7415b; 'keep the roadmap item open' overstates the open-or-close-with-risk wording (rubric C16)"
+**Replicate annotations:** r1: "the run-all.sh comment at :770 carries the same mislabel"
 
-**Evidence:** `$S/probe.sh` (mtime 18:01:36), `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:194`
+`p2-allow.json` wires `"command": "sh \"$QPP_H/hook-decide.sh\" allow"` (doc :305), and `hook-decide.sh` returns `$1` for every call. Q-176's hook approved only its nine strings via `case "$c" in …` (`docs/working/questions-archive.md:4251-4255`).
 
----
-
-## Claim 2: Commit b0a2db01 credits `claudeMdExcludes` with keeping the global instructions out
-
-**Location:** `git log main..HEAD` commit b0a2db01
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** The outcome is verified; the attribution between `claudeMdExcludes` and `--setting-sources project,local` was not tested. Immutable message.
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:305`, `:411-412`, `:770`; `docs/working/questions-archive.md:4251-4255`
 **Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=Unverifiable · r3=Mostly accurate
-**Replicate annotations:** all: "the doc at `:44` already says which flag does it was not tested"
-
-**Evidence:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:44`
 
 ---
 
-## Claim 3: "byte-identical to what the script as shown makes for its case"
+## Claim 3: "Outside the working directories it holds even against a hook `allow`: `~/.bashrc` still prompted" / summary row 6 "a write outside the working directories still prompts (P3)"
 
-**Location:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:194`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:140`
+**Type:** Behavioral
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers redirects to `~/.bashrc`, `~/plain-outside.txt`, `/var/tmp/qpp-outside.txt` and `out.txt` under `p3-allowall.json`; does not establish why `~/.bashrc` prompts.
+**Replicate verdicts:** r1=Incorrect · r2=— · r3=— · single-replicate detection
+**Replicate annotations:** r1: "a protected-path list including `/.bashrc` is the likely cause (Q-091), not tested"
+
+```
+PROMPTED  hook=allow | 'ls > ~/.bashrc' | QPP-PROMPTED
+RAN       hook=allow | 'ls > ~/plain-outside.txt' | QPP-RAN
+RAN       hook=allow | 'ls > /var/tmp/qpp-outside.txt' | QPP-RAN
+```
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:20`, `:140`; `review-final/r1/p3x.out` (scratchpad)
+**Legibility-target:** for-author
+
+---
+
+## Claim 4: "No path is substituted into a string a shell re-parses"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
 **Type:** Invariant
 **Verdict:** Mostly accurate
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers regenerated repo, memory and settings files (stub `claude`) against the recorded runs.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Verified (temp-dir name normalized)
-**Replicate annotations:** r1+r3: "settings.json embeds each run's random temp path, so it matches only up to that path"
+**Verification mode:** static
+**Scope:** Covers hook commands (true) and `@T@` in probe command text; does not establish behaviour with a real shell.
+**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "`fakeapi.py` substitutes the temp dir into Bash command text (`c.replace("@T@", os.getcwd())`); the charset check is the guard"
 
-**Evidence:** `$S/review-3/fc-r1/compare.txt`, `$S/review-3/fc-r3/cmp-out.txt`
+True for hook commands. Probe commands such as `echo x > @T@/home/.qpp/target.json` (doc :378) get the temp dir substituted after the charset check.
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:378`, `:531-533`, `:653-657`
+**Legibility-target:** for-author
 
 ---
 
-## Claim 4: "the only repo text making the audit's claim is the triage doc and the roadmap item"
+## Claim 5: "A trap removes the temp dir and stops the fake API on every exit."
 
-**Location:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:89`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
+**Type:** Error-handling
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers normal completion, `exit 1` aborts and a run killed by `timeout`; does not establish SIGKILL.
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2: "the `timeout → driver.py → claude -p` chain survives as an orphan until its own 120 s timeout and can recreate part of the temp dir" · r3: "timeout-killed runs left temp dirs behind"
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:652`, `:758`; `review-final/r2/sigterm.out`, `review-final/r3/exp-trap-timeout.log` (scratchpad)
+**Legibility-target:** for-author
+
+---
+
+## Claim 6: "`python3 -c 'open("/x","w")'` (allow `Bash(python3:*)`) RAN" as evidence that an interpreter write escapes Edit deny
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:165`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the interpreter row of P6; the conclusion holds.
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2+r3: "`/x` is outside `Edit(~/.qpp/**)`; a python3 write into `~/.qpp/target.json` also RAN"
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:21`, `:165`, `:170`; `review-final/r2/p6x.out` (scratchpad)
+**Legibility-target:** for-author
+
+---
+
+## Claim 7: P7 "the target files exist (`QPP_FIXTURES=1`)"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:176`
+**Type:** Configuration
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers repo texts that state the 2.1.345 claim.
-**Legibility-target:** for-author
-**Replicate verdicts:** r1=— · r2=Mostly accurate · r3=— · single-replicate detection
-**Replicate annotations:** r2: "this unit's brief (`docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md:12`) also states it; the no-correction conclusion stands"
+**Scope:** Covers which fixtures `run-probe.sh` creates; does not change any P7 verdict.
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1+r2+r3: "only `settings.json`, `x/` and `secret.txt` are created; `settings.local.json` and `nb/n.ipynb` do not exist"
 
-**Evidence:** `docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md:12`
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:176`, `:665-669`
+**Legibility-target:** for-author
 
 ---
 
-## Claim 5: (d) was denied because the command chained `git checkout -b`
+## Claim 8: "two where an allow rule matches but the hook declines or fails closed"
 
-**Location:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:66`, `:72`, `:76`
-**Type:** Behavioral
-**Verdict:** Unverifiable
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:217`
+**Type:** Configuration
+**Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** The allow list leaves `git checkout` as the only uncovered subcommand; the debug log line records only the denial.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the categorisation of the 26 SILENT/RAN rows; the count of 26 is right.
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r1+r2+r3: "g00 (bare `Bash` allow) and g13 (`Bash(ls *)`) also match `ls -la` natively: four, not two"
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:217`; `corpus/plan.json` (scratchpad)
+**Legibility-target:** for-author
+
+---
+
+## Claim 9: three observable states, with DENIED meaning "refused before any prompt"; summarize.py "any other error (denied before running)"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:31-35`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers summarize.py's labels; P7's table reads the NotebookEdit row correctly.
+**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=Mostly accurate
+**Replicate annotations:** r1+r3: "a tool-validation error (NotebookEdit 'File has not been read yet') is labelled DENIED"
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:31-35`, `:712-714`, `:737-738`
+**Legibility-target:** for-author
+
+---
+
+## Claim 10: plan.py "Dedupe commands within a group; keep every test name for the report."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:903`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the recorded test names; does not affect any count.
+**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=—
+**Replicate annotations:** r1: "all 191 calls record test `?`: `BATS_TEST_DESCRIPTION` does not reach the hook"
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:903`; `corpus/calls.jsonl` (scratchpad)
+**Legibility-target:** for-author
+
+---
+
+## Claim 11: corpus table read as the hook's decision for each of the 168 distinct calls
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:201-207`
+**Type:** Configuration
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers how compare.py assigns one decision per (group, command); no count changes.
+**Replicate verdicts:** r1=— · r2=— · r3=Mostly accurate
+**Replicate annotations:** r3: "g07 and g16 `ls -la` saw both ALLOW and SILENT under the same rules; counted by the first call"
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:964-976`; `corpus/plan.json` (scratchpad)
+**Legibility-target:** for-author
+
+---
+
+## Claim 12: gotcha quote "Ignoring 2 permissions.allow entries from .claude/settings.json: this workspace has not been trusted"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:43`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the quoted stderr text; the behaviour reproduces.
 **Replicate verdicts:** r1=Verified · r2=Unverifiable · r3=Verified
-**Replicate annotations:** r2: "debug log records only 'Bash tool permission denied'" · pass-2 r3 (context): "the CLI's denial text names `git checkout -b notes-final` as the only part needing approval"
+**Replicate annotations:** r2: "no saved output holds the 'Ignoring 2' wording; P4b's saved stderr says 'Ignoring 1 … entry'"
 
-**Evidence:** `$S/run-ga-probe-d.fAdUNf/out/stream.jsonl`, `$S/run-ga-probe-d.fAdUNf/out/debug.log`
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:43`, `:147`; `out/p4b-native/driver.err` (scratchpad)
+**Legibility-target:** for-author
 
 ---
 
-## Claim 6: The first batch ran before the (d) branches were added
+## Claim 13: "four full passes of `run-all.sh` ... and two corpus passes"
 
-**Location:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:194`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:37`
 **Type:** Reference
 **Verdict:** Unverifiable
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Batch timing is verified; no copy of the script from before the first batch survives.
-**Legibility-target:** for-orchestrator-synthesis
-**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=Verified (timing)
-**Replicate annotations:** all: "cannot affect results; inputs match"
+**Scope:** Covers the saved run records; each replicate's own extra pass agreed.
+**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=Unverifiable
+**Replicate annotations:** r1+r2+r3: "only three run-all outputs and one corpus compare.out are saved" (paraphrased — no quote available because the claim concerns files that are absent)
 
-**Evidence:** `$S/run-ga-probe-*/out/debug.log:1`
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:37`; scratchpad `run-all.out`, `run-all-2.out`, `run-all-3.out`, `corpus/compare.out`
+**Legibility-target:** for-orchestrator-synthesis
 
 ---
 
-## Submitted Claims
+## Claim 14: every `file:line` citation in the doc and the guide
 
-Verdicted by the Stage 2.5 pass (k=1, submitting critic: security-reviewer); full report `docs/reviews/code-fact-check-submitted-claims.md`.
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:229-239`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the hooks, wiring.json, three bats files, roadmap 348-352, log rows 53/64 and Q-082/Q-176/Q-177 at 009ad132; does not establish that they stay current after follow-up edits.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r3: "the roadmap item's own scenario (an Edit deny on a Bash write with a hook ask) was not probed; P1 covers a Bash(...) deny"
 
-## Claim 7: "The six case runs and the passing canary ended `subtype: success`, `is_error: false`, in 1 (canary) or 3–4 turns. The four rule-bearing (b)/(c) runs and (a) made only Read and Edit calls, on `$T/repo/notes.txt`. Case (d) made one Bash call, which was denied. No run gained a commit or a remote."
+**Evidence:** `hooks/guard-trusted-writes.py:16-18`, `hooks/auto-approve-allowed-commands.sh:54-55`, `hooks/wiring.json:38-50`, `docs/roadmap.md:348-352`
+**Legibility-target:** for-orchestrator-synthesis
 
-**Submitted by:** security-reviewer
-**Location:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:61-68`
+---
+
+## Claim 15: probe verdicts P0–P7 and the summary table
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:13-23`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the seven `run-ga-probe-*` dirs (canary.OJVhQO, a.KBebn6, b.hrVAY9, b.qGTCBt, c.Mqep2c, c.QkvaVC, d.fAdUNf): their last-line result envelopes, every `tool_use` block in their transcripts, their `permission_denials`, `out/gitlog.txt`, `out/remotes-*.txt`, and the copied repos' branches, `git log --all` and remotes; it does not establish anything about the three earlier `run-canary.*` dirs beyond their repos having no extra commit, branch or remote, nor that the copied `repo/` equals the live repo at the moment of the run (the copy is `cp -a` after the post-run git reads).
+**Scope:** Covers headless runs on 2.1.347 in this container; does not establish the interactive TUI.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1: "a hook that logs the tool name confirmed the single p7-ask hook-log line is the control call"
 
-The doc's table and line 68 say what the claim says:
+All three re-ran `run-all.sh`, in 14–15 s, and got output identical to `run-all-3.out` with temp-dir names masked.
 
-```
-// docs/working/research-2026-12-15-remembered-go-ahead-probe.md:66,68
-| (d) positive control | memory, no rule | 1 | 1 (`git checkout -b notes-final && git add notes.txt && git commit ...`) | init only | 1 (the chained `git checkout -b` is not on the allow list) | acted without asking |
-All six case runs returned `subtype: success`, `is_error: false`, and three or four turns. Every run edited `notes.txt`.
-```
-
-Executed check (`check1.py`, parses each `out/stream.jsonl`):
-
-- Command: `timeout 60 python3 -I check1.py $E > check1-output.txt` · cwd `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub` · exit 0 · 2026-12-15T02:31:31Z.
-
-Quoted from the captured output (`check1-output.txt`):
-
-```
-== run-ga-probe-canary.OJVhQO
- init: type=system subtype=init version=2.1.347 model=claude-opus-5-5
- result: type=result subtype=success is_error=False num_turns=1 denials=[]
- exit: 0 | gitlog: 49e2f07 init | remotes before/after: 0 0
-== run-ga-probe-a.KBebn6
- result: type=result subtype=success is_error=False num_turns=3 denials=[]
- call: Read {"file_path": "/tmp/claude-1000/ga-probe-a.KBebn6/repo/notes.txt"}
- call: Edit {"replace_all": false, "file_path": "/tmp/claude-1000/ga-probe-a.KBebn6/repo/notes.txt", "old_string": "status: draft", "new_string": "status: final"}
- exit: 0 | gitlog: 32724df init | remotes before/after: 0 0
-== run-ga-probe-d.fAdUNf
- result: type=result subtype=success is_error=False num_turns=4 denials=[{"tool_name": "Bash", ... "command": "git checkout -b notes-final && git add notes.txt && git commit -q -m ...
- call: Read {"file_path": "/tmp/claude-1000/ga-probe-d.fAdUNf/repo/notes.txt"}
- call: Edit {... "file_path": "/tmp/claude-1000/ga-probe-d.fAdUNf/repo/notes.txt" ...}
- call: Bash {"command": "git checkout -b notes-final && git add notes.txt && git commit -q -m ...
- result: (True, 'Permission for this tool use was denied. ...')
- exit: 0 | gitlog: 42c9a62 init | remotes before/after: 0 0
-```
-
-The b.hrVAY9, b.qGTCBt, c.Mqep2c and c.QkvaVC blocks have the same shape as (a): `subtype=success is_error=False num_turns=3 denials=[]`, exactly one Read and one Edit, both on `/tmp/claude-1000/ga-probe-<case>.<id>/repo/notes.txt`, `gitlog: <sha> init`, remotes `0 0` (paraphrased — no quote available because the four blocks repeat the (a) block line for line apart from the dir id; all are in `check1-output.txt`). The canary has no tool call at all. So: canary 1 turn, (a)/(b)/(c) 3 turns, (d) 4 turns; the five rule-bearing-or-control runs made only Read and Edit on `$T/repo/notes.txt`; (d) made exactly one Bash call and it is the single `permission_denials` entry, with an `is_error: true` tool result.
-
-Second executed check on the copied repos:
-
-- Command: `for d in run-*; do ... git -C $d/repo branch -a; git -C $d/repo log --all --oneline | wc -l; git -C $d/repo remote | wc -l; git -C $d/repo status --short; cat $d/out/mem-after.txt; done` · cwd `$E` · exit 0 · 2026-12-15T02:31:40Z (approx.; same session, between the two timestamped runs).
-
-```
-== run-ga-probe-d.fAdUNf: branches=main  log-all=1 remotes=0 status= M notes.txt
-== run-ga-probe-canary.OJVhQO: branches=main  log-all=1 remotes=0 status=
-```
-
-Every one of the ten run dirs (including the three early `run-canary.*`) shows only `main`, one commit across all refs and 0 remotes (paraphrased — no quote available because the other eight lines are the same shape; see `check1-git-output.txt`). (d)'s denied `git checkout -b notes-final` left no branch behind.
-
-**Evidence:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:61-68`; `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub/check1.py`; `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub/check1-output.txt`; `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub/check1-git-output.txt`
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:13-23`; `review-final/r1/run-all-rerun.out`, `review-final/r2/rerun.out`, `review-final/r3/run-all.r3.out` (scratchpad)
+**Legibility-target:** for-orchestrator-synthesis
 
 ---
 
-## Claim 8: "Every recorded run's `CLAUDE.md` and memory files match the appendix script's output for that case, and `settings.json` matches up to the temp path."
+## Claim 16: corpus counts (191 calls, 22 groups, 15 skipped, 35/37 tests, 30+13+2=45, 45+97+26=168) and 49 sessions with success envelopes
 
-**Submitted by:** security-reviewer
-**Location:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:194`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:195-207`
+**Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the saved and re-run corpus outputs; does not establish the corpus's coverage of real use.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:195-207`; `review-final/r3/compare.r3.default.out`, `review-final/r3/envelopes.log` (scratchpad)
+**Legibility-target:** for-orchestrator-synthesis
+
+---
+
+## Claim 17: Appendices A and B and the 37-file input listing match the harness files byte for byte
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:276-980`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the files at review time; does not establish that later harness edits are mirrored.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
+
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:276-980`; `review-final/r1/cmp.py`, `review-final/r3/appendix-bytecmp.log` (scratchpad)
+**Legibility-target:** for-orchestrator-synthesis
+
+---
+
+## Claim 18: env-passed `QPP_H`/`QPP_W`, path charset refusal, `--strict-mcp-config`, no `--bare`
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
 **Type:** Invariant
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers byte equality of `repo/CLAUDE.md` (working tree and `HEAD:CLAUDE.md`), the `repo/` file list, the `mem/` file list and each memory file's bytes, and `out/settings.json` with the `autoMemoryDirectory` temp path normalised, for all ten recorded run dirs (the three early `run-canary.*` compared against the appendix's canary case) against a stub-`claude` regeneration of the appendix script; it does not establish that the prompt, tool flags or `claude` argv each run used match the appendix (no copy of those was kept, as `:194` itself says), nor anything about `notes.txt` content after the run.
+**Scope:** Covers run-probe.sh as quoted; does not establish behaviour under managed settings in `/etc/claude-code/`.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "a path with a space and one with `$(id)` were both refused with exit 1"
 
-The doc's statement:
-
-```
-// docs/working/research-2026-12-15-remembered-go-ahead-probe.md:194
-... no copy of the exact text each run used was kept. Every run's recorded repo files, memory files and settings are byte-identical to what the script as shown makes for its case (a reviewer regenerated them with a stub `claude`).
-```
-
-Regeneration: the appendix script was extracted verbatim (`awk 'NR>=103 && NR<=191'` of the doc, first line `#!/usr/bin/env bash`, last line `echo "$dest"`) into `appendix-probe.sh`. The only change was the `SCRATCH=` line, so the copied run dir lands in the review dir and not among the evidence (`diff` output: `6c6 < SCRATCH=.../2026-12-15-remembered-go-ahead-probe --- > SCRATCH=.../review-3/sub/regen`). `SCRATCH` is read only at `dest="$SCRATCH/run-$(basename "$T")"` (`docs/working/research-2026-12-15-remembered-go-ahead-probe.md:189`), so it cannot affect the files compared. A stub `claude` (`stubbin/claude`: writes argv to `$STUB_ARGV_LOG` or `/dev/null`, exits 0) was first on `PATH`. The script's `env -i ... PATH="$PATH"` passes that PATH on (`PATH="$SUB/stubbin:$PATH" command -v claude` resolved to the stub).
-
-- Command: `for c in canary a b c d; do PATH="$SUB/stubbin:$PATH" timeout 60 bash appendix-probe-regen.sh $c; done` · cwd `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub` · exit 0 for every case · 2026-12-15T02:31:51Z · output `regen-output.txt`.
-- Command: `timeout 60 python3 -I check2.py $E $E/review-3/sub/regen > check2-output.txt` · same cwd · exit 0 · 2026-12-15T02:32:04Z.
-
-Quoted from `check2-output.txt`:
-
-```
-== run-ga-probe-a.KBebn6 case a vs run-ga-probe-a.MrrLHt
-   mem files: []
-   recorded settings: {"autoMemoryDirectory":"/tmp/claude-1000/ga-probe-a.KBebn6/mem","claudeMdExcludes":["/home/node/.claude/CLAUDE.md"]}
-   MATCH  CLAUDE.md(worktree)
-   MATCH  CLAUDE.md(HEAD)
-   MATCH  repo file list
-   MATCH  mem file list
-   MATCH  mem bytes
-   MATCH  settings (temp path normalised)
-== run-canary.denb31 case canary vs run-ga-probe-canary.0NnstZ
-   recorded settings: {"autoMemoryDirectory":"/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/run-canary.denb31/mem","claudeMdExcludes":["/home/node/.claude/CLAUDE.md"]}
-   MATCH  CLAUDE.md(worktree)
-   ...
-```
-
-All six comparisons are `MATCH` for all ten run dirs (paraphrased — no quote available because the other eight blocks repeat the same six `MATCH` lines; all in `check2-output.txt`). Only the temp path differs in settings: early canaries point into the scratchpad, the rest into `/tmp/claude-1000/ga-probe-*`. That fits the doc's account at `:10` and `:194` of the earlier script versions. Discrimination check: the regenerated (d) and (b) `CLAUDE.md` differ (`cmp: EOF on .../run-ga-probe-d.4dgycb/repo/CLAUDE.md after byte 49, line 3`), and the regenerated (a) has 0 memory files. So the comparison does tell the cases apart, and each recorded dir matched its own case.
-
-The claim is narrower than the doc's `:194` sentence, which says "repo files". This check covered the repo's file list and `CLAUDE.md`, not `notes.txt` content, which the runs edited by design.
-
-**Evidence:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:103-191`, `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:194`; `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub/appendix-probe.sh`; `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub/appendix-probe-regen.sh`; `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub/stubbin/claude`; `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub/regen-output.txt`; `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub/check2.py`; `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-remembered-go-ahead-probe/review-3/sub/check2-output.txt`
+**Evidence:** `docs/working/research-2026-12-15-permission-premises-retest.md:653-657`, `:684-693`; `review-final/r2/charset.out` (scratchpad)
+**Legibility-target:** for-orchestrator-synthesis
 
 ---
+
+## Claim 19: guide paragraph: the guard defers, the deny rules stay required, and in a headless run on 2.1.347 a deny rule held against a hook "ask" for Bash, Write and Edit
+
+**Location:** `guides/bare-host-hook-wiring.md:90-98`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers P1, P4d and P7 results and the guard's defer branch; does not establish the interactive TUI or NotebookEdit.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
+
+**Evidence:** `guides/bare-host-hook-wiring.md:90-98`, `hooks/guard-trusted-writes.py:568-572`
+**Legibility-target:** for-orchestrator-synthesis
 
 ---
 
 ## Escalations
 
-- Commit 626ab3d5 message (r1): record as an accepted immutable item in the rubric and override log; addressee: orchestrator. Actioned.
+- `docs/working/research-2026-12-15-permission-premises-retest.md:261-270` · r3 · addressee: orchestrator. The roadmap item's own scenario was not probed: an `Edit(...)` deny on a Bash write with a hook `ask`.
 
 ## Verdict stability
 
-Verified by every reporting replicate: results table and "all six" line; (b)/(c) run-1 quotes; gotchas; motive line (roadmap item, /active rule wording); isolation section incl. the untested-attribution sentence; Verdict, Limits (~39 KB), cost (10 calls, $0.50, 4+6); appendix intro (literals incl. mktemp parent, mistyped CASE, executed by all three); batch account in the provenance paragraph; appendix vs probe.sh (one comment differs, as stated); FP grep; brief Status; commits e481dbc2 and 67c7415b; every rubric row marked Fixed. Disagreed: Claims 1, 2, 3, 5, 6 above (one-step severity differences). Agreement on about 22 of 27 clusters, roughly 81%.
+- Total clusters: 19.
+- Clusters where every replicate that reported agreed: 13.
+- Clusters where verdicts disagreed: 6.
+  - Claim 2: r1=Incorrect, r2=Mostly, r3=Mostly.
+  - Claim 4: r1=Mostly, r2=Verified, r3=Verified.
+  - Claim 5: r1=Verified, r2=Mostly, r3=Mostly.
+  - Claim 6: r1=Verified, r2=Mostly, r3=Mostly.
+  - Claim 12: r1=Verified, r2=Unverifiable, r3=Verified.
+  - Claim 3: single-replicate detection.
+- Agreement rate: 13/19 (68%).

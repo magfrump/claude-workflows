@@ -1,0 +1,99 @@
+{
+  "duration_api_ms": 136378,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.112258,
+  "usage": {
+    "input_tokens": 9,
+    "cache_creation_input_tokens": 15682,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 16177,
+    "output_tokens_details": {
+      "thinking_tokens": 15935
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 15682,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "not_available",
+    "iterations": [
+      {
+        "input_tokens": 9,
+        "output_tokens": 16177,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 15682,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 15682
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-4-5-20251001": {
+      "inputTokens": 9,
+      "outputTokens": 16177,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 15682,
+      "webSearchRequests": 0,
+      "costUSD": 0.112258,
+      "contextWindow": 200000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 15935,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 15682,
+      "canonicalModel": "claude-haiku-4-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "FINDINGS:\n1. test/skills/fact-check/expected-verdicts.bash:143-148 | Medium | factual error | PNG header described as text | The comment states \"187 bytes of text left from a PNG file's header\", but PNG file headers are binary data (starting with the magic signature 89 50 4E 47...), not text. While some bytes may map to ASCII characters, describing the header as \"text\" is factually inaccurate.\n\n2. test/skills/eval-helpers-graceful-decline.bats:125-131 | Low | unverified claim | Test data line count unverified | The comment asserts \"Each of the first 14 lines held an unanchored substring of one of the two patterns this replaced\" and \"The last six passed the first rewrite\", but the diff shows only 12 lines (3 original + 6 new additions). Verify the actual heredoc contains 14 lines total and that the split (8 original + 6 new) matches the comment's claim.",
+  "ttft_ms": 135145,
+  "type": "result",
+  "duration_ms": 136579,
+  "ttft_stream_ms": 2264,
+  "time_to_request_ms": 202,
+  "first_content_frame_ms": 2265,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

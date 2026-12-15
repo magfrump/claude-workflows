@@ -1,0 +1,24 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-sonnet-5-5",
+  "range": "6c431b84..ce8a908b",
+  "parse_ok": true,
+  "n_findings": 1,
+  "findings": [
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md",
+      "lines": "152",
+      "severity": "Informational",
+      "domain": "docs",
+      "title": "Wrong word count for the prompt change",
+      "description": "The row says pass 3's fix \"changed five words\" of the prompt line's last clause, but the diff replaces \"it reads\" with the six words \"with a red or amber table\"."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 5248,
+    "cache_creation": 39157,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

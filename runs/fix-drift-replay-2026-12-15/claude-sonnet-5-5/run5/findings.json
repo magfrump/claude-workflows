@@ -1,0 +1,48 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-sonnet-5-5",
+  "range": "2b5bd342..2fdc37e8",
+  "parse_ok": true,
+  "n_findings": 4,
+  "findings": [
+    {
+      "path": "docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md",
+      "lines": "58-88",
+      "severity": "Low",
+      "domain": "documentation",
+      "title": "Unfilled \"FIXSHA\" placeholder",
+      "description": "Rows A8\u2013A11, C9, C10, C12\u2013C14, C16 and C17 say \"\u2705 Fixed in FIXSHA\". This is a literal placeholder, not a commit hash, so the record does not identify the fixing commit."
+    },
+    {
+      "path": "docs/reviews/override-log.md",
+      "lines": "82",
+      "severity": "Medium",
+      "domain": "documentation",
+      "title": "Research doc does not gain the quoted lite-check line",
+      "description": "This row and rubric C18 say the research doc \"now quotes the lite check's output line\". The fix commit's only change to the research doc is the `:1281-1282` to `:1279-1280` line-number correction, so no such quotation is added."
+    },
+    {
+      "path": "docs/reviews/override-log.md",
+      "lines": "80-81",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Routing to \"For the dev cycle\" items 4 and 5 not shown",
+      "description": "These rows and rubric C10, C11 and C15 say work is routed to items 4 and 5 of the research doc's \"For the dev cycle\", but this commit adds neither item. Check `docs/working/research-2026-11-26-egress-android-review-fix-loop.md` for both, covering the leftover-paths gate with the `si-commit.sh` header, and the per-profile exact-set cases."
+    },
+    {
+      "path": "devcontainer-config/egress/android.txt",
+      "lines": "77-78",
+      "severity": "Low",
+      "domain": "security record",
+      "title": "\"Which of the four Hosts, if any\" conflicts with the record",
+      "description": "Rubric row A1 records that `www.cloudflare.com` is on the name's own front end, and C9 gives the name's addresses as 104.16.x, which is Cloudflare space. The new comment's \"which of the four Hosts, if any, that front end serves is not on record\" (repeated in C9's \"no record says\") therefore understates what is known about that one Host."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 4063,
+    "cache_creation": 31249,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}
