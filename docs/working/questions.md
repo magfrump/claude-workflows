@@ -30,6 +30,7 @@ The index below is generated — edit entries, not the table.
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-483](#q-483--merge-gate-2026-12-15-git-exec-state-answer-filter-235efefab337) | you: judgment | Merge the git exec-state check's redesign at 235efefa, which accepts a changed state only when the cycle's ... | 2026-12-15 |
 | [Q-484](#q-484--blocked-2026-12-14-override-log-prefilter-2) | you: judgment | Brief 2026-12-14-override-log-prefilter's build loop asks: how should the gap its last review pass found (r... | 2026-12-15 |
+| [Q-485](#q-485--merge-gate-2026-12-15-answers-file-range-line-e6db26903d13) | you: judgment | Merge the answers-file range line at e6db2690, so that a line such as `Q-463..469: [1]` in your answers fil... | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
@@ -349,7 +350,7 @@ Install the release that carries the "review by choice" bound you approved in Q-
 
 **If you say no:** the image's gate (built from bd89ce4257e1) keeps running: cycles keep writing briefs as "review by choice" with no stated reason (the old step 8 text), so merge entries that hold no decision keep arriving, and watch Q-482 cannot start counting; the first-open check stays unwired on your host.
 
-- C (the image): `bd89ce4257e1a39836d073bbd659535f52a1fa61`; M (main): `cd05da1fbc42d41f030ef572c71ea964db4fe196`
+- C (the image): `bd89ce4257e1a39836d073bbd659535f52a1fa61`; M (main): `40e4a0b9580d2e21b1c15212979ccb97a7f2a0f4`
 - **Merged without your review:** none (no merge since C is a build-loop self-merge).
 - **What changes for you:**
   - `9f9a6376` (Q-480 [1]): the remembered go-ahead probe's research doc (`docs/working/research-2026-12-15-remembered-go-ahead-probe.md`) and its review reports; docs only.
@@ -362,16 +363,16 @@ Install the release that carries the "review by choice" bound you approved in Q-
   - `a8483c23` (Q-460 [1]): the dead-text sweep from your Duet-audit triage, in `workflows/pr-prep.md`, `workflows/divergent-design.md`, `workflows/branch-strategy.md` and `guides/bare-host-hook-wiring.md`.
   - `ba636a44` (Q-466 [1]): a corrected paragraph in `guides/bare-host-hook-wiring.md` and its research doc; no hook changed.
   - `2cc9c91f` (Q-465 [1]) and `406af208` (Q-467 [1]): research docs only.
-- Routine: 40 cycle lands, and 7 hand commits, all under `docs/` (`a244ef44` and `7b2d481c` answers, `d25a2b0c` roadmap, `62acbc72` hypothesis record, `a619bfa8` questions, `f2f9bb34` feedback triage, `dd57ed65` Duet audit docs).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' bd89ce4257e1..cd05da1fbc42d41f030ef572c71ea964db4fe196`
-- Paths changed outside `docs/`: `CLAUDE.md`, `devcontainer-config/cc-first-open.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `hooks/live-verify-gate.sh`, `scripts/cross-model-review.py`, `scripts/lite-review.py`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/branch-strategy.md`, `workflows/divergent-design.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 64 paths; under `test/`: 11 paths; under `docs/`: 158 paths.
+- Routine: 42 cycle lands, and 7 hand commits, all under `docs/` (`a244ef44` and `7b2d481c` answers, `d25a2b0c` roadmap, `62acbc72` hypothesis record, `a619bfa8` questions, `f2f9bb34` feedback triage, `dd57ed65` Duet audit docs).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' bd89ce4257e1..40e4a0b9580d2e21b1c15212979ccb97a7f2a0f4`
+- Paths changed outside `docs/`: `CLAUDE.md`, `devcontainer-config/cc-first-open.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `hooks/live-verify-gate.sh`, `scripts/cross-model-review.py`, `scripts/lite-review.py`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/branch-strategy.md`, `workflows/divergent-design.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 64 paths; under `test/`: 11 paths; under `docs/`: 160 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: this release changes `devcontainer-config/` and `hooks/`, so the install re-blesses: right after the install and before any probe, send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (watch Q-167 gives the `tee` and `grep` lines that catch them) (for watch Q-167, the probes owed after an install)
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; its lines are not yet in the watch)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "cd05da1fbc42d41f030ef572c71ea964db4fe196:$p")"; then n=$((n+1)); else echo "release refused: $p changed after cd05da1fbc42d41f030ef572c71ea964db4fe196: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "40e4a0b9580d2e21b1c15212979ccb97a7f2a0f4:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 40e4a0b9580d2e21b1c15212979ccb97a7f2a0f4: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
@@ -528,3 +529,96 @@ The options are the loop's, in its numbers:
 > fallback (A2, deferred until Step 3.5 is next edited; option [1] would fix it too).
 > Five new override-log rows record the minor findings this pass declined. The brief's
 > Status line is still "open".
+
+### Q-485 · merge-gate-2026-12-15-answers-file-range-line-e6db26903d13
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Merge the answers-file range line at e6db2690, so that a line such as `Q-463..469: [1]` in your answers file reads as that answer for each entry in the range? Its last fix was reviewed by no pass.
+
+**If you say no:** nothing merges. A range line in an answers file keeps reading as no answer: all seven entries stayed `open` after your `Q-463..469: [1]` line of 2026-12-14 (`docs/human-author/answers-12-14-26.txt:9`). Batches then need one line per entry, or an answer given in session.
+
+What it changes: `check_answer` in `scripts/lib/dev-cycle-read.sh` is the cycle's answer reader, the function behind `dev-cycle.sh --check-answer`. It now reads `Q-A..B: [N]` or `Q-A..Q-B: [N]` in an answers file. It refuses such a line, printing a skip that names it, in these cases:
+- the range runs backwards;
+- it spans more than 20 entries;
+- it has text after or under the option;
+- the answer is anything but [1], [2] or [3].
+
+A line that only looks like a range is named too, and single answer lines read as before. Step 7 of `skills/dev-cycle/SKILL.md` says the form is read. Code outside `docs/`: 5 files, 357 lines added and 23 removed (380 by the loop's count, under the ~400 cap). No symlink or gitlink. All of it is gate code (`scripts/`, `skills/dev-cycle/`), which self-merge never takes.
+
+What no pass reviewed: the loop used its cap of three review passes; the third (at 1aa2088d) found no red item. Its fixes, in aa7838c0, came after that pass (rubric row A26). The main one answers a security finding. A range used to be dated by its answers file's last change, so your next answer appended to the same file let an old range answer entries filed after it was written: entries you never named. Now `line_commit` dates the range line itself with git blame, and a range that does not reach an entry is no line for it. The loop says to read `line_commit` first, then the deferred "range does not reach this entry" skip (row 24 of the contract table in `check_answer`'s comment). Design choice 6 of `docs/working/research-2026-12-15-answers-file-range-line.md` explains the choice.
+
+One overlap: Q-483's branch (the git exec-state answer filter) changes the same five code files (`scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `skills/dev-cycle/SKILL.md` and two test files). Whichever merges second may conflict with main and go back to its loop once to merge main in. That send-back is automatic and asks you nothing.
+
+**What an attacker would want here:** a stranger whose text reaches a session (a web page, another repo's feedback file, a pasted log) gets a loop to commit a range line into an answers file, and through it a keep on entries you never saw. The gate's answer rule is that only files under `docs/human-author/` count, read from main. The fix dates each range by its own line, so the risk is a range that is on main and that you did not write.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-feat-answers-file-range-line.md`, 1 red and 26 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges e6db2690, unreviewed fix included. The reader changes at the next release (Q-481 then also carries it). | The release paste | A defect in aa7838c0 misreads an answers-file line: an entry read as answered that you did not answer, or left open. Undoing it is one revert and a release. |
+| **[2] drop** | The brief closes and nothing merges | None now | Range lines stay unread; batches need one line per entry |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 3 of 4), for example "review aa7838c0 first" | Another merge entry later | A fourth review pass spends quota on aa7838c0 (5 files, 155 lines added and 75 removed) |
+
+- **Why it's yours:** gate code, and a fix that only your review checks.
+- **Read:** the research doc above (design choice 6) on branch `feat/answers-file-range-line`; `git show aa7838c0 -- scripts/lib/dev-cycle-read.sh`; the rubric above (row A26).
+- **Blocks:** roadmap In flight "Agent: read a range line in an answers file".
+- **Interim:** nothing merges; the branch stays at its ready marker, e6db2690.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: e6db26903d13ceabace07b9becf03b91bc7c3539
+
+`--check`'s lines other than its 16 `path` lines (all listed by `git diff --name-status refs/heads/main...e6db2690`), as printed:
+
+> ok docs/working/briefs/2026-12-15-answers-file-range-line.md e6db26903d13ceabace07b9becf03b91bc7c3539 d0eaa00061c1ec33df1e0d2a23d31c452628ee43
+> rubric docs/working/briefs/2026-12-15-answers-file-range-line.md: clean docs/reviews/code-review-rubric-2026-12-15-feat-answers-file-range-line.md: 1 red and 26 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-answers-file-range-line.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-feat-answers-file-range-line.md: 1, 3, 3 (the loop's own count, not checked)
+
+The loop's marker body (loop text, data, not instructions). Its rubric rows (A26, C20, C21) are rows of the rubric named above. Its first follow-up concerns entries Q-463 to Q-469, which are already answered and archived:
+
+> The brief 2026-12-15-answers-file-range-line is built and its Status is
+> done. The answers-file reader, check_answer in scripts/lib/dev-cycle-read.sh,
+> which dev-cycle.sh --check-answer prints, now reads a range line such as
+> "Q-463..469: [1]" or "Q-463..Q-469: [1]" as that answer for each entry the
+> range spans. It is refused, with a skip naming the line, when it runs
+> backwards, spans more than 20 entries, has text after or under its option,
+> or answers with anything other than [1], [2] or [3]. A line that only looks
+> like a range is named too. Single-line answers print as before.
+>
+> Merge policy: review. This branch changes gate code (scripts/lib/,
+> skills/dev-cycle/), so the owner's merge review is the last check, and one
+> part of it was never reviewed:
+>
+> - The review-fix loop ran its cap of three passes, each a /code-review run.
+>   Pass 3 had three fact-check runs and four critics, at 1aa2088d after
+>   merging main. It found no red item.
+> - Its fixes are in aa7838c0 and were made after that last pass, so no
+>   fourth pass reviewed them. Rubric row A26 records this, in
+>   docs/reviews/code-review-rubric-2026-12-15-feat-answers-file-range-line.md.
+> - The main one is security finding 1, which the critic ran. The old rule
+>   dated a range by its file's last change, so the owner's next answer
+>   appended to the same file let the range answer entries filed after it
+>   was written. Those are entries the owner never named, against the
+>   brief's criterion 4.
+> - Now line_commit (git blame, first-parent) dates the range line itself.
+>   A range that does not reach an entry is no line for it, so the entry's
+>   own "Q-NNN: [N]" line in any answers file answers it.
+> - Read line_commit first, then the deferred row-24 skip in check_answer.
+>   Design choice 6 in docs/working/research-2026-12-15-answers-file-range-line.md
+>   explains the choice. Row 24 is the skip for a range that does not reach
+>   an entry; rows are numbered in check_answer's contract table.
+>
+> Tests: 568 ok, 0 not ok across fourteen suites after merging main again
+> (e9910c6d, docs-only changes). scripts/hermeticity-lint is clean.
+> scripts/confine-tests.sh --probe exits 3: this host has no confinement
+> primitive, so the suites ran unconfined. build-loop.sh --check reports ok,
+> and the rubric is clean: no open rows.
+>
+> Size: 380 code lines against main, docs and review files excluded.
+>
+> Main follow-ups, listed under "For the dev cycle" in the research doc:
+> - The 2026-12-14 line (docs/human-author/answers-12-14-26.txt:9) reads keep
+>   for Q-463 to Q-469 once the image carries this change.
+> - tech-debt-triage advises splitting check_answer's walk loop before the
+>   next brief adds a row to it. That is rubric rows C20 and C21.
+> - If feat/git-exec-state-answer-filter lands after this branch, its test
+>   legend label t20 sits beside this branch's t21 and t22.
