@@ -28,14 +28,14 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, the 917-line hook th... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
-| [Q-483](#q-483--merge-gate-2026-12-15-git-exec-state-answer-filter-235efefab337) | you: judgment | Merge the git exec-state check's redesign at 235efefa, which accepts a changed state only when the cycle's ... | 2026-12-15 |
-| [Q-484](#q-484--blocked-2026-12-14-override-log-prefilter-2) | you: judgment | Brief 2026-12-14-override-log-prefilter's build loop asks: how should the gap its last review pass found (r... | 2026-12-15 |
-| [Q-485](#q-485--merge-gate-2026-12-15-answers-file-range-line-e6db26903d13) | you: judgment | Merge the answers-file range line at e6db2690, so that a line such as `Q-463..469: [1]` in your answers fil... | 2026-12-15 |
+| [Q-483](#q-483--merge-gate-2026-12-15-git-exec-state-answer-filter-235efefab337) | you: judgment | Q-483: [1] (from docs/human-author/answers-12-15-26.txt:31) | 2026-12-15 |
+| [Q-484](#q-484--blocked-2026-12-14-override-log-prefilter-2) | you: judgment | Q-484: [2] (from docs/human-author/answers-12-15-26.txt:33) | 2026-12-15 |
+| [Q-485](#q-485--merge-gate-2026-12-15-answers-file-range-line-e6db26903d13) | you: judgment | Q-485: [1] (from docs/human-author/answers-12-15-26.txt:35) | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
-| [Q-478](#q-478--decision-record-notes-paste) | you: terminal | Run one paste on the host that adds three dated notes to your decision records and commits them? The merge ... | 2026-12-14 |
-| [Q-481](#q-481--image-lag) | you: terminal | Install the release that carries the "review by choice" bound you approved in Q-477, the first-open wiring ... | 2026-12-15 |
+| [Q-478](#q-478--decision-record-notes-paste) | you: terminal | Q-478: [3] (from docs/human-author/answers-12-15-26.txt:29) | 2026-12-14 |
+| [Q-481](#q-481--image-lag) | you: terminal | Install the release that carries the answers-file range line you approved in Q-485, the "review by choice" ... | 2026-12-15 |
 <!-- index:end -->
 
 ## Open
@@ -196,7 +196,8 @@ The options are the loop's, in its numbers:
 - **If the answer differs:** [2] turns the narrowing unit into a removal, if it has not merged yet; [3] starts a design pass after it.
 
 ### Q-478 · decision-record-notes-paste
-**Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-478: [3] (from docs/human-author/answers-12-15-26.txt:29)
 
 Run one paste on the host that adds three dated notes to your decision records and commits them? The merge entries you answered today (Q-469, the fact-check report names; Q-473, the Sonnet 5.5 default) promised these; the cycle does not edit `docs/decisions/`.
 
@@ -346,16 +347,17 @@ The options are the loop's, in its numbers:
 ### Q-481 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-15 · **Status:** OPEN
 
-Install the release that carries the "review by choice" bound you approved in Q-477, the first-open wiring (Q-453) and the lite-review and code-review changes merged since your last install.
+Install the release that carries the answers-file range line you approved in Q-485, the "review by choice" bound you approved in Q-477, the first-open wiring (Q-453) and the lite-review and code-review changes merged since your last install.
 
 **If you say no:** the image's gate (built from bd89ce4257e1) keeps running: cycles keep writing briefs as "review by choice" with no stated reason (the old step 8 text), so merge entries that hold no decision keep arriving, and watch Q-482 cannot start counting; the first-open check stays unwired on your host.
 
-- C (the image): `bd89ce4257e1a39836d073bbd659535f52a1fa61`; M (main): `37929d3353be684f9383effba7ba82b85acc14c1`
+- C (the image): `bd89ce4257e1a39836d073bbd659535f52a1fa61`; M (main): `24c3eef73ce68c2eff3c678ded926e50469b53cc`
 - **Merged without your review:**
   - `dcb6239b Merge branch 'test/health-check-getcwd-warning' (build-loop self-merge)`: tests only. Seven suites' teardowns now `cd /` before deleting their temp dir, which ends the 110 `sh: 0: getcwd() failed` lines in every health-check log, and `test/cc-isolated-functions.bats`'s setup clears `TEST_TMPDIR` first, so a failed setup can no longer have teardown delete a directory the caller's shell named. No assertion changed.
   - `e49b9b69 Merge branch 'research/fix-drift-unverified-claim-score' (build-loop self-merge)`: research only, a research doc, its review reports and scoring scripts and tables under `runs/fix-drift-unverified-score-2026-12-15/`. Nothing runs from them.
   - `37929d33 Merge branch 'research/edit-deny-untested-cases' (build-loop self-merge)`: research only, a research doc on how the permission deny rules behave, its review reports, and the probe harness and results under `runs/edit-deny-probe-2026-12-15/` (scripts stored with a `.txt` suffix). Nothing runs from them.
 - **What changes for you:**
+  - `24c3eef7` (Q-485 [1]): the cycle's answer reader (`check_answer` in `scripts/lib/dev-cycle-read.sh`, behind `dev-cycle.sh --check-answer`) reads a range line such as `Q-463..469: [1]` in an answers file as that answer for each entry in the range, dating each range by its own line (git blame); it refuses, naming the line, a range that runs backwards, spans more than 20 entries, has text after its option or answers other than [1] to [3]. Step 7 of `skills/dev-cycle/SKILL.md` says so. Its last fix (aa7838c0) was read by no review pass (rubric row A26), as Q-485 said. This is gate code.
   - `9f9a6376` (Q-480 [1]): the remembered go-ahead probe's research doc (`docs/working/research-2026-12-15-remembered-go-ahead-probe.md`) and its review reports; docs only.
   - `aea56a73` (Q-477 [1]): `skills/dev-cycle/SKILL.md` step 8 says when a brief that could self-merge may be held "review by choice": the reason must name a real choice of yours about the finished work that [2] or [3] could still answer, and four things are not reasons (quota the loop spends, a finding that may later change a file of yours, the kind of path or how widely it runs, a path the gate refuses anyway). A Rules clause says the "needs the owner" test is for asking before an act; step 6 moves a brief merged in step 7 to `closed/` next iteration. Test pins in `test/scripts/build-loop-orchestrator.bats`; two new entries in the failure-pattern library `docs/failure-patterns.md`, FP-212 (briefs marked review by choice for reasons that held no decision) and FP-213 (a merged brief moved before main was merged in, which refused that merge). This is the gate code that makes this entry a release.
   - `29eb7c4b` (Q-453 [1]): unit 2 of the first-open check, the wiring that runs `devcontainer-config/cc-first-open.sh` at every launch through `cc-isolated.sh`; `install.sh` now ships it (one PAYLOAD entry, one comment); `hooks/live-verify-gate.sh` adds it to the host-tool pattern (6 lines). Its last fix, for a security finding, was read by no review pass (Q-453's own caveat). This changes `devcontainer-config/` and `hooks/`, so the install re-blesses.
@@ -366,22 +368,22 @@ Install the release that carries the "review by choice" bound you approved in Q-
   - `a8483c23` (Q-460 [1]): the dead-text sweep from your Duet-audit triage, in `workflows/pr-prep.md`, `workflows/divergent-design.md`, `workflows/branch-strategy.md` and `guides/bare-host-hook-wiring.md`.
   - `ba636a44` (Q-466 [1]): a corrected paragraph in `guides/bare-host-hook-wiring.md` and its research doc; no hook changed.
   - `2cc9c91f` (Q-465 [1]) and `406af208` (Q-467 [1]): research docs only.
-- Routine: 46 cycle lands, and 7 hand commits, all under `docs/` (`a244ef44` and `7b2d481c` answers, `d25a2b0c` roadmap, `62acbc72` hypothesis record, `a619bfa8` questions, `f2f9bb34` feedback triage, `dd57ed65` Duet audit docs).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' bd89ce4257e1..37929d3353be684f9383effba7ba82b85acc14c1`
-- Paths changed outside `docs/`: `CLAUDE.md`, `devcontainer-config/cc-first-open.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `hooks/live-verify-gate.sh`, `scripts/cross-model-review.py`, `scripts/lite-review.py`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/branch-strategy.md`, `workflows/divergent-design.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 96 paths; under `test/`: 16 paths; under `docs/`: 200 paths.
+- Routine: 48 cycle lands, and 9 hand commits, all under `docs/` (`a244ef44`, `7b2d481c` and `343660d0` answers, `3ef50b47` decision-record notes (Q-478), `d25a2b0c` roadmap, `62acbc72` hypothesis record, `a619bfa8` questions, `f2f9bb34` feedback triage, `dd57ed65` Duet audit docs).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' bd89ce4257e1..24c3eef73ce68c2eff3c678ded926e50469b53cc`
+- Paths changed outside `docs/`: `CLAUDE.md`, `devcontainer-config/cc-first-open.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `hooks/live-verify-gate.sh`, `scripts/cross-model-review.py`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lite-review.py`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/branch-strategy.md`, `workflows/divergent-design.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 96 paths; under `test/`: 17 paths; under `docs/`: 215 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: this release changes `devcontainer-config/` and `hooks/`, so the install re-blesses: right after the install and before any probe, send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (watch Q-167 gives the `tee` and `grep` lines that catch them) (for watch Q-167, the probes owed after an install)
-- Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; its lines are not yet in the watch)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "37929d3353be684f9383effba7ba82b85acc14c1:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 37929d3353be684f9383effba7ba82b85acc14c1: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "24c3eef73ce68c2eff3c678ded926e50469b53cc:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 24c3eef73ce68c2eff3c678ded926e50469b53cc: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
 
 ### Q-483 · merge-gate-2026-12-15-git-exec-state-answer-filter-235efefab337
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-483: [1] (from docs/human-author/answers-12-15-26.txt:31)
 
 Merge the git exec-state check's redesign at 235efefa, which accepts a changed state only when the cycle's own answer reader reads your answer as keep?
 
@@ -457,7 +459,8 @@ The loop's marker body (loop text, data, not instructions). Its rubric rows (A14
 > scripts/confine-tests.sh --probe exited 3, so the tests did not run confined. Its first line: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
 
 ### Q-484 · blocked-2026-12-14-override-log-prefilter-2
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-484: [2] (from docs/human-author/answers-12-15-26.txt:33)
 
 Brief 2026-12-14-override-log-prefilter's build loop asks: how should the gap its last review pass found (rubric row A1) be handled?
 
@@ -534,7 +537,8 @@ The options are the loop's, in its numbers:
 > Status line is still "open".
 
 ### Q-485 · merge-gate-2026-12-15-answers-file-range-line-e6db26903d13
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-485: [1] (from docs/human-author/answers-12-15-26.txt:35)
 
 Merge the answers-file range line at e6db2690, so that a line such as `Q-463..469: [1]` in your answers file reads as that answer for each entry in the range? Its last fix was reviewed by no pass.
 
