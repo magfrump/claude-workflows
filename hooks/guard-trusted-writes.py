@@ -133,20 +133,28 @@ from pathlib import Path
 # error and leaves with os._exit(0): Claude Code reads the JSON only on exit 0,
 # Python exits 1 once an excepthook returns, and os._exit does not depend on how
 # a SystemExit raised inside the hook is treated. SystemExit, which emit() and
-# defer() use, never reaches it.
+# defer() use, never reaches it. The line named is the last frame in this file
+# (the innermost frame is often a stdlib one, e.g. posixpath.py), and control
+# and format characters are dropped from the error text, as _clean() does below
+# (which may not be defined yet when a module-level error lands here). Frames
+# are matched on __file__ as given, not an abspath, which itself can raise.
 def _deny_uncaught(exc_type, exc, tb):
     try:
-        where = traceback.extract_tb(tb)[-1].lineno if tb else "?"
-        what = " ".join(f"{exc_type.__name__}: {exc}".split())[:300]
+        own = [f.lineno for f in traceback.extract_tb(tb) if f.filename == __file__]
+        where = own[-1] if own else "?"
+        what = "".join(" " if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c
+                       for c in f"{exc_type.__name__}: {exc}")
+        what = " ".join(what.split())[:300]
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
             "permissionDecisionReason":
                 f"The trusted-policy write guard (guard-trusted-writes.py) hit an error at "
                 f"line {where} before it could judge this call ({what}), so it refuses the "
-                "call rather than let it through unchecked. Fix what the error names (for "
-                "example the HOME or CLAUDE_CONFIG_DIR setting, or a working directory that "
-                "no longer exists) and retry."}}))
+                "call rather than let it through unchecked. Every Bash, Edit and Write call "
+                "will be refused the same way until the cause is fixed outside this session "
+                "(for example the HOME or CLAUDE_CONFIG_DIR setting, or a working directory "
+                "that no longer exists); retrying here will not help."}}))
         sys.stdout.flush()
     except BaseException:
         os._exit(2)       # no deny could be printed: exit 2 still blocks the call
@@ -596,9 +604,13 @@ def bash_targets(cmd: str):
 
 # ── main ────────────────────────────────────────────────────────────────────
 def main():
+    # Only a malformed document defers (JSONDecodeError and UnicodeDecodeError are
+    # both ValueError). Anything else json.load raises, e.g. RecursionError on
+    # deeply nested but well-formed input, which could carry a HARD-tier write,
+    # goes to _deny_uncaught (H2).
     try:
         data = json.load(sys.stdin)
-    except Exception:
+    except ValueError:
         defer()
     if not isinstance(data, dict):  # valid JSON but not an object ([] / "x"): no opinion
         defer()

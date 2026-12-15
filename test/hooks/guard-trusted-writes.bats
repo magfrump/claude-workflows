@@ -1460,6 +1460,24 @@ decide() {
   why=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")
   [[ "$why" == *"FileNotFoundError"* ]] || { echo "$why"; return 1; }
   [[ "$why" == *"guard-trusted-writes.py"* ]] || { echo "$why"; return 1; }
+  # The line named is the guard's own innermost frame (the abspath call in
+  # config_dir()), not the innermost stdlib frame (posixpath.py's getcwd).
+  local n
+  n=$(sed -E -n 's/.* at line ([0-9]+) .*/\1/p' <<<"$why")
+  [[ "$n" =~ ^[0-9]+$ ]] || { echo "no line in: $why"; return 1; }
+  [[ "$(sed -n "${n}p" "$GUARD")" == *"os.path.abspath(cfg)"* ]] || { echo "line $n: $(sed -n "${n}p" "$GUARD")"; return 1; }
+}
+
+@test "deeply nested stdin that json.load cannot parse (RecursionError) denies a HARD Bash write" {
+  # Well-formed JSON with an extra key nested past Python's recursion limit:
+  # only malformed input (ValueError) may defer.
+  local payload
+  payload=$(python3 -c 'import json,sys; n=100000; print(json.dumps({"session_id":"clean","tool_name":"Bash","tool_input":{"command":sys.argv[1]}})[:-1] + ",\"x\":" + "["*n + "]"*n + "}")' "echo x > $HOOKFILE")
+  guard "$payload"
+  assert_decision deny
+  local why
+  why=$(jq -r '.hookSpecificOutput.permissionDecisionReason' <<<"$output")
+  [[ "$why" == *"RecursionError"* ]] || { echo "$why"; return 1; }
 }
 
 # --- Malformed input: silent exit 0 ---

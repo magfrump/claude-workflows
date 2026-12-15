@@ -34,7 +34,7 @@ How the check is made to raise in the suite (criterion 1): a taint dir below a m
 - A deny-rule-named HARD path still defers to the deny rule (the "hard" class), whatever the taint state. [observed: new test "unreadable taint dir: HARD Bash writes …" asserts the defer]
 - "No opinion" is exit 0 with no output. [observed: `defer()`] Ordinary calls keep that under an unreadable taint dir (new test, and the live run's `ls` and `notes.txt` rows).
 - The tainted ask texts are unchanged byte for byte (`soft_gate` builds the same two strings). [observed: the existing ask tests pass]
-- Malformed stdin defers (use case 5 of the suite). Unchanged.
+- Malformed stdin defers (use case 5 of the suite), when module-level setup succeeded; if that setup raises, the excepthook denies every call, malformed stdin included. Since review pass 1 only a `ValueError` from `json.load` (a malformed document) defers; a `RecursionError` on deeply nested, well-formed input denies (it could carry a HARD write).
 
 ## Prior art
 
@@ -98,18 +98,18 @@ Other choices, one line each:
 
 ## Error-class search (criterion 3)
 
-Every filesystem or parse step reached before a decision, at this branch's line numbers.
+Every filesystem or parse step reached before a decision, at this branch's line numbers (as of review pass 1's fix).
 
 | Line | Step | Can raise? | Reached on a HARD path? | Outcome now |
 |---|---|---|---|---|
-| `:597` | `json.load(sys.stdin)` | caught | before any tool is known | defers (unchanged, by design) |
-| `:229` (was `:528`) | taint marker `stat` | EACCES, ENAMETOOLONG, ENOTDIR, ELOOP | no longer: only from `soft_gate`, after every HARD branch | SOFT asks, naming the error; tested (mode 000, long sid, file as dir) |
-| `:251` | `Path.home()` | RuntimeError when HOME is unset and the uid has no passwd entry | yes, every call (module level) | net denies; not built in the suite (needs a uid with no passwd entry; HOME unset here falls back to pwd, observed) |
-| `:265` | `os.path.abspath(CLAUDE_CONFIG_DIR)` | FileNotFoundError when the value is relative and the cwd was deleted | yes, every call | net denies, naming the error; tested ("an uncaught error denies …") |
-| `:280`, `:295`, `:301` | config-dir glob, hooks-dir iterdir, per-entry `is_dir()` | caught per site (C1) | – | unchanged |
+| `:612` | `json.load(sys.stdin)` | `ValueError` caught; `RecursionError`/`MemoryError` on deep nesting were caught by `except Exception` (review pass 1, security finding 1) | yes: well-formed input with a deep extra key can carry a HARD write | malformed input defers (by design); anything else now reaches the net and denies; tested ("deeply nested stdin …") |
+| `:240` (was `:528`) | taint marker `stat` | EACCES, ENAMETOOLONG, ENOTDIR, ELOOP | no longer: only from `soft_gate`, after every HARD branch | SOFT asks, naming the error; tested (mode 000, long sid, file as dir) |
+| `:262` | `Path.home()` | RuntimeError when HOME is unset and the uid has no passwd entry | yes, every call (module level) | net denies; not built in the suite (needs a uid with no passwd entry; HOME unset here falls back to pwd, observed) |
+| `:276` | `os.path.abspath(CLAUDE_CONFIG_DIR)` | FileNotFoundError when the value is relative and the cwd was deleted | yes, every call | net denies, naming the error; tested ("an uncaught error denies …") |
+| `:291`, `:306`, `:312` | config-dir glob, hooks-dir iterdir, per-entry `is_dir()` | caught per site (C1) | – | unchanged |
 | `_safe_resolve`, `_is_soft_path`, `_verified_worktree`, `classify_path`'s `abspath`, the deny-reason `name` | caught per site | – | – | unchanged |
 | `classify_path` with odd paths | none observed | – | – | scratch probe (`fuzz.py`): a lone surrogate, NUL, a 300-char component, a 6000-char path, `~nosuchuser`, a list or dict value, `..`, `/` all returned exit 0 with a decision or none, on base and fixed guard |
-| `emit()` | `print` to a closed stdout | BrokenPipe | yes | net: the excepthook's own print fails too, so `os._exit(2)` (blocks) |
+| `emit()` | `print` to a closed stdout or a broken pipe | BrokenPipe / EBADF | yes | not covered: measured in review pass 1, a closed stdout exits 0 with no output and a broken pipe exits 120 at interpreter shutdown, neither of which blocks. Claude Code keeps the pipe open while it waits for the hook, so exposure is taken to be nil; `os._exit(2)` applies only when the excepthook's own print fails |
 
 ## Plan
 
@@ -166,6 +166,23 @@ Read: with the base guard, the bare-host linked hook's checkout file was overwri
 - `bats test/hooks/guard-trusted-writes.bats test/hooks/web-taint-mark.bats test/link-claude-home-wiring.bats test/hooks/hermetic-git.bats`: 167 of 167 pass (the suites that run or name the guard).
 - `scripts/hermeticity-lint --root .`: "140 test file(s) checked, no unstubbed network spawns."
 - `scripts/confine-tests.sh --probe` exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So this relies on the runner plus the lint (brief criterion 6).
+
+## Review-fix loop
+
+Rubric: `docs/reviews/code-review-rubric-2026-12-15-fix-guard-taint-check-fail-closed.md`.
+
+**Pass 1** (`/code-review --loop-pass`, full branch at 2f46b863; fact-check k=1, short-circuited on a behavioral red; the security critic ran because the hook is an enforcement file). Fixes:
+- R1: the excepthook named the innermost frame's line, usually a stdlib file's (`posixpath.py:401` for the suite's trigger), as the guard's. It now names the last frame in the guard's own file (matched on `__file__` as given, since `abspath` can itself raise); the "uncaught error" case checks the named line holds the raising call. Fails on 2f46b863 ("line 401: f.readline()").
+- A1 (security, Medium, pre-existing): `json.load` raising `RecursionError` on deeply nested, well-formed stdin was caught by `except Exception` and deferred, so a HARD Bash write carrying a deep extra key got no opinion. The clause is now `except ValueError` (`JSONDecodeError`, `UnicodeDecodeError`); anything else reaches the excepthook and denies. New case "deeply nested stdin …" fails on 2f46b863. Reachability not established: whether Claude Code forwards unknown `tool_input` keys was not tested, and the probe harness's own Python driver cannot carry such a payload (its `json` load hits the same `RecursionError`).
+- A2, A3, C1: the error-class table and the invariant line corrected (a failed print in `emit()` is not covered by the net; malformed stdin defers only when module setup succeeded; line numbers).
+- A4: the guide now says an `allow` hook also lets a linked hook's checkout write through without the guard, and NotebookEdit is not gated there.
+- A5: commit 2f46b863 says "only per-file hook links are guard-only"; the Edit-deny probes never tried a whole linked config dir, a linked `settings*.json` or a linked `~/CLAUDE.md`, so read it as "of the layouts probed" (the hook header's "most of these" already hedges). Corrected in the fix commit's message; the commit itself is not rewritten.
+- C2, C4: control and format characters are stripped from the error text in the deny reason; the reason says every Bash, Edit and Write call will be refused until the cause is fixed outside the session, in place of "and retry".
+- C3 (taint states the guard cannot know read as untainted: a relative or empty `CC_WEB_TAINT_DIR`, an empty `session_id`) deferred: pre-existing, SOFT-only, and `web-taint-mark.py` cannot record taint there either. Revisit if a shipped script ever sets `CC_WEB_TAINT_DIR`, or the taint marker moves.
+
+Live re-check after the pass-1 fix (same script, base cc4e280f against this working tree, `claude` 2.1.348): `runs/guard-taint-check-2026-12-15/results/live-pass1.txt` has the same rows as `results/live.txt`: the fixed guard exits 0 on every call, HOOKDENY on the linked hook's checkout Write and on the Bash hooks write in both modes, ordinary calls ran.
+
+Tests after pass 1: the four suites, 168 of 168; `scripts/hermeticity-lint --root .` clean (140 files).
 
 ## Files read
 

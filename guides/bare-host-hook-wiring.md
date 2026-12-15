@@ -109,7 +109,9 @@ tainted session or not: `global-instructions/CLAUDE.md` behind a linked
 `~/.claude/hooks/`. For the linked hooks the guard is the only gate: no deny rule names
 a hook's checkout path, and Claude Code (2.1.347) does not follow the links inside a real
 `hooks/` directory, so without the guard the write would only prompt (or run under
-`bypassPermissions`). The linked `CLAUDE.md` is covered twice: Claude Code 2.1.347
+`bypassPermissions`, or under another hook's `allow`). NotebookEdit on that path is not
+gated at all: the guard's matcher leaves it out, so it prompts or runs as above
+(`docs/working/research-2026-12-15-edit-deny-untested-cases.md`, rows 15-16). The linked `CLAUDE.md` is covered twice: Claude Code 2.1.347
 resolves the link that the `~/.claude/CLAUDE.md` deny rule names and refuses the
 checkout path too (`docs/working/research-2026-12-15-edit-deny-untested-cases.md`,
 row 17). A hook deny has no approve option, so make these edits outside
