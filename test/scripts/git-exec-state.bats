@@ -257,7 +257,7 @@ both() {
     [[ "$output" == "baseline written: $h" ]]
     [ "$(snapshot)" == "$before" ]  # it writes only its own file
 }
-@test "the skill's 7c lines name each word the cycle routes on, and the lib and the section print each" {
+@test "the skill's 7c lines name each word the cycle routes on, and the lib's source holds each as the start of a printed line" {
     local top w para; top="$(dirname "$(dirname "$DC")")"
     para="$(sed -n '/^Section 7c (once/,/^Copy section 7c/p' "$top/skills/dev-cycle/SKILL.md")"; [ -n "$para" ]
     for w in 'Entry heading:' 'Git exec state hash:' 'declined:' 'changed again:' 'refuse baseline:'; do
