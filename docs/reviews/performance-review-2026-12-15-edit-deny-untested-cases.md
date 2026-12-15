@@ -1,159 +1,96 @@
-Commit: f19a5334
+Commit: 47f4152d
 
-# Performance Review: research/edit-deny-untested-cases (final confirming pass)
+# Performance Review: research/edit-deny-untested-cases (pass 3 of 3, final confirming pass)
 
-**Scope:** `git diff main...HEAD` on `research/edit-deny-untested-cases` (HEAD f19a5334), self-read. Under review: the research doc, `runs/edit-deny-probe-2026-12-15/harness/*.txt` and `results/*.txt`. The `docs/reviews/` files are this loop's records, read as evidence only.
+**Scope:** `git diff main...HEAD` on `research/edit-deny-untested-cases` (HEAD 47f4152d), self-read. Under review: the research doc, `runs/edit-deny-probe-2026-12-15/harness/*.txt` and `results/*.txt`. The `docs/reviews/` files are this loop's own records, read as evidence only.
 **Date:** 2026-12-15
-**Based on:** this pass's Stage-1 fact-check, k=3 (`docs/reviews/code-fact-check-report-r{1,2,3}-2026-12-15-edit-deny-untested-cases.md`), and the pass-1 rubric (`docs/reviews/code-review-rubric-2026-12-15-edit-deny-untested-cases.md`, rows C5-C9 and C13).
+**Based on:** this pass's merged Stage-1 fact-check, k=3 (`docs/reviews/code-fact-check-report-2026-12-15-edit-deny-untested-cases.md`, from `-r1`, `-r2`, `-r3`, all at 47f4152d), and the rubric (`docs/reviews/code-review-rubric-2026-12-15-edit-deny-untested-cases.md`, rows C5, C13, C16-C18 and C22).
 
 ## Data Flow and Hot Paths
 
-Since pass 1 (bcc931ae), only the research doc changed (`git diff --stat bcc931ae HEAD`: `runs/` unchanged, the doc +20/-17). So pass 1's data-flow analysis still holds:
-- `run-all.sh` runs 30 sessions one after another.
-- Each session is a `mktemp -d`, fixtures, a snapshot, `fakeapi.py` and `driver.py` → `claude -p` under `timeout ${QPP_TIMEOUT:-120}`, then a second snapshot, a copy into `../out/NAME`, and the EXIT trap.
-- Inputs are fixed by the command files, at most 37 calls per session.
+What changed since pass 2 (f19a5334): only the research doc (368b6af2) and the review records (47f4152d). `git diff --stat bcc931ae HEAD -- runs/` prints nothing, so the harness and `results/` are byte-identical to what passes 1 and 2 reviewed.
 
-**Path temperature: cold for everything.** A person runs the harness by hand, and nothing calls it (fact-check r2 Claim 37 / r3 Claim 35: no caller). Every severity below is therefore capped at Low.
+- `run-all.sh` runs 30 sessions one after another, each wrapped in `timeout 250 ./run-probe.sh` (`run-all.sh.txt:18`).
+- Each session runs fixtures and a snapshot. Then `fakeapi.py` and `driver.py` start `claude -p` under `timeout ${QPP_TIMEOUT:-120}` (`run-probe.sh.txt:95`). A second snapshot and a copy follow, then the EXIT trap removes `T` (`:33`).
+- The inputs are fixed by the command files: at most 37 calls per session.
 
-**Baseline:** none was measured. The doc's "under a minute here (wall clock, not recorded)" (`:61`) is Unverifiable in the fact-check (r2 Claim 15b, r3 Claim 15). So every timing statement below is speculative.
+**Path temperature: cold for everything.** A person runs the harness by hand, and nothing calls it. Every severity below is capped at Low.
 
-This pass has two jobs:
-1. Check that pass 1's performance dispositions are stated accurately in the doc.
-2. Look for anything pass 1 missed in the unchanged harness.
+**Baseline:** none measured. The doc's "under a minute here (wall clock, not recorded)" (`:61`) is Unverifiable in the fact-check (merged Claim 10), so every timing statement below is speculative.
 
-**Pass-1 dispositions, checked against the doc at f19a5334:**
+**Rubric rows checked against the doc at 47f4152d:**
 
-| Rubric row | Disposition | In the doc? | Verdict |
+| Rubric row | What the row says | Doc text | Verdict |
 |---|---|---|---|
-| C5: a timed-out session exits 0, the run goes on, and a stalled release costs about 60 min | Fixed: stated in Limits | `:68` "A session that hits its `timeout` still lets `run-all.sh` go on" | **Partly.** The control flow is stated (fact-check r2/r3 Claim 18 Verified, executed). The cost of up to 120 s per session is not stated, and `:185` still gives the owner "about a minute" with no qualifier. See finding 2 |
-| C6: quadratic list membership in `check.py`/`summarize.py` | Won't-Fix | not needed | Accurate: inputs are bounded by tens of fixture lines and ≤ 37 calls |
-| C7: `run-all.txt` is 111 KB | Won't-Fix | not needed | Accurate: `results/` is unchanged since pass 1's measurement |
-| C8: a run in place writes untracked `out/` and `tmp/` into `runs/` | Fixed: Method says to run from a copy | `:61` "from a copy of the harness dir made as in steps 1-3 … (a run in place would write untracked `out/` and `tmp/` dirs into `runs/`)" | **Accurate** (see Endorsements) |
-| C9: `driver.py` waits 60 s after the result with no handler | Won't-Fix: byte-identical to Appendix A | not needed | The Won't-Fix stands. Its premise, pass 1's "the session's cost stays inside finding 1's 120 s limit", is true for wall-clock time but not for the process. See finding 1 |
-| C13: outer `timeout 250` fires first, leaving orphans | Fixed: stated in Limits | `:68` "the inner `timeout` and the session survive, re-parented, for up to `QPP_TIMEOUT` (120 s); stop them by PID" | **Accurate** (r1 Claim 11, r2 Claim 19 and r3 Claim 18 Verified, executed on stand-ins) |
+| C5 | A timed-out session exits 0, the run goes on, and a stall costs about 60 min | `:68` "A session that hits its `timeout` (up to `QPP_TIMEOUT`, 120 s, each; about an hour if all 30 stall) still lets `run-all.sh` go on" | **Accurate.** `run-probe.sh.txt:100` records the 124 and `:106` `echo "done: $OUT"` returns 0, so `run-all.sh.txt:18`'s `\|\| { … exit 1; }` does not fire. 30 × 120 s = 3600 s. A stalled P0 aborts at the canary check (`run-all.sh.txt:23-24`), which caps the practical worst case at 29 × 120 s plus P0. That is still "about an hour". Fact-check r1 Claim 14, r2 Claim 15 and r3 Claim 17 are all Verified |
+| C13 | If the outer `timeout 250` fires first, the inner `timeout` and the session survive for up to 120 s after `T` is removed | `:68` "If `run-all.sh`'s outer `timeout 250` fires before a session's own `timeout`, the trap removes `T` but the inner `timeout` and the session survive, re-parented, for up to `QPP_TIMEOUT` (120 s); stop them by PID" | **Accurate.** All three replicates executed it with stand-ins (r1 Claim 15, r2 Claim 16, r3 Claim 18: Verified) |
+| C16 | Second orphan path: `p.wait(timeout=60)` raises without killing `claude` | `:68` "if `claude` keeps running more than 60 s after its result, `driver.py`'s `p.wait(timeout=60)` raises, `driver.py` exits without killing it, and `claude` is left re-parented with no time limit while the trap removes `T` (modelled with `sleep`, not seen with 2.1.347)" | **Accurate.** All three replicates verified it (r1 Claim 16, r2 Claim 16, r3 Claim 19). One precondition is unstated: the result must come in the session's first 60 s. Otherwise the inner `timeout` fires first, and its process-group signal stops `claude` (probe C below). Observed sessions return in seconds, so the sentence holds as written. No finding |
+| C17 | C5's cost is not stated; "about a minute" is untimed | `:68` "(up to `QPP_TIMEOUT`, 120 s, each; about an hour if all 30 stall)"; `:185` "in about a minute (untimed)"; `:61` "(wall clock, not recorded)" | **Accurate.** Both pass-2 recommendations are in the doc word for word |
+| C18 | The suggested asserting check would inherit the timeout and orphan paths, needs a call site (S6), and as a gate needs a deny list the change cannot edit (H1) | `:197` "(expected verdict per row, a timeout that fails the run, the child killed on a driver timeout) … It would need a call site … (constraint S6) … not the checkout's `hooks/wiring.json` (constraint H1)" | **Mostly accurate.** S6, H1, the timeout and the second orphan path are named. The outer-timeout orphan path (C13) and a timed baseline for `QPP_TIMEOUT` are not. See finding 1 |
+| C22 | Submitted claim: `timeout` kills the whole process group when it expires | (rubric only) | Now executed with a stand-in (probe C). It holds for a child that stays in the group. See Endorsements |
 
-**Probe** (scratch dir `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-edit-deny-untested-cases/review-final/perf/`, inside a `mktemp -d`; no `claude` was run; the one child left over was stopped by PID and confirmed gone):
-- A: a `driver.py`-shaped parent runs `Popen(["sleep","30"])`, closes stdin and calls `p.wait(timeout=1)`, all under `timeout 5`. Output: `inner rc=1`, `elapsed=1s`, `child 1065791 still alive after timeout returned` with `PPID 1`, and `subprocess.TimeoutExpired: Command '['sleep', '30']' timed out after 1 seconds`.
-- B: a `set -u` script runs `timeout 1 sleep 5`, then echoes. Output: `inner: 124`, `script rc=0`. This re-confirms C5's control flow.
+**Probes** (scratch `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-edit-deny-untested-cases/review-p3/perf/probe.*`, inside a `mktemp -d` created and entered in the same command; no `claude` was run; the one survivor was stopped by PID; a final check found no `sleep 37.413` left). The stand-in for `driver.py`, `drvlike.py`, is `Popen(["sleep","37.413"])`, then `p.wait(timeout=N)`:
+- C, inner timeout first: `timeout 2 python3 -I drvlike.py pidC 60` printed `timeout rc=124` and `child 1255496 gone (group signalled)`.
+- D, driver wait first: `timeout 5 python3 -I drvlike.py pidD 1` printed `timeout rc=1`, `subprocess.TimeoutExpired: Command '['sleep', '37.413']' timed out after 1 seconds` and `child 1255607 ALIVE`, then `1255607       1 1255605 sleep 37.413` (PPID 1), then `stopped by PID`.
 
 ## Findings
 
-#### 1. A second orphan path not in Limits: if `claude` lingers after the result, `driver.py`'s own 60 s wait raises and leaves it running with no bound
+#### 1. The asserting-check precondition names one orphan path, not both, and no timed baseline
 
-**Severity:** Low
-**Location:** `runs/edit-deny-probe-2026-12-15/harness/driver.py.txt:23-24`, `:61-71`; `runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:95-100`; `docs/working/research-2026-12-15-edit-deny-untested-cases.md:68`
-**Move:** Trace the resource lifecycle
-**Classification:** Macro (an unbounded process lifetime, at most one per session) / Cold path (manual research run)
-**Confidence:** High for the mechanism (read, plus probe A). Low for how likely it is: not observed, and no stored file records whether `claude` exited promptly.
+**Severity:** Informational
+**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:197` (against `:68`)
+**Move:** Trace the resource lifecycle; find the work that moved to the wrong place (manual → unattended)
+**Classification:** Macro (process lifetime, at most one stray process per session) / Cold path today, a scheduled path if the check is built
+**Confidence:** High (read; both paths were executed by the fact-check and by probes C and D)
 **Legibility-target:** for-author
 **Baseline:** no baseline available — flagged as speculative
 
-**Evidence** (`driver.py.txt`):
-```
-p = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                     text=True, bufsize=1)
-...
-        p.stdin.close()
-        break
-...
-p.wait(timeout=60)
-log({"kind": "exit", "code": p.returncode})
-```
-**Evidence** (`run-probe.sh.txt`):
-```
-  timeout "${QPP_TIMEOUT:-120}" python3 "$H/driver.py" "$T/driver.jsonl" -- \
-...
-echo "driver exit: $?" >> "$T/driver.err"
-```
-**Evidence** (research doc `:68`): "If `run-all.sh`'s outer `timeout 250` fires before a session's own `timeout`, the trap removes `T` but the inner `timeout` and the session survive, re-parented, for up to `QPP_TIMEOUT` (120 s); stop them by PID"
+**Evidence** (`:197`): "turning `run-all.sh` into a check that fails (expected verdict per row, a timeout that fails the run, the child killed on a driver timeout) would give their residual risk the detector it now lacks."
 
-Here is the path:
-- Suppose `claude` does not exit within 60 s of stdin EOF after its `result`.
-- `p.wait(timeout=60)` raises `TimeoutExpired`, and `driver.py` exits 1 without killing its child.
-- `timeout`'s watched process has exited, so `timeout` returns 1 and never signals its process group.
-- `claude` is re-parented to PID 1 (probe A: `PPID 1`). The EXIT trap then removes `T` under it.
+**Evidence** (`:68`): "If `run-all.sh`'s outer `timeout 250` fires before a session's own `timeout`, the trap removes `T` but the inner `timeout` and the session survive, re-parented, for up to `QPP_TIMEOUT` (120 s)"
 
-Unlike the outer-timeout case in Limits, no `timeout` bounds this process. It lives until `claude` exits on its own, with its `HOME` and config dir deleted. A pass could leave up to 30 of them.
+**Evidence** (`run-all.sh.txt:18`): `timeout 250 ./run-probe.sh "$@" >/dev/null || { echo "ABORT: probe $1 failed" >&2; exit 1; }`
 
-This does not reach the wall clock, which stays inside 60 s per session, so pass 1's finding 5 was right on time. It does reach process lifetime, and the Limits line names only the other orphan path. The code is pre-existing (byte-identical to Appendix A, fact-check Claim 6/12), so C9's Won't-Fix on the harness stands.
+"The child killed on a driver timeout" closes path 2 (C16, probe D). It does not close path 1 (C13). There, the inner `timeout` has its own process group, so the outer `timeout`'s group signal never reaches it. It and the session outlive `run-probe.sh` by up to 120 s. Pass 2's finding 3 asked for "no process outlives the run", which covers both paths; the doc's narrower wording drops one. It also drops the timed pass that would size `QPP_TIMEOUT` against a recorded number. Today every timing figure in the doc is untimed (`:61`, `:185`).
 
-**Recommendation:** Keep the harness as is. Add one clause to the Limits bullet, for example: "…and if `claude` outlives `driver.py`'s 60 s post-result wait, it is left running with no timeout; check `ps` after a pass." If the harness is reused, `p.kill()` in a `TimeoutExpired` handler closes the path.
+Run by hand, neither gap matters: Limits already tells the person to stop survivors by PID. In an unattended check, path 1 would leave a stray `claude` for up to 120 s with no one watching, whenever a step outside the inner timeout hangs. This is a suggestion line for a future item with no brief yet, so nothing on this branch depends on it.
 
-#### 2. C5 is stated as control flow but not as cost; the owner-facing "about a minute" has no qualifier
-
-**Severity:** Informational
-**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:61`, `:68`, `:185`
-**Move:** Asymptotic behaviour: degrades gracefully or hits a cliff
-**Classification:** Macro (sessions × timeout) / Cold path
-**Confidence:** High (read; fact-check r2/r3 Claim 18 Verified for the control flow; r2 Claim 15b / r3 Claim 15 Unverifiable for the timing)
-**Legibility-target:** for-author
-**Baseline:** no baseline available — flagged as speculative
-
-**Evidence:**
-- `:61` "30 sessions, under a minute here (wall clock, not recorded)."
-- `:68` "A session that hits its `timeout` still lets `run-all.sh` go on"
-- `:185` "`runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt` can re-check it by hand in about a minute, but nothing runs it"
-
-Pass 1's C5 was about cost: up to 120 s per hung session, about 60 min for 30. The fix states that the run goes on, but not what that costs. The owner-facing bullet at `:185` repeats the untimed figure without `:61`'s "not recorded".
-
-One refinement to pass 1's wording ("normal-looking output"): a hung run would mostly be visible.
-- A startup hang leaves no `api.jsonl`, and `summarize.py.txt:22` raises on the missing file.
-- A hang mid-run prints `NO-RESULT` lines (`summarize.py.txt:49-50`).
-
-So the open issue is the time, not invisibility.
-
-**Recommendation:** Optional doc touch. At `:185` write "about a minute (untimed)". At `:68` add "each costing up to `QPP_TIMEOUT` (120 s)".
-
-#### 3. The suggested asserting check would make this harness unattended and inherit findings 1-2
-
-**Severity:** Informational
-**Location:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md:197`
-**Move:** Find the work that moved to the wrong place (manual → unattended)
-**Classification:** Micro (fixed per run) / Cold path today; it becomes a scheduled path if built
-**Confidence:** Medium. The check is not built and has no brief.
-**Legibility-target:** for-orchestrator-synthesis
-**Baseline:** no baseline available — flagged as speculative
-
-**Evidence:** "turning `run-all.sh` into a check that fails (expected verdict per row, run on a `claude --version` change) would give their residual risk the detector it now lacks."
-
-A per-row verdict comparison would catch a hang, because rows would be missing or show `NO-RESULT`. Three things would come with it, though:
-- The harness's exit 0 on an inner timeout.
-- Both orphan paths: Limits' outer-timeout case, and finding 1.
-- A worst case of 30 × 120 s with no measured baseline to size the timeout against.
-
-An unattended run makes these the default, not a footnote.
-
-**Recommendation:** Nothing on this branch. If the dev cycle files that item, its brief should require three things: an inner timeout fails the run; no process outlives the run (kill the child on `TimeoutExpired`, `ps` check at the end); one timed pass to set `QPP_TIMEOUT` against a recorded baseline.
+**Recommendation:** Optional. In `:197`, replace "the child killed on a driver timeout" with "no process outliving the run (the child killed on a driver timeout, and the session stopped when the outer timeout fires)". Add "one timed pass to set `QPP_TIMEOUT`". Alternatively, leave it for the brief of the dev cycle's item.
 
 ## Endorsements
 
-- C8's copy procedure keeps re-run output out of `runs/`. `OUT=$H/../out/$NAME` and `mkdir -p ../tmp`, from `$W/harness` (interactive step 1, `mkdir -p "$W/harness" "$W/tmp" && cd "$W/harness"`), resolve to `$W/out` and `$W/tmp`. [read: runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt:30, runs/edit-deny-probe-2026-12-15/harness/run-all.sh.txt:12-13, docs/working/research-2026-12-15-edit-deny-untested-cases.md:170-171]
-- The Limits statements on the no-fail re-run and on the outer-timeout orphans (C5's control flow, C13) match executed stand-ins. [fact-check: r2 Claim 18 — Verified; r2 Claim 19 — Verified; r3 Claim 18 — Verified]
-- When the inner `timeout` itself fires (as opposed to finding 1's path), GNU `timeout` without `--foreground` signals its whole process group. So `claude`, which `driver.py` started in that group, is stopped together with the driver. [unverified — submitted as claim]
-- The committed `results/` files are byte-unchanged since pass 1's size measurement (111,336 B raw for `run-all.txt`), so C7's Won't-Fix rests on a current number. [read: `git diff --stat bcc931ae HEAD` lists no `runs/` path]
+- When the inner `timeout` itself fires, it signals its process group, so a `claude` that `driver.py` started in that group stops with the driver. This bounds path 2 to sessions whose result came in the first 60 s. Probe C, a Python parent with a `sleep` child under `timeout 2`, found the child gone. Not shown: whether `claude` 2.1.347 ever leaves the group (setsid) or ignores SIGTERM. [unverified — submitted as claim]
+- The Limits statements of C5's cost, C13's orphan path and C16's orphan path match executed stand-ins in all three replicates. [fact-check: r1 Claims 14-16 — Verified; r2 Claims 15-16 — Verified; r3 Claims 17-19 — Verified]
+- The harness and `results/` are byte-unchanged since pass 1, so the earlier Won't-Fix reasons still rest on current files: C6, bounded inputs; C7, the 111 KB `run-all.txt`; C9, `driver.py` identical to Appendix A. [read: `git diff --stat bcc931ae HEAD -- runs/` (empty output)]
 
 ## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | A second orphan path: `driver.py`'s 60 s `wait` raises and leaves `claude` with no bound; Limits names only the outer-timeout path | Low | `harness/driver.py.txt:23-24,61-71`; `harness/run-probe.sh.txt:95-100`; doc `:68` | High (mechanism) / Low (likelihood) |
-| 2 | C5 stated as control flow, not cost; `:185` "about a minute" has no qualifier | Informational | doc `:61`, `:68`, `:185` | High |
-| 3 | The suggested asserting check would run the harness unattended and inherit 1-2 | Informational | doc `:197` | Medium |
+| 1 | The asserting-check precondition names path 2 but not the outer-timeout orphan path (C13) or a timed `QPP_TIMEOUT` baseline | Informational | doc `:197` | High |
 
 ## Overall Assessment
 
-The performance posture is unchanged from pass 1 and fine for a cold research harness run by hand: bounded inputs, no hot path, and no finding that blocks the merge.
+This is a cold, hand-run research harness, unchanged since pass 1. Its inputs are bounded and it has no hot path. Nothing performance-related blocks the merge.
 
-Of pass 1's six performance dispositions:
-- C8 and C13 are stated accurately.
-- C6, C7 and C9's Won't-Fix reasons hold.
-- C5 is stated as control flow but not as cost.
+Of the rubric rows this pass was asked to check:
+- C5, C13, C16 and C17 are stated accurately in the doc. All three fact-check replicates verified them by execution.
+- C16 omits one precondition (the result must come in the first 60 s), which never binds in practice.
+- C18 is mostly accurate. Its precondition names one of the two orphan paths and no timed baseline (finding 1, optional).
+- C22's submitted claim now has a stand-in execution behind it (probe C), still routed as a submitted claim.
 
-The one new item is a second orphan path (finding 1). It is pre-existing and conditional on `claude` lingering after stdin EOF. Its cost is a stray process, not wall-clock time. One clause in Limits would state it, and the harness can stay byte for byte as it ran. No profiling is needed. A single timed `run-all.sh` pass would give the doc's only timing figure a baseline.
+No profiling is needed. The only missing number is the wall-clock time of one `run-all.sh` pass, and the doc already labels its figure untimed.
 
 ## Goal-Alignment Note
-- Success criterion (verbatim): a markdown report saved to docs/reviews/performance-review-2026-12-15-edit-deny-untested-cases.md (overwrite the pass-1 file), structured per the performance-reviewer skill.
-- Answered: yes. I checked the pass-1 dispositions C5-C9 and C13 against the doc at f19a5334, and re-read the unchanged harness for anything pass 1 missed.
-- Out of scope: verdict correctness and the E3 guard-column wording (fact-check's Incorrect finding). Security of the harness. Running `claude`, which the brief forbids.
-- Escalate: finding 1, if the author wants Limits to list every orphan path before merge. Otherwise nothing.
-- Decisions I made: I treated every path as cold, so the cap is Low. I modelled finding 1 with `sleep` standing in for `claude`, so whether 2.1.347 ever lingers after stdin EOF is not shown. I did not commit, per the brief.
+- Success criterion (verbatim): a markdown report saved to docs/reviews/performance-review-2026-12-15-edit-deny-untested-cases.md (overwrite), structured per the performance-reviewer skill.
+- Answered: yes. I checked rubric C5, C13 and C16-C18 against the doc at 47f4152d (C22 too). I confirmed the harness is unchanged since bcc931ae, and probed the two timeout orderings with stand-ins.
+- Out of scope:
+  - The Stage-1 Incorrect on `:68`'s taint-read ordering (the guard stats the taint marker at `hooks/guard-trusted-writes.py:528` on every call). It is an accuracy and security matter in a file this branch does not change, and the security critic owns it this pass.
+  - Verdict correctness and harness security.
+  - Running `claude`, which the brief forbids.
+- Escalate: nothing. Finding 1 is optional.
+- Decisions I made:
+  - I treated every path as cold, which caps severity at Low.
+  - I listed C16's unstated precondition in the table instead of filing it, because it never binds at observed session times.
+  - I modelled `claude` with `sleep`, so its own signal handling is not shown.
+  - I did not commit, per the brief.

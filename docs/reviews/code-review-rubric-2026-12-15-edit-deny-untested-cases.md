@@ -1,10 +1,11 @@
-Commit: f19a5334
-Fact-check runs: 1, 3
+Commit: 47f4152d
+Loop closed at 47f4152d
+Fact-check runs: 1, 3, 3
 # Code Review Rubric
 
-**Scope:** `git diff main...HEAD` on `research/edit-deny-untested-cases` (full branch; pass 1 `--loop-pass` at bcc931ae, pass 2 confirming run at f19a5334 without `--loop-pass`, k=3; delivery mode self-read) | **Reviewed:** 2026-12-15 | **Status: 🟡 CONDITIONAL PASS** — 0 amber item(s) awaiting resolution or justification (pass-1 rows fixed in fffa7b5a, pass-2 rows in 368b6af2; pass 2 was not clean, so a further confirming pass follows)
+**Scope:** `git diff main...HEAD` on `research/edit-deny-untested-cases` (full branch; pass 1 `--loop-pass` at bcc931ae, k=1; pass 2 at f19a5334 and pass 3 at 47f4152d without `--loop-pass`, k=3 each; delivery mode self-read) | **Reviewed:** 2026-12-15 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-Critic reports are overwritten each pass; pass 1's are in commit f19a5334. Reports: `docs/reviews/code-fact-check-report-2026-12-15-edit-deny-untested-cases.md` (pass 1: Stage 1, k=1; pass 2: merged from `code-fact-check-report-r{1,2,3}-2026-12-15-edit-deny-untested-cases.md`, k=3), `docs/reviews/code-fact-check-submitted-2026-12-15-edit-deny-untested-cases.md` (Stage 2.5), `docs/reviews/security-review-2026-12-15-edit-deny-untested-cases.md`, `docs/reviews/performance-review-2026-12-15-edit-deny-untested-cases.md`, `docs/reviews/tech-debt-triage-review-2026-12-15-edit-deny-untested-cases.md`.
+Critic and merged fact-check reports are overwritten each pass: pass 1's are in commit f19a5334, pass 2's in 47f4152d, pass 3's in the commit that adds this text. Iteration 3 of 3 (the review-fix loop's cap) ended in clean convergence: every row below is fixed or carries a qualifying note. Pass 3's fixes (7aab98e4) are doc wording checked against the pass-3 reports, not re-reviewed by a fourth pass. Reports: `docs/reviews/code-fact-check-report-2026-12-15-edit-deny-untested-cases.md` (pass 1: Stage 1, k=1; pass 2: merged from `code-fact-check-report-r{1,2,3}-2026-12-15-edit-deny-untested-cases.md`, k=3), `docs/reviews/code-fact-check-submitted-2026-12-15-edit-deny-untested-cases.md` (Stage 2.5), `docs/reviews/security-review-2026-12-15-edit-deny-untested-cases.md`, `docs/reviews/performance-review-2026-12-15-edit-deny-untested-cases.md`, `docs/reviews/tech-debt-triage-review-2026-12-15-edit-deny-untested-cases.md`.
 
 The stored harness (`runs/edit-deny-probe-2026-12-15/harness/`) is kept byte for byte as it produced `results/`; every harness finding below is fixed by stating it in the research doc, not by editing the harness, so the results stay reproducible from the stored files.
 
@@ -41,6 +42,11 @@ No red items. Every fact-check Incorrect is about the research doc, not code beh
 | A19 | FP-146 is tagged `cause:unverified-claim`, not path-resolution | Accuracy | Mostly accurate | Fact-check pass 2 claim 8 | for-author | — | Fixed (368b6af2) | Tag stated |
 | A20 | Step 6's "a dialog on any other call" has an exception (`cfg-link/hooks/x.sh`, symlink refusal) | Accuracy | Mostly accurate | Fact-check pass 2 claim 9 | for-author | — | Fixed (368b6af2) | Exception named |
 | A21 | `run-probe.sh` header's list of changes from Appendix A is incomplete | Accuracy | Mostly accurate | Fact-check pass 2 claim 10 | for-author | — | Fixed (368b6af2) | Limits points to the diff file as the full record; the stored harness stays as it ran |
+| A22 | Limits said "the guard settles a HARD path before it reads taint state"; `main()` reads the taint marker at `:528` on every call before classifying at `:568` (reopens C15's wording) | Accuracy | Incorrect (high) | Fact-check pass 3 claim 1 (r2, r3; r1 Mostly accurate) + security pass 3 #1 | for-author | — | Fixed (7aab98e4) | Reworded with the order, the SOFT-only use, and the error case |
+| A23 | The guard fails open on a taint-check error: with an unsearchable taint dir it exits 1 with no decision, for the bare-host checkout Write and for a Bash write into `~/.claude/hooks/`; honest causes include a second user's 0700 `/tmp/cc-web-taint` (inferred) | Security (code on main, outside this diff) | Medium | Security pass 3 #1 (executed) | for-author | — | Acknowledged | This branch may not edit the guard. Filed as a separate agent item in the research doc's "For the dev cycle" (needs a `Live-verified:` trailer); revisit trigger: the dev cycle records this merge without a roadmap item for it |
+| A24 | The bare-host gap framing left out that Bash (and NotebookEdit) already write the same checkout file ungated; S1 bullet unqualified | Security | Low (security) + Medium (pass-3 S1 wording) | Security pass 3 #2, #3 | for-author | — | Fixed (7aab98e4) | Verdict paragraph and S1/H2 bullets say so |
+| A25 | Summary "by every spelling tried" and the verdict paragraph omitted the bare-layout exceptions in those sentences | Accuracy | Mostly accurate | Fact-check pass 3 claim 2 | for-author | — | Fixed (7aab98e4) | Both exceptions named |
+| A26 | Line refs `:197`, `:203-208`, `:210-215`; "ordinary" for a SOFT path; truncation "before the target"; E2 "abridged" only; Q-476 "names only the re-test's harness" | Accuracy | Mostly accurate | Fact-check pass 3 claims 3-8 | for-author | — | Fixed (7aab98e4) | Corrected to `:197-198`, `:202-209`, `:210-228` (used at `:420-422`), SOFT, "partway into the target path", "abridged and reordered", and Q-476's actual Read line |
 
 ---
 
@@ -62,14 +68,18 @@ No red items. Every fact-check Incorrect is about the research doc, not code beh
 | C12 | `QPP_W` defaults to this unit's worktree, which goes away at merge | tech-debt TD4 | Low | for-author | — | Won't-Fix: a re-run stops with a message naming the path, and the doc says to set `QPP_W=/workspace` |
 | C13 | If `run-all.sh`'s outer `timeout 250` fires first, the inner `timeout` and the session survive as orphans for up to 120 s after `T` is removed | Stage 2.5 escalation (S3, case C) | Low | for-author | — | Fixed (fffa7b5a): stated in Limits |
 | C14 | Interactive steps 4-7 not verified end to end (needs a TUI run) | Fact-check (Unverifiable) | Unverifiable | for-orchestrator-synthesis | — | Acknowledged: the brief asks only for the steps; steps 1-3 were executed by the fact-check |
-| C15 | No-taint-ask statement cannot be checked from stored results (a guard `ask` and a Claude Code prompt both read PROMPTED) | Fact-check pass 2 claim 11 (Unverifiable) | Unverifiable | for-author | — | Fixed (368b6af2): reworded; the guard settles HARD paths before reading taint state (security pass 2) |
+| C15 | No-taint-ask statement cannot be checked from stored results (a guard `ask` and a Claude Code prompt both read PROMPTED) | Fact-check pass 2 claim 11 (Unverifiable) | Unverifiable | for-author | — | Fixed (7aab98e4): 368b6af2's rewording had the order wrong; corrected under A22 |
 | C16 | Second orphan path: `driver.py`'s `p.wait(timeout=60)` raises without killing `claude`, which is left with no time limit | performance pass 2 #1 | Low | for-author | — | Fixed (368b6af2): stated in Limits; code is Appendix A's, unchanged |
 | C17 | C5's cost not stated (up to 120 s per session; "about a minute" untimed) | performance pass 2 #2 | Informational | for-author | — | Fixed (368b6af2) |
 | C18 | The suggested asserting check would inherit the timeout and orphan paths; it needs a call site (S6) and, as a gate, a deny list the change cannot edit (H1) | performance pass 2 #3 + security pass 2 #4 | Informational | for-author | — | Fixed (368b6af2): precondition line names both |
 | C19 | Version watch Q-476 not mentioned; its Read line names only the re-test harness | tech-debt pass 2 TD7 | Medium (contextual, advisory) | for-orchestrator-synthesis | — | Fixed (368b6af2): "For the dev cycle" asks the cycle to add this harness to Q-476; also gives C10 its trigger |
 | C20 | Option [1] still carried the comment fixes that line 199 moved to their own item; N12 unglossed | tech-debt pass 2 TD8 | Low | for-author | — | Fixed (368b6af2) |
 | C21 | E3 guard column mixed observed and inferred outcomes with no legend | tech-debt pass 2 TD9 | Low | for-author | — | Fixed (368b6af2) |
-| C22 | Endorsement submitted by performance pass 2: `timeout` kills the whole process group on expiry | performance pass 2 (submitted claim) | — | for-orchestrator-synthesis | — | Not verified: no Stage 2.5 run on this pass; not listed as Confirmed Good |
+| C22 | Endorsement submitted by performance passes 2 and 3: `timeout` kills the whole process group on expiry | performance (submitted claim) | — | for-orchestrator-synthesis | — | Not verified by Stage 2.5 (none run on passes 2-3); pass 3 ran a stand-in that supports it; not listed as Confirmed Good |
+| C23 | Harness header comments incomplete (`run-all.sh.txt` omits E4; `run-probe.sh.txt` omits `QPP_MODE`, `QPP_TTY`); 368b6af2 called pass 2 "final" and 83169c97 has the Summary's one-call gap | Fact-check pass 3 claim 9 | Mostly accurate | for-author | — | Won't-Fix: the harness stays as it ran (the doc points to the diff file); commit messages are history |
+| C24 | The precondition line did not say whether the asserting check is part of [2]/[3]; filing needs an interim; SOFT undefined; Q-476's re-run item could make a third harness copy | tech-debt pass 3 TD10-TD12 | Medium / Low (contextual, advisory) | for-orchestrator-synthesis | — | Fixed (7aab98e4): "not part of any option", interim [1], SOFT glossed, Q-476 ask says extend in place |
+| C25 | The precondition covered only one orphan path and dropped the timed pass | performance pass 3 #1 | Informational | for-author | — | Fixed (7aab98e4) |
+| C26 | Unverifiable: passes 1-6 history and timing; the trailing-whitespace and pty gotchas; TUI steps 4-7 | Fact-check pass 3 claims 10-12 | Unverifiable | for-orchestrator-synthesis | — | Acknowledged: only pass 7 is stored; the steps are written for a person, as the brief asks |
 
 ---
 
@@ -118,6 +128,7 @@ All findings' evidence resolved.
 | 3 | `summarize.py` truncation / `results/run-all.txt` | claim 19, security 7, TD6 | composed → A6 |
 | 4 | research doc E3 guard column `:142-154` | pass 2 fact-check claim 1, security #3, TD9 | composed → A11, C21 |
 | 5 | research doc options table `:188-200` | security pass 2 #1, #2, #4, TD7, TD8, perf #3 | composed → A12, A13, C18, C19, C20 |
+| 6 | Limits `:68` and the guard's `:528` | pass 3 fact-check claim 1, security pass 3 #1 | composed → A22 (doc), A23 (guard, code on main) |
 
 ---
 
