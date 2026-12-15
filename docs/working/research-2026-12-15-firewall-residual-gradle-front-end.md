@@ -10,7 +10,7 @@ Failure-pattern grep: `grep -inE 'fronting|residual|stale-comment|comment-claims
 - `docs/working/research-2026-11-26-egress-android-review-fix-loop.md`, "For the dev cycle", item 1: the probe and how to read it.
 - The comment on main, `devcontainer-config/init-firewall.sh` lines 1241-1253 (the RESIDUAL paragraph of the SNI proxy section).
 - `devcontainer-config/egress/android.txt`, the DOMAIN FRONTING paragraph above `plugins-artifacts.gradle.org`.
-- Q-045 in `docs/working/questions-archive.md` (the 2026-09-23 probe's SNI list: `services.gradle.org` and `plugins.gradle.org` were the Gradle names, `plugins-artifacts.gradle.org` was not yet listed) and Q-255 (the 2026-11-07 probe: four Hosts, 403 each, no `direct=` column).
+- Q-045 in `docs/working/questions-archive.md` (the 2026-09-23 probe's SNI list: `services.gradle.org` and `plugins.gradle.org` were the Gradle names, `plugins-artifacts.gradle.org` was not yet listed) and Q-255 (the 2026-11-07 probe: four Hosts, 403 each, no `direct=` column; the command and the one-line result are in `docs/working/history-terminal-entries-2026-11-18.md` lines 7 and 15, the raw output in `docs/human-author/answers-11-7-26.txt` lines 11-14).
 
 ## Old and new text
 
@@ -46,13 +46,13 @@ New:
 |---|---|
 | "Gradle (services.gradle.org and plugins.gradle.org)" | Q-045's probe loop names exactly these two Gradle SNIs; `android.txt` says the same ("the two Gradle names then listed"). Clarifies which names the 2026-09-23 403 covers; the result is unchanged. |
 | "listed 2026-10-20, after that test" | `android.txt`: "added on 2026-10-20 (decision log #76)". |
-| "GET / only" | Both probe commands request `https://plugins-artifacts.gradle.org/` (Q-255 in the archive; Q-393's command). |
-| 2026-11-07, four Hosts, 403, no direct comparison | Q-255 archive entry ("all four fronted probes ... returned 403 Forbidden"); its command prints only `fronted=`. |
+| "GET / only" | Both probe commands request `https://plugins-artifacts.gradle.org/` (the Q-255 command in `docs/working/history-terminal-entries-2026-11-18.md` line 15, also under Q-214 in the archive; Q-393's command). |
+| 2026-11-07, four Hosts, 403, no direct comparison | `docs/working/history-terminal-entries-2026-11-18.md` line 7 ("all four fronted probes ... returned 403 Forbidden") and the raw output in `docs/human-author/answers-11-7-26.txt` lines 11-14; the command prints only `fronted=`. The archive's Q-255 entry summarizes it and points there. |
 | 2026-12-15, three outside Hosts 403 vs 200 direct; plugins.gradle.org served | Q-393's recorded lines: `registry.npmjs.org fronted=[403 Forbidden] direct=[200]`, `repo.maven.apache.org fronted=[403 Forbidden] direct=[200 Index of /]`, `www.cloudflare.com fronted=[403 Forbidden] direct=[200 Cloudflare]`, `plugins.gradle.org fronted=[200 Gradle - Plugins] direct=[200 Gradle - Plugins]`. |
 | "itself on the profile" | `android.txt` lists `plugins.gradle.org`, so reaching it through the name adds no reach. |
 | Limit clause | Q-393 "Reading it" and the watch's Interim; the 2026-12-15 probe shows the front end does route by Host to at least one own tenant, so other own tenants are not ruled out. |
 
-Statements changed besides Gradle: none. The Maven Central, Google, lean and lakecache statements are kept word for word; the only edit inside the existing sentence is naming the two Gradle hosts, plus re-wrapping (the old last line was 141 characters).
+Statements changed besides Gradle: none. The Maven Central, Google, lean and lakecache statements are kept word for word; the only edit inside the existing sentence is naming the two Gradle hosts, plus re-wrapping (the old last line was 139 characters).
 
 ## android.txt (AC3)
 
