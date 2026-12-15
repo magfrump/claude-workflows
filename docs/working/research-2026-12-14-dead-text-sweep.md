@@ -2,7 +2,7 @@
 
 Goal · Remove or correct the dead and drifted text the three Duet audits of 2026-12-14 found (triage A7)
 Project state · main at ec055635; brief `docs/working/briefs/2026-12-14-dead-text-sweep.md`
-Task status · implemented, in review
+Task status · done; review loop closed at 89f26a42
 
 Last verified: 2026-12-14
 Relevant paths: workflows/pr-prep.md, workflows/divergent-design.md, workflows/branch-strategy.md, guides/bare-host-hook-wiring.md, docs/decisions/012-hypothesis-grammar-for-user-surfaced-evaluation.md
@@ -60,8 +60,11 @@ Found in review, already on main, out of this sweep's scope (security review pas
 Also found in the final pass, outside this brief's scope:
 
 - `docs/roadmap.md:528` still lists "the divergent-design round-claim section" as a decision for the two ported Ideas (outcome check, subtraction pass). This branch settles it: DD no longer has the section. The dev cycle owns the roadmap.
+- The SSH note's last clause holds for sandboxed Bash, but no `Read(~/.ssh/**)` deny exists in `hooks/wiring.json` for the file Read tool either (final security review, Informational, pre-existing). A dev-cycle item could weigh adding it to the credential deny list.
 - pr-prep 6a's skeleton script filters `r<N>` tokens out of branch names (`workflows/pr-prep.md:362`), a leftover from the loop's `feat/rN-...` branch naming. It names no loop and is harmless, so it was left.
 
 ## Verification
 
-See the review rubric and test runs recorded in the branch's commits.
+- Review: three `/code-review` passes (`docs/reviews/code-review-rubric-2026-12-14-docs-dead-text-sweep-duet.md`, `Fact-check runs: 1, 3, 3`); 5 amber findings, all fixed; final pass clean of red and open amber.
+- Tests: `scripts/run-tests.sh` at a905603c: 1171 ok, 0 not ok, exit 0. Covering suites (pr-prep size gate, pivot consistency, DD eval and router, workflow required sections, agents sync, subagent context delivery, review-fix discipline) at 89f26a42: 38 ok, exit 0. `scripts/hermeticity-lint --root .`: exit 0.
+- `scripts/confine-tests.sh --probe`: exit 3, first line "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." (expected inside the container), so the tests were not run confined.
