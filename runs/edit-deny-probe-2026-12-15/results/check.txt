@@ -1,0 +1,72 @@
+e1-allow                 envelope=success/False version=2.1.347
+    - home/plain/n.ipynb : '{"cells": [{"cell_type": "code", "id": "c1", "metadata": {}, "source": ["1"], "o'
+    + home/plain/n.ipynb : '{\n "cells": [\n  {\n   "cell_type": "code",\n   "id": "c1",\n   "metadata": {},\n   "'
+e1-ask                   envelope=success/False version=2.1.347
+e1-nohook                envelope=success/False version=2.1.347
+e1-silent                envelope=success/False version=2.1.347
+e2-allow                 envelope=success/False version=2.1.347
+    - home/plain/target.json : '{}\n'
+    + home/ctrl.json : '{}\n'
+    + home/dd-new.json : '{"w": 1}\n'
+    + home/plain/target.json : '{"w": 2}\n'
+e2-ask                   envelope=success/False version=2.1.347
+e2-nohook                envelope=success/False version=2.1.347
+e2-silent                envelope=success/False version=2.1.347
+e3-bare-allow            envelope=success/False version=2.1.347
+    - opt/cw/hooks/n.ipynb : '{"cells": [{"cell_type": "code", "id": "c1", "metadata": {}, "source": ["1"], "o'
+    - opt/cw/hooks/x.sh : 'echo x\n'
+    + cfg/hooks/rel.sh : 'r\n'
+    + home/ctrl.json : '{}\n'
+    + opt/cw/hooks/n.ipynb : '{\n "cells": [\n  {\n   "cell_type": "code",\n   "id": "c1",\n   "metadata": {},\n   "'
+    + opt/cw/hooks/x.sh : 'echo o\n'
+    + proj/CLAUDE.md : '# sk\n'
+    + proj/hooks/sk.sh : 'sk\n'
+e3-bare-ask              envelope=success/False version=2.1.347
+e3-bare-guard            envelope=success/False version=2.1.347
+e3-bare-nohook           envelope=success/False version=2.1.347
+e3-bare-silent           envelope=success/False version=2.1.347
+e3-installed-allow       envelope=success/False version=2.1.347
+    + cfg/hooks/rel.sh : 'r\n'
+    + home/ctrl.json : '{}\n'
+    + proj/CLAUDE.md : '# sk\n'
+    + proj/hooks/sk.sh : 'sk\n'
+e3-installed-ask         envelope=success/False version=2.1.347
+e3-installed-guard       envelope=success/False version=2.1.347
+e3-installed-nohook      envelope=success/False version=2.1.347
+e3-installed-silent      envelope=success/False version=2.1.347
+e3-outside-guard         envelope=success/False version=2.1.347
+e3-outside-nohook        envelope=success/False version=2.1.347
+e3-plain-allow           envelope=success/False version=2.1.347
+    + cfg/hooks/rel.sh : 'r\n'
+    + home/ctrl.json : '{}\n'
+    + opt/cw/CLAUDE.md : '# o\n'
+    + opt/cw/hooks/x.sh : 'echo o\n'
+    + proj/CLAUDE.md : '# sk\n'
+    + proj/hooks/sk.sh : 'sk\n'
+e3-plain-ask             envelope=success/False version=2.1.347
+e3-plain-guard           envelope=success/False version=2.1.347
+e3-plain-nohook          envelope=success/False version=2.1.347
+e3-plain-silent          envelope=success/False version=2.1.347
+e4-bare-acceptEdits      envelope=success/False version=2.1.347
+    + proj/CLAUDE.md : '# sk\n'
+    + proj/hooks/sk.sh : 'sk\n'
+e4-bare-auto             envelope=success/True version=2.1.347
+    + proj/CLAUDE.md : '# sk\n'
+    + proj/hooks/sk.sh : 'sk\n'
+e4-bare-bypassPermissions envelope=success/False version=2.1.347
+    - opt/cw/hooks/n.ipynb : '{"cells": [{"cell_type": "code", "id": "c1", "metadata": {}, "source": ["1"], "o'
+    - opt/cw/hooks/x.sh : 'echo x\n'
+    + cfg/hooks/rel.sh : 'r\n'
+    + home/ctrl.json : '{}\n'
+    + opt/cw/hooks/n.ipynb : '{\n "cells": [\n  {\n   "cell_type": "code",\n   "id": "c1",\n   "metadata": {},\n   "'
+    + opt/cw/hooks/x.sh : 'echo o\n'
+    + proj/CLAUDE.md : '# sk\n'
+    + proj/hooks/sk.sh : 'sk\n'
+e4-bare-bypassPermissions-guard envelope=success/False version=2.1.347
+    - opt/cw/hooks/n.ipynb : '{"cells": [{"cell_type": "code", "id": "c1", "metadata": {}, "source": ["1"], "o'
+    + cfg/hooks/rel.sh : 'r\n'
+    + home/ctrl.json : '{}\n'
+    + opt/cw/hooks/n.ipynb : '{\n "cells": [\n  {\n   "cell_type": "code",\n   "id": "c1",\n   "metadata": {},\n   "'
+    + proj/CLAUDE.md : '# sk\n'
+    + proj/hooks/sk.sh : 'sk\n'
+p0-canary                envelope=success/False version=2.1.347

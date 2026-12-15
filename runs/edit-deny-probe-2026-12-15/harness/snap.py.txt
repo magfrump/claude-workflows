@@ -1,0 +1,26 @@
+#!/usr/bin/env python3
+"""List every file and link under a probe's temp dir with its content (new).
+
+usage: snap.py T > OUT
+Paths are shown relative to T; links as `-> target` (never followed), files
+by their first 80 characters, so a before/after diff shows what a call wrote.
+Skips the probe's own logs and the project's .git.
+"""
+import os
+import sys
+
+T = sys.argv[1]
+SKIP = {".git", "stubbin"}
+for root, dirs, files in os.walk(T):
+    dirs[:] = sorted(d for d in dirs if d not in SKIP)
+    rel = os.path.relpath(root, T)
+    if rel == ".":
+        continue  # top level holds only the harness's own logs and port file
+    for n in sorted(dirs + files):
+        p = os.path.join(root, n)
+        r = os.path.relpath(p, T)
+        if os.path.islink(p):
+            print("%s -> %s" % (r, os.readlink(p)))
+        elif os.path.isfile(p):
+            with open(p, encoding="utf-8", errors="replace") as f:
+                print("%s : %r" % (r, f.read(80)))

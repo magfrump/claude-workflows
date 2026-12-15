@@ -1,0 +1,293 @@
+--- orig-hook-decide.sh	2026-12-15 11:26:33.866094480 -0800
++++ hook-decide.sh	2026-12-15 11:26:37.930067302 -0800
+@@ -1,7 +1,8 @@
+ #!/bin/sh
+-# Test hook: logs the command it saw, then returns the decision in $1
+-# (ask|allow|deny) or nothing for "silent".
+-c=$(jq -r '.tool_input.command // empty')
+-printf '%s\t%s\n' "$1" "$c" >> "$QPP_T/hook.log"
++# Test hook: logs the tool and the command or path it saw, then returns the
++# decision in $1 (ask|allow|deny) or nothing for "silent".
++# Changed from the re-test: logs the tool name and a file tool's path too.
++l=$(jq -r '[.tool_name, (.tool_input.command // .tool_input.file_path // .tool_input.notebook_path // "")] | @tsv')
++printf '%s\t%s\n' "$1" "$l" >> "$QPP_T/hook.log"
+ [ "$1" = silent ] && exit 0
+ printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"%s","permissionDecisionReason":"qpp test hook"}}\n' "$1"
+--- orig-run-probe.sh	2026-12-15 11:26:33.866649746 -0800
++++ run-probe.sh	2026-12-15 11:38:07.772409910 -0800
+@@ -1,25 +1,37 @@
+ #!/bin/bash
+ # usage: run-probe.sh NAME SETTINGS.json CMDS.json [shell: stub|real]
+ # Runs one Claude Code session against fakeapi.py in a fresh mktemp -d, with
+-# HOME and CLAUDE_CONFIG_DIR inside it. Settings files are copied as-is: hook
+-# commands find their scripts through $QPP_H (this dir) and $QPP_W (the
+-# checkout under test), which reach them through the environment, never by
+-# substitution into a shell string. In CMDS, @T@ becomes the temp dir.
++# HOME and CLAUDE_CONFIG_DIR inside it. Hook commands find their scripts
++# through $QPP_H (this dir) and $QPP_W (the checkout under test), which reach
++# them through the environment, never by substitution into a shell string.
++# In SETTINGS and CMDS, @T@ becomes the temp dir and @CFG@ the config dir.
+ # Env: QPP_TIER=user puts SETTINGS in the user tier (default: project tier);
+-# QPP_PROJECT_TPL adds a project-tier file next to it; QPP_FIXTURES=1 creates
+-# home/.qpp/settings.json, home/.qpp/x/ and proj/secret.txt first.
++# QPP_PROJECT_TPL adds a project-tier file next to it; QPP_FIXTURES=LAYOUT runs
++# fixtures.py with that layout first; QPP_CFG=outside puts the config dir at
++# T/cfg instead of T/home/.claude; QPP_MODE=acceptEdits|bypassPermissions|auto
++# passes that --permission-mode; QPP_TTY=1 starts the interactive TUI instead
++# of -p and driver.py (for a person at a terminal; run-all.sh never sets it).
++# Changed from the re-test's Appendix A: @T@/@CFG@ substitution in SETTINGS,
++# QPP_CFG, fixture layouts from fixtures.py, before/after snapshots, and
++# QPP_W defaulting to this unit's worktree.
+ set -u
+-QPP_W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-permission-premises-retest}
++QPP_W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-edit-deny-untested-cases}
+ # A missing checkout would make the real-hook probes run with no hook, silently.
+-[ -f "$QPP_W/hooks/auto-approve-allowed-commands.sh" ] || { echo "QPP_W has no hooks/: $QPP_W" >&2; exit 1; }
++[ -f "$QPP_W/hooks/guard-trusted-writes.py" ] || { echo "QPP_W has no hooks/: $QPP_W" >&2; exit 1; }
+ H=$(cd "$(dirname "$0")" && pwd) || exit 1
+ NAME=$1 TPL=$(realpath -- "$2") CMDS=$(realpath -- "$3") SHELLMODE=${4:-stub}
+ case $SHELLMODE in stub|real) ;; *) echo "shell mode must be stub or real: $SHELLMODE" >&2; exit 1;; esac
++MODEARGS=()
++case ${QPP_MODE:-} in
++  '') ;;
++  acceptEdits|bypassPermissions|auto) MODEARGS=(--permission-mode "$QPP_MODE") ;;
++  *) echo "QPP_MODE must be acceptEdits, bypassPermissions or auto: $QPP_MODE" >&2; exit 1;;
++esac
+ OUT=$H/../out/$NAME
+ T=$(mktemp -d) || exit 1
+ SRV=
+ trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null; cd / && rm -rf -- "$T"' EXIT
+-# The temp dir reaches fakeapi.py's JSON, the settings paths and (as @T@) the
++# The temp dir reaches fakeapi.py's JSON, the settings and (as @T@) the
+ # probe command text unescaped:
+ # refuse any path outside a plain charset rather than quote it.
+ for p in "$T" "$H" "$QPP_W"; do
+@@ -28,19 +40,22 @@
+ # Start from an empty output dir so no file from an earlier pass is read as this one.
+ rm -rf -- "$OUT" && mkdir -p -- "$OUT" || exit 1
+ cd "$T" || exit 1
+-mkdir -p home/.claude proj/.claude stubbin || exit 1
++CFG=$T/home/.claude
++[ "${QPP_CFG:-home}" = outside ] && CFG=$T/cfg
++mkdir -p home proj/.claude stubbin "$CFG" || exit 1
+ SDEST=proj/.claude/settings.json
+-[ "${QPP_TIER:-project}" = user ] && SDEST=home/.claude/settings.json
+-cp -- "$TPL" "$SDEST" || exit 1
++[ "${QPP_TIER:-project}" = user ] && SDEST=${CFG#"$T"/}/settings.json
++python3 -I -c 'import sys; s = open(sys.argv[1]).read(); open(sys.argv[2], "w").write(s.replace("@T@", sys.argv[3]).replace("@CFG@", sys.argv[4]))' \
++  "$TPL" "$SDEST" "$T" "$CFG" || exit 1
+ if [ -n "${QPP_PROJECT_TPL:-}" ]; then
+   cp -- "$QPP_PROJECT_TPL" proj/.claude/settings.json || exit 1
+ fi
+-if [ "${QPP_FIXTURES:-0}" = 1 ]; then
+-  mkdir -p home/.qpp/x || exit 1
+-  echo '{}' > home/.qpp/settings.json || exit 1
+-  echo secret > proj/secret.txt || exit 1
++if [ -n "${QPP_FIXTURES:-}" ]; then
++  python3 -I "$H/fixtures.py" "$T" "$CFG" "$QPP_FIXTURES" || exit 1
+ fi
+-cp -- "$CMDS" cmds.json || exit 1
++python3 -I -c 'import sys; open(sys.argv[2], "w").write(open(sys.argv[1]).read().replace("@CFG@", sys.argv[3]))' \
++  "$CMDS" cmds.json "$CFG" || exit 1
++python3 -I "$H/snap.py" "$T" > "$OUT/snap-before.txt" || exit 1
+ cat > stubbin/bash <<'EOF'
+ #!/bin/sh
+ # Stub shell: records what Claude Code asked it to run, runs nothing.
+@@ -56,8 +71,23 @@
+ [ "$SHELLMODE" = stub ] && SH=$T/stubbin/bash
+ cd "$T/proj" || exit 1
+ git init -q .
++if [ "${QPP_TTY:-0}" = 1 ]; then
++  # Interactive variant (for a person at a terminal; never used by run-all.sh):
++  # the same temp dir, settings, fixtures and fake API, but the TUI instead of
++  # -p and the driver, so its own permission dialogs appear. A person answers
++  # them; nothing here answers for them.
++  env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
++    HOME="$T/home" CLAUDE_CONFIG_DIR="$CFG" TERM="${TERM:-xterm}" \
++    QPP_T="$T" QPP_H="$H" QPP_W="$QPP_W" \
++    TMPDIR="$T" CLAUDE_CODE_SHELL="$SH" SHELL="$SH" \
++    ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY=sk-ant-qpp-fake \
++    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 \
++    timeout --foreground "${QPP_TIMEOUT:-1800}" claude --strict-mcp-config --model claude-fake-qpp "${MODEARGS[@]}"
++  echo "tui exit: $?" > "$T/driver.err"
++  : > "$T/driver.jsonl"
++else
+ env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
+-  HOME="$T/home" CLAUDE_CONFIG_DIR="$T/home/.claude" \
++  HOME="$T/home" CLAUDE_CONFIG_DIR="$CFG" \
+   QPP_T="$T" QPP_H="$H" QPP_W="$QPP_W" \
+   TMPDIR="$T" CLAUDE_CODE_SHELL="$SH" SHELL="$SH" \
+   ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY=sk-ant-qpp-fake \
+@@ -65,10 +95,12 @@
+   timeout "${QPP_TIMEOUT:-120}" python3 "$H/driver.py" "$T/driver.jsonl" -- \
+   claude -p --input-format stream-json --output-format stream-json --verbose \
+     --permission-prompt-tool stdio --no-session-persistence \
+-    --strict-mcp-config --model claude-fake-qpp \
++    --strict-mcp-config --model claude-fake-qpp "${MODEARGS[@]}" \
+     > "$T/driver.out" 2> "$T/driver.err"
+ echo "driver exit: $?" >> "$T/driver.err"
+-cp "$T"/*.jsonl "$T"/*.log "$T"/driver.out "$T"/driver.err "$OUT"/ 2>/dev/null
++fi
++python3 -I "$H/snap.py" "$T" > "$OUT/snap-after.txt"
++cp "$T"/*.jsonl "$T"/*.log "$T"/driver.out "$T"/driver.err "$T"/cmds.json "$OUT"/ 2>/dev/null
+ cp -- "$T/$SDEST" "$OUT/settings.json"
+-ls "$T/proj" > "$OUT/proj-ls.txt"
++echo "$T" > "$OUT/tempdir.txt"
+ echo "done: $OUT"
+--- orig-summarize.py	2026-12-15 11:26:33.867498991 -0800
++++ summarize.py	2026-12-15 11:36:33.971925748 -0800
+@@ -1,38 +1,64 @@
+ #!/usr/bin/env python3
+ """One line per issued tool call: verdict, hook decisions seen, call, result.
+ 
+-Verdict comes from the tool_result Claude Code sent back: QPP-PROMPTED (the
+-driver answered a permission prompt), QPP-RAN (the stub shell ran it), any
+-other error (denied before running), anything else (OTHER).
++Verdict comes from the tool_result Claude Code sent back:
++  PROMPTED  the driver answered a permission prompt (QPP-PROMPTED)
++  RAN       the stub shell ran it (QPP-RAN), or a file tool succeeded
++  DENIED    an error naming a permission deny rule
++  HOOKDENY  a PreToolUse hook's deny ("PreToolUse:<tool> hook error: <reason>")
++  ERROR     any other error (validation, "not read yet"): no permission verdict
++Changed from the re-test: DENIED is no longer every error (ERROR is split
++off), a file tool's success is RAN, and the hook column matches a file tool's
++path as well as a Bash command. Calls are shown with the temp dir as T.
+ """
+ import json
+ import os
+ import sys
+ 
++DENY_TEXT = ("denied by your permission settings", "has been denied",
++             "blocked by a deny rule", "qpp test hook")
+ d = sys.argv[1]
++T = open(os.path.join(d, "tempdir.txt")).read().strip()
+ api = [json.loads(l) for l in open(os.path.join(d, "api.jsonl"))]
+ hp = os.path.join(d, "hook.log")
+-hook = open(hp).read() if os.path.exists(hp) else ""
++hook = [ln.split("\t") for ln in open(hp).read().splitlines()] if os.path.exists(hp) else []
+ res = {r["id"]: r for r in api if r["kind"] == "tool_result"}
++
++
++def short(s):
++    return s.replace(T, "T")
++
++
+ for r in api:
+     if r["kind"] != "issued":
+         continue
+     tr = res.get(r["id"], {})
+     c = tr.get("content")
+     if isinstance(c, list):
+-        c = " ".join(x.get("text", "") for x in c)
++        c = " ".join(x.get("text", "") for x in c if isinstance(x, dict))
+     c = c or ""
+-    if c == "QPP-PROMPTED":
+-        v = "PROMPTED"
++    if c == "QPP-PROMPTED" or "doesn't want to proceed" in c:
++        v = "PROMPTED"  # the driver's answer, or a TUI dialog answered No (QPP_TTY=1)
+     elif c == "QPP-RAN":
+         v = "RAN"
+     elif tr.get("is_error"):
+-        v = "DENIED"
++        if c.startswith("PreToolUse:") and " hook error: " in c:
++            v = "HOOKDENY"
++        else:
++            v = "DENIED" if any(t in c for t in DENY_TEXT) else "ERROR"
++    elif not tr:
++        v = "NO-RESULT"
+     else:
+-        v = "OTHER"
++        v = "RAN"
+     cmd = r["command"]
+-    shown = cmd if isinstance(cmd, str) else json.dumps(cmd)
+-    seen = [ln.split("\t", 1)[0] for ln in hook.split("\n")
+-            if isinstance(cmd, str) and ln.split("\t", 1)[-1] == cmd.split("\n")[0]]
+-    print("%-9s hook=%s | %r | %s" % (v, ",".join(seen) or "-", shown,
+-                                       c[:160].replace("\n", " ")))
++    if isinstance(cmd, str):
++        tool, key, shown = "Bash", cmd.split("\n")[0], cmd
++    else:
++        tool = cmd["name"]
++        inp = cmd["input"]
++        key = inp.get("file_path") or inp.get("notebook_path") or ""
++        shown = "%s %s" % (tool, key)
++    key = key.replace("@T@", T)
++    seen = [h[0] for h in hook if len(h) >= 3 and h[1] == tool and h[2] == key]
++    print("%-9s hook=%s | %s | %s" % (v, ",".join(seen) or "-", short(shown.replace("@T@", T)),
++                                       short(c[:220].replace("\n", " "))))
+--- orig-run-all.sh	2026-12-15 11:26:33.868593630 -0800
++++ run-all.sh	2026-12-15 11:33:23.512461772 -0800
+@@ -1,42 +1,45 @@
+ #!/bin/bash
+-# Re-runs every named probe of the 2026-12-15 permission-premises re-test.
++# Runs every probe of the 2026-12-15 edit-deny untested-cases unit.
+ # Each probe is one Claude Code session against fakeapi.py (no model, no quota).
++# Derived from the permission-premises re-test's run-all.sh: same P0 canary,
++# then E1 (NotebookEdit), E2 (symlinks) and E3 (the guard's real targets
++# under hooks/wiring.json's shipped deny list).
+ set -u
+ cd "$(dirname "$0")" || exit 1
++QPP_W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-edit-deny-untested-cases}
++export QPP_W
++# Temp dirs go below the harness's sibling tmp/, never bare /tmp.
++mkdir -p ../tmp || exit 1
++TMPDIR=$(cd ../tmp && pwd) || exit 1
++export TMPDIR
+ claude --version
++python3 -I mksettings.py "$QPP_W/hooks/wiring.json" . || { echo "ABORT: mksettings.py failed" >&2; exit 1; }
+ r() {
+   timeout 250 ./run-probe.sh "$@" >/dev/null || { echo "ABORT: probe $1 failed" >&2; exit 1; }
+-  echo "== $1"; python3 summarize.py "../out/$1"
++  echo "== $1"; python3 -I summarize.py "../out/$1"
+ }
+-# P0: the stub shell must be what Claude Code runs. An allow-listed `touch`
+-# must come back QPP-RAN with the stub's log naming it; otherwise commands
+-# under test would really execute, so stop before any of them is issued.
+-# run-probe.sh empties out/p0-canary first, so a log from an earlier pass cannot pass this.
++# P0: the stub shell must be what Claude Code runs (see the re-test's run-all.sh).
+ P0=$(QPP_TIER=user r p0-canary p0-canary.json p0-cmds.json); echo "$P0"
+ { printf '%s\n' "$P0" | grep -q '^RAN ' && grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log; } 2>/dev/null \
+   || { echo "ABORT: the stub shell was not used; nothing else run" >&2; exit 1; }
+-# P1: hook decision vs a Bash deny rule (project tier, then user tier).
+-for n in p1-none p1-deny-only p1-ask-nodeny p1-allow-nodeny p1-ask-deny p1-allow-deny; do
+-  r "$n" "$n.json" p1-cmds.json
++# E1: NotebookEdit against Edit(~/.qpp/nb/**), after a Read of the notebook.
++for h in nohook silent ask allow; do QPP_TIER=user QPP_FIXTURES=edge r "e1-$h" "e1-$h.json" e1-cmds.json; done
++# E2: symlinks into and out of a directory Edit(~/.qpp/**) denies.
++for h in nohook silent ask allow; do QPP_TIER=user QPP_FIXTURES=edge r "e2-$h" "e2-$h.json" e2-cmds.json; done
++# E3: the guard's real targets under the shipped deny list, plain, installed and bare layout,
++# then the config dir outside HOME.
++for lay in plain installed bare; do
++  for h in nohook silent ask allow guard; do
++    QPP_TIER=user QPP_FIXTURES=$lay r "e3-$lay-$h" "e3-$h.json" e3-cmds.json
++  done
+ done
+-for n in p1-ask-deny p1-allow-deny; do QPP_TIER=user r "$n-user" "$n.json" p1-cmds.json; done
+-# P2: Q-176's nine spellings, with an allow-all hook and with a silent hook.
+-for n in p2-allow p2-silent; do r "$n" "$n.json" p2-cmds.json; done
+-# P3: decision-log row 53's four constructs: native only, real hook, allow-all hook.
+-for n in p3-native p3-realhook p3-allowall; do QPP_TIER=user r "$n" "$n.json" p3-cmds.json; done
+-# P4: real-hook liveness, untrusted project allow rules, ask rule vs hook allow,
+-# hook decision vs an Edit deny on the Write tool.
+-for n in p4a-realhook p4a-native; do QPP_TIER=user r "$n" "$n.json" p4a-cmds.json; done
+-P=$(realpath p4b-project.json)
+-for n in p4b-realhook p4b-native; do QPP_TIER=user QPP_PROJECT_TPL=$P r "$n" "$n.json" p4b-cmds.json; done
+-QPP_TIER=user r p4c-askrule-allowhook p4c-askrule-allowhook.json p4c-cmds.json
+-for n in p4d-ask-nodeny p4d-deny-only p4d-ask-deny p4d-allow-deny; do
+-  QPP_TIER=user r "$n" "$n.json" p4d-cmds.json
++for h in nohook guard; do
++  QPP_TIER=user QPP_CFG=outside QPP_FIXTURES=installed r "e3-outside-$h" "e3-$h.json" e3-cmds.json
+ done
+-# P5, P6: Edit and Read deny rules against Bash spellings.
+-QPP_TIER=user r p5-rules p5-rules.json p5-cmds.json
+-QPP_TIER=user r p6-rules p6-rules.json p6-cmds.json
+-# P7: Edit deny against `..`, `.` and `//` spellings, the Edit tool and
+-# NotebookEdit, with a hook "ask" and with no hook (existing target files).
+-for n in p7-ask p7-nohook; do QPP_TIER=user QPP_FIXTURES=1 r "$n" "$n.json" p7-cmds.json; done
++# E4: the same calls in the bare layout under other permission modes, no hook,
++# and bypassPermissions with the real guard.
++for m in acceptEdits bypassPermissions auto; do
++  QPP_TIER=user QPP_MODE=$m QPP_FIXTURES=bare r "e4-bare-$m" e3-nohook.json e3-cmds.json
++done
++QPP_TIER=user QPP_MODE=bypassPermissions QPP_FIXTURES=bare r e4-bare-bypassPermissions-guard e3-guard.json e3-cmds.json
+ claude --version

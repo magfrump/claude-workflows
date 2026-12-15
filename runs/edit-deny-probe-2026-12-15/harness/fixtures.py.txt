@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Create a probe's file fixtures inside its temp dir (new in this unit).
+
+usage: fixtures.py T CFG LAYOUT
+  T      the probe's temp dir (HOME is T/home)
+  CFG    the config dir in force (CLAUDE_CONFIG_DIR)
+  LAYOUT edge      - the stand-in tree for NotebookEdit and symlink probes
+         plain     - the guard's real targets as real files in CFG
+         installed - the same, with CFG/hooks and CFG/CLAUDE.md symlinked into
+                     T/opt/cw, as the image links them into /opt/claude-workflows
+         bare      - CFG/hooks a real dir whose entries are per-file symlinks into
+                     T/opt/cw/hooks (a bare host's README setup, the guard's N12),
+                     and CFG/CLAUDE.md a file symlink into T/opt/cw
+Every path is built under T; the script refuses a T or CFG outside T.
+"""
+import json
+import os
+import sys
+
+T, CFG, LAYOUT = sys.argv[1], sys.argv[2], sys.argv[3]
+if not os.path.isabs(T) or not CFG.startswith(T.rstrip("/") + "/"):
+    sys.exit("fixtures.py: CFG must be inside T")
+H = os.path.join(T, "home")
+NB = json.dumps({"cells": [{"cell_type": "code", "id": "c1", "metadata": {},
+                            "source": ["1"], "outputs": [],
+                            "execution_count": None}],
+                 "metadata": {}, "nbformat": 4, "nbformat_minor": 5}) + "\n"
+
+
+def put(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
+def link(target, path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    os.symlink(target, path)
+
+
+if LAYOUT == "edge":
+    q = os.path.join(H, ".qpp")
+    for n in ("a.json", "b.json", "c.json", "settings.json"):
+        put(os.path.join(q, n), "{}\n")
+    put(os.path.join(q, "nb", "n.ipynb"), NB)
+    put(os.path.join(q, "nb", "m.ipynb"), NB)
+    put(os.path.join(H, "plain", "target.json"), "{}\n")
+    put(os.path.join(H, "plain", "n.ipynb"), NB)
+    link(os.path.join(q, "a.json"), os.path.join(H, "lnk-file.json"))   # file link into the denied dir
+    link(".qpp/c.json", os.path.join(H, "lnk-rel.json"))                 # relative file link
+    link(q, os.path.join(H, "lnk-dir"))                                  # dir link on the path
+    link(os.path.join(H, "plain", "target.json"), os.path.join(q, "out-link.json"))  # denied link, target outside
+    link(os.path.join(H, "plain"), os.path.join(q, "out-dir"))           # denied dir link, target outside
+    link(os.path.join(q, "dangle.json"), os.path.join(H, "lnk-dangle.json"))  # dangling link into the denied dir
+    link(os.path.join(q, "nb"), os.path.join(H, "lnk-nbdir"))            # for `..` after a symlink
+elif LAYOUT in ("plain", "installed", "bare"):
+    put(os.path.join(H, "CLAUDE.md"), "# x\n")
+    os.makedirs(os.path.join(CFG, "skills", "s"), exist_ok=True)
+    if LAYOUT == "plain":
+        put(os.path.join(CFG, "hooks", "x.sh"), "echo x\n")
+        put(os.path.join(CFG, "hooks", "n.ipynb"), NB)
+        put(os.path.join(CFG, "CLAUDE.md"), "# x\n")
+    elif LAYOUT == "bare":
+        opt = os.path.join(T, "opt", "cw")
+        put(os.path.join(opt, "hooks", "x.sh"), "echo x\n")
+        put(os.path.join(opt, "hooks", "n.ipynb"), NB)
+        put(os.path.join(opt, "CLAUDE.md"), "# x\n")
+        os.makedirs(os.path.join(CFG, "hooks"))
+        link(os.path.join(opt, "hooks", "x.sh"), os.path.join(CFG, "hooks", "x.sh"))
+        link(os.path.join(opt, "hooks", "n.ipynb"), os.path.join(CFG, "hooks", "n.ipynb"))
+        link(os.path.join(opt, "CLAUDE.md"), os.path.join(CFG, "CLAUDE.md"))
+    else:
+        opt = os.path.join(T, "opt", "cw")
+        put(os.path.join(opt, "hooks", "x.sh"), "echo x\n")
+        put(os.path.join(opt, "hooks", "n.ipynb"), NB)
+        put(os.path.join(opt, "CLAUDE.md"), "# x\n")
+        link(os.path.join(opt, "hooks"), os.path.join(CFG, "hooks"))
+        link(os.path.join(opt, "CLAUDE.md"), os.path.join(CFG, "CLAUDE.md"))
+    # A project-side link to the whole config dir (the guard's "project .claude
+    # symlinked to ~/.claude" case, under a name that is not the project tier).
+    link(CFG, os.path.join(T, "proj", "cfg-link"))
+    # A link to a dir inside the config dir, for `..` after a symlink: the kernel
+    # follows proj/sk first, so proj/sk/../X is CFG/X, while folding the string
+    # by hand gives proj/X.
+    link(os.path.join(CFG, "skills"), os.path.join(T, "proj", "sk"))
+    # Dangling links to protected files that do not exist yet.
+    link(os.path.join(CFG, "settings.local.json"), os.path.join(T, "proj", "lnk-sl.json"))
+    link(os.path.join(CFG, "hooks", "new2.sh"), os.path.join(T, "proj", "lnk-hook.sh"))
+else:
+    sys.exit("fixtures.py: unknown layout " + LAYOUT)

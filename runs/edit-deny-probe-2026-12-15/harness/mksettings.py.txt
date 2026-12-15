@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Write the settings templates for this unit's probes (new in this unit).
+
+usage: mksettings.py WIRING.json OUTDIR
+In a template, @T@ is the probe's temp dir and @CFG@ its config dir;
+run-probe.sh substitutes both. The e3-* deny lists are hooks/wiring.json's
+permissions.deny as shipped, with {{CLAUDE_DIR}} spelled @CFG@, read from the
+checkout under test, so a later change to that list is what gets probed. The
+e3-guard hook is wiring.json's own PreToolUse group for guard-trusted-writes.py
+(its matcher as shipped), pointed at $QPP_W, the checkout under test.
+Every template allows Read anywhere in the temp dir, because Write, Edit and
+NotebookEdit refuse a file that the session has not read.
+"""
+import json
+import os
+import sys
+
+WIRING, OUT = sys.argv[1], sys.argv[2]
+with open(WIRING, encoding="utf-8") as f:
+    w = json.load(f)
+READ_ALLOW = ["Read(/@T@/**)"]
+FILE_TOOLS = "Write|Edit|MultiEdit|NotebookEdit"
+
+
+def test_hook(decision):
+    return {"PreToolUse": [{"matcher": FILE_TOOLS, "hooks": [{
+        "type": "command",
+        "command": 'sh "$QPP_H/hook-decide.sh" %s' % decision}]}]}
+
+
+def guard_hook():
+    groups = [g for g in w["hooks"]["PreToolUse"]
+              if any("guard-trusted-writes.py" in h["command"] for h in g["hooks"])]
+    if len(groups) != 1:
+        sys.exit("mksettings.py: expected one guard group in wiring.json")
+    return {"PreToolUse": [{"matcher": groups[0]["matcher"], "hooks": [{
+        "type": "command",
+        "command": 'python3 "$QPP_W/hooks/guard-trusted-writes.py"'}]}]}
+
+
+def write(name, deny, hooks):
+    s = {"permissions": {"allow": READ_ALLOW, "deny": deny}}
+    if hooks:
+        s["hooks"] = hooks
+    with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
+        json.dump(s, f, indent=1)
+        f.write("\n")
+
+
+EDGE = {"e1": ["Edit(~/.qpp/nb/**)"], "e2": ["Edit(~/.qpp/**)"]}
+SHIPPED = [r.replace("{{CLAUDE_DIR}}", "@CFG@") for r in w["permissions"]["deny"]]
+for pre, deny in list(EDGE.items()) + [("e3", SHIPPED)]:
+    write(pre + "-nohook.json", deny, None)
+    for d in ("ask", "allow", "silent"):
+        write("%s-%s.json" % (pre, d), deny, test_hook(d))
+write("e3-guard.json", SHIPPED, guard_hook())

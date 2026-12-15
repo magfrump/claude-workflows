@@ -1,0 +1,45 @@
+#!/bin/bash
+# Runs every probe of the 2026-12-15 edit-deny untested-cases unit.
+# Each probe is one Claude Code session against fakeapi.py (no model, no quota).
+# Derived from the permission-premises re-test's run-all.sh: same P0 canary,
+# then E1 (NotebookEdit), E2 (symlinks) and E3 (the guard's real targets
+# under hooks/wiring.json's shipped deny list).
+set -u
+cd "$(dirname "$0")" || exit 1
+QPP_W=${QPP_W:-/workspace/.worktrees/wt-2026-12-15-edit-deny-untested-cases}
+export QPP_W
+# Temp dirs go below the harness's sibling tmp/, never bare /tmp.
+mkdir -p ../tmp || exit 1
+TMPDIR=$(cd ../tmp && pwd) || exit 1
+export TMPDIR
+claude --version
+python3 -I mksettings.py "$QPP_W/hooks/wiring.json" . || { echo "ABORT: mksettings.py failed" >&2; exit 1; }
+r() {
+  timeout 250 ./run-probe.sh "$@" >/dev/null || { echo "ABORT: probe $1 failed" >&2; exit 1; }
+  echo "== $1"; python3 -I summarize.py "../out/$1"
+}
+# P0: the stub shell must be what Claude Code runs (see the re-test's run-all.sh).
+P0=$(QPP_TIER=user r p0-canary p0-canary.json p0-cmds.json); echo "$P0"
+{ printf '%s\n' "$P0" | grep -q '^RAN ' && grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log; } 2>/dev/null \
+  || { echo "ABORT: the stub shell was not used; nothing else run" >&2; exit 1; }
+# E1: NotebookEdit against Edit(~/.qpp/nb/**), after a Read of the notebook.
+for h in nohook silent ask allow; do QPP_TIER=user QPP_FIXTURES=edge r "e1-$h" "e1-$h.json" e1-cmds.json; done
+# E2: symlinks into and out of a directory Edit(~/.qpp/**) denies.
+for h in nohook silent ask allow; do QPP_TIER=user QPP_FIXTURES=edge r "e2-$h" "e2-$h.json" e2-cmds.json; done
+# E3: the guard's real targets under the shipped deny list, plain, installed and bare layout,
+# then the config dir outside HOME.
+for lay in plain installed bare; do
+  for h in nohook silent ask allow guard; do
+    QPP_TIER=user QPP_FIXTURES=$lay r "e3-$lay-$h" "e3-$h.json" e3-cmds.json
+  done
+done
+for h in nohook guard; do
+  QPP_TIER=user QPP_CFG=outside QPP_FIXTURES=installed r "e3-outside-$h" "e3-$h.json" e3-cmds.json
+done
+# E4: the same calls in the bare layout under other permission modes, no hook,
+# and bypassPermissions with the real guard.
+for m in acceptEdits bypassPermissions auto; do
+  QPP_TIER=user QPP_MODE=$m QPP_FIXTURES=bare r "e4-bare-$m" e3-nohook.json e3-cmds.json
+done
+QPP_TIER=user QPP_MODE=bypassPermissions QPP_FIXTURES=bare r e4-bare-bypassPermissions-guard e3-guard.json e3-cmds.json
+claude --version
