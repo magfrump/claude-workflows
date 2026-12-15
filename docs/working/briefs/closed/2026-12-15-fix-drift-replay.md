@@ -34,3 +34,4 @@ review by choice: the replay spends the owner's quota, and its result feeds a mo
 - `docs/decisions/` (row 92 is read, not edited).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 Dispatched: 1
+Applied: Q-470=merged
