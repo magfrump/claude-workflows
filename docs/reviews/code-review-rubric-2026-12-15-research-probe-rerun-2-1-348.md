@@ -1,8 +1,8 @@
-Commit: f076bc36
-Fact-check runs: 1
+Commit: e55f1399
+Fact-check runs: 1, 3
 # Code Review Rubric
 
-**Scope:** research/probe-rerun-2-1-348, `main...HEAD` at f076bc36 (full branch, loop pass 1, `--loop-pass`) | **Reviewed:** 2026-12-15 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
+**Scope:** research/probe-rerun-2-1-348, `main...HEAD`: pass 1 at f076bc36 (full branch, `--loop-pass`, k=1); final confirming pass at e55f1399 (full branch, k=3, full panel), its findings fixed in 00ada194 | **Reviewed:** 2026-12-15 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
 ---
 
@@ -22,6 +22,14 @@ No red findings.
 | A4 | doc:33/:129 "each one hard-codes BASE=" fits the six probe scripts, not the five helpers | Docs | Mostly accurate | Fact-check claim 6 (+ tech-debt D3) | for-author | — | ✅ Fixed | 472e287d |
 | A5 | R15 "No hook: as R14" omits that the `echo ok` control RAN with no hook | Docs | Mostly accurate | Fact-check claim 16b | for-author | — | ✅ Fixed | 472e287d |
 | A6 | M7 cites "s5", never defined in the doc | Docs | Mostly accurate | Fact-check claim 19b | for-author | — | ✅ Fixed | 472e287d |
+| A7 | doc:33 says three `claude --version` reads are looser; five are (the Edit-deny harness's `run-all.sh.txt:15,45` too) | Docs | Incorrect (doc-only) | Fact-check final, r2 (r1, r3 Mostly accurate) | for-author | — | ✅ Fixed | 00ada194 |
+| A8 | doc:14/:127 "refuses every `>` redirect": `/dev/null` and fd duplications pass; it is every redirect to a file | Docs | Mostly accurate | Fact-check final, all three | for-author | — | ✅ Fixed | 00ada194 |
+| A9 | doc:127 tee `$HOME` approval also needs `Bash(echo:*)` when fed from `echo x |` | Docs | Mostly accurate | Fact-check final, r2 (executed) | for-author | — | ✅ Fixed | 00ada194 |
+| A10 | doc:121: 21 of the 22 partial paths hold only the uid, not the scratchpad id | Docs | Mostly accurate | Fact-check final, r1+r2 | for-author | — | ✅ Fixed | 00ada194 |
+| A11 | doc:129: eight `harness/*.txt` files, not seven | Docs | Mostly accurate | Fact-check final, all three | for-author | — | ✅ Fixed | 00ada194 |
+| A12 | doc:129: `cr-fake` ignores HARNESS_DIR and reads `fakeapi-log.py` from CRFAKE_DIR (`tools/cr-fake.sh.txt:10,30`) | Docs | Mostly accurate | Fact-check final, all three (+ tech-debt T1) | for-author | — | ✅ Fixed | 00ada194 |
+| A13 | doc:100: the `REVIEW.md` citer list misses this branch's own review files | Docs | Mostly accurate | Fact-check final, r1+r3 | for-author | — | ✅ Fixed | 00ada194 |
+| A14 | doc:127 says the guard keeps the shipped `Edit` denies closed; it gives no answer for `ln -sf x $HOME/.claude/settings.json` (its TODO A8, `hooks/guard-trusted-writes.py:458-463`) while the hook allows it under `Bash(ln:*)` | Security | Medium | security-reviewer final, confirmed by execution (`runs/probe-rerun-2-1-348-2026-12-15/review/guard-tier-probe.txt`, `hook-writers-probe.txt`) | for-author | — | ✅ Fixed | 00ada194: doc names the gap and routes it with the residual |
 
 ---
 
@@ -42,6 +50,13 @@ No red findings.
 | C11 | D6: three copies of the fake API and `run-all.sh` | tech-debt-triage | Low | for-author | — | Won't-Fix (carry intentionally) |
 | C12 | Six claims Unverifiable: wrapper version lines, init events, R5 stderr, R11 tool list, g12 init, two W2/W4 atoms rest on uncommitted output | Fact-check claims 3b, 4, 9, 11, 13b, 20b | Unverifiable | for-orchestrator-synthesis | — | 🟢 Open |
 | C13 | Commit f076bc36 says "Main added a line"; main added two items and moved one, net +1 below line 45 | Fact-check claim 27 | Mostly accurate | for-author | — | Won't-Fix (loop's own commit message, wording only) |
+| C14 | Residual named only cp/tee; hook also allows `mv`, `sed -i`, `install`, `ln -sf`, `${HOME}`, `tee … < /dev/null` | security-reviewer final | Low | for-author | — | Fixed (00ada194) |
+| C15 | "Third over-approval" assumes the hook, not native matching, turns the prompt into a run; never probed with a `Bash(cp:*)` allow and no hook | security-reviewer final | Low | for-author | — | Fixed (00ada194: caveat plus a next-run row) |
+| C16 | Roadmap line cites drifted on main 09819fc2 | security-reviewer final, tech-debt T3 | Informational | for-author | — | Fixed (00ada194) |
+| C17 | Commit 208ec5fb "5 Mostly accurate, all about the doc": one was about a commit message | Fact-check final, r2 | Mostly accurate | for-author | — | Won't-Fix (loop's own commit message, wording only) |
+| C18 | T2: the successor watch was worded as optional; nothing triggers the next re-run | tech-debt-triage final | Medium | for-author | — | Fixed (00ada194: an explicit ask, repeated in the handoff marker) |
+| C19 | T4: no script diffs the re-test baseline, and `normalize.py` masks stored and fresh paths differently | tech-debt-triage final | Low | for-author | — | Fixed (00ada194, doc note) |
+| C20 | Final performance pass: no change to scripts or results since pass 1; C4-C6 unchanged | performance-reviewer final | Low | for-orchestrator-synthesis | — | Won't-Fix (as C4-C6) |
 
 ---
 
@@ -80,6 +95,7 @@ All findings' evidence resolved.
 | Cluster | File / lines | Fragments | Disposition |
 |---|---|---|---|
 | 1 | `tools/modgap-load.sh.txt:39`, `harness/run-all.sh.txt:6,47` | A3, security Info 3, D7 | distinct defects: every fragment states the same complete mechanism; no further root |
+| 3 | research doc :14, :127 (final pass) | A8, A9, A14, C14, C15 | distinct defects: separate facts about the hook, the guard and the unprobed native step |
 | 2 | research doc :14, :63, :127 | A1, A5 | distinct defects: the hook's `cp`/`tee` allow and the no-hook control row are separate facts |
 
 ---
