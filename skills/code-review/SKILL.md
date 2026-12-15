@@ -448,8 +448,8 @@ Replication converts it into a measured distribution.
 031 overrules the earlier blanket k=3 mandate).** Every `--loop-pass` of a review-fix loop
 (whose exit rule is [review-fix-loop.md's](../../workflows/review-fix-loop.md#exit-conditions-iterations-13)) runs **k=1**. Run a
 single fact-check agent with the same rich shared brief (step 3b below — brief quality, not k,
-governs systematic recall), saving its report directly as the canonical
-`docs/reviews/code-fact-check-report.md` with `**Replication:** k=1 (loop pass, decision 031)`
+governs systematic recall), saving its report directly as this review's canonical merged report
+`docs/reviews/code-fact-check-report-<date>-<branch-slug>.md` (named per [Output Locations](#output-locations)) with `**Replication:** k=1 (loop pass, decision 031)`
 in the header; skip the merge machinery and the Verdict-stability section. Decision 031 argued that
 resampling across a loop's passes supplies the redundancy k=3 supplies within a pass (1−(1−p)ᴺ ≥
 1−(1−p)³ for N≥3 draws), provided more than one clean pass is required, which the exit rule does not. The **k=3 protocol below applies to every run without `--loop-pass`**:
@@ -492,18 +492,22 @@ For each of the three replicate agents:
    (k=1) runs had each found, 3 runs out of 3 (their briefs independently authored;
    two rich, one lean). k=3 of a weak brief is a weaker instrument than k=1 of a
    strong one; most-severe-wins cannot merge what no replicate found.
-4. Instruct the agent to save its report as `docs/reviews/code-fact-check-report-r<N>.md`
-   (N = 1, 2, 3), with a `Commit: <current HEAD short SHA>` line at the top. This
+4. Instruct the agent to save its report as
+   `docs/reviews/code-fact-check-report-<date>-<branch-slug>-r<N>.md` (N = 1, 2, 3; named per
+   [Output Locations](#output-locations)), with a `Commit: <current HEAD short SHA>` line at the top. This
    per-replicate path is the **only** permitted difference between the three prompts —
    anything else varying would confound the disagreement measurement. (The rich shared
    brief of step 3b is identical across replicates, so it does not violate this clause.)
 
-   **Stale-replicate guard:** before dispatching, delete or overwrite any existing
-   `docs/reviews/code-fact-check-report-r*.md` whose `Commit:` line does not match the
-   current HEAD — these directories are git-tracked, so a fresh worktree inherits prior
-   branches' replicates, and downstream steps that glob `r*.md` would silently read
-   another run's observations as this run's (the decision-25 rubric-selection failure
-   class). Every later consumer of the replicate reports must match them by `Commit:`,
+   **Stale-replicate guard:** before dispatching, delete or overwrite any existing replicate
+   of this review, `docs/reviews/code-fact-check-report-<date>-<branch-slug>-r1.md`, `-r2.md`
+   or `-r3.md` (those three names exactly, never a `-r*` glob: another branch's slug can begin
+   with this one's followed by `-r`, as `fix-foo-retry` does `fix-foo`), whose
+   `Commit:` line does not match the current HEAD — these directories are git-tracked, so a
+   fresh worktree inherits earlier runs' replicates, and downstream steps that glob `r*.md`
+   would silently read another run's observations as this run's (the decision-25
+   rubric-selection failure class). Replicate files under any other name are not this pass's:
+   never delete, overwrite or read them. Every later consumer of the replicate reports must match them by `Commit:`,
    never by glob alone. A replicate report with **no** `Commit:` line is treated as
    stale (delete it too) — missing provenance is not a pass. Match the line by field
    name with or without bold on replicate reports (`Commit:` or `**Commit:**` both
@@ -547,7 +551,7 @@ the no-checkable-claims rationale — an empty or truncated file is not substant
 
 #### Merging replicate verdicts (most-severe-wins)
 
-Produce the canonical `docs/reviews/code-fact-check-report.md` yourself by merging the
+Produce the canonical `docs/reviews/code-fact-check-report-<date>-<branch-slug>.md` yourself by merging the
 replicate reports. This is mechanical collation, not analysis — you are combining verdicts
 the replicates already produced, never adding claims or evidence of your own (Mandatory
 Execution Rule 1 still stands).
@@ -1052,12 +1056,12 @@ verdicts into synthesis.
    the canonical merged report's last claim number + 1 (pass that number in the prompt),
    so the step-4 append continues the report's sequential numbering instead of restarting
    at 1. Instruct it to save the report as
-   `docs/reviews/code-fact-check-submitted-claims.md` with a `Commit: <current HEAD short
+   `docs/reviews/code-fact-check-submitted-claims-<date>-<branch-slug>.md` with a `Commit: <current HEAD short
    SHA>` line. k=1 is deliberate here, not a degradation: these claims were authored by a
    named critic rather than sampled from prose, so Stage 1's verdict-stability rationale
    (**Why three**) does not transfer, and no merge machinery applies.
 4. **Merge.** Append the returned `## Submitted Claims` section to the canonical merged
-   report (`docs/reviews/code-fact-check-report.md`), preserving each verdict's fields
+   report (`docs/reviews/code-fact-check-report-<date>-<branch-slug>.md`), preserving each verdict's fields
    (including `Verification mode` and `Scope`) and the submitting critic's name, so every
    downstream consumer — the Confirmed-Good cross-check, the Unified Severity Mapping —
    reads one artifact. This is mechanical collation like the Stage-1 merge; you add no
@@ -1264,11 +1268,11 @@ Save all review artifacts to `docs/reviews/` in the project root. Create the dir
 ```
 docs/reviews/
 ├── code-review-rubric-<date>-<branch-slug>.md
-├── code-fact-check-report.md      (merged, most-severe-wins — the canonical report)
-├── code-fact-check-report-r1.md   (replicate — audit + Confirmed-Good observation scan)
-├── code-fact-check-report-r2.md   (replicate)
-├── code-fact-check-report-r3.md   (replicate)
-├── code-fact-check-submitted-claims.md  (Stage 2.5 — if critics routed endorsement claims)
+├── code-fact-check-report-<date>-<branch-slug>.md      (merged, most-severe-wins — the canonical report)
+├── code-fact-check-report-<date>-<branch-slug>-r1.md   (replicate — audit + Confirmed-Good observation scan)
+├── code-fact-check-report-<date>-<branch-slug>-r2.md   (replicate)
+├── code-fact-check-report-<date>-<branch-slug>-r3.md   (replicate)
+├── code-fact-check-submitted-claims-<date>-<branch-slug>.md  (Stage 2.5 — if critics routed endorsement claims)
 ├── security-review-<date>.md
 ├── performance-review-<date>.md
 ├── api-consistency-review-<date>.md
@@ -1281,6 +1285,16 @@ docs/reviews/
 ```
 
 When saving review artifacts, include a `Commit: <hash>` metadata line at the top of each file and use date-stamped filenames (e.g., `security-review-2025-01-15.md`) so that results persist across review cycles. **Exception:** `override-log.md` is **append-only** and persists across runs — never overwrite it, never date-stamp it, and never delete entries even when they become stale (mark them with a `~` strikethrough in the `Finding` cell if a reviewer judges them no longer applicable, but keep the row for audit purposes).
+
+**Fact-check reports are named per review, as the rubric is.** The merged report, its
+replicates and the submitted-claims report carry the same `<date>` and `<branch-slug>` as the
+rubric this review writes (the date, and the branch name with `/` replaced by `-`, per
+[references/rubric.md](references/rubric.md#deliverable-2-code-review-rubric)), as in the tree
+above; the stage steps that write and read these files use the same names. Fixed names let
+parallel reviews of different branches overwrite one another's reports; per-review names keep
+each review's record. Within one review-fix loop, each pass rewrites these files in place, as
+it updates the rubric; a new date or branch means new files, and a review never renames,
+moves or deletes another review's reports.
 
 At the end of your chat synthesis, link to all documents.
 
