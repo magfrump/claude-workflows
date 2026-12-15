@@ -34,6 +34,6 @@ Policy: review
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 
 review by choice: it changes the `code-review` skill, which every loop and pr-prep pass runs, so the owner reads it before it lands.
-Dispatched: 2
-Asked: Q-463@1ac03417ce48f3e2a6e8993c0d781287e1d6eba2
+Dispatched: 3
+Asked: Q-463@1ac03417ce48f3e2a6e8993c0d781287e1d6eba2, Q-484@0f911a124b931f8d5948ceb26b431e848d384061
 Applied: Q-463=redispatch
