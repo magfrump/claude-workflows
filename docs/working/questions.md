@@ -28,7 +28,6 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, the 917-line hook th... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
-| [Q-480](#q-480--merge-2026-12-15-remembered-go-ahead-probe-822bfd9a1f5d) | you: judgment | Q-480: [1] | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
@@ -341,54 +340,6 @@ The options are the loop's, in its numbers:
 > Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
 
-### Q-480 · merge-2026-12-15-remembered-go-ahead-probe-822bfd9a1f5d
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
-Q-480: [1]
-
-Merge the remembered go-ahead probe at its new tip, 822bfd9a? You approved it once already, as Q-468 [1] at the old tip 0525e2f6; the gate then refused that merge for a conflict with main, and the loop has merged main in. This entry exists only because an approval names one tip.
-
-**If you say no:** nothing merges. The research doc you approved stays off main, and roadmap item "can a remembered go-ahead skip /active approval?" stays open.
-
-What is the same: the research doc, unchanged since the tip you approved (`git diff 0525e2f6 822bfd9a` on it is empty). Its finding stands as Q-468 put it: on Claude Code 2.1.347, a remembered "always commit after you edit" in auto memory did not override an explicit ask-before-commit rule, in any of four runs; a memory line that names the mode itself, and the interactive screen, were not tested.
-
-What is new since you approved (three commits and the marker, review records only):
-- **The merge of main.** Two report files conflicted, `docs/reviews/code-fact-check-report.md` and `code-fact-check-submitted-claims.md`, which this loop and another review had both written under the same names. Main's copies stay as they are; the loop moved its own to names ending in the date and branch, byte for byte the same files (checked here against the old tip).
-- **A repair to the loop's own rubric.** Two blank lines had split its tables, which is why Q-468 told you the gate could not read it. The diff removes those two blank lines and no other line (checked here), and the gate now reads it: 0 red and 5 amber rows, none open.
-- **No review pass ran on these.** The loop had used its three passes; the review-fix workflow's rule for a send-back with an unchanged code diff lets the merge go unreviewed, and the branch changes nothing outside `docs/`.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The cycle merges at 822bfd9a next iteration; the roadmap item closes with the untested mode-naming variant stated as a residual | None more | The moved report files or the rubric repair hide a slip no pass read; they are review records, and one `git revert` undoes the merge |
-| **[2] drop** | The brief closes and nothing merges | None | The result you approved is lost |
-| **[3] changes needed** | Your note goes back to the loop (dispatch 3 of 4) | Another merge entry | That pass may change more than you asked |
-
-- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md`, 0 red and 5 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
-- **What a merge touches:** the research doc, twelve files under `docs/reviews/` (the rubric among them) and the brief's Status line. Nothing outside `docs/`; no instruction file, dot path or gate code. It is a review brief by choice, not because the gate would refuse it.
-- **Read:** `docs/working/research-2026-12-15-remembered-go-ahead-probe.md` on branch `research/remembered-go-ahead-probe`; what changed since your approval, `git diff 0525e2f6 822bfd9a --stat`.
-- **Blocks:** roadmap In flight "Agent: can a remembered go-ahead skip /active approval?".
-- **Interim:** the branch sits at its ready marker; nothing merges until you answer.
-- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
-
-TIP 822bfd9a1f5da4f560cd177a43ab170325cbc804. `--check`'s lines, as printed (the marker has no body):
-
-> ok docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md 822bfd9a1f5da4f560cd177a43ab170325cbc804 43bceefd3d8c49ea53507a10ce10d240d748f732
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-2026-12-14-research-remembered-go-ahead-probe.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r1-remembered-go-ahead-p3.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r1-remembered-go-ahead.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r2-remembered-go-ahead-p3.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r2-remembered-go-ahead.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r3-remembered-go-ahead-p3.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-report-r3-remembered-go-ahead.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-fact-check-submitted-claims-2026-12-14-research-remembered-go-ahead-probe.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/security-review-2026-12-14-final.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/security-review-2026-12-14-pass3.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/reviews/security-review-2026-12-14.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md M docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md
-> path docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md A docs/working/research-2026-12-15-remembered-go-ahead-probe.md
-> rubric docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md: clean docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md: 0 red and 5 amber rows, none open
-> rubric docs/working/briefs/2026-12-15-remembered-go-ahead-probe.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-research-remembered-go-ahead-probe.md: 1, 3, 3 (the loop's own count, not checked)
-
 ### Q-481 · image-lag
 **Needs:** you: terminal · **Opened:** 2026-12-15 · **Status:** OPEN
 
@@ -396,10 +347,11 @@ Install the release that carries the "review by choice" bound you approved in Q-
 
 **If you say no:** the image's gate (built from bd89ce4257e1) keeps running: cycles keep writing briefs as "review by choice" with no stated reason (the old step 8 text), so merge entries that hold no decision keep arriving, and watch Q-482 cannot start counting; the first-open check stays unwired on your host.
 
-- C (the image): `bd89ce4257e1a39836d073bbd659535f52a1fa61`; M (main): `aea56a73b88daa62de64715b073d40e1e7b5811b`
+- C (the image): `bd89ce4257e1a39836d073bbd659535f52a1fa61`; M (main): `9f9a63764a072173deed2fd478f5e77ec335abee`
 - **Merged without your review:** none (no merge since C is a build-loop self-merge).
 - **What changes for you:**
-  - `aea56a73` (Q-477 [1]): `skills/dev-cycle/SKILL.md` step 8 says when a brief that could self-merge may be held "review by choice": the reason must name a real choice of yours about the finished work that [2] or [3] could still answer, and four things are not reasons (quota the loop spends, a finding that may later change a file of yours, the kind of path or how widely it runs, a path the gate refuses anyway). A Rules clause says the "needs the owner" test is for asking before an act; step 6 moves a brief merged in step 7 to `closed/` next iteration. Test pins in `test/scripts/build-loop-orchestrator.bats`; FP-212 and FP-213. This is the gate code that makes this entry a release.
+  - `9f9a6376` (Q-480 [1]): the remembered go-ahead probe's research doc (`docs/working/research-2026-12-15-remembered-go-ahead-probe.md`) and its review reports; docs only.
+  - `aea56a73` (Q-477 [1]): `skills/dev-cycle/SKILL.md` step 8 says when a brief that could self-merge may be held "review by choice": the reason must name a real choice of yours about the finished work that [2] or [3] could still answer, and four things are not reasons (quota the loop spends, a finding that may later change a file of yours, the kind of path or how widely it runs, a path the gate refuses anyway). A Rules clause says the "needs the owner" test is for asking before an act; step 6 moves a brief merged in step 7 to `closed/` next iteration. Test pins in `test/scripts/build-loop-orchestrator.bats`; two new entries in the failure-pattern library `docs/failure-patterns.md`, FP-212 (briefs marked review by choice for reasons that held no decision) and FP-213 (a merged brief moved before main was merged in, which refused that merge). This is the gate code that makes this entry a release.
   - `29eb7c4b` (Q-453 [1]): unit 2 of the first-open check, the wiring that runs `devcontainer-config/cc-first-open.sh` at every launch through `cc-isolated.sh`; `install.sh` now ships it (one PAYLOAD entry, one comment); `hooks/live-verify-gate.sh` adds it to the host-tool pattern (6 lines). Its last fix, for a security finding, was read by no review pass (Q-453's own caveat). This changes `devcontainer-config/` and `hooks/`, so the install re-blesses.
   - `757c3a42` (Q-471 [1]): `scripts/lite-review.py` (the one-call fix-drift check) reports finding rows it could not parse instead of dropping them, and its headless `claude` call passes `--strict-mcp-config`; one clause of the repo's `CLAUDE.md`; `workflows/review-fix-loop.md`.
   - `421dfef9` (Q-473 [1]): the fix-drift check's default model is Sonnet 5.5; `--model` still overrides it.
@@ -408,16 +360,16 @@ Install the release that carries the "review by choice" bound you approved in Q-
   - `a8483c23` (Q-460 [1]): the dead-text sweep from your Duet-audit triage, in `workflows/pr-prep.md`, `workflows/divergent-design.md`, `workflows/branch-strategy.md` and `guides/bare-host-hook-wiring.md`.
   - `ba636a44` (Q-466 [1]): a corrected paragraph in `guides/bare-host-hook-wiring.md` and its research doc; no hook changed.
   - `2cc9c91f` (Q-465 [1]) and `406af208` (Q-467 [1]): research docs only.
-- Routine: 37 cycle lands, and 6 hand commits, all under `docs/` (`7b2d481c` answers, `d25a2b0c` roadmap, `62acbc72` hypothesis record, `a619bfa8` questions, `f2f9bb34` feedback triage, `dd57ed65` Duet audit docs).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' bd89ce4257e1..aea56a73b88daa62de64715b073d40e1e7b5811b`
-- Paths changed outside `docs/`: `CLAUDE.md`, `devcontainer-config/cc-first-open.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `hooks/live-verify-gate.sh`, `scripts/cross-model-review.py`, `scripts/lite-review.py`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/branch-strategy.md`, `workflows/divergent-design.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 64 paths; under `test/`: 11 paths; under `docs/`: 145 paths.
+- Routine: 38 cycle lands, and 7 hand commits, all under `docs/` (`a244ef44` and `7b2d481c` answers, `d25a2b0c` roadmap, `62acbc72` hypothesis record, `a619bfa8` questions, `f2f9bb34` feedback triage, `dd57ed65` Duet audit docs).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' bd89ce4257e1..9f9a63764a072173deed2fd478f5e77ec335abee`
+- Paths changed outside `docs/`: `CLAUDE.md`, `devcontainer-config/cc-first-open.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `hooks/live-verify-gate.sh`, `scripts/cross-model-review.py`, `scripts/lite-review.py`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/branch-strategy.md`, `workflows/divergent-design.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 64 paths; under `test/`: 11 paths; under `docs/`: 158 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
 - Ask: this release changes `devcontainer-config/` and `hooks/`, so the install re-blesses: right after the install and before any probe, send back the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list` (watch Q-167 gives the `tee` and `grep` lines that catch them) (for watch Q-167, the probes owed after an install)
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; its lines are not yet in the watch)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "aea56a73b88daa62de64715b073d40e1e7b5811b:$p")"; then n=$((n+1)); else echo "release refused: $p changed after aea56a73b88daa62de64715b073d40e1e7b5811b: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "9f9a63764a072173deed2fd478f5e77ec335abee:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 9f9a63764a072173deed2fd478f5e77ec335abee: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
