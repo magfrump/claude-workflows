@@ -50,13 +50,29 @@ stage1_flat() {
 }
 
 @test "replicates write per-replicate report paths and the merged report is canonical" {
-  stage1 | grep -qE 'code-fact-check-report-r<N>\.md' \
+  stage1 | grep -qF 'code-fact-check-report-<date>-<branch-slug>-r<N>.md' \
     || fail "no per-replicate report path in Stage 1"
-  stage1 | grep -qE 'code-fact-check-report\.md' \
+  stage1 | grep -qF 'code-fact-check-report-<date>-<branch-slug>.md' \
     || fail "the canonical merged report path is not named"
   # The Output Locations tree must list the replicate files so they persist for audit.
-  echo "$SKILL_CONTENT" | grep -qE 'code-fact-check-report-r1\.md' \
+  echo "$SKILL_CONTENT" | grep -qF 'code-fact-check-report-<date>-<branch-slug>-r1.md' \
     || fail "Output Locations does not list the replicate reports"
+}
+
+# Fixed names let parallel reviews of different branches overwrite one another's
+# reports (brief 2026-12-15-fact-check-report-names); every fact-check report name
+# carries the review's date and branch slug, as the rubric's does.
+@test "no fact-check report is saved under a fixed, per-repo name" {
+  local f hits
+  # skills/code-fact-check/SKILL.md keeps its standalone name for now: editing it
+  # stales every recorded code-fact-check eval report (see the research doc).
+  for f in "$SKILL" "$REPO_ROOT/skills/code-review/references/rubric.md"; do
+    [ -f "$f" ] || fail "missing $f"
+    hits=$(grep -nE 'code-fact-check-(report(-r[0-9N*]|-r<N>)?|submitted-claims)\.md' "$f" || true)
+    [ -z "$hits" ] || fail "fixed fact-check report name in $f: $hits"
+  done
+  echo "$SKILL_CONTENT" | grep -qF 'code-fact-check-submitted-claims-<date>-<branch-slug>.md' \
+    || fail "the Stage 2.5 submitted-claims report is not named per review"
 }
 
 @test "the merge aggregator is most-severe-wins, not majority" {

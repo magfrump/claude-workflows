@@ -317,9 +317,10 @@ either reword it as the specific instance that *was* checked, or drop it.
 
 **4. Cross-check every ✅ row against the fact-check reports (Stage 3, before publishing).**
 For each candidate ✅ row, re-read the merged fact-check report **and each current-run
-per-replicate report** (`code-fact-check-report-r*.md` filtered to files whose `Commit:`
+per-replicate report** (this review's `code-fact-check-report-<date>-<branch-slug>-r*.md`,
+named per [SKILL.md's Output Locations](../SKILL.md#output-locations), filtered to files whose `Commit:`
 line matches the current HEAD — the directory is git-tracked, so unfiltered globs read
-prior branches' replicates; an observation recorded by only one replicate may be absent
+earlier runs' replicates; an observation recorded by only one replicate may be absent
 from the merged claim it lost the severity contest to, and it still counts)
 for any observation touching the same file, symbol, directive, or claim — **including observations recorded in passing,
 under a different claim number, or under a claim the fact-check itself marked Verified.**
