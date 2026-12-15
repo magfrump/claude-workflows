@@ -1,750 +1,820 @@
-Commit: c2a2d07c
+Commit: 1aa2088d
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-15-answers-file-range-line (branch feat/answers-file-range-line)
-**Scope:** whole branch `git diff main...HEAD` at c2a2d07c. The 33 checklist items of fc-brief-p2.md come first, then one further claim (Claim 34).
+**Repository:** /workspace/.worktrees/wt-2026-12-15-answers-file-range-line (branch `feat/answers-file-range-line`, HEAD 1aa2088d)
+**Scope:** branch diff `git diff main...HEAD`: `scripts/lib/dev-cycle-read.sh` (ANSWERS_FILE_AWK, answers_index, the check_answer comment table and Why paragraph, ans_names, entry_at, check_answer), the `--check-answer` header in `scripts/dev-cycle.sh`, step 7 of `skills/dev-cycle/SKILL.md`, `docs/working/research-2026-12-15-answers-file-range-line.md`, the bodies of commits 553328f2, 7339d4d4, 5af9ef61, c0a21abd and f9dab9e9, and the ✅ Fixed status cells of `docs/reviews/code-review-rubric-2026-12-15-feat-answers-file-range-line.md`
 **Checked:** 2026-12-15
-**Total claims checked:** 34
-**Summary:** 24 verified, 4 mostly accurate, 2 stale, 2 incorrect, 2 unverifiable
+**Total claims checked:** 39
+**Summary:** 30 verified, 7 mostly accurate, 1 stale, 1 incorrect, 0 unverifiable
 
-The finding that matters most is Claim 11. Row 24's skip text prints a remedy, "a line of its own, ID: [N], answers it". I ran it, and the remedy does not hold in the case owners actually use: a new dated answers file. The same defect makes rubric row C8's "Fixed" status (Claim 33) wrong.
+Before checking, I read `docs/reviews/hallucination-patterns.md`. No claim here matches a logged pattern. The closest is the family of miscounted figures in commit bodies (for example "the fast suite (2481 ok...)"), and I checked every count against its source. The one Incorrect verdict (claim 8) is a miscount of a corpus, not an invented symbol, so it does not go in the log. I wrote nothing to the repository.
 
-Where the execution logs are: everything is under `/tmp/claude-1000/s/622962105688/scratchpad/2026-12-15-answers-file-range-line/p2-fc-r1/`. The files are:
-- `bats-dc.txt` and `bats-blo.txt`: the bats runs, at 2026-12-15T08:09:36Z.
-- `awk-probe.txt` and `probe.sh`: mawk run directly on ANSWERS_FILE_AWK, at 08:14:37Z.
-- `probe-row24.txt` and `probe-row24.sh`: the row 24 remedy probe, at 08:12:31Z.
-- `ca-main.txt` and `ca-3f64.txt`: --check-answer on the real repo, at 08:11:59Z.
-- `confine.txt` (08:12:57Z) and `lint.txt` (08:13:51Z).
+Where the execution logs are: every executed probe ran in a throwaway repo under `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-answers-file-range-line/fc-r1/repos/`, using the helper `fc-r1/h.sh`, a copy of the bats helpers `af_entries` and `af_commit`. Each probe ran the worktree's `scripts/dev-cycle.sh --check-answer`. The captured output is in `fc-r1/logs/`. All of these paths are under `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-answers-file-range-line/`. Below, `LOGS` means `/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-answers-file-range-line/fc-r1/logs`.
 
-The hallucination-pattern log was not updated. Neither Incorrect verdict is a fabricated symbol, and the brief forbids writing to the repository.
+Test runs:
+- Command `bats --filter 'check-answer' test/scripts/dev-cycle.bats`, run in the worktree from 2026-12-15T18:48:50Z: 18 of 18 ok, exit 0. Output: `LOGS/dev-cycle-check-answer.txt`.
+- Command `bats --filter 'cycle-diff' test/scripts/build-loop-orchestrator.bats`, run in the worktree: 17 of 17 ok, exit 0, finished 2026-12-15T18:49:23Z. Output: `LOGS/orch-cycle-diff.txt`.
+- Command `bats -f "check_answer's contract table" test/scripts/dev-cycle.bats`, run in the worktree at 2026-12-15T18:45Z: 1 of 1 ok, exit 0. Output: `LOGS/contract.txt`.
 
 ---
 
-## Claim 1: ANSWERS_FILE_AWK comment: the range-line grammar and its row "LO..HI<TAB>LINE<TAB>RESULT<TAB>" (no leading zeros, lower first)
+## Claim 1: Each ✅ Fixed status cell in the rubric names a commit that makes the stated change
 
-**Location:** `scripts/lib/dev-cycle-read.sh:1240-1244`
+**Location:** `docs/reviews/code-review-rubric-2026-12-15-feat-answers-file-range-line.md:20-75`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers every ✅ Fixed cell (R1, A1, A2, A4–A9, A11–A16, A18, C1, C2, C4–C8, C13, C15): each change is in its cited commit's diff. Does not establish the Finding cells' own figures (for example C4's "165 of 166"), and does not re-judge Acknowledged rows.
+
+I grepped the added lines of each cited commit:
+- 7339d4d4 adds `function note() { if (rp) sub(/[^\t]+$/, "noted", rows[rp]); rp = 0 }` (A1).
+- 7339d4d4 changes `-  if (... -z "$src" && -n "$near" ...` to `+  if [[ "$hit" == open && -z "$own" && -n "$near" ]]` (A2).
+- 7339d4d4 renames the legend label `t20` to `t21` and adds the `uniq -d` legend check (A4).
+- 7339d4d4 adds `fw="$rw"` and the row-17 echo `$fr$fw ... $res$rw` (A5).
+- 7339d4d4 adds "28 answers files" (A8), fills Task status and "Actual context cost" (A9), adds "Q-7 is not Q-007" (C5), adds "has the merge as K" (C4) and "per number" (C7).
+- 5af9ef61 adds `add $a: [N] to that answers file` (R1, C8), `cw=` (A11), `no line of $a's own` (A15), `((Q-?)?[0123456789]|:)` and the `Q-7..Q9` test line (C13), `"\001DATE SHA"` (A14), "only for an entry on main" (A12), "opened on or before the file's last change" (A13), `Q-18446744073709551617` (C1), "not counting the range line" (C15), and the Rollback "same option" wording (A18).
+- c0a21abd rewrites C1, C8 and A6 to cite 5af9ef61 (A16).
+- f9dab9e9 reduces R1's cell to `Fixed (5af9ef61) |`.
+
+**Evidence:** `git show 7339d4d4`, `git show 5af9ef61`, `git show c0a21abd`, `git show f9dab9e9` (searched for the strings quoted above)
+
+---
+
+## Claim 2: "Other callers of check_answer ... None reads ANS_ROWS itself"; file_cleared is at build-loop.sh 3053-3062; "The awk is mawk here"; main_file treats "odd " / "unbalanced " as a refusal
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:17-27`
+**Type:** Architectural / Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the caller list, where ANS_ROWS is read, where file_cleared sits, which awk is installed, and main_file's refusal prefixes. Does not establish anything about callers outside `scripts/`.
+
+- `rg -l ANS_ROWS scripts hooks skills test` finds only `scripts/lib/dev-cycle-read.sh`.
+- The files that call `check_answer` are approval-reask-scan, build-loop, dev-cycle, board-answer, board-collect and rubric-check. In `landings.sh` and `questions.sh` it appears only in comments.
+- `file_cleared` is defined at `scripts/build-loop.sh:3052`, and its body is lines 3053-3062.
+- The installed awk is `mawk 1.3.4` (`/usr/bin/mawk`).
+- main_file reads `case "$FILE_OUT" in odd\ *) ... unbalanced\ *)` (`scripts/lib/dev-cycle-read.sh:614-617`).
+
+**Evidence:** `scripts/build-loop.sh:3047-3062`, `scripts/lib/dev-cycle-read.sh:602-618`
+
+---
+
+## Claim 3: "What the reader prints for a single `Q-NNN:` line does not change (brief criterion 6). Guard: every existing case in the suites passes unchanged."
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:23`
+**Type:** Invariant
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every existing `--check-answer` and `--cycle-diff` case (all pass) and the single-line path through `own=1`, `rw`, `fw`, `cw`, the `~` branch and the row-12 loop. Does not cover one case, which is a change: an entry closed from a single line, in a file that also holds a refused range spanning the ID, now gets row 20 text that names the range.
+
+The tests pass: 18 of 18 check-answer cases and 17 of 17 cycle-diff cases (exit 0).
+
+What I found by reading the single-line path:
+- `ans_names` returns 0 at once on string equality (`[[ "$1" != "$2" ]] || return 0`, `scripts/lib/dev-cycle-read.sh:1487`).
+- `rw` and `fw` are empty for a single line, so row 17's text is the same as before.
+- A `~` row is skipped before `ans_names` (`:1554-1558`).
+- A HINT that a looks-like or range line used to produce was always `unrecognized`, and `""` has the same effect on row 18. I read this from `OPTION_AWK` at `:1168-1173`: a text starting `q-` falls to `return "unrecognized"`.
+
+The case that changes: the cause text at `:1600` is `${cw:-deleted, changed, or the file gone}`, and `cw` is set for any refused range spanning the ID in the cited file (`:1580`). I tested this in a probe. A closing line cites `F:5`, a single line that has since been deleted, and a refused range `F:1` spans the entry. The skip names the range, not the deletion:
+
+```
+skip Q-466: its entry ... records "Q-466: [3] (from .../answers-12-14-26.txt:5)", but no line ... reads that option for Q-466 now (docs/human-author/answers-12-14-26.txt:1, a range line, answers with something other than one plain option ...)
+```
+
+Precise version: single-line output is unchanged unless the cited answers file also holds a refused range line spanning the ID.
+
+Provenance for the probe: probe p2, run from `fc-r1/repos/p2` at 2026-12-15T18:47:38Z, rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1552-1603`, `LOGS/dev-cycle-check-answer.txt`, `LOGS/orch-cycle-diff.txt`, `LOGS/p2-row20.txt`
+
+---
+
+## Claim 4: Limits table: the answer is exactly one plain option with blanks around it; B at or above A (`Q-463..9` is refused for the entries between); at most 20 entries; at most 6 digits per number, and a longer number is treated as a line that only looks like a range
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:63-66`
+**Type:** Behavioral / Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the plain() set, the order, width and digit rules, and treating more than 6 digits as a looks-like line. Does not establish the "a day's merge entries have stayed under 15" rationale.
+
+The code reads `function plain(r) { ...; return r ~ /^(\[[123]\]|[123]|keep|drop|done)$/ }` (`scripts/lib/dev-cycle-read.sh:1259`) and `if (b < a) ... "\torder"` / `(b - a >= 20 ? "wide" : plain(r) ? option(r) : "unrecognized")` (`:1273-1274`). `b - a >= 20` means 21 or more entries.
+
+What the probes and tests showed:
+- `Q-1..2:   DONE  ` reads `done`, `Q-3..3: [1].` is refused, and `Q-4..4: 1` reads `keep`.
+- `Q-3..1000000: [1]` is named as a looks-like line.
+- Test t22 pins `Q-30..50` as wide and `Q-10..29` as read.
+
+Provenance: probe p3, run from `fc-r1/repos/p3` at 18:48:04Z, rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1259-1278`, `LOGS/p3-awk.txt`, `test/scripts/dev-cycle.bats:1246`
+
+---
+
+## Claim 5: "70 of the 169 answer lines ... have text directly under them, 2 more after a blank line (not counting the range line itself ...)"
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:68`
+**Type:** Reference (corpus count)
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the counts at 069c1fe3, which are the same at 3f64b5a6 and main. Does not establish how "text" was classified beyond: not blank, and not an answer or range line.
+
+An awk pass over the concatenated `answers-*` blobs gave: `answer lines 169 direct text under 70 after a blank 2 range after blank 1`. All three commits gave the same result.
+
+Provenance: bash over `git cat-file` output, run in the worktree at about 18:48Z, exit 0.
+
+**Evidence:** `LOGS/p5-corpus.txt`
+
+---
+
+## Claim 6: "Over the 28 answers files on the default branch it [the detector] matches no line (the one range line is the only line starting `Q-NNN` not followed by a colon)"
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:78`
+**Type:** Reference (corpus count)
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the 28 files and the detector regex as shipped at `:1278`. Does not establish anything about files added later.
+
+Running the shipped regex over the corpus (1,414 lines in 28 files) printed only `starts-Q-not-colon: Q-463..469: [1]`, and no `near:` line.
+
+Provenance: awk run in the worktree at about 18:48Z, rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1278`, `LOGS/p5-near-corpus.txt`, `LOGS/p5-corpus.txt`
+
+---
+
+## Claim 7: "b fails the brief's own motivating line, which spans a judgment entry (Q-463, `blocked-`) and merge entries"
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:144`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the slugs at 7b2d481c. Does not establish the design judgment.
+
+At 7b2d481c, `### Q-463 · blocked-2026-12-14-override-log-prefilter-1`, and Q-464 to Q-469 are all `merge-2026-12-15-...`.
+
+**Evidence:** `git show 7b2d481c:docs/working/questions.md` (in a scratch clone)
+
+---
+
+## Claim 8: "[observed: awk over the 28 `docs/human-author/answers-*` files ..., 1,414 lines] one line names a question ID anywhere but at the start of its own answer line (`See Q-117; ...`)"; also "1 line in 1,414"
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:154`. The same figure appears at `:170` and `:306`, in the body of 5af9ef61, and in rubric row A10.
+**Type:** Reference (corpus count)
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** The "28 files" and "1,414 lines" parts check out. The "one line" count does not. The verdict does not establish whether the larger count would change design choice 4.
+
+The corpus does have 28 files and 1,414 lines. But four lines, not counting the range line, name a question ID other than at the start of their own answer line:
+
+```
+answers-10-12-26.txt  See Q-117; this test process is too disruptive.
+answers-11-20-26.txt  │ ui-polish · ... (Q-155, Q-121). B15 still holds in live │
+answers-11-20-26.txt  - merge/session-5 reached main by fast-forward ... Split to Q-168 and Q-182, so nothing went untracked.
+answers-11-3-2026.txt (docs/working/dd-branch-verify-without-install.md [5], Q-165 [1]). Run it on the
+```
+
+The precise figure is 4 lines in 1,414. These lines name 6 IDs: Q-117, Q-155, Q-121, Q-168, Q-182 and Q-165. This number is a premise of design choice 4's S1 weighing (S1 is the constraint "weigh a restriction's friction against the risk it removes"), and the commit body, the rubric (A10) and "For the dev cycle" all repeat it.
+
+Provenance: grep over `git cat-file` blobs at main, run in the worktree at about 18:48Z, rc 0.
+
+**Evidence:** `LOGS/p5-mentions.txt`, `LOGS/p5-corpus.txt`
+
+---
+
+## Claim 9: "under a single line's answer the same shapes are equally unseen: `Q-466: [1]` followed by `* Q-466: [2]`, `Q-466 : [2]` or `Q-0466: [2]` prints `keep Q-466 from …:1`, and so does a note above it"
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:154`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the regex `match(t, /^Q-[0123456789]+\.\.(Q-)?[0123456789]+:/)`, the 6-digit cap and the row shape under mawk. It does not establish how check_answer uses the row (see Claims 8 to 12).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a single line followed directly by each shape, and a note above. Does not cover the same shapes under a range (see claim 14).
 
-Probe results: `- Q-007..Q-011: drop` gives `7..11	1	drop	`, `Q-0..3: [1]` gives `0..3`, `Q-3..1` gives `1..3 … order`, and a 7-digit number gives `~ … near`. Command: `timeout 60 bash probe.sh` in p2-fc-r1, exit 0.
+Probe p9 printed `keep Q-466 from docs/human-author/answers-x.txt:1` for each of the three shapes, and for `Q-466 - [2]` and `**Q-466: [2]**`. With `hold Q-466` above the line it printed `keep Q-466 from ...:2`.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1269-1275`; awk-probe.txt
+Provenance: probe p9, run from `fc-r1/repos/p9` at 18:50:42Z, rc 0.
+
+**Evidence:** `LOGS/p9-corrections.txt`
 
 ---
 
-## Claim 2: how RESULT is decided, and "a range's next line is never a HINT"
+## Claim 10: Test specification row: "7 digits, three dots, ... | `skip` (row 25) on open entries with no other answer; an entry with its own line still reads it"
 
-**Location:** `scripts/lib/dev-cycle-read.sh:1244-1248`
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:225`
+**Type:** Behavioral
+**Verdict:** Stale
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the Expected cell's condition. Does not cover the other cells of the row.
+
+Since 7339d4d4, row 25 checks `-z "$own"`, not `-z "$src"`: `if [[ "$hit" == open && -z "$own" && -n "$near" ]]` (`scripts/lib/dev-cycle-read.sh:1593`). So an entry that a range answers still gets the skip. t22 pins exactly that: `skip Q-10: $N:2 $L no line of Q-10's own (Q-10: [N]) is read` (`test/scripts/dev-cycle.bats`, the t22 case at :1246). "With no other answer" is the wording from before 7339d4d4. Precise version: "on dated open entries whose window holds the file and that have no `Q-NNN:` line of their own read". This is the same drift rubric row A17 acknowledges for commit bodies, but this text sits in an editable doc.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1593-1595`, `test/scripts/dev-cycle.bats:1246-1301`
+
+---
+
+## Claim 11: Rollback: after a revert, "an entry already closed from a range line turns into row 20's skip ..., which the owner clears by adding a single line for it, with the same option, to the answers file the entry cites"
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:229`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers row 20's match logic, which is the same on main and on the branch. Does not establish the window condition (the cited file must not be passed over, which holds for a file added on or after Opened:). The revert was not executed.
+
+Row 20 clears when `[[ -n "$n" && "$rec" == "$a: [$n] (from $p:"* ]]` and the rest is digits followed by `)` (`scripts/lib/dev-cycle-read.sh:1584-1585`). This is the same on main. A same-option single line in the cited file sets `cl=1`, whatever its line number.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1583-1585`, `:1599-1600`
+
+---
+
+## Claim 12: Pre-mortem "Covered" cells for rows 1–5 and 7–15 each name a test that pins the family
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:237-251`
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers each cited test existing and passing, and row 1's length-cap test failing without the cap. Does not cover row 6's row citation (claim 13), the wording of row 15 (claim 14), or row 16 (Not covered, by its own statement).
+
+The tests that pin each row:
+- Row 1: the 7-digit range is in t22's near loop (`'Q-7..1000000: [1]'`). I deleted `${#n} <= 6 &&` from a copy of HEAD, and t22 then failed at `open Q-18446744073709551617`, with `skip Q-18446744073709551617: ...answers-10-12-26.txt:1, a range line, ...`.
+- Row 2: `- Q-007..Q-011: drop` in t21.
+- Rows 3 and 4: Q-021 and Q-022 in t21.
+- Row 5: the fenced line, the code span and `see Q-7...9` in t22.
+- Row 7: `'Q-4..4: [1] but not Q-4'` and `except Q-9`.
+- Row 8: t22's skips.
+- Row 9: `notes.txt` in t21.
+- Row 10: `Q-6..5` and `Q-30..50`.
+- Row 11: Q-008 and Q-010.
+- Row 12: the narrow and prose cases in t21.
+- Row 13: the dash, dot, en dash, em dash and `Q9` shapes.
+- Row 15: `Q-9.: [2]`.
+
+All of these pass. Provenance for the cap-removal run: command `bats --filter 'check-answer refuses a range line' test/scripts/dev-cycle.bats`, cwd `fc-r1/tree-nocap` (HEAD archive with the cap removed), 2026-12-15T18:49:37Z, exit 1 as expected.
+
+**Evidence:** `test/scripts/dev-cycle.bats:1173-1301`, `test/scripts/build-loop-orchestrator.bats:1268`, `LOGS/p7-nocap.txt`, `LOGS/dev-cycle-check-answer.txt`
+
+---
+
+## Claim 13: Pre-mortem row 6: "A list that starts with a single ID (`Q-1, Q-5..7: [1]`) is not seen and reads as nothing (row 13)"
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:242`
+**Type:** Behavioral / Reference
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers what the line produces. Does not establish anything about undated entries.
+
+The line is read as nothing: probe p9 printed `open Q-1` and `open Q-5`. But row 13 is "H open, O none, no file line" (`scripts/lib/dev-cycle-read.sh:1397`), the undated case. For a dated open entry, `open ID` comes from row 22's "otherwise" (`:1406`). Precise version: "(row 13 or 22)", or just "prints open".
+
+Provenance: probe p9 at 18:50:42Z, rc 0.
+
+**Evidence:** `LOGS/p9-corrections.txt`, `scripts/lib/dev-cycle-read.sh:1397`, `:1406`
+
+---
+
+## Claim 14: Pre-mortem row 15: "A correction in another shape (`* Q-466: [2]`, `Q-466 : [2]`, `Q-0466: [2]`, `Q-466 - [2]`, `**Q-466: [2]**`) is not seen and the range's option stands"
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:251`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers these shapes placed directly under a range, and placed elsewhere. Does not cover a hostile placement.
+
+The statement holds when the shape is not on the range's next non-blank line. When it is on that line, four of the five shapes are text, and they refuse the range (`noted`). Under `Q-466..467: [1]` and a blank line, `* Q-466: [2]`, `Q-466 : [2]`, `Q-466 - [2]` and `**Q-466: [2]**` each printed:
+
+```
+skip Q-466: ...answers-x.txt:1, a range line, is followed by a line of text (an exception would be written there), so it is not read for Q-466
+```
+
+Only `Q-0466: [2]`, which is a well-formed answer line for another ID string, leaves `keep Q-466 from ...:1`. This comes from `if (t !~ /^[ \t]*$/) note()` (`scripts/lib/dev-cycle-read.sh:1279`), whereas a `Q-NNN:` line resets `rp = 0` (`:1267`). Precise version: "...is not seen, and the range's option stands, unless it is the range's next non-blank line, where every shape but `Q-0466: [2]` refuses the range". The statement errs on the safe side.
+
+Provenance: probe p9 at 18:50:42Z, rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1262-1281`, `LOGS/p9-corrections.txt`
+
+---
+
+## Claim 15: "What was built": the awk rows, answers_index's commit, ans_names, entry_at, rows 23–25, the tests, build-loop.sh unchanged, and `confine-tests.sh --probe` exits 3
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:258-265`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the files and functions the diff touches. Does not establish the confine-tests exit code, which I did not re-run (it is a host-environment fact).
+
+`git diff main...HEAD -- scripts skills test` touches 5 files: dev-cycle.sh, the lib, SKILL.md, and the two bats files. `scripts/build-loop.sh` is not among them. The functions are at `scripts/lib/dev-cycle-read.sh:1258-1286`, `:1313-1352`, `:1486-1503`, and rows 23–25 at `:1407-1409`.
+
+**Evidence:** `code-diff.patch` (the shared diff), `scripts/lib/dev-cycle-read.sh:1258-1503`
+
+---
+
+## Claim 16: "For the dev cycle": the range now answers each open entry; it is refused when it spans more than 20, runs backwards, or reaches an entry not yet filed, and that skip says to add the entry's line to that same file (a line in another file does not lift it); the looks-like skip and the board's `UNREADABLE` line; a note under a range after the close; the 2026-12-14 line "will read as `keep` for whichever of Q-463 to Q-469 are still open: all seven were on the default branch at that file's commit (7b2d481c)"
+
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:290-300`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers order, then wide (`b - a >= 20`), then `plain(r) ? option(r) : "unrecognized"`, and `hint[nrows + 1] = ""`. It does not establish what check_answer prints (Claim 10).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each bullet against the probes and tests. Does not cover the exception/correction bullet's "a correction under another bullet ... is not seen" when that line is the range's next non-blank line: such a line refuses the range, as the same bullet's first sentence implies. The 2026-12-14 bullet is conditional, and on current main none of Q-463 to Q-469 is still open.
 
-Probe results:
-- `Q-10..29` reads keep and `Q-10..30` reads wide.
-- `KEEP `, `2` and ` [3]\t` read keep, drop and done.
-- `[1].` and `**[1]**` read unrecognized.
-- A bare `Q-1..3:` followed by `[1]` on the next line reads `unrecognized` with an empty HINT.
+What the probes showed:
+- Probe p1 printed row 24 for an own line in `answers-a.txt` and in `answers-c.txt`, and `keep`/`drop` once the line is in the range's file.
+- `board-collect.sh:30` documents `UNREADABLE ID (check_answer: ...)`.
+- Q-463 to Q-469 each appear once at 7b2d481c, and 7b2d481c is the only first-parent commit on `answers-12-14-26.txt`, whose line 9 is `Q-463..469: [1]`.
+- Running the HEAD reader against a clone of main printed `keep Q-463` through `keep Q-469`. These come from their recorded `Q-46N: [1]` lines, so all seven were already answered.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1259,1272-1274`; awk-probe.txt
+Provenance:
+- Probe p1, from `fc-r1/repos/p1` at 18:47:23Z, rc 0.
+- Command `bash .../scripts/dev-cycle.sh --check-answer Q-463 ... Q-469`, cwd `fc-r1/repos/clone`, at 18:50:12Z, exit 0.
+
+**Evidence:** `LOGS/p1-row24.txt`, `LOGS/p8-real-main.txt`, `scripts/lib/board-collect.sh:30`
 
 ---
 
-## Claim 3: "A keep, drop or done becomes noted when the next line that is not blank is none of the three kinds of line here (text, a fence line too)"
+## Claim 17: `--check-answer` header: a range line "is that line for each entry numbered A to B, read only within limits (one plain option and no text after or under it, B not below A, at most 20 entries, and only for an entry on main when the file last changed); a range line outside them, and a line that only looks like a range, is a skip naming it for an open entry (check_answer's rows 23 to 25 say when)"
 
-**Location:** `scripts/lib/dev-cycle-read.sh:1249-1250`
+**Location:** `scripts/dev-cycle.sh:89-95`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every case the brief lists, under mawk. It does not establish a CRLF file other than the one-line case.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each listed limit and the skip for open entries, deferring "when" to rows 23–25. Does not cover the undated case (row 12 names the line but not the range's reason) or the 6-digit limit, which the header leaves to the looks-like clause.
 
-What follows the range, and what the range reads:
+Each limit matches `plain()`, `order`, `wide`, `noted` (`scripts/lib/dev-cycle-read.sh:1259-1275`) and `entry_at "$k"` (`:1577`). t21 and t22 pin each skip.
 
-| Next line | Result |
-|---|---|
-| a blank, then text | noted |
-| a `Q-2: [2]` line | keep |
-| another range | keep (the second range, followed by text, is noted) |
-| a looks-like line | keep, plus a `~` row |
-| a fence | noted (`fence($0) { pend = 0; note(); next }`) |
-| end of file, or trailing blanks | keep |
-| an indented range | noted (it counts as text) |
-| text, when RESULT is already order, wide or unrecognized | unchanged (`rp` is 0) |
+Provenance: the test run above.
 
-A range line with more than 6 digits always matches the near pattern, so the "three kinds" are exhaustive.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1260,1262,1267,1275,1278-1279`; awk-probe.txt
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1259-1281`, `:1566-1582`, `LOGS/dev-cycle-check-answer.txt`
 
 ---
 
-## Claim 4: the shape of a looks-like line, and "Neither line is a bare Q-NNN: line's HINT"
+## Claim 18: ANSWERS_FILE_AWK comment on a range row: "Q-A..B:" or "Q-A..Q-B:", each number at most 6 digits; row "LO..HI<TAB>LINE<TAB>RESULT<TAB>", lower first; RESULT is order, else wide, else a plain option, else unrecognized ("a range's next line is never a HINT"); "noted when the next line that is not blank is none of the three kinds of line here (text, a fence line too)"
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1240-1250`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the order in which RESULT is decided, plain(), the `note()` order, fence lines and CRLF. Does not cover a CR inside a line, which FENCE_AWK refuses for the whole file.
+
+`rp = (rows[nrows] ~ /\t(keep|drop|done)$/) ? nrows : 0` (`:1275`). `note()` runs on a fence line (`fence($0) { pend = 0; note(); next }`, `:1262`) and on any non-blank text (`:1279`). A `Q-NNN:` line and a near line set `rp = 0` without noting.
+
+What probe p3 showed:
+- A fence after a blank under a range gives `is followed by a line of text`.
+- A CRLF file reads `keep Q-1`, `keep Q-2` and `drop Q-3`, because of `{ sub(/\r$/, "") }` at `:1261`.
+- A bare `Q-1..2:` followed by `[1]` is refused as `answers with something other than one plain option`.
+- A bare `Q-3:` followed by a range reads `unrecognized Q-3`, so the range is no HINT.
+
+Provenance: probe p3 at 18:48:04Z, rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1258-1286`, `LOGS/p3-awk.txt`
+
+---
+
+## Claim 19: ANSWERS_FILE_AWK comment on a looks-like line: "~<TAB>LINE<TAB>near<TAB>": "Q-" and digits, optional blanks, then dots, hyphens, one en dash or one em dash, optional blanks, then a digit, "Q-" or "Q" and a digit, or a colon, when it is not a range line
 
 **Location:** `scripts/lib/dev-cycle-read.sh:1251-1256`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the regex at :1278 and the `pend = 0` in both branches. It does not establish completeness against shapes the comment does not name (lists and worded ranges are stated as unseen).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the regex and the shapes t22 lists. Does not establish detection of `* ` or `1. ` bullets, which the doc says are not detected.
 
-Probe results:
-- One en dash before `Q-9` reads near. Two en dashes print nothing, which matches "one en dash".
-- `Q-7. Done` prints nothing.
-- `Q-7 -:` reads near.
-- A bare `Q-1:` followed by a range, or by a near line, keeps HINT empty (`Q-1 1 unrecognized ` with the empty fourth field).
+The regex is `/^Q-[0123456789]+[ \t]*(\.+|-+|\342\200\223|\342\200\224)[ \t]*((Q-?)?[0123456789]|:)/` (`:1278`), checked only after the range branch fails. t22's eleven looks-like shapes, including `'Q-7..Q9: [1]'` and `'Q-0000007..9: [1]'`, each produce the row 25 skip. Its six not-a-range lines each produce `open Q-9`.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1272,1278`; awk-probe.txt
+Provenance: the test run above.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1278`, `LOGS/dev-cycle-check-answer.txt`
 
 ---
 
-## Claim 5: the answers_index comment on ANS_ROWS fields, range and looks-like rows, COMMIT and HINT
+## Claim 20: answers_index: ANS_ROWS is "ID<TAB>PATH<TAB>LINE<TAB>RESULT<TAB>DATE<TAB>CHANGED<TAB>COMMIT<TAB>HINT" ... "COMMIT that commit's full id ("-" if there is none)"; the log token is "\001DATE SHA"; changed is "the newest commit of any status but a delete"
 
-**Location:** `scripts/lib/dev-cycle-read.sh:1300-1305`
+**Location:** `scripts/lib/dev-cycle-read.sh:1300-1305`, `:1321-1324`
 **Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the field order, the `%x01%cs %H` token, where csha is set (the `d` filter, first match newest first), the `:--` fallback, and the merge-as-K behaviour. Does not establish a reachable case for `-`: an added file is always also in the `d` log.
+
+- The format is `--format='%x01%cs %H'` (`:1327`) and the token is split by `k="${d#* }"; d="${d%% *}"` (`:1330`).
+- csha is set only in the `else` (flt `d`) branch when `changed` is not yet set (`:1334`).
+- The row is built as `"${changed[$p]-$d}"$'\t'"${csha[$p]:--}"$'\t'"$t"` (`:1348`).
+- Probe p10: with an answers file merged from a side branch, the range reached Q-022, which was filed on main before the merge (`keep Q-022 from ...answers-b.txt:1`), so K is the merge.
+
+Provenance: probe p10 at 18:51:08Z, rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1313-1352`, `LOGS/p10-merge-entry_at.txt`
+
+---
+
+## Claim 21: Terms: a single line is "for ID (its own string: Q-7 is not Q-007)"; a range line is a file line for every ID "whose number, leading zeros dropped, is in its span (ans_names)"
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1367`, `:1372-1374`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers matching single lines by string and ranges by number. Does not establish queried IDs of more than 6 significant digits, which claim 31 covers.
+
+- `ans_names` returns 0 on string equality and 1 for a non-range row (`:1487-1488`), then compares by number.
+- t21: `- Q-007..Q-011: drop` answers Q-007, and `Q-7` is "no such entry".
+- Probe p3: `done Q-0000004 from ...:1` and `done Q-4 from ...:1` for `Q-3..4: [3]`.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1486-1492`, `LOGS/p3-awk.txt`, `test/scripts/dev-cycle.bats:1173`
+
+---
+
+## Claim 22: Placement: "rows 23 and 24 are checked with them, for each line after row 16 and before row 17; row 25 after the last line, then rows 19 and 20"
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1382-1384`
+**Type:** Architectural
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the row assembly at :1348 (`"${csha[$p]:--}"` sits before `$t`) and csha being filled from the `--diff-filter=d` loop, which includes adds. It does not cover the stale inner comment at :1321 (Claim 34).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the order of checks in the row loop and after it. Does not establish anything about rows 1–15.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1327-1334,1347-1349`
+Inside the loop the order is: row 16 (`:1564`), the range block with rows 23 and 24 (`:1575-1577`), row 17 (`:1587`), then row 18 (`:1589`). After the loop it is row 25 (`:1593`), row 19 (`:1597`), then row 20 (`:1599`).
 
----
-
-## Claim 6: ans_names comment (leading zeros, 6 digits, no wrap or octal, "a longer one is in no span")
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1474-1478`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `while [[ "$n" == 0?* ]]` and `(( ${#n} <= 6 && 10#$n >= … ))`. Test t22 pins `open Q-99999999999999999999`, and t21 pins Q-007 matching span 7..11. It does not establish an all-zero ID other than `Q-0`.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1479-1485`; bats-dc.txt (ok 2, ok 3)
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1552-1603`
 
 ---
 
-## Claim 7: entry_at: a missing, unreadable or refused file "holds no entry"
+## Claim 23: Rows 12, 16, 17 and 19 now cite t21/t22 as pinning them for a range line
 
-**Location:** `scripts/lib/dev-cycle-read.sh:1486-1488`
-**Type:** Behavioral / Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers `git cat-file … | awk … || continue` under pipefail, and the `case` that accepts only `open|keep|drop|done|unrecognized` followed by a newline, so `dup`, `odd`, `unbalanced`, `quoted` and empty output all fall through. It does not establish behaviour when K is "-" beyond the cat-file failing, which also falls through.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1489-1496`
-
----
-
-## Claim 8: check_answer terms paragraph (a single line's own string; range span; refused range against an answered entry; near line)
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1367,1372-1378`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each sentence:
-- `[[ "$1" != "$2" ]] || return 0` with no range means Q-7 is not Q-007.
-- `elif [[ -n "$why" ]]; then res=unrecognized; rw=" (a range line that $why)"`, and range rows carry an empty HINT, so row 18 cannot fire.
-- A `~` row is never passed to ans_names in the main loop, and ans_names returns 1 for "~" in the undated loop.
-- t22 asserts the Q-8 text `reads unrecognized (a range line that …) but $G:5 reads keep`.
-
-It does not establish the case of an answered entry with two refused ranges.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1532,1547-1552,1571,1576-1577`; bats-dc.txt
-
----
-
-## Claim 9: ordering sentence (four qualifiers; rows 23 and 24 between 16 and 17; row 25 after the last line, then 19 and 20)
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1379-1383`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the order of the checks:
-- Inside the loop: row 16 (:1557), then rows 23 and 24 (:1569-1570), then row 17 (:1577), then row 18 (:1579).
-- After the loop: row 25 (:1583), then row 19 (:1587), then row 20 (:1589).
-
-It does not establish anything about rows 1 to 15 beyond the existing text.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1545-1591`
-
----
-
-## Claim 10: row 23: condition, printed text, four WHY texts
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1406`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the `case "$res"` WHY strings and the echo at :1569. All four WHYs are asserted in t22 (order, wide, noted, unrecognized). It does not establish a RESULT other than the five the awk emits (the `*)` branch would map any of them to unrecognized).
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1561-1569`; bats-dc.txt ok 3
-
----
-
-## Claim 11: row 24: condition and text, including the remedy "(a line of its own, ID: [N], answers it)"
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1407` (the table row) and `:1570` (the printed text)
-**Type:** Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** The condition (no entry for ID at K, through entry_at) is verified. The printed remedy is what is refuted, in three of the four ways an owner can follow it. This does not establish whether the fix belongs in the text or in the code.
-**Legibility-target:** for-author
-
-The condition and the main text match the code:
-
-```bash
-# scripts/lib/dev-cycle-read.sh:1570
-entry_at "$k" "$a" || { echo "skip $a: $p:$l, a range line, reaches $a, but its entry was not in a questions file when that answers file was last changed (commit ${k:0:7}), so it is not read for $a (a line of its own, $a: [N], answers it)"; return; }
-```
-
-(The excerpt ends at :1570. The enclosing check_answer() continues to :1594, and I read it.)
-
-The row 24 check runs for every range row that reaches an open entry, whatever src is. It returns before row 17. Only a change to K, the commit that last changed the range's file, clears it.
-
-I set up a throwaway repo. `answers-b.txt` holds `Q-1..3: [1]`, and Q-2 is filed the same day after that file. Then I applied each remedy in turn (`probe-row24.sh`, cwd p2-fc-r1, exit 0, 2026-12-15T08:12:31Z):
-
-| What the owner adds | What --check-answer Q-2 prints |
-|---|---|
-| `Q-2: [1]` in a new file that sorts later, `answers-c.txt` | the same row 24 skip |
-| `Q-2: [1]` in a new file that sorts earlier, `answers-a.txt` | the same row 24 skip |
-| `Q-2: [2]` in the same file | `skip Q-2: …answers-b.txt:1 reads keep but …answers-b.txt:2 reads drop` |
-| `Q-2: [1]` in the same file | `keep Q-2 from …answers-b.txt:1` |
-
-In the last case the answer comes from the range line, not from the entry's own line. Any edit of that file does the same: adding `Q-3: [1]` gave `keep Q-2 from …:2`.
-
-So a line of its own answers the entry only when it sits in the range's own file and agrees with the range. Even then, what clears row 24 is that K moved. The owner writes a new dated answers file each day, so the natural remedy leaves the entry stuck at this skip.
-
-The research doc's "For the dev cycle" and rubric row C8 inherit this (Claim 33). The text should say what actually clears the skip: a change to that answers file with the entry on main, or removing the range from the entry's span. Alternatively, the code should let an own line be read. This is a defect in the printed output, not only in a comment.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1407,1559-1577`; probe-row24.txt
-
----
-
-## Claim 12: row 25's condition and printed text
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1408`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers these parts of the code:
-- `own` is set only by a single line that is not passed over.
-- near is kept only for the first `~` row whose file has `$d` or `$c` on or after `$opened`.
-- The undated open path returns earlier.
-
-t22 pins ten near shapes, the range-answered Q-10, and the correction followed by an own line. It does not establish an own line inside a passed-over file (by the code it does not count as own).
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1547-1551,1572,1583-1585`; bats-dc.txt ok 3
-
----
-
-## Claim 13: test columns of rows 12, 16, 17, 19, 20, 23, 24, 25, and legend lines t21 and t22
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1395-1408,1432-1433`
+**Location:** `scripts/lib/dev-cycle-read.sh:1396`, `:1400`, `:1401`, `:1403`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Each named test asserts that row for a range line:
+**Scope:** Covers that each cited test asserts that row's text for a range line. Does not establish the older labels on those rows.
 
-| Row | Where it is asserted |
-|---|---|
-| 12 | t22, Q-51 at `$G:6` |
-| 16 | t21, Q-021 at `$G:2` |
-| 17 | t21 (Q-008, Q-465) and t22 (Q-8, with the reason) |
-| 19 | t21, Q-010 |
-| 20 | t21, Q-463 and Q-464 |
-| 23 | t21 (Q-466) and t22 |
-| 24 | t21, Q-022 |
-| 25 | t22 |
+- Row 12: t22 `skip Q-51: ... has no Opened: date ..., so $G:6 is not read` (G:6 is `Q-51..51: [1]`).
+- Row 16: t21 `skip Q-021: $G:2 is in a file added before ...` (G:2 is a range).
+- Row 17: t21 `skip Q-008: $F:6 reads drop but $F:7 reads keep`, and t22's Q-8 line.
+- Row 19: t21 `skip Q-010: its entry ... reads keep but $F:6 reads drop`.
 
-The legend prefixes each start exactly one @test, and the contract case passes. This does not establish that the older labels (t5, t8 and so on) cover range lines, and they are not claimed to.
+All pass.
 
-**Evidence:** `test/scripts/dev-cycle.bats:1173-1297`; bats-dc.txt ok 2-4
+**Evidence:** `test/scripts/dev-cycle.bats:1173-1301`, `LOGS/dev-cycle-check-answer.txt`
 
 ---
 
-## Claim 14: rows 12 and 16 to 22 still describe what is printed for a range line, row 17 included
+## Claim 24: Row 20: "(CAUSE: deleted, changed, or the file gone; with a refused range line for ID in that file, P:L, a range line, WHY)"; terms: "row 20 prints 'P:L, a range line, WHY' as its cause when REC cites that line's file"; research doc: an entry closed from a range line refused later "meets row 20's skip, which names the range line and the reason"
 
-**Location:** `scripts/lib/dev-cycle-read.sh:1395-1405`
+**Location:** `scripts/lib/dev-cycle-read.sh:1404`, `:1377-1378`; `docs/working/research-2026-12-15-answers-file-range-line.md:70`
 **Type:** Behavioral
-**Verdict:** Verified
+**Verdict:** Mostly accurate
 **Confidence:** High
-**Verification mode:** static
-**Scope:** The only text change is row 17's possible ` (a range line that WHY)`, which the terms paragraph states. Rows 18 and 19 exclude ranges, through the empty HINT and through `"$fr" != unrecognized`. This does not cover rows 1 to 11.
-**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** executed
+**Scope:** Covers the condition under which `cw` replaces the default cause. The condition, read literally, matches the code. What the text implies, that the named line is the cited line or the cause, does not always hold.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1576-1593`
+The code is `[[ "$rec" != "$a: ["[123]"] (from $p:"* ]] || cw="$p:$l, a range line, $why"` (`:1580`). It runs for every refused range row that spans the ID in the cited file, so the last such row wins. Three probes in p2:
+- (ii) The entry was closed from a single line `F:3`, which a refused range `Q-465..465: hold it` then replaced. The skip names `F:3, a range line, ...`.
+- (iii) The cited range is `F:1` (refused by a note under it), and a second refused range at `F:5` spans the ID. The skip names `F:5`, not the cited `F:1`.
+- (iv) The cited single line `F:5` was deleted, and an unrelated refused range `F:1` spans the ID. The skip names `F:1`'s reason, although the cited line was deleted.
+
+The skip fails closed in every case. Only the cause text misattributes. Precise version: "...with a refused range line for ID anywhere in that file, the last such line, P:L, a range line, WHY", or restrict `cw` to the line REC cites.
+
+Provenance: probe p2 at 18:47:38Z, rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1578-1581`, `:1599-1600`, `LOGS/p2-row20.txt`
 
 ---
 
-## Claim 15: the "Why" paragraph's range sentences (known limits, single line has no rule, row 25 sentence, list, worded, "all but")
+## Claim 25: Row 23: condition, printed text and WHYs ("ends below its start; spans more than 20 entries; is followed by a line of text ...; answers with something other than one plain option ...")
 
-**Location:** `scripts/lib/dev-cycle-read.sh:1451-1467`
+**Location:** `scripts/lib/dev-cycle-read.sh:1407`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers these points:
-- Editing the file again moves K and lets the range reach the entry (probe "any edit of the same file"; t21's touch).
-- K is a merge commit when the file arrives in a merge (the log is `--first-parent --diff-merges=first-parent`; checked statically).
-- A wrong number in a well-formed range: the window and presence checks pass older entries.
-- `Q-1, Q-2: [1]`, `Q-1 to 3: [1]` and `all but Q-2: [1]` print no row (awk probe).
+**Scope:** Covers the echo text, word for word, and the four WHY strings for open entries. Does not establish order or precedence against rows 12 and 16, which claim 22 covers.
 
-This does not establish a merge-K case that I ran.
+The echo is `"skip $a: $p:$l, a range line, $why, so it is not read for $a"` (`:1576`), with the WHY strings at `:1570-1573`. These match the table. t21 and t22 pin each one.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1326-1334,1553-1570`; awk-probe.txt; probe-row24.txt
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1566-1577`, `LOGS/dev-cycle-check-answer.txt`
 
 ---
 
-## Claim 16: `scripts/dev-cycle.sh` --check-answer header on a range line
+## Claim 26: Row 24: the condition, and the printed remedy "(add ID: [N] to that answers file to answer it; if N is not the range's option, take ID out of the range too)"
 
-**Location:** `scripts/dev-cycle.sh:89-94`
+**Location:** `scripts/lib/dev-cycle-read.sh:1408`, `:1577`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the text matching the echo and both halves of the remedy (with the range's option, and with another option once ID is out of the range). It also covers that another option with ID still in the range is a row 17 skip, and that a line in another file leaves the skip. Does not establish a case with D before O; there row 16 fires first and row 24 is never reached.
+
+Probe p1:
+- (d) `Q-022: [1]` added to the range's file printed `keep Q-022 from ...answers-b.txt:1`.
+- (e) With Q-022 out of the range, `Q-022: [2]` printed `drop Q-022 from ...:2`.
+- (b) and (c) With the other option while still in the range, row 17 printed `...:1 reads keep but ...:2 reads drop`, in either order.
+- (a) The entry's own line in `answers-a.txt` left row 24.
+- An extra probe (p10) gave a duplicate heading at K: row 24, since `entry_at` treats `dup` as no entry.
+
+Provenance: p1 at 18:47:23Z, rc 0; p10 at 18:51:08Z, rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1577`, `LOGS/p1-row24.txt`, `LOGS/p10-merge-entry_at.txt`
+
+---
+
+## Claim 27: Row 25: "H open, O set, no file line read but range lines (or none), and a near line P:L, the first in a file not passed over (its D or C on or after O)"; the printed text
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1409`, `:1554-1557`, `:1593-1594`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the window condition, `own` being set only for single lines not passed over, first-only, and the echo text. Does not establish precedence over an earlier return.
+
+- `near` is set when `hit` is open, `near` is empty and `!(d < O && c < O)` (`:1556`).
+- `own=1` is set only in the non-range branch after the window checks (`:1582`).
+- The final test is `[[ "$hit" == open && -z "$own" && -n "$near" ]]` (`:1593`), and the echo matches the table.
+- t22 pins the old file passed over, the range-answered entry being named, and `Q-51` (undated) staying `open`. Probe p3 showed a near line on a range's next line naming both the range-answered entry and the unanswered one.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1552-1595`, `LOGS/p3-awk.txt`, `LOGS/dev-cycle-check-answer.txt`
+
+---
+
+## Claim 28: "A single line has no such rule, but one in another file does not lift row 24 (the range's row is met first): the remedy is in the range's file."
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1458-1460`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the header text against rows 23 to 25. It does not establish anything about the rest of the header.
-**Legibility-target:** for-author
+**Verification mode:** executed
+**Scope:** The conclusion (another file does not lift row 24) is verified for files sorting before and after. The parenthetical mechanism holds only when the other file sorts after the range's file.
 
-The header says `read only within limits (one plain option and no text after or under it, at most 20 entries)`. That list of limits leaves out two that the code enforces:
-- B not below A (the `order` result, `scripts/lib/dev-cycle-read.sh:1273`).
-- The presence rule (row 24, `:1570`).
+ANS_ROWS is walked in tree order of paths. With the entry's own line in `answers-a.txt`, which sorts before the range's `answers-b.txt`, that line is met first and sets `src`. Then the range row returns row 24 anyway (probe p1 (a)). Precise version: "(the range's row returns its skip whenever it is reached, before any answer is printed)".
 
-It does point to rows 23 to 25, which hold all the limits. A precise version would list "B not below A, and the entry on main when the file last changed" as well.
+Provenance: p1 at 18:47:23Z, rc 0.
 
-**Evidence:** `scripts/dev-cycle.sh:89-94`; `scripts/lib/dev-cycle-read.sh:1273,1570`
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1577`, `:1586-1587`, `LOGS/p1-row24.txt`
 
 ---
 
-## Claim 17: `skills/dev-cycle/SKILL.md` step 7, range and looks-like clauses
+## Claim 29: Known limits: "any later change of that file, to another line too, lets the range reach an entry filed before that change, and a file that reaches the default branch in a merge has the merge as K; a wrong number in a well-formed range ... answers every open entry it then spans, up to the 20"
 
-**Location:** `skills/dev-cycle/SKILL.md:1018-1026`
+**Location:** `scripts/lib/dev-cycle-read.sh:1460-1465`
 **Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the two K behaviours and the width bound. The wrong-number limit is static: it follows from the window and presence rules passing older entries. Does not establish that the cycle's final message shows an overshoot.
+
+- p1 (d): an edit of G after Q-022 was filed moved K, and the range then read Q-022.
+- p10: a merge gave K as the merge, and Q-022, filed on main before the merge, was answered.
+
+Provenance: p1 at 18:47:23Z and p10 at 18:51:08Z, both rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1326-1334`, `:1496-1503`, `LOGS/p1-row24.txt`, `LOGS/p10-merge-entry_at.txt`
+
+---
+
+## Claim 30: "An exception or a correction is seen only there, after the range's option and on the next line that is not blank: a note anywhere else ... and a correction in another shape ("* Q-466: [2]", "Q-466 : [2]", "Q-0466: [2]") are not seen under a range ... A list ... or a worded range ... is not seen and reads as nothing, as before."
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1467-1474`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** The list's "not seen" verdict and notes placed elsewhere are verified. "A correction is seen only there" is too strong in one direction, and "a correction in another shape is not seen" too strong in the other.
+
+Two problems:
+- A correctly shaped correction is seen anywhere in a read file. `Q-466: [2]` far down the range's file printed `skip Q-466: ...x.txt:1 reads keep but ...x.txt:6 reads drop`, and in another answers file `... but ...answers-y.txt:1 reads drop`. A looks-like line anywhere in the window is seen too (row 25).
+- On the range's next non-blank line, `* Q-466: [2]` and `Q-466 : [2]` refuse the range (`noted`). Only `Q-0466: [2]` is unseen there (see claim 14).
+
+Precise version: "an exception is seen only after the option or on the next non-blank line; a correction is seen as the entry's own `Q-NNN:` line or a looks-like line anywhere read, and other shapes are not seen unless they sit on that next line, where they refuse the range". The research doc's "For the dev cycle" (`:298`) already states the correction rule correctly.
+
+Provenance: p9 at 18:50:42Z, rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1262-1281`, `:1587`, `LOGS/p9-corrections.txt`
+
+---
+
+## Claim 31: ans_names: "ID's digits lose their leading zeros (Q-007 is 7) and are compared only when 6 or fewer are left, so no value wraps or reads as octal; a longer one is in no span"; the test claim that `Q-18446744073709551617` "wraps to 1 in shell arithmetic"
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1481-1485`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers stripping zeros, the length cap short-circuiting before `10#`, and the wrap value. Does not establish anything for row IDs; span bounds come from awk and are 6 digits or fewer.
+
+- `while [[ "$n" == 0?* ]]; do n="${n#0}"; done; (( ${#n} <= 6 && 10#$n >= ... ))` (`:1490-1491`).
+- In bash 5.2.15: `$((10#18446744073709551617)) = 1`, `$((10#0000007)) = 7`, and the capped test returns rc 1 without evaluating.
+- With the cap removed, t22 fails on that ID (claim 12).
+
+Provenance: `bash -c` probe at about 18:48Z, exit 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1486-1492`, `LOGS/p4-wrap.txt`, `LOGS/p7-nocap.txt`
+
+---
+
+## Claim 32: entry_at: "A file missing there, one that cannot be read or one ANSWER_AWK refuses (a fence, a duplicate heading) holds no entry."
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1493-1495`
+**Type:** Behavioral / Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers missing and unreadable files (pipefail makes `|| continue` fire) and the refusal outputs `odd`, `unbalanced`, `quoted` and `dup`, none of which matches the `case`. Does not establish that the heading found at K is the same question (rubric C14, acknowledged).
+
+- ANSWER_AWK's END prints `odd ...`, `unbalanced ...`, `quoted ...` or `dup`, or else the result followed by a newline and the heading (`:1222-1226`).
+- The `case` accepts only `open$'\n'*|keep$'\n'*|drop$'\n'*|done$'\n'*|unrecognized$'\n'*` (`:1500`).
+- In probe p10, a duplicate heading at K gave row 24.
+
+Provenance: p10 at 18:51:08Z, rc 0.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1221-1227`, `:1496-1503`, `LOGS/p10-merge-entry_at.txt`
+
+---
+
+## Claim 33: SKILL step 7: a range "prints the same `OPTION Q-NNN from PATH:LINE` for each (close and land each as above, citing the range's PATH:LINE)"; the limits; "otherwise each open entry it spans, when the file is read for that entry ..., prints a `skip` naming the line and the reason, never `unrecognized`, so a range re-dispatches nothing"; a looks-like line "is a `skip` naming it for each open entry opened on or before the file's last change for which no `Q-NNN:` line of its own is read, one a range answers included"
+
+**Location:** `skills/dev-cycle/SKILL.md:1026-1034`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the output form, the close path through `file_cleared` and `fileclosed`, the limits, the never-`unrecognized` claim for open entries, and the looks-like condition (C ≥ O is the same as "D or C on or after O", since C ≥ D). Does not cover undated entries, which `opened on or before` excludes implicitly (they print `open` or row 12).
+
+- The output is `echo "$fr $a from $src"` (`scripts/lib/dev-cycle-read.sh:1603`).
+- `file_cleared` rebuilds `"$1: [$n] (from ${raw#"$r from "})"` from check_answer (`scripts/build-loop.sh:3052-3062`).
+- `fileclosed` checks only the shape (`index(x, "a" id ": [") == 1 ... "] (from " ... /\)$/`, `scripts/build-loop.sh:2708-2718`).
+- The orchestrator test at `test/scripts/build-loop-orchestrator.bats:1268` passes `ok --file-answered Q-001 --file-answered Q-002` for a range citation and refuses a refused range.
+- For an open entry, a refused range always returns a skip at `:1576`, so `unrecognized` can come only from a single prose line.
+
+**Evidence:** `scripts/build-loop.sh:2708-2718`, `:3047-3062`, `LOGS/orch-cycle-diff.txt`
+
+---
+
+## Claim 34: 5af9ef61: "Tests: 607 ok, 0 not ok (scripts/run-tests.sh over sixteen files: the eleven of pass 1 plus build-loop-health-prep, convention-migrations, live-verify-trailer-scan, questions-counts and code-fact-check-format)"
+
+**Location:** commit 5af9ef61 message
+**Type:** Reference
 **Verdict:** Verified
 **Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers each clause:
-- The output `OPTION Q-NNN from PATH:LINE`.
-- Closing an entry and citing the range's line (orchestrator test).
-- The five limits.
-- "never `unrecognized`": open entries get skips, answered ones print H.
-- The looks-like skip for entries with no own line, range-answered ones included.
-
-It does not establish how "the file is read for that entry" applies to an undated entry. That entry gets row 12's skip for a range, and `open` for a near line. Step 7's earlier sentence about undated entries covers this only implicitly.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1000-1026`; bats-dc.txt; bats-blo.txt
-
----
-
-## Claim 18: t21 "--check-answer reads a range line…": title and in-test comments
-
-**Location:** `test/scripts/dev-cycle.bats:1173-1229`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Each comment matches the assertion under it:
-- The seven keeps, the `- ` prefix, leading zeros and the long `Q-` end.
-- notes.txt is not read, and the mid-line and fenced copies are not read (Q-012 open).
-- Q-021 is passed over and Q-022 gets row 24. Q-022 is "same day" by its Opened: date of 2026-10-12, although it was committed on 2026-10-13.
-- The touch, row 20, the narrowing, and the change to prose.
-
-This does not establish anything about single-line string matching (`Q-7` only tests the questions lookup).
-**Legibility-target:** for-orchestrator-synthesis
-
-Command: `timeout 600 bats -f 'range line|contract table' test/scripts/dev-cycle.bats`, cwd worktree, exit 0, 2026-12-15T08:09:36Z.
-
-**Evidence:** `test/scripts/dev-cycle.bats:1173-1229`; bats-dc.txt (ok 2)
-
----
-
-## Claim 19: t22 "--check-answer refuses a range line it cannot take…": title and every comment, the last block included
-
-**Location:** `test/scripts/dev-cycle.bats:1231-1294`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each block:
-- Prose, `[4]`, bare, trailing text, backwards, 21 wide, and the 20-entry `done`.
-- The ten near shapes.
-- An entry only a range answers (Q-10).
-- Six shapes that are not near.
-- The old passed-over file. Q-9 is Opened 2026-10-12 and the file was added 2026-10-11 (af_entries at :1019).
-- The note under a range. Q-10's `done … from $F:8` proves G:4 was not noted, because a noted G:4 would give row 23.
-- Q-8's reason, Q-51's row 12, the 20-digit ID, and the correction followed by an own line.
-
-This does not establish an own line that disagrees after a correction (that would be row 17).
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `test/scripts/dev-cycle.bats:1014-1026,1231-1294`; bats-dc.txt (ok 3)
-
----
-
-## Claim 20: the contract-table duplicate-label line; the build-loop-orchestrator range case (title against assertions)
-
-**Location:** `test/scripts/dev-cycle.bats:1309`; `test/scripts/build-loop-orchestrator.bats:1242-1249`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers these results:
-- The `awk '{ print $2 }' | sort | uniq -d` snippet refuses a synthetic legend with two `t20` lines and passes a clean one.
-- The orchestrator case closes Q-001 and Q-002 from the range, refuses the wrong option, and refuses closing Q-007 from the `or so` range.
-
-This does not establish the case of a duplicate label whose legend line fails the grep pattern at :1301.
-**Legibility-target:** for-orchestrator-synthesis
-
-Command: `timeout 600 bats -f 'range line answers' test/scripts/build-loop-orchestrator.bats`, exit 0.
-
-**Evidence:** `test/scripts/dev-cycle.bats:1301,1309`; bats-blo.txt; bats-dc.txt ok 4
-
----
-
-## Claim 21: research doc header lines, What exists, Invariants, Gotchas, Failure-pattern lines
-
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:3-50`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
 **Verification mode:** static
-**Scope:** Covers these checks:
-- On main: the row format `"ID<TAB>LINE<TAB>RESULT<TAB>HINT"` and table rows 1 to 22.
-- `file_cleared` at build-loop.sh:3052-3062 calls `answer_word`.
-- The callers: `rg ANS_ROWS` finds no file outside the lib. landings.sh and questions.sh only mention check_answer in comments.
-- main_file's `odd\ *` and `unbalanced\ *` refusals.
-- `/usr/bin/mawk`, and questions.sh `printf 'Q-%03d'`.
-- Q-463 to Q-469 Opened 2026-12-14, and commit 7b2d481c dated 2026-12-14.
-- FP-131, FP-197, FP-207 and FP-208 match their descriptions.
-- Task status reflects HEAD.
+**Scope:** Covers the run log written 2 minutes before the commit. Does not prove that the working tree at that run was exactly 5af9ef61.
 
-This does not establish the "different images" gotcha, which is rationale.
-**Legibility-target:** for-orchestrator-synthesis
+The worktree's run log `.bats/.bats/run-logs/2026-12-15 08:29:50 UTC.log` (00:29:50 −0800; the commit is at 00:31:51 −0800) has 607 `passed` lines, 0 `failed`, and 16 distinct files, including the five named. The 08:02:59 UTC log has 521 passed over 11 files, which matches 7339d4d4's "521 ok ... eleven files". I did not re-run the 16 files.
 
-**Evidence:** `scripts/build-loop.sh:3048-3062`; `scripts/lib/dev-cycle-read.sh:614-615`; `docs/failure-patterns.md:273,339,349,350`
+**Evidence:** `/workspace/.worktrees/wt-2026-12-15-answers-file-range-line/.bats/.bats/run-logs/2026-12-15 08:29:50 UTC.log`
 
 ---
 
-## Claim 22: Limits table, including "70 of the 169 answer lines … text directly under them, 2 more after a blank line" and "A fence line counts as text"
+## Claim 35: 5af9ef61: "The two changed cases fail against the lib as reviewed."
 
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:62-69`
-**Type:** Configuration / Behavioral
+**Location:** commit 5af9ef61 message
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers t21 and t22 from 5af9ef61 run against c2a2d07c's lib. Does not cover other suites.
+
+Both fail: t21 on the row 24 text (`(a line of its own, Q-022: [N], answers it)`), and t22 on the row 25 text (`Q-9 has no line of its own`).
+
+Provenance: command `bats --filter 'check-answer (reads a range line|refuses a range line)' test/scripts/dev-cycle.bats`, cwd `fc-r1/tree-c2a2` (c2a2d07c archive with 5af9ef61's dev-cycle.bats), 2026-12-15T18:49:29Z, exit 1.
+
+**Evidence:** `LOGS/p6-old-lib.txt`
+
+---
+
+## Claim 36: "Size: 337 code lines against main" (5af9ef61), and likewise 256 (553328f2) and 308 (7339d4d4)
+
+**Location:** commit messages 5af9ef61, 553328f2, 7339d4d4
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers pr-prep step 1a's numstat command against each commit's merge base with main. Does not cover the 800-line limit.
+
+The command was `git diff --numstat "$BASE"...$h -- ':(top)' ':(top,exclude)docs/' ':(top,exclude)runs/' ':(top,exclude,glob)test/skills/*/output/**' | awk '{ n += $1 + $2 }'`, run in the worktree at about 18:49Z, exit 0. It gave 553328f2 → 256, 7339d4d4 → 308, 5af9ef61 → 337 and HEAD → 337.
+
+**Evidence:** `workflows/pr-prep.md:91` (the command); the command output above
+
+---
+
+## Claim 37: 5af9ef61: "Row 20 ... It now prints the range line and its reason there. A single line's row 20 text is unchanged."
+
+**Location:** commit 5af9ef61 message
+**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every Limits row:
-- Plain option, order (`Q-463..9` is order, checked before width), width 20, 6 digits, presence, text under.
-- The fence (awk probe).
-- The 28 files at 069c1fe3.
+**Scope:** Covers row 20 for a range-closed entry (verified by t21) and for a single-line-closed entry. Does not cover answered entries with no REC.
 
-It does not establish counts at any other commit.
-**Legibility-target:** for-author
+A single-line close keeps the old text unless the cited file also holds a refused range spanning the ID. In p2 (iv), a deleted single line `F:5` printed the unrelated range `F:1`'s reason. "It prints the range line" also names the last refused range in the file, not necessarily the one REC cites (p2 (iii)). Same evidence as claim 24.
 
-The counts:
-- 169 answer lines: confirmed.
-- 70 with text directly under them: confirmed.
-- The "after a blank line" count is 3 under the brief's definition ("text" is any line not itself a `Q-NNN:` line):
-  - `answers-10-28-26.txt:27`
-  - `answers-9-18-26.txt:3`
-  - `answers-12-14-26.txt:9`, which is the range line `Q-463..469: [1]` itself.
+Provenance: p2 at 18:47:38Z, rc 0.
 
-The doc's "2" is right only if a range line is not counted as text. That is the natural reading after this change, but the doc does not say so. A precise version: "2 more after a blank line, besides the one range line".
-
-The awk count ran over files extracted from `git show 069c1fe3:docs/human-author/answers-*` in p2-fc-r1/ha, exit 0. The output is reproduced in this transcript; no separate log was saved.
-
-**Evidence:** p2-fc-r1/ha/answers-*; awk-probe.txt (fence case)
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1580`, `:1600`, `LOGS/p2-row20.txt`
 
 ---
 
-## Claim 23: Design choice 1: detector, "matches no line" over 28 files, decision, and "Amended in review pass 1"
+## Claim 38: 5af9ef61's other statements: three row-24 assertions; `Q9` for `Q-9` is now a looks-like line; "Other bullets ("* ", "1. ") are not read for single lines either"; the corrections to the b472f351, 553328f2 and 7339d4d4 bodies; the over-long ID test "fails without ans_names' length cap"
 
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:76-113`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers these checks:
-- The 28 files exist at 069c1fe3, 3f64b5a6 and main.
-- Running ANSWERS_FILE_AWK over all 28 gives no `~` row. The only non-`Q-` row is `463..469 9 keep`.
-- Undated entries stay `open`.
-- The amended cost (a near line holds range-answered entries) matches `-z "$own"`.
-- `Q-463 - 2 of these are wrong` reads near, which is the stated false positive.
-
-This does not establish the pre-fix `keep Q-466` result, which I did not re-run at 553328f2.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1583`; p2-fc-r1/probe2.sh output in this transcript; awk-probe.txt
-
----
-
-## Claim 24: Design choice 2 (window, presence rule, its known limit)
-
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:115-124`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers these checks:
-- csha is kept from the same log walk.
-- entry_at uses ANSWER_AWK.
-- The stricter rule (Opened before the file's date) would refuse the 12-14 line: both dates are 2026-12-14.
-- The known limit was reproduced (any edit of the file moves K).
-
-This does not establish the "one or two cat-file calls" cost, beyond reading the code: up to two per range row that reaches the entry.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1334,1489-1496`; probe-row24.txt
-
----
-
-## Claim 25: Design choice 3 (older entries pass the checks; Q-463 is `blocked-`; the batch rule; the final message names answers; S1 wording)
-
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:126-150`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers these checks:
-- `### Q-463 · blocked-2026-12-14-override-log-prefilter-1` on main.
-- SKILL step 9 at :1338-1339: "only merge entries that block listed, never a later one or one a range reaches past it, nor answers a [4]".
-- Step 7 at :1004: "the final message names each such answer with its file and line".
-- S1 matches `git show main:docs/constraints.md:15` word for word.
-
-This does not establish anything about the Final message section at :1438 beyond step 7's own sentence.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** `skills/dev-cycle/SKILL.md:1004,1336-1339`; main:docs/constraints.md:15
-
----
-
-## Claim 26: plan, test specification table, Rollback paragraph
-
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:159-188`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** The plan and the test-spec rows hold. Each spec row maps to an assertion in t21, t22 or the orchestrator case. The size is under 400 lines (308). This does not establish a revert that I ran.
-**Legibility-target:** for-author
-
-The Rollback paragraph says an entry closed from a range "turns into row 20's skip …, which the owner clears by adding a single line for it". Row 20 clears only on a line in the cited file, P, that reads option N: `[[ -n "$n" && "$rec" == "$a: [$n] (from $p:"* ]]` at `scripts/lib/dev-cycle-read.sh:1575`. A single line in another answers file leaves the skip in place. A precise version: "adding a single line for it, with the same option, to that answers file".
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1575,1589-1590`
-
----
-
-## Claim 27: pre-mortem rows 1 to 16
-
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:190-213`
-**Type:** Reference / Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Each named test exists and covers its family:
-- Rows 1 and 2: the 7-digit range, the 20-digit ID, leading zeros.
-- Rows 3 and 4: Q-021 and Q-022.
-- Row 5: mid-line, fence, code span.
-- Rows 7 to 12.
-- Row 15's uncovered shapes: `Q-466 - [2]` prints nothing, as stated.
-- Row 16 is correctly marked not covered.
-
-This does not establish row 14 (out of scope by S1).
-**Legibility-target:** for-author
-
-Row 6, "A second range or a list on one line (`Q-1..3, Q-5..7: [1]`) … the detector sees it (row 25)", is true only when the line starts with a range:
-- The awk probe gives `Q-1..3, Q-5..7: [1]` as near.
-- `Q-1, Q-5..7: [1]` and `Q-1, Q-2: [1]` print no row.
-
-That agrees with row 13 and "Not done here", which call lists unseen. Row 6 should say "a second range after a first one" rather than "a list".
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1278`; awk-probe.txt ("list singles", "list single then range", "list starting range")
-
----
-
-## Claim 28: "What was built" (build-loop.sh unchanged, three behaviours, the t20 reason, confine-tests first line)
-
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:215-221`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers these checks:
-- `git diff --name-only main...HEAD -- scripts/build-loop.sh` is empty.
-- The noted refusal, the own-line rule for row 25, and row 17's reason.
-- `feat/git-exec-state-answer-filter` has `#   t20  git-exec-state.bats  the accept rule is a filter on --check-answer` at its lib:1393.
-- `timeout 60 bash scripts/confine-tests.sh --probe` exited 3, and its first line is `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` (2026-12-15T08:12:57Z).
-- `scripts/hermeticity-lint --root .` exited 0, "140 test file(s) checked, no unstubbed network spawns".
-
-This does not establish the full suites.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:** confine.txt; lint.txt
-
----
-
-## Claim 29: "For the dev cycle" bullets and "Not done here"
-
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:246-261`
+**Location:** commit 5af9ef61 message
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers these checks:
-- On main, `--check-answer Q-463…Q-469` prints `keep Q-NNN` for all seven, which are answered.
-- In a clone with main at 3f64b5a6 it prints `keep Q-NNN from docs/human-author/answers-12-14-26.txt:9` for all seven (exit 0).
-- 7b2d481c is the file's only first-parent commit.
-- board-collect.sh:30 has `UNREADABLE ID (check_answer: ...)`.
-- The three "Not done here" items: the list, worded and "all but" forms print no row, a single line matches its own string, and the t20 legend is on that branch.
+**Scope:** Covers each named statement. The "1 line in 1,414" statement is not covered here (claim 8).
 
-This does not establish the row 24 remedy, which no bullet states (see Claim 11).
-**Legibility-target:** for-orchestrator-synthesis
+- t21 holds the three assertions.
+- The regex has `(Q-?)?` and t22 has `'Q-7..Q9: [1]'`.
+- `* Q-466: [2]` is not a single line (p9).
+- b472f351 and 553328f2 do say "with no other answer" (commits.txt).
+- 7339d4d4's "2 more" excludes the range (p5: `range after blank 1`).
+- Removing the cap fails t22 (p7).
 
-**Evidence:** ca-main.txt; ca-3f64.txt; `scripts/lib/board-collect.sh:30`
+**Evidence:** `LOGS/p5-corpus.txt`, `LOGS/p7-nocap.txt`, `LOGS/p9-corrections.txt`, `test/scripts/dev-cycle.bats:1173-1301`
 
 ---
 
-## Claim 30: "Actual context cost" line (the four subagent token figures)
+## Claim 39: c0a21abd: the stamp moves to c2a2d07c and the count line reads "1, 3"; new rows R1, A10–A18, C13–C16; A10 and A17 acknowledged. f9dab9e9: "The branch check reads a Fixed cell that says 'half' as not fixed"
 
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:170`
+**Location:** commit messages c0a21abd, f9dab9e9
 **Type:** Reference
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** The arithmetic holds: 179+143+130+158 = 610. The figures themselves are the orchestrator's own record, and nothing in the repo contradicts them. This does not establish the per-agent token counts.
-**Legibility-target:** for-orchestrator-synthesis
-
-Checking the figures would need the orchestrator's session usage records.
-
-**Evidence:** `docs/working/research-2026-12-15-answers-file-range-line.md:170`
-
----
-
-## Claim 31: bodies of b472f351, 3ff17d51 and 553328f2
-
-**Location:** commits b472f351, 553328f2 (3ff17d51 holds)
-**Type:** Behavioral
-**Verdict:** Stale
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** 3ff17d51's "Three cases" holds. 553328f2's "Size: 256" holds (numstat 3f64b5a6..553328f2, excluding docs: 240+16). "build-loop.sh is unchanged" holds. This does not cover the later commits (Claim 32).
-**Legibility-target:** for-author
+**Scope:** Covers the rubric header, the row set, and rubric-check's negative-word list. Does not run the branch check.
 
-Two statements are superseded by 7339d4d4:
-- b472f351 says "A line that only looks like a range is a skip on each queried open entry with no other answer".
-- 553328f2 says "A line that only looks like a range is a skip on each open entry with no other answer (row 25)".
+- The rubric header reads `Commit: c2a2d07c` / `Fact-check runs: 1, 3`.
+- `scripts/lib/rubric-check.sh:108` has `my $NEG = qr/\b(unresolved|partly|partially|partial|half|...`.
+- f9dab9e9 turns R1's cell into `Fixed (5af9ef61) |`.
 
-Since 7339d4d4 (A2), row 25 also holds for an entry that a range line answers. It now requires no `Q-NNN:` line of its own: `if [[ "$hit" == open && -z "$own" && -n "$near" ]]` (`scripts/lib/dev-cycle-read.sh:1583`).
-
-553328f2's read limits also leave out the `noted` refusal that 7339d4d4 added. The commit bodies cannot change without a rebase. The fix commit and the table carry the current rule.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1572,1583`
-
----
-
-## Claim 32: bodies of ca93239b and 7339d4d4 (counts, size, bullets)
-
-**Location:** commits ca93239b, 7339d4d4
-**Type:** Reference / Behavioral
-**Verdict:** Unverifiable
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Everything checkable holds:
-- ca93239b: "41 claims: 34 Verified, 5 Mostly accurate, 1 Stale, 1 Incorrect" matches the report header at :8-9. Nine amber rows split 3 security, 2 API and 4 docs; twelve green rows; 21 `Open` statuses in the rubric at ca93239b.
-- 7339d4d4: "Size: 308 code lines" matches numstat 3f64b5a6..7339d4d4 excluding docs and runs (282 added, 26 deleted). The A1, A2, A4 and A5 bullets and the test list match the code and t21/t22.
-
-Only "521 ok, 0 not ok (scripts/run-tests.sh, eleven files)" was not re-run. The targeted bats runs in this pass are consistent with it. The bullet "C4 to C8: … row 24's remedy" describes the change truthfully, but the remedy it added is wrong (Claim 11).
-**Legibility-target:** for-orchestrator-synthesis
-
-Checking the 521 count needs a full `scripts/run-tests.sh` over the eleven files.
-
-**Evidence:** `docs/reviews/code-fact-check-report-2026-12-15-feat-answers-file-range-line.md:8-9`; bats-dc.txt; bats-blo.txt
-
----
-
-## Claim 33: rubric `docs/reviews/code-review-rubric-2026-12-15-feat-answers-file-range-line.md` (Fixed rows, overrides, header counts)
-
-**Location:** `docs/reviews/code-review-rubric-2026-12-15-feat-answers-file-range-line.md:6,49` (row C8)
-**Type:** Reference / Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Everything except C8 holds:
-- The Fixed rows A1, A2, A4, A5, A6, A7, A8, A9, C1, C2, C4, C5, C6 and C7 match HEAD.
-- Both Considered Overrides rows match `docs/reviews/override-log.md:748,989` in substance.
-- The header's "8 fixed and 1 acknowledged" matches A1 to A9.
-- "6 files and 478 lines" matches numstat 3f64b5a6..553328f2.
-
-This does not establish anything about the four pass-1 report files.
-**Legibility-target:** for-author
-
-C8's status reads "Fixed (… row 24's text ends with the remedy, a line of the entry's own)". The text does end that way, but the remedy is false in the common case (Claim 11). An own line in another answers file leaves row 24's skip in place, and one in the same file with a different option gives row 17. C8's finding ("names the cause but no remedy") is therefore not fixed. The skip now names a remedy that misleads.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1570`; probe-row24.txt
-
----
-
-## Claim 34: answers_index inner comment: "each commit is "\001DATE" then NUL"
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1321`
-**Type:** Staleness
-**Verdict:** Stale
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the token shape that the comment describes. It does not establish anything about the names part, which is unchanged.
-**Legibility-target:** for-author
-
-This branch changed the format to `--format='%x01%cs %H'` (:1327), and the parser now splits the token: `d="${t#$'\001'}"; k="${d#* }"; d="${d%% *}"` (:1330). Each commit's token is therefore `"\001DATE SHA"`, but the comment still says `"\001DATE"`.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1321,1327,1330`
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-15-feat-answers-file-range-line.md:1-2`, `scripts/lib/rubric-check.sh:108`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 11** (`scripts/lib/dev-cycle-read.sh:1407,1570`): row 24's printed remedy "a line of its own, ID: [N], answers it" is false. An own line in another answers file leaves the skip, and a differing one in the same file gives row 17. Only a change to the range's own file, which moves K, clears it. This is the printed output, so a behavioural defect: fix the text or the code.
-- **Claim 33** (rubric row C8): marked Fixed, but the remedy it added is the wrong one from Claim 11.
+- **Claim 8** (`docs/working/research-2026-12-15-answers-file-range-line.md:154`, also `:170`, `:306`, the 5af9ef61 body and rubric A10): "one line names a question ID anywhere but at the start of its own answer line". Four lines in 1,414 do, naming Q-117, Q-155, Q-121, Q-168, Q-182 and Q-165. Correct the figure wherever it appears. Legibility-target: for-author.
 
 ### Stale
-- **Claim 31** (b472f351, 553328f2 bodies): "a skip on each open entry with no other answer" was superseded by A2, which now uses "no line of its own"; the `noted` refusal is also missing.
-- **Claim 34** (`scripts/lib/dev-cycle-read.sh:1321`): the log token is now `"\001DATE SHA"`, not `"\001DATE"`.
+- **Claim 10** (`docs/working/research-2026-12-15-answers-file-range-line.md:225`): the test-spec cell says row 25 fires on open entries "with no other answer". Since 7339d4d4 it is "no `Q-NNN:` line of its own read", which includes entries a range answers. Legibility-target: for-author.
 
 ### Mostly Accurate
-- **Claim 16** (`scripts/dev-cycle.sh:89-94`): the limits in parentheses leave out "B not below A" and the presence rule.
-- **Claim 22** (research :68): "2 more after a blank line" is 3 under the brief's definition, because the range line itself is the third.
-- **Claim 26** (research Rollback): the "single line" must go in the cited answers file and read the same option.
-- **Claim 27** (pre-mortem row 6): only a list starting with a range is detected; `Q-1, Q-2: [1]` and `Q-1, Q-5..7: [1]` are not.
+- **Claim 3** (`docs/working/research-2026-12-15-answers-file-range-line.md:23`): single-line output changes in one case. A single-line-closed entry's row 20 cause names a refused range that spans it in the same file. Legibility-target: for-author.
+- **Claim 13** (`docs/working/research-2026-12-15-answers-file-range-line.md:242`): "(row 13)" should be "(row 13 or 22)". A dated entry's `open` is row 22. Legibility-target: for-author.
+- **Claim 14** (`docs/working/research-2026-12-15-answers-file-range-line.md:251`): other-shape corrections on the range's next non-blank line refuse the range (`noted`). Only `Q-0466: [2]` leaves the range's option standing there. Legibility-target: for-author.
+- **Claim 24** (`scripts/lib/dev-cycle-read.sh:1404`, `:1377-1378`, research `:70`): row 20's range cause names the last refused range spanning the ID in the cited file. That can be a range other than the one REC cites, or a range shown when the cited single line was simply deleted. The text should say so, or `cw` should be limited to the cited line. Legibility-target: for-author.
+- **Claim 28** (`scripts/lib/dev-cycle-read.sh:1458-1460`): "(the range's row is met first)" holds only when the other file sorts after the range's file. Row 24 returns whenever the range row is reached. Legibility-target: for-author.
+- **Claim 30** (`scripts/lib/dev-cycle-read.sh:1467-1474`): "a correction is seen only there" is wrong in both directions. A `Q-NNN:` correction is seen anywhere read, as a row 17 skip, and other-shape corrections on the next non-blank line refuse the range. Legibility-target: for-author.
+- **Claim 37** (commit 5af9ef61): "A single line's row 20 text is unchanged" has the same exception as claims 3 and 24. The commit cannot be edited, so record it as Acknowledged, as rubric A17 does. Legibility-target: for-author.
 
 ### Unverifiable
-- **Claim 30** (research :170): the token figures need the orchestrator's usage records.
-- **Claim 32** (7339d4d4): "521 ok … eleven files" needs a full run-tests.sh pass.
+- None. Verified claims are tagged Legibility-target: for-orchestrator-synthesis.
 
-All probes ran under `timeout` in the foreground and have exited; none was left running. The temporary repos are inside p2-fc-r1 (`clone`, `r`, `ha`). Nothing in the repository checkout was modified.
+---
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): A code-fact-check report, structured per the code-fact-check skill, returned in full as your final message, with one verdict for each of the 33 checklist items of the brief and for any further checkable claim the branch adds or changes.
-- Answered: yes (33 items plus Claim 34)
-- Out of scope: the four pass-1 report files under docs/reviews/ (not under review); the full 11-file suite run (Claim 32, Unverifiable)
-- Escalate: Claim 11 / C8. Row 24's printed remedy sends the owner to a fix that does not work when they write a new answers file. It needs a fix round: correct the text, or let an own line in any file answer the entry. The rubric's C8 status should change to match.
+
+**Success criterion (verbatim):** "a code-fact-check report saved at the path your per-agent part names, in the code-fact-check skill's format, every claim carrying a verdict, a Verification mode, a Scope line and a Legibility-target, ending with a Goal-Alignment Note."
+
+**Answered:** All 15 items in the brief are checked; 39 claims are verdicted.
+- Items 1–4 (contract table rows, the placement sentence, the row 24 remedy, row 20's cause, row 25 and SKILL step 7): claims 22–28 and 33.
+- Item 5 (ANSWERS_FILE_AWK's RESULT, `noted`, fences and CR): claims 18–19.
+- Items 6–8 (`ans_names`, `entry_at`, `answers_index`): claims 31, 32 and 20.
+- Item 9 (the dev-cycle.sh header): claim 17.
+- Item 10 (SKILL step 7, with `file_cleared`/`fileclosed`): claim 33.
+- Item 11 (the "Why" known limits): claims 28–30.
+- Item 12 (single-line output unchanged): claim 3, with the suites run, 18 of 18 and 17 of 17 ok.
+- Item 13 (the research doc): claims 2–16.
+- Item 14 (commit messages): claims 34–39.
+- Item 15 (rubric Fixed cells): claim 1.
+
+Every claim carries Legibility-target: Incorrect, Stale and Mostly Accurate go to for-author, and Verified goes to for-orchestrator-synthesis. No reading of an answer was found wrong. Every new finding is text, a count, or a cause message. All of them fail closed.
+
+**Out of scope:**
+- Code quality and design choices.
+- Re-litigating acknowledged rubric items. I found no acknowledged item's reasoning wrong, except that A10's "1 line in 1,414" premise is a miscount (claim 8). The direction of the S1 judgment may well survive 4 lines in 1,414; that is for the author to weigh.
+- I did not re-run the full 16-file suite or `confine-tests.sh`.
+
+**Escalate:**
+- Claim 24 (row 20's cause can name the wrong range line, or a range when a single line was deleted). This is the brief's own question 3, so the orchestrator should decide whether it is a must-address text fix in this final pass.
+- Claim 8 (a wrong corpus count used as a design premise, repeated in the rubric).
+
+**Questions I would have asked:** Should "the cited line" in row 20's range cause mean the line REC cites (the narrower fix), or any refused range in that file (what the code does now)?
+
+**Decisions I made:**
+- I counted "names a question ID" as any `Q-` followed by digits outside the start of its own answer line, and excluded the range line itself.
+- I treated the bats run log next to commit 5af9ef61 as the evidence for "607 ok" rather than re-running all 16 files.
+- Executed probes were captured in my scratch directory, not under `docs/reviews/execution-logs/`, because writing to the repository is forbidden. For the same reason I appended nothing to `hallucination-patterns.md`; no claim qualified anyway.

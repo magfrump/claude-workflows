@@ -1,153 +1,108 @@
-Commit: c2a2d07c
+Commit: 1aa2088d
 
-# Performance Review: feat/answers-file-range-line (confirming pass)
+# Performance Review: feat/answers-file-range-line (pass 3 of 3, the final confirming pass)
 
-**Scope:** the whole branch, `git diff main...HEAD` at c2a2d07c. I compared it with pass 1's commit 553328f2 to isolate the fix commit 7339d4d4.
+**Scope:** the full branch, `git diff main...HEAD` at 1aa2088d (main at afaef4f2). Also diffed c2a2d07c..1aa2088d to isolate what changed since pass 2.
 **Date:** 2026-12-15
-**Based on:** the Stage 1 fact-check summary (k=3) in shared-p2-s2.md and the pass-1 rubric rows C11 and C12.
+**Based on:** the pass-3 Stage 1 fact-check summary (k=3: no behavioural Incorrect, FC-1 to FC-7 none about cost) and rubric rows C11 and C12.
 
 ## Data Flow and Hot Paths
 
-- **Callers.** `check_answer` runs once per queried ID, from `dev-cycle.sh --check-answer`, the board, `approval()` and `--cycle-diff`. These are cold CLI paths, run a few times per dev-cycle iteration, with no request load.
-- **Index build.** `answers_index` runs one `ANSWERS_FILE_AWK` pass per answers file. Today that is 28 files, 1,414 lines and 170 rows. Pass 1 says the callers run `check_answer` in a subshell, so a call with N IDs can build the index up to N times.
-- **Per-row work.** Each ID walks all 170 `ANS_ROWS` rows in bash.
-- **What changed since pass 1.**
-  - In the awk: `note()` runs on each non-blank line that is not an answer line, and on each fence line. It does a `sub()` on one row string only when `rp` is set.
-  - In `check_answer`: `rw=""` on each row, `fw="$rw"` once, and the `own=1` assignment.
-  - `entry_at`, `ans_names` and the `answers_index` git calls are unchanged since pass 1.
+- `check_answer ID` (`scripts/lib/dev-cycle-read.sh:1506-1605`) reads `questions.md` and the archive at MAIN_SHA (predates the branch), calls `answers_index` (cached per MAIN_SHA, `:1317`), and walks every `ANS_ROWS` row (170 today, from 28 answers files with 1,398 lines on main), each costing a here-string `read` plus `ans_names`.
+- `entry_at` runs only for an open entry a plain range row reaches: it reads `questions.md` at K (36 KB) and, only if the entry is not there, the archive at K (1,752,941 bytes on main today).
 
-All of this code reads its whole enclosing unit: `ANSWERS_FILE_AWK` at scripts/lib/dev-cycle-read.sh:1258-1286, `answers_index` at :1313-1352, `ans_names` at :1479-1485, `entry_at` at :1489-1496 and `check_answer` at :1499-1594.
+| Caller | How it calls `check_answer` | Index reused? |
+|---|---|---|
+| `scripts/dev-cycle.sh:243` | in-process loop over argv | yes |
+| `scripts/build-loop.sh:1994` (`approval`) and `:3055` (`file_cleared`) | in-process, output to a file | yes |
+| `scripts/lib/board-answer.sh:233` | in-process | yes |
+| `scripts/lib/board-answer.sh:281` | moves MAIN_SHA on purpose | rebuilt for the new MAIN_SHA, as intended |
+| `scripts/lib/board-collect.sh:211-212` | in `$(...)` | yes: warms `answers_index` in the parent first |
+| `scripts/lib/rubric-check.sh:332-333` | in `$(...)` | yes: warms in the parent first |
+| `scripts/approval-reask-scan.sh:280,297` | in `$(...)` | yes: warms in the parent first |
+
+One 18-ID `--check-answer` call runs `git log` twice, so the index is built once (M1); pass 2's "a call with N IDs can build the index up to N times" was wrong. Cold path: CLI checks run a few times per dev-cycle iteration, board render or merge gate. Changes since pass 2 bearing on cost: the looks-like regex gained `(Q-?)?`, and one glob test sets `cw` per refused range row against an answered entry; neither adds a subprocess, a read or a loop.
 
 ## Measurements
 
-All probes ran in /tmp/claude-1000/s/622962105688/scratchpad/2026-12-15-answers-file-range-line/p2-perf. The machine was shared, with load average about 3.
+Probes ran in /tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-answers-file-range-line/perf, in a clone of main (cd05da1f), scripts from `git archive` of 1aa2088d (vhead/) and afaef4f2 (vmain/). Load average 14 to 31 on 16 cores: every wall-clock figure is an upper bound with wide noise.
 
-**M1. The awk over the real answers files, one process per file (the real call pattern).**
-- Method: `source lib-$c.sh`, then `awk "$FENCE_AWK$OPTION_AWK$ANSWERS_FILE_AWK" "$f"` over the 28 `docs/human-author/answers-*` files on main, 10 passes, 3 interleaved rounds.
-- Mean per pass of 28 processes:
+- **M1.** 18-ID `--check-answer` on real main: both versions 2 `git log`, 64 `cat-file`, 65 `ls-tree` calls; outputs byte-identical; no `entry_at` ran.
+- **M2.** `answers_index` alone, 10 runs × 3 rounds: vmain 560, 654, 510 ms; vhead 578, 547, 543 ms. `%H` adds about 1.2 KB of `git log` output and no measurable time.
+- **M3.** `entry_at`: entry in `questions.md` 2.1 to 3.4 ms (8.3 ms at load 30); archive read too (row 24's path) 12.0 to 14.8 ms (36.8 ms at load 30).
+- **M4.** Range path end to end (`Q-472..482: [1]`, Q-482 filed after it): 6 keep lines and Q-482's row-24 skip as specified; 51 `cat-file` against 31 for a 1-ID baseline; wall-clock ranges of vmain (1,274 to 2,665 ms) and vhead (1,595 to 3,140 ms) overlap fully.
+- **M5.** `ans_names`: 9 µs per non-range miss, 19 µs per range hit, against 2 µs for main's inline compare: about 1.2 ms per ID at 170 rows.
+- **M6.** Leading zeros in the queried ID: 10 zeros 0.15 ms, 1,000 25 ms, 10,000 1.67 s, 30,000 16.2 s (quadratic).
+- **M7.** t21 7.9 s, t22 8.4 s (t19 2.8 s) at load 30.
 
-| Version | Round 1 | Round 2 | Round 3 |
-|---|---|---|---|
-| 553328f2 | 28.4 ms | 25.8 ms | 25.8 ms |
-| c2a2d07c | 28.2 ms | 29.5 ms | 28.6 ms |
-
-- Both versions emit the same 170 rows.
-- Conclusion: process startup dominates, and the two versions cannot be told apart.
-
-**M2. The awk alone on a 50x scaled corpus.**
-- Method: `awk -f prog-$c.awk big2.txt`, where big2.txt is the 28 files normalised with `awk 1` and concatenated 50 times (70,700 lines, 8,500 rows from both versions). 10 runs, 3 rounds.
-
-| Version | Round 1 | Round 2 | Round 3 | Mean |
-|---|---|---|---|---|
-| 553328f2 | 42.2 ms | 45.6 ms | 46.7 ms | 44.9 ms |
-| c2a2d07c | 51.6 ms | 53.5 ms | 48.6 ms | 51.2 ms |
-
-- The difference is +6.35 ms over 70,700 lines, about 90 ns per line. That is about 14% on the awk alone.
-- At today's 1,414 lines this is about 0.13 ms per index build. Even at 18 builds in one 18-ID call, it is about 2.3 ms.
-- Growth is linear in the number of lines.
-
-**M3. End to end.**
-- Method: `bash v-$c/scripts/dev-cycle.sh --check-answer` over 18 IDs, run against the real main. The IDs were 6 live open entries, Q-463 to Q-470 (the motivating range), and Q-300, Q-200, Q-100 and Q-050. 5 calls per round, 6 rounds, order alternated.
-- The outputs of the two versions are byte-identical (`diff` is empty).
-- Mean ms per call:
-
-| Version | R1 | R2 | R3 | R4 | R5 | R6 | Median |
-|---|---|---|---|---|---|---|---|
-| 553328f2 | 1067 | 1076 | 1175 | 1067 | 1024 | 1018 | 1067 |
-| c2a2d07c | 1086 | 1383 | 1217 | 1004 | 1179 | 1022 | 1132 |
-
-- The medians differ by 65 ms. That is smaller than HEAD's own spread across rounds (1004 to 1383 ms), and 30 times what M2 and M4 can account for. I read it as load noise, not a cost of the change.
-
-**M4. The two new per-row string variables.**
-- Method: a bash loop of 30,600 iterations.
-
-| Loop body | Cost per row |
-|---|---|
-| `rw=""; fw="$rw"` | 1,221 ns |
-| empty loop | 971 ns |
-| the existing here-string `IFS=$'\t' read -r id p l res d c k t <<<"$row"` | 14,392 ns |
-
-- So the two variables add about 0.25 µs per row. At 170 rows × 18 IDs that is about 0.8 ms per call.
-
-No probe processes are left running. `ps -eo pid,etimes,cmd | grep -F p2-perf` finds none.
+No probe processes remain.
 
 ## Findings
 
-Nothing new since pass 1. Two pass-1 findings still apply at HEAD unchanged, restated below for completeness. Both are already acknowledged in the rubric, and I do not ask for a change.
-
-#### F1 (pass-1 F1, rubric C11): `entry_at` re-reads the questions archive at K per entry on row 24's path
+#### F1 (rubric C11, restated with a correction): `entry_at` reads questions files at K per range-reached open entry, and C11's stated reason for not caching is wrong
 
 **Severity:** Low
-**Location:** `scripts/lib/dev-cycle-read.sh:1489-1496`, called from :1570
-**Move:** Hidden multiplication
-**Classification:** Macro (one archive blob read per range-reached open entry) / Cold path (a CLI check run per dev-cycle iteration)
+**Location:** `scripts/lib/dev-cycle-read.sh:1496-1504`, called from `:1577`
+**Move:** Hidden multiplication; question the cache
+**Classification:** Macro / Cold path
 **Confidence:** High
-**Baseline:** about 30 ms per entry on row 24's path, measured in pass 1 on this repository's 1.7 MB archive (performance report at 553328f2). The archive is still 1,732,185 bytes at HEAD (`wc -c`).
+**Baseline:** 12.0 to 14.8 ms per `entry_at` on row 24's path, 2.1 to 3.4 ms on the common path (M3).
+**Legibility-target:** for-orchestrator-synthesis
 
 Evidence:
 ```
     r="$(git cat-file blob "$1:$f" 2>/dev/null | env LC_ALL=C awk -v id="$2" "$FENCE_AWK$ANSWER_AWK")" || continue
 ```
+(`:1499`; `entry_at` continues to `:1504` — read)
 
-- `entry_at` is called once per open entry that a range line reaches, and only after the window check and the row 23 check pass.
-- It reads `questions.md`, and then the whole archive when the entry is not in `questions.md`.
-- 7339d4d4 did not touch it or its call site. The worst realistic case is 20 entries, about 0.6 s, on a path that runs at most once per entry per iteration.
-- In M3 the path did not run: no queried open entry was reached by a range. So I did not re-measure it.
+The cost stands as C11 records it; the worst realistic case is 20 entries on row 24, about 0.3 s. C11's reason ("the callers run `check_answer` in a subshell") is wrong: four of the seven call sites call it in-process. The conclusion holds for another reason: a cache keyed on (K, ID) would not hit across distinct IDs, and a per-K heading set saves at most about 20 × 15 ms on a rare path.
 
-**Recommendation:** none now. Keep the recorded revisit trigger (the archive passes about 10 MB).
-**Legibility-target:** for-orchestrator-synthesis
+**Recommendation:** No code change. Amend C11's reason; keep the revisit trigger (the archive passes about 10 MB).
 
-#### F2 (pass-1 F2, rubric C12): the here-string `read` dominates the per-row walk
+#### F2 (rubric C12, restated): `ans_names` adds a function call to every row of every ID's walk
 
 **Severity:** Informational
-**Location:** `scripts/lib/dev-cycle-read.sh:1546`
+**Location:** `scripts/lib/dev-cycle-read.sh:1559` (call), `:1486-1492` (body)
 **Move:** Hidden multiplication
 **Classification:** Micro / Cold path
 **Confidence:** High
-**Baseline:** 14,392 ns per row, measured in M4 above.
+**Baseline:** 9 µs per non-range row against 2 µs inline (M5).
+**Legibility-target:** for-orchestrator-synthesis
 
 Evidence:
 ```
-    IFS=$'\t' read -r id p l res d c k t <<<"$row"; rw=""
+    ans_names "$id" "$a" || continue
 ```
+(`:1559`; the row loop continues to `:1592` — read)
 
-- The walk costs about 14 µs per row × 170 rows per ID.
-- The branch's own additions are about 5 µs per row (`ans_names`, from pass 1) and about 0.25 µs per row (`rw`/`fw`, M4).
+About 21 ms on an 18-ID call, invisible against the call's noise. **Recommendation:** none now; if `ANS_ROWS` reaches thousands of rows, guard the call so only range rows pay for it.
 
-**Recommendation:** none now. If `ANS_ROWS` reaches thousands of rows, a prefix test on the raw row before the `read` is the lever.
-**Legibility-target:** for-orchestrator-synthesis
+## Coverage notes
 
-## Coverage notes (brief "Performance critic" items)
-
-- **`note()` in `ANSWERS_FILE_AWK`.** It adds about 90 ns per input line at scale (M2) and nothing measurable on the real files (M1). The `sub()` runs at most once per range row, because `rp` is reset after each call, and it runs on a short row string. It never loops, and it keeps no state beyond `rp`.
-- **`rw` and `fw` in `check_answer`.** About 0.25 µs per row (M4), under 1 ms per 18-ID call.
-- **The pass-1 conclusion "no distinguishable per-call or index cost" still holds at HEAD.** The end-to-end runs (M3) show no difference outside load noise, and the outputs are identical.
-- **The `own`/row-25 widening (A2's fix).** It changes when a skip is printed, not how much work is done. It adds no read or subprocess.
-- **The merge c2a2d07c.** It touched no file of this change. The v-c2a2d07c copy carries main's other script changes, and the identical output (M3) agrees.
-- **The regexes.** The range and looks-like patterns are unchanged since pass 1, so pass 1's "linear under mawk" (its F3) still applies. I did not re-measure.
+- The `(Q-?)?` alternation is constant width; the looks-like pattern stays a plain regular expression. Output on real main is identical to afaef4f2's for 18 IDs.
+- `answers_index`: still two walks per MAIN_SHA, built once per caller.
+- Leading zeros in `ans_names` (`:1490`) are quadratic (M6), but only for a queried ID whose entry exists on main with that many zeros: the hostile-author class S1 puts out of scope; no finding. Linear form if wanted: `n="${n#"${n%%[!0]*}"}"`.
+- t21 and t22 at about 8 s each are proportionate for a gate this central.
 
 ## Endorsements
 
-- The awk's added cost is linear in the answers-file line count, about 90 ns per line, measured on a 70,700-line corpus (M2, `scripts/lib/dev-cycle-read.sh:1258-1286`). I verified one input size only, not linearity across sizes. [unverified — submitted as claim]
+- One multi-ID `dev-cycle.sh --check-answer` call builds `answers_index` once per MAIN_SHA (M1, `:1317`). [unverified — submitted as claim]
+- `%H` in `answers_index`'s log format costs no measurable time (M2). [unverified — submitted as claim]
+
+## Summary Table
+
+| # | Finding | Severity | Location | Confidence |
+|---|---------|----------|----------|------------|
+| F1 | `entry_at` reads questions files at K per range-reached entry; C11's "subshell" reason is wrong, its conclusion stands | Low | `scripts/lib/dev-cycle-read.sh:1496-1504`, `:1577` | High |
+| F2 | `ans_names` function call per row per ID | Informational | `scripts/lib/dev-cycle-read.sh:1559` | High |
 
 ## Overall Assessment
 
-The fixes since pass 1 do not change pass 1's conclusion:
-- **The awk change.** `note()` costs about 0.13 ms per index build on real data.
-- **The bash change.** `rw`/`fw` costs under 1 ms per 18-ID call.
-- **End to end.** Calls are indistinguishable from 553328f2 at about 1.07 to 1.13 s median, and the output is identical.
-- **What remains.** The only cost worth noting is still pass 1's `entry_at` archive re-read (F1, Low, cold path, acknowledged with a revisit trigger).
-
-No further profiling is needed.
+No new cost since pass 2; on real data output is identical and wall clock indistinguishable from main's; every caller builds the index once. The only real cost is row 24's archive read in `entry_at` (Low, cold, bounded). Nothing here blocks the merge.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** "a performance review, structured per the performance-reviewer skill, returned in full as your final message, that covers every item of the brief's "Performance critic" section with a finding or a one-line coverage note, each measurement with its command and result."
-- **Answered:**
-  - `note()` and the two new string variables add nothing measurable at today's data size. The awk alone is about 14% slower at 50x scale, about 90 ns per line.
-  - The pass-1 conclusion holds.
-  - Pass-1 F1 (Low) and F2 (Informational) are restated as still applying. No new finding.
-- **Out of scope:**
-  - Correctness and security of the new rules.
-  - Re-timing `entry_at` (its path did not run on the real data, and its code is unchanged since pass 1).
-- **Escalate:** none.
+- Success criterion (restated verbatim): "a performance review in the performance-reviewer skill's format, returned as your final message, each finding with Severity, Location, verbatim Evidence, Confidence and Legibility-target, ending with the Goal-Alignment Note."
+- Answered: yes; all named units and seven call sites covered, with measurements.
+- Out of scope: correctness, security and wording (FC-1 included); the quadratic leading-zero case (S1).
+- Escalate: to the orchestrator, F1's correction of rubric C11's recorded reasoning; the disposition (no change) stands.
