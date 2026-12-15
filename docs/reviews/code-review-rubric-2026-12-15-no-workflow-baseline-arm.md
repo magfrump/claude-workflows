@@ -16,11 +16,11 @@ None.
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A1 | The W3 evidence says the baseline wrote revisit conditions on 3/3 decisions; dd3's baseline report has none (2/3), and dd1's table lists only the rejected options (`docs/working/research-2026-12-15-no-workflow-baseline-arm.md:114`, `:138`). This is the evidence for the one proposed cut. | Docs (evidence) | Incorrect (high) | Fact-check claims 18a, 20 | for-author | — | 🟡 Open | — |
-| A2 | Test 6 is named "...naming the value" but asserts only the message prefix; a mutation dropping the value passed (`test/generate-reports-arm.bats:178-188`). | Tests | Incorrect (high) | Fact-check claim 24b; api-consistency #5 | for-author | — | 🟡 Open | — |
-| A3 | "--safe-mode still dropping user skills, plugins and memory" omits that built-in plugins and bundled skills still load (none invocable: no Skill tool) (`test/skills/generate-reports.bash:98-100`). | Docs (comment) | Mostly Accurate | Fact-check claim 26 | for-author | — | 🟡 Open | — |
-| A4 | "No skill or workflow text reaches the model" holds for divergent-design only; other runners' `fixture_prompt` carries skill text (`test/skills/generate-reports.bash:100-101`). Performance #2 adds the quota cost of a contaminated baseline; api-consistency #4 the naming angle. | Docs (comment) | Mostly Accurate | Fact-check claim 27 + performance #2 + api-consistency #4 | for-author | — | 🟡 Open | — |
-| A5 | The stub header says it knows "every flag the generator may pass"; it lacks `--allowedTools`, `--disallowedTools`, `--permission-mode`, `--permission-prompts` (fails closed on them) (`test/generate-reports-arm.bats:9-10,25-30`). | Tests (comment) | Mostly Accurate | Fact-check claim 22 | for-author | — | 🟡 Open | — |
+| A1 | The W3 evidence says the baseline wrote revisit conditions on 3/3 decisions; dd3's baseline report has none (2/3), and dd1's table lists only the rejected options (`docs/working/research-2026-12-15-no-workflow-baseline-arm.md:114`, `:138`). This is the evidence for the one proposed cut. | Docs (evidence) | Incorrect (high) | Fact-check claims 18a, 20 | for-author | — | ✅ Fixed a4d677a8 | — |
+| A2 | Test 6 is named "...naming the value" but asserts only the message prefix; a mutation dropping the value passed (`test/generate-reports-arm.bats:178-188`). | Tests | Incorrect (high) | Fact-check claim 24b; api-consistency #5 | for-author | — | ✅ Fixed a4d677a8 | — |
+| A3 | "--safe-mode still dropping user skills, plugins and memory" omits that built-in plugins and bundled skills still load (none invocable: no Skill tool) (`test/skills/generate-reports.bash:98-100`). | Docs (comment) | Mostly Accurate | Fact-check claim 26 | for-author | — | ✅ Fixed a4d677a8 | — |
+| A4 | "No skill or workflow text reaches the model" holds for divergent-design only; other runners' `fixture_prompt` carries skill text (`test/skills/generate-reports.bash:100-101`). Performance #2 adds the quota cost of a contaminated baseline; api-consistency #4 the naming angle. | Docs (comment) | Mostly Accurate | Fact-check claim 27 + performance #2 + api-consistency #4 | for-author | — | ✅ Fixed a4d677a8 | — |
+| A5 | The stub header says it knows "every flag the generator may pass"; it lacks `--allowedTools`, `--disallowedTools`, `--permission-mode`, `--permission-prompts` (fails closed on them) (`test/generate-reports-arm.bats:9-10,25-30`). | Tests (comment) | Mostly Accurate | Fact-check claim 22 | for-author | — | ✅ Fixed a4d677a8 | — |
 
 ---
 
@@ -28,13 +28,13 @@ None.
 
 | # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|
-| C1 | `skill_has_reports` globs `output/*.report.md`, so baseline-only reports would switch on a skill's report suites, contradicting "no eval suite grades them" (`test/skills/runner-contract.bash:137-148`). | api-consistency #1 | Minor | for-author | — | 🟢 Open |
-| C2 | The stamp's `arm <name>` line is outside `report_stamp`'s documented grammar (`test/skills/runner-contract.bash:198-211`, `generate-reports.bash:228`). | api-consistency #2 | Minor | for-author | — | 🟢 Open |
-| C3 | The baseline stamp carries a `skill` hash the arm does not consume. | api-consistency #3 | Informational | for-author | — | 🟢 Open |
-| C4 | The arm suffix is not reserved: a fixture named `X.no-workflow` collides with fixture `X`'s baseline files (`generate-reports.bash:208-226`). | security #1 | Informational | for-author | — | 🟢 Open |
-| C5 | The cut unit says to re-run both arms, but the baseline's inputs do not change with a workflow edit (`research doc:187`). | performance #1 | Informational | for-author | — | 🟢 Open |
-| C6 | Research-doc wording: "not by exit code" (runs are judged by exit code and result event, :10); skill-arm stamps did change (harness line, :17); outcome table cites (dd1 r:5-9 has 3 rows and the cron is pruned on delay; dd2's 22 KB is r:3, :84); "labelled no assumption" vs dd2 r:12's caveat (:124). | Fact-check claims 1, 4, 13, 19 | Mostly Accurate (loop records) | for-author | — | 🟢 Open |
-| C7 | Refusal quotes with `%q` while `FIXTURE_*` errors use `'...'`; matches the `CLAUDE_FLAGS` precedent. | api-consistency #5 | Informational | for-author | — | 🟢 Open |
+| C1 | `skill_has_reports` globs `output/*.report.md`, so baseline-only reports would switch on a skill's report suites, contradicting "no eval suite grades them" (`test/skills/runner-contract.bash:137-148`). | api-consistency #1 | Minor | for-author | — | Fixed a4d677a8 |
+| C2 | The stamp's `arm <name>` line is outside `report_stamp`'s documented grammar (`test/skills/runner-contract.bash:198-211`, `generate-reports.bash:228`). | api-consistency #2 | Minor | for-author | — | Fixed a4d677a8 |
+| C3 | The baseline stamp carries a `skill` hash the arm does not consume. | api-consistency #3 | Informational | for-author | — | Fixed a4d677a8 |
+| C4 | The arm suffix is not reserved: a fixture named `X.no-workflow` collides with fixture `X`'s baseline files (`generate-reports.bash:208-226`). | security #1 | Informational | for-author | — | Fixed a4d677a8 |
+| C5 | The cut unit says to re-run both arms, but the baseline's inputs do not change with a workflow edit (`research doc:187`). | performance #1 | Informational | for-author | — | Fixed a4d677a8 |
+| C6 | Research-doc wording: "not by exit code" (runs are judged by exit code and result event, :10); skill-arm stamps did change (harness line, :17); outcome table cites (dd1 r:5-9 has 3 rows and the cron is pruned on delay; dd2's 22 KB is r:3, :84); "labelled no assumption" vs dd2 r:12's caveat (:124). | Fact-check claims 1, 4, 13, 19 | Mostly Accurate (loop records) | for-author | — | Fixed a4d677a8 |
+| C7 | Refusal quotes with `%q` while `FIXTURE_*` errors use `'...'`; matches the `CLAUDE_FLAGS` precedent. | api-consistency #5 | Informational | for-author | — | Won't-Fix (matches the CLAUDE_FLAGS `%q` precedent; no override-log row: green, no human decision) |
 
 ---
 
