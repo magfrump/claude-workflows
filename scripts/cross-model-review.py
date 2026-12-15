@@ -66,7 +66,7 @@ Usage:
   export OPENROUTER_API_KEY=sk-or-...
   scripts/cross-model-review.py \
     --repo /path/to/repo --range 'abc123~1..abc123' \
-    --models anthropic/claude-opus-4.5 openai/gpt-5.2 google/gemini-3-pro \
+    --models anthropic/claude-opus-5.5 openai/gpt-5.2 google/gemini-3-pro \
     --replicates 2 \
     --out runs/cross-model/abc123
 

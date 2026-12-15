@@ -41,6 +41,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-413](#q-413--approval-carry-build-trigger) | trigger | Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`... | 2026-12-02 |
 | [Q-446](#q-446--merge-approval-revisit-3) | trigger | Ask again whether a gate-only build-loop change may land with the release paste as your approval, if merge ... | 2026-12-09 |
 | [Q-457](#q-457--linux-sandbox-new-repositories) | trigger | Has Claude Code shipped a Linux way for sandboxed sessions to create and commit in new or foreign git workt... | 2026-12-14 |
+| [Q-476](#q-476--claude-code-version-moves-past-2-1-347) | trigger | Has the container's Claude Code moved past 2.1.347? Three probes merged on 2026-12-14 hold for that version... | 2026-12-14 |
 <!-- index:end -->
 
 ## Open
@@ -290,6 +291,14 @@ Ask again whether a gate-only build-loop change may land with the release paste 
 - **When it fires:** file one `you: judgment` entry that reopens Q-444's question with the four counts, and close this watch.
 - **Closes:** also when 2 of those 4 digests are at or under 11, so the bar can no longer be met; record the counts and file nothing.
 - **Interim:** every gate change keeps its own `merge-gate-` entry and then waits for a release paste.
+
+### Q-476 · claude-code-version-moves-past-2-1-347
+**Needs:** trigger · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Has the container's Claude Code moved past 2.1.347? Three probes merged on 2026-12-14 hold for that version only, and each is re-run before anything more is built on it.
+
+- **Read:** `docs/working/research-2026-12-15-permission-premises-retest.md` ("For the dev cycle": re-run `run-all.sh` and the corpus, adding the case no probe covered, an `Edit(...)` deny on a Bash write while a hook answers `ask`) · `docs/working/research-2026-12-15-which-code-review-runs.md` ("For the dev cycle": the `skilltool` probe, about $0.5 of quota) · `docs/working/research-2026-12-15-mod-gap-probe.md` (its findings name 2.1.347) · roadmap Idea "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt", which the re-test answers for headless runs on this version only.
+- **Interim:** the three results stand for 2.1.347. The condition: a cycle record, a loop's research doc or an owner line names a Claude Code version in the container other than 2.1.347 (the container installs `latest`: owner, Q-455 [3]). When it fires, the re-runs become one agent item: the permission probes cost no quota, and the item names the which-code-review probe's cost.
 
 ## Closed
 

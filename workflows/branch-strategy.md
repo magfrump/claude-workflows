@@ -147,7 +147,7 @@ With high feature output, some practical patterns:
 
 **Don't keep stale branches.** Once a PR is merged, delete the feature branch locally and remotely.
 
-**Batch your PR openings.** Rather than opening 10 individual PRs, consider grouping related features into 3-4 larger PRs at end of day. This is a tradeoff — larger PRs are harder to review but reduce the reviewer's context-switching. Given a timezone offset, 3-4 well-described PRs are easier to process overnight than 10 small ones.
+**Batch your PR openings.** Rather than opening 10 individual PRs, consider grouping related features into fewer, larger PRs at end of day, each still within the size cap of [pr-prep step 1a](pr-prep.md#1-gate-checks). This is a tradeoff — larger PRs are harder to review but reduce the reviewer's context-switching. Given a timezone offset, a few well-described PRs are easier to process overnight than 10 small ones.
 
 **Name branches to indicate dependency.** If feat/B depends on feat/A, name them to make it clear: `feat/auth-1-model`, `feat/auth-2-api`, `feat/auth-3-ui`. In the PR description, note "depends on #N, review after that merges."
 

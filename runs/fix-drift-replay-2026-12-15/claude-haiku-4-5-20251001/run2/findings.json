@@ -1,0 +1,24 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-4-5-20251001",
+  "range": "0830c605..125fe9fc",
+  "parse_ok": true,
+  "n_findings": 1,
+  "findings": [
+    {
+      "path": "test/skills/eval-helpers-graceful-decline.bats",
+      "lines": "65-71",
+      "severity": "High",
+      "domain": "logic-error",
+      "title": "Loop variable mismatch",
+      "description": "The test reads into `line` but references `$t` in `graceful` calls and error messages. Should be `\"$line\"` throughout."
+    }
+  ],
+  "tokens": {
+    "input": 9,
+    "output": 14588,
+    "cache_creation": 29317,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

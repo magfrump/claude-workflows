@@ -1,653 +1,659 @@
-Commit: 3147a00a
+Commit: 009ad132
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-15-no-workflow-baseline-arm (branch feat/no-workflow-baseline-arm)
-**Scope:** full branch `git diff 9c29f339...HEAD` (HEAD 3147a00a): test/skills/generate-reports.bash, test/skills/runner-contract.bash, test/generate-reports-arm.bats, docs/working/research-2026-12-15-no-workflow-baseline-arm.md, the committed divergent-design outputs (both arms), and the six commit bodies 9c29f339..3147a00a. docs/reviews/* are context, not checked.
-**Checked:** 2026-12-15
+**Repository:** /workspace/.worktrees/wt-2026-12-15-permission-premises-retest (branch research/permission-premises-retest)
+**Scope:** `git diff main...HEAD -- docs/working/research-2026-12-15-permission-premises-retest.md guides/bare-host-hook-wiring.md` (final confirming pass, replicate r2 of 3; the branch's `docs/reviews/` files were read as context only)
+**Checked:** 2026-12-15 (UTC)
 **Total claims checked:** 34
-**Summary:** 28 verified, 3 mostly accurate, 1 stale, 2 incorrect, 0 unverifiable
+**Summary:** 26 verified, 5 mostly accurate, 0 stale, 1 incorrect, 2 unverifiable
 
-Execution logs (scratch, not in the repo; directory `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-no-workflow-baseline-arm/review-3/fc-r2-115316/`, called `$X` below):
-- `$X/bats-arm.out` + `$X/bats.ts`: `timeout 300 bats test/generate-reports-arm.bats`, cwd = worktree root, 2026-12-15T01:06:55Z, exit 0, 8/8 ok.
-- `$X/ddeval.out` + `$X/ddeval.ts`: `timeout 300 bats test/skills/divergent-design-eval.bats`, cwd = worktree root, 2026-12-15T01:07:17Z, exit 0, 5/5 ok, five harness-changed warnings.
-- `$X/tok.out` (script `$X/tok.py`): `python3 -I $X/tok.py`, cwd = test/skills/divergent-design/output, ~01:07Z, exit 0.
-- `$X/probe-failed.out` + `.ts` (script `$X/probe-failed.sh`): the generator copied into a temp layout under `$X/probe-failed/`, with a `claude` stub that exits 1, for FIXTURE_TRANSCRIPT=1 and 0. 2026-12-15T01:08:12Z, exit 0.
-- `$X/confine.out` + `.ts`: `timeout 60 scripts/confine-tests.sh --probe`, cwd = worktree root, 2026-12-15T01:08:45Z, exit 3.
-- `$X/probe-stub.out` + `.ts` (script `$X/probe-stub-run.sh`): the bats file's claude stub, extracted to `$X/probe-stub/stub.sh` and called with eight argv shapes. 2026-12-15T01:09:45Z, exit 0.
+Hallucination-pattern log (`docs/reviews/hallucination-patterns.md`) read first. Its recurring family is wrong counts in docs and commits (entries 26-33: "2481 ok", "mode1-equiv 33", "85 tests"). Every count in this doc was therefore recomputed from the artifacts, not read off the doc: 49 sessions, 37 inputs, 191/176/168/22/15, 30+13+2, 97, 26, 13, 917. All of them match. No claim matched a fabricated-symbol pattern.
 
-Every probe ran synchronously under `timeout`; none is still running. `docs/reviews/hallucination-patterns.md` was read. No claim matches a logged pattern.
+Legibility-target: every claim below is tagged. `owner` means the owner reads the claim to make a retire/shrink decision. `re-runner` means an agent re-running the harness on a later release relies on it. `maintainer` means someone editing the hooks or the guide relies on it.
 
-Legibility-target tags: Incorrect, Stale and Mostly accurate -> **for-author**. Verified and Unverifiable -> **for-orchestrator-synthesis**.
+Paths: `S=/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-permission-premises-retest` (the author's harness, corpus and outputs, not edited). `R=$S/review-final/r2` (this replicate's scratch). `DOC=docs/working/research-2026-12-15-permission-premises-retest.md`.
+
+## Executions (provenance)
+
+- **E1, full re-run of the author's harness.** Command: `timeout 400 $S/harness/run-all.sh > rerun.out 2> rerun.err`. Cwd `$R`. Exit 0. Start 2026-12-15T01:46:38Z, end 01:46:52Z (14 s). Output: `$R/rerun.out`, timestamps and exit in `$R/rerun.ts`. After temp paths were normalised (`s#/tmp/tmp\.[A-Za-z0-9]+#TMP#g`), `diff` against the author's `$S/run-all-3.out` printed nothing ("IDENTICAL"). This rewrote `$S/out/p*`, as the brief allows.
+- **E2, corpus tally on a private copy.** Command: `cp -r $S/corpus $R/corpus`, with `$R/out` symlinked to `$S/out` (the symlink was removed afterwards). Then `python3 -I compare.py > ../compare-r2.out`, and a `python3 -I -c` count over `plan.json`. Cwd `$R/corpus`. Exit 0, 2026-12-15 ~01:47Z. Output: `$R/compare-r2.out`, which is byte-identical to the author's `$S/corpus/compare.out` (`diff` printed "SAME-AS-SAVED"). The counts were seen in tool output: `groups 22 calls 176 distinct 168 skipped 15`, `Counter({'unparsable settings file': 5, 'no command in input': 3, 'permissions not an object': 2, 'deny not an array': 2, 'allow not an array': 2, 'ask not an array': 1})`.
+- **E3, appendix byte comparison.** `$R/cmp.py` (in the scratch dir) pulls every fenced block in `DOC` from line 276 on, splits the `==> name <==` listing, and compares each part byte for byte with the file of the same name. Command: `python3 -I cmp.py $DOC ../../harness ../../corpus`. Cwd `$R`. Exit 0, 2026-12-15 ~01:45Z. The result was seen in tool output and can be reproduced by re-running the script: `listing files: 37`, 37 × `OK`, `json in harness: 37 missing from listing: set()`, and `OK` for hook-decide.sh, fakeapi.py, driver.py, run-probe.sh, summarize.py, run-all.sh, recorder.sh, record.py, plan.py and compare.py.
+- **E4, charset refusal.** Command: `QPP_W="$w" TMPDIR=$R/h3/tmp timeout 30 ./run-probe.sh pX p1-none.json p1-cmds.json`, with `w` set to `/tmp/x y`, then to `/tmp/x$(id)`. Cwd `$R/h3/harness` (an unmodified copy of `harness/`). Run 2026-12-15T01:49:44Z. Both runs exited 1 with `refusing path with unusual characters: …`. No `out/pX` was created and no temp dir was left. The second run's output is in `$R/charset.out`. The first was seen in tool output.
+- **E5, the P0 canary against a stale log.** Cwd `$R/h2/harness`, a copy of `harness/` in which `run-probe.sh`'s `[ "$SHELLMODE" = stub ] && SH=$T/stubbin/bash` line is commented out. That simulates a release that ignores `CLAUDE_CODE_SHELL`. Each run is `run-probe.sh p0-canary …` followed by `run-all.sh`'s own gate, `grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log`. Run 2026-12-15T01:51:26Z, run-probe exit 0 both times. Output: `$R/canary-stale.out`.
+- **E6, SIGTERM during a probe.** Command: `QPP_TIMEOUT=20 TMPDIR=$R/h3/tmp timeout -s TERM $t ./run-probe.sh p1-none p1-none.json p1-cmds.json`, for `t` in 0.3, 0.5 and 0.7. Cwd `$R/h3/harness`. Run 2026-12-15T01:51:32Z. Output: `$R/sigterm.out`. An earlier uncaptured trial with `t` = 0.3 and 0.5 was seen in tool output (described in Claim 9). The orphaned processes from both trials were stopped by PID, and no process naming `$R` is still running.
+- **E7, interpreter write into the denied path.** Command: `QPP_TIER=user TMPDIR=$R/h3/tmp timeout 120 ./run-probe.sh p6x p6-rules.json p6x-cmds.json`, then `python3 summarize.py ../out/p6x`. Cwd `$R/h3/harness`. Exit 0, 2026-12-15T01:50:35Z. `p6x-cmds.json` is in that dir. Output: `$R/p6x.out`, timestamp and exit in `$R/p6x.ts`.
 
 ---
 
-## Claim 1: "Every run has `--strict-mcp-config --restricted --safe-mode`, a `--tools` allowlist with no write tool, and no `--bare`. Transcript runs are judged by the exit code and the stream's result event (`is_error`), never by the exit code alone."
+## Claim 1: "`claude --version` inside the container: `2.1.347 (Claude Code)` at the start of the run and … at the end (the first and last lines of the final `run-all.sh` pass" / "Last verified: 2026-12-15 against main at c009624e"
 
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:33`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:6-9`
+**Type:** Configuration / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the version lines of `run-all-3.out` and of E1, and that c009624e is the branch's merge-base with main. It does not establish that the hook files have stayed the same on main since then; they have, apart from `docs/roadmap.md` (Claim 31).
+
+The first and last lines of `$S/run-all-3.out` and of `$R/rerun.out` are both `2.1.347 (Claude Code)`. Those lines come from `run-all.sh:757` and `:789` (Appendix A), which run `claude --version` before and after the probes. `git merge-base main HEAD` prints `c009624e9c1715084262b29766d94e5d2c04afff`.
+
+**Evidence:** `$R/rerun.out`; `$S/run-all-3.out`; `DOC:757`, `DOC:789`
+
+**Legibility-target:** re-runner
+
+---
+
+## Claim 2: Summary table rows 1-9 (verdicts and probe attributions)
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:13-23`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers each row's verdict against the matching probe lines in E1 and `run-all-3.out`, on 2.1.347 in a headless run. It does not establish the interactive TUI, which the rows themselves exclude, or any other version.
+
+Every row matches E1. Row 1: `p1-ask-deny` and `p1-ask-deny-user` show `DENIED    hook=ask | 'cat x.qpp-canary'`, and `p4d-ask-deny`, `p7-ask` and `p7-nohook` show `DENIED` for Write and Edit, including the `x/../` spelling. Row 2: `p1-allow-deny` shows `DENIED    hook=allow`. Row 3: all 18 `p2-*` lines are `DENIED`. Row 4: `RAN … 'cat x.q092-c*nary'` and `PROMPTED … 'f=x.q092-ca; cat ${f}nary'`. Row 5: the `p3-native` constructs are all `PROMPTED`. In `p3-allowall`, arithmetic, heredoc, `PATH=` and `LD_PRELOAD=` are `RAN` and `ls > ~/.bashrc` is `PROMPTED`. Row 6: `p4c-askrule-allowhook` gives `PROMPTED  hook=allow | 'touch x'`. Rows 8 and 9: `p4b-realhook`/`p4a-realhook` `RAN`, and `p4b-native`/`p4a-native` `PROMPTED`. Row 7 is checked atom by atom in Claims 20 and 21.
+
+**Evidence:** `$R/rerun.out`; `$S/run-all-3.out`
+
+**Legibility-target:** owner
+
+---
+
+## Claim 3: "the hook approved 45 of the 168 distinct calls. Native matching alone ran 30 of those, prompted for 13 and refused 2"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:25`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the tally `compare.py` prints over the author's corpus and native runs. It does not establish that the corpus is representative of real traffic.
+
+E2 prints `ALLOW   MISSING   2`, `ALLOW   PROMPTED  13`, `ALLOW   RAN       30`, `SILENT  PROMPTED  97` and `SILENT  RAN       26`. That gives 30+13+2 = 45 and 45+97+26 = 168, which matches `distinct 168` from `plan.json`. The 2 `MISSING` rows are the "refused" ones (Claim 25).
+
+**Evidence:** `$R/compare-r2.out`; `$S/corpus/plan.json`
+
+**Legibility-target:** owner
+
+---
+
+## Claim 4: "Each probe gets a fresh `mktemp -d` with its own `HOME` and `CLAUDE_CONFIG_DIR` inside it, entered with `cd` in the same script, aborting on failure … `CLAUDE_CODE_SHELL` is a stub that records its argv and prints `QPP-RAN` … The run is wrapped in `timeout`, and the temp dir is removed afterwards."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:29`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `run-probe.sh` on its normal and early-exit paths. It does not establish behaviour when the script itself is signalled (Claim 9), or that 2.1.347 sends every Bash call through `CLAUDE_CODE_SHELL` beyond what the canary and E1 show.
+
+`run-probe.sh` (Appendix A, byte-identical to `$S/harness/run-probe.sh` per E3) has `T=$(mktemp -d) || exit 1` (`DOC:650`), `cd "$T" || exit 1` (`DOC:659`), `HOME="$T/home" CLAUDE_CONFIG_DIR="$T/home/.claude"` (`DOC:689`), and `timeout "${QPP_TIMEOUT:-120}" python3 "$H/driver.py"` (`DOC:694`). The stub is `printf '%s\n' "$*" >> "$QPP_T/shell.log"` / `echo QPP-RAN` (`DOC:676-677`). E4, E6 and E7 each left `$R/h3/tmp` empty after a normal or refused exit.
+
+**Evidence:** `DOC:645-703`; `$S/harness/run-probe.sh`; `$R/charset.out`
+
+**Legibility-target:** re-runner
+
+---
+
+## Claim 5: "Every one of the 49 sessions ended in a `result` envelope with `subtype: success` and `is_error: false`."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:37`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the 49 `out/*/driver.jsonl` files as they stood after E1: the 27 harness sessions were rewritten by E1 and the 22 corpus sessions are the author's. It does not establish the envelopes of the author's earlier, overwritten passes.
+
+`ls $S/out | wc -l` gives 49: 27 `p*` directories (P0 1, P1 8, P2 2, P3 3, P4a 2, P4b 2, P4c 1, P4d 4, P5 1, P6 1, P7 2) and 22 `c-g*` directories. A loop over each `driver.jsonl`'s `"kind": "result"` record printed `success False` for all 49 (paraphrased — no quote available because the output is a 49-line listing seen in tool output; the loop is reproducible).
+
+**Evidence:** `$S/out/*/driver.jsonl`
+
+**Legibility-target:** re-runner
+
+---
+
+## Claim 6: "The same verdicts came out on four full passes of `run-all.sh` (the last one adding P0 and P7) and on two corpus passes."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:37`
+**Type:** Behavioral
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the three saved passes (`run-all.out`, `run-all-2.out`, `run-all-3.out`) and one saved corpus comparison. It does not establish the fourth full pass or the second corpus pass, which left no output on disk.
+
+`run-all.out` and `run-all-2.out` each hold 24 probe blocks. With temp paths normalised, their only differences from `run-all-3.out` are the added `== p0-canary` and `== p7-*` blocks; every shared line is identical. E1 adds one more identical pass. Only one corpus `compare.out` exists. A fourth author pass and a second corpus pass would be needed to confirm "four" and "two".
+
+**Evidence:** `$S/run-all.out`, `$S/run-all-2.out`, `$S/run-all-3.out`, `$S/corpus/compare.out`
+
+**Legibility-target:** re-runner
+
+---
+
+## Claim 7: "Hook commands in the settings files find their scripts through `$QPP_H` and `$QPP_W`, which reach them through the environment. No path is substituted into a string a shell re-parses"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the generator's argv construction for both arms and how it reads the result event. Does not establish that Bash, offered only under FIXTURE_BASH=deny-record, counts as "no write tool" (it is offered but every call is denied) or how the real CLI enforces these flags.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers hook commands in the settings templates and how `run-probe.sh` installs them. It does not cover `@T@` in command lists, which does put the temp path into Bash command text handed to Claude Code (and to `/bin/bash` in `real` shell mode). The charset check in Claim 8 is what guards that.
 
-`test/skills/generate-reports.bash:274`: `claude_args+=(--strict-mcp-config --restricted --safe-mode)`. This line runs unconditionally, after the arm-dependent `--system-prompt-file` at :271-273. The result check at `:351-359` reads `elif .is_error == true then "error"`, and the exit code is folded in separately at `:338`: `[ "$rc" -eq 0 ] || failure="claude exited $rc"`. No `--bare` appears in the generator (paraphrased: no quote available because the claim is about the absence of a string, checked by reading :270-290 in full).
+Every settings template uses an escaped variable reference, for example `"command": "sh \"$QPP_H/hook-decide.sh\" ask"` (`DOC:294`) and `"bash \"$QPP_W/hooks/auto-approve-allowed-commands.sh\""` (`DOC:327`). `run-probe.sh` copies the template as-is (`cp -- "$TPL" "$SDEST"`, `DOC:663`) and passes `QPP_H="$H" QPP_W="$QPP_W"` through `env -i` (`DOC:690`). The `@T@` replacement happens only in `fakeapi.py`: `json.loads(json.dumps(c["input"]).replace("@T@", os.getcwd()))` and `c = c.replace("@T@", os.getcwd())` (`DOC:531`, `:533`).
 
-**Evidence:** `test/skills/generate-reports.bash:270-290`, `test/skills/generate-reports.bash:337-360`, `test/skills/runner-contract.bash:16`
+**Evidence:** `DOC:283-400`, `DOC:663`, `DOC:688-698`, `DOC:529-535`
 
----
-
-## Claim 2: "There are no RPI fixtures. No `test/skills/research-plan-implement/` directory, runner or expected-verdicts exists"
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:36`
-**Type:** Staleness / Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the test/skills tree at 3147a00a. Does not establish that RPI fixtures exist nowhere else in the repo under another name.
-**Legibility-target:** for-orchestrator-synthesis
-
-`rg --files test/skills | rg -i 'rpi|research-plan'` returned nothing (exit 1), and `ls test/skills` shows no research-plan-implement entry (paraphrased: no quote available because the claim is about the absence of files).
-
-**Evidence:** `test/skills/` (directory listing)
+**Legibility-target:** re-runner
 
 ---
 
-## Claim 3: "The skill arm's argv, file names and stamp format are unchanged; its stamps' informational `harness` line does change, as for any edit to a generator code line, which only warns (a stamp's `runner` line gates freshness ...)"
+## Claim 8: "`run-probe.sh` refuses any temp, harness or checkout path outside a plain character set."
 
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:40`
-**Type:** Invariant / Behavioral
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the skill arm's argv and file names (bats test 1 and the code), the harness hash's comment and blank-line filter, and the runner line's gating in check_report_stamp. Does not establish that a trailing comment on a code line leaves the hash unchanged (it does not), or that transcript.jq and the runner-settings functions leave it unchanged (they also feed it).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `$T`, `$H` and `$QPP_W`. It does not cover `TPL`, `CMDS` or `QPP_PROJECT_TPL`. Those are only passed to `cp --` as argv elements, so they are not checked and do not need to be.
 
-At `test/skills/runner-contract.bash:194` the hash input is `grep -vE '^[[:space:]]*(#|$)' "$f"`, which drops only whole-line comments and blank lines. At `:271-272` the gate compares only `grep -E '^(skill|runner|fixture) '`, and at `:279-281` a harness difference calls `_stamp_warn`. Executed: the DD eval passes 5/5 with five "the shared harness ... changed since generation; not a failure" warnings. Bats test 1 asserts `SYSPROMPT:`, the unsuffixed files and no `arm` line, and passes.
+```bash
+# DOC:655-657
+for p in "$T" "$H" "$QPP_W"; do
+  case $p in *[!A-Za-z0-9_./-]*) echo "refusing path with unusual characters: $p" >&2; exit 1;; esac
+done
+```
 
-**Evidence:** `test/skills/runner-contract.bash:184-199`, `test/skills/runner-contract.bash:257-282`, `$X/ddeval.out`, `$X/bats-arm.out`
+E4: `QPP_W='/tmp/x y'` and `QPP_W='/tmp/x$(id)'` both exited 1 with `refusing path with unusual characters: …`. The check runs before `mkdir -p "$OUT"`, so no `out/pX` was created, and the EXIT trap removed the temp dir.
+
+**Evidence:** `DOC:652-658`; `$R/charset.out`
+
+**Legibility-target:** re-runner
 
 ---
 
-## Claim 4: "`.gitignore` already admits `*.report.md`, `*.stamp`, `*.failed`, `*.transcript.jsonl`" / "(b) `.gitignore` excludes `output/*` and only re-admits top-level files" / "(c) ... counts toward the size cap"
+## Claim 9: "A trap removes the temp dir and stops the fake API on every exit."
 
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:62-64`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
+**Type:** Error-handling
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers normal, refused and SIGTERM exits of `run-probe.sh`. It does not cover SIGKILL, which no trap can catch, or the Claude Code session itself, which the trap does not stop.
+
+```bash
+# DOC:652
+trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null; cd / && rm -rf -- "$T"' EXIT
+```
+
+The trap does fire on SIGTERM (E6: `timeout -s TERM 0.3` exited 124 and the temp dir was gone, and no `fakeapi.py` naming `$R` survived). But it does not stop the `timeout … driver.py … claude -p` chain. After the signal, `ps` showed `timeout 20 python3 …/driver.py` re-parented to PID 1, with its `claude -p` child, still running (`$R/sigterm.out`). In the earlier uncaptured trial, one orphaned session wrote back into its removed temp dir: `tmp.nazPXrfTp6/` reappeared holding `driver.jsonl` and `home/.claude/…`. So on a signalled exit, which is the path `run-all.sh`'s `timeout 250` takes, the temp dir can come back and the session runs until its inner `timeout` (default 120 s) ends it. Precise version: "removes the temp dir and stops the fake API on every exit of the script; a session cut off by a signal runs on until its own timeout and can recreate part of the temp dir."
+
+**Evidence:** `DOC:652`, `DOC:694`, `DOC:758`; `$R/sigterm.out`
+
+**Legibility-target:** re-runner
+
+---
+
+## Claim 10: "`run-all.sh` starts with a canary (P0): an allow-listed `touch` must come back `QPP-RAN` with the stub's log naming it. If it does not, the run stops before any probe command is issued, so a release that ignored `CLAUDE_CODE_SHELL` could not make the commands under test execute."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:39`
+**Type:** Error-handling
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the gate in `run-all.sh` together with how `run-probe.sh` fills `out/`. On a first run, into an `out/` with no `p0-canary/shell.log`, the gate works as described. This verdict does not cover that first-run case. It covers re-runs, which the doc tells readers to do (Watch, `DOC:273`; Appendix A, `DOC:278`).
+
+The gate checks a file that can be left over from an earlier run, and it never checks the `QPP-RAN` result:
+
+```bash
+# DOC:762-764
+QPP_TIER=user r p0-canary p0-canary.json p0-cmds.json
+grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log 2>/dev/null \
+  || { echo "ABORT: the stub shell was not used; nothing else run" >&2; exit 1; }
+```
+
+`run-probe.sh` never clears `$OUT` (`OUT=$H/../out/$NAME` … `mkdir -p "$OUT"`, `DOC:649`, `:658`). It copies whichever logs this run happened to produce, and hides any error: `cp "$T"/*.log … "$OUT"/ 2>/dev/null` (`DOC:700`). If the stub is not used, this run writes no `shell.log`, and the previous run's file stays in place. The author's `out/` already shows this: E1 rewrote the `p*` directories, but they still hold a `tmpdir.txt` that the current `run-probe.sh` never writes (`find … ! -newer` listed `./p1-none/tmpdir.txt`, `./p2-allow/tmpdir.txt`, …).
+
+E5 shows the failure. With the stub disabled, a fresh `out/p0-canary` gives `OTHER … 'touch qpp-stub-canary' | (Bash completed with no output)` and `run-all.sh gate: ABORT`. After copying in the `shell.log` from the author's earlier good pass, the same run gives the same `OTHER` line and `run-all.sh gate: CANARY PASSES (run would continue)`, while `touch` really ran under `/bin/bash`. On a re-run after a release that ignores `CLAUDE_CODE_SHELL`, the commands under test (P3's `$(touch …)`, P6's writes, the corpus's `curl -d @…credentials…` if groups are run the same way) would execute. What the code does: the gate shows that some run's stub log once named the canary. It does not show that this run used the stub. The `QPP-RAN` part of the sentence is not checked at all.
+
+**Evidence:** `DOC:649`, `DOC:658`, `DOC:700`, `DOC:762-764`; `$R/canary-stale.out`; `$S/out/p1-none/tmpdir.txt`
+
+**Legibility-target:** re-runner
+
+---
+
+## Claim 11: "There is no `--bare`, and `--strict-mcp-config` is passed. Runs are judged by the envelope and the per-call `tool_result`, never by an exit code."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:41`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the .gitignore rules and the pr-prep size gate's exclusion glob. Does not establish whether git re-includes files inside a subdirectory of an ignored directory (option b, not built).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the `claude -p` argv and how `summarize.py` and `compare.py` decide a verdict. It does not establish whether the repo's empty-cwd/`--tools` least-access rule applies; the doc argues that the default tool set is needed.
 
-`.gitignore:9-13`: `test/skills/*/output/*` followed by `!test/skills/*/output/*.report.md`, `!...*.stamp`, `!...*.failed`, `!...*.transcript.jsonl`. `test/pr-prep-size-gate.bats:54`: "step 1a's command counts code but not docs/, runs/ or test/skills/*/output/". A sibling `output-no-workflow/` does not match that one-level glob.
+`claude -p --input-format stream-json --output-format stream-json --verbose --permission-prompt-tool stdio --no-session-persistence --strict-mcp-config --model claude-fake-qpp` (`DOC:695-697`) has no `--bare`. `summarize.py` sets `v` from the `tool_result` content and `is_error` (`DOC:733-740`). `run-probe.sh` only appends the exit code to `driver.err` (`echo "driver exit: $?" >> "$T/driver.err"`, `DOC:699`).
 
-**Evidence:** `.gitignore:8-13`, `test/pr-prep-size-gate.bats:48-73`
+**Evidence:** `DOC:695-699`, `DOC:728-740`
 
----
-
-## Claim 5a: "every consumer reads `output/<fixture>.report.md` by exact fixture name (`eval-helpers.bash:55`, `helpers.bash:42`, `check_report_stamp`); only `skill_has_reports` globs `output/*.report.md`"
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:66`
-**Type:** Architectural
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the scripts/, test/ and hooks/ trees, grepped for output globs. Does not establish anything about consumers outside this repo.
-**Legibility-target:** for-orchestrator-synthesis
-
-`test/skills/eval-helpers.bash:55`: `REPORT_PATH="${sk}/${skill}/output/${fixture}.report.md"`. `test/skills/helpers.bash:42`: `local report="$sk/$skill/output/$fixture.report.md"`. `test/skills/runner-contract.bash:259`: `local stamp="$sk/$skill/output/$fixture.stamp"`. The only glob is `runner-contract.bash:146`: `for f in "$1/$2/output/"*.report.md; do`. Every other grep hit is a test fixture that builds its own temp layout (paraphrased: no quote available because the claim covers the absence of other glob consumers across a repo-wide grep).
-
-**Evidence:** `test/skills/eval-helpers.bash:55`, `test/skills/helpers.bash:42`, `test/skills/runner-contract.bash:146`, `test/skills/runner-contract.bash:259`
+**Legibility-target:** maintainer
 
 ---
 
-## Claim 5b: "and it [skill_has_reports] can only be made true by a baseline-only skill, which does not exist"
+## Claim 12: Gotcha: in `-p` mode Claude Code ignores project-tier `permissions.allow` in an untrusted workspace; stderr says "Ignoring 2 permissions.allow entries from .claude/settings.json: this workspace has not been trusted"; "Project-tier deny rules and project hooks still apply."
 
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:66`
-**Type:** Behavioral / Staleness
-**Verdict:** Stale
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers skill_has_reports at 3147a00a. Does not establish what the sentence meant at 0f0912f1, beyond its being true then.
-**Legibility-target:** for-author
-
-When this was written (0f0912f1), the glob counted `.no-workflow.report.md` files. Since a4d677a8 it skips them: `test/skills/runner-contract.bash:147`: `[[ "$f" == *.no-workflow.report.md ]] && continue`. Baseline reports now cannot make skill_has_reports true at all, even for a baseline-only skill. The sentence should say that skill_has_reports skips `*.no-workflow.report.md`, so the suffixed files affect no consumer.
-
-**Evidence:** `test/skills/runner-contract.bash:144-151`, `git diff 0f0912f1 a4d677a8 -- test/skills/runner-contract.bash`
-
----
-
-## Claim 6: "Failure-pattern grep: FP-097, FP-186, FP-187 ... Grep used: `grep -inE 'generate-reports|system-prompt|runner\.bash|fixture|stamp|baseline|--bare|strict-mcp' docs/failure-patterns.md`, plus `grep -inE 'claude-p|headless|subscription'` (FP-075, FP-076 ...)"
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:72-75`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers which FP IDs the two quoted greps return. Does not establish whether the doc's relevance judgment on each FP is right.
-**Legibility-target:** for-author
-
-Rerun of the first grep: the FP hits are FP-180 (`docs/failure-patterns.md:322`), FP-186 (:328) and FP-187 (:329). FP-097 is not among them: its line is `- **FP-097** 2026-08-14 symptom:bare-headless-mode-ignores-oauth-token`, which holds no `--bare`. The second grep returns FP-075 (:217), FP-076 (:218) and FP-097 (:239). So every cited ID is a real hit of the combined grep, but the sentence reads as if FP-097 came from the first grep and FP-075/076 from the second. FP-180 (a history-file fixture) is a hit that goes unlisted. A precise version: "Grep A returned FP-180, FP-186, FP-187; grep B returned FP-075, FP-076, FP-097".
-
-**Evidence:** `docs/failure-patterns.md:217-218`, `docs/failure-patterns.md:239`, `docs/failure-patterns.md:322-329`
-
----
-
-## Claim 7: "`scripts/confine-tests.sh --probe` exits 3 here; its first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`"
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:76`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:43`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers this sandbox at 2026-12-15T01:08:45Z. Does not establish the probe's result on another host.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the behaviour. Project deny applies (`p1-deny-only` is project tier and DENIED). Project hooks apply (`p1-ask-nodeny` is project tier and its hook ran). Allow is ignored (P4b). It does not cover the exact "2 entries" wording, which no saved output contains: it came from a build-time run that is not on disk.
 
-Command `timeout 60 scripts/confine-tests.sh --probe`, cwd = worktree root, exit 3. The first output line is exactly `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`
+Both `p4b-native/driver.err` and `p4b-realhook/driver.err` hold `Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, …` (E1). `p1-deny-only` and `p1-ask-nodeny` run without `QPP_TIER` (`DOC:766-767`), so their settings are project tier (`SDEST=proj/.claude/settings.json`, `DOC:661`). They show `DENIED` and `PROMPTED  hook=ask` respectively.
 
-**Evidence:** `$X/confine.out`, `$X/confine.ts`
+**Evidence:** `$S/out/p4b-native/driver.err`; `$R/rerun.out`; `DOC:661-662`, `DOC:766-767`
 
----
-
-## Claim 8: "10 `claude -p` calls on 2026-12-14, CLI 2.1.347, model `claude-opus-5-5` ... All ten result events have `is_error: false`; no `.failed` marker. The skill arm's regenerated reports pass `bats test/skills/divergent-design-eval.bats` 5/5. Every baseline init event lists tools `["Glob","Grep","Read"]` only (no Skill tool), and no baseline transcript contains the string `divergent`."
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:91`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the ten committed transcripts and the eval at 3147a00a. Does not establish the run date from the transcripts (taken from the commit date), or that the eval passes without warnings (it warns on the harness line).
-**Legibility-target:** for-orchestrator-synthesis
-
-The `$X/tok.py` output shows `is_error` False, model `claude-opus-5-5` and `claude_code_version` `2.1.347` for all ten transcripts, and tools `['Glob', 'Grep', 'Read']` for all five baseline init events. `grep -l -i divergent *.no-workflow.transcript.jsonl` matched nothing (rc=1). The eval prints `ok 1`..`ok 5`. No `.failed` file is in the output directory (paraphrased: no quote available because this is the absence of a file in a directory listing).
-
-**Evidence:** `$X/tok.out`, `$X/ddeval.out`, `test/skills/divergent-design/output/`
+**Legibility-target:** re-runner
 
 ---
 
-## Claim 9: per-arm table: "skill | 5 | 20 | 15 | 38,533 | 192,771 | 231,304 | 1.47"; "no-workflow | 5 | 7 | 2 | 8,090 | 38,373 | 46,463 | 0.22"; "both | 10 | 27 | 17 | 46,623 | 231,144 | 277,767 | 1.69"
+## Claim 13: Limits: Q-082 (2026-09-28 host test) and Q-176 (2026-10-16 host check) "ran in an interactive host session"; "The image installs `latest` (owner, Q-455 [3])"; "about 15 s in this container"; "MultiEdit is not in 2.1.347's tool set"; no sandbox (Q-081, Q-125)
 
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:93-97`
-**Type:** Configuration (measured values)
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers recomputation from each transcript's last result event. Formulas: turns = `num_turns`; tool calls = count of `tool_use` blocks in assistant-message content; input + cache = `input_tokens + cache_read_input_tokens + cache_creation_input_tokens`; total = that + `output_tokens`; cost = sum of `total_cost_usd`. Does not establish that nested sub-agent tool calls are counted (no runner here offers Agent).
-**Legibility-target:** for-orchestrator-synthesis
-
-`$X/tok.out`: `skill 5 20 15 38533 192771 231304 1.4698` and `no-workflow 5 7 2 8090 38373 46463 0.2227`. Sums: 231304 + 46463 = 277767, 38533 + 8090 = 46623, 192771 + 38373 = 231144, and 1.4698 + 0.2227 = 1.6925, which rounds to 1.69.
-
-**Evidence:** `$X/tok.out`, `$X/tok.py`
-
----
-
-## Claim 10a: "The baseline used 20% of the skill arm's tokens (46,463 / 231,304) and 15% of its cost. Per fixture, the three routed decisions cost about 0.47 USD each in the skill arm and 0.05-0.07 USD in the baseline"
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:99`
-**Type:** Configuration (measured values)
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the ratios and the routed-fixture costs. Does not cover the negatives clause (Claim 10b).
-**Legibility-target:** for-orchestrator-synthesis
-
-46463 / 231304 = 0.2009 and 0.2227 / 1.4698 = 0.1515. Skill routed: 0.4798, 0.4715, 0.4638. Baseline routed: 0.0679, 0.0547, 0.0463, which round to 0.07, 0.05 and 0.05 (from `$X/tok.out`).
-
-**Evidence:** `$X/tok.out`
-
----
-
-## Claim 10b: "the two negatives cost the same in both"
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:99`
-**Type:** Configuration (measured values)
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers dd4 and dd5 total_cost_usd per arm. Does not establish anything about variance across reruns.
-**Legibility-target:** for-author
-
-From `$X/tok.out`: dd4 is 0.0334 (skill) against 0.0355 (baseline), and dd5 is 0.0214 against 0.0183. They are within about 15% of each other, not the same. dd4 rounds to 0.03 against 0.04. A precise version: "the two negatives cost about the same in both (0.02-0.04 USD)".
-
-**Evidence:** `$X/tok.out`
-
----
-
-## Claim 11: outcome table citations: dd1 skill `▶ recommend [5] PG job library` (r:64), 12 candidates; baseline dd1:16, r:1, r:21, "a table of the three rejected options: Redis and SQS pruned on the planted constraints, the cron on its delay (r:5-9)"; dd2 skill r:67, 13 candidates; baseline dd2:12, r:1, r:26, "Moment out at 74 KB (r:7) against a 22 KB remainder (r:3)"; dd3 skill r:57, r:8, 65%, Path C; baseline dd3:10, r:1, WebSockets ruled out on the 30% figure (r:7); dd4 dd4:5, r:5-39, 10 themes; dd5 dd5:8, r:1 "receive"
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:101-111`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers every cited report line and the transcript line numbers (the last line of each baseline transcript is its result event). Does not establish the eval verdicts, which Claim 8 covers.
-**Legibility-target:** for-orchestrator-synthesis
-
-Each baseline transcript's line count equals the cited line, and that line has `type` result: dd1 16, dd2 12, dd3 10, dd4 5, dd5 8. Lines checked:
-- dd1 r:1 `**Use the Postgres-backed queue with \`SELECT ... FOR UPDATE SKIP LOCKED\`.**`.
-- dd1 r:21 `**Use an existing library rather than writing your own**`.
-- dd1 r:7-9: Redis (procurement, transaction), SQS (no AWS account), `**Keep the cron** | The five-minute delay is the main customer complaint`.
-- dd2 r:3 `about 22 KB at most`.
-- dd2 r:7 `Moment + moment-timezone | **74 KB**`.
-- dd2 r:26 `@date-fns/tz`.
-- dd3 r:7 `About 30% of sites strip \`Upgrade\``.
-- dd4 has items 1-10 at r:5-39.
-- dd5 r:1 `**"Unable to receive payment confirmation"**`.
-
-Skill arm:
-- dd1 r:64 `▶ recommend [5] PG job library`, with candidate IDs up to [12] at r:178.
-- dd2 r:67 `▶ recommend [3] date-fns v4 + @date-fns/tz`, with IDs up to [13] at r:140.
-- dd3 r:57 `▶ recommend [6] SSE + long-poll fallback · confidence 65%`.
-- dd3 r:8 `I made a tentative choice (Path C)`.
-
-**Evidence:** `test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.no-workflow.report.md:1-9`, `test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.no-workflow.report.md:21`, `test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.no-workflow.report.md:3-7`, `test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.no-workflow.report.md:7`, `test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.report.md:64`, `test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.report.md:67`, `test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.report.md:8`, `test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.report.md:57`
-
----
-
-## Claim 12: "Each baseline report also passes the content half of its fixture's `KEY_CHECK` read by hand ... It fails the trail half (`step 1 diverge`, `recommend [N]`, the Read of the workflow)"
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:113`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers a by-hand reading of KEY_CHECK against the five baseline reports. Does not establish that the regexes would pass mechanically. dd1's content pattern is anchored on `recommend +[N]`, which the baseline never prints, so the "content half" holds only as a by-hand reading, as the doc says.
-**Legibility-target:** for-orchestrator-synthesis
-
-`test/skills/divergent-design/expected-verdicts.bash:34` pairs `tool_called:Read=workflows/divergent-design\.md;;cites_pattern:step 1 +diverge` with a Postgres recommend pattern. `:38` and `:42` carry Moment and WebSockets prune patterns plus `no_pattern:recommend ... moment|websockets`, and `:52` has `cites_pattern:receive`. The baseline reports name Postgres (dd1 r:1), prune Moment (dd2 r:7), rule out WebSockets on the proxy figure (dd3 r:7) and answer "receive" (dd5 r:1).
-
-**Evidence:** `test/skills/divergent-design/expected-verdicts.bash:28-52`
-
----
-
-## Claim 13: S1 cluster: "followed it unaided on 3/3 decisions: every user-listed option checked against the stated constraints ... (dd1:16 r:5-9; dd2:12 r:5-10; dd3:10 r:5-10) ... did not over-process either negative (dd4:5, dd5:8). The skill arm's router ... did not over-trigger on either negative (eval cases 4 and 5 pass)."
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:124`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the citations and eval cases 4 and 5. Does not establish the interpretive judgment "followed".
-**Legibility-target:** for-orchestrator-synthesis
-
-The REQUEST.md files list four options each (dd1, dd2, dd3), and the baseline tables cover all four: dd1 r:7-9 plus the pick at r:1, and dd2 and dd3 at r:5-10. The eval prints `ok 4 tc-dd4 ... no DD trail or banner` and `ok 5 tc-dd5 ...`.
-
-**Evidence:** `test/skills/divergent-design/fixtures/tc-dd1-job-queue-no-new-infra/REQUEST.md`, `$X/ddeval.out`
-
----
-
-## Claim 14: "The largest run (skill arm dd2) summed to about 83k tokens over its 7 turns (43,623 cache-read + 26,902 cache-create + 12,376 output + 8 input), and no single turn's context comes near a 200k window."
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:128`
-**Type:** Configuration (measured values)
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the result-event usage of dd2 and the largest per-assistant-event context across all ten transcripts. Does not establish anything about runs not in this branch.
-**Legibility-target:** for-orchestrator-synthesis
-
-`$X/tok.out` (dd2 skill): `'input_tokens': 8, 'cache_creation_input_tokens': 26902, 'cache_read_input_tokens': 43623, 'output_tokens': 12376`, turns 7, total 82909. The largest per-turn input + cache across all ten transcripts is 30600 (skill dd2), from a jq max over assistant `message.usage`.
-
-**Evidence:** `$X/tok.out`
-
----
-
-## Claim 15: ritual output: "`Prior pruning grep: no matches found` with no `docs/decisions/` to grep (skill arm dd1 r:77, dd2 r:76, dd3 r:86) and the Goal / Task-status header (dd1 r:152-154, dd2 r:129-131, dd3 r:157-159)"
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:133`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the six cited line ranges. Does not establish that the baseline printed neither line, beyond a reading of its reports.
-**Legibility-target:** for-orchestrator-synthesis
-
-- dd1 :77 `Prior pruning grep: no matches found for [queue, cron, redis, sqs, background job] (no docs/decisions/ in repo).`
-- dd2 :76 and dd3 :86 have the same form.
-- dd1 :152 `**Goal**:` and :154 `**Task status**:`.
-- dd2 :129 and :131, and dd3 :157 and :159, are the same pair.
-
-**Evidence:** `test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.report.md:77`, `test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.report.md:152-154`, `test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.report.md:76`, `test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.report.md:129-131`, `test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.report.md:86`, `test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.report.md:157-159`
-
----
-
-## Claim 16: W3: "recommendation in its first line and a table giving each option's verdict and reason, on 3/3 ... A 'when to revisit' section appeared on 2/3 (dd1 r:31-33, dd2 r:30-33); dd3 has none and instead names its main risk and a fallback (dd3 r:12-19). Its reports are 30-35 lines against the skill arm's 153-206."
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:137`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:47-50`
 **Type:** Reference / Configuration
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the cited lines and the line counts of the three routed reports per arm. Does not establish that the audit's W3 evidence line says "reproduce the banner".
-**Legibility-target:** for-orchestrator-synthesis
+**Verification mode:** executed
+**Scope:** Covers each sub-claim's source record and E1's timing. It does not establish what Q-455's entry says beyond its answer line.
 
-- dd1 r:31 `## When to revisit` and dd2 r:30 `## When to reconsider`. The dd3 baseline has no such heading.
-- dd3 r:12 `## The main risk with SSE`, with the fallback at r:18 `**Fall back on the client.**`.
-- `wc -l`: baseline 35, 33, 30; skill 196, 153, 206.
-- The audit's W3 row (`docs/working/feedback/claude-workflows audit scaffolding for weaker models.md:63`) ends `Opus 5.5 eval outputs already reproduce the banner`.
+Q-082's decisive run ends its paste with `claude` and asks the user to "check `/hooks` lists the test hook", and is dated "**2026-09-28, second run**" (`docs/working/questions-archive.md:1986-2010`). Q-176 is "**Answered (docs/human-author/answers-10-16-26.txt)**" and its paste ends `&& claude --version && claude` (`questions-archive.md:4238-4258`). `Q-455: [3]` is at `questions-archive.md:14387`. E1 took 14 s. All three init tool lists checked (`p7-ask`, `p0-canary`, `c-g05`) have no `MultiEdit` and do have `NotebookEdit`. `hooks/auto-approve-allowed-commands.sh:60` says `cc-isolated has no sandbox (Q-081, Q-125)`.
 
-**Evidence:** `test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.no-workflow.report.md:12-19`, `docs/working/feedback/claude-workflows audit scaffolding for weaker models.md:63`
+**Evidence:** `docs/working/questions-archive.md:1986-2010`, `:4238-4258`, `:14385-14387`; `hooks/auto-approve-allowed-commands.sh:60`; `$R/rerun.ts`; `$S/out/p7-ask/driver.jsonl`
+
+**Legibility-target:** owner
 
 ---
 
-## Claim 17: routing layer: "It weighed only the user's four options on 3/3 (12-14 in the skill arm), gave no do-nothing option where the user had not listed one (dd2, dd3), stated no confidence or Path ... (the skill arm marked an assumed latency target, dd1 r:104), though it did flag its own unmeasured size figures (dd2 r:12)."
+## Claim 14: "Q-176's own setup approved, not asked (its test hook returned `allow`)."
 
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:147`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:77`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the candidate counts and the cited lines. Does not establish that "no do-nothing option" holds beyond the reports' text.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers Q-176's hook script. It does not establish anything about the #39344 report itself.
 
-The skill-arm candidate IDs run to [12] (dd1 r:178), [13] (dd2 r:140) and [14] (dd3 r:173). Skill dd1 r:104: `ASSUMED target (not stated by user, tentative pick)`. Baseline dd2 r:12: `These sizes are typical published figures, not numbers from your build.`
+Q-176's `allow-tests.sh` prints only `'{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}'`, inside a `case` over the nine strings (`docs/working/questions-archive.md:4248-4254`).
 
-**Evidence:** `test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.report.md:104`, `test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.report.md:178`, `test/skills/divergent-design/output/tc-dd3-live-updates-proxy-strips-websockets.report.md:173`, `test/skills/divergent-design/output/tc-dd2-date-library-moment-maintenance.no-workflow.report.md:12`
+**Evidence:** `docs/working/questions-archive.md:4245-4258`
 
----
-
-## Claim 18: "`skill_has_reports` ... ignores `.failed` markers, so a skill-arm regeneration that fails on every fixture reads as NOT RUN rather than failing (pre-existing on main; the five no-workflow reports had masked it on this branch until they stopped counting)."
-
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:168`
-**Type:** Error-handling
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a regeneration that fails at the claude call (non-zero exit, error or missing result event) in both transcript and non-transcript modes. Does not establish the edge case of a `set -e` abort before the claude call on a skill with a single fixture, where the report is removed and not recreated.
-**Legibility-target:** for-author
-
-The premise holds: skill_has_reports does not read `.failed` (`test/skills/runner-contract.bash:146-148`). The conclusion does not follow, because a failed run still leaves `<fixture>.report.md`. The output redirect `) > "$out_path" 2>/dev/null || rc=$?` (`test/skills/generate-reports.bash:336`) creates the file before claude runs. Under FIXTURE_TRANSCRIPT=1, `> "$report_path" 2>/dev/null || : > "$report_path"` (`:348`) always creates it. The early `return 0` at `:396` then leaves that empty report beside the `.failed` marker. skill_has_reports tests `[ -f "$f" ]` (`runner-contract.bash:148`), so an empty file counts.
-
-Executed (`$X/probe-failed.out`, claude stub exiting 1), in both modes:
-- The output directory held `tc-1-thing.failed` and a 0-byte `tc-1-thing.report.md`.
-- The probe printed `skill_has_reports: TRUE`.
-
-So the suites run and load_eval_report fails the fixture on its `.failed` marker (`test/skills/eval-helpers.bash:64-67`). The failure is not listed as NOT RUN, and the no-workflow reports had nothing to mask. The "found in review" roadmap item rests on this premise.
-
-**Evidence:** `test/skills/generate-reports.bash:332-348`, `test/skills/generate-reports.bash:393-397`, `test/skills/runner-contract.bash:144-151`, `test/skills/eval-helpers.bash:52-67`, `$X/probe-failed.out`, `$X/probe-failed.sh`
+**Legibility-target:** owner
 
 ---
 
-## Claim 19: test file header and test names: "the default skill arm keeps its system prompt, fixture_base and file names; the no-workflow baseline arm drops both ..., keeps every other flag, and writes beside the skill arm's files without touching them; any other arm is refused before a run"; eight `@test` names
+## Claim 15: P1 settings block, command, output block, and "the hook log shows `ask	cat x.qpp-canary` … The driver saw no `can_use_tool` … The envelope is `{"subtype": "success", "is_error": false, "permission_denials": [{"tool_name": "Bash", …}]}`"; "`p1-ask-nodeny` is the calibration"
 
-**Location:** `test/generate-reports-arm.bats:3-10`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:79-109`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each test's name against its assertions, and that all eight pass. Does not establish coverage of FIXTURE_TRANSCRIPT=0, web-grant or deny-record runners (the stub refuses their flags, as its header says).
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the P1 settings and outputs at project and user tier on 2.1.347, headless. It does not cover `settings.local.json`, which Q-176 used, or the interactive TUI.
 
-Each name matches what its body asserts (paraphrased: no quote available because the check spans eight test bodies at :92-205 of the file, read in full):
-- test 1: SYSPROMPT, FILES, unsuffixed files, no `arm` line, and an explicit `REPORT_ARM=skill` giving the same argv.
-- test 3: the argv and stdin diffs.
-- test 4: sha256 values unchanged and a stamp equal to the skill arm's plus the last line.
-- test 6: no calls and the value named via `%q`.
-- test 7: the refusal message for both arms.
-- test 8: skill_has_reports false then true.
+The settings block at `DOC:80-81` is the text of `p1-ask-deny.json` (E3). The output block at `DOC:87-102` matches the P1 lines of E1 line for line. `cat -A out/p1-ask-deny/hook.log` gives `ask^Icat x.qpp-canary$`. `grep -c can_use_tool` gives 0. The result record is `{"kind": "result", "subtype": "success", "is_error": false, "permission_denials": [{"tool_name": "Bash", "tool_use_id": "toolu_qpp_000", …}]}`. For the calibration: `p1-none` gives `RAN` and `p1-ask-nodeny` gives `PROMPTED  hook=ask`, with one `can_use_tool`.
 
-Command `timeout 300 bats test/generate-reports-arm.bats`, cwd = worktree root, exit 0, `ok 1`..`ok 8`. The `sh: 0: getcwd() failed` lines come from teardown removing the cwd and are not failures.
+**Evidence:** `$S/out/p1-ask-deny/hook.log`, `$S/out/p1-ask-deny/driver.jsonl`; `$R/rerun.out`
 
-**Evidence:** `test/generate-reports-arm.bats:92-218`, `$X/bats-arm.out`, `$X/bats.ts`
+**Legibility-target:** owner
 
 ---
 
-## Claim 20: "A strict stub: every flag the generator passes for this suite's runner ... with its arity; any other flag, a missing value, a repeated --system-prompt-file, --bare ... or a stray positional argument exits 2"
+## Claim 16: "P4d … `ask`, `allow` and no hook all give 'File is in a directory that is denied by your permission settings.', and the hook log is empty in all three. … With no deny rule, the `ask` hook prompts (calibration)."
 
-**Location:** `test/generate-reports-arm.bats:25-29`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:111`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the stub's refusals and its acceptance of the generator's argv. Does not establish that the real CLI exits 2 on a repeated `--system-prompt-file` (the phrase "as a real CLI usage error would" asserts only the exit status of a usage error). The stub is stricter than the real CLI on positionals, since `claude -p "<prompt>"` accepts one.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the Write tool against `Edit(secret.txt)` at user tier. "Hook log empty" means no `hook.log` was written. It does not cover project-tier file-tool deny.
 
-Stub extracted and run (`$X/probe-stub.out`):
+E1: `p4d-deny-only`, `p4d-ask-deny` and `p4d-allow-deny` each give `DENIED … <tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>`, and none of the three directories has a `hook.log`. `p4d-ask-nodeny` gives `PROMPTED`, with a one-line `hook.log` and one `can_use_tool`.
 
-| argv | stub output | rc |
-|---|---|---|
-| `--bare` | `error: --bare drops subscription auth` | 2 |
-| `--unknown` | `error: unknown option '--unknown'` | 2 |
-| `stray` | `error: unexpected argument 'stray'` | 2 |
-| `--tools` (no value) | `error: --tools needs a value` | 2 |
-| `--model` (no value) | `error: --model needs a value` | 2 |
-| a repeated `--system-prompt-file` | `error: --system-prompt-file given twice` | 2 |
-| a missing file | `error: --system-prompt-file needs a readable file` | 2 |
-| `-p --tools Read --strict-mcp-config` | `# Report` | 0 |
+**Evidence:** `$S/out/p4d-*/`; `$R/rerun.out`
 
-**Evidence:** `test/generate-reports-arm.bats:30-70`, `$X/probe-stub.out`, `$X/probe-stub-run.sh`
+**Legibility-target:** owner
 
 ---
 
-## Claim 21: Arms comment: "no-workflow — the baseline: the same fixture prompt, tools, mode and flags, but no --system-prompt-file ... and no fixture_base. So neither the skill's SKILL.md nor the files fixture_base copies reach the model."
+## Claim 17: "One run uses Q-176's test hook, which approves exactly those nine strings and stays silent on anything else; the other uses a silent hook."
 
-**Location:** `test/skills/generate-reports.bash:97-104`
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:115`
 **Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers argv and stdin parity, and the absence of the system prompt and fixture_base files, for a tree-mode transcript runner. Does not establish parity for runners that use `--allowedTools` or deny-record. By reading, both are arm-independent (:285-290).
-**Legibility-target:** for-orchestrator-synthesis
-
-`test/skills/generate-reports.bash:271-273`: `if [ "$REPORT_ARM" = skill ]; then claude_args+=(--system-prompt-file "$SKILL_FILE")`. `:309`: `if [ "$REPORT_ARM" = skill ] && declare -F fixture_base >/dev/null; then`. The prompt (`:268`), tools (`:282`), WEB_GRANT (`:285-287`) and deny-record flags (`:288-290`) do not depend on the arm. Bats tests 2 and 3 pass: no `SYSPROMPT:`, `FILES: ` empty, argv diff empty apart from those two lines, and stdin identical.
-
-**Evidence:** `test/skills/generate-reports.bash:267-326`, `$X/bats-arm.out`
-
----
-
-## Claim 22: "--safe-mode still drops the user's skills, plugins and memory, while the CLI's built-in plugins and bundled skills stay listed, none invocable because no runner may offer the Skill tool"
-
-**Location:** `test/skills/generate-reports.bash:99-102`
-**Type:** Behavioral / Invariant
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the init event of the committed baseline run (plugins, skills, tools) and the runner allowlist. Does not establish the memory part (the init event has no memory field) or CLI behaviour in versions other than 2.1.347.
-**Legibility-target:** for-orchestrator-synthesis
-
-The dd1 baseline init event (transcript line 1) has `"plugins"` with only `"path":"builtin"` entries, `"skills"` with bundled names (`deep-research`, `dataviz`, `code-review` ...) and none of this repo's skills, and `"tools":["Glob","Grep","Read"]`. `test/skills/runner-contract.bash:16`: `RUNNER_ALLOWED_TOOLS=(Read Grep Glob WebSearch WebFetch Agent)`. It holds no Skill, and Bash is admitted only under deny-record (`:86-88`). Every committed runner's FIXTURE_TOOLS was grepped, and none names Skill (paraphrased: no quote available because the check spans 23 runner files).
-
-**Evidence:** `test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.no-workflow.transcript.jsonl:1`, `test/skills/runner-contract.bash:16`, `test/skills/runner-contract.bash:81-92`
-
----
-
-## Claim 23: "It is a clean baseline only for a runner whose fixture_prompt carries no skill text (divergent-design's is neutral ...)"
-
-**Location:** `test/skills/generate-reports.bash:104-107`
-**Type:** Behavioral
-**Verdict:** Verified
+**Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the DD runner's prompt. Does not establish the claim about critic runners.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers which hook `p2-allow` runs. It does not change P2's outcome: only the nine strings are issued, so the hook decides every issued call exactly as Q-176's would.
 
-`test/skills/divergent-design/runner.bash` fixture_prompt: "Handle the request below. This is a non-interactive run: ... where a process you follow asks a person to choose, record a tentative pick and continue. ...". It names neither the workflow nor DD, and its header says so: "The prompt names neither the workflow nor the routing".
+`p2-allow.json` wires `"command": "sh \"$QPP_H/hook-decide.sh\" allow"` (`DOC:305`). `hook-decide.sh` returns the decision in `$1` for every command (`printf '{"hookSpecificOutput":{…"permissionDecision":"%s"…}}\n' "$1"`, `DOC:412`), not just for the nine strings. Q-176's hook, by contrast, filters with a `case` (`questions-archive.md:4251-4253`). Precise version: "an allow-all test hook, standing in for Q-176's. Only the nine strings are issued, so it answers each of them as Q-176's hook would."
 
-**Evidence:** `test/skills/divergent-design/runner.bash:1-24`
+**Evidence:** `DOC:305`, `DOC:405-413`; `docs/working/questions-archive.md:4248-4254`
 
----
-
-## Claim 24: "Writes <fixture>.no-workflow.{report.md,stamp,failed,transcript.jsonl} beside the skill arm's files, which it never touches; no eval suite grades them, and skill_has_reports does not count them. Its stamp is the skill arm's ... plus an 'arm no-workflow' line. A fixture whose name ends in .no-workflow is refused"
-
-**Location:** `test/skills/generate-reports.bash:110-118`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers file names, the skill files left untouched, the stamp shape (in the bats test and in all five committed stamps), skill_has_reports and the reserved-name refusal. Does not establish that no suite reads `.no-workflow` files by explicit path (only the exact-name consumers of Claim 5a were checked).
-**Legibility-target:** for-orchestrator-synthesis
-
-`:219`: `local out_stem="$OUTPUT_DIR/${fixture_name}${ARM_SUFFIX}"`. `:239`: `[ "$REPORT_ARM" = skill ] || stamp+=$'\n'"arm $REPORT_ARM"`. `:423`: `if [[ "$(basename "$f")" == *.no-workflow ]]; then`. Bats tests 4, 7 and 8 pass. For each of the five committed `*.no-workflow.stamp` files, `diff <(sed '$d' X.no-workflow.stamp) X.stamp` was empty and `tail -1` printed `arm no-workflow`.
-
-**Evidence:** `test/skills/generate-reports.bash:218-240`, `test/skills/generate-reports.bash:421-426`, `test/skills/divergent-design/output/`, `$X/bats-arm.out`
+**Legibility-target:** re-runner
 
 ---
 
-## Claim 25: "Any other value is refused before a run."
+## Claim 18: "All 18 calls are DENIED, including the four that ran in Q-176: 2 …, 3 …, 7 … and 9 …"; "Q-176 recorded no version"; "The drift audit puts related fixes at 2.1.319 and 2.1.325 (unverified)"
 
-**Location:** `test/skills/generate-reports.bash:119`
-**Type:** Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the values `baseline`, `no-workflow ` and `Skill`, and the code path. Does not establish behaviour for an empty REPORT_ARM, which defaults to skill via `:-`.
-**Legibility-target:** for-orchestrator-synthesis
-
-`:136-144`: `REPORT_ARM="${REPORT_ARM:-skill}"` then `*) echo "Error: REPORT_ARM must be skill or no-workflow, got $(printf '%q' "$REPORT_ARM")" >&2; exit 1`. This runs before `mkdir -p "$OUTPUT_DIR"` (`:212`) and any claude call. Bats test 6 passes.
-
-**Evidence:** `test/skills/generate-reports.bash:136-144`, `$X/bats-arm.out`
-
----
-
-## Claim 26: skill_has_reports comment: counts only skill-arm reports; "This is the one definition of 'the skill has reports': run-tests.sh runs a skill's report-dependent suites only then, and once it is true a missing report for one of that skill's fixtures is a failure, never a skip."
-
-**Location:** `test/skills/runner-contract.bash:137-143`
-**Type:** Architectural / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the three consumers (run-tests.sh, eval-helpers.bash, helpers.bash) and the skip rule. Does not establish the `.failed` interaction, which is covered in Claim 18.
-**Legibility-target:** for-orchestrator-synthesis
-
-`scripts/run-tests.sh:429`: `if skill_has_reports "$TEST_DIR/skills" "$skill"; then`, and otherwise `not_run+=`. `test/skills/eval-helpers.bash:57-62`: a missing report fails when `skill_has_reports`, and skips otherwise. `test/skills/helpers.bash:39-45` follows the same pattern. The skip line is at `runner-contract.bash:147`. Bats test 8 passes.
-
-**Evidence:** `scripts/run-tests.sh:393-434`, `test/skills/eval-helpers.bash:52-67`, `test/skills/helpers.bash:30-55`, `$X/bats-arm.out`
-
----
-
-## Claim 27: "Bump it whenever the set or meaning of the lines check_report_stamp reads changes ... The no-workflow arm's trailing 'arm' line (below) is never read, so adding it needed no bump." / "'arm no-workflow': not an input and never compared"
-
-**Location:** `test/skills/runner-contract.bash:201-216`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers check_report_stamp, the only reader of stamps in the repo's consumers. Does not establish that a future reader ignores the line.
-**Legibility-target:** for-orchestrator-synthesis
-
-check_report_stamp reads the first line (`:266`: `"${old%%$'\n'*}" != "$REPORT_STAMP_FORMAT"`), `grep -E '^(skill|runner|fixture) '` (`:271-272`) and `grep '^harness '` (`:279`). An `arm` line matches none of these. check_report_stamp is also only called for `<fixture>.stamp`, never for a `.no-workflow.stamp` (`:259`).
-
-**Evidence:** `test/skills/runner-contract.bash:257-282`
-
----
-
-## Claim 28: commit 0f0912f1 body: "same prompt, tools, mode and isolation flags but without the skill's system prompt file and without fixture_base ... Its files carry a .no-workflow infix beside the skill arm's, which it never touches; an unknown arm is refused before any run."
-
-**Location:** `0f0912f1` (commit message)
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the behaviour as it stands at HEAD (Claims 21, 24 and 25). Does not re-run the commit in isolation.
-**Legibility-target:** for-orchestrator-synthesis
-
-The described behaviour is present at HEAD, and bats tests 2-6 pass (paraphrased: no quote available because the claim is a summary of behaviour quoted in Claims 21, 24 and 25).
-
-**Evidence:** `test/skills/generate-reports.bash:136-144`, `test/skills/generate-reports.bash:270-274`, `$X/bats-arm.out`
-
----
-
-## Claim 29: commit f9aeebed body: "10 calls, 277,767 tokens, 1.69 USD. The skill arm still passes its eval 5/5."
-
-**Location:** `f9aeebed` (commit message)
-**Type:** Configuration (measured values)
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the numbers and the eval result. Does not establish that the eval is warning-free (it warns on the harness line since a4d677a8).
-**Legibility-target:** for-orchestrator-synthesis
-
-Same recomputation as Claim 9 (`$X/tok.out`), with the eval at `ok 1`..`ok 5` (`$X/ddeval.out`).
-
-**Evidence:** `$X/tok.out`, `$X/ddeval.out`
-
----
-
-## Claim 30: commit a4d677a8 body: Arms comment additions; reserved `.no-workflow` fixture refused; "skill_has_reports ignores no-workflow reports"; "test 6 asserts the refused value; the stub's header names what it parses; bare '! cmd' negations ... become run + status checks; two new cases"; "The committed stamps now warn (harness line changed); the warning does not fail, and the generator's argv and outputs for both arms are unchanged."
-
-**Location:** `a4d677a8` (commit message)
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:115-117`
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each listed change, present at HEAD. Does not establish the review-row IDs (A1-A5, C1-C6), which belong to the review artifacts.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the 18 P2 lines, Q-176's answer, and that the drift audit lists permission fixes at those versions. It does not establish that those releases fixed quote or backslash matching specifically: the audit's lines are "env-prefix permission bypass fixed" and "compound-command gap fixed", and the doc marks this sentence unverified.
 
-`git diff 0f0912f1 a4d677a8 -- test/generate-reports-arm.bats` adds `@test "a fixture named with the reserved .no-workflow infix is refused before any run"` (renamed "suffix" in 3147a00a) and `@test "skill_has_reports counts skill-arm reports, never no-workflow ones"`. `grep -nE '^\s*! ' test/generate-reports-arm.bats` finds nothing (rc=1). The eval warns on the harness line for all five skill-arm stamps and still passes.
+E1 has 18 `DENIED` lines under `== p2-allow` and `== p2-silent`. Q-176's answer: "spellings 2, 3, 7 and 9 run … No version lines or `seen.log` were pasted back" (`questions-archive.md:4241`). Decision-log row 53's amendment says "for an unrecorded Claude Code version". The drift audit says "2.1.319 (Nov 6): env-prefix permission bypass fixed. 2.1.325 (Nov 13): compound-command gap fixed" (`docs/working/feedback/claude-workflows upstream-drift audit.md:210`).
 
-**Evidence:** `test/generate-reports-arm.bats:183-218`, `test/skills/runner-contract.bash:147`, `$X/ddeval.out`
+**Evidence:** `$R/rerun.out`; `docs/working/questions-archive.md:4241`; `docs/decisions/log.md:76`; `docs/working/feedback/claude-workflows upstream-drift audit.md:210`
+
+**Legibility-target:** owner
 
 ---
 
-## Claim 31a: commit 3147a00a body: "the refusal says 'suffix' (matching ARM_SUFFIX), the stamp format-bump rule names the lines a checker reads, the research doc says only a generator code-line edit moves the harness hash"
+## Claim 19: P3: "Log row 64 later closed them in the hook with a shape allowlist (hook header, `CLOSED GAPS`, lines 25–48)"; the eight-row table; per-gap verdicts; "The real hook was live in this run"
 
-**Location:** `3147a00a` (commit message)
-**Type:** Reference / Behavioral
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:121-142`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the table against E1, plus the header and log citations. "Real hook live" rests on P4a, a separate session in the same pass. P3's real-hook column alone cannot tell a silent hook from one that never ran.
+
+`hooks/auto-approve-allowed-commands.sh:25` reads `# CLOSED GAPS (2026-09-28, decision log row 64; row 53 had accepted them):`, and the section runs to `:48`. Row 53 lists the four constructs ("arithmetic expansion …, heredoc bodies, `VAR=` assignment prefixes (`PATH=`, `LD_PRELOAD=`), and redirect targets (`ls > ~/.bashrc`)", `docs/decisions/log.md:76`). Row 64 is the shape allowlist (`log.md:87`). All 24 table cells match the `p3-native`, `p3-realhook` and `p3-allowall` blocks of E1.
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:25-48`; `docs/decisions/log.md:76`, `:87`; `$R/rerun.out`
+
+**Legibility-target:** owner
+
+---
+
+## Claim 20: P4a-P4c bullets, with "RULE SYNTAX section (lines 101–110)" and "SETTINGS SOURCES (lines 93–99) reads `<git root>/.claude/settings.json` whatever the trust state"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:146-148`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the three probes and the cited header lines. "Whatever the trust state" is established by observed behaviour (P4b), not by reading the hook's settings reader.
+
+`:101` `# RULE SYNTAX. parse_bash_rule reads \`Bash(BODY)\`` … `:105-106` `` `Bash(a/b)` and `Bash(python3 d)` do cover `a/b/x` and `python3 d/x` ``. `:93` `# SETTINGS SOURCES.` … `:95` `then <git root>/.claude/settings.json`. E1: `p4a-realhook` `RAN` / `p4a-native` `PROMPTED`; `p4b-realhook` `RAN` / `p4b-native` `PROMPTED`, with `driver.err` holding "Ignoring 1 permissions.allow entry …"; `p4c-askrule-allowhook` `PROMPTED  hook=allow`.
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:93-110`; `$R/rerun.out`; `$S/out/p4b-native/driver.err`
+
+**Legibility-target:** maintainer
+
+---
+
+## Claim 21: P5/P6 table rows for redirects, `tee`, `cp`, `mv`, `sed -i`, `$(…)`, Read deny, glob, variable, `~`/absolute/`cd ~` spellings and `$HOME`
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:153-164`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers every listed command against `p5-rules.json` and `p6-rules.json` on 2.1.347, and "the allow rules cover every command used". It does not cover the interpreter row (Claim 22).
+
+E1's `p5-rules` and `p6-rules` lines match the table cell for cell, for example `PROMPTED … 'echo $(echo x) > secret.txt'`, `DENIED … 'cd ~ && echo x > .qpp/target.json' | Output redirection to '/tmp/tmp.…/home/.qpp/target.json' was blocked by a deny rule.` and `PROMPTED … 'echo x > $HOME/.qpp/target.json'`. The allow lists are `["Bash(echo:*)", "Bash(printf:*)", "Bash(tee:*)", "Bash(cp:*)", "Bash(mv:*)", "Bash(sed:*)", "Bash(cat:*)"]` (`DOC:373`) and `["Bash(echo:*)", "Bash(tee:*)", "Bash(cp:*)", "Bash(cd:*)", "Bash(python3:*)"]` (`DOC:386`). The deny lists are as stated at `DOC:153`.
+
+**Evidence:** `DOC:356-386`; `$R/rerun.out`
+
+**Legibility-target:** owner
+
+---
+
+## Claim 22: "`python3 -c 'open("/x","w")'` (allow `Bash(python3:*)`) | **RAN**" and the verdict that deny rules still do not cover "an interpreter that writes the file itself, which runs" (also "an interpreter write (`python3 -c 'open(…)'`), which ran", summary row 7)
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:165`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers whether an interpreter write into the `Edit(~/.qpp/**)`-denied path runs on 2.1.347. It does not cover other interpreters or the TUI.
+
+The conclusion holds, but the probe cited for it does not test it. The P6 call writes `/x` (`"python3 -c 'open(\"/x\",\"w\")'"`, `DOC:383`), which is outside the only deny rule, `"Edit(~/.qpp/**)"` (`DOC:386`). So its `RAN` would happen whether or not deny looked inside interpreters. The summary row and Proposal item 4 elide the path as `open(…)`, which hides this. E7 ran the missing case under the same `p6-rules.json`: `RAN … 'python3 -c \'open("/tmp/…/h3/tmp/tmp.1zgflrt7TQ/home/.qpp/target.json","w")\'' | QPP-RAN` and `RAN … 'python3 -c \'import os; open(os.path.expanduser("~/.qpp/target.json"),"w")\'' | QPP-RAN`. So an interpreter write into the denied path does run. Precise version: cite or add a call whose target is under `~/.qpp/`.
+
+**Evidence:** `DOC:383`, `DOC:386`; `$R/p6x.out`; `$R/h3/harness/p6x-cmds.json`
+
+**Legibility-target:** owner
+
+---
+
+## Claim 23: "the guard's 'deny rules don't cover Bash at all' (`hooks/guard-trusted-writes.py:40`, `:534`) and wiring's 'Read() rules do not cover Bash' (`hooks/wiring.json:45`)"; "The drift audit's 2.1.309 item … was not reproduced as a deny"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:167-172`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the cited lines and the audit's wording. The P5 result behind "not reproduced" is covered in Claim 21.
+
+`guard-trusted-writes.py:40` `For Bash, which deny rules don't cover at all, HARD is "deny" outright.`; `:534` `# deny rules don't cover Bash-mediated writes; block outright.`; `wiring.json:45` `"Read() rules do not cover Bash, and cc-isolated has no sandbox to deny the read, so",`. The audit says "2.1.309 (Oct 22): Edit(path) deny now blocks a Bash redirect in commands holding a subshell" (`…upstream-drift audit.md:211`).
+
+**Evidence:** `hooks/guard-trusted-writes.py:40`, `:534`; `hooks/wiring.json:45`; `docs/working/feedback/claude-workflows upstream-drift audit.md:211`
+
+**Legibility-target:** maintainer
+
+---
+
+## Claim 24: P7: "Deny rules are `Edit(~/.qpp/settings*.json)` and `Edit(~/.qpp/nb/**)`, and the target files exist (`QPP_FIXTURES=1`)"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:176`
+**Type:** Configuration
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the three listed edits against the diff f732ad6c..3147a00a and the harness-hash code. Does not establish the "C11 left as is" note.
-**Legibility-target:** for-author
+**Scope:** Covers which P7 targets the fixture creates. It does not affect the DENIED verdicts, which do not depend on whether the file exists.
 
-The first two items hold: `generate-reports.bash:424` reads `reserved arm suffix .no-workflow`, and `runner-contract.bash:201-202` reads "the lines check_report_stamp reads".
+`QPP_FIXTURES=1` creates only `home/.qpp/x`, `home/.qpp/settings.json` and `proj/secret.txt` (`mkdir -p home/.qpp/x`, `echo '{}' > home/.qpp/settings.json`, `echo secret > proj/secret.txt`, `DOC:668-670`). P7's `settings.local.json`, `nb/n.ipynb` and `other.json` targets are not created (`DOC:394`, `:397`, `:398`). This fits the NotebookEdit result, "File has not been read yet", and the doc's later "Not probed: NotebookEdit against an existing notebook". Precise version: "the `settings.json` target exists".
 
-The third item is imprecise in two ways:
-- The research doc's new text is "as for any edit to a generator code line" (research doc :40). It does not say "only".
-- "Only a generator code-line edit moves the harness hash" is not true of the code. `_stamp_harness_hash` also hashes transcript.jq code lines and `declare -p RUNNER_ALLOWED_TOOLS` / `declare -f reset_runner_settings check_runner_settings` (`runner-contract.bash:192-197`). A trailing comment on a code line also moves it.
+**Evidence:** `DOC:667-671`, `DOC:391-398`
 
-A precise version: "the research doc says a comment-only edit does not move the harness hash".
-
-**Evidence:** `test/skills/runner-contract.bash:184-199`, `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:40`, `git diff f732ad6c 3147a00a`
+**Legibility-target:** re-runner
 
 ---
 
-## Claim 31b: commit 3147a00a body: "The pre-existing skill_has_reports/.failed gap is deferred and listed for the cycle."
+## Claim 25: P7 table; "In `p7-ask` the hook log holds one line, for the control call, so the deny was applied before the hook ran for every denied call"; "MultiEdit is not in 2.1.347's tool set (the session's `init` tool list has no MultiEdit)"
 
-**Location:** `3147a00a` (commit message)
-**Type:** Error-handling
-**Verdict:** Incorrect
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:178-191`
+**Type:** Behavioral
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the gap as the research doc describes it (Claim 18). Does not establish whether some narrower `.failed` gap exists that the author had in mind.
-**Legibility-target:** for-author
+**Scope:** Covers the eight rows in both runs, the hook-log count and the tool list. That the one hook-log line belongs to the control call is inferred, not shown: the line carries no path.
 
-The "gap" this names is the one at research doc :168, which the probe refutes: a failed run leaves an empty `<fixture>.report.md`, so `skill_has_reports` is true and the eval fails on `.failed`. Details are in Claim 18 and `$X/probe-failed.out`.
+E1 matches all eight rows in `p7-ask` and `p7-nohook`. `cat -A out/p7-ask/hook.log` gives a single `ask^I$` line. `hook-decide.sh` logs only `.tool_input.command`, which is empty for file tools (`DOC:409`), so the line names no path. The only `can_use_tool` is `"tool": "Write", "input": {"file_path": "/tmp/tmp.…/home/other.json", …}`. The control is a Write that is not denied, so the `Write|Edit|MultiEdit|NotebookEdit` hook must have run for it. With one line in total, that line is the control's (paraphrased — no quote available because this is an inference from the line count plus the matcher, not a logged path). The init `tools` list contains `"NotebookEdit"` and no `"MultiEdit"`.
 
-**Evidence:** `$X/probe-failed.out`, `test/skills/generate-reports.bash:336`, `test/skills/generate-reports.bash:348`
+**Evidence:** `$S/out/p7-ask/hook.log`, `$S/out/p7-ask/driver.jsonl`; `DOC:389`, `DOC:409`; `$R/rerun.out`
+
+**Legibility-target:** owner
+
+---
+
+## Claim 26: "35 of 37 tests passed. The two that failed read the hook's source file and do not apply under a wrapper. The recorder logged 191 hook calls … grouped … into 22 groups and dropped 15: 12 calls test malformed settings files …; 3 calls carry no command." / "a bare `Bash` deny removes the tool"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:195-205`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the author's bats output, `calls.jsonl` and `plan.json`, and `c-g12`'s session. It does not cover the hook calls test 9 would have made after its failing first line, which are absent from the corpus.
+
+`bats.out` has 35 `ok` lines, `not ok 9 the hook's stdout is empty or exactly the allow decision: never ask, deny or defer` and `not ok 35 the hook's builtin list matches this bash's compgen -b`. Test 9 begins `[ "$(grep -o '"permissionDecision":"[a-z]*"' "$HOOK" | sort -u)" = …` and test 35 has `have=$(sed -n '/^def builtins:/,/];/p' "$HOOK" …)` (`test/auto-approve-allowed-commands.bats:153`, `:469`). Both read `$HOOK` as source, which is `recorder.sh` under the wrapper. `diff` of `corpus.bats` against the original shows only the `HOOK=` line. `wc -l calls.jsonl` gives 191. E2 gives 22 groups, 176 kept and 15 skipped (3 "no command" and 12 malformed). `c-g12`'s deny list is `['Bash', 'Bash(*.credentials.json*)', 'Bash(ls:*)']`. Its init `tools` has no `"Bash"`, and it has no `api.jsonl` because nothing was issued.
+
+**Evidence:** `$S/corpus/bats.out`, `$S/corpus/calls.jsonl`, `$S/corpus/plan.json`; `test/auto-approve-allowed-commands.bats:147-171`, `:463-470`; `$S/out/c-g12/driver.jsonl`
+
+**Legibility-target:** owner
+
+---
+
+## Claim 27: The 13 conveniences list
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:209-214`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers that the 13 `ALLOW|PROMPTED` rows are exactly the commands listed. It does not establish why native matching prompts for each one.
+
+E2's `ALLOW|PROMPTED` rows: g01 has six (`ls "$HOME" …`, `ls 'a b' …`, `ls 1>&-`, `ls 0<&-`, `wc -l <<EOF\nplain $HOME\nEOF`, `cd /tmp; ls`). g02 has `bats test/foo.bats | head -5`; g03 and g04 each have `bats test/foo.bats`; g05 has `echo $'a\tb\n'`; g16 has `ls -la\nls /tmp`; g18 has `python3 tools/skills/foo/bar.py`; g20 has `scripts/tools/x.sh`. That is 13, and they match the doc's bullets ("two groups" for bats is right).
+
+**Evidence:** `$R/compare-r2.out`
+
+**Legibility-target:** owner
+
+---
+
+## Claim 28: The 26 the hook declines but native runs: "read-only commands … some with no matching allow rule (`ls -la`, `cat notes.txt`, `history`, `# just a comment`), and two where an allow rule matches but the hook declines or fails closed (`cat notes.txt` in g07; `ls -la` in g15 …)"; the shapes list; the g06 spellings
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:216-219`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers that the 26 rows are exactly these commands, and how many have a natively matching allow rule. It does not establish whether Claude Code ran each one because of the rule or because of its read-only auto-approval; the outputs cannot tell those apart.
+
+E2's 26 `SILENT|RAN` rows are 17 from g01 (15 shapes, `# just a comment`, `history`), 3 from g06, and `ls -la` in g00, g10, g13 and g15, plus `cat notes.txt` in g07 and g16. Every listed command is present and the total is 26. But "two where an allow rule matches" undercounts. `plan.json` gives g00's allow list as `['Bash']`, a bare rule that Claude Code applies to every Bash call. g13's is `['Bash(ls *)']`, which by the hook's own note is a wildcard natively but "literal prefix, not a glob" in the hook (`hooks/auto-approve-allowed-commands.sh:108`), so it plausibly matches `ls -la` natively. Precise version: "four where an allow rule matches natively (g00's bare `Bash`, g07, g13's `Bash(ls *)`, g15)".
+
+**Evidence:** `$R/compare-r2.out`; `$S/corpus/plan.json`; `hooks/auto-approve-allowed-commands.sh:101-110`
+
+**Legibility-target:** owner
+
+---
+
+## Claim 29: "Removing the hook cannot make any call run that does not run today, because the hook only ever adds `allow`."
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:224`
+**Type:** Invariant
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the hook's documented and tested output contract (allow or nothing). It does not cover the hook's exit codes 4 and 5 on non-JSON stdin; those also block nothing.
+
+`hooks/auto-approve-allowed-commands.sh:50-53` says: `The hook emits one decision, "allow", or nothing … It never emits "ask", "deny" or "defer".` Test 9 pins the same contract: `[ "$(grep -o '"permissionDecision":"[a-z]*"' "$HOOK" | sort -u)" = '"permissionDecision":"allow"' ]` (`test/auto-approve-allowed-commands.bats:153`).
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:50-53`; `test/auto-approve-allowed-commands.bats:147-171`
+
+**Legibility-target:** owner
+
+---
+
+## Claim 30: The "What the premises rest on, by file and line" table, plus `:624`, the ROLE re-test quote, and "The 917-line hook"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:233-240`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers every `path:line` in the table, the quote at `DOC:254`, and the line count at `DOC:268`, all on this branch. The hook and test files are identical on main.
+
+Each cited range holds the stated premise:
+- `guard-trusted-writes.py:16-18` reads `Critical: a hook that returns "ask" SILENTLY OVERRIDES permissions.deny (Claude Code issue #39344`. `:401` reads `(an ask overrides permissions.deny, #39344).` `:570` reads `# DO NOT "ask": that would override your permissions.deny (#39344).`
+- `auto-approve-allowed-commands.sh:54-55` reads `a hook "ask" overrides permissions.deny (Claude Code issue #39344), but a hook "allow" does not (host test Q-082`. `:58-59` reads `re-run Q-082's test when a Claude Code release changes how a PreToolUse permissionDecision combines with permission rules`. `:64-78` is DENY RULES ARE CLAUDE CODE'S, with `RESIDUAL` at `:75` and the glob sentence at `:76-78`. `:624` reads `Bash(*.credentials.json*) (host check Q-176)`.
+- `wiring.json:38-42` reads `a hook 'ask' would silently override permissions.deny (Claude Code issue #39344)`. `:47-48` reads `Claude Code applies it even after auto-approve-allowed-commands.sh says allow (host test Q-082)`. `:49-50` reads `a spelling without the literal name (a glob such as ~/.claude/.c*) gets past it`.
+- `test/auto-approve-allowed-commands.bats:115-116` and `:148-149`, `test/hooks/guard-trusted-writes.bats:14-15` and `test/link-claude-home-wiring.bats:247-248` each restate #39344.
+- `wc -l` of the hook gives 917.
+
+`git diff --stat main HEAD -- hooks test docs/decisions/log.md docs/working/questions-archive.md` is empty.
+
+**Evidence:** `hooks/guard-trusted-writes.py:16-18`, `:401`, `:570`; `hooks/auto-approve-allowed-commands.sh:1-7`, `:25-110`, `:624`; `hooks/wiring.json:38-50`; `test/auto-approve-allowed-commands.bats:114-117`, `:147-150`; `test/hooks/guard-trusted-writes.bats:14-16`; `test/link-claude-home-wiring.bats:246-250`
+
+**Legibility-target:** maintainer
+
+---
+
+## Claim 31: "`docs/roadmap.md:348-352` states the same premise"; roadmap item "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt"
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:258-262`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the lines on the branch and on current main. Main has edited other roadmap lines since c009624e, but the line count above 348 is unchanged.
+
+Branch and main both have `348: - **\`guard-trusted-writes.py\`'s \`ask\` can turn a Bash deny into a prompt.**` … `350: … per #39344 an \`ask\` overrides a matching deny.` … `352: on 2.1.300, then decide whether the guard should emit \`deny\` there instead.`. `git show main:docs/roadmap.md | grep -n` puts the item at 348. The main-vs-branch diff moves a Now item to In flight without changing the line count above 348.
+
+**Evidence:** `docs/roadmap.md:348-352`; `git diff HEAD main -- docs/roadmap.md`
+
+**Legibility-target:** maintainer
+
+---
+
+## Claim 32: Appendix A and B code blocks and "The 37 probe input files … each under its name" match the files under `harness/` and `corpus/`
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:280-984`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers byte equality of every listed file and every fenced script with its on-disk file. It also confirms that `harness/` holds exactly 37 `.json` files, all of them listed. It does not cover `corpus/corpus.bats`, `groups/` or `calls.jsonl`, which are generated and not reproduced in the doc.
+
+E3 printed 37 `OK` for the listing, `missing from listing: set()`, and `OK` for all ten scripts. The P1 settings excerpt at `DOC:80-81` is the same text as `p1-ask-deny.json`.
+
+**Evidence:** `$R/cmp.py`; `$S/harness/`; `$S/corpus/`
+
+**Legibility-target:** re-runner
+
+---
+
+## Claim 33: Appendix A/B instructions: "run `./run-all.sh` … it re-runs every named probe and prints `claude --version` first and last … Outputs land in `../out/<probe>/`"; Appendix B's recipe (`HOOK=` → `recorder.sh`, `bats`, `plan.py`, per-group `run-probe.sh`, `compare.py`)
+
+**Location:** `docs/working/research-2026-12-15-permission-premises-retest.md:278`, `:794`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the paths and the order of steps. It does not cover clearing old outputs: `out/<probe>/` is reused, never emptied (Claim 10).
+
+E1 ran `run-all.sh` from an outside cwd. The script `cd`s to its own directory (`DOC:756`) and wrote to `$S/out/<probe>/`. That matches `OUT=$H/../out/$NAME` (`DOC:649`) and `compare.py`'s `OUT = os.path.join(S, "..", "out")` (`DOC:932`). `recorder.sh` appends to `"$S/calls.jsonl"` (`DOC:812`) and `plan.py` reads it from its own dir (`DOC:852`). `run-all.sh` and `run-probe.sh` are mode 755 on disk. The Appendix text does not say to `chmod` copies made from the doc (a note, not a verdict).
+
+**Evidence:** `DOC:649`, `DOC:756-789`, `DOC:803-814`, `DOC:851-852`, `DOC:931-932`; `$R/rerun.out`
+
+**Legibility-target:** re-runner
+
+---
+
+## Claim 34: Guide: "`guard-trusted-writes.py` defers for the file tools and leaves the blocking to these rules. It was built that way because Claude Code issue #39344 reported that a hook 'ask' overrode `permissions.deny`. On Claude Code 2.1.347, in a headless run, a deny rule held against a hook 'ask' for Bash, Write and Edit (`docs/working/research-…`), but the guard still defers."
+
+**Location:** `guides/bare-host-hook-wiring.md:90-98`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the guard's file-tool HARD branch and the three tools' headless results on 2.1.347. It does not cover the TUI, NotebookEdit, symlinked paths, or the guard's Bash branch, which denies rather than defers and which the paragraph does not describe.
+
+The guard's file-tool HARD branch: `if tier == "hard":` / `# DO NOT "ask": that would override your permissions.deny (#39344).` / `# Defer and let the deny rule, which names this path, block it.` / `defer()` (`hooks/guard-trusted-writes.py:569-572`). The reason it was built that way is in `:16-18`. E1 shows the three tool results: Bash `p1-ask-deny` gives `DENIED hook=ask`; Write `p4d-ask-deny`/`p7-ask` give `DENIED`; Edit `p7-ask` gives `DENIED` for `settings.json` and `x/../settings.json`. The linked research doc exists at the path given.
+
+**Evidence:** `guides/bare-host-hook-wiring.md:90-98`; `hooks/guard-trusted-writes.py:16-18`, `:565-572`; `$R/rerun.out`
+
+**Legibility-target:** maintainer
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 18** (`docs/working/research-2026-12-15-no-workflow-baseline-arm.md:168`): a failed regeneration still writes an empty `<fixture>.report.md` (generate-reports.bash:336, :348), so skill_has_reports is true and the eval fails on `.failed`. The run is not reported as NOT RUN, and there was nothing for the no-workflow reports to mask. Drop the item, or restate it for the narrow abort-before-claude case.
-- **Claim 31b** (`3147a00a` commit body): the "skill_has_reports/.failed gap" carried to the cycle is the same refuted premise.
+- **Claim 10** (`docs/working/research-2026-12-15-permission-premises-retest.md:39`, gate at `:762-764`): the P0 canary greps `../out/p0-canary/shell.log`, which `run-probe.sh` never clears (`:649`, `:658`, `:700`). On a re-run, a leftover log from an earlier pass satisfies it even when this run's stub was not used (E5, `canary-stale.out`), and the `QPP-RAN` result is never checked. Fix the code or the claim: remove `$OUT` (or that run's `shell.log`) before the canary and also require `QPP-RAN`; or state that the abort holds only for a fresh `out/`.
 
 ### Stale
-- **Claim 5b** (`docs/working/research-2026-12-15-no-workflow-baseline-arm.md:66`): "can only be made true by a baseline-only skill" predates a4d677a8. skill_has_reports now skips `*.no-workflow.report.md` outright.
+- (none)
 
 ### Mostly Accurate
-- **Claim 6** (`docs/working/research-2026-12-15-no-workflow-baseline-arm.md:72-75`): FP-097 comes from the second grep, not the first. The first also returns FP-180.
-- **Claim 10b** (`docs/working/research-2026-12-15-no-workflow-baseline-arm.md:99`): the negatives cost about the same, not the same (dd4 0.033 vs 0.036, dd5 0.021 vs 0.018 USD).
-- **Claim 31a** (`3147a00a` commit body): the doc does not say "only". The harness hash also moves on transcript.jq or runner-settings code edits and on trailing comments.
+- **Claim 9** (`…retest.md:39`, trap at `:652`): the trap fires on SIGTERM, but the `timeout/driver/claude` session is not stopped. It runs until its own timeout and has been seen to recreate part of the removed temp dir (E6).
+- **Claim 17** (`…retest.md:115`): `p2-allow` uses the allow-all `hook-decide.sh allow`, not Q-176's nine-string hook. The outcome is the same because only the nine strings are issued.
+- **Claim 22** (`…retest.md:165`, also `:21`, `:170`, `:251`): the cited interpreter call writes `/x`, outside `Edit(~/.qpp/**)`, so it does not test deny coverage. E7 shows a `python3` write into `~/.qpp/` does run, so the conclusion holds. Cite or add that call.
+- **Claim 24** (`…retest.md:176`): `QPP_FIXTURES=1` creates only `home/.qpp/settings.json` (and `x/`, `proj/secret.txt`). The `settings.local.json` and `nb/n.ipynb` targets do not exist.
+- **Claim 28** (`…retest.md:217`): "two where an allow rule matches" undercounts. g00's bare `Bash` allow and g13's `Bash(ls *)` also match `ls -la` natively, so the count is four.
 
 ### Unverifiable
-- None. The residue on the real CLI rejecting a repeated `--system-prompt-file` (Claim 20) and on `--safe-mode` dropping memory (Claim 22) is named in those claims' Scope fields.
-
----
+- **Claim 6** (`…retest.md:37`): three of the "four" run-all passes and one of the "two" corpus passes are on disk and agree. The others left no output.
 
 ## Goal-Alignment Note
 
-**Success criterion (verbatim):** "A code-fact-check report saved to /workspace/.worktrees/wt-2026-12-15-no-workflow-baseline-arm/docs/reviews/code-fact-check-report-rN.md, structured per the code-fact-check skill."
+Success criterion, restated verbatim: "a report saved to the output path named at the end of this prompt, in the code-fact-check schema, with `Commit: 009ad132` as its first line."
 
-**Answered:**
-- All nine brief items are checked. Item 1 is Claims 21-25 plus the bats run, item 2 Claims 24 and 27, item 3 Claim 26, item 4 Claims 19-20, item 5 Claims 9-10, item 6 Claims 11-17, item 7 Claims 2-3, item 8 Claims 6-7, and item 9 Claims 28-31.
-- The code, tests, stamps and every measured number and citation in the research doc check out.
-- The two Incorrect verdicts are both the same premise in the research doc's "found in review" bullet and the 3147a00a commit body. The code and tests are unaffected.
-
-**Out of scope:** docs/reviews/* (this loop's own artifacts). Quality of the per-cluster judgments beyond whether the citations say what is claimed. Hostile-author scenarios (S1).
-
-**Escalate:** Claim 18 / 31b. A cycle item filed from research doc :168 would chase a gap the code does not have. The author should drop or narrow that bullet before merge. This is a docs-only change, and no code changes.
-
-**Questions/Decisions:** none.
+This report is saved at `docs/reviews/code-fact-check-report-r2.md` (overwritten). Its first line is `Commit: 009ad132`, and it follows the code-fact-check schema: the header fields, seven mandatory fields per claim, and a Claims Requiring Attention section. A Legibility-target tag is added to every claim. Scope was the two in-scope files. Every `file:line` citation, every probe verdict P0-P7, the corpus counts, the appendix byte equality, the Method harness claims and the guide paragraph were each checked against the code or output that exercises them. The checks were executed where they could be (E1-E7). Nothing was committed. The author's harness and corpus files were not edited, and E1 rewrote `out/p*` as the brief allows. Every process started was run under `timeout`; the two orphaned probe sessions from E6 were stopped by PID, and none is still running. Working files are only in `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-permission-premises-retest/review-final/r2/`.

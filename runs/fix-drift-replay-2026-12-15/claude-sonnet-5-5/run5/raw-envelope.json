@@ -1,0 +1,99 @@
+{
+  "duration_api_ms": 28278,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.16563,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 31249,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 4063,
+    "output_tokens_details": {
+      "thinking_tokens": 3436
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 31249,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 4063,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 31249,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 31249
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 4063,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 31249,
+      "webSearchRequests": 0,
+      "costUSD": 0.16563,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 3436,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 31249,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "FINDINGS:\n1. docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md:58-88 | Low | documentation | Unfilled \"FIXSHA\" placeholder | Rows A8\u2013A11, C9, C10, C12\u2013C14, C16 and C17 say \"\u2705 Fixed in FIXSHA\". This is a literal placeholder, not a commit hash, so the record does not identify the fixing commit.\n2. docs/reviews/override-log.md:82 | Medium | documentation | Research doc does not gain the quoted lite-check line | This row and rubric C18 say the research doc \"now quotes the lite check's output line\". The fix commit's only change to the research doc is the `:1281-1282` to `:1279-1280` line-number correction, so no such quotation is added.\n3. docs/reviews/override-log.md:80-81 | Low | unverified claim | Routing to \"For the dev cycle\" items 4 and 5 not shown | These rows and rubric C10, C11 and C15 say work is routed to items 4 and 5 of the research doc's \"For the dev cycle\", but this commit adds neither item. Check `docs/working/research-2026-11-26-egress-android-review-fix-loop.md` for both, covering the leftover-paths gate with the `si-commit.sh` header, and the per-profile exact-set cases.\n4. devcontainer-config/egress/android.txt:77-78 | Low | security record | \"Which of the four Hosts, if any\" conflicts with the record | Rubric row A1 records that `www.cloudflare.com` is on the name's own front end, and C9 gives the name's addresses as 104.16.x, which is Cloudflare space. The new comment's \"which of the four Hosts, if any, that front end serves is not on record\" (repeated in C9's \"no record says\") therefore understates what is known about that one Host.",
+  "ttft_ms": 24603,
+  "type": "result",
+  "duration_ms": 28398,
+  "ttft_stream_ms": 822,
+  "time_to_request_ms": 122,
+  "first_content_frame_ms": 822,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

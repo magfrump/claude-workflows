@@ -1,0 +1,99 @@
+{
+  "duration_api_ms": 110249,
+  "stop_reason": "end_turn",
+  "total_cost_usd": 0.110627,
+  "usage": {
+    "input_tokens": 9,
+    "cache_creation_input_tokens": 21519,
+    "cache_read_input_tokens": 0,
+    "output_tokens": 13516,
+    "output_tokens_details": {
+      "thinking_tokens": 13030
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 21519,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "not_available",
+    "iterations": [
+      {
+        "input_tokens": 9,
+        "output_tokens": 13516,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 21519,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 21519
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-4-5-20251001": {
+      "inputTokens": 9,
+      "outputTokens": 13516,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 21519,
+      "webSearchRequests": 0,
+      "costUSD": 0.110627,
+      "contextWindow": 200000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 13030,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 21519,
+      "canonicalModel": "claude-haiku-4-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "FINDINGS:\n1. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:52 | Low | unverified claim | Citation to file not in diff | Row A9 adds a reference to `docs/working/research-2026-11-25-fact-check-policy-practice.md:15` which is not shown in this diff and cannot be verified\n2. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:54 | Low | unverified claim | Test file line numbers not in diff | Row A11 cites specific line numbers (`:1281`, `:1455`, `:1557`) in `test/scripts/build-loop-check.bats` which is not shown in this diff and cannot be verified\n3. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:56 | Low | unverified claim | Shell script file line numbers not in diff | Row A13 cites lines `:295-298` and `:337` in `scripts/lib/rubric-check.sh` which is not shown in this diff and cannot be verified\n4. docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:84 | Low | unverified claim | Test suite case count claims | Row C14 claims \"the six suites the branch changes hold 206\" and calculates \"224 is the count over seven suites\" but these test files and results are not shown in this diff and cannot be verified\n5. docs/reviews/override-log.md:952 | Low | unverified claim | Test file line numbers not in diff | The entry cites corrected line numbers (`:1449`, `:1281`, `:1455`, `:1557`) for `test/scripts/build-loop-check.bats:rubric_parse` calls which is not shown in this diff and cannot be verified",
+  "ttft_ms": 108416,
+  "type": "result",
+  "duration_ms": 110484,
+  "ttft_stream_ms": 841,
+  "time_to_request_ms": 235,
+  "first_content_frame_ms": 841,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

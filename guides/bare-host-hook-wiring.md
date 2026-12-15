@@ -89,9 +89,13 @@ Then check that the file still parses: `jq . ~/.claude/settings.json >/dev/null 
 
 The deny rules are not optional. On its HARD tier (`~/.claude/settings*.json`,
 `~/.claude/hooks/**`, `~/.claude/CLAUDE.md`, `~/CLAUDE.md`), `guard-trusted-writes.py`
-defers for the file tools instead of returning "ask", because a hook "ask" silently
-overrides `permissions.deny` (Claude Code issue #39344). Wire the hook without these
-rules and that tier does nothing for Edit/Write (decision 023 amendment B). One spelling
+defers for the file tools and leaves the blocking to these rules. It was built that way
+because Claude Code issue #39344 reported that a hook "ask" overrode `permissions.deny`.
+On Claude Code 2.1.347, in a headless run, a deny rule held against a hook "ask" for
+Bash, Write and Edit
+(`docs/working/research-2026-12-15-permission-premises-retest.md`), but the guard still
+defers. Wire the hook without these rules and that tier does nothing for Edit/Write
+(decision 023 amendment B). One spelling
 is not left to the rules: a path that reads as one of that tier and has a `..` segment in
 it is denied by the guard itself, with a reason that says to respell it without `..` if the
 real file is not one of that tier, and to make the change outside Claude if it is. The guard's
@@ -124,6 +128,14 @@ no history:
   `denyWrite` to `~/.claude`, `~/CLAUDE.md` and the auditor script. The sandbox is
   deliberately broader than the Edit/Write deny rules: memories stay writable with the
   file tools, while Bash sees `~/.claude` as read-only.
+  Note (not verified from inside the container): the upstream-drift audit of
+  2026-12-14 (item 7, `docs/working/feedback/claude-workflows upstream-drift audit.md`)
+  reads the Claude Code 2.1.341 changelog as saying sandboxed commands no longer
+  read SSH or cloud logins by default. Expect `git` over SSH to fail inside the
+  bare-host sandbox. Prefer running that `git` outside the sandbox (your own
+  terminal) over re-allowing `~/.ssh` reads: that would make the keys readable to
+  every sandboxed command, and the credential `denyRead` above does not list
+  `~/.ssh`, so nothing else would keep them out.
 - **WSL2 prerequisite:** bwrap needs
   `C:\Program Files\ClaudeCode\managed-settings.json` (containing `{}`) and
   `managed-settings.d\` to exist. Create both as a Windows admin, or **every** Bash call

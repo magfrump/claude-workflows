@@ -1,0 +1,32 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-5-5",
+  "range": "f79dcd92..847b9f6f",
+  "parse_ok": true,
+  "n_findings": 2,
+  "findings": [
+    {
+      "path": "guides/harness-feedback.md",
+      "lines": "102-103",
+      "severity": "Medium",
+      "domain": "doc drift",
+      "title": "\"(the refusal says so)\" is inaccurate",
+      "description": "The guide says the refusal for an edited old entry tells the user the next `ingest` seeds only unseeded entries. The new refusal text in `ingest_refusal` only says \"delete the stored copy (git rm) and run ingest again\" and does not mention seeding."
+    },
+    {
+      "path": "test/scripts/harness-feedback.bats",
+      "lines": "638-744",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Comment cites another test's title",
+      "description": "The comment on the \"pending does not compare\" case says \"the older case's title says so and its body asks pending only about two copies of one Project.\" That older test is not in this diff. Check the older case's title and body in test/scripts/harness-feedback.bats to confirm the claim."
+    }
+  ],
+  "tokens": {
+    "input": 2,
+    "output": 7470,
+    "cache_creation": 37415,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}

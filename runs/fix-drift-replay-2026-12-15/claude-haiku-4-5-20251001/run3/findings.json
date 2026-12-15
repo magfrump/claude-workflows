@@ -1,0 +1,32 @@
+{
+  "mode": "fix-drift",
+  "model": "claude-haiku-4-5-20251001",
+  "range": "99f4f0ae..82db3ab8",
+  "parse_ok": true,
+  "n_findings": 2,
+  "findings": [
+    {
+      "path": "test/skills/fact-check/expected-verdicts.bash",
+      "lines": "143-148",
+      "severity": "Medium",
+      "domain": "factual error",
+      "title": "PNG header described as text",
+      "description": "The comment states \"187 bytes of text left from a PNG file's header\", but PNG file headers are binary data (starting with the magic signature 89 50 4E 47...), not text. While some bytes may map to ASCII characters, describing the header as \"text\" is factually inaccurate."
+    },
+    {
+      "path": "test/skills/eval-helpers-graceful-decline.bats",
+      "lines": "125-131",
+      "severity": "Low",
+      "domain": "unverified claim",
+      "title": "Test data line count unverified",
+      "description": "The comment asserts \"Each of the first 14 lines held an unanchored substring of one of the two patterns this replaced\" and \"The last six passed the first rewrite\", but the diff shows only 12 lines (3 original + 6 new additions). Verify the actual heredoc contains 14 lines total and that the split (8 original + 6 new) matches the comment's claim."
+    }
+  ],
+  "tokens": {
+    "input": 9,
+    "output": 16177,
+    "cache_creation": 15682,
+    "cache_read": 0
+  },
+  "num_turns": 1
+}
