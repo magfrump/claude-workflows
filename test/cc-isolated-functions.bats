@@ -19,6 +19,9 @@ bats_require_minimum_version 1.5.0
 load hooks/hermetic-git
 
 setup() {
+  # Clear an inherited value first: teardown runs even when a step below fails
+  # before mktemp, and must not chmod or remove a caller's TEST_TMPDIR.
+  TEST_TMPDIR=
   pin_hermetic_git
   # Keep git's stock templates: these tests expect a .git/hooks directory in
   # every new repository, which the helper's empty template dir leaves out. The
