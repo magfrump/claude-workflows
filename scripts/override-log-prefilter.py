@@ -159,7 +159,7 @@ def row_tags(row, facts, branch, commits):
         tags.append("subsystem")
     if names_any(tokens, mentions):
         tags.append("mention")
-    if any(re.search(r"(?<![\w-])" + re.escape(n) + r"(?![\w-])", row) for n in idents):
+    if idents & set(re.findall(r"[\w-]+", row)):  # whole-word match, one pass per row
         tags.append("ident")
     if branch and len(cells) > 2 and cells[2].strip().strip("`") == branch:
         tags.append("branch")
@@ -193,8 +193,8 @@ def main(argv):
         # --no-renames: a renamed file is its old and its new path.
         names = git(["diff", "--name-only", "-z", "--no-renames", args.rng, "--"], top)
         paths = set(names.split("\0")) - {""}
-        # Fixed prefixes and no textconv: the checkout's diff config is input.
-        diff = git(["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+        # Fixed prefixes, no textconv (diff config is input); -M: a move is no edit.
+        diff = git(["diff", "--no-color", "--no-ext-diff", "--no-textconv", "-M",
                     "--src-prefix=a/", "--dst-prefix=b/", args.rng, "--"], top)
         # A...B lists both sides' commits unless asked for the right side only.
         side = ["--right-only"] if "..." in args.rng else []
