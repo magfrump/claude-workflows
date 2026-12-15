@@ -1,234 +1,133 @@
 # Code Fact-Check Report
 
 **Repository:** /workspace/.worktrees/wt-2026-12-15-git-exec-state-answer-filter (branch `feat/git-exec-state-answer-filter`)
-**Commit:** dffa3867
-**Scope:** Submitted claims only: five critic endorsements from the final confirming pass, numbered from 67 (the merged report of this pass ends at claim 66). No claims were harvested from the diff.
+**Commit:** fe2dd03c
+**Scope:** Submitted claims only: three critic endorsements from the final confirming pass after the merge of main (Stage 2.5), numbered from 38. No claims were harvested from the diff.
 **Checked:** 2026-12-15
-**Total claims checked:** 6 (five submitted claims; claim 71 split into 71a and 71b on verdict divergence)
-**Summary:** 4 verified, 1 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
+**Total claims checked:** 3
+**Summary:** 2 verified, 1 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
 
-Execution provenance, common to every executed claim: each probe was a script under `/tmp/claude-1000/s/622962105688/scratchpad/2026-12-15-git-exec-state-answer-filter/p3/sub/` (that directory is `$S` below). Each script creates its own probe dir under `$S`, `cd`s into it and aborts if that fails. Each ran with `bash` under `timeout`, from the cwd `$S`. Raw output was captured to `$S/*.log` and to the probe dirs. Those are scratch paths: this report is the only file written in the worktree, so no `docs/reviews/execution-logs/` copy exists. The probes read `/workspace` (claim 70 only) and the worktree. They wrote only under `$S`. The `/workspace` check `ls /workspace/.git/cw-git-exec-state` printed "No such file or directory" after the probes ran. No probe process is still running: `ps -u $(id -u)` filtered for probe, dev-cycle, `script -qec` and bats printed nothing. Hallucination-pattern log read (`docs/reviews/hallucination-patterns.md`). No claim below matches a logged pattern. Claim 69's case count, the kind of figure the count patterns in that log record, was re-run and matches.
+Execution provenance, common to every executed claim: `$S` below is the scratch directory `/tmp/claude-1000/s/734394738561/scratchpad/2026-12-15-git-exec-state-answer-filter/fc25`. Every probe ran under `timeout`, read the worktree (or a `git archive` extract of a commit under `$S`) and wrote only under `$S` and bats temp dirs. Raw output is in `$S`. Those are scratch paths: this report is the only file written in the worktree, so there is no `docs/reviews/execution-logs/` copy. After the last run, `ps -u $(id -u)` filtered for bats, dev-cycle and probe printed nothing. The hallucination-pattern log (`docs/reviews/hallucination-patterns.md`) was read. No claim matches a logged pattern. Claim 38's count of 18 is the kind of figure the log's count patterns record, so it was recounted from the probe files, and it matches.
 
 ---
 
 ## Submitted Claims
 
-## Claim 67: "On a repo holding 18 planted program settings (core.pager, core.sshCommand, core.editor, sequence.editor, gpg.program, diff.external, core.askPass, credential.helper, pager.config, pager.rev-parse, uploadpack.packObjectsHook, core.fsmonitor, a textconv, a filter process, a `!` alias, six hooks, a worktree-config pager, and a global config and include with a pager, fsmonitor and sshCommand), neither section 7c nor `--git-exec-baseline` ran any of them."
+## Claim 38: "For the 18 range-line histories run, `--git-exec-baseline` wrote the baseline only where `--check-answer` on the same commit printed `keep Q-001`, and every ` from PATH:LINE` line came from an entry still OPEN."
 
 **Submitted by:** security-reviewer
-**Location:** `scripts/lib/git-exec-state.sh:60-70`, `scripts/lib/git-exec-state.sh:130-161`, `scripts/dev-cycle.sh:236-241`, `scripts/dev-cycle.sh:810-815`
+**Location:** `scripts/lib/git-exec-state.sh:130-157`, `scripts/lib/dev-cycle-read.sh:1642`
 **Type:** Invariant / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the worktree's own `scripts/dev-cycle.sh` (the whole digest, section 7c included, run once with stdout not a tty and once under a pty via `script`), `--check-answer` and `--git-exec-baseline` (accepting and writing, both without and with a tty), on git 2.39.5, with every plant below shown live except `pager.rev-parse`. It does not establish: the image-installed copy (`claude-home/`); a hooks dir reached only through an embedded repo's relative `core.hooksPath` in global config (the critic's own stated limits); that `pager.rev-parse` would stay unrun on a git version where `rev-parse` honours `pager.<cmd>` (on 2.39.5 the plant is dead even for unhardened git, so its silence proves nothing); and plants keyed to git commands that neither mode runs (receive-side hooks, for example).
+**Scope:** Covers the critic's 18 range-line histories (probe2.bats test 1: 14; test 2: 2 of 3; probe3.bats: 2 of 4) at fe2dd03c, re-run with `--check-answer`'s line printed beside the rule's line, plus a reading of `check_answer`'s final print. It does not establish: range-line histories outside that corpus; the converse (that every `keep Q-001` writes, which the "changed again" and heading checks deliberately break); or whether `check_answer`'s own reading is the right one. Under that reading, an ANSWERED `[1]` entry followed by an answers-file range line `[2]` plus a note or trailing text yields `keep Q-001`, and the baseline is written (see the Goal-Alignment Note).
 **Legibility-target:** for-orchestrator-synthesis
 
-The digest hardens every git call before any read: `git_harden` at `scripts/dev-cycle.sh:159` exports `HARDEN=(core.useReplaceRefs=false core.hooksPath=/dev/null core.fsmonitor=false core.attributesFile=/dev/null ...)` together with `GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_ALLOW_PROTOCOL=none` (`scripts/lib/dev-cycle-read.sh:360-371`). The scan reads each config with `(cd / && git --no-pager config --file "$f" --no-includes --null --list)` (`devcontainer-config/cc-exit-scan.sh:719`, and the same form at `_snap_config`). The baseline mode is dispatched before the digest sections run: `if [[ "$CHECK" == --git-exec-baseline ]]; then ges_ok || {...}; ges_run ges_baseline "${CHECK_ARGS[0]}"; exit` (`scripts/dev-cycle.sh:238-240`). `ges_baseline` (`scripts/lib/git-exec-state.sh:130-157`, read whole) and `ges_run` (`:159-161`) were read whole. Their only git calls are `check_answer` and `ges_base`'s `git rev-parse --path-format=absolute --git-common-dir` (`:70`).
+Static part. `ges_baseline` (read whole, `scripts/lib/git-exec-state.sh:130-157`) reaches the write only through the first case arm, and that arm returns unless the line is exactly `keep ID`:
 
-Probe `$S/probe1.txt` (cwd `$S`, `timeout 900 bash probe1.txt > probe1.log`, exit 0, run ended 2026-12-15T00:29:13-08:00). Each plant is a script that touches its own marker file in `$S/p1/markers`. The 18 plants:
+```bash
+# scripts/lib/git-exec-state.sh:133-141
+  check_answer "$1" > "$2/answer"; out="$(< "$2/answer")"
+  case "$out" in
+    "keep $1"|"drop $1"|"done $1"|"unrecognized $1")
+      ...
+      [[ "$out" == "keep $1" ]] \
+        || { ges_decline "..."; return; } ;;
+```
 
-- **Repo config:** `core.pager`, `core.sshCommand`, `core.editor`, `sequence.editor`, `gpg.program`, `diff.external`, `core.askPass`, `credential.helper`, `pager.config`, `pager.rev-parse`, `core.fsmonitor`, `diff.tc.textconv` (`t.bin diff=tc`), `filter.p.process` (`f filter=p`) and `alias.x = !…`.
-- **Six hooks:** pre-commit, post-checkout, reference-transaction, post-index-change, pre-auto-gc and post-commit.
-- **Worktree config:** `extensions.worktreeConfig` with `config.worktree` `core.pager`.
-- **Global config:** `$HOME/.gitconfig`, which sets `uploadpack.packObjectsHook` and `include.path = g.inc`. `g.inc` sets `core.pager`, `core.fsmonitor` and `core.sshCommand`. `GIT_CONFIG_GLOBAL` was left unset in the probe so that the global plants are live.
+(excerpt ends :141; the enclosing `ges_baseline` continues to :157, read. Every other arm, `open`, `skip` and `*` at :142-150, ends in `return` after `ges_refuse`, before the write at :154-156.) `check_answer` prints a ` from` suffix only for an open entry:
 
-The entry `Q-001 · git-exec-state-<16>` was committed by plumbing with the plants off, so that it trips nothing. Results, from `$S/probe1.log`:
+```bash
+# scripts/lib/dev-cycle-read.sh:1642
+  if [[ -n "$src" && "$hit" == open ]]; then echo "$fr $a from $src"; else echo "$hit $a"; fi
+```
 
-- Digest, no tty: exit 0, first-run listing of every plant (values hashed), `markers after digest1:` empty.
-- `--check-answer Q-001`: `keep Q-001`, markers empty.
-- `--git-exec-baseline Q-001`, no tty: `baseline written: 1dedf4b5…a32a`, markers empty.
-- Digest under `script -qec` (a pty): `unchanged: every record outside the data-only keys matches the baseline.`, `markers after digest2 (tty):` empty.
-- Baseline mode under a pty (`$S/p1/base2.typescript`): `baseline written: 1dedf4b5…`, markers empty.
+(The enclosing `check_answer` runs from :1538 to :1643. Lines :1560-1643 were read, including the range-line branch at :1597-1619.)
 
-Liveness controls, unhardened git in the same repo (each with its marker dir emptied first). The command tripped each marker shown:
+Executed part. Copies of the critic's probes were made with one line added to `both()`: `echo "## CA[$1] => [$ca] RULE => [$rule]" >&3`. They were run from cwd `$S` as `timeout 600 bats --verbose-run probe2.bats > probe2.out` and the same for probe3. Both exited 0. The runs went from 2026-12-15T22:33:50Z to 22:34:05Z (`$S/ts.txt`). Each `both()` call asserts the filter itself: written implies `ca == "keep Q-001"` and the baseline file exists; not written implies `ca != "keep Q-001"` and no file. Every case passed (`ok 1 range-line probe`, `NT=14 NW=4`, `ok 2 plain prose exception control`, `ok 1 later [2] with a note`). The 18 range-line histories, as printed:
 
-| Command | Markers tripped |
-|---|---|
-| `git status` | `core.fsmonitor` and `hook.post-index-change` |
-| `diff -- t.bin` | `diff.external` |
-| `diff --no-ext-diff -- t.bin` | `textconv` |
-| `add f` | `filter.process` |
-| `script -qec "git log -1"` | `wt.core.pager`, and `core.pager` once the worktree pager was moved away |
-| `script -qec "git config --list"` | `pager.config` |
-| `git commit --allow-empty` (no message) | `core.editor` and `hook.pre-commit` |
-| `rebase -i HEAD~1` | `sequence.editor`, `hook.post-checkout` and `hook.reference-transaction` |
-| `commit -S` | `gpg.program` |
-| `ls-remote ssh://nohost.invalid/x` | `core.sshCommand` |
-| `git credential fill` | `credential.helper` and `core.askPass` |
-| `git x` | `alias.bang` |
-| `gc --auto` (gc.auto=1, 600 loose objects) | `hook.pre-auto-gc` |
-| `clone --no-local` | `uploadpack.packObjectsHook` |
-| In a fresh repo holding only the global plants: `git status`, a paged `log` and `ls-remote` | `g.core.fsmonitor`, `g.core.pager` and `g.core.sshCommand` |
+- Writes (6): `answered, agreeing range`, `answered, range noted with own [2]`, `answered, range noted prose`, `closed from a range line`, `range [2] then note` and `range [2] with trailing text`. Every one printed `CA[...] => [keep Q-001] RULE => [baseline written: ...]`.
+- ` from` lines (2): `open, range [1]` printed `[keep Q-001 from docs/human-author/answers-12-9-26.txt:1]` and the rule refused ("...and this mode reads only a closed entry"). `open, range [2]` printed `[drop Q-001 from ...:1]` and was refused. Both entries were filed `OPEN` by `entry OPEN`.
+- The other 10 (4 open-entry skips, 5 answered-entry skips and 1 `drop Q-001`) each refused or declined, with no baseline file.
 
-`hook.post-commit` did not fire in either commit control above, because neither made a commit: the editor aborted one, and the gpg plant wrote no signature for the other. A follow-up control, `$S/probe1b.txt` (`timeout 60`, exit 0, 2026-12-15T00:35:39-08:00, `$S/probe1b.log`), ran `git commit --allow-empty --no-gpg-sign -m c`. It tripped `hook.post-commit`, together with `hook.pre-commit`, `hook.reference-transaction`, `hook.post-index-change` and `core.fsmonitor`.
-
-`script -qec "git -c core.pager= -p rev-parse HEAD"` and `script -qec "git rev-parse HEAD"` tripped nothing. On git 2.39.5, `rev-parse` does not page through `pager.rev-parse`. (Paraphrased — no quote available because this is observed git behaviour, not repo code.)
-
-**Evidence:** `scripts/dev-cycle.sh:159`, `scripts/dev-cycle.sh:236-241`, `scripts/dev-cycle.sh:810-815`, `scripts/lib/dev-cycle-read.sh:360-371`, `scripts/lib/git-exec-state.sh:60-70`, `scripts/lib/git-exec-state.sh:130-161`, `devcontainer-config/cc-exit-scan.sh:719`; output `$S/probe1.log`, `$S/probe1b.log`, `$S/p1/digest1.out`, `$S/p1/digest2.typescript`, `$S/p1/base2.typescript`
+**Evidence:** `scripts/lib/git-exec-state.sh:130-157`, `scripts/lib/dev-cycle-read.sh:1597-1619`, `scripts/lib/dev-cycle-read.sh:1642`, `$S/probe2.bats`, `$S/probe2.out`, `$S/probe3.bats`, `$S/probe3.out`, `$S/ts.txt`
 
 ---
 
-## Claim 68: "The untagged snapshot (the launcher's exit-scan path) produces records identical to the default branch's on a repo with an inside and an outside linked worktree, an embedded repo with a relative hooksPath, a relative hooksPath whose hooks exist only in a loop worktree, relative remotes, an insteadOf rule and a bare repo under `.worktrees/`."
-
-**Submitted by:** security-reviewer (also api-consistency-reviewer)
-**Location:** `devcontainer-config/cc-exit-scan.sh:999-1092`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `git_exec_snapshot WS WS` (untagged) at HEAD against `refs/heads/main`'s `cc-exit-scan.sh` (with the same `cc-gitdir.sh`, byte-identical on both), on one scratch repository holding every listed feature, plus an embedded repo's linked worktree, a legacy `remotes/` file, a `pushInsteadOf` rule and a remote reaching the bare repo under `.worktrees/`. Stdout was byte-identical, stderr was identical and the exit codes matched, on the clean repo and on one single-fault case. It does not establish: the launcher's callers of the snapshot (`git_exit_scan`'s comparison and messages were not run); repos with other features; the two divergences the critic itself stated (the first-named reason when two reads fail, the oversized embedded `.git` message), which were not exercised.
-**Legibility-target:** for-orchestrator-synthesis
-
-Off tag mode, the new record helper appends exactly what the old code appended. `_snap_add() { if [ -n "$_snap_tagon" ]; then _snap+="$1"$'\t'"$_snap_tag"$'\n'; else _snap+="$1"$'\n'; fi }` (`devcontainer-config/cc-exit-scan.sh:196-198`). A C record gets its position only `[ -z "$_snap_tagon" ] || rec+=$'\t'"$n"` (`devcontainer-config/cc-exit-scan.sh:523`). The walk's dedup moved from `_snap_rwseen`/`_snap_seen` to `_snap_once`, keyed `"$_snap_tag|$1"`. Off tag mode, `_snap_tag` stays `-` (`devcontainer-config/cc-exit-scan.sh:1001,1053-1054,1061`), so the dedup is one set as before. (Paraphrased — no quote available because the equivalence spans the diff's eleven hunks; the execution below is the evidence.)
-
-Probe `$S/probe2.txt` (cwd `$S`, `timeout 600 bash probe2.txt > probe2.log`, exit 0) and `$S/probe2b.txt` (`timeout 300 bash probe2b.txt | tee probe2b.log`, exit 0, ended 2026-12-15T00:30:11-08:00). Each sources `main/cc-exit-scan.sh` (`git show refs/heads/main:…`) and `head/cc-exit-scan.sh` in turn, each in its own subshell, and runs the snapshot on `$S/p2/repo`. Results:
-
-- **Clean repo:** `ok: rc main=0 head=0; records main=102 head=102`, `ok: stdout byte-identical`, `ok: stderr identical (0 bytes)`, both sha256 `72f1a486…879b`. The records include `hook repo/.worktrees/in/.lh/pre-commit` (the loop-worktree-only hook), `hook repo/emb/hk/pre-commit`, the `embwt` worktree's `.git`, `remote repo/./up.git`, `remote repo/ins/` (the insteadOf target) and the legacy remote.
-- **With a remote reaching `.worktrees/b.git`:** `main rc 0`, `head rc 0`, `ok2: byte-identical`, 115 records, including `hook repo/.worktrees/b.git/hooks/update`.
-- **Fault (`chmod 000 .git/worktrees/lw`):** `fault: rc main=1 head=1`. Stdout was empty on both. Both printed the same reason (`cannot list everything under …/repo/.git: find: … Permission denied`).
-
-**Evidence:** `devcontainer-config/cc-exit-scan.sh:196-203`, `devcontainer-config/cc-exit-scan.sh:523`, `devcontainer-config/cc-exit-scan.sh:999-1094`; output `$S/probe2.log`, `$S/probe2b.log`, `$S/p2/ok.main.out`, `$S/p2/ok.head.out`, `$S/p2/ok2.main.out`, `$S/p2/ok2.head.out`
-
----
-
-## Claim 69: "Across the test corpus (116 cases) and four close-path cases (an open 7c entry that already holds the owner's own `Q-001: [2]`, `seen` or prose line, plus an answers-file line `Q-001: [1]`; before and after the cycle closes it), `--git-exec-baseline` wrote the baseline only when `--check-answer` on the same commit printed `keep Q-001`."
-
-**Submitted by:** security-reviewer
-**Location:** `scripts/lib/git-exec-state.sh:130-157`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the "write only if `--check-answer` prints exactly `keep Q-001`" direction. It was checked case by case, with both the printed line and the baseline file's existence tested, over the corpus test's 116 cases and 8 close-path checks: four own-line variants (none, `Q-001: [2]`, `Q-001: seen`, `No, revert this.`) with an answers-file `Q-001: [1]`, each before and after the close. It does not establish: the converse (that `keep` always writes; the corpus's 64 writes all paired with `keep`, but that is not the claim); a separate `--check-answer` run after the default branch moves (the critic's stated limit); entry shapes outside this corpus.
-**Legibility-target:** for-orchestrator-synthesis
-
-The only write is reached past the `case "$out" in "keep $1") ;;` arm, which matches the whole printed line. Every other arm `return`s (`scripts/lib/git-exec-state.sh:133-147`). It is then gated on the heading regex, the hash prefix and `[[ ! -d "$b" ]] && t="$(mktemp -- "$b.XXXXXX")"` before `mv -f -- "$t" "$b"` (`scripts/lib/git-exec-state.sh:148-156`; function read whole to `:157`).
-
-Probe: a scratch copy of the test file, `$S/p3/ges.bats`, with `DC` pointed at the worktree's `scripts/dev-cycle.sh`, an `echo "CORPUS NT=$NT NW=$NW" >&3` before the corpus test's closing checks, and one added test that uses the file's own `entry`, `afile`, `ans` and `both` helpers. `both` checks, per case, that a write pairs with `keep Q-001` and the file existing, and that a non-write pairs with anything else and no file. Command `timeout 600 bats -f 'accept rule is a filter|probe: close-path' ges.bats > bats3.log` (cwd `$S/p3`, exit 0, 2026-12-15T00:30:27 to 00:31:07-08:00). Output:
-
-- `CORPUS NT=116 NW=64`, then `ok 1 the accept rule is a filter …`.
-- **Close-path, before the close:** all four refused with `refuse baseline: Q-001 is not marked ANSWERED … (keep from docs/human-author/answers-12-9-26.txt:1), and this mode reads only a closed entry`.
-- **After the close:**
-  - No own line: `baseline written: 448eb3ef…` with `--check-answer` `keep Q-001`.
-  - Own `[2]`: `refuse baseline: its entry … reads drop but …answers-12-9-26.txt:1 reads keep` (`--check-answer`: the same skip).
-  - Own `seen`: likewise, with `unrecognized`.
-  - Own prose `No, revert this.`: `baseline written: 448eb3ef…`, with `--check-answer` `keep Q-001`.
-- `CLOSE NT=8 NW=2`, then `ok 2`.
-
-The prose case's write is consistent with the claim (`keep` was printed). It is the residual the shared context records (check_answer reads that prose as no answer line).
-
-**Evidence:** `scripts/lib/git-exec-state.sh:130-157`, `test/scripts/git-exec-state.bats:44-62`, `test/scripts/git-exec-state.bats:150-240`; output `$S/p3/bats3.log`, probe file `$S/p3/ges.bats`
-
----
-
-## Claim 70: "The post-scan pipeline (`GES_PERL`, `sort -u`, `sha256sum`, `ges_split`'s single awk pass) runs in milliseconds on this checkout's records (about 740) and is linear in the record count; all of section 7c's cost is the scan's walk."
+## Claim 39: "Section 7c's digest path does not call `check_answer`, so main's range-line reader (per-range-line `git blame`) adds no cost to the digest."
 
 **Submitted by:** performance-reviewer
-**Location:** `scripts/lib/git-exec-state.sh:57-58`, `scripts/lib/git-exec-state.sh:67-70`, `scripts/lib/git-exec-state.sh:72-78`
+**Location:** `scripts/dev-cycle.sh:817-822`, `scripts/lib/git-exec-state.sh:85-110`
+**Type:** Architectural / Performance
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the whole plain digest at fe2dd03c (section 7c and every other section) on a repo holding an open entry and an answers-file range line that reaches it: neither `check_answer`, `answers_index` nor `git blame` runs. It does not establish the cost of `--check-answer` or `--git-exec-baseline` themselves, which do run the reader (the positive control below), or the cost that the dev cycle's own per-entry `--check-answer` calls add outside the digest.
+
+Section 7c calls only `ges_ok`, `ges_recorded` and `ges_run ges_section`:
+
+```bash
+# scripts/dev-cycle.sh:819-822
+if ! ges_ok; then echo "**Git exec state was NOT checked** — ..."
+else rec=0; ges_t=$SECONDS; ges_recorded && rec=1; ges_run ges_section "$rec" || true
+  # Shown because the scan's walk of the checkout is most of a digest's time.
+  echo "Section 7c took $((SECONDS - ges_t)) s."; fi
+```
+
+`ges_recorded` is `rawfile` plus `grep` over cycle records (`scripts/lib/git-exec-state.sh:112`), and `rawfile` is a `realpath` check (`scripts/lib/dev-cycle-read.sh:162`). `ges_section` (`:85-110`, read whole) calls `ges_load`, `ges_snapshot`, `ges_hash`, `ges_base`, `ges_split`, `scan_diff`, `scan_vis`, `ges_list` and `ges_tail`, and no `check_answer`. The only `check_answer` call in `scripts/dev-cycle.sh` is the `--check-answer)` mode arm at :257 (paraphrased — no quote available because the claim covers the absence of a call: `grep -n 'check_answer\|answers_index' scripts/dev-cycle.sh devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh` hits only :257 and two header comments).
+
+Executed. A temp repo `$S/c39/repo` was given Q-001 and Q-002 OPEN and `docs/human-author/answers-12-9-26.txt` holding `Q-001..002: [1]`. From that repo as cwd, two runs were traced with `bash -x`. `DEV_CYCLE_SCRUBBED=1` was set because without it `scrub_reexec` re-runs the script without `-x`. The commands were `DEV_CYCLE_SCRUBBED=1 timeout 300 bash -x <wt>/scripts/dev-cycle.sh > ../digest.out 2> ../trace.txt` (exit 0) and the same with `--check-answer Q-001` (exit 0, `../trace-ca.txt`). Both ran between 2026-12-15T22:34:37Z and 22:34:38Z. Results: the digest trace has 2,359 lines, 1 `ges_section` call, and 0 `check_answer`, 0 `answers_index` and 0 `git blame`. It printed `## 7c`. The `--check-answer` control trace has 1 of each of `check_answer`, `answers_index` and `git blame`, and printed `keep Q-001 from docs/human-author/answers-12-9-26.txt:1`.
+
+**Evidence:** `scripts/dev-cycle.sh:257`, `scripts/dev-cycle.sh:817-822`, `scripts/lib/git-exec-state.sh:85-112`, `scripts/lib/dev-cycle-read.sh:162`, `$S/c39/trace.txt`, `$S/c39/trace-ca.txt`, `$S/c39/digest.out`, `$S/c39/ca.out`
+
+---
+
+## Claim 40: "The merge of main did not change the t20 differential test's run time measurably: 78 s at dffa3867 and 75 s at fe2dd03c, back to back under the same load."
+
+**Submitted by:** performance-reviewer
+**Location:** `test/scripts/git-exec-state.bats:147-218`
 **Type:** Performance
 **Verdict:** Mostly accurate
-**Confidence:** High
+**Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers wall-clock times of the scan and each later step on `/workspace` at the time of the run (741 raw records, 585 kept), and the steps' scaling on synthetic record files of 1x, 4x, 16x and 64x that size. The record count, the milliseconds and the "scan is the cost" parts hold. "Linear" holds only approximately: `sort -u` is O(n log n), and measured growth per 4x records is 4.2x to 4.9x. It does not establish: `scan_diff`'s cost on a large changed or first-run listing beyond the one measured here; timings on other hosts or under load; the scan's own complexity.
-**Legibility-target:** for-author
+**Scope:** Covers t20's wall time at dffa3867 against fe2dd03c on this host (16 cores, load average 12 to 18): no difference shows above a same-commit spread of about 14 s. It does not establish that the merge alone is the change measured, because the two endpoints also differ by 7de62b97, which edits `scripts/lib/git-exec-state.sh`. It also does not establish that a difference smaller than about 15 to 20% would show, or the timing of any test other than t20.
 
-The steps: `perl -e "$GES_PERL" "$GES_DATA" < "$1.raw" > "$1.kept" && LC_ALL=C sort -u -- "$1.kept" > "$1"` (`scripts/lib/git-exec-state.sh:67`). `ges_hash() { awk -v re="$GES_ALLOW" '$0 !~ re' "$1" | sha256sum | cut -c1-64; }` (`:70`). `ges_split` is one `awk` over both files (`:72-78`). `GES_PERL` (`:32-58`, read whole) makes one pass to bucket records by context, one pass per context over its own records, one output pass, and one `s///ge` per output line. Its loops are linear apart from hash-table growth. (Paraphrased — no quote available because the loop structure spans `:36-58`.)
+The critic's two numbers fit its own artifacts (paraphrased — no quote available because the evidence is file timestamps, not code). `crit/perf/new` was extracted at 14:28:07-08:00. `t20-old.out` was last written at 14:29:25 (78 s later) and `t20-new.out` at 14:30:40 (75 s after that). Both read `ok 1 the accept rule is a filter on --check-answer: ...`. `crit/perf/old/.../git-exec-state.bats` is byte-identical to `git show dffa3867:test/scripts/git-exec-state.bats`, and `new` to fe2dd03c's copy. t20's body (`:147-218`) is unchanged between the two commits. `git diff dffa3867 fe2dd03c -- test/scripts/git-exec-state.bats` touches only :239-241 (t21) and the new tests at :260 and :268.
 
-Probe `$S/probe4.txt` (cwd `$S`, `timeout 120 bash probe4.txt > probe4.log`, exit 0, 2026-12-15T00:31:33 to 00:31:39-08:00). It sources the worktree's lib, sets git_harden's environment, `cd /workspace` (reads only) and times each step with bash `time`:
+Executed re-measure. Both commits were extracted with `git archive <c> | tar -x -C $S/t-<c>`. From cwd `$S`, the runs alternated old, new, old, new: `timeout 280 bats -f '^the accept rule is a filter' t-<c>/test/scripts/git-exec-state.bats`. Every run exited 0. From `$S/timing.txt`:
 
-| Step | Time |
-|---|---|
-| scan (`git_exec_snapshot … tags …`) | 5.521 s, `records=741` |
-| `GES_PERL` | 0.007 s |
-| `sort -u` | 0.002 s (`kept=585`) |
-| `ges_hash` | 0.001 s |
-| `ges_split` vs an empty baseline | 0.001 s |
-| `ges_split` vs an equal baseline | 0.005 s |
+| Commit | Start (UTC) | Seconds | Load (1/5/15) |
+|---|---|---|---|
+| dffa3867 | 22:35:08 | 70.8 | 15.93 18.17 17.57 |
+| fe2dd03c | 22:36:19 | 64.5 | 11.86 16.69 17.10 |
+| dffa3867 | 22:37:23 | 74.8 | 17.67 17.28 17.27 |
+| fe2dd03c | 22:38:38 | 78.5 | 18.20 17.83 17.48 |
 
-Synthetic copies (paths re-prefixed per copy):
+The cross-commit differences (-6.3 s and +3.7 s) point in opposite directions and are smaller than the 14 s between fe2dd03c's own two runs. "No measurable change" therefore holds at this noise floor. The precise version: "between dffa3867 and fe2dd03c (the merge plus 7de62b97 and 6c54e869), t20's time did not change beyond run-to-run noise of about 15 s on a loaded host". The attribution to "the merge" alone is not isolated, which keeps this claim at Mostly accurate.
 
-| Copies | Raw records | perl | sort | hash | split |
-|---|---|---|---|---|---|
-| K=1 | 741 | 0.008 s | 0.001 s | 0.001 s | 0.002 s |
-| K=4 | 2964 | 0.015 s | 0.002 s | 0.002 s | 0.005 s |
-| K=16 | 11856 | 0.044 s | 0.004 s | 0.006 s | 0.013 s |
-| K=64 | 47424 | 0.199 s | 0.019 s | 0.025 s | 0.064 s |
-
-From K=16 to K=64 (4x records) the steps grow 4.5x, 4.75x, 4.2x and 4.9x. That is near-linear, slightly above.
-
-Probes `$S/probe4b.txt` (`> probe4b.log`) and its first-run variant (`> probe4c.log`), both under `timeout 120`, exit 0, ended 2026-12-15T00:32:03-08:00. They timed the whole section body. `ges_load` took 0.007 s. `ges_run ges_section` took 4.992 s (the missing-baseline path) and 4.998 s (the first-run listing with `scan_diff` over all records). So the non-scan share of section 7c is a few tens of ms out of about 5 s.
-
-A precise version would say: "near-linear (sort is O(n log n)); the scan is over 99% of the section's time".
-
-**Evidence:** `scripts/lib/git-exec-state.sh:32-58`, `scripts/lib/git-exec-state.sh:60-78`, `scripts/lib/git-exec-state.sh:85-110`; output `$S/probe4.log`, `$S/probe4b.log`, `$S/probe4c.log`
-
----
-
-## Claim 71a: "an embedded repository's shared git dir is walked once per linked worktree of it whose `.git` file `find` lists before the embedded repository's own `.git`"
-
-**Submitted by:** performance-reviewer
-**Location:** `devcontainer-config/cc-exit-scan.sh:1047-1055`
-**Type:** Behavioral / Performance
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers which worktree contexts re-walk the embedded repository's common dir, for one embedded repository with three linked worktrees under five list orders. It does not establish the walk count for nested embedded repositories, or for worktrees whose private dirs are outside the common dir's `worktrees/`.
-**Legibility-target:** for-author
-
-The repeat is not limited to the worktrees listed before the repository's `.git`. Once any one of them is listed first, every linked worktree of the repository gets its own walk of the shared git dir. The first worktree context's walk of the common dir reaches `_snap_nested "$real/worktrees" tag` (`devcontainer-config/cc-exit-scan.sh:963`). That sets each sibling's own context: `_snap_tag="$(printf '%q' "$real/${f%%/*}")"` (`:889`). Each sibling's private dir then reaches the common dir through `commondir`: `if [ -n "$line" ] && [ -d "$c" ] && _snap_inside_ws "$c"; then _snap_gitdir "$c"` (`:916`). `_snap_once` lets each context walk it once, because it refuses only when `"-|$1"` or `"$_snap_tag|$1"` was seen (`:202-205`).
-
-Probe `$S/probe5.txt` (cwd `$S`, `timeout 600 bash probe5.txt > probe5.log`, exit 0, ended 2026-12-15T00:33:27-08:00). The real `find` order was `wb/.git, .worktrees/in/.git, emb/.git, emb/.worktrees/wc/.git, wa/.git`. Only `wb` precedes `emb/.git`, yet in that order (`[natural]`) the contexts that recorded `emb/.git/config` were `- emb/.git/worktrees/wa emb/.git/worktrees/wb emb/.git/worktrees/wc`. Per-context record counts (`$S/probe5b.log`): 28 each for wa, wb and wc in the natural order, against 8 each when `emb/.git` is forced first.
-
-A precise version would say: "walked once per linked worktree of it, all of them, when any of its worktrees' `.git` files is listed before its own `.git`".
-
-**Evidence:** `devcontainer-config/cc-exit-scan.sh:200-205`, `devcontainer-config/cc-exit-scan.sh:880-892`, `devcontainer-config/cc-exit-scan.sh:898-964`, `devcontainer-config/cc-exit-scan.sh:1047-1061`; output `$S/probe5.log`, `$S/probe5b.log`, `$S/p5/snap.natural`, `$S/p5/snap.emb-first`
-
----
-
-## Claim 71b: "The repeated worktree-context walks never change section 7c's hash: `GES_PERL` drops the context field, and the duplicated records are not under the worktree's private dir, so they are neither dropped by the worktree rule nor split into distinct output lines. So the 7c hash does not depend on `find`'s readdir order."
-
-**Submitted by:** performance-reviewer
-**Location:** `devcontainer-config/cc-exit-scan.sh:1047-1055`, `scripts/lib/git-exec-state.sh:32-58`
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers one checkout holding an embedded repository (with a relative hooksPath, a relative remote and three linked worktrees, two at the checkout's top level and one under its own `.worktrees/`) plus the checkout's own loop worktree, under five orders of the embedded-repo pass's list. Section 7c's printed hash line and the kept records were identical in every order. It does not establish orders `find` would produce that the shim cannot express: the shim permutes only that pass's output list, never the readdir of the nested `find` calls. Nor does it establish other layouts: nested embedded repos, `.git` links, or container-form `.git` files.
-**Legibility-target:** for-orchestrator-synthesis
-
-The code drops the context. Records are bucketed by `push @{$by{$f[-1]}}, \@f;` and the field is removed by `pop @$f;` before output (`scripts/lib/git-exec-state.sh:38,46`). Entry-order records are keyed `"$t\t$x"` but printed as `"F\tentry-order\t$cf\t" . hn(...)` without `$t` (`:57`). The output is a set, `$out{join("\t", @$f)} = 1` (`:56`), and is then `sort -u`'d (`:67`). The worktree rule drops a context's records only when they lie under `$t` or `$drop{$t}` (`:47`). The duplicated common-dir records (`…/emb/.git/config`, hooks and so on) are under neither.
-
-The order could not be forced with real readdir. In the sandbox (overlayfs), `find` returned names in a name-determined hash order, the same for two dirs created in opposite orders (`x/wb x/emb x/wa` and `y/wb y/emb y/wa`). Same-tree layouts therefore cannot differ in order, and renamed layouts change the recorded paths.
-
-So probe `$S/probe5.txt` puts a strict PATH shim for `find` first in PATH. It reorders only the argv `-P WS -mindepth 2 -name .git -print0` and execs the real `find` for every other call, unchanged. It ran the tagged snapshot and the full digest (`bash scripts/dev-cycle.sh` from the worktree) per order: `natural`, `reverse`, `sorted`, `emb-first` and `emb-last`. The shim log shows 2 calls per order, each with 5 entries.
-
-- **Raw tagged snapshots differ by order:** 120 records in the natural, reverse and emb-last orders, 60 in the sorted and emb-first orders.
-- **Kept records do not differ** (`$S/probe5b.log`): `kept=36 sha=815561eb0789d0a8` in all five orders, `under-worktree-private-dirs=0`, `emb-config-lines=9`.
-- **Section 7c printed `Git exec state hash: 9bb47ebecc796e8bbad66d6bf4162630e6d7df01284cb1acfc2f661a5ca594f6` in all five orders,** each with rc 0.
-
-**Evidence:** `scripts/lib/git-exec-state.sh:32-58`, `scripts/lib/git-exec-state.sh:67`, `devcontainer-config/cc-exit-scan.sh:321-327`, `devcontainer-config/cc-exit-scan.sh:1043-1061`; output `$S/probe5.log`, `$S/probe5b.log`, `$S/p5/digest.*`, `$S/p5/shim.log`
+**Evidence:** `test/scripts/git-exec-state.bats:147-218`, `$S/timing.txt`, `$S/t20-dffa3867-2026-12-15T22:35:08Z.out`, `$S/t20-fe2dd03c-2026-12-15T22:36:19Z.out`, `$S/t20-dffa3867-2026-12-15T22:37:23Z.out`, `$S/t20-fe2dd03c-2026-12-15T22:38:38Z.out`, `/tmp/claude-1000/s/734394738561/scratchpad/2026-12-15-git-exec-state-answer-filter/crit/perf/t20-old.out`, `/tmp/claude-1000/s/734394738561/scratchpad/2026-12-15-git-exec-state-answer-filter/crit/perf/t20-new.out`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 71a** (`devcontainer-config/cc-exit-scan.sh:1047-1055`): the repeated walk of an embedded repo's shared git dir happens once for every linked worktree of it, not only for those listed before its `.git`. One worktree listed first is enough, because the nested `worktrees/` walk gives each sibling its own context. The hash conclusion (71b) is unaffected. The walk count, which is the performance-relevant part, is understated.
+(none)
 
 ### Stale
-- none
+(none)
 
 ### Mostly Accurate
-- **Claim 70** (`scripts/lib/git-exec-state.sh:57-78`): "linear" should be "near-linear (`sort -u` is O(n log n))". Measured growth is 4.2x to 4.9x per 4x records. "All of section 7c's cost" should be "over 99%": a 5.0 s section body against about 0.02 s of post-scan steps and 0.007 s for `ges_load`.
+- **Claim 40** (`test/scripts/git-exec-state.bats:147-218`): the dffa3867-to-fe2dd03c comparison also spans 7de62b97 and 6c54e869, and the same-commit noise is about 14 s. Say "no change beyond about 15 s of noise between those commits", not "the merge did not change it".
 
 ### Unverifiable
-- none
+(none)
 
 ## Goal-Alignment Note
-- Success criterion (restated verbatim): A markdown report saved to /workspace/.worktrees/wt-2026-12-15-git-exec-state-answer-filter/docs/reviews/code-fact-check-submitted-claims-2026-12-15-feat-git-exec-state-answer-filter.md, structured per the code-fact-check skill's "Submitted claims" section, with a verdict on each of the five submitted claims.
+- Success criterion (restated verbatim): a code-fact-check report of the submitted claims saved to docs/reviews/code-fact-check-submitted-claims-2026-12-15-feat-git-exec-state-answer-filter.md with a Commit: fe2dd03c line, claims numbered from 38.
 - Answered: yes
-- Out of scope: the image-installed path and the global-config embedded relative hooksPath (claim 67, the critic's own limits); `git_exit_scan`'s callers and the two known fault-message divergences (claim 68); the converse of claim 69; a hallucination-log entry (71a is a miscount of walks, not a fabricated symbol, and the brief allows writing no other file).
-- Escalate: Claim 71a: the performance-reviewer's description of when the shared git dir is re-walked understates the repeat. If the performance finding sizes the cost of that walk, it should be re-read as "every linked worktree of the embedded repo, once any is listed first".
+- Out of scope: new claims (none harvested); whether `check_answer`'s reading of range lines is right (main's code, not this branch's).
+- Escalate: Claim 38's residue, for the orchestrator to weigh and not a verdict change. With an entry ANSWERED `[1]`, a later answers-file line `Q-001..002: [2]` plus a following note, or `Q-001..002: [2] (both wrong)`, makes `--check-answer` print `keep Q-001`, and `--git-exec-baseline` writes the baseline. The same `[2]` on a line of the entry's own (`Q-001: [2] (wrong)`) refuses ("reads keep but ...:1 reads drop"). This is because `check_answer` reads a refused range line as prose (`res=unrecognized`, `scripts/lib/dev-cycle-read.sh:1609-1613`), and prose never conflicts with a recorded answer. The filter property holds, since the rule writes only on `keep`, but the owner's later range `[2]` does not stop the write. The critic's own probe3 shows it, and so does this re-run (`$S/probe3.out`).
 - Questions I would have asked: none
-- Decisions I made: (1) Forced the `find` order with a strict PATH shim that reorders only the embedded-repo pass's list, because overlayfs readdir order is name-determined and could not be varied with identical paths. (2) Ran claim 67's plants under both a pipe and a pty, and ran the whole digest rather than section 7c alone. (3) Split claim 71 into 71a and 71b on verdict divergence. (4) Kept execution logs in the scratch directory, not under `docs/reviews/execution-logs/`, per the brief's single-file rule.
+- Decisions I made: (1) Re-ran the critic's probes with `--check-answer`'s line printed, because the originals printed only the rule's line. (2) Ran claim 39 over the whole digest under `bash -x` with `DEV_CYCLE_SCRUBBED=1`, plus a `--check-answer` positive control. (3) Re-measured claim 40 as two alternating pairs from `git archive` extracts, not a git worktree, to write nothing in the repo. (4) Kept the execution logs in the scratch directory under the single-file rule.
