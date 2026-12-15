@@ -29,6 +29,7 @@ The index below is generated — edit entries, not the table.
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, the 917-line hook th... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-486](#q-486--merge-2026-12-14-override-log-prefilter-55d31cfdece5) | you: judgment | Merge the override-log pre-filter at 55d31cfd, with its one known gap (rubric row A1) left for a follow-up ... | 2026-12-15 |
+| [Q-487](#q-487--merge-gate-2026-12-15-git-exec-state-answer-filter-b6bbb898166d) | you: judgment | Merge the git exec-state check's redesign at its new tip b6bbb898, the same design you approved at 235efefa... | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
@@ -358,3 +359,63 @@ TIP: 55d31cfdece554308e1cdfbf1ceb139187d1bb29
 > build-loop-check, approval-reask-scan and code-review format-contract bats pass, and so
 > does hermeticity-lint. confine-tests.sh --probe exits 3: "confine-tests: NO CONFINEMENT
 > PRIMITIVE AVAILABLE — refusing to run."
+
+### Q-487 · merge-gate-2026-12-15-git-exec-state-answer-filter-b6bbb898166d
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Merge the git exec-state check's redesign at its new tip b6bbb898, the same design you approved at 235efefa (Q-483 [1]), now with main merged in and one more full review pass?
+
+**If you say no:** nothing merges. The digest still has no git exec-state check, so a new git hook or code-running git setting in a checkout is not flagged (the gap Q-350 R2 asked to close).
+
+Why you are asked again: your Q-483 [1] approved tip 235efefa. The gate then refused that merge because the branch conflicted with main, and the loop was sent back (dispatch 3 of 4). An approval names one tip, and this one's code differs.
+
+What changed since 235efefa:
+- **Main merged in** at fe2dd03c. Two conflicts, both resolved by keeping both sides: the reader's contract-table test rows in `scripts/lib/dev-cycle-read.sh` and the rows of `docs/reviews/override-log.md`.
+- **What that merge brought:** main's range-line reader, so `check_answer` (the cycle's answer reader, behind `--check-answer`) now reads `Q-A..B: [N]` lines in your answers files. That reader is this check's input: the accept rule writes the new git-state baseline only when `check_answer` prints keep for the entry.
+- **A final confirming review** over the whole branch (/code-review, three fact-check runs) found no red. By the loop's account every reviewer ran range-line histories (6 to 18 each) against the accept rule, and it held. Its fixes, A33 (stale statements in a lib comment, the skill and two research docs), were then checked by the fix-drift lite check, which flagged two documentation rows; both are fixed (f199793e).
+- **Size:** code outside `docs/` is now 13 files, 669 lines added and 66 removed (735 by the loop's count; limit about 800).
+
+One new residual, in main's reader and not in this branch's code (rubric row A32): if you close a git-state entry with [1] and later write a range line picking [2] that has a comment after it or on the next line, the reader takes that line as prose, keeps your [1], and the baseline is written. A plain `Q-NNN: [2]` line does refuse. Fixing it changes what `check_answer` reads, which the brief puts out of scope. The loop recorded it in a new override-log row and in its research doc's "For the dev cycle" section; the cycle files it as roadmap work if this merges.
+
+Unchanged from Q-483: the paths self-merge's floor refuses (the gate's own code: `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, the new `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `skills/dev-cycle/SKILL.md`; and two enforcement files, `devcontainer-config/cc-exit-scan.sh` and `devcontainer-config/install.sh`), no symlink or gitlink, the 7c entry route [1] accept / [2] drop (rubric row C17), and decision 036's revisit trigger (`docs/decisions/036-cc-isolated-repo-split.md`: one commit touches `devcontainer-config/` and `skills/` together), which fires on this merge and becomes roadmap work, not a reason to refuse.
+
+**What an attacker would want here:** a stranger whose text reaches a session (a web page, another repo's feedback file, a pasted log) gets that session to plant a git hook or a code-running git setting. They then want the 7c check to stay quiet, or to accept the change without your keep (now also through a range line in an answers file, the A32 case). Or they want `cc-exit-scan.sh`, which cc-isolated sources on the host at the end of every container session, to run something.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md`, 1 red and 39 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3, 3 (the loop's own count, not checked). The earlier rubrics `docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md` (fact-check runs 1, 3, 3, 3, 3) and `docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md` (1, 3, 3, 3) are each followed by 3 fix commits on this branch; they belong to the designs this branch carries over. The "1 red" is row R3 of the replaced accept rule, carried over and fixed on this branch, as in Q-483.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges b6bbb898. The check runs from the next image release | The release paste, and two host checks the cycle files after the release | A defect in the scan or the accept rule lands in gate code and an enforcement file. Undoing it is one revert plus a release |
+| **[2] drop** | The brief closes and nothing merges | None now | The git exec-state check stays unbuilt (Q-350 R2) |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 4 of 4, its last) | Another merge entry later | The loop spends its last run |
+
+- **Why it's yours:** gate code and two enforcement files, re-asked because the tip changed.
+- **Read:** the rubric above (rows A32, A33, C35 to C39) and `docs/working/research-2026-12-15-git-exec-state-answer-filter.md` (Review section, iteration 4), both on branch `feat/git-exec-state-answer-filter`; `git diff 235efefa b6bbb898 -- scripts skills devcontainer-config` for what changed since your Q-483 approval.
+- **Blocks:** roadmap In flight "Git exec-state flag in the digest: the accept rule as a filter on the answer reader".
+- **Interim:** nothing merges; the branch stays at its ready marker, b6bbb898.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: b6bbb898166d8de15f949c7bbf6d50f8be22cc4b
+
+`--check`'s lines other than its 131 `path` lines (all listed by `git diff --name-status refs/heads/main...b6bbb898`), as printed:
+
+> ok docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md b6bbb898166d8de15f949c7bbf6d50f8be22cc4b 6f7bf9543c3cb90aa327160e0cbf6d798e7d7b6c
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: superseded docs/reviews/code-review-rubric-2026-12-07-feat-git-exec-state-c2.md by docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md (not read)
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: superseded docs/reviews/code-review-rubric-2026-12-08-feat-git-exec-state-c2.md by docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md (not read)
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: superseded docs/reviews/code-review-rubric-2026-12-10-feat-git-exec-state-accept-rule.md by docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md (not read)
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: stale docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md: 3 fix(...) commits on feat/git-exec-state-answer-filter follow its last change in ea6f9de23401
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md: 1, 3, 3, 3, 3 (the loop's own count, not checked)
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: stale docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md: 3 fix(...) commits on feat/git-exec-state-answer-filter follow its last change in ea6f9de23401
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md: 1, 3, 3, 3 (the loop's own count, not checked)
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: clean docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md: 1 red and 39 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md: 1, 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions; `--marker` cut 2 lines at 300 bytes):
+
+> ok docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md b6bbb898166d8de15f949c7bbf6d50f8be22cc4b
+> No question for the owner. Notes for the cycle's merge entry:
+>
+> - The gate's conflict refusal is resolved: the default branch is merged in at fe2dd03c (two conflicts, both kept from both sides: the reader's contract-table test columns and the override log).
+> - That merge brought main's range-line reader (check_answer now reads "Q-A..B: [N]" lines in an owner's answers file). A fresh final review pass (/code-review, three fact-check runs) found the accept rule still writes the 7c baseline only when check_answer prints "keep" for the entry, in every range
+> - One new residual, the reader's and not this branch's (rubric row A32 in docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md): if the owner closes a 7c entry with [1] and later writes a range line picking [2] with a comment after it or on the next line, check_answer read
+> - Size 735 code lines against main (limit about 800). Tests pass; hermeticity-lint passes; scripts/confine-tests.sh --probe exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
