@@ -55,14 +55,14 @@ Rules in D, each a superset step for one of Step 3.5's rules (the script header 
 - `mention`: the row names a path that a changed line names (substantive rule, for design docs and briefs that discuss code they do not change; the `answers-2026-09-20` rows in the 2026-12-03 design review were reached only this way). Changed lines under `docs/reviews/` are left out: rubrics and the log itself cite every path.
 - `ident`: the row names a function defined on a changed line or a name in a hunk header (git's default rule: the nearest line above the hunk that starts with a letter, `_` or `$`, often but not always the enclosing function; this repo sets no diff driver) or a snake_case or SCREAMING_CASE word on a changed code line (substantive rule's "function moved" example). Plain lowercase words are dropped: `land`, `check` and `names` are function names here too, and each matched 36 to 116 rows.
 - `branch` and `commit`: overrides from earlier passes of the same loop, and `Accepted-immutable` rows about this branch's commits.
-- `nopath`: a row with no path-like token at all (3 rows) is always printed. A row whose only path-like token is its PR ref (405 rows, 158 KB) is not: printing those always would add about a third of the log to every run. They are reached by `branch`, `commit`, `ident` or `mention`, and otherwise only a full read would show them. Pass 1's fact-check found this gap (the rule first claimed to cover every row that names no file); the recall check below is the evidence that it costs little, and it is the open question at the end of this doc.
+- `nopath`: a row with no path-like token at all (3 rows) is always printed. A row whose only path-like token is its PR ref (405 rows, 158 KB) is not: printing those always would add about a third of the log to every run. They are reached by `branch`, `commit`, `ident`, `mention` or (for a PR ref directly under a changed file's directory, such as `docs/relax-referenced-prose-stops`) `subsystem`, and otherwise only a full read would show them. Pass 1's fact-check found this gap (the rule first claimed to cover every row that names no file); the recall check below is the evidence that it costs little, and it is the open question at the end of this doc.
 
 ### Other choices (one line each)
 
 - Interface: `--range` and the script runs `git diff` and `git rev-list` itself, over a piped diff, because commits for the `commit` rule need the range anyway and the call is one line in the skill. Scopes that are not a git range (`--files`, `--staged`, `--pr`) read in full.
 - Output: verbatim rows prefixed `L<line> <rules>`, so a rubric can cite the log line and see why each row was printed.
 - An empty diff exits 2, not "0 rows": a filter that saw no input must not report "no overrides matched" (FP-070, FP-120).
-- A line in the entries section that is not a dated row exits 2: a format change falls through to the full read rather than dropping rows silently.
+- A table line above the header, or a line after it that is neither blank, a dated row nor a `|---` line, exits 2: a format change falls through to the full read rather than dropping rows silently. Non-table lines above the header (the log's `<!-- ... -->` comment) are skipped. Known gap (final pass 2026-12-15, rubric A1): any line after the header that starts `|---` is skipped as a separator, and the log is split with `splitlines()`, so such a line, or a row tail after an in-row U+2028, \f or \r that starts `|---`, is not read while the run exits 0.
 
 ## Measurement (criterion 4)
 
@@ -90,11 +90,11 @@ Scratch inputs (cases list, outputs) were in the session scratchpad and were not
 ## Gotchas
 
 - Failure-pattern grep: FP-039, FP-070, FP-120
-- Failure-pattern skip: the fix commits repeat known patterns: unread input reported as no match (FP-070/FP-120: changed paths the patch parse missed, diff config that hid the prefixes or marked files binary, a content line read as a file header, a table line above the header), and a rule narrower than its description (nopath), which is a documentation fix.
+- Failure-pattern skip: the fix commits repeat known patterns: unread input reported as no match (FP-070/FP-120: changed paths the patch parse missed, diff config that hid the prefixes or marked files binary, a content line read as a file header, a table line above the header, a form feed or stray `\r` that split a changed line), and a rule narrower than its description (nopath), which is a documentation fix.
 - Follow-up, not done here (pass-2 performance review, `docs/reviews/performance-review-2026-12-14-override-log-prefilter-pass2.md`): over the last 40 merges the output median is 25.6% of the log, and most of it comes from `mention` reading paths out of changed lines under `docs/working/` and in `docs/roadmap.md`. Dropping that `mention` input alone would bring the median to 6.7% (the performance review's counterfactual; its filter is not committed), but it drops rows the recall check has not been re-run on (S7), so it waits for a recall re-check. The same review's separate finding, that bare file names (`SKILL.md`) and directory tokens such as `docs/` match nearly every diff, waits on the same re-check.
 - The installed skill reaches the script at `~/.claude/scripts/` (a link to the root-owned `/opt/claude-workflows/scripts`), so the saving starts only once an image built after this merge is installed; until then the missing file exits non-zero and Step 3.5 reads the log in full.
 - FP-039 (a missing helper was swallowed and tempted a made-up fallback): Step 3.5 names the fallback exactly (read in full) and the rubric's `Scan:` line records it, so a failed script cannot pass as a clean scan.
-- FP-070 (a gate failed open and recorded a skip) and FP-120 (an empty observation judged OK): an empty diff, an unreadable log or an undated line in the table exits 2, never "0 rows".
+- FP-070 (a gate failed open and recorded a skip) and FP-120 (an empty observation judged OK): an empty diff, an unreadable log or an undated line in the table exits 2, never "0 rows" (except a line starting `|---` after the header: the known gap above, rubric A1 of 2026-12-15).
 - `git diff A...B` and `git rev-list A...B` differ: rev-list needs `--right-only`, or it lists the base side's commits too.
 - `workflows/review-fix-loop.md` ("Re-flagged settled decisions") described the skill as reading the log "in full"; iteration 5 drops those two words.
 - The fix loop's own scan of new findings against the log (`workflows/review-fix-loop.md`, the same section, and pr-prep step 3b) is a separate read this unit does not change.
@@ -105,7 +105,7 @@ Scratch inputs (cases list, outputs) were in the session scratchpad and were not
 
 Shown to the owner inside Q-463's entry (the cap escalation), which said the tentative pick stands unless they say otherwise; the answer, `Q-463: [1]`, chose among the cap options and did not change it.
 
-The pre-filter never prints a row whose only path-like text is its PR ref unless another rule ties it to the diff (the branch under review, a commit in the range, a changed name, or a path a changed line names). 405 of today's 1,052 rows are like that (about 145 mention a fact-check and 48 a commit message, with overlap; many are ordinary Consider-tier findings). A full read showed them to Step 3.5's "substantive match" rule; the pre-filter does not. Tentative pick: [1], because the recall check (30 of 31 cited rows printed, none of the 30 by `nopath`) is the only measurement there is, and [2] gives back about half the saving.
+The pre-filter never prints a row whose only path-like text is its PR ref unless another rule ties it to the diff (the branch under review, a commit in the range, a changed name, a path a changed line names, or a changed file's directory). 405 of today's 1,052 rows are like that (about 145 mention a fact-check and 48 a commit message, with overlap; many are ordinary Consider-tier findings). A full read showed them to Step 3.5's "substantive match" rule; the pre-filter does not. Tentative pick: [1], because the recall check (30 of 31 cited rows printed, none of the 30 by `nopath`) is the only measurement there is, and [2] gives back about half the saving.
 
 | Option | What it means | Cost | If it's wrong |
 |---|---|---|---|
@@ -113,9 +113,21 @@ The pre-filter never prints a row whose only path-like text is its PR ref unless
 | **[2] Always print them** | `nopath` covers rows with no path outside the PR ref | about 158 KB (40k tokens) more per run | the saving falls from about two thirds to about a third |
 | **[3] Print a short index of them** | date, PR ref and the first ~100 characters of each | about 50 KB more per run, and a read per row the model expands | the model may not expand a row it should |
 
+## Final pass (iteration 5, 2026-12-15)
+
+The final confirming pass (k=3 fact-check, security, performance, API-consistency and tech-debt critics, at aa3530c3) found no red. R6's fix holds against every diff shape probed. One gap remains, on the log side (rubric A1 of `docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md`): `read_rows` skips any line after the table header that starts `|---` and splits the log with `splitlines()`, so such a line's text is unread while the run exits 0. No line of today's log triggers it. The owner's bound (Q-463 [1], five iterations) is spent, so the script is unchanged and the question goes to the owner:
+
+| Option | What it means | Cost | If it's wrong |
+|---|---|---|---|
+| **[1] Sixth iteration for A1** | split the log on `\n`, accept `\|---` only directly after the header, add a bats case, one more confirming pass | a one-line answer and one more review pass | the next pass finds another shape and asks again |
+| **[2] Merge now, A1 to a follow-up unit** | merge with A1 deferred under a revisit trigger; the cycle writes a brief for the fix | a one-line answer | a malformed log line drops its row with exit 0 until the follow-up lands (none exists today) |
+| **[3] Merge with an unreviewed fix** | make the 4-line fix and merge without another pass | a one-line answer | the fix ships with no review, as R6 nearly did |
+
+Tentative pick: [1]. Tiebreaker: H2 (fail closed) is a hard constraint and the fix is about four lines; nothing is lost by waiting, as the saving starts only once an image ships the script.
+
 ## Files read
 
-Last verified: 2026-12-14
+Last verified: 2026-12-15
 skills/code-review/SKILL.md
 skills/code-review/references/override-log.md
 skills/code-review/references/rubric.md
