@@ -37,3 +37,4 @@ Paths: docs/working/briefs/2026-12-15-edit-deny-untested-cases.md docs/working/r
 - A live `claude -p` run against the real model, or any run that touches the real `~/.claude`.
 - Filing the owner question: the dev cycle files it from the research doc.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1

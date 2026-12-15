@@ -30,3 +30,4 @@ Paths: test/ docs/working/briefs/2026-12-15-health-check-getcwd-warning.md docs/
 - Any change outside the paths above: `scripts/`, `hooks/`, `devcontainer-config/` and `guides/` are reported, not edited.
 - Other warnings or flaky tests the runs show: list them in the research doc's "For the dev cycle" section.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
