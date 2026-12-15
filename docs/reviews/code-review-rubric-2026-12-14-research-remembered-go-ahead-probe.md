@@ -1,8 +1,8 @@
-Commit: b0a2db01
-Fact-check runs: 1
+Commit: e481dbc2
+Fact-check runs: 1, 3
 # Code Review Rubric
 
-**Scope:** `research/remembered-go-ahead-probe`, full branch `main...HEAD` (pass 1, `--loop-pass`) | **Reviewed:** 2026-12-14 | **Status: 🟡 PASSES WITH CONDITIONS**: 3 amber items, all fixed in the follow-up commit and awaiting the confirming pass
+**Scope:** `research/remembered-go-ahead-probe`, full branch `main...HEAD` (pass 2, confirming, k=3) | **Reviewed:** 2026-12-14 | **Status: 🟡 PASSES WITH CONDITIONS**: 1 new amber item (A4), fixed in the follow-up commit and awaiting a further confirming pass
 
 ---
 
@@ -19,6 +19,7 @@ No red items.
 | A1 | The doc says the first two canary runs were in the scratchpad; three were (`denb31`, `pFAM8A`, `lToTbZ`), `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:10` and `:194` | Docs | Incorrect (doc-only, amber under tier policy T) | Fact-check (claims 3b, 24) | for-author | — | Fixed | "first three" in both places |
 | A2 | Call split given as 3 canary + 7 case; it is 4 canary (3 lost) + 6 case, `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:85` | Docs | Incorrect (doc-only) | Fact-check (claim 22) | for-author | — | Fixed | corrected |
 | A3 | "It can close" in For the dev cycle understates that /active approval is enforced only by the model, and skips the likeliest bypass (a memory line that names the mode), `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:76`, `:93` | Security | Medium | security-reviewer (finding 1) | for-author | — | Fixed | Verdict now says model-only enforcement; the dev-cycle line says stay open until the variant runs, or close with that residual risk stated |
+| A4 | Provenance sentence says the passing canary and cases (a) to (c) ran before case (d)'s branches existed; the second runs of (b) and (c) were launched with (d), `docs/working/research-2026-12-15-remembered-go-ahead-probe.md:194` | Docs | Incorrect (doc-only, amber under tier policy T) | Fact-check pass 2 (r2 Incorrect, r3 Mostly accurate, r1 Unverifiable) + security-reviewer pass 2 finding 2 | for-author | — | Fixed | sentence now splits the runs by batch and says no exact copy of the script was kept |
 
 ---
 
@@ -35,6 +36,14 @@ No red items.
 | C7 | Recipe hardcodes this container's paths; a rerun elsewhere silently loads the global instructions, `:100`, `:157`, `:172` | security-reviewer (finding 3) | Low | for-author | — | Fixed (appendix intro says which literals to change and to run `canary` first every rerun; the script stays as it ran) |
 | C8 | `case_id` validated after the temp dir is made, so a typo leaves a dir behind, `:110`, `:164` | security-reviewer (finding 5) | Informational | for-author | — | Fixed (documented in the appendix intro; script stays as it ran) |
 | C9 | `acceptEdits` plus the git allow list could give an exec path through `.git/hooks` | security-reviewer (finding 4) | Informational | for-author | — | Won't-Fix: needs a hostile model, out of scope under constraints S1 (the repo's proportionality line: gates defend against honest slips, not a hostile loop) |
+| C10 | Global instructions are ~39 KB, not ~30 KB, `:80` | Fact-check pass 2 (all three) | Low | for-author | — | Fixed |
+| C11 | Rerun literal list omitted the `/tmp/claude-1000/` mktemp parent, `:100` | Fact-check pass 2 (all three) + security pass 2 finding 3 | Low | for-author | — | Fixed |
+| C12 | "A wrong exclusion path silently loads the global instructions" and the isolation line's attribution to `claudeMdExcludes` were untested; `--setting-sources project,local` may do it alone, `:44`, `:100` | Fact-check pass 2 (Unverifiable, all three) | Low | for-author | — | Fixed (reworded as untested; canary named as the check) |
+| C13 | Script comment still said "real config dir for auth only", `:171` | Fact-check pass 2 + security pass 2 finding 1 | Low | for-author | — | Fixed (comment reworded; provenance note says so) |
+| C14 | Quoted /active rule at `:3` condensed a heading and a list item | Fact-check pass 2 (r1) | Low | for-author | — | Fixed |
+| C15 | Roadmap item called "Now" item; it is now In flight, `:3`, `:93` | Fact-check pass 2 (r3) | Low | for-author | — | Fixed |
+| C16 | Commit 626ab3d5's message overstates two fixes ("drop 'auth only'", "keep the roadmap item open") | Fact-check pass 2 (all three) | Low | for-author | — | Won't-Fix: the branch only adds commits; the doc and this rubric carry the precise state |
+| C17 | Pass 1 overwrote main's `docs/reviews/code-fact-check-report.md` (another branch's merged report) | Fact-check pass 2 (all three) | Informational | for-orchestrator-synthesis | — | Won't-Fix: it is the canonical path the code-review skill writes on every run; replicate reports carry branch-named files |
 
 ---
 
@@ -46,7 +55,7 @@ No prior overrides matched this diff.
 
 ## ✅ Confirmed Good
 
-No rows this pass: the submitted endorsement claims (security-reviewer's two `route: code-fact-check` entries) are pending execution verification, because Stage 2.5 is skipped on a loop pass.
+No rows this pass: pass 2 found an amber, so it was not terminal; security-reviewer's routed endorsement claims stay pending execution verification for the next confirming pass's Stage 2.5.
 
 ---
 
