@@ -29,6 +29,7 @@ The index below is generated — edit entries, not the table.
 | [Q-459](#q-459--blocked-2026-12-09-git-exec-state-accept-rule-2) | you: judgment | Brief 2026-12-09-git-exec-state-accept-rule's build loop asks: grant a fifth and last review-fix iteration ... | 2026-12-14 |
 | [Q-460](#q-460--merge-2026-12-14-dead-text-sweep-f6eabe7b904a) | you: judgment | Merge the dead-text sweep from your Duet-audit triage (item A7) at f6eabe7b? It is docs and workflow text o... | 2026-12-14 |
 | [Q-461](#q-461--claude-md-mv-under-accept-edits) | you: judgment | Add one clause to the repo `CLAUDE.md`'s headless-call rule saying a headless `claude -p` call that moves f... | 2026-12-14 |
+| [Q-462](#q-462--merge-gate-2026-12-15-remove-out-of-loop-check-2461f5f8a90d) | you: judgment | Merge the removal of the out-of-loop landings check at 2461f5f8? It changes gate code: the dev-cycle digest... | 2026-12-14 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 <!-- index:end -->
 
@@ -195,3 +196,65 @@ Proposed: "`--permission-mode acceptEdits` only when it writes, and then an `--a
 - **Read:** `docs/working/research-2026-12-14-dead-text-sweep.md` on branch `docs/dead-text-sweep-duet`, section "For the dev cycle".
 - **Blocks:** nothing.
 - **Interim:** no change to `CLAUDE.md`.
+
+### Q-462 · merge-gate-2026-12-15-remove-out-of-loop-check-2461f5f8a90d
+**Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
+
+Merge the removal of the out-of-loop landings check at 2461f5f8? It changes gate code: the dev-cycle digest and skill.
+
+**If you say no:** nothing merges. The digest keeps its section 6b, the check for code that landed on main without a build loop. Each full cycle keeps recording "0 listed" for it, and you keep the 13-case test suite for it.
+
+The cycle filed this removal itself (roadmap item "Agent: remove the out-of-loop landings check"). Step 4 of the skill says to file it once ten days' records all read "0 listed", and they did: 2026-11-25 to 2026-12-10.
+
+What it changes:
+- **Removes the check.** Section 6b goes from `scripts/dev-cycle.sh`, `scripts/lib/landings.sh` is deleted, and so is its suite, `test/scripts/dev-cycle-landings.bats`.
+- **Removes the skill text.** In `skills/dev-cycle/SKILL.md`, the step 4 paragraph and step 0.4's mention go. Step 9's list of which steps read the records is corrected, adding steps 3 and 8, which were missing.
+- **Drops an argument.** `scripts/lib/rubric-check.sh`'s `rubric_lines` loses an optional sixth argument that only the deleted code passed. The loop says the gate's two callers pass five, so `--check` and `--merge` print the same rubric lines, and it ran a check of that (`docs/reviews/execution-logs/s25-rubric-lines-equiv-check.txt`).
+- **Moves one test.** The one gate test in the deleted suite, the answers-index warm-up, moves to `test/scripts/build-loop-check.bats` and runs through `build-loop.sh --check`.
+
+The loop reports the full suite passed at 43d30b21 (2849 of 2849). It ran unconfined: `scripts/confine-tests.sh --probe` found no confinement primitive. That is the gap the confine-tests roadmap item tracks.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The cycle merges at 2461f5f8 next iteration; the change runs from the next image release | Reading a 350-line deletion | A code landing outside a build loop shows only as an `other` line in `--main-log`, with no paths or rubric lines; restoring the check is a revert |
+| **[2] drop** | The brief closes; the check stays | None | The check keeps costing a section per digest and a suite per health run, for nothing it has found in ten days |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry | That pass may change more than you asked |
+
+- **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-14-chore-remove-out-of-loop-check.md`, 0 red and 9 amber rows, none open. Fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked). The loop says one amber is accepted as unfixable: commit 7bdc445a's message says every record read "0 listed", but one 2026-12-09 block read "1 listed". Its research doc corrects that.
+- **What an attacker would want here:** an outside party whose text reaches a session would want code to land on main unnoticed. After this merge, a hand commit to code is still listed as an `other` line in `--main-log` and in each final message, but it no longer carries a paths list or rubric lines. The check was advisory, so it never blocked a landing.
+- **Self-merge floor:** `scripts/dev-cycle.sh`, `scripts/lib/landings.sh`, `scripts/lib/rubric-check.sh` and `skills/dev-cycle/SKILL.md` are gate code, which self-merge's floor would refuse.
+- **Read:** the research doc `docs/working/research-2026-12-15-remove-out-of-loop-check.md` on branch `chore/remove-out-of-loop-check`; `git diff main...chore/remove-out-of-loop-check`; the original design `docs/working/research-2026-11-20-out-of-loop-landings.md`.
+- **Blocks:** roadmap In flight "Agent: remove the out-of-loop landings check".
+- **Interim:** the branch sits at its ready marker; nothing merges until you answer. Until the next image release, the image's digest still prints section 6b. No skill step reads it, so the cycle will not file it as drift.
+- **If the answer differs:** [2] closes the brief; [3] re-dispatches it with your note.
+
+TIP 2461f5f8a90dbb102b958dfb1cdb5e7f55f07253. `--check`'s lines, as printed:
+
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/api-consistency-review-2026-12-15-remove-out-of-loop-check-final.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/api-consistency-review-2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/architecture-review-2026-12-15-remove-out-of-loop-check-final.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/architecture-review-2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-report-remove-out-of-loop-check-final-r1.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-report-remove-out-of-loop-check-final-r2.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-report-remove-out-of-loop-check-final-r3.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-report-remove-out-of-loop-check-final.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-report-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-fact-check-submitted-claims-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/code-review-rubric-2026-12-14-chore-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/execution-logs/s25-bats-rubric.txt
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/execution-logs/s25-rubric-lines-equiv-check.txt
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/performance-review-2026-12-15-remove-out-of-loop-check-final.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/performance-review-2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/security-review-2026-12-15-remove-out-of-loop-check-final.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/reviews/security-review-2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M docs/working/briefs/2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md A docs/working/research-2026-12-15-remove-out-of-loop-check.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M scripts/dev-cycle.sh
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md D scripts/lib/landings.sh
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M scripts/lib/rubric-check.sh
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M skills/dev-cycle/SKILL.md
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M test/scripts/build-loop-check.bats
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md M test/scripts/build-loop-orchestrator.bats
+> path docs/working/briefs/2026-12-15-remove-out-of-loop-check.md D test/scripts/dev-cycle-landings.bats
+> rubric docs/working/briefs/2026-12-15-remove-out-of-loop-check.md: clean docs/reviews/code-review-rubric-2026-12-14-chore-remove-out-of-loop-check.md: 0 red and 9 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-remove-out-of-loop-check.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-chore-remove-out-of-loop-check.md: 1, 3 (the loop's own count, not checked)
