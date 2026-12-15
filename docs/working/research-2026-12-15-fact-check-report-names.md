@@ -18,7 +18,8 @@ Workflow: research-plan-implement (no plan-approval gate), then pr-prep's review
 - `skills/code-fact-check/SKILL.md` "Output location" names `docs/reviews/code-fact-check-report.md`
   for a standalone run.
 - Tests naming the old paths: `test/skills/code-review-factcheck-replication.bats` (asserts the
-  fixed names are stated), `test/skills/code-fact-check-format.bats` (usage comment only; the
+  fixed names are stated), `test/skills/code-fact-check-format.bats` (its usage comment, plus a
+  historical comment at :18 about the committed old-path report, left as is; the
   report it checks comes from `REPORT_PATH`/`resolve_skill_report`, not this path), and the
   eval doc `test/skills/code-fact-check/eval-criteria.md` (C6.2). Comments in
   `test/cc-push.bats` and `test/cc-isolated-functions.bats` cite historical reports at specific
@@ -38,9 +39,10 @@ brief's own file, keyed on the brief's stem, not on any fact-check name. Confirm
 not depend on the old names. No gate code changed.
 
 One consequence worth knowing, not a dependency: on a self-merge brief, `ownfile` accepts a
-review file only if it ends in `-<brief stem>.md`. The new names end in the branch slug (or
-`-rN`), so a self-merge loop's fact-check reports are not "its own" to the floor unless its
-branch slug happens to equal its brief stem. The rubric has the same property today, so this
+review file only if it ends in `-<brief stem>.md`. The new names end in `<date>-<branch-slug>`
+(or `-rN`), so a self-merge loop's merged and submitted-claims reports are "its own" to the
+floor only when `<date>-<branch-slug>` ends in the brief stem (for example the same date and a
+branch slug equal to the brief slug), and its replicates never are. The rubric has the same property today, so this
 change adds no new class; review-policy briefs (like this one) are not floored.
 
 ## Decision 001 (acceptance criterion 5)
@@ -55,12 +57,12 @@ see code-review's Output Locations"), for the cycle to file.
 
 - **Acceptance criterion 2 versus criterion 3: whether to edit `skills/code-fact-check/SKILL.md`
   (no clear winner; Path C tentative pick).** Found while running the tests: every recorded
-  code-fact-check eval report (`test/skills/code-fact-check/output/*.report.md`, 25 fixtures)
+  code-fact-check eval report (`test/skills/code-fact-check/output/*.report.md`, 20 fixtures)
   carries a `.stamp` with the hash of the whole `skills/code-fact-check/` directory
-  (`report_stamp` in `test/skills/runner-contract.bash`). Any edit to that SKILL.md makes all 25
+  (`report_stamp` in `test/skills/runner-contract.bash`). Any edit to that SKILL.md makes all 20
   stale, and `check_report_stamp` fails them: 69 failing cases across
   `code-fact-check-eval.bats`, `code-fact-check-edge-cases.bats` and `code-fact-check-format.bats`
-  (run log on this branch, first attempt). Regenerating needs about 25 live `claude -p` runs,
+  (run log on this branch, first attempt). Regenerating needs about 20 live `claude -p` runs,
   which constraint H3 (verification is hermetic, no live `claude`) keeps out of a build loop,
   and re-stamping without regenerating would forge the reports' provenance. Options:
 
@@ -68,7 +70,7 @@ see code-review's Output Locations"), for the cycle to file.
   |---|---|---|---|
   | **[1] Edit it, land red** | code-fact-check points at Output Locations as the brief asks | 69 red cases until a regeneration run | every health check is red meanwhile |
   | **[2] Leave it (pick)** | code-review names all its reports per review; standalone keeps its fixed name | criterion 2 unmet for now | standalone runs still overwrite one another |
-  | **[3] Edit it and regenerate** | a measurement run of the 25 fixtures with the edit | ~25 live runs, outside a build loop | none beyond the compute |
+  | **[3] Edit it and regenerate** | a measurement run of the 20 fixtures with the edit | ~20 live runs, outside a build loop | none beyond the compute |
 
   Tentative pick [2]; tiebreaker: the owner's Q-328 [3] answer ("fix first, merge later": do not
   land a red health check) and the brief's own motive, which [2] fully meets: the overwrites came
@@ -85,8 +87,9 @@ see code-review's Output Locations"), for the cycle to file.
   rubric's own name. Path A, (a) dominates: code-review is the only producer of the replicate
   and submitted-claims names (code-fact-check never writes them), Output Locations already holds
   the tree, and rubric.md is loaded only at tiering time, after Stage 1 has written the files.
-  The `<date>`/`<branch-slug>` definitions stay in rubric.md, which Output Locations links, so
-  they are not restated either.
+  The `<date>`/`<branch-slug>` definitions stay in rubric.md, which Output Locations links;
+  Output Locations repeats the slug rule in a short gloss, and the stage steps repeat the full
+  names where they write or read the files.
 - **Replicate suffix placement** (two options, one-line note): `...-<date>-<branch-slug>-rN.md`
   (suffix last) over `...-rN-<date>-<branch-slug>.md`; it matches the prior art in
   `docs/reviews/` and keeps the merged report a prefix of its replicates.
@@ -94,8 +97,10 @@ see code-review's Output Locations"), for the cycle to file.
   a review's rubric and fact-check reports pair by name and a new date or branch starts new
   files in step with the rubric.
 - **Stale-replicate guard scope** (one-line note): narrowed to this review's own replicates;
-  the old guard deleted any `r*.md` with a foreign `Commit:`, which under per-review names would
-  delete other reviews' records. Commit-matching stays (FP-083).
+  the old guard's rule (delete any replicate with a foreign `Commit:`), carried over to an
+  open-ended `-<date>-<branch-slug>-r*` glob, would delete other reviews' records, since a
+  branch slug can extend another's with `-r...` (review pass 1, A1). The guard names
+  `-r1.md`, `-r2.md` and `-r3.md` exactly. Commit-matching stays (FP-083).
 - **Submitted-claims name** (one-line note): `code-fact-check-submitted-claims-<date>-<branch-slug>.md`,
   the existing stem plus the review's date and slug.
 
@@ -123,7 +128,7 @@ Failure-pattern skip: the bug is FP-064's pattern (a per-repo fixed artifact nam
    step 4, stale-replicate guard, merge step, Stage 2.5 steps 3 and 4, Output Locations tree)
    and add the naming paragraph to Output Locations.
 2. (Not done; see the first design choice.) Point `skills/code-fact-check/SKILL.md`'s
-   standalone output at that section — tried, reverted because it stales the 25 eval reports.
+   standalone output at that section — tried, reverted because it stales the 20 eval reports.
 3. Update the replicate glob in `references/rubric.md` rule 4.
 4. Tests: update `code-review-factcheck-replication.bats` to the new names, add a regression
    case that neither code-review file names a fixed fact-check report path (fails on 7e6cf372,
@@ -134,7 +139,7 @@ Failure-pattern skip: the bug is FP-064's pattern (a per-repo fixed artifact nam
 ## For the dev cycle
 
 - Question to file (tentative pick taken): criterion 2 is not done. Editing
-  `skills/code-fact-check/SKILL.md` stales all 25 recorded code-fact-check eval reports (69
+  `skills/code-fact-check/SKILL.md` stales all 20 recorded code-fact-check eval reports (69
   failing cases) until they are regenerated with live runs. Options and pick are in the first
   design choice above: [1] edit and land red, [2] leave the standalone name (picked), [3] edit
   and regenerate in a measurement run.
@@ -147,3 +152,9 @@ Failure-pattern skip: the bug is FP-064's pattern (a per-repo fixed artifact nam
   reviews use the new names.
 - Open gap, not filed by this unit: no branch slug is defined for a detached HEAD, for the rubric
   or the fact-check reports.
+- Possible roadmap item (review pass 1, rubric C2): critic reports in code-review's Output
+  Locations tree keep date-only names (`security-review-<date>.md`), the same overwrite risk
+  this unit fixes for fact-check reports; most loops already add a slug by hand.
+- Commit cdecb6a6's message says "25" eval reports (there are 20) and that Output Locations
+  states the names once; both are recorded as Accepted-immutable rows in
+  `docs/reviews/override-log.md` and corrected here and in SKILL.md.

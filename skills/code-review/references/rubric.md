@@ -317,7 +317,7 @@ either reword it as the specific instance that *was* checked, or drop it.
 
 **4. Cross-check every ✅ row against the fact-check reports (Stage 3, before publishing).**
 For each candidate ✅ row, re-read the merged fact-check report **and each current-run
-per-replicate report** (this review's `code-fact-check-report-<date>-<branch-slug>-r*.md`,
+per-replicate report** (this review's `code-fact-check-report-<date>-<branch-slug>-r<N>.md`, N = 1, 2, 3,
 named per [SKILL.md's Output Locations](../SKILL.md#output-locations), filtered to files whose `Commit:`
 line matches the current HEAD — the directory is git-tracked, so unfiltered globs read
 earlier runs' replicates; an observation recorded by only one replicate may be absent

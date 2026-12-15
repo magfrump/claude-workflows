@@ -499,12 +499,14 @@ For each of the three replicate agents:
    brief of step 3b is identical across replicates, so it does not violate this clause.)
 
    **Stale-replicate guard:** before dispatching, delete or overwrite any existing replicate
-   of this review, `docs/reviews/code-fact-check-report-<date>-<branch-slug>-r*.md`, whose
+   of this review, `docs/reviews/code-fact-check-report-<date>-<branch-slug>-r1.md`, `-r2.md`
+   or `-r3.md` (those three names exactly, never a `-r*` glob: another branch's slug can begin
+   with this one's followed by `-r`, as `fix-foo-retry` does `fix-foo`), whose
    `Commit:` line does not match the current HEAD — these directories are git-tracked, so a
    fresh worktree inherits earlier runs' replicates, and downstream steps that glob `r*.md`
    would silently read another run's observations as this run's (the decision-25
-   rubric-selection failure class). Replicates with another date or branch slug belong to
-   other reviews: never delete, overwrite or read them. Every later consumer of the replicate reports must match them by `Commit:`,
+   rubric-selection failure class). Replicate files under any other name are not this pass's:
+   never delete, overwrite or read them. Every later consumer of the replicate reports must match them by `Commit:`,
    never by glob alone. A replicate report with **no** `Commit:` line is treated as
    stale (delete it too) — missing provenance is not a pass. Match the line by field
    name with or without bold on replicate reports (`Commit:` or `**Commit:**` both
@@ -1284,7 +1286,7 @@ When saving review artifacts, include a `Commit: <hash>` metadata line at the to
 replicates and the submitted-claims report carry the same `<date>` and `<branch-slug>` as the
 rubric this review writes (the date, and the branch name with `/` replaced by `-`, per
 [references/rubric.md](references/rubric.md#deliverable-2-code-review-rubric)), as in the tree
-above. This section is the one statement of those names. Fixed names let
+above; the stage steps that write and read these files use the same names. Fixed names let
 parallel reviews of different branches overwrite one another's reports; per-review names keep
 each review's record. Within one review-fix loop, each pass rewrites these files in place, as
 it updates the rubric; a new date or branch means new files, and a review never renames,

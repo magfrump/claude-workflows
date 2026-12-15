@@ -63,14 +63,19 @@ stage1_flat() {
 # reports (brief 2026-12-15-fact-check-report-names); every fact-check report name
 # carries the review's date and branch slug, as the rubric's does.
 @test "no fact-check report is saved under a fixed, per-repo name" {
-  local f hits
+  local d hits
   # skills/code-fact-check/SKILL.md keeps its standalone name for now: editing it
   # stales every recorded code-fact-check eval report (see the research doc).
-  for f in "$SKILL" "$REPO_ROOT/skills/code-review/references/rubric.md"; do
-    [ -f "$f" ] || fail "missing $f"
-    hits=$(grep -nE 'code-fact-check-(report(-r[0-9N*]|-r<N>)?|submitted-claims)\.md' "$f" || true)
-    [ -z "$hits" ] || fail "fixed fact-check report name in $f: $hits"
+  for d in "$REPO_ROOT/workflows" "$REPO_ROOT/patterns"; do
+    [ -d "$d" ] || fail "missing $d"
   done
+  hits=$(grep -rnE 'code-fact-check-(report(-r[0-9N*]|-r<N>|-r\{[0-9,]*\})?|submitted-claims)\.md' \
+    "$REPO_ROOT/skills/code-review" "$REPO_ROOT/workflows" "$REPO_ROOT/patterns" || true)
+  [ -z "$hits" ] || fail "fixed fact-check report name: $hits"
+  # The stale-replicate guard deletes what it names; a -r* glob would also match
+  # another branch whose slug extends this one's with "-r..." (fix-foo-retry).
+  hits=$(grep -rnF -- '<branch-slug>-r*' "$REPO_ROOT/skills/code-review" || true)
+  [ -z "$hits" ] || fail "open-ended replicate glob: $hits"
   echo "$SKILL_CONTENT" | grep -qF 'code-fact-check-submitted-claims-<date>-<branch-slug>.md' \
     || fail "the Stage 2.5 submitted-claims report is not named per review"
 }
