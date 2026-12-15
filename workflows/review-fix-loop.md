@@ -154,9 +154,10 @@ discovery — ~10–15k tokens/call).
 It cannot use `--bare`: that flag reads only `ANTHROPIC_API_KEY` and ignores the
 subscription login, so on a subscription-only machine it prints "Not logged in" and exits 0
 (see the script's docstring). Success is judged from the JSON envelope, not the exit code.
-A line `lite-review: N numbered row(s) not parsed`, followed by the rows, means
-the model wrote findings in a shape the parser does not accept; they are findings
-all the same, and the script then never prints `FINDINGS: NONE` (it still exits 0).
+A line `lite-review: N numbered row(s) not parsed`, followed by the rows, usually
+means the model wrote findings in a shape the parser does not accept (it can also
+count a numbered line that is not one); read them as findings. The script then never
+prints `FINDINGS: NONE` (it still exits 0).
 Findings are fixed immediately in the same fix batch, not triaged. Fixing an
 `unverified claim` finding means checking the claim against the named source with your
 own tools and correcting the prose if it is wrong; a claim that checks out needs no edit

@@ -4,7 +4,7 @@ Brief: `docs/working/briefs/2026-12-15-lite-review-unparsed-rows.md` (dispatched
 
 ## What the code did
 
-- `scripts/lite-review.py` `parse_findings` returns `[]` as soon as the reply contains `FINDINGS: NONE` anywhere, opens a block only on a line starting with `FINDINGS:` (not `**FINDINGS:**`), and keeps only rows `FINDING_RE` matches. Anything else is dropped without a word, and `main()` prints `FINDINGS: NONE` whenever no row survived.
+- `scripts/lite-review.py` `parse_findings` returns `[]` as soon as the reply contains `FINDINGS: NONE` anywhere, opens a block only on a line starting with `FINDINGS:` (not `**FINDINGS:**`), and keeps only rows `FINDING_RE` matches. Anything else is dropped without a word, and `main()` prints `FINDINGS: NONE` whenever no row survived and the reply mentions FINDINGS (a reply with no mention is a PARSE FAILURE, exit 2).
 - The headless call passed `--tools ""` but not `--strict-mcp-config`, so MCP servers (account connectors included) stayed loaded; `CLAUDE.md` said so ("does not pass it yet").
 - `hooks/live-verify-gate.sh`: `scripts/lite-review.py` is in neither the enforcement set nor the host-tool set (both are `devcontainer-config/` paths), so no `Live-verified:` trailer is needed (acceptance criterion 5).
 
@@ -24,15 +24,15 @@ Two replies, not one, printed `FINDINGS: NONE` over rows: Haiku 5.5 run 9 (four 
 
 | Option | What it means | Fails |
 |---|---|---|
-| A. Count and print, accept spec unchanged | numbered rows the parser did not keep are counted, printed verbatim, recorded in `findings.json` | nothing; recovers 0 rows as structured findings but loses none |
+| A. Count and print, accept spec unchanged | numbered rows the parser did not keep are counted, printed, recorded in `findings.json` | nothing; recovers 0 rows as structured findings but loses none |
 | B. Widen `FINDING_RE` | accept `;`-joined locations, labels and notes in the location field | the header and `test/lite-review-grammar.bats` make any accept-spec change need a decision-log note, and `docs/decisions/` is out of this brief's scope; `test/cross-model-review-parse.bats` pins `FINDING_RE` byte-identical to `scripts/cross-model-review.py`, also out of scope |
 | C. A second, looser fallback regex in `parse_findings` | `FINDING_RE` unchanged, a second pattern catches the rest | changes the effective accept spec all the same (same log-note need), and a second grammar is what S3 rules out |
 
 A dominates: it is the only option inside scope, and it already satisfies H2 for the case that matters (nothing the model wrote is lost to the reader). Widening the grammar is filed below for the cycle.
 
-**What counts as a numbered row (one-line note).** A line matching `FINDING_RE`'s own prefix (`^\s*\d+\.`), from the first line that mentions `FINDINGS` onward, so every parsed row is one of them, a numbered preamble above the block is not counted (an existing grammar test pins that the preamble is not parsed), and the `**FINDINGS:**` and `FINDINGS: NONE` + rows cases are both caught. A pipe-less numbered line in the block counts too: over-reporting costs a printed line, under-reporting is the bug.
+**What counts as a numbered row (one-line note).** A line matching `FINDING_RE`'s own prefix (`^\s*\d+\.`), from the first line that mentions `FINDINGS` onward, that `parse_findings` did not keep. Kept rows are known by line index from the same parse (`_parse`, which `parse_findings` now wraps), not by re-running the regex: the first version excluded every line `FINDING_RE` accepts, which silently lost a valid row under `**FINDINGS:**` above a later `FINDINGS:` block (review pass 1, R1). A numbered list above any mention of FINDINGS is not counted (an existing grammar test pins that such a preamble is not parsed); one below a mention in prose is. A pipe-less numbered line counts too: over-reporting costs a printed line, under-reporting is the bug.
 
-**Exit code and output (one-line note).** Exit stays 0 (Q-022: the owner chose to skip unparsed rows rather than fail the block, because a clean lite check only means "go on to the full review"). Output: the usual `N finding(s):` line (with `0 finding(s):` in place of `FINDINGS: NONE` when only dropped rows exist), then `lite-review: N numbered row(s) not parsed` on its own line and the rows verbatim. `findings.json` gains `n_unparsed` and `unparsed_rows`.
+**Exit code and output (one-line note).** Exit stays 0 (Q-022: the owner chose to skip unparsed rows rather than fail the block, because a clean lite check only means "go on to the full review"). Output: the usual `N finding(s):` line (with `0 finding(s):` in place of `FINDINGS: NONE` when only dropped rows exist), then `lite-review: N numbered row(s) not parsed` on its own line and the rows, stripped (verbatim in `findings.json`). `findings.json` gains `n_unparsed` and `unparsed_rows`.
 
 **The flag (one-line note).** `--strict-mcp-config` with no `--mcp-config` loads no MCP server; appended last, every other flag unchanged (no `--bare`, `--tools ""`, empty cwd, envelope judged by `is_error`/`subtype`). `DEFAULT_MODEL` unchanged (Q-470, the owner's model-pin question, decides it).
 

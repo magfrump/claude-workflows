@@ -13,7 +13,8 @@ setup() {
   REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
   export STUB_PROMPT="$BATS_TEST_TMPDIR/prompt.txt"
   mkdir -p "$BATS_TEST_TMPDIR/stub-bin"
-  # Strict: accepts only the argv lite-review.py's run_claude() builds, so a
+  # Strict: accepts only the argv lite-review.py's run_claude() builds (any
+  # non-empty system prompt), so a
   # changed or extra flag (--bare above all, which drops subscription auth)
   # fails here instead of passing silently.
   cat > "$BATS_TEST_TMPDIR/stub-bin/claude" <<'STUB'
@@ -99,8 +100,8 @@ print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "nu
 }
 
 @test "a row the parser drops is counted and printed, not dropped in silence (exit stays 0)" {
-  # Two locations joined by `;` in the path field: the commonest dropped shape
-  # in the 2026-12-15 fix-drift replay.
+  # Two locations in the path field (here joined by `;`): the commonest dropped
+  # shape in the 2026-12-15 fix-drift replay, under any joiner.
   stub_reply 'FINDINGS:
 1. guide.md:2 | Low | unverified claim | Layer order | Nothing in the diff shows the layer order.
 2. guide.md:2; docs/other.md:9 | Medium | docs | Two places | Both say the old thing.'
@@ -144,6 +145,21 @@ print(r["n_findings"], r["n_unparsed"], r["unparsed_rows"][0][:14])' "$BATS_TEST
   [ "$status" -eq 0 ]
   [[ "$output" != *"FINDINGS: NONE"* ]]
   [[ "$output" == *"lite-review: 1 numbered row(s) not parsed"* ]]
+}
+
+@test "a valid row under a bold header above the parsed block is counted, not lost" {
+  # parse_findings reads only the block a plain `FINDINGS:` line opens, so row 1
+  # here is not kept although FINDING_RE accepts it; the count is by line kept,
+  # not by whether the regex matches (fact-check claim 15b, 2026-12-15).
+  stub_reply '**FINDINGS:**
+1. guide.md:2 | Low | docs | Above | D
+FINDINGS:
+2. guide.md:3 | Low | docs | Below | D'
+  run python3 "$REPO_ROOT/scripts/lite-review.py" --repo "$REPO" --range HEAD~1..HEAD --mode fix-drift
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"lite-review [fix-drift]: 1 finding(s):"* ]]
+  [[ "$output" == *"| Below"* ]]
+  [[ "$output" == *$'\nlite-review: 1 numbered row(s) not parsed\n  1. guide.md:2 | Low | docs | Above | D'* ]]
 }
 
 @test "a clean reply with a numbered preamble above the block still prints FINDINGS: NONE" {

@@ -25,15 +25,18 @@ workflows/, skills/, guides/, global-instructions/, scripts/, hooks/ and
 devcontainer-config/ names fix-drift (that suite's own cases run both modes).
 
 Output: the parsed findings, or "FINDINGS: NONE" when the reply has no
-numbered row at all. A numbered row the parser could not read (two locations
-in the path field, a row label in place of line numbers, a missing field) is
-not dropped in silence: the script prints "lite-review: N numbered row(s) not
-parsed" on its own line, followed by those rows verbatim, and never prints
-"FINDINGS: NONE" over them. Read them as findings. The exit code stays 0
-either way (Q-022: a clean lite check only means "go on to the full review",
-so a new parse-failure stop would cost the tokens the check saves). The
-fix-drift replay of 2026-12-15 (research/fix-drift-replay) found 14 of 98 rows
-dropped this way, and one reply of four rows printed as FINDINGS: NONE.
+numbered line at or below its first mention of FINDINGS (a reply that never
+mentions FINDINGS is a PARSE FAILURE, exit 2). A numbered row the parser did
+not keep (two locations in the path field, a row label in place of line
+numbers, a missing field, a row outside the block it reads) is not dropped in
+silence: the script prints "lite-review: N numbered row(s) not parsed" on its
+own line, then those rows (stripped; findings.json keeps them verbatim), and
+never prints "FINDINGS: NONE" over them. Read them as findings; the count can
+also hold a numbered line that is not one. The exit code stays 0 either way
+(Q-022: a clean lite check only means "go on to the full review", so a new
+parse-failure stop would cost the tokens the check saves). The fix-drift
+replay of 2026-12-15 (research/fix-drift-replay) found 14 of 98 rows dropped
+this way, and two replies (of four rows and two) printed as FINDINGS: NONE.
 
 Backend notes (why the flags are what they are):
 - NOT --bare, although `claude -p --bare` is the obvious spelling of "a
@@ -136,11 +139,18 @@ def sh(args, cwd=None):
 
 def parse_findings(text):
     """Parse the FINDINGS block; returns (findings, parse_ok)."""
+    rows, parse_ok, _ = _parse(text)
+    return rows, parse_ok
+
+
+def _parse(text):
+    """parse_findings' body; also returns the indices of the lines it kept."""
     if re.search(r"FINDINGS:\s*NONE", text):
-        return [], True
+        return [], True, set()
     rows = []
+    kept = set()
     in_block = False
-    for line in text.splitlines():
+    for i, line in enumerate(text.splitlines()):
         if line.strip().startswith("FINDINGS:"):
             in_block = True
             continue
@@ -164,6 +174,7 @@ def parse_findings(text):
             continue
         m = FINDING_RE.match(line)
         if m:
+            kept.add(i)
             rows.append({
                 "path": m.group("path").strip(),
                 "lines": (m.group("lines") or "").strip(),
@@ -172,32 +183,34 @@ def parse_findings(text):
                 "title": m.group("title").strip(),
                 "description": m.group("desc").strip(),
             })
-    return rows, bool(rows) or "FINDINGS" in text
+    return rows, bool(rows) or "FINDINGS" in text, kept
 
 
 # A numbered row: FINDING_RE's own prefix, so every parsed row is one of these.
 NUMBERED_RE = re.compile(r"^\s*\d+\.")
 
 
-def unparsed_rows(text, findings):
-    """Numbered rows the reply holds that parse_findings did not keep.
+def unparsed_rows(text):
+    """Numbered lines the reply holds that parse_findings did not keep.
 
     Counted from the first line that mentions FINDINGS (a markdown-wrapped
-    `**FINDINGS:**` header too, which parse_findings does not open a block on,
-    and the "FINDINGS: NONE" line, which ends parse_findings early), so a
-    numbered preamble above the block is not counted. Every row parse_findings
-    keeps is a numbered line at or below that point, so the rows it dropped
-    are the numbered lines there that FINDING_RE rejects, or all of them when
-    it kept none. Does not change the accept spec (FINDING_RE) or the exit code.
+    `**FINDINGS:**` header too, which parse_findings opens no block on), so a
+    numbered list above any mention of FINDINGS is not counted, though one
+    below a mention in prose is. A "FINDINGS: NONE" line anywhere makes
+    parse_findings keep nothing, so every numbered line counts then. The
+    kept rows are known by line, from the same parse, so a valid row that sat
+    outside the block parse_findings read (under `**FINDINGS:**`, above a
+    later `FINDINGS:`) counts too. A pipe-less numbered line counts: the count
+    may hold a line that is not a finding, never miss one that is.
+    Does not change the accept spec (FINDING_RE) or the exit code.
     """
     lines = text.splitlines()
     start = next((i for i, l in enumerate(lines) if "FINDINGS" in l), None)
     if start is None:
         return []
-    numbered = [l for l in lines[start:] if NUMBERED_RE.match(l)]
-    if not findings:
-        return numbered
-    return [l for l in numbered if "|" not in l or not FINDING_RE.match(l)]
+    _, _, kept = _parse(text)
+    return [l for i, l in enumerate(lines)
+            if i >= start and i not in kept and NUMBERED_RE.match(l)]
 
 
 def run_claude(prompt, model, timeout_s):
@@ -260,7 +273,7 @@ def main():
 
     text = env.get("result", "")
     findings, parse_ok = parse_findings(text)
-    dropped = unparsed_rows(text, findings)
+    dropped = unparsed_rows(text)
 
     usage = env.get("usage", {})
     record = {
