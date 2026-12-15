@@ -4,6 +4,7 @@
 Reads each run's raw-envelope.json `result` text (the model's whole reply), not only
 findings.json, so rows the script's parser dropped are kept and marked parsed=False.
 Usage: python3 -I extract-replay-rows.py REPLAY_DIR > replay-rows.json
+It exits if a run's findings.json holds an unverified-claim row the reply text did not give.
 """
 import glob, json, os, re, sys
 
@@ -17,6 +18,7 @@ for mdir, tag in models.items():
         fj = json.load(open(os.path.join(d, "findings.json")))
         parsed_titles = {(x["path"], x["title"]) for x in fj["findings"]}
         k = 0
+        start = len(rows)
         for line in env.get("result", "").splitlines():
             m = re.match(r"\s*(\d+)\.\s+(.*)", line)
             if not m:
@@ -35,5 +37,10 @@ for mdir, tag in models.items():
                 "severity": fields[1], "title": title, "claim": desc,
                 "parsed": (path.strip(), title) in parsed_titles,
             })
+        # Every row the parser kept must be one of the rows read here, or a layout was missed.
+        kept = sum(1 for x in fj["findings"] if x.get("domain") == "unverified claim")
+        found = sum(1 for r in rows[start:] if r["parsed"])
+        if kept != found:
+            sys.exit(f"{d}: findings.json has {kept} unverified-claim rows, the reply gave {found}")
 json.dump(rows, sys.stdout, indent=1)
 print()

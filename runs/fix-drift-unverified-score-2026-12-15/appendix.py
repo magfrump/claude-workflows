@@ -16,7 +16,7 @@ def cell(s, n=140):
 
 def verdict(r):
     v = r["verdict"]
-    return f"{v} ({r['severity']})" if v == "wrong" else v
+    return f"{v} ({r['wrong_extent']})" if v == "wrong" else v
 
 replay = load(sys.argv[1])
 rec_rows = {r["id"]: r for r in load(sys.argv[2])}
@@ -37,10 +37,10 @@ for r in replay:
 
 print("\n### A2. Recorded rows (65)\n")
 print("Source: the record named (a commit, and for doc records the file:line at 73dcbd30). "
-      "R60 to R65 are not labelled \"unverified claim\" in their records; their type is inferred.\n")
+      "R60 to R65 are not labelled \"unverified claim\" in their records; their type is inferred. R01 to R65 are this doc's row numbers, not rubric rows; a rubric row is always written \"rubric R1\".\n")
 print("| ID | Record | Range | Prose PATH:LINE at B | Claim (as recorded) | Loop said | Mine | Shape |")
 print("|---|---|---|---|---|---|---|---|")
 for v in rec_v:
     r = rec_rows[v["id"]]
     print(f"| {v['id']} | {cell(r['record'], 90)} | `{r['range']}` | `{cell(r['prose_at_B'], 80)}` | "
-          f"{cell(r['claim_as_recorded'])} | {cell(v['loop_says'], 50)} | {verdict(v)} | {v['shape'] or '-'} |")
+          f"{cell(r['claim_as_recorded'])} | {cell(v['loop_says'], 50)} | {verdict(v)} | {v['shape'] or '(text not recorded)'} |")
