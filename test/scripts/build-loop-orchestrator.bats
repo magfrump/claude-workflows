@@ -539,6 +539,32 @@ shim() {
     want "$(sect '### 6. Roadmap')" "one whose own text calls its friction closed (fixed another way, nothing open), the ${q}6.${q} line giving that reason and the commit or entry that closed it" || return 1
 }
 
+@test "SKILL.md bounds review by choice to a reason the merge entry's answer can still change, puts the needs-the-owner test before the act, and leaves a brief merged in step 7 for the next iteration to move (brief 2026-12-15-bound-review-by-choice)" {
+    K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    # Step 8: what a by-choice reason is, the one example, what is not a reason (each with why), review without the
+    # sentence for a refused path, self-merge without a reason, and the two forms on the record.
+    a="$(sect '### 8. Build briefs')"
+    for f in "says why in one sentence holding ${q}review by choice:${q}. Its reason is something the owner's answer to the merge entry can still change: a real choice of theirs about the finished work (whether it lands at all, or in what form) that no answer or decision of theirs has settled, the sentence naming the choice and which of **[2] drop** and **[3] changes needed** it could end in" \
+        "an answer of theirs that asks to see the unit before it lands is one, quoted with its PATH:LINE" \
+        "These are not reasons: quota the loop will spend (it is spent before the entry is filed, so no answer to the entry can stop it; a spend that needs the owner is asked before the brief is written, by the Rules' \"One decision per entry\")" \
+        "a finding that may later lead to a change in what is theirs (the later unit that makes that change has its own policy line, from the rules above)" \
+        "and the kind of path the work changes, or how many sessions run it (beyond the floor, the owner's ${q}Self-merge never:${q} line says which kinds of path wait for them, and a glob to add there, for a file that runs on their host or for any other kind, is its own question)" \
+        "A path the floor or a never glob refuses is not a choice: that brief is review without the sentence, and the record's ${q}8.${q} line gives the path or the rule that refuses it, as ${q}(review: REASON)${q}." \
+        "A merge entry costs the owner a read and holds finished work until they answer, so a brief with no such reason is written ${q}Policy: self-merge${q}." \
+        "The record's ${q}8.${q} line gives each by-choice brief's reason inside its ${q}briefs:${q} text, in a parenthesis of its own directly after the brief's path, ${q}(review by choice: REASON)${q}, never the bare words or a clause of a longer parenthesis, so the reasons can be counted from the records alone."; do
+        want "$a" "$f" || return 1; done
+    # The paragraph sits below the block the brief convention is fingerprinted from, which ends at this line.
+    e="$(grep -n "line a loop's merge changes\." "$K" | cut -d: -f1)"; c="$(grep -n 'review by choice:' "$K" | head -1 | cut -d: -f1)"
+    [ -n "$e" ] && [ -n "$c" ] && [ "$c" -gt "$e" ] || { echo "by-choice text at line ${c:-none}, block end at ${e:-none}"; return 1; }
+    # The Rules: the test is for asking before an act; the brief's policy and --merge decide whether a merge
+    # waits; a pick is tested where a merge entry names it, and only named for a self-merged brief.
+    r="$(awk '/^- \*\*One decision per entry\*\*/ { on = 1; print; next } on && /^(- \*\*|## |\*\*)/ { exit } on' "$K" | tr '\n' ' ' | tr -s ' ')"
+    want "$r" "is applied, one line quoting it with its PATH:LINE. The test governs asking before an act (a spend, an edit to what is theirs), while an answer can still stop it, not the merge of work already done: the brief's policy (step 8) and ${q}--merge${q} (step 7) decide whether that waits for them; a loop's pick is still put to it where a merge entry names it, and a self-merged brief's pick is named under its ${q}merged${q} line (step 7)." || return 1
+    # Step 6 (the rider): a brief step 7 merged is moved by the next iteration, whose worktree holds main's copy of it.
+    want "$(sect '### 6. Roadmap')" "A brief step 7 merges this iteration is not moved in it: it reads ${q}done${q} only on main, WT's copy still reads ${q}Status: open${q}, and a ${q}git mv${q} still staged when main is merged into WT makes that merge refuse. The next iteration's check moves it, in a worktree made from that main." || return 1
+}
+
 @test "SKILL.md reader-tests a high-stakes owner entry before it lands, by two stated tests, once per iteration, never holds the entry, never renumbers options or edits loop text, and lands its run folder (brief 2026-12-03-reader-test-high-stakes-entries)" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
     want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
