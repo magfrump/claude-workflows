@@ -1015,7 +1015,14 @@ cannot read in the entry's window, prints a `skip` naming both or the file, and 
 entry closed from a file (above) whose cited file no longer has a line for it reading that
 option (so an answers file a closed entry cites is never deleted). A bare `Q-NNN:` line reads as prose; an option
 starting its next line is used only to refuse: one other than the entry's recorded keep,
-drop or done is a `skip`. The lib's `check_answer` comment lists every case.
+drop or done is a `skip`. A range line, `Q-A..B: [N]` or `Q-A..Q-B: [N]`, is read as that
+line for each entry numbered A to B and prints the same `OPTION Q-NNN from PATH:LINE` for each
+(close and land each as above, citing the range's PATH:LINE). It is read only with one plain
+option and nothing after it, over at most 20 entries, B not below A, and for an entry that was
+on main when the file was last changed; otherwise each open entry it reaches prints a `skip`
+naming the line, never `unrecognized`, so a range re-dispatches nothing. While a file holds a
+line that only looks like a range (three dots, a dash for the dots, no colon after B), each
+open entry with no other answer prints a `skip` naming that line. The lib's `check_answer` comment lists every case.
 
 - `open`: wait; the final message lists it with its brief. A `skip`: the record and the
   final message.

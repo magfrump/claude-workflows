@@ -86,6 +86,12 @@
 #             read; also a skip, for an open entry, when it has no Opened: date
 #             that is a real day and a file names it, or when its line is in a file added before
 #             Opened: but changed since (an answered entry compares that line).
+#             A range line there, "Q-A..B: [N]" (or "Q-A..Q-B: [N]"), is that
+#             line for each entry numbered A to B: read with one plain option
+#             and nothing more, over at most 20 entries, for an entry that was on
+#             the default branch when the file was last changed; any other
+#             range line an open entry is in, and a line that only looks like a
+#             range while an open entry has no other answer, is a skip naming it.
 #             The lib's check_answer comment lists every case.
 #   --check-brief, --check-branch and --check-answer need a default branch
 #   found by name (origin/HEAD, main or master): they read its commit.
