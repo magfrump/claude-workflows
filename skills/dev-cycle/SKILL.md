@@ -133,8 +133,10 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
   (`docs/human-author/answers-*`) or a `docs/decisions/` record naming the owner's call, never a
   loop's branch or marker, is applied, one line quoting it with its PATH:LINE. The test governs
   asking before an act (a spend, an edit to what is theirs), while an answer can still stop
-  it, not the merge of work already done, which the brief's policy lines and the self-merge
-  floor decide (step 8); a loop's pick inside that work is still put to it (step 7). A claim of no
+  it, not the merge of work already done, which the brief's `Policy:` line (step 8) and, at
+  the merge, the self-merge floor and the never globs (step 7) decide; a loop's pick is still
+  put to it where a merge entry names it, and a self-merged brief's pick is named under its
+  `merged` line (step 7). A claim of no
   signal ("nothing has pointed at this", "no repo has asked") names what was searched, the other
   repos' feedback files under `docs/working/feedback/` included. One screen: the question, its
   `**If you say no:**` line, the lines needed to decide and the options table come first, then
@@ -782,9 +784,9 @@ docs/working/questions.md, and the cycle's watches in docs/working/watching.md.
      stays) and point the roadmap line there. `git mv` stages the brief as the index
      held it: after any later edit to a moved brief this iteration (step 7's `Applied:`
      line), stage it again by name before step 9's commit. A brief step 7 merges this
-     iteration reads `done` only on main, so it is moved only after main has been merged
-     into WT (step 9): a `git mv` staged when that merge runs makes it refuse, and WT's copy
-     still reads `Status: open`. Left where it is, the next iteration's check moves it.
+     iteration is not moved in it: it reads `done` only on main, WT's copy still reads
+     `Status: open`, and a `git mv` still staged when main is merged into WT makes that merge
+     refuse. The next iteration's check moves it, in a worktree made from that main.
      Done never depends on the branch, so a squash, a rebase or a deleted branch does not
      matter.
 - **Next**: at most five items, ranked. Each names its motive and its first concrete step. An
@@ -1105,16 +1107,20 @@ which of **[2] drop** and **[3] changes needed** it could end in; an answer of t
 asks to see the unit before it lands is one, quoted with its PATH:LINE. These are not
 reasons: quota the loop will spend (the entry is filed after the spend and authorizes
 nothing; a spend that needs the owner is asked before the brief is written, by the Rules'
-"One decision per entry"); a finding that may later lead to a change in an owner file (the
-later unit that makes that change is stopped by the self-merge floor on its own, and gets
-its own entry); and the kind of path the work changes, or how many sessions run it (the
-owner's `Self-merge never:` line says which kinds wait for them, and a glob to add there is
-its own question). A path the floor or a never glob refuses is not a choice: that brief is
-plain review and names the path. A merge entry costs the owner a read and holds finished
-work until they answer, so a brief with no such reason is written `Policy: self-merge`. The
-record's `8.` line gives each by-choice brief's reason inside its `briefs:` text, as
-`(review by choice: REASON)` after the brief's path, never the bare words, so the reasons
-can be counted from the records alone.
+"One decision per entry"); a finding that may later lead to a change in what is theirs (the
+later unit that makes that change has its own policy line: the self-merge floor refuses an
+instruction file, `docs/constraints.md`, `docs/decisions/` and `docs/dev-cycle.md`, so that
+unit comes as a merge entry of its own, and a host-run file is the next case); and the kind
+of path the work changes, or how many sessions run it (the owner's `Self-merge never:` line
+says which kinds wait for them: a path off the floor and off that line self-merges, a
+host-run file included, and a glob to add there is its own question). A path the floor or a
+never glob refuses is not a choice: that brief is review without the sentence, and the
+record's `8.` line names the path, as `(review: REASON)`. A merge entry costs the owner a
+read and holds finished work until they answer, so a brief with no such reason is written
+`Policy: self-merge`. The record's `8.` line gives each by-choice brief's reason inside its
+`briefs:` text, in a parenthesis of its own directly after the brief's path,
+`(review by choice: REASON)`, never the bare words or a clause of a longer parenthesis, so
+the reasons can be counted from the records alone.
 
 **Riders.** As it writes a brief, the cycle reads the roadmap's Ideas for the brief's
 riders (a Now or Next item that rides with a unit follows the hold rule above instead): an
