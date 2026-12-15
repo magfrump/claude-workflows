@@ -37,7 +37,7 @@ make_repo() {
     )
 }
 
-@test "prints all eight sections in a repo with no docs" {
+@test "prints every section in a repo with no docs" {
     run --separate-stderr bash "$DC"
     [ "$status" -eq 0 ]
     for h in "## 1. Activity" "## 2. Revisit triggers" "## 3. Watched questions" \

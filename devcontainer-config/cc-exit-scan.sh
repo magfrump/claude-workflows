@@ -189,8 +189,15 @@ scan_git_dirs() {
 # with the remotes they queue; every URL, name and rewrite-hit queue carries its
 # entry's context (one that did not would put a worktree's records in another
 # context); a rewrite rule has none, and a URL it rewrites keeps its own. A resource
-# only worktree contexts reach is walked once per context. Off, the records and
-# the walk are as before.
+# only worktree contexts reach is walked once per context. Off, the records are
+# as before. One order changed in both modes: the embedded-repo pass reads a
+# .git's target (tag mode needs it for the context) before it records the .git,
+# so where both would fail (a .git file too large to read) the fault named is
+# the target read's; the return is the same.
+# Section 7c keeps these lines, filtered, in each repo's baseline file and
+# compares them as text: a change to a record's text shows there as "changed"
+# in every repo at the next release, and a new record type as NOT checked
+# (GES_PERL in scripts/lib/git-exec-state.sh).
 
 # _snap_add <record>: append one record, with its context in tag mode.
 _snap_add() {
@@ -1205,6 +1212,8 @@ _snap_file_is() {
 # common dir, and the container form when the common dir is outside the
 # checkout. Added paths are compared as the %q strings the records hold,
 # recomputed; a removal decodes only its dotgit path (_snap_unq).
+# GES_PERL in scripts/lib/git-exec-state.sh holds its own copy of the standard
+# layout (it drops these worktrees from section 7c's records): change both.
 scan_std_worktrees() {
   local ws="$1" before="$2" after="$3" dirs common wsp ccommon="" cws="$GIT_EXIT_SCAN_CONTAINER_WS"
   # _snap_bytes: _snap_size_ok's running total (unset under set -u otherwise).

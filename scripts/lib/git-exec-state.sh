@@ -118,13 +118,13 @@ ges_recorded() { local f; for f in docs/working/cycles/cycle-*.md; do rawfile "$
 # cycle closes the entry; a bare "keep ID" is an entry marked ANSWERED (check_answer's contract says so). The entry's
 # heading (ANSWER_HEADING) pins the answer to one state, as a merge entry's pins a tip: "ID · git-exec-state-" and the
 # hash's first 16 digits. This lib reads no line of the questions files or the answers files, so an answer is what
-# check_answer reads (the option rule is its own: OPTION_AWK's comment in the reader lib): text after the option is not
-# read, and "seen" or prose is unrecognized, which declines. The messages below state what was read, never what the
+# check_answer reads (the option rule is its own: OPTION_AWK's comment in the reader lib): text after an option it takes
+# is not read, and "seen" or prose is unrecognized, which declines. The messages below state what was read, never what the
 # cycle does next: that is the skill's 7c lines.
 ges_refuse() { echo "refuse baseline: $1"; }
 ges_decline() { echo "declined: $1, so the state is not accepted"; }
 # ges_baseline ID DIR: one line, exit 0. "baseline written: HASH"; "declined: ID's answer ... reads WORD to --check-answer
-# ..." (answered, and not keep: WORD is check_answer's drop, done or unrecognized, which the skill routes on); "changed
+# ..." (a 7c entry answered, and not keep: WORD is check_answer's drop, done or unrecognized, which the skill routes on); "changed
 # again: ..." (the heading pins another state); "refuse baseline: ..." (an entry still open, an answers file's reading of
 # one included; a skip, in check_answer's words; a line in no known shape; a heading that is not 7c's; a fault).
 ges_baseline() {
@@ -132,9 +132,13 @@ ges_baseline() {
   # In this shell, to a file: ANSWER_HEADING would not leave a $(...).
   check_answer "$1" > "$2/answer"; out="$(< "$2/answer")"
   case "$out" in
-    "keep $1") ;;
-    "drop $1"|"done $1"|"unrecognized $1")
-      ges_decline "$1's answer on the default branch reads ${out% "$1"} to --check-answer, not keep ([1] or keep alone accepts; seen or prose picks no option)"; return ;;
+    "keep $1"|"drop $1"|"done $1"|"unrecognized $1")
+      # The heading first, so another entry's answer is never read as a reading of this state.
+      [[ "$ANSWER_HEADING" =~ ^"$1 · $GES_SLUG"([0123456789abcdef]{16})$ ]] \
+        || { ges_refuse "$1 is not a git exec state entry: its heading must read \"$1 · $GES_SLUG\" and 16 hex digits, as section 7c prints it"; return; }
+      w="${BASH_REMATCH[1]}"
+      [[ "$out" == "keep $1" ]] \
+        || { ges_decline "$1's answer on the default branch reads ${out% "$1"} to --check-answer, not keep ([1] accepts; seen or prose picks no option)"; return; } ;;
     "open $1") ges_refuse "$1 is not marked ANSWERED in the questions files on the default branch"; return ;;
     "skip $1: "*) out="${out#"skip $1: "}"; ges_refuse "${out//$'\n'/ }"; return ;;
     *)  # answer_word (the reader lib) is the one classifier of an answers file's " from PATH:LINE" suffix
@@ -142,15 +146,12 @@ ges_baseline() {
       case "$w" in
         "$out") ges_refuse "--check-answer printed a line in no known shape for $1" ;;
         "keep $1"|"drop $1"|"done $1") ges_refuse "$b: an answers file answers it (${out/ "$1" / }), and this mode reads only a closed entry" ;;
-        *) ges_refuse "$b, and its answers file line (${out/ "$1" / }) picks no option ([1] or keep alone accepts)" ;;
+        *) ges_refuse "$b, and its answers file line (${out/ "$1" / }) picks no option ([1] accepts)" ;;
       esac; return ;;
   esac
-  [[ "$ANSWER_HEADING" =~ ^"$1 · $GES_SLUG"([0123456789abcdef]{16})$ ]] \
-    || { ges_refuse "$1 is not a git exec state entry: its heading must read \"$1 · $GES_SLUG\" and 16 hex digits, as section 7c prints it"; return; }
-  w="${BASH_REMATCH[1]}"
   { ges_load && ges_snapshot "$2/now"; } || { ges_refuse "the state was NOT checked: $GES_WHY"; return; }
   h="$(ges_hash "$2/now")" && [[ "$h" =~ ^[0123456789abcdef]{64}$ ]] || { ges_refuse "the state could not be hashed"; return; }
-  [[ "${h:0:16}" == "$w" ]] || { echo "changed again: the state now hashes to $h, not the $w in $1's heading; file a new entry"; return; }
+  [[ "${h:0:16}" == "$w" ]] || { echo "changed again: the state now hashes to $h, not the $w in $1's heading"; return; }
   b="$(ges_base)" && [[ ! -d "$b" ]] && t="$(mktemp -- "$b.XXXXXX")" || { ges_refuse "the baseline path could not be used"; return; }
   { echo "$GES_HDR"; cat -- "$2/now"; } > "$t" && mv -f -- "$t" "$b" || { rm -f -- "$t"; ges_refuse "the baseline could not be written"; return; }
   echo "baseline written: $h"

@@ -239,6 +239,8 @@ both() {
         entry ANSWERED "$h" "$s"; bmode  # answered keep, but not under a 7c heading (the hash line in the body is not read)
         [[ "$output" == "refuse baseline: Q-001 is not a git exec state entry: its heading must read \"Q-001 · git-exec-state-\" and 16 hex digits"* && ! -e .git/cw-git-exec-state ]] || { echo "$s: $output"; return 1; }
     done
+    entry OPEN "$h" merge-x-0123456789ab; ans 'Q-001: [2]'; bmode  # another entry's [2] is no decline of this state
+    [[ "$output" == "refuse baseline: Q-001 is not a git exec state entry"* ]] || { echo "$output"; return 1; }
     run --separate-stderr bash "$DC" --git-exec-baseline Q-002; [[ "$status" -eq 0 && "$output" == "refuse baseline: no such entry"* ]] || { echo "$output"; return 1; }  # a skip, in --check-answer's words
     run bash "$DC" --git-exec-baseline 'Q-001 x'; [[ "$status" -eq 1 && "$output" == *"needs one Q-NNN"* ]] || { echo "$output"; return 1; }
     entry ANSWERED "$h"
@@ -255,13 +257,25 @@ both() {
     [[ "$output" == "baseline written: $h" ]]
     [ "$(snapshot)" == "$before" ]  # it writes only its own file
 }
+@test "the skill's 7c lines name each word the cycle routes on, and the lib and the section print each" {
+    local top w para; top="$(dirname "$(dirname "$DC")")"
+    para="$(sed -n '/^Section 7c (once/,/^Copy section 7c/p' "$top/skills/dev-cycle/SKILL.md")"; [ -n "$para" ]
+    for w in 'Entry heading:' 'Git exec state hash:' 'declined:' 'changed again:' 'refuse baseline:'; do
+        [[ "$para" == *"\`$w"* ]] || { echo "the skill's 7c lines do not name $w"; return 1; }
+        grep -qF -e "\"$w" -e "'$w" "$top/scripts/lib/git-exec-state.sh" || { echo "the lib prints no line starting $w"; return 1; }
+    done
+}
 @test "the scan and each file it sources are loaded by ges_load, staged by install.sh and GATE_CODE" {
-    local top f g g2 loop n=0; top="$(dirname "$(dirname "$DC")")"
+    local top f g g2 loop src n=0; top="$(dirname "$(dirname "$DC")")"
     # ges_load's own list is its loop line; the scan's place in it is "$GES_SCAN", which the line above the function names.
     loop="$(sed -n '/^ges_load()/,/^}/s/^ *for f in \(.*\); do$/\1/p' "$top/scripts/lib/git-exec-state.sh")"; [ -n "$loop" ]
     grep -q '^GES_SCAN=.*GES_SCAN="\$GES_SCAN/devcontainer-config/cc-exit-scan\.sh"' "$top/scripts/lib/git-exec-state.sh"
     g="$(sed -n "s/^GATE_CODE='\(.*\)'\$/\1/p" "$top/scripts/lib/dev-cycle-read.sh")"; [ -n "$g" ]
-    for f in cc-exit-scan.sh $(sed -n 's/^[[:space:]]*\(source\|\.\) .*\/\([a-z-]*\.sh\)".*$/\2/p' "$top/devcontainer-config/cc-exit-scan.sh"); do
+    # Every source line of the scan must name its file in the one shape read here (a quoted path ending /NAME").
+    src="$(sed -n 's/^[[:space:]]*\(source\|\.\) .*\/\([^\/"]*\)".*$/\2/p' "$top/devcontainer-config/cc-exit-scan.sh")"
+    [ "$(grep -cE '^[[:space:]]*(source|\.)[[:space:]]' "$top/devcontainer-config/cc-exit-scan.sh")" -eq "$(printf '%s\n' "$src" | grep -c .)" ] \
+        || { echo "a source line of the scan names no file this test can read"; return 1; }
+    for f in cc-exit-scan.sh $src; do
         n=$((n + 1))  # three lists that move together (the lib sources a launcher tool): add a new sourced file to each
         if [ "$f" = cc-exit-scan.sh ]; then g2='"$GES_SCAN"'; else g2="/$f\""; fi
         [[ " $loop " == *"$g2"* ]] || { echo "ges_load does not check $f"; return 1; }
