@@ -124,6 +124,14 @@ no history:
   `denyWrite` to `~/.claude`, `~/CLAUDE.md` and the auditor script. The sandbox is
   deliberately broader than the Edit/Write deny rules: memories stay writable with the
   file tools, while Bash sees `~/.claude` as read-only.
+  Note (not verified from inside the container): the upstream-drift audit of
+  2026-12-14 (item 7, `docs/working/feedback/claude-workflows upstream-drift audit.md`)
+  reads the Claude Code 2.1.341 changelog as saying sandboxed commands no longer
+  read SSH or cloud logins by default. Expect `git` over SSH to fail inside the
+  bare-host sandbox. Prefer running that `git` outside the sandbox (your own
+  terminal) over re-allowing `~/.ssh` reads: that would make the keys readable to
+  every sandboxed command, and the credential `denyRead` above does not list
+  `~/.ssh`, so nothing else would keep them out.
 - **WSL2 prerequisite:** bwrap needs
   `C:\Program Files\ClaudeCode\managed-settings.json` (containing `{}`) and
   `managed-settings.d\` to exist. Create both as a Windows admin, or **every** Bash call

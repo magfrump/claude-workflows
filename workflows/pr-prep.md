@@ -106,28 +106,6 @@ When 2+ PRs are open or stacked together and you need to test them as a unit bef
 
 **c. Pre-mortem fallback check.** This step is a **fallback** for the plan-time pre-mortem wiring in `research-plan-implement.md` step 3 (the high-stakes escalation under "Failure modes considered") and `spike.md`. The primary path is plan-time — context is fullest then, and that's when `/pre-mortem` should run. This step exists only to catch the cases where the primary path did not run: RPI was skipped, the spike workflow was not used, or scope grew past the high-stakes threshold during implementation. The default action here is **skip**; the trigger fires only when both conditions below hold.
 
-<!--
-pr-prep-pre-mortem-fallback-r2 (separability note for future self-eval):
-This step is intentionally distinct from the rejected R1 attempt
-(commit 6ee0ae8, "feat(pr-prep): fire pre-mortem on high-risk PRs at gate-check
-stage"). The polarity differs in a way self-eval can mechanically verify:
-
-  R1 — ran-by-default on high-risk PRs; an existing artifact short-circuited
-       the run. The default outcome was "run pre-mortem". Rejected because it
-       duplicated RPI step 4's plan-time wiring whenever both fired, and ran
-       a second time when the plan-time artifact lived under a different name.
-
-  R2 (this step) — skipped-by-default; the trigger fires only when no
-       `docs/working/pre-mortem-*.md` artifact exists for the branch AND the
-       diff is high-risk. The default outcome is "skip pre-mortem". It cannot
-       duplicate plan-time wiring because the existence of any plan-time
-       artifact in the branch-scoped location suppresses it.
-
-Separability test: if the existence of a branch-scoped pre-mortem artifact
-no longer suppresses this step, R2 has regressed toward R1 and should be
-re-evaluated.
--->
-
 Run the check before opening the draft PR (step 2):
 
 ```bash
@@ -395,7 +373,7 @@ git diff --name-only main...HEAD -- docs/decisions/
 
 **b. Edit the skeleton (manual).** Review the generated output and reshape it into the PR description template below. The skeleton gives you raw material; your job is to add context, explain *why*, and flag uncertainty. Do not submit the skeleton as-is.
 
-The template requires a `Decisions referenced:` line — a manual, conscious check the author fills in. This re-attempts a Round 1 rejection (commit `3dbcd78`) that tried to auto-detect citations by scanning `Relevant paths` fields in `docs/decisions/*.md`. The value here is the 5-second conscious check before opening review, not the regex — auto-detection added machinery without changing the author's behavior, so the regex was dropped and the prompt kept.
+The template requires a `Decisions referenced:` line — a manual, conscious check the author fills in. An earlier, rejected attempt tried to auto-detect citations by scanning `Relevant paths` fields in `docs/decisions/*.md`. The value here is the 5-second conscious check before opening review, not the regex — auto-detection added machinery without changing the author's behavior, so the regex was dropped and the prompt kept.
 
 Structure:
 
