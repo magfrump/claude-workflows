@@ -34,3 +34,4 @@ review by choice: the probes run live calls on the owner's quota, and their find
 - Any change to `hooks/`, `devcontainer-config/`, settings files, `docs/decisions/` or `CLAUDE.md`.
 - Writing anything under the real `~/.claude/` or `/etc/`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
