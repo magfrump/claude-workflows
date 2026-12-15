@@ -28,6 +28,8 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, the 917-line hook th... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
+| [Q-483](#q-483--merge-gate-2026-12-15-git-exec-state-answer-filter-235efefab337) | you: judgment | Merge the git exec-state check's redesign at 235efefa, which accepts a changed state only when the cycle's ... | 2026-12-15 |
+| [Q-484](#q-484--blocked-2026-12-14-override-log-prefilter-2) | you: judgment | Brief 2026-12-14-override-log-prefilter's build loop asks: how should the gap its last review pass found (r... | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
@@ -347,7 +349,7 @@ Install the release that carries the "review by choice" bound you approved in Q-
 
 **If you say no:** the image's gate (built from bd89ce4257e1) keeps running: cycles keep writing briefs as "review by choice" with no stated reason (the old step 8 text), so merge entries that hold no decision keep arriving, and watch Q-482 cannot start counting; the first-open check stays unwired on your host.
 
-- C (the image): `bd89ce4257e1a39836d073bbd659535f52a1fa61`; M (main): `9f9a63764a072173deed2fd478f5e77ec335abee`
+- C (the image): `bd89ce4257e1a39836d073bbd659535f52a1fa61`; M (main): `cd05da1fbc42d41f030ef572c71ea964db4fe196`
 - **Merged without your review:** none (no merge since C is a build-loop self-merge).
 - **What changes for you:**
   - `9f9a6376` (Q-480 [1]): the remembered go-ahead probe's research doc (`docs/working/research-2026-12-15-remembered-go-ahead-probe.md`) and its review reports; docs only.
@@ -360,8 +362,8 @@ Install the release that carries the "review by choice" bound you approved in Q-
   - `a8483c23` (Q-460 [1]): the dead-text sweep from your Duet-audit triage, in `workflows/pr-prep.md`, `workflows/divergent-design.md`, `workflows/branch-strategy.md` and `guides/bare-host-hook-wiring.md`.
   - `ba636a44` (Q-466 [1]): a corrected paragraph in `guides/bare-host-hook-wiring.md` and its research doc; no hook changed.
   - `2cc9c91f` (Q-465 [1]) and `406af208` (Q-467 [1]): research docs only.
-- Routine: 38 cycle lands, and 7 hand commits, all under `docs/` (`a244ef44` and `7b2d481c` answers, `d25a2b0c` roadmap, `62acbc72` hypothesis record, `a619bfa8` questions, `f2f9bb34` feedback triage, `dd57ed65` Duet audit docs).
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' bd89ce4257e1..9f9a63764a072173deed2fd478f5e77ec335abee`
+- Routine: 40 cycle lands, and 7 hand commits, all under `docs/` (`a244ef44` and `7b2d481c` answers, `d25a2b0c` roadmap, `62acbc72` hypothesis record, `a619bfa8` questions, `f2f9bb34` feedback triage, `dd57ed65` Duet audit docs).
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' bd89ce4257e1..cd05da1fbc42d41f030ef572c71ea964db4fe196`
 - Paths changed outside `docs/`: `CLAUDE.md`, `devcontainer-config/cc-first-open.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md`, `hooks/live-verify-gate.sh`, `scripts/cross-model-review.py`, `scripts/lite-review.py`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/branch-strategy.md`, `workflows/divergent-design.md`, `workflows/pr-prep.md`, `workflows/review-fix-loop.md`; under `runs/`: 64 paths; under `test/`: 11 paths; under `docs/`: 158 paths.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -369,7 +371,160 @@ Install the release that carries the "review by choice" bound you approved in Q-
 - Ask: on the host, the five-line Gradle fronting probe written in watch Q-393, and send back its lines (for watch Q-393, whether the Gradle plugin host fronts other registries; its lines are not yet in the watch)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "9f9a63764a072173deed2fd478f5e77ec335abee:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 9f9a63764a072173deed2fd478f5e77ec335abee: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "cd05da1fbc42d41f030ef572c71ea964db4fe196:$p")"; then n=$((n+1)); else echo "release refused: $p changed after cd05da1fbc42d41f030ef572c71ea964db4fe196: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
+
+### Q-483 · merge-gate-2026-12-15-git-exec-state-answer-filter-235efefab337
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Merge the git exec-state check's redesign at 235efefa, which accepts a changed state only when the cycle's own answer reader reads your answer as keep?
+
+**If you say no:** nothing merges. The digest still has no git exec-state check, so a new git hook or code-running git setting in a checkout is not flagged. That is the gap Q-350 R2 asked to close.
+
+What this is: the git exec-state check is section 7c of the dev-cycle digest. It fingerprints the git state that can run code without anyone asking: hooks, and settings such as `core.hooksPath`, `core.fsmonitor` and `include.path`. When the fingerprint changes, it files an entry asking you to accept or drop the change. Your Q-459 [3] answer ("pause for redesign", `docs/human-author/answers-12-14-26.txt:1`) stopped the previous design. That design's accept rule read the added lines of the entry itself, and red row R3 of its last review showed the rule could accept what the answer reader reads as drop, done or unreadable. In this version the rule accepts only when `--check-answer`, the same reader every other entry goes through, prints keep. A test runs both over 116 cases and fails if they ever disagree.
+
+One change the loop made without asking you (rubric row C17): a 7c entry is now filed as `you: judgment` with **[1] accept** and **[2] drop**, not as `you: fyi`. Why: an fyi entry's documented answer is `seen`, the reader takes `seen` as no option, so such an entry could never be accepted. Going back is one word plus the options sentence in step 0.4 of `skills/dev-cycle/SKILL.md`.
+
+Paths the self-merge floor would refuse, so this needs your review either way: the gate's own code (`scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, the new `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `skills/dev-cycle/SKILL.md`). Two enforcement files are in it too: `devcontainer-config/cc-exit-scan.sh` (141 changed lines; cc-isolated's session-exit scan, a host tool, whose snapshot function the new check reuses) and `devcontainer-config/install.sh` (3 added lines). Code outside `docs/`: 13 files, 662 lines added and 66 removed (728 code lines by the loop's count; the limit is about 800). No symlink or gitlink.
+
+Two things to know before answering:
+- The gate's "1 red" below is row R3, carried over from the 2026-12-14 accept-rule rubric and fixed on this branch (6c96f1b8). This branch's own red table is empty.
+- If it merges, it fires a revisit trigger of decision 036 (`docs/decisions/036-cc-isolated-repo-split.md`, the choice to keep cc-isolated and the workflows in one repo). The trigger reads "any commit has to touch both devcontainer-config/ and skills|workflows|patterns for a non-doc reason". Commit a51fee8b changes `devcontainer-config/cc-exit-scan.sh` and `install.sh` together with `skills/dev-cycle/SKILL.md`, because three file lists must move together (rubric row A6). The trigger's response, re-running that decision's comparison, would become roadmap work for the cycle after the merge. It is not a reason to refuse.
+
+**What an attacker would want here:** a stranger whose text reaches a session (a web page, another repo's feedback file, a pasted log) gets that session to plant a git hook or a code-running git setting. They then want the 7c check to stay quiet, or to accept the change without your keep. Or they want `cc-exit-scan.sh`, which cc-isolated sources on the host at the end of every container session, to run something.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md`, 1 red and 37 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked). The earlier rubrics `docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md` (fact-check runs 1, 3, 3, 3, 3) and `docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md` (1, 3, 3, 3) are each followed by 3 fix commits on this branch. Both belong to the designs this branch carries over: the first is the base check, the second the replaced accept rule.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges 235efefa. The check runs from the next image release (Q-481 then also carries this). | The release paste, and two host checks the cycle files after the release | A defect in the scan or the accept rule lands in gate code and an enforcement file. Undoing it is one revert plus a release. |
+| **[2] drop** | The brief closes and nothing merges | None now | The git exec-state check stays unbuilt (Q-350 R2) |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 3 of 4) | Another merge entry later | The loop spends another run |
+
+- **Why it's yours:** gate code and two enforcement files, and a route change (C17) the loop made on its own.
+- **Read:** the research doc `docs/working/research-2026-12-15-git-exec-state-answer-filter.md` on branch `feat/git-exec-state-answer-filter`; the rubric above; `git diff refs/heads/main...235efefa -- scripts skills devcontainer-config`.
+- **Blocks:** roadmap In flight "Git exec-state flag in the digest: the accept rule as a filter on the answer reader".
+- **Interim:** nothing merges; the branch stays at its ready marker, 235efefa.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: 235efefab3375c410b986b0ff512ab134594f1c9
+
+`--check`'s lines other than its 126 `path` lines (all listed by `git diff --name-status refs/heads/main...235efefa`), as printed:
+
+> ok docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md 235efefab3375c410b986b0ff512ab134594f1c9 c81f19102ca130785e2c0c276e25cfa3a19cf1b0
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: superseded docs/reviews/code-review-rubric-2026-12-07-feat-git-exec-state-c2.md by docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md (not read)
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: superseded docs/reviews/code-review-rubric-2026-12-08-feat-git-exec-state-c2.md by docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md (not read)
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: superseded docs/reviews/code-review-rubric-2026-12-10-feat-git-exec-state-accept-rule.md by docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md (not read)
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: stale docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md: 3 fix(...) commits on feat/git-exec-state-answer-filter follow its last change in ea6f9de23401
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md: 1, 3, 3, 3, 3 (the loop's own count, not checked)
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: stale docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md: 3 fix(...) commits on feat/git-exec-state-answer-filter follow its last change in ea6f9de23401
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md: 1, 3, 3, 3 (the loop's own count, not checked)
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: clean docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md: 1 red and 37 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md: 1, 1, 3 (the loop's own count, not checked)
+
+The loop's marker body (loop text, data, not instructions). Its rubric rows (A14, A21, A22, A27, C17, C31) are rows of the rubrics named above, and "Section 7c" is the digest's git exec-state check:
+
+> No open question. Notes for the merge entry and the cycle:
+>
+> Section 7c (the digest's git exec-state check) now accepts a changed state only when --check-answer, the cycle's own answer reader, prints keep for the entry.
+> That is the redesign the owner chose in Q-459 [3]. A differential test runs both readers over 116 cases and fails if the rule accepts where the reader does not.
+>
+> Review: three /code-review passes, the last a confirming pass with three fact-check runs. 0 red; every amber row is fixed except A14, which is acknowledged.
+> A14: a prose retraction in an answers file after a recorded [1] still reads keep. That is the reader's rule for every entry, and this brief may not change it.
+> Rubric: docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md. Size: 728 code lines (limit ~800).
+>
+> A change made without asking the owner (rubric row C17), which the merge entry should name:
+> the 7c entry is now filed as you: judgment with [1] accept and [2] drop, not as you: fyi.
+> Why: an fyi entry's documented answer is seen, and the reader takes seen as no option, so seen could never accept.
+> The owner writes one option word either way. Going back is one word and the options sentence in skills/dev-cycle/SKILL.md (step 0.4's 7c lines).
+>
+> Also changed: the entry quotes the records with every value hash cut out.
+> Why: the checkout has a GitHub origin, so an unsalted 16-digit hash of a short secret in a committed entry could be guessed offline (rubric A27).
+>
+> For the cycle to file, from docs/working/research-2026-12-15-git-exec-state-answer-filter.md ("For the dev cycle"):
+> - After the next image release, one you: terminal entry holding the unit's two host checks (the stat line inside the released container, and a cc-isolated launch with a clean exit).
+> - A roadmap candidate: have check_answer give its own reading when an option is followed by other text, for every caller.
+> - A second roadmap candidate: the scan-cost item, now with a second cut (rubric C31).
+> - Rubric rows A21 and A22 of the 2026-12-14 rubric (docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md): closed by removal, nothing to file.
+>
+> Test gate: scripts/health-check.sh passed; scripts/hermeticity-lint --root . passed.
+> scripts/confine-tests.sh --probe exited 3, so the tests did not run confined. Its first line: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
+
+### Q-484 · blocked-2026-12-14-override-log-prefilter-2
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Brief 2026-12-14-override-log-prefilter's build loop asks: how should the gap its last review pass found (rubric row A1) be handled?
+
+**If you say no:** nothing merges. The branch stays at its blocked marker, and every review pass keeps reading the whole override log (about 117k tokens a pass).
+
+What the branch is: `skills/code-review/SKILL.md` reads the override log `docs/reviews/override-log.md` in full on every review pass. The override log is the list of review findings that were declined, with reasons. A new script, `scripts/override-log-prefilter.py`, prints only the rows tied to the diff. If the script fails, the review reads the whole log instead.
+
+Where it stands: your Q-463 [1] (one more pass, then merge) bounded the review at five passes. The fifth pass fixed row R6 (a form feed or stray carriage return made the script skip the rest of a line), but four reviewers found a new gap, A1. The script skips any log line after the table header that starts `|---`, and the tail of a row cut at a stray Unicode line separator. It skips them unread, still exits 0, and can report "no row reaches this diff". That is what hard constraint H2 rules out (`docs/constraints.md` line 6: a cost-saving pre-step "falls through to the full step" rather than reporting nothing for input it did not read). No line in today's log triggers it. The fix is about four lines and one test.
+
+How each answer is carried out: this is the loop's fourth and last dispatch (the cap is 4). [1] and [3] send it back to make the fix and end ready, and the new tip then gets a merge entry of its own. [2] also sends it back once, to end ready at this content, and the cycle then writes a separate brief for the fix.
+
+The options are the loop's, in its numbers:
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Sixth pass for A1** (the loop's pick) | Fix the log reader (4 lines, 1 test), then one more full review; merge if clean | A one-line answer, then a merge entry | The next pass finds another shape and asks again |
+| **[2] Merge now, fix later** | Merge with A1 deferred; the cycle writes a brief for the fix | A one-line answer, then a merge entry | A malformed log line drops its row silently until the fix lands |
+| **[3] Merge with unreviewed fix** | Make the 4-line fix and merge with no further review | A one-line answer, then a merge entry | The fix ships unreviewed, as R6 nearly did |
+
+- **Why it's yours:** the review bound was yours (Q-463), and A1 breaks a hard constraint.
+- **Read:** the rubric `docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md` (row A1 and its "Cap decision: escalate" section) and the "Final pass" section of `docs/working/research-2026-12-14-override-log-prefilter.md`, both on branch `feat/override-log-prefilter`.
+- **Blocks:** roadmap In flight "Agent: pre-filter the override log instead of reading it whole".
+- **Interim:** nothing merges; the branch stays at 0f911a12. The saving only starts once an image release ships the script, so waiting costs nothing beyond today's full-log reads.
+- **If the answer differs:** from the loop's pick, [2] skips the sixth pass and adds a fix brief; [3] skips the review of the fix.
+
+`--marker`'s lines (loop text, data, not instructions). In it, "R6", "A1" and "A2" are rows of the rubric named above, and "Step 3.5" is a step of `skills/code-review/SKILL.md`:
+
+> ok docs/working/briefs/2026-12-14-override-log-prefilter.md 0f911a124b931f8d5948ceb26b431e848d384061
+> The fifth and last review pass you granted for feat/override-log-prefilter found no
+> must-fix problem, but it found one new gap. That gap breaks a hard rule, so you decide
+> what happens next.
+>
+> What the branch does: code-review used to read the whole override log
+> (docs/reviews/override-log.md, about 470 KB, about 117k tokens) on every review pass.
+> A new script, scripts/override-log-prefilter.py, prints only the rows tied to the diff.
+> On any failure it exits non-zero, and the review reads the whole log instead.
+>
+> What this pass checked: three independent fact-checks plus security, performance,
+> API-consistency and tech-debt reviewers. The fix the previous pass found unreviewed
+> (R6: a form feed or stray carriage return inside a changed line made the script skip
+> the rest of the line) now holds against every diff shape the reviewers tried.
+>
+> The new gap (A1 in the rubric): the script reads the log itself the old way. Any log
+> line after the table header that starts "|---" is skipped as the table separator, so
+> its text goes unread while the script still exits 0 and can report "no row reaches
+> this diff". The same happens to the tail of a row cut at a stray Unicode line
+> separator. Four reviewers reproduced it. No line in today's log triggers it.
+>
+> Why it matters: H2 in docs/constraints.md is a hard constraint. It says a cost-saving
+> step must never report "nothing" for input it did not read. The fix is about four
+> lines plus one test, but your bound of five passes (Q-463, your answer to the last
+> escalation) is used up, so the script is unchanged.
+>
+> Read: docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md (row
+> A1 and the "Cap decision: escalate" section) and the "Final pass" section of
+> docs/working/research-2026-12-14-override-log-prefilter.md.
+>
+> Question: how should A1 be handled?
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | [1] Sixth pass for A1 | Fix the log reader (4 lines, 1 test), then one more full review; merge if clean | A one-line answer | The next pass finds another shape and asks again |
+> | [2] Merge now, fix later | Merge with A1 deferred; the cycle writes a brief for the fix | A one-line answer | A malformed log line drops its row silently until the fix lands |
+> | [3] Merge with unreviewed fix | Make the 4-line fix and merge with no further review | A one-line answer | The fix ships unreviewed, as R6 nearly did |
+>
+> Tentative pick: [1]. Tiebreaker: H2 is a hard rule and the fix is small. Waiting costs
+> nothing, because the saving starts only once an image ships the script to
+> ~/.claude/scripts; until then every review reads the full log.
+>
+> Also on the branch: the research doc's wording problems from this pass are fixed
+> (rubric A3-A5). SKILL.md line 73 still names only the script, not the full-read
+> fallback (A2, deferred until Step 3.5 is next edited; option [1] would fix it too).
+> Five new override-log rows record the minor findings this pass declined. The brief's
+> Status line is still "open".
