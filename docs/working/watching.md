@@ -2,16 +2,7 @@
 
 Watches the agents own and close: conditions and events being waited on, moved
 out of `questions.md` (decision 040). Same entry grammar; a closed watch gets
-Status ANSWERED and moves under `### Q-489 · claude-code-version-moves-past-2-1-348
-**Needs:** trigger · **Opened:** 2026-12-15 · **Status:** OPEN
-
-Has the container's Claude Code moved past 2.1.348? The probe re-run merged at ed166cb5 found every no-quota probe that held on 2.1.347 still holds on 2.1.348, and four roadmap items rest on those results (the mod gap, the auto-approve hook narrowing, the guard brief, the `ask` Idea).
-
-- **Read:** `docs/working/research-2026-12-15-probe-rerun-2-1-348.md` (its re-run steps: the harness files, the `BASE=` line to edit, the version mask to widen) · closed watch Q-476 (the 2.1.347 watch this succeeds).
-- **Condition:** a cycle record, a loop's research doc or an owner line names a Claude Code version in the container other than 2.1.348 (the container installs `latest`: owner, Q-455 [3]). When it fires, the re-run becomes one agent item, adding the row the 2.1.348 review asked for: whether Claude Code alone, with no hook, runs a `$HOME/...` write under a `Bash(cp:*)` allow rule while an `Edit(...)` deny covers the path.
-- **Interim:** the results stand for 2.1.348.
-
-## Closed`.
+Status ANSWERED and moves under `## Closed`.
 
 | Route | Meaning |
 |---|---|
@@ -52,6 +43,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-457](#q-457--linux-sandbox-new-repositories) | trigger | Has Claude Code shipped a Linux way for sandboxed sessions to create and commit in new or foreign git workt... | 2026-12-14 |
 | [Q-476](#q-476--claude-code-version-moves-past-2-1-347) | trigger | Q-476: met — the container's Claude Code is 2.1.348 (`/usr/local/share/npm-global/lib/node_modules/@anthr... | 2026-12-14 |
 | [Q-482](#q-482--by-choice-briefs-after-the-bound) | trigger | After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle... | 2026-12-15 |
+| [Q-489](#q-489--claude-code-version-moves-past-2-1-348) | trigger | Has the container's Claude Code moved past 2.1.348? The probe re-run merged at ed166cb5 found every no-quot... | 2026-12-15 |
 <!-- index:end -->
 
 ## Open
@@ -305,6 +297,15 @@ After the release that carries the "review by choice" bound (merged at aea56a73 
 - **Second look, no rule change by itself:** two by-choice briefs in the window whose merge entries the owner answered [1] with nothing changed.
 - **Interim:** the bound stands as merged. Closes itself after the tenth record in the window with no firing, the close line giving the count and each reason.
 
+### Q-489 · claude-code-version-moves-past-2-1-348
+**Needs:** trigger · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Has the container's Claude Code moved past 2.1.348? The probe re-run merged at ed166cb5 found every no-quota probe that held on 2.1.347 still holds on 2.1.348, and four roadmap items rest on those results (the mod gap, the auto-approve hook narrowing, the guard brief, the `ask` Idea).
+
+- **Read:** `docs/working/research-2026-12-15-probe-rerun-2-1-348.md` (its re-run steps: the harness files, the `BASE=` line to edit, the version mask to widen) · closed watch Q-476 (the 2.1.347 watch this succeeds).
+- **Condition:** a cycle record, a loop's research doc or an owner line names a Claude Code version in the container other than 2.1.348 (the container installs `latest`: owner, Q-455 [3]). When it fires, the re-run becomes one agent item, adding the row the 2.1.348 review asked for: whether Claude Code alone, with no hook, runs a `$HOME/...` write under a `Bash(cp:*)` allow rule while an `Edit(...)` deny covers the path.
+- **Interim:** the results stand for 2.1.348.
+
 ## Closed
 
 ### Q-393 · gradle-fronting-host-probe
@@ -317,6 +318,7 @@ Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the An
 - **Asked for the next release (answered 2026-12-15, below):** on the host, outside any container, run `b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }; for tgt in plugins-artifacts.gradle.org plugins.gradle.org registry.npmjs.org repo.maven.apache.org www.cloudflare.com; do printf '%-30s fronted=[%s] direct=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)" "$(probe "https://$tgt/")"; done; rm -f "$b"` and send back its five lines.
 - **2026-12-15, sent back before the release (`docs/human-author/answers-12-15-26.txt`, under Q-458):** plugins-artifacts.gradle.org fronted=[200] direct=[200] / plugins.gradle.org fronted=[200 Gradle - Plugins] direct=[200 Gradle - Plugins] / registry.npmjs.org fronted=[403 Forbidden] direct=[200] / repo.maven.apache.org fronted=[403 Forbidden] direct=[200 Index of /] / www.cloudflare.com fronted=[403 Forbidden] direct=[200 Cloudflare]. The ask above is answered; step 3 closes the watch by its own criterion.
 - **Reading it:** the first line is the control (the name's own Host). On the other four, a `fronted=` that matches that line's `direct=` means the name fronts, and the profile and guide must say so; a refusal on all four means refused for these too. That the last three share a provider's edge with the name is the loop's belief, unverified in the sandbox; the `direct=` column makes the result readable either way.
+- **Correction 2026-12-15 (iteration 2026-12-16-0008 UTC):** the close line above misread the result. By this entry's own reading rule ("a `fronted=` that matches that line's `direct=` means the name fronts"), `plugins.gradle.org` (fronted=[200 Gradle - Plugins], direct=[200 Gradle - Plugins]) shows the name does front, to Gradle's own plugin portal, a host already on the Android profile, so it adds no reach; the three outside Hosts were refused. Caught by the firewall-comment loop's review (`docs/working/research-2026-12-15-firewall-residual-gradle-front-end.md` on branch `docs/firewall-residual-gradle-front-end`, "For the dev cycle"). What this entry's Closes rule then asks (correct the profile's comment and `guides/cc-isolated-usage.md`, which lists the name under "Refuses (403) or ignores Host") is filed as roadmap Now agent work.
 - **Closes:** when the five lines are on record here, sent back at a release. If the name fronts, file agent work to correct the profile's comment, `guides/cc-isolated-usage.md` and the RESIDUAL comment in `devcontainer-config/init-firewall.sh` (enforcement files: a review brief with a `Live-verified:` trailer). Either way, that RESIDUAL comment ("…front ends refused (403)", with no limit and no 2026-11-07 result) gets the same agent work, so it says what the probe showed. (Added 2026-12-01, iteration 2026-12-02-0626, from the decision-records loop's "For the dev cycle", `docs/working/research-2026-12-01-decision-records-match-what-runs.md` on its branch.)
 - **Interim:** the profile says the 403s are a refusal for the Hosts tried and that the test does not rule out routing among the front end's own tenants.
 
