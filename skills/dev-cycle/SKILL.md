@@ -106,7 +106,9 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
 - **The only questions writer** (D11). Build loops never write the questions files or
   `docs/working/watching.md`; their questions arrive in `blocked` markers, which the
   orchestrator files.
-- **Attention is the budget.** Mechanical findings get fixed or filed as agent work. Work goes
+- **Attention is the budget.** So is the owner's quota: a build loop spends it, so no loop
+  starts without the owner's go on its brief (step 8's `approve-STEM` entry, step 10). Spend
+  a little attention to save a lot of quota. Mechanical findings get fixed or filed as agent work. Work goes
   to the roadmap; only real choices become `you: judgment` entries in
   `docs/working/questions.md` (entry grammar: the global instructions' "Running questions
   document"), and every such entry names the roadmap item it blocks, if any. Machine-only chores
@@ -720,8 +722,9 @@ effect on merge in this repo (F57).
 ### 5. Brainstorm (conditional)
 
 Brainstorming is the expensive part (generating and weighing options against the roadmap), so
-it runs only when one of these holds (the digest's section 7 prints the counts and dates;
-readiness and direction are judged here):
+it runs only when the user asks, in session or in an answers file. When one of these signals
+holds, the `5.` line and the final message name it in one line, as an offer, and nothing runs
+(the digest's section 7 prints the counts and dates; readiness and direction are judged here):
 
 - roadmap Now holds 0–1 items ready for a build brief, and the digest's "Roadmap Now since
   the last brainstorm" line does not say `unchanged` (an unchanged Now is no new signal,
@@ -731,10 +734,9 @@ readiness and direction are judged here):
   log as the commit that added the last `## Brainstorm` heading left it, so the
   brainstorm's own lines never count);
 - a week or more since the last brainstorm, by date, or none recorded yet (cycles vary from
-  fortnightly to many a day);
-- the user asks.
+  fortnightly to many a day).
 
-None holds: one line saying so. Otherwise read this cycle's signals, the idea log and the
+Not asked: one line saying so, naming any signal above that holds. Asked: read this cycle's signals, the idea log and the
 idea sources `docs/dev-cycle.md` lists (none listed: the repo's own idea backlog wherever it
 keeps one, and the record says which file was used), and generate 3–8 ideas. Each names its **signal** and what it would change; no signal, no idea.
 A choice among 3+ approaches is flagged for `divergent-design`, not picked here. "Do nothing"
@@ -858,6 +860,12 @@ at TIP counts the same, with no answer to read: its `Applied:` line holds a redi
 for TIP, `auto@TIP12=redispatch` (TIP12 matched as a prefix of the full TIP) or
 `Q-NNN=redispatch` (its entry asked at TIP, as above), so the gate is not run on it again
 and step 10 takes it; this one rule is also the once-per-tip check.
+
+**Spend.** For each build loop whose task notification this session read since the last
+iteration, the `7.` line adds `STEM spent: TOKENS tokens, TOOLS tools, MINUTES min`, from
+the notification's usage block (a figure it lacks reads `?`), and ends with `Spent today:
+N tokens`, summed over today's `7.` lines in this record. The final message repeats that
+total, so the owner can see what each loop cost and set the slots by it.
 
 **Auto send-back** (no owner entry). A ready branch refused below for a conflict with the
 default branch (`conflicts with the default branch`), or for failure-pattern gaps (its
@@ -1107,6 +1115,15 @@ fence-like line inside a fence's content), and a skipped brief keeps its slot un
 fixed. Later iterations add
 `Asked:`, `Applied:` and `Dispatched:` lines at its end (steps 7 and 10), never next to the
 `Status:` line a loop's merge changes. Move the item to In flight, naming the brief's path.
+Then file one `you: judgment` entry for the brief, slug `approve-STEM`, unless WT's questions
+files hold one with that slug, open or answered: its question is whether to start the build
+loop, in one line saying what the loop would change; it names the item it blocks; its
+`**If you say no:**` line says the brief stays open and waiting and keeps its slot; its
+`**Read:**` line names the brief's path; and its options are **[1] go** (step 10 starts it),
+**[2] hold** (it stays open and waiting) and **[3] drop** (step 7 closes it as it closes a
+capped brief's **[2] drop**, and step 6 returns the item to where it stood). A brief waiting
+on its go reads `absent` and counts toward the slots above, so with every slot waiting on a
+go, step 8 writes no more briefs. Writing a brief is cheap; the loop it starts is not.
 The briefs land with step 9, so they are on the default branch before step 10 dispatches.
 A review brief the policy rules above would let self-merge says why in one sentence holding
 `review by choice:`. Its reason is something the owner's answer to the merge entry can still
@@ -1428,7 +1445,11 @@ review files one merge entry per finished loop, which waits on the user), and in
 `slots` less the loops this session runs), briefs step 7 sends back first, then absent
 ones:
 
-- absent: `--start BRIEF`; any other: `--prompt BRIEF --steal`, which takes the lock at
+- absent: only once its `approve-STEM` entry is answered **[1] go** (on the default branch,
+  in an answers file step 7 applied, or in session: an `--answered` ID), `--start BRIEF`.
+  With that entry open or answered **[2] hold**, it is not started, and the `10.` line names
+  it `awaiting go: STEM`. A brief written before this rule, with no such entry, gets one now
+  (as step 8 files it) and waits the same way. Any other: `--prompt BRIEF --steal`, which takes the lock at
   once when the loop under it has ended (a marker after the lock's tip), else only once
   both lock and tip are over two hours old, refusing "under 2 hours old" until then. For
   a brief step 7 sent back with this session's own notification time, add `--ended
@@ -1436,7 +1457,8 @@ ones:
   `7.` line; for a `10.` line of this session marked not started, both from that line): the lock is taken at once while it is still that dispatch's and nothing was
   committed since; else the two-hour rule decides as before.
 - `ok BRIEF BRANCH DIR`, `lock UTC LOCKTIME` and `dispatched N`: start one background subagent (Agent tool, no
-  isolation) whose prompt is every line after `dispatched N`, as printed, never retyped
+  isolation, model `opus`, not the session's, which may draw on a smaller quota; the owner
+  edits this line to run loops on another) whose prompt is every line after `dispatched N`, as printed, never retyped
   (plus, for a send-back, one last line: "Answered for you: Q-NNN, ..., read from the
   default branch's questions files." (an answers file's answer: its PATH:LINE added), the `Applied:` IDs for TIP, its merge entry's
   included, whose answer carries a note for the loop or that offered [4], given as "Q-NNN (its
