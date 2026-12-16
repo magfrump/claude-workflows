@@ -58,3 +58,5 @@ Corrected Q-472 paste. The owner's comparison call failed on the paste's own quo
 ```
 
 Expected: "with the flag" prints `"mcp_servers":[]`; "without the flag" prints the account's connectors, if any (an empty list there too means the flag's effect cannot be told apart on that account).
+
+Also for the cycle (rubric row C10, outside this brief's paths): constraint H2 (`docs/constraints.md`: a gate fails closed and loudly, but "a cost-saving pre-step instead falls through to the full step") says a failed lite check should fall through to the full review. `workflows/review-fix-loop.md` (its fix-drift check, around lines 125-170) does not say what a loop does when `lite-review.py` exits non-zero, which this branch's new "call verdict unread" exit now adds a second reason for. A one-line workflow note may be worth a roadmap item; nothing here is broken by its absence.
