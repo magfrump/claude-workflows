@@ -10,7 +10,7 @@ Failure-pattern grep: `grep -inE 'fronting|residual|stale-comment|comment-claims
 - `docs/working/research-2026-11-26-egress-android-review-fix-loop.md`, "For the dev cycle", item 1: the probe and how to read it.
 - The comment on main, `devcontainer-config/init-firewall.sh` lines 1241-1253 (the RESIDUAL paragraph of the SNI proxy section).
 - `devcontainer-config/egress/android.txt`, the DOMAIN FRONTING paragraph above `plugins-artifacts.gradle.org`.
-- Q-045 in `docs/working/questions-archive.md` (the 2026-09-23 probe's SNI list: `services.gradle.org` and `plugins.gradle.org` were the Gradle names, `plugins-artifacts.gradle.org` was not yet listed) and Q-255 (the 2026-11-07 probe: four Hosts, 403 each, no `direct=` column; the command and the one-line result are in `docs/working/history-terminal-entries-2026-11-18.md` lines 7 and 15, the raw output in `docs/human-author/answers-11-7-26.txt` lines 11-14).
+- Q-045 in `docs/working/questions-archive.md` (the 2026-09-23 probe's SNI list: `services.gradle.org` and `plugins.gradle.org` were the Gradle names, `plugins-artifacts.gradle.org` was not yet listed) and Q-255 (the 2026-11-07 probe: four Hosts, 403 each, no `direct=` column; the command and the one-line result are in `docs/working/history-terminal-entries-2026-11-18.md` lines 7 and 14-15, the raw output in `docs/human-author/answers-11-7-26.txt` lines 11-14).
 
 ## Old and new text
 
@@ -69,9 +69,20 @@ No choice here has three or more viable options. One-line notes:
 
 ## Plan
 
-1. This doc and the comment edit, one commit with a `Live-verified: no` trailer (comment-only).
+1. This doc and the comment edit, one commit with a `Live-verified: no` line (comment-only). As landed, each commit that touches `init-firewall.sh` (fca40d32, 1c21e14c, 0fc972f7) carries it in the message body above the attribution paragraph, so git's trailer parser (`%(trailers)`) does not list it, while `git log --grep 'Live-verified: no'` and the gate's `has_trailer` grep both find it (review pass 3, security finding 1). The gate needs none for a comment-only diff.
 2. Tests (AC5): `bash -n`, the suites that read `init-firewall.sh`, the hermeticity lint, the confinement probe.
 3. pr-prep Step 0, then `/code-review` passes; brief Status to done; `handoff: ready`.
+
+## Verification (AC5)
+
+- `bash -n devcontainer-config/init-firewall.sh`: exit 0 (at every commit; re-run by each review pass).
+- The suites that read `init-firewall.sh` (`rg -l init-firewall test/`: `init-firewall-rules.bats`, `cc-isolated-functions.bats`, `install-host.bats`, `hooks/live-verify-gate.bats`, `questions-doc.bats`, `scripts/dev-cycle-runtime-log.bats`): 539 ok, 0 not ok, exit 0, at 1c21e14c. Only comment lines of `init-firewall.sh` and docs changed after it; `init-firewall-rules.bats` re-run at 0fc972f7 by three replicates, 102/102.
+- `scripts/hermeticity-lint --root .`: "140 test file(s) checked, no unstubbed network spawns.", exit 0.
+- `scripts/confine-tests.sh --probe` exits 3; its first line: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So the results rest on the runner plus the lint (brief AC5).
+
+## Review
+
+Three passes (`docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md`, `Fact-check runs: 1, 3, 3`): pass 1 `--loop-pass` at fca40d32 (fact-check k=1, security); pass 2 confirming at 1c21e14c (k=3, security); pass 3 confirming at 0fc972f7 (k=3, security), the loop's cap. No red at any pass. Pass 3's two doc nits (a line locator here, and the Plan line above) were fixed after it, in docs only, not re-reviewed.
 
 ## Pre-mortem (enforcement file; bypass families)
 

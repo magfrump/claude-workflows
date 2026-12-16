@@ -1,10 +1,11 @@
-Commit: 1c21e14c
-Fact-check runs: 1, 3
+Commit: 0fc972f7
+Loop closed at 0fc972f7
+Fact-check runs: 1, 3, 3
 # Code Review Rubric
 
-**Scope:** docs/firewall-residual-gradle-front-end, full branch f2e7a622...1c21e14c (pass 2, confirming, no `--loop-pass`) | **Reviewed:** 2026-12-15 | **Status: 🟡 PASS WITH CONDITIONS** — pass 2 ambers A4-A8 fixed in the commit after 1c21e14c; a third confirming pass reviews the fixes
+**Scope:** docs/firewall-residual-gradle-front-end, full branch f2e7a622...0fc972f7 (pass 3, confirming, the loop's cap) | **Reviewed:** 2026-12-15 | **Status: 🟢 PASSES** — 0 red; every amber row fixed (A9, A10 in docs after pass 3); single-sample review; absence of findings is not an attestation
 
-Pass 1 panel (fca40d32): code-fact-check k=1 (opus), security-reviewer (opus, forced: enforcement file). Pass 2 panel (1c21e14c): code-fact-check k=3 (opus), security-reviewer (opus). Delivery mode: self-read (small diff; agents ran `git diff` themselves). Tokens: pass 1 fc 111k, security 83k; pass 2 fc 128k+129k+133k, security 89k.
+Pass 1 panel (fca40d32): code-fact-check k=1 (opus), security-reviewer (opus, forced: enforcement file). Pass 2 panel (1c21e14c): code-fact-check k=3 (opus), security-reviewer (opus). Delivery mode: self-read (small diff; agents ran `git diff` themselves). Pass 3 panel (0fc972f7): code-fact-check k=3 (opus), security-reviewer (opus). Tokens: pass 1 fc 111k, security 83k; pass 2 fc 128k+129k+133k, security 89k; pass 3 fc 134k+134k+142k, security 86k.
 
 ---
 
@@ -26,6 +27,8 @@ No red items.
 | A6 | Limit clause named only Gradle names as the open set, narrower than the records; and "refused for the Hosts tried" read as covering plugins.gradle.org, which was served | Docs | Mostly accurate | Fact-check pass 2 claim 7 (r3); security final F2, F3 | for-author | — | Fixed: "refused for the outside Hosts tried; routing to Hosts not tried, as it routed plugins.gradle.org, is not ruled out" | — |
 | A7 | "probed twice" counts only runs with output on record (the Q-214 release block also carried the probe) | Docs | Mostly accurate | Fact-check pass 2 claim 3 (r3) | for-author | — | Fixed: "twice on the host with output on record" | — |
 | A8 | Research doc stated the outside Hosts "share a provider's edge" as fact | Docs | Mostly accurate | Fact-check pass 2 claim 9 (r2, r3) | for-author | — | Fixed: recorded as Q-393's unverified belief | — |
+| A9 | Research doc cited history-terminal-entries "lines 7 and 15"; the command spans lines 14-15 | Docs | Mostly accurate | Fact-check pass 3 claim 8 (r3) | for-author | — | Fixed after pass 3 (docs only) | — |
+| A10 | Research doc's Plan promised a `Live-verified: no` trailer; it sits in the message body, outside git's trailer block (found by `git log --grep`, not by `%(trailers)`) | Docs | Informational | security-reviewer pass 3 F1 | for-author | — | Fixed after pass 3: the Plan line says where it sits (docs only) | — |
 
 ---
 
