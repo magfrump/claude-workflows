@@ -31,6 +31,8 @@ The index below is generated — edit entries, not the table.
 | [Q-486](#q-486--merge-2026-12-14-override-log-prefilter-55d31cfdece5) | you: judgment | Merge the override-log pre-filter at 55d31cfd, with its one known gap (rubric row A1) left for a follow-up ... | 2026-12-15 |
 | [Q-487](#q-487--merge-gate-2026-12-15-git-exec-state-answer-filter-b6bbb898166d) | you: judgment | Merge the git exec-state check's redesign at its new tip b6bbb898, the same design you approved at 235efefa... | 2026-12-15 |
 | [Q-488](#q-488--merge-2026-12-15-critic-report-names-8386920aad2a) | you: judgment | Merge per-review names for the critic reports at 8386920a? The last fix commit (wording and two test assert... | 2026-12-15 |
+| [Q-490](#q-490--merge-2026-12-15-guard-taint-check-fail-closed-86c2205298ef) | you: judgment | Merge the write guard's fail-closed fix at 86c22052? The final review pass's fixes (comments, message text,... | 2026-12-15 |
+| [Q-491](#q-491--merge-2026-12-15-firewall-residual-gradle-front-end-e3316992df50) | you: judgment | Merge the comment-only correction to the firewall's RESIDUAL note on the Gradle name `plugins-artifacts.gra... | 2026-12-15 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
@@ -92,12 +94,13 @@ It passes when the first line ends `"mcp_servers":[]` and the second lists at le
 
 **Also at this sitting (added 2026-12-14, iteration 2026-12-15-0725 UTC):** the Sonnet 5.5 default for the same script merged at 421dfef9 on your Q-473 [1], and its loop could make no live call either. The paste's second line makes one real fix-drift call on the new model id, over the small commit that changed the default (e48e454c, 18 lines), from your host checkout; it names the model outright, so it tests the id whatever branch that checkout is on. It costs about 20 cents at list price. It passes when it prints findings or `FINDINGS: NONE` and then `exit=0`; an error naming the model means the id does not resolve on your plan, so say that.
 
+- **Paste corrected 2026-12-15 (iteration 2026-12-16-0008 UTC):** your first run of the first line failed on the paste's own quoting: with the flag empty, the prompt after it was read as the value of `--tools`. The first line now sends the prompt on stdin and passes the flag through `"$@"`, and removes its temp dir (from the lite-review list-envelope loop's research doc, "For the dev cycle"; run against a stub `claude`, not a live one). Your second line crashed in `lite-review.py` on a list-shaped JSON reply (`AttributeError` at line 289); that fix self-merged at 79c1c1b8, so run the second line from a host checkout at or past that commit. Expected for the first line: "with the flag" prints `"mcp_servers":[]`, "without the flag" your connectors, if any.
 - **Read:** `docs/working/research-2026-12-15-lite-review-unparsed-rows.md`, section "For the dev cycle"; the repo `CLAUDE.md`, section "Code", the headless-call rule.
 - **Blocks:** nothing.
 - **Interim:** the flag is on main and reaches the installed copy of the script at your next install. It can share a sitting with Q-458 (the first-open check's host run), in either order.
 
 ```bash
-( cd "$(mktemp -d)" && for f in "--strict-mcp-config" ""; do printf '%s: ' "${f:-without the flag}"; claude -p --output-format stream-json --verbose --tools "" $f 'Reply with the single word ok.' | grep -m1 -o '"mcp_servers":\[[^]]*\]'; echo; done )
+( d="$(mktemp -d)" && cd "$d" || exit 1; for label in with without; do if [ "$label" = with ]; then set -- --strict-mcp-config; else set --; fi; printf '%s the flag: ' "$label"; printf '%s\n' 'Reply with the single word ok.' | claude -p --output-format stream-json --verbose --tools "" "$@" | grep -m1 -o '"mcp_servers":\[[^]]*\]'; echo; done; cd / && rmdir -- "$d" )
 ( cd /home/magfrump/claude-workflows && python3 scripts/lite-review.py --repo . --range e48e454c^..e48e454c --mode fix-drift --model claude-sonnet-5-5; echo "exit=$?" )
 ```
 
@@ -470,3 +473,102 @@ TIP: 8386920aad2a945a203dbcd098f1e234ac35c6f8
 >
 > Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaGZ3CHNB8FkaSscj5n
+
+### Q-490 · merge-2026-12-15-guard-taint-check-fail-closed-86c2205298ef
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Merge the write guard's fail-closed fix at 86c22052? The final review pass's fixes (comments, message text, a moved import, in 333e29d8) were not reviewed again: the loop had used its three passes.
+
+**If you say no:** nothing merges. `hooks/guard-trusted-writes.py` (the PreToolUse hook that refuses writes to protected files such as your hooks and settings) keeps reading its web-taint marker before deciding anything. When that read raises (an unsearchable taint directory, shown by the Edit-deny probe's security review), the hook exits 1 with no decision, and a hook that exits 1 blocks nothing. That breaks H2 (`docs/constraints.md`: a gate fails closed and loudly).
+
+What it changes:
+- The guard decides every protected-file write before it reads the taint marker, so a failing taint read can no longer let those writes through.
+- Any error the hook does not catch now refuses the call, with a reason naming the guard's own line; a setup error and a bad input get different wording.
+- Review found and fixed two more no-decision paths: deeply nested but valid JSON (a `RecursionError` the old `except Exception` swallowed) and stdin decoded with the locale's codec (one non-ASCII character under `PYTHONIOENCODING=ascii`). Stdin is now read as bytes and decoded as UTF-8.
+- Comments the Edit-deny probes showed wrong are corrected, in the hook and in `guides/bare-host-hook-wiring.md`.
+- Code outside `docs/` and `runs/`: 3 files, 319 lines added and 32 removed (the hook, its bats file, the guide). Each enforcement commit carries a `Live-verified:` trailer from the real `claude` 2.1.348 against a fake API, run from a temp dir with `HOME` inside it (`runs/guard-taint-check-2026-12-15/results/live-final.txt` records the guard's git blob).
+
+Deferred, each with a revisit trigger in the rubric: a relative or empty `CC_WEB_TAINT_DIR` or an empty session id still reads as untainted (C3); an over-long integer, a non-UTF-8 byte or a byte-order mark still gets no decision, which Claude Code cannot send (C10, C18). Not established: whether Claude Code passes deeply nested `tool_input` to a hook at all. The new prompt for an unreadable taint state is not a gate in bypassPermissions mode, the same limit the tainted prompt had before.
+
+The loop drafted a failure-pattern entry (FP-214, in its research doc's "Failure-pattern skip" line) for `docs/failure-patterns.md`, a file neither the loop nor the cycle may write. If you want it kept, append it when you merge; nothing waits on it.
+
+Paths self-merge's floor refuses, so this is review either way: `hooks/guard-trusted-writes.py` (an enforcement file). No symlink or gitlink.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-fix-guard-taint-check-fail-closed.md`, 2 red and 13 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges 86c22052; the guard changes at your next install | The release paste | A defect in 333e29d8's comment or ask text lands; the decisions it guards were reviewed |
+| **[2] drop** | The brief closes and nothing merges | None now | The guard keeps failing open when its taint read raises |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 3 of 4), for example "review 333e29d8 first" | Another merge entry later | Another run spends quota |
+
+- **Why it's yours:** an enforcement file, and a fix that only your review checks.
+- **Read:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md` and the rubric above, both on branch `fix/guard-taint-check-fail-closed`; `git show 333e29d8`.
+- **Blocks:** roadmap In flight "Agent: make `guard-trusted-writes.py` fail closed when its taint check raises" and "correct the guard comments and the guide the Edit-deny probes contradict".
+- **Interim:** nothing merges; the branch stays at its ready marker, 86c22052.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: 86c2205298ef99545a2cffe2b7aa61dd9e5943f2
+
+`--check`'s lines other than its 20 `path` lines (all listed by `git diff --name-status refs/heads/main...86c22052`), as printed:
+
+> ok docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md 86c2205298ef99545a2cffe2b7aa61dd9e5943f2 f65a3f5662ab2f96bb30e234210b63e14463366c
+> rubric docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md: clean docs/reviews/code-review-rubric-2026-12-15-fix-guard-taint-check-fail-closed.md: 2 red and 13 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-fix-guard-taint-check-fail-closed.md: 1, 1, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md 86c2205298ef99545a2cffe2b7aa61dd9e5943f2
+> The write guard (hooks/guard-trusted-writes.py) no longer lets protected-file writes through when its web-taint check fails: it decides those writes before reading taint, and any error it does not catch now refuses the call with a reason naming the error.
+> Review: three passes of /code-review (the multi-critic review skill), the last a full-branch pass with three fact-check runs; no open red or amber rows. The final pass's fixes (comments, message text, an import moved) were not re-reviewed, because the loop's three-pass cap was reached.
+> Live check: the real claude 2.1.348 against a fake API, results in runs/guard-taint-check-2026-12-15/results/live-final.txt.
+> A failure-pattern entry for docs/failure-patterns.md is drafted in docs/working/research-2026-12-15-guard-taint-check-fail-closed.md ("Failure-pattern skip" line) for the cycle to append; that file is outside this brief's Paths line.
+>
+> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaGZ3CHNB8FkaSscj5n
+
+### Q-491 · merge-2026-12-15-firewall-residual-gradle-front-end-e3316992df50
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+
+Merge the comment-only correction to the firewall's RESIDUAL note on the Gradle name `plugins-artifacts.gradle.org`, at e3316992?
+
+**If you say no:** nothing merges. The DOMAIN FRONTING note in `devcontainer-config/init-firewall.sh` keeps saying the Gradle front ends "refused (403)", with no date, no list of the Hosts tried and no limit, although your 2026-12-15 host probe showed the name does pass one Host through: Gradle's own plugin portal.
+
+What it changes: comments only, in the RESIDUAL paragraph (about lines 1251-1265). The 2026-09-23 sentence now names the Gradle hosts it covered; new sentences give the two host probes of `plugins-artifacts.gradle.org` (2026-11-07, Q-255: four Hosts each 403, no direct comparison; 2026-12-15, watch Q-393: three outside Hosts 403 through the name against 200 direct, and `plugins.gradle.org` served through it), and the limit ("refused for the outside Hosts tried; routing to Hosts not tried, as it routed plugins.gradle.org, is not ruled out"). The Maven Central, Google, lean and lakecache statements are unchanged. 1 code file, 15 lines added and 3 removed. `devcontainer-config/egress/android.txt` is unchanged.
+
+The loop's review caught a misreading in the cycle's own records: watch Q-393's close line said "the name does not front". By that watch's own rule, `plugins.gradle.org` served through it means it does, to a host already on the Android profile, so it adds no reach. The cycle has added a correction line to Q-393 and filed roadmap Now work to say so in `guides/cc-isolated-usage.md` and the Android profile's comment. Archived Q-255's "can't be used to reach other sites" has the same overstatement; archived entries are not rewritten.
+
+Live check: the commits that touch the enforcement file carry "Live-verified: no — comment-only…" in their message bodies, above the attribution lines, so `git interpret-trailers` does not list it as a trailer; the loop reports the live-verify gate's grep finds it and passed the comment-only diff.
+
+Paths self-merge's floor refuses, so this is review either way: `devcontainer-config/init-firewall.sh` (an enforcement file). No symlink or gitlink.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md`, 0 red and 10 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** | The gate merges e3316992; the comment changes at your next install | The release paste | A comment overstates or understates what the probes showed |
+| **[2] drop** | The brief closes and nothing merges | None now | The comment stays undated and says Gradle's front end refused |
+| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry later | Another run spends quota |
+
+- **Why it's yours:** an enforcement file.
+- **Read:** `git diff refs/heads/main...e3316992 -- devcontainer-config/init-firewall.sh`; `docs/working/research-2026-12-15-firewall-residual-gradle-front-end.md` on branch `docs/firewall-residual-gradle-front-end`; watch Q-393 in `docs/working/watching.md` (under `## Closed`, with its correction).
+- **Blocks:** roadmap In flight "Agent: correct the records that still call the 2026-11-07 Android probe pending".
+- **Interim:** nothing merges; the branch stays at its ready marker, e3316992.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: e3316992df50ec264215fc4f8b991793acd2bedf
+
+`--check`'s lines other than its 11 `path` lines (all listed by `git diff --name-status refs/heads/main...e3316992`), as printed:
+
+> ok docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md e3316992df50ec264215fc4f8b991793acd2bedf 811fb3560d8ec42fdc8bce1c59e24900cb127127
+> rubric docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md: clean docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md: 0 red and 10 amber rows, none open
+> rubric docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions; `--marker` cut 1 line at 300 bytes):
+
+> ok docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md e3316992df50ec264215fc4f8b991793acd2bedf
+> Comment-only fix to the firewall's RESIDUAL note (devcontainer-config/init-firewall.sh) on the Gradle name plugins-artifacts.gradle.org. Review: 3 passes, no red; every amber row fixed (rubric docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md).
+>
+> For the dev cycle (records this loop may not edit; details in the research doc's "For the dev cycle"):
+> 1. Q-393 (the closed watch holding the 2026-12-15 host probe) says in its closure line "The name does not front", and the archived Q-255 (the 2026-11-07 probe) says it "can't be used to reach other sites". Both claim more than their own output: plugins.gradle.org was served through the name.
+> 2. Q-393's own reading rule says a served Host means the name fronts and "the profile and guide must say so". guides/cc-isolated-usage.md lines 1128-1135 still list the name under "Refuses (403) or ignores Host". The cycle decides whether that applies when the only Host served is a Gradle name alr
