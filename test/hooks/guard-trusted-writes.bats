@@ -9,8 +9,9 @@
 #      which the pre-2026-09-18 redirect regex let through.
 #   2. Reads that merely redirect stderr/stdout elsewhere (2>&1, >&2,
 #      2>/dev/null) are NOT writes and get no decision.
-#   3. A SOFT policy path is gated to "ask" only in a web-tainted session;
-#      untainted it is a silent defer.
+#   3. A SOFT policy path is gated to "ask" only in a web-tainted session, or
+#      when the session's taint state cannot be read; untainted it is a silent
+#      defer.
 #   4. The file tools on a HARD path defer (never "ask" — an ask would override
 #      permissions.deny, Claude Code #39344). A path that is HARD only after
 #      resolve() is named by no deny rule, so the hook denies it itself (N1).

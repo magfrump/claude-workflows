@@ -40,12 +40,14 @@ Two tiers of policy path:
                        symlinked to ~/.claude. No deny rule names that string; the hook
                        returns "deny" itself, and a deny cannot be approved (Q-050 [2]:
                        such files are edited outside Claude). Measured on Claude Code
-                       2.1.347 (same probes): native deny refuses most of these too,
-                       because Claude Code resolves links in the call's path and in the
-                       path a rule names (the /opt payload paths, the linked checkout
-                       CLAUDE.md, a project link to the config dir). It does not follow
-                       the per-file links inside a real hooks/ dir, so for a linked
-                       hook's checkout path this deny is the only gate.
+                       2.1.347 (same probes): native deny refuses most of these too
+                       (the /opt payload paths, the linked checkout CLAUDE.md, a project
+                       link to the config dir), but not a Write to a hook linked one
+                       file at a time into a real hooks/ dir, so for that checkout path
+                       this deny is the only gate (Edit there was not probed). Inferred
+                       from those outcomes, not read from the binary: Claude Code
+                       resolves links in the call's path and in the path a rule names,
+                       but does not follow the per-file links inside a real hooks/ dir.
                        A regular-file COPY in ~/.claude leaves its source out of
                        the HARD tier: a copied hook's source is ungated, a copied
                        CLAUDE.md's source is SOFT (ask when tainted).
@@ -120,7 +122,7 @@ documented, version-independent defer (avoids the headless tool_deferred semanti
 permissionDecision:"defer").
 """
 from __future__ import annotations
-import sys, os, re, json, stat, unicodedata, traceback
+import sys, os, re, json, stat, unicodedata
 from pathlib import Path
 
 # Fail closed on any error this hook does not catch itself (constraint H2). A
@@ -138,20 +140,25 @@ from pathlib import Path
 # and format characters are dropped from the error text, as _clean() does below
 # (which may not be defined yet when a module-level error lands here). Frames
 # are matched on __file__ as given, not an abspath, which itself can raise. The
-# remedy depends on where the error came from: one in main() came from this
-# call's input (e.g. RecursionError on deeply nested stdin) and the next call is
-# judged as usual; one in the module-level setup refuses every call until the
-# environment is fixed.
+# remedy depends on where the error came from: one in main() came while judging
+# this call (e.g. RecursionError on deeply nested stdin), so the next ordinary
+# call is normally judged as usual (a bug in main() itself would not be, and the
+# text says so); one in the module-level setup refuses every call until the
+# environment is fixed. traceback is imported here, on the error path only: it
+# costs ~2 ms per call at module level, and an import that fails here still
+# ends in the exit 2 below.
 def _deny_uncaught(exc_type, exc, tb):
     try:
+        import traceback
         frames = [f for f in traceback.extract_tb(tb) if f.filename == __file__]
         where = frames[-1].lineno if frames else "?"
         what = "".join(" " if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c
                        for c in f"{exc_type.__name__}: {exc}"[:2000])
         what = " ".join(what.split())[:300]
         if any(f.name == "main" for f in frames):
-            remedy = ("The error came from this call's input; a call with ordinary input is "
-                      "judged as usual.")
+            remedy = ("The error came while judging this call's input, so a call with "
+                      "ordinary input should be judged as usual; if every call is refused "
+                      "this way, the guard itself needs fixing, outside Claude.")
         else:
             remedy = ("It failed while setting up, so every call it gates (Bash, Edit, Write, "
                       "MultiEdit) will be refused the same way until the cause is fixed "
@@ -167,7 +174,10 @@ def _deny_uncaught(exc_type, exc, tb):
                 f"call rather than let it through unchecked. {remedy}"}}))
         sys.stdout.flush()
     except BaseException:
-        os._exit(2)       # no deny could be printed: exit 2 still blocks the call
+        try:              # no deny could be printed: exit 2 still blocks the call
+            os.write(2, b"guard-trusted-writes.py: internal error, refusing this call\n")
+        finally:
+            os._exit(2)
     os._exit(0)
 
 sys.excepthook = _deny_uncaught
@@ -236,8 +246,9 @@ def fetch_summary(marker: Path) -> str:
         return f"\n(sources not recorded; marker: {marker})"
 
 def taint_state(sid: str):
-    """(tainted, error) for session `sid`. Only a marker that is not there
-    (FileNotFoundError, which a missing taint dir also gives) is untainted. Any
+    """(tainted, error) for session `sid`. A marker that is not there
+    (FileNotFoundError, which a missing taint dir also gives) is untainted, and so
+    is a call with no usable session id, for which no marker can exist. Any
     other error (an unsearchable dir, a name too long, a dir path that is a file)
     is unknown: tainted is None and error names it, and the caller asks (H2).
     Called only once the call is known to be SOFT, so no HARD decision waits on
@@ -262,8 +273,9 @@ def soft_gate(sid: str, what: str, review: str):
     if err:
         emit("ask", f"The trusted-policy write guard could not read whether this session "
                     f"fetched web content ({err}), and {what}. Review it for {review} "
-                    f"before allowing. To stop these asks, make the web-taint directory "
-                    f"({TAINT_DIR}) readable to you.")
+                    f"before allowing. To stop these asks, fix what the error names, "
+                    f"outside Claude (for example a web-taint directory, {TAINT_DIR}, "
+                    f"you cannot search, or a session id too long for a file name).")
     if tainted:
         emit("ask", f"This session fetched web content and {what}. Review it for {review} "
                     "before allowing." + fetch_summary(TAINT_DIR / sid))
@@ -621,8 +633,9 @@ def main():
     # Claude Code sends them, not with the locale's codec: an ASCII codec
     # (PYTHONIOENCODING=ascii) would raise UnicodeDecodeError on a valid HARD
     # payload that holds one non-ASCII character, and that would defer.
-    # Not covered: an integer literal past Python's 4300-digit limit raises
-    # ValueError and defers; Claude Code's JSON.stringify cannot produce one.
+    # Not covered, all ValueError and so deferred: an integer literal past
+    # Python's 4300-digit limit, a byte that is not UTF-8, a UTF-8 BOM before the
+    # document. Claude Code's JSON.stringify output, written as UTF-8, has none.
     try:
         data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
     except ValueError:

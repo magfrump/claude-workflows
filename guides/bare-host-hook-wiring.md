@@ -112,9 +112,9 @@ a hook's checkout path, and Claude Code (2.1.347) does not follow the links insi
 `bypassPermissions`, or under another hook's `allow`). NotebookEdit on that path is not
 gated at all: the guard's matcher leaves it out, so it prompts or runs as above
 (`docs/working/research-2026-12-15-edit-deny-untested-cases.md`, rows 15-16). The linked `CLAUDE.md` is covered twice: Claude Code 2.1.347
-resolves the link that the `~/.claude/CLAUDE.md` deny rule names and refuses the
-checkout path too (`docs/working/research-2026-12-15-edit-deny-untested-cases.md`,
-row 17). A hook deny has no approve option, so make these edits outside
+refuses its checkout path too (`docs/working/research-2026-12-15-edit-deny-untested-cases.md`,
+row 17), inferred from that outcome to resolve the link the `~/.claude/CLAUDE.md` deny
+rule names; the guard would deny it as well. A hook deny has no approve option, so make these edits outside
 Claude (Q-050). Bash writes naming the checkout `global-instructions/CLAUDE.md` are
 denied too; Bash writes to a linked hook's checkout path are NOT gated by this hook, a
 pre-existing gap alongside N2/A8. Running `install.sh` replaces the links with copies,
