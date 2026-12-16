@@ -14,11 +14,11 @@ On the unfixed script (branch tip 1be1ed7c) that case fails (`[ "$status" -eq 0 
 AttributeError: 'list' object has no attribute 'get'
 ```
 
-Same line and error as the owner's Q-472 host run (`docs/human-author/answers-12-15-26.txt:1`).
+Same line and error as the owner's Q-472 host run (`docs/human-author/answers-12-15-26.txt:1-16`, the Q-472 entry; the traceback is at lines 10-15).
 
 ## Modelled shape and its evidence
 
-No live `claude` call was made: every case goes through the strict PATH stub in `test/lite-review-fix-drift-prompt.bats` (it refuses any argv but the one `run_claude()` builds) and its `$STUB_ENVELOPE` hook.
+No live `claude` call was made: every case goes through the strict PATH stub in `test/lite-review-fix-drift-prompt.bats` (it refuses any argv but the one `run_claude()` builds, with any non-empty system prompt) and its `$STUB_ENVELOPE` hook.
 
 Modelled list: the run's messages in order — a `{"type": "system", "subtype": "init", ..., "mcp_servers": [...]}` element, an `{"type": "assistant", "message": {...}}` element, and last the `{"type": "result", "subtype": ..., "is_error": ..., "result": ..., "usage": ..., "num_turns": ...}` element, whose fields match the object envelope (`docs/reviews/lite-review-build-loop-u2b2-final-fixes/raw-envelope.json`).
 
