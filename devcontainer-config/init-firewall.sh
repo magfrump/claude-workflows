@@ -1253,13 +1253,14 @@ iptables -A OUTPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
 # releases.lean-lang.org ignores Host; lakecache (Azure Blob) refused another
 # account (Q-053). The two lean names were removed (Q-051).
 # plugins-artifacts.gradle.org (android profile, listed 2026-10-20, after that
-# test) was probed twice on the host, GET / only. 2026-11-07 (questions-archive
-# Q-255): www.google.com, www.python.org, www.cloudflare.com and github.com each
-# got 403 through it, with no direct comparison. 2026-12-15 (watching.md, Q-393):
+# test) was probed twice on the host with output on record, GET / only.
+# 2026-11-07 (Q-255; output in docs/human-author/answers-11-7-26.txt):
+# www.google.com, www.python.org, www.cloudflare.com and github.com each got 403
+# through it, with no direct comparison. 2026-12-15 (watching.md, Q-393):
 # registry.npmjs.org, repo.maven.apache.org and www.cloudflare.com each got 403
 # through it against 200 direct, while plugins.gradle.org, Gradle's own and
-# itself on the profile, was served through it. So it is refused for the Hosts
-# tried; routing to other names that front end serves for Gradle, as it did for
+# itself on the profile, was served through it. So it is refused for the
+# outside Hosts tried; routing to Hosts not tried, as it routed
 # plugins.gradle.org, is not ruled out.
 # Closing it needs TLS interception, which this design rules out.
 # Base's one zone, `.frame.claudeusercontent.com`, carries the zone residual: any

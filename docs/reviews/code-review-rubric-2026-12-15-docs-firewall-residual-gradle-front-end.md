@@ -1,10 +1,10 @@
-Commit: fca40d32
-Fact-check runs: 1
+Commit: 1c21e14c
+Fact-check runs: 1, 3
 # Code Review Rubric
 
-**Scope:** docs/firewall-residual-gradle-front-end, full branch f2e7a622...fca40d32 (pass 1, `--loop-pass`) | **Reviewed:** 2026-12-15 | **Status: 🟡 PASS WITH CONDITIONS** — 3 amber item(s) fixed in 3921af95 and the next commit; re-review pending
+**Scope:** docs/firewall-residual-gradle-front-end, full branch f2e7a622...1c21e14c (pass 2, confirming, no `--loop-pass`) | **Reviewed:** 2026-12-15 | **Status: 🟡 PASS WITH CONDITIONS** — pass 2 ambers A4-A8 fixed in the commit after 1c21e14c; a third confirming pass reviews the fixes
 
-Pass 1 panel: code-fact-check k=1 (opus), security-reviewer (opus, forced: enforcement file). Delivery mode: self-read (small diff; agents ran `git diff` themselves).
+Pass 1 panel (fca40d32): code-fact-check k=1 (opus), security-reviewer (opus, forced: enforcement file). Pass 2 panel (1c21e14c): code-fact-check k=3 (opus), security-reviewer (opus). Delivery mode: self-read (small diff; agents ran `git diff` themselves). Tokens: pass 1 fc 111k, security 83k; pass 2 fc 128k+129k+133k, security 89k.
 
 ---
 
@@ -21,6 +21,11 @@ No red items.
 | A1 | Research doc attributed the 2026-11-07 command and result quote to the archive's Q-255 entry; they are in `docs/working/history-terminal-entries-2026-11-18.md:7,:15` and `docs/human-author/answers-11-7-26.txt:11-14` | Docs | Mostly accurate | Fact-check claim 13 | for-author | — | Fixed (3921af95) | — |
 | A2 | Research doc said the old comment line was 141 characters; it is 139 | Docs | Mostly accurate | Fact-check claim 15 | for-author | — | Fixed (3921af95) | — |
 | A3 | Commit fca40d32's body says "the firewall suites pass" while pass 1 had confirmed only `test/init-firewall-rules.bats` | Docs | Mostly accurate | Fact-check claim 18 | for-author | — | Fixed: the full set of suites the brief names is run and recorded before the marker; the immutable commit body is otherwise left as is | — |
+| A4 | Pre-mortem item 2 quoted the replaced limit clause | Docs | Stale | Fact-check pass 2 claim 10 (r1, r2, r3) | for-author | — | Fixed | — |
+| A5 | Comment cited "questions-archive Q-255", an entry that only summarizes and over-claims; raw output is `answers-11-7-26.txt:11-14` | Docs | Mostly accurate | Fact-check pass 2 claim 5 (r1, r2); security final F4 | for-author | — | Fixed: cites "Q-255; output in docs/human-author/answers-11-7-26.txt" | — |
+| A6 | Limit clause named only Gradle names as the open set, narrower than the records; and "refused for the Hosts tried" read as covering plugins.gradle.org, which was served | Docs | Mostly accurate | Fact-check pass 2 claim 7 (r3); security final F2, F3 | for-author | — | Fixed: "refused for the outside Hosts tried; routing to Hosts not tried, as it routed plugins.gradle.org, is not ruled out" | — |
+| A7 | "probed twice" counts only runs with output on record (the Q-214 release block also carried the probe) | Docs | Mostly accurate | Fact-check pass 2 claim 3 (r3) | for-author | — | Fixed: "twice on the host with output on record" | — |
+| A8 | Research doc stated the outside Hosts "share a provider's edge" as fact | Docs | Mostly accurate | Fact-check pass 2 claim 9 (r2, r3) | for-author | — | Fixed: recorded as Q-393's unverified belief | — |
 
 ---
 
@@ -30,6 +35,8 @@ No red items.
 |---|---|---|---|---|---|---|
 | C1 | "routing among the front end's own tenants is not ruled out" can be read to include the refused outside Hosts on the same provider edge; the evidence supports other Gradle names | security-reviewer F1 | Informational | for-author | — | Fixed (reworded: "routing to other names that front end serves for Gradle, as it did for plugins.gradle.org, is not ruled out") |
 | C2 | `docs/working/watching.md:303`, Q-393's closure line, says "The name does not front", broader than its own recorded `plugins.gradle.org fronted=[200 ...]` line, and the new comment cites Q-393 | security-reviewer F2 | Informational | for-author | — | Deferred: watching.md is the dev cycle's to edit; routed in the research doc's "For the dev cycle", item 1, and the marker |
+| C3 | Q-393's reading rule ("fronted= matching direct= means the name fronts ... the profile and guide must say so") is met by its plugins.gradle.org line; `guides/cc-isolated-usage.md:1128-1135` still lists the name under "Refuses (403) or ignores Host" and android.txt does not cite 2026-12-15 | security-reviewer final F1 | Low | for-author | — | Deferred: the guide is out of the brief's scope and android.txt states no contrary claim (brief AC3); routed in the research doc's "For the dev cycle", item 2, and the marker |
+| C4 | The archive's Q-255 entry over-claims ("can't be used to reach other sites") like Q-393's closure line | Fact-check pass 2 escalation (r1) | Informational | for-author | — | Deferred: folded into "For the dev cycle", item 1 |
 
 ---
 
