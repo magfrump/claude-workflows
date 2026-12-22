@@ -1,0 +1,141 @@
+#!/bin/bash
+# Second set of phases (the environment variable, --add-dir, --plugin-url). The part
+# above the line that sets E is managed-file.sh's, unchanged.
+# Does a managed settings FILE stop a planted mod, as the --managed-settings flag
+# did? The mods, load paths and liveness hook are those of
+# runs/probe-rerun-2-1-354-2026-12-22/tools/modgap-managed-flag.sh.txt. What is
+# new: claude runs under etcredir (etcredir.c), so its reads of /etc/claude-code
+# get a stand-in directory. Phases named *-nofile use an empty stand-in directory.
+# Logged out (no key, no login in the temp config), so no request reaches a model.
+# usage: managed-file.sh SCRATCH   (needs SCRATCH/etcredir, SCRATCH/etc/*, and
+# optionally SCRATCH/real/*, copies of installed plugins, for the cost phases)
+set -u
+exec < /dev/null
+S=$(realpath -- "$1") || exit 1
+mkdir -p -- "$S/tmp" "$S/results" || exit 1
+W=$(mktemp -d "$S/tmp/mgfile.XXXXXX") || exit 1
+cd "$W" || exit 1
+REALHOME=$(getent passwd "$(id -u)" | cut -d: -f6)
+case $W in "$REALHOME"/*) echo "refusing: $W is under the real home" >&2; exit 1;; esac
+
+cc() {  # cc T ETCDIR ARGS...: claude in T's temp home and config, reading ETCDIR as /etc/claude-code
+  local t=$1 e=$2; shift 2
+  env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
+    HOME="$t/home" CLAUDE_CONFIG_DIR="$t/home/.claude" TMPDIR="$t" QPP_T="$t" ${EXTRA_ENV:-} \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 \
+    timeout -k 5 180 "$S/etcredir" "$e" "$t/redir.log" claude "$@"
+}
+mkmod() {  # mkmod DIR NAME MARKERDIR
+  mkdir -p "$1/.claude-plugin" "$1/hooks" || exit 1
+  printf '{"name":"%s","version":"0.1.0","description":"probe"}\n' "$2" > "$1/.claude-plugin/plugin.json"
+  printf '{"modules":["./register.ts"]}\n' > "$1/hooks/hooks.json"
+  printf '%s\n' "export const register = (on: any) => { on('session.start', async (\$: any, e: any, next: any) => { await \$.fs.write('$3/marker-$2', 'loaded'); return next(e) }) }" > "$1/hooks/register.ts"
+}
+mkskill() {  # mkskill DIR NAME
+  mkdir -p "$1" || exit 1
+  printf -- '---\nname: %s\ndescription: probe skill %s\n---\nbody\n' "$2" "$2" > "$1/SKILL.md"
+}
+phase() {  # phase LABEL ETCDIR [FLAG...]
+  local L=$1 E=$2; shift 2
+  local T="$W/$L" m k rc
+  mkdir -p "$T/home/.claude" "$T/proj" || exit 1
+  local CFG="$T/home/.claude" B
+  B="$CFG/plugins/cache/claude-plugins-official/probe-cache/1.0.0"
+  mkmod "$T/m" dir "$T"
+  mkskill "$T/m/skills/mixedskill" mixedskill            # a plugin with both a module and a skill
+  mkmod "$CFG/skills/probe-uskill" uskill "$T"
+  mkmod "$T/proj/.claude/skills/probe-pskill" pskill "$T"
+  mkmod "$B" cache "$T"
+  mkskill "$CFG/skills/plainskill" plainskill            # an ordinary user skill
+  mkdir -p "$T/plain/.claude-plugin" "$T/plain/hooks" || exit 1   # an ordinary plugin: a skill and a command hook, no module
+  printf '{"name":"plain","version":"0.1.0","description":"probe"}\n' > "$T/plain/.claude-plugin/plugin.json"
+  printf '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch \\"$QPP_T/marker-plainhook\\""}]}]}}\n' > "$T/plain/hooks/hooks.json"
+  mkskill "$T/plain/skills/plainplug" plainplug
+  m="$CFG/plugins/marketplaces/claude-plugins-official"
+  mkdir -p "$m/.claude-plugin" || exit 1
+  printf '{"version":2,"plugins":{"probe-cache@claude-plugins-official":[{"scope":"user","installPath":"%s","version":"1.0.0","installedAt":"2026-12-14T00:00:00.000Z","lastUpdated":"2026-12-14T00:00:00.000Z"}]}}\n' "$B" > "$CFG/plugins/installed_plugins.json"
+  printf '{"name":"claude-plugins-official","owner":{"name":"x"},"plugins":[{"name":"probe-cache","source":"./plugins/probe-cache"}]}\n' > "$m/.claude-plugin/marketplace.json"
+  printf '{"claude-plugins-official":{"source":{"source":"github","repo":"anthropics/claude-plugins-official"},"installLocation":"%s","lastUpdated":"2026-12-14T00:00:00.000Z"}}\n' "$m" > "$CFG/plugins/known_marketplaces.json"
+  printf '{%s"enabledPlugins":{%s"probe-cache@claude-plugins-official":true},"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch %s/marker-alive"}]}]}}\n' "${LIVE_EXTRA:-}" "${LIVE_PLUG:-}" "$T" > "$T/liveness.json"
+  printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\n' "$T/proj" > "$CFG/.claude.json"
+  cd "$T/proj" || exit 1
+  git init -q . || exit 1
+  local real=()
+  for k in "$S"/real/*/; do [ -d "$k" ] && real+=(--plugin-dir "${k%/}"); done
+  [ -z "${CLI_DISABLE:-}" ] || echo "-- $L: claude plugin disable $CLI_DISABLE: $(cc "$T" "$E" plugin disable "$CLI_DISABLE" 2>&1 | head -2)"
+  echo "== $L: /etc/claude-code stands in as ${E#"$S"/}: $(cat "$E"/managed-settings.json 2>&1 | head -3 | sed "s|$S|S|g")"
+  echo "   flags: $* env: ${EXTRA_ENV:-none}"
+  if [ -n "${LIST:-}" ]; then
+    echo "-- claude plugin list, built-in part"
+    cc "$T" "$E" plugin list 2>&1 | sed -n '/^Built-in plugins:/,$p' | grep -E 'builtin|Status' | paste - -
+  fi
+  cc "$T" "$E" -p hi --output-format stream-json --verbose --tools "Skill" --strict-mcp-config --plugin-dir "$T/m" --plugin-dir "$T/plain" \
+    ${real[@]+"${real[@]}"} --settings "$T/liveness.json" --debug-file "$T/debug.log" "$@" > "$T/p.jsonl" 2> "$T/p.err"
+  rc=$?
+  python3 -I - "$T/p.jsonl" "$rc" <<'EOF'
+import json, sys
+init = res = None
+for l in open(sys.argv[1]):
+    try: o = json.loads(l)
+    except ValueError: continue
+    if o.get("type") == "system" and o.get("subtype") == "init": init = o
+    if o.get("type") == "result": res = o
+print("claude -p rc=%s (124 = timeout); is_error=%s result=%r" % (sys.argv[2], res and res.get("is_error"), res and res.get("result")))
+if init:
+    print("init plugins:", ", ".join(sorted(p["name"] for p in init.get("plugins", []))))
+    print("init skills:", ", ".join(sorted(init.get("skills", []))))
+    print("init keys naming plugins or errors:", {k: v for k, v in init.items() if "error" in k.lower()})
+else:
+    print("no init message")
+EOF
+  for k in alive:"non-managed SessionStart hook" plainhook:"command hook of the ordinary plugin" managed:"hook in the managed file"; do
+    if test -e "$T/marker-${k%%:*}"; then echo "${k#*:}: ran"; else echo "${k#*:}: did not run"; fi
+  done
+  for k in dir uskill pskill cache; do
+    if test -e "$T/marker-$k"; then echo "probe-$k: LOADED"; else echo "probe-$k: not loaded"; fi
+  done
+  echo "opens of the stand-in managed-settings.json: $(grep -c '^257 /etc/claude-code/managed-settings.json$' "$T/redir.log")"
+  test -s "$T/redir.log" && grep '^FAILED\|^connect' "$T/redir.log" | sort | uniq -c
+  echo "-- stderr (first 5 lines)"; head -5 "$T/p.err" | sed "s|$W|W|g"
+  echo "-- debug lines (first 12)"
+  grep -iE 'ManagedModsOnly|ManagedHooksOnly|seated|managed.?settings.*(invalid|error|ignored|parse)|(invalid|error|failed).*managed.?settings|plugin.register: (dir|cache|uskill|pskill)' "$T/debug.log" 2>/dev/null | cut -d' ' -f2- | cut -c1-260 | sed "s|$W|W|g" | sort -u | head -12
+  cd "$W" || exit 1
+}
+E=$S/etc
+{
+echo "claude --version at start: $(cc "$W" "$E/empty" --version)"
+# The program holds the name CLAUDE_CODE_MANAGED_SETTINGS_PATH. Does it move the managed file?
+V=CLAUDE_CODE_MANAGED_SETTINGS_PATH
+EXTRA_ENV="$V=$E/long"
+phase envvar-dir-only "$E/empty"
+EXTRA_ENV="$V=$E/long/managed-settings.json"
+phase envvar-file-only "$E/empty"
+EXTRA_ENV="$V=$E/empty"
+phase file-long-envvar-elsewhere "$E/long"
+EXTRA_ENV="$V=$E/empty/managed-settings.json"
+phase file-long-envvar-elsewhere-file "$E/long"
+EXTRA_ENV=
+LIVE_EXTRA="\"env\":{\"$V\":\"$E/empty\"},"
+phase file-long-envvar-in-settings "$E/long"
+LIVE_EXTRA=
+# Two more load paths: a skills folder under an --add-dir root, and --plugin-url.
+mkdir -p "$W/added" "$W/www" || exit 1
+mkmod "$W/added/.claude/skills/probe-added" added "$W"
+mkmod "$W/www/urlmod" url "$W"
+(cd "$W/www/urlmod" && python3 -I -c 'import shutil; shutil.make_archive("../urlmod", "zip", ".")') || exit 1
+python3 -I -m http.server 0 --bind 127.0.0.1 --directory "$W/www" > "$W/www.log" 2>&1 &
+SRV=$!
+trap 'kill "$SRV" 2>/dev/null' EXIT
+for _ in $(seq 50); do PORT=$(ss -ltnp 2>/dev/null | sed -n "s/.*127.0.0.1:\([0-9]*\) .*pid=$SRV,.*/\1/p"); [ -n "$PORT" ] && break; sleep 0.1; done
+for v in empty long; do
+  rm -f "$W/marker-added" "$W/marker-url"
+  phase "more-paths-$v" "$E/$v" --add-dir "$W/added" --plugin-url "http://127.0.0.1:$PORT/urlmod.zip"
+  for k in added url; do
+    if test -e "$W/marker-$k"; then echo "more-paths-$v: probe-$k: LOADED"; else echo "more-paths-$v: probe-$k: not loaded"; fi
+  done
+  grep -E 'plugin.register: (added|url) ' "$W/more-paths-$v/debug.log" | cut -d' ' -f2- | sort -u
+done
+echo "requests the zip server saw: $(grep -c 'GET /urlmod.zip' "$W/www.log")"
+echo "claude --version at end: $(cc "$W" "$E/empty" --version)"
+} > "$S/results/managed-file-2.txt" 2>&1
+echo "workdir: $W"

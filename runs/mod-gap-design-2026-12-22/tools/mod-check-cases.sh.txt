@@ -1,0 +1,44 @@
+#!/bin/bash
+# Runs the cc-mod-check sketch against each stand-in /etc/claude-code, against
+# broken claudes, and against probe mods that claude should not accept.
+# usage: mod-check-cases.sh SCRATCH
+set -u
+exec < /dev/null
+S=$(realpath -- "$1") || exit 1
+export TMPDIR=$S/tmp
+C=$S/tools/cc-mod-check.sh
+one() {  # one LABEL ETCDIR [ARG]: the sketch, traced, with that stand-in directory
+  local t0 out rc; t0=$(date +%s%N)
+  out=$("$S/etcredir" "$2" "$S/tmp/modcheck.log" bash "$C" ${3:+"$3"} 2>&1); rc=$?
+  echo "$1: exit $rc in $(( ($(date +%s%N) - t0) / 1000000 )) ms: ${out//$S/S}"
+}
+{
+one "no file, --control" "$S/etc/empty" --control
+one "no file" "$S/etc/empty"
+one "file, both ids" "$S/etc/both"
+one "file, long id" "$S/etc/long"
+one "file, long id, --control" "$S/etc/long" --control
+one "file, short id" "$S/etc/short"
+one "file, top-level key" "$S/etc/toplevel"
+one "file, malformed" "$S/etc/bad"
+ETCREDIR_NONET=1 one "file, both ids, connect() to any address fails" "$S/etc/both"
+echo "connections it tried in that case: $(grep -c "^connect" "$S/tmp/modcheck.log")"
+t0=$(date +%s%N); bash "$C" --control; echo "untraced, no file, --control: exit $? in $(( ($(date +%s%N) - t0) / 1000000 )) ms"
+echo "-- a claude that is missing, hangs up, or exits 0 doing nothing"
+D=$(mktemp -d "$S/tmp/stub.XXXXXX") || exit 1
+PATH=/usr/bin:/bin bash "$C"; echo "missing: exit $?"
+printf '#!/bin/sh\nexit 0\n' > "$D/claude"; chmod +x "$D/claude"
+PATH=$D:/usr/bin:/bin bash "$C"; echo "does nothing: exit $?"
+echo "-- does 'claude plugin validate' notice a dud mod?"
+for k in good syntax event nofile nomanifest; do
+  M=$D/$k; mkdir -p "$M/.claude-plugin" "$M/hooks" "$D/cfg" || exit 1
+  [ $k = nomanifest ] || printf '{"name":"p","version":"0.0.1","description":"probe"}\n' > "$M/.claude-plugin/plugin.json"
+  printf '{"modules":["./register.ts"]}\n' > "$M/hooks/hooks.json"
+  ev=session.start; [ $k = event ] && ev=no.such.event
+  body="export const register = (on: any) => { on('$ev', async (\$: any, e: any, next: any) => next(e)) }"
+  [ $k = syntax ] && body="export const register = (on: any => {"
+  [ $k = nofile ] || printf '%s\n' "$body" > "$M/hooks/register.ts"
+  out=$(HOME=$D CLAUDE_CONFIG_DIR=$D/cfg timeout 60 claude plugin validate "$M" 2>&1); rc=$?
+  echo "$k: exit $rc: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-260 | sed "s|$D|D|g")"
+done
+} > "$S/results/mod-check-cases.txt" 2>&1

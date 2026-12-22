@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""One line per phase of managed-file.txt.  usage: summarize.py RESULTS/managed-file.txt"""
+import re
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+print("%-30s %-28s %-9s %-12s %-12s %s" % ("phase", "mods (dir/uskill/pskill/cache)", "user hook", "plugin hook", "managed hook", "claude -p"))
+for b in re.split(r"(?m)^== ", text)[1:]:
+    name = b.split(":", 1)[0]
+    mods = "/".join("LOADED" if m == "LOADED" else "-" for m in re.findall(r"(?m)^probe-\w+: (\w+)", b))
+    ran = lambda k: "ran" if re.search("(?m)^" + re.escape(k) + ": ran", b) else "no"
+    p = re.search(r"(?m)^claude -p rc=(\d+).*?is_error=(\w+) result=(.*)$", b)
+    print("%-30s %-30s %-9s %-12s %-12s rc=%s %s" % (
+        name, mods, ran("non-managed SessionStart hook"), ran("command hook of the ordinary plugin"),
+        ran("hook in the managed file"), p.group(1), p.group(3)[:40]))
+    err = b.split("-- stderr (first 5 lines)\n", 1)[1].split("-- debug", 1)[0].strip()
+    for l in err.splitlines():
+        print("      stderr: " + l[:250])
+    for l in re.findall(r"(?m)^ *\d+ connect .*$", b):
+        print("      " + l.strip())

@@ -1,0 +1,40 @@
+#!/bin/bash
+# SKETCH for the design doc, not installed anywhere. Plants a harmless mod in a
+# throwaway config and asks the claude on PATH whether it loads.
+# usage: cc-mod-check [--control]
+#   no argument: the managed file must keep the mod out (image build, each launch)
+#   --control:   the mod must load (image build, before the managed file exists), so
+#                that a later "not loaded" means the file worked, not a dud mod
+# Exit: 0 as expected; 1 the opposite; 3 cannot tell (no session, dud mod, timeout).
+# Logged out, in a temp HOME and config dir; makes no network request.
+set -u
+exec < /dev/null
+want=refused; [ "${1:-}" = --control ] && want=loaded
+T=$(mktemp -d) && cd "$T" || { echo "cc-mod-check: no temp dir" >&2; exit 3; }
+trap 'cd /; rm -rf -- "$T"' EXIT
+mkdir -p home cfg/skills/m2 m1 || exit 3
+for m in m1 cfg/skills/m2; do
+  mkdir -p "$m/.claude-plugin" "$m/hooks" || exit 3
+  printf '{"name":"cc-probe-%s","version":"0.0.1","description":"probe"}\n' "${m##*/}" > "$m/.claude-plugin/plugin.json"
+  printf '{"modules":["./register.ts"]}\n' > "$m/hooks/hooks.json"
+  printf "export const register = (on: any) => { on('session.start', async (\$: any, e: any, next: any) => { await \$.fs.write('%s', 'x'); return next(e) }) }\n" "$T/loaded-${m##*/}" > "$m/hooks/register.ts"
+done
+printf '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch %s/alive"}]}]}}\n' "$T" > live.json
+run() {
+  env -i PATH="$PATH" HOME="$T/home" CLAUDE_CONFIG_DIR="$T/cfg" TMPDIR="$T" DISABLE_AUTOUPDATER=1 \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout -k 5 60 claude "$@"
+}
+v=$(run --version 2>&1 | head -1)
+run plugin validate "$T/m1" > validate.out 2>&1 || {
+  echo "cc-mod-check: 'claude plugin validate' failed on the probe mod (claude: $v), so this check cannot tell: $(head -c 300 validate.out)" >&2; exit 3; }
+run -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/m1" --settings "$T/live.json" > out.json 2> err.txt
+if [ ! -e alive ]; then
+  echo "cc-mod-check: no session started on claude $v, so this check cannot tell: $(head -c 300 err.txt)" >&2; exit 3
+fi
+n=0; for m in m1 m2; do [ -e "loaded-$m" ] && n=$((n + 1)); done
+case $want$n in
+  refused0) echo "cc-mod-check: claude $v refused both planted mods" ;;
+  loaded2) echo "cc-mod-check: control: claude $v loaded both planted mods" ;;
+  refused*) echo "cc-mod-check: claude $v LOADED $n of 2 planted mods: a mod can answer calls the deny rules and hooks refuse" >&2; exit 1 ;;
+  *) echo "cc-mod-check: control: claude $v loaded only $n of 2 planted mods with no managed file" >&2; exit 1 ;;
+esac

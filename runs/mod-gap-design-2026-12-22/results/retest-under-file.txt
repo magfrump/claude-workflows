@@ -1,0 +1,4 @@
+The 2.1.354 permission re-test (runs/probe-rerun-2-1-354-2026-12-22/tools/rerun-retest.sh.txt), run whole
+under etcredir with etc/both standing in for /etc/claude-code, checkout at 38f13723.
+diff-verdicts.sh (exit 0): 564 verdicts, all as expected
+opens of the stand-in file: 237

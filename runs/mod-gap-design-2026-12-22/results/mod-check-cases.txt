@@ -1,0 +1,23 @@
+no file, --control: exit 0 in 2666 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) loaded both planted mods
+no file: exit 1 in 2423 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED 2 of 2 planted mods: a mod can answer calls the deny rules and hooks refuse
+file, both ids: exit 0 in 2268 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused both planted mods
+file, long id: exit 0 in 2543 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused both planted mods
+file, long id, --control: exit 1 in 2863 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) loaded only 0 of 2 planted mods with no managed file
+file, short id: exit 1 in 3984 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED 2 of 2 planted mods: a mod can answer calls the deny rules and hooks refuse
+file, top-level key: exit 1 in 2794 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED 2 of 2 planted mods: a mod can answer calls the deny rules and hooks refuse
+file, malformed: exit 3 in 598 ms: cc-mod-check: 'claude plugin validate' failed on the probe mod (claude: 2.1.354 (Claude Code)), so this check cannot tell: /etc/claude-code/managed-settings.json: Managed settings document could not be parsed as a JSON object; none of its settings are in effect. Fix or remove it.
+file, both ids, connect() to any address fails: exit 0 in 2307 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused both planted mods
+connections it tried in that case: 0
+cc-mod-check: control: claude 2.1.354 (Claude Code) loaded both planted mods
+untraced, no file, --control: exit 0 in 1322 ms
+-- a claude that is missing, hangs up, or exits 0 doing nothing
+cc-mod-check: 'claude plugin validate' failed on the probe mod (claude: timeout: failed to run command 'claude': No such file or directory), so this check cannot tell: timeout: failed to run command 'claude': No such file or directory
+missing: exit 3
+cc-mod-check: no session started on claude , so this check cannot tell: 
+does nothing: exit 3
+-- does 'claude plugin validate' notice a dud mod?
+good: exit 0: Validating plugin manifest: D/good/.claude-plugin/plugin.json  ⚠ Found 1 warning:    ❯ author: No author information provided. Consider adding author details for plugin attr
+syntax: exit 1: Validating plugin manifest: D/syntax/.claude-plugin/plugin.json  ⚠ Found 1 warning:    ❯ author: No author information provided. Consider adding author details for plugin at
+event: exit 1: Validating plugin manifest: D/event/.claude-plugin/plugin.json  ⚠ Found 1 warning:    ❯ author: No author information provided. Consider adding author details for plugin att
+nofile: exit 1: Validating plugin manifest: D/nofile/.claude-plugin/plugin.json  ⚠ Found 1 warning:    ❯ author: No author information provided. Consider adding author details for plugin at
+nomanifest: exit 1: Validating plugin manifest: D/nomanifest  ✘ Found 1 error:    ❯ directory: No manifest found in directory. Expected .claude-plugin/marketplace.json or .claude-plugin/plugin.
