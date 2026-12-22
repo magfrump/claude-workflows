@@ -1,11 +1,11 @@
-Commit: a4b6d300
-Fact-check runs: 1
+Commit: b16bad91
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** `48f27327...HEAD` (research/single-live-option-entries) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — pass 1 of at most 3; all rows fixed, fixes not yet reviewed
+**Scope:** `48f27327...HEAD` (research/single-live-option-entries) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — pass 2 of at most 3; all rows fixed, pass 2's fixes not yet reviewed
 
-Pass 1 ran one fact-check, the security critic and the API-consistency critic. "Doc" is `docs/working/research-2026-12-22-single-live-option-entries.md`; its line numbers are those at a4b6d300.
+Pass 1 (a4b6d300, a loop pass) ran one fact-check, the security critic and the API-consistency critic. Pass 2 (b16bad91, full branch) ran three fact-checks and the same two critics; it found A6, A9 and A10 only partly fixed, and A19 to A21 finish them. "Doc" is `docs/working/research-2026-12-22-single-live-option-entries.md`; line numbers for A1 to A15 are those at a4b6d300, for later rows those at b16bad91.
 
 ---
 
@@ -37,6 +37,14 @@ No red items.
 | A13 | "pick" ignores step 7's test for a pick that needs the owner | API | Inconsistent | API 4 | for-author | — | 🟡 Fixed | Tied to [4] being offered |
 | A14 | An entry with an open point loses its "why me" | API | Inconsistent | API 5 | for-author | — | 🟡 Fixed | The line always ends with REASON |
 | A15 | No permitted command prints a floor verdict for a review brief, so "would have shown this" overclaims | API | Inconsistent | API 6 | for-author | — | 🟡 Fixed | Claim withdrawn; the roadmap Idea is named as the fix |
+| A16 | Doc:301 calls Q-487 a third case for the roadmap Idea, whose check would not catch it | Accuracy | Incorrect (medium, doc only) | Fact-check 27 (r3) | for-author | — | 🟡 Fixed | Corrected; says a per-path result is needed |
+| A17 | The ban on naming a floor rule collides with step 7's path note (doc:235-238) | Consistency | Mostly accurate | Fact-check 23 (3/3) | for-author | — | 🟡 Fixed | Ban limited to the line; the note gets its own clause |
+| A18 | Loose figures and facts: 13 combinations, 78 files, the Q-491 commit, review-file names, command D | Accuracy | Mostly accurate | Fact-check 3, 7, 13, 21, 25 | for-author | — | 🟡 Fixed | Each reworded |
+| A19 | The merges command misses a conflict settled by keeping the branch's own side | Security | Medium | Security 1 | for-author | — | 🟡 Fixed | `--sparse` added, checked on d6395450; side branches named in the draft |
+| A20 | "Not checked" can vanish from the final message | Security + API | Medium | Security 2, API 2 | for-author | — | 🟡 Fixed | The clause names both |
+| A21 | A limit the marker does not mention reads as none (Q-490) | Security | Medium | Security 3, Fact-check 10 | for-author | — | 🟡 Fixed | Rubric rows and entry text are read too; an empty marker is said |
+| A22 | REASON says "without giving a reason" when the cycle record or the `merge-gate-` heading has one | API | Inconsistent | API 1 | for-author | — | 🟡 Fixed | Two cases added; Q-462 example redone |
+| A23 | A bare [3] is ambiguous with two points and does nothing at the dispatch cap | API | Inconsistent | API 3 | for-author | — | 🟡 Fixed | Two sentences added |
 
 ---
 
@@ -50,6 +58,10 @@ No red items.
 | C4 | The same commit named under two points | API 8 | Minor | for-author | — | 🟢 Fixed |
 | C5 | Change list misses the owner profile's Register text; nothing schedules the falsifier | API 10 | Minor | for-orchestrator-synthesis | — | 🟢 Fixed |
 | C6 | `show` lacks the signature pin | API 11 | Informational | for-author | — | 🟢 Fixed |
+| C7 | With no rubric, "unreviewed" always reads "not checked" | API 4 | Minor | for-author | — | 🟢 Fixed |
+| C8 | A settled point is both left out and cited | Security 4, API 5 | Low / Minor | for-author | — | 🟢 Fixed |
+| C9 | Scripts under `docs/working/` stay outside the unreviewed check | Security 5 | Informational | for-author | — | 🟢 Fixed |
+| C10 | The examples show no "not checked", settled or [4] form | API 6 | Informational | for-author | — | 🟢 Fixed |
 
 ---
 
