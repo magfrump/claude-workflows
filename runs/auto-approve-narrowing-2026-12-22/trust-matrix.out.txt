@@ -1,0 +1,197 @@
+2.1.354 (Claude Code)
+== no-record (launch=proj hook=none cfg=set record=- fix=)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== root-key (launch=proj hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+RAN       hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== parent-key (launch=proj hook=none cfg=set record={"projects":{"@T@":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== trailing-slash-key (launch=proj hook=none cfg=set record={"projects":{"@T@/proj/":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== value-false (launch=proj hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":false}}} fix=)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== value-"true" (launch=proj hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":"true"}}} fix=)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== value-1 (launch=proj hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":1}}} fix=)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== no-config-dir (launch=proj hook=none cfg=unset record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+RAN       hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== older-record-empty (launch=proj hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=legacy-{})
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== older-record-trusts (launch=proj hook=none cfg=set record=- fix=legacy-{"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}})
+RAN       hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== subfolder-root-key (launch=proj/sub hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+RAN       hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== subfolder-own-key (launch=proj/sub hook=none cfg=set record={"projects":{"@T@/proj/sub":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== worktree-main-key (launch=wt hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+RAN       hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== worktree-own-key (launch=wt hook=none cfg=set record={"projects":{"@T@/wt":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== symlink-real-key (launch=link hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+RAN       hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== symlink-own-key (launch=link hook=none cfg=set record={"projects":{"@T@/link":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== submodule-own-key (launch=proj/mod hook=none cfg=set record={"projects":{"@T@/proj/mod":{"hasTrustDialogAccepted":true}}} fix=submodule)
+RAN       hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== submodule-parent-key (launch=proj/mod hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=submodule)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj/mod"].hasTrustDialogAccepted: true in @T@/home/.cla
+== bare-common-dir-key (launch=b/w2 hook=none cfg=set record={"projects":{"@T@/b/.bare":{"hasTrustDialogAccepted":true}}} fix=bare)
+RAN       hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== bare-worktree-key (launch=b/w2 hook=none cfg=set record={"projects":{"@T@/b/w2":{"hasTrustDialogAccepted":true}}} fix=bare)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/b/.bare"].hasTrustDialogAccepted: true in @T@/home/.clau
+== separate-git-dir (launch=proj hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=git-is-file)
+RAN       hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== no-repo-key (launch=plain hook=none cfg=set record={"projects":{"@T@/plain":{"hasTrustDialogAccepted":true}}} fix=)
+RAN       hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== no-repo-parent-key (launch=plain hook=none cfg=set record={"projects":{"@T@":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/plain"].hasTrustDialogAccepted: true in @T@/home/.claude
+== untrusted-local-tracked (launch=proj hook=none cfg=set record=- fix=tracked)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 2 permissions.allow entries from .claude/settings.json and .claude/settings.local.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true 
+== untrusted-local-staged (launch=proj hook=none cfg=set record=- fix=staged)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 2 permissions.allow entries from .claude/settings.json and .claude/settings.local.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true 
+== untrusted-local-committed-then-unindexed (launch=proj hook=none cfg=set record=- fix=committed-then-unindexed)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== untrusted-local-ignored (launch=proj hook=none cfg=set record=- fix=ignored)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== untrusted-local-local-symlink (launch=proj hook=none cfg=set record=- fix=local-symlink)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 2 permissions.allow entries from .claude/settings.json and .claude/settings.local.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true 
+== untrusted-local-claude-dir-symlink (launch=proj hook=none cfg=set record=- fix=claude-dir-symlink)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 2 permissions.allow entries from .claude/settings.json and .claude/settings.local.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true 
+== trusted-local-tracked (launch=proj hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=tracked)
+RAN       hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== untrusted-subfolder-local (launch=proj/sub hook=none cfg=set record=- fix=sub-local)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+RAN       hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== untrusted-worktree-local (launch=wt hook=none cfg=set record=- fix=wt-local)
+PROMPTED  hook=- | 'touch a' 
+RAN       hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+RAN       hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== untrusted-no-repo-local (launch=plain hook=none cfg=set record=- fix=plain-local)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+RAN       hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/plain"].hasTrustDialogAccepted: true in @T@/home/.claude
+== moved-session (launch=proj hook=env cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+OTHER     hook=- | 'cd sub' 
+OTHER     hook=- | 'touch q1' 
+OTHER     hook=- | '{"name": "EnterWorktree", "input": {"name": "zz"}}' 
+OTHER     hook=- | 'touch q3' 
+cd sub	input.cwd=@T@/proj	PWD=@T@/proj	CLAUDE_PROJECT_DIR=@T@/proj
+touch q1	input.cwd=@T@/proj/sub	PWD=@T@/proj/sub	CLAUDE_PROJECT_DIR=@T@/proj
+touch q3	input.cwd=@T@/proj/.claude/worktrees/zz	PWD=@T@/proj/.claude/worktrees/zz	CLAUDE_PROJECT_DIR=@T@/proj
+2.1.354 (Claude Code)

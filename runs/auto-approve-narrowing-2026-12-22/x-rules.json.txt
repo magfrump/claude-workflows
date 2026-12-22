@@ -1,0 +1,1 @@
+{ "permissions": { "allow": ["Bash(touch)","Bash(bats test:*)","Bash(python3 tools/skills:*)","Bash(scripts/tools:*)","Bash(mkdir)","Bash(rm *)","Bash(chmod 644 *)"] } }

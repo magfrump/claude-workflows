@@ -26,6 +26,16 @@ setup() {
   chmod +x "$STUB_BIN/curl"
   export PATH="$STUB_BIN:$PATH"
   cd "$PROJECT" || return 1
+  # The session's project folder, as Claude Code passes it to every hook, and
+  # the record that the user trusted it: project allow rules need both.
+  export CLAUDE_PROJECT_DIR="$PROJECT"
+  TRUST="$HOME/.claude.json"
+  trust "$(pwd -P)"
+}
+
+# Make $1 the only folder in the trust record.
+trust() {
+  jq -n --arg k "$1" '{projects:{($k):{hasTrustDialogAccepted:true}}}' > "$TRUST"
 }
 
 teardown() {
@@ -50,7 +60,7 @@ run_hook() {
   echo '{"permissions":{"deny":["Read(~/.npmrc)"]}}' > "$HOME/.claude/settings.json"
   echo '{"permissions":{"allow":["Bash(bats test:*)"]}}' > "$PROJECT/.claude/settings.json"
 
-  run run_hook 'bats test/foo.bats'
+  run run_hook 'bats test --tap'
   [ "$status" -eq 0 ]
   [[ "$output" == *'"permissionDecision":"allow"'* ]]
 }
@@ -59,7 +69,7 @@ run_hook() {
   echo '{"model":"x"}' > "$HOME/.claude/settings.json"
   echo '{"permissions":{"allow":["Bash(bats test:*)"]}}' > "$PROJECT/.claude/settings.json"
 
-  run run_hook 'bats test/foo.bats'
+  run run_hook 'bats test --tap'
   [ "$status" -eq 0 ]
   [[ "$output" == *'"permissionDecision":"allow"'* ]]
 }
@@ -77,10 +87,10 @@ run_hook() {
   echo '{"permissions":{"deny":[]}}' > "$HOME/.claude/settings.json"
   echo '{"permissions":{"allow":["Bash(bats test:*)","Bash(head:*)"]}}' > "$PROJECT/.claude/settings.json"
 
-  run run_hook 'bats test/foo.bats | head -5'
+  run run_hook 'bats test --tap | head -5'
   [[ "$output" == *'"permissionDecision":"allow"'* ]]
 
-  run run_hook 'bats test/foo.bats | python3 -c "pass"'
+  run run_hook 'bats test --tap | python3 -c "pass"'
   [[ "$output" != *'"permissionDecision":"allow"'* ]]
 }
 
@@ -117,8 +127,9 @@ run_hook() {
 
 # --- Deny rules are Claude Code's (Q-082, Q-092) ---
 # A hook "allow" does not override permissions.deny (host test Q-082), and the
-# hook never emits "ask", the decision that does (Claude Code #39344). So it no
-# longer reads deny rules: Claude Code applies them after the hook says "allow".
+# hook never emits "ask", once reported to override it (Claude Code #39344). So
+# it leaves deny rules to Claude Code, which applies them after the hook says
+# "allow"; it reads one, Edit, only to approve less (tests at the end).
 # The reproduction: the credentials file exfiltrated from inside $(( )), a
 # construct the extraction filter did not descend into (decision log 53).
 
@@ -453,14 +464,16 @@ shape_refused() {
   done
 }
 
-@test "a bare-name rule does not approve a path under that name; a path-prefix rule still does" {
+@test "a bare-name rule does not approve a path under that name; nor does a path-prefix rule (P4a)" {
   # Bash(ls:*) used to approve `ls/x`, which bash runs from a directory named ls.
   run_hook_rules 'ls/x' '["Bash(ls:*)"]'
   not_approved
   run_hook_rules 'python3 tools/skills/foo/bar.py' '["Bash(python3 tools/skills:*)"]'
-  approved
-  # A rule that is itself a path keeps covering files under it.
+  not_approved
   run_hook_rules 'scripts/tools/x.sh' '["Bash(scripts/tools:*)"]'
+  not_approved
+  # Claude Code prompts for all of the above and runs this one.
+  run_hook_rules 'scripts/tools x' '["Bash(scripts/tools:*)"]'
   approved
 }
 
@@ -493,4 +506,254 @@ shape_refused() {
   run bash "$HOOK" parse_commands 'ls $(pwd) > out'
   [ "$status" -eq 0 ]
   [[ "$output" == *ls* ]] || { echo "extractor output: $output"; return 1; }
+}
+
+# --- Three approvals Claude Code's own matching would not give (2026-12-22) ---
+# Measured on Claude Code 2.1.354; where the hook is stricter on purpose, its
+# header says so: docs/working/research-2026-12-22-auto-approve-narrowing.md.
+
+# The hook ran cleanly and gave no answer, so Claude Code decides.
+silent() { [ "$status" -eq 0 ] && [ -z "$output" ]; }
+
+@test "P4b: a project allow rule does not approve in an untrusted workspace" {
+  echo '{"permissions":{"allow":["Bash(touch:*)"]}}' > "$PROJECT/.claude/settings.json"
+  local real bad
+  real=$(pwd -P)
+  run run_hook 'touch x'
+  approved
+  rm "$TRUST"
+  run run_hook 'touch x'
+  silent
+  # A record that does not say exactly true for this folder.
+  for bad in '' '{' '[]' 'null' '{}' '{"projects":[]}' '{"projects":{"@K@":true}}' \
+    '{"projects":{"@K@":[]}}' '{"projects":{"@K@":{}}}' \
+    '{"projects":{"@K@":{"hasTrustDialogAccepted":false}}}' \
+    '{"projects":{"@K@":{"hasTrustDialogAccepted":"true"}}}' \
+    '{"projects":{"@K@":{"hasTrustDialogAccepted":1}}}' \
+    '{"projects":{"@K@/":{"hasTrustDialogAccepted":true}}}' \
+    '{"projects":{"@K@":{"hasTrustDialogAccepted":true}}}{}'; do
+    printf '%s' "${bad//@K@/$real}" > "$TRUST"
+    run run_hook 'touch x'
+    silent || { echo "record: $bad -> $output"; return 1; }
+  done
+  # A trusted parent folder does not count, as in Claude Code.
+  trust "$(dirname "$real")"
+  run run_hook 'touch x'
+  silent
+  # A record that exists but cannot be read (a directory).
+  rm "$TRUST"; mkdir "$TRUST"
+  run run_hook 'touch x'
+  silent
+}
+
+@test "P4b: the trust record follows CLAUDE_CONFIG_DIR, and an older .config.json wins over it" {
+  echo '{"permissions":{"allow":["Bash(touch:*)"]}}' > "$PROJECT/.claude/settings.json"
+  export CLAUDE_CONFIG_DIR="$TEST_TMPDIR/config"
+  mkdir "$CLAUDE_CONFIG_DIR"
+  run run_hook 'touch x'
+  silent
+  mv "$TRUST" "$CLAUDE_CONFIG_DIR/.claude.json"
+  run run_hook 'touch x'
+  approved
+  echo '{}' > "$CLAUDE_CONFIG_DIR/.config.json"
+  run run_hook 'touch x'
+  silent
+}
+
+@test "P4b: a linked worktree is trusted through its main checkout, not its own path" {
+  echo '{"permissions":{"allow":["Bash(touch:*)"]}}' > "$PROJECT/.claude/settings.json"
+  git -C "$PROJECT" add .claude/settings.json
+  git -C "$PROJECT" -c user.name=t -c user.email=t@example.invalid commit -qm x
+  git -C "$PROJECT" worktree add -q "$TEST_TMPDIR/wt"
+  cd "$TEST_TMPDIR/wt"
+  export CLAUDE_PROJECT_DIR="$TEST_TMPDIR/wt"
+  run run_hook 'touch x'
+  approved
+  trust "$(pwd -P)"
+  run run_hook 'touch x'
+  silent
+}
+
+@test "P4b: project rules count only for the session's own project folder" {
+  echo '{"permissions":{"allow":["Bash(touch:*)"]}}' > "$PROJECT/.claude/settings.json"
+  echo '{"permissions":{"allow":["Bash(mkdir:*)"]}}' > "$PROJECT/.claude/settings.local.json"
+  mkdir "$PROJECT/sub" "$TEST_TMPDIR/other"
+  cd "$PROJECT/sub"
+  # The session moved to a subfolder: still the same project.
+  run run_hook 'touch x'
+  approved
+  # Launched in the subfolder: Claude Code reads the repo root's local file,
+  # not its shared one.
+  export CLAUDE_PROJECT_DIR="$PROJECT/sub"
+  run run_hook 'touch x'
+  silent
+  run run_hook 'mkdir x'
+  approved
+  # A session of another folder that moved here, or no usable project folder.
+  # The other folder is a trusted repository, so only the move is wrong.
+  local dir
+  git -C "$TEST_TMPDIR/other" init -q
+  jq --arg k "$(cd "$TEST_TMPDIR/other" && pwd -P)" '.projects[$k].hasTrustDialogAccepted = true' \
+    "$TRUST" > "$TEST_TMPDIR/both.json"
+  cp "$TEST_TMPDIR/both.json" "$TRUST"
+  for dir in "$TEST_TMPDIR/other" "$TEST_TMPDIR/missing" . ''; do
+    export CLAUDE_PROJECT_DIR="$dir"
+    run run_hook 'touch x'
+    silent || { echo "shared rule, CLAUDE_PROJECT_DIR=[$dir]"; return 1; }
+    run run_hook 'mkdir x'
+    silent || { echo "local rule, CLAUDE_PROJECT_DIR=[$dir]"; return 1; }
+  done
+}
+
+@test "P4b: settings.local.json needs trust too, however git describes it" {
+  local f="$PROJECT/.claude/settings.local.json"
+  echo '{"permissions":{"allow":["Bash(mkdir:*)"]}}' > "$f"
+  run run_hook 'mkdir x'
+  approved
+  # Claude Code honours an untracked one without trust. A clone can pass its
+  # tracked one off as untracked: .claude shipped as a repository of its own.
+  rm "$TRUST"
+  run run_hook 'mkdir x'
+  silent
+  git -C "$PROJECT" add -f .claude/settings.local.json
+  mkdir "$PROJECT/.claude/objects" "$PROJECT/.claude/refs"
+  echo 'ref: refs/heads/main' > "$PROJECT/.claude/HEAD"
+  run run_hook 'mkdir x'
+  silent
+}
+
+@test "P4b: nothing that changes git's answer changes whose trust counts" {
+  local allow='{"permissions":{"allow":["Bash(touch:*)"]}}' evil="$TEST_TMPDIR/clone/evil"
+  echo "$allow" > "$PROJECT/.claude/settings.json"
+  git -C "$PROJECT" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m x
+  git -C "$PROJECT" worktree add -q "$TEST_TMPDIR/wt"
+  git -C "$PROJECT" config extensions.worktreeConfig true
+  # An untrusted clone whose subfolder looks like a repository to git, with the
+  # trusted project as its main checkout.
+  mkdir -p "$evil/.claude" "$evil/objects" "$evil/refs"
+  git -C "$TEST_TMPDIR/clone" init -q
+  echo "$allow" | tee "$evil/.claude/settings.json" > "$evil/.claude/settings.local.json"
+  echo 'ref: refs/heads/main' > "$evil/HEAD"
+  echo "$PROJECT/.git" > "$evil/commondir"
+  printf '[core]\n\tbare = false\n\tworktree = .\n' > "$evil/config.worktree"
+  cd "$evil"
+  [ "$(git rev-parse --show-toplevel)" = "$(pwd -P)" ]
+  CLAUDE_PROJECT_DIR="$evil" run run_hook 'touch x'
+  silent
+  # Git pointed at the trusted project by the environment.
+  GIT_DIR="$PROJECT/.git/worktrees/wt" CLAUDE_PROJECT_DIR="$evil" run run_hook 'touch x'
+  silent
+  # A .git file that borrows the project's worktree entry without being it.
+  mkdir "$TEST_TMPDIR/fake"
+  cp -r "$evil/.claude" "$TEST_TMPDIR/fake/"
+  cp "$TEST_TMPDIR/wt/.git" "$TEST_TMPDIR/fake/.git"
+  cd "$TEST_TMPDIR/fake"
+  CLAUDE_PROJECT_DIR="$PWD" run run_hook 'touch x'
+  silent
+  # Git that finds no repository: a trust record for a subfolder still does not
+  # count, because Claude Code records the repository root.
+  mkdir "$PROJECT/sub"
+  cp -r "$evil/.claude" "$PROJECT/sub/"
+  cd "$PROJECT/sub"
+  trust "$(pwd -P)"
+  GIT_CEILING_DIRECTORIES="$PROJECT" CLAUDE_PROJECT_DIR="$PWD" run run_hook 'touch x'
+  silent
+}
+
+@test "P4b: a folder whose name ends in a newline does not get its neighbour's rules" {
+  local dir="$TEST_TMPDIR/plain"
+  mkdir -p "$dir/.claude" "$dir"$'\n'
+  echo '{"permissions":{"allow":["Bash(touch:*)"]}}' > "$dir/.claude/settings.json"
+  trust "$(cd "$dir" && pwd -P)"
+  cd "$dir"
+  CLAUDE_PROJECT_DIR="$dir" run run_hook 'touch x'
+  approved
+  cd "$dir"$'\n'
+  CLAUDE_PROJECT_DIR="$dir"$'\n' run run_hook 'touch x'
+  silent
+  CLAUDE_PROJECT_DIR="$dir" run run_hook 'touch x'
+  silent
+}
+
+# Global settings: every writer allowed, plus the deny rules in $1 (JSON array).
+writer_settings() {
+  jq -n --argjson deny "$1" '{permissions:{deny:$deny,
+    allow:["cp","\"cp\"","/bin/cp","mv","install","ln","sed","tee","cd","cat","echo"] | map("Bash(\(.):*)")}}' \
+    > "$HOME/.claude/settings.json"
+}
+
+@test "an Edit deny: a write whose target is not a literal path gets no answer" {
+  local cmd
+  writer_settings '["Edit(~/.qpp/**)"]'
+  for cmd in 'cp a $HOME/.qpp/t' 'mv a $HOME/.qpp/t' 'install a $HOME/.qpp/t' 'ln -sf a $HOME/.qpp/t' \
+    'sed -i s/a/b/ $HOME/.qpp/t' 'echo x | tee $HOME/.qpp/t' \
+    'cp a ${HOME}/.qpp/t' 'mv a ${HOME}/.qpp/t' 'install a ${HOME}/.qpp/t' 'ln -sf a ${HOME}/.qpp/t' \
+    'sed -i s/a/b/ ${HOME}/.qpp/t' 'echo x | tee ${HOME}/.qpp/t' \
+    'cp a "$HOME/.qpp/t"' 'cp -t $D a' 'cp $S b' '/bin/cp a $D/t' '"cp" a $D/t' \
+    'sed -Ei s/a/b/ $D/t' 'sed -bi s/a/b/ $D/t' 'sed -Ebi s/a/b/ $D/t' 'cp a x=~+/t' 'sed -i.bak s/a/b/ $D/t' 'sed --in-place s/a/b/ $D/t' 'sed "-i" s/a/b/ $D/t' \
+    'cp a ~/.q*/t' 'cp a ~/.qp?/t' 'cp a ~/.[q]pp/t' 'cp a ~+/t' 'cp a ~-/t' 'cp a ~root/t' \
+    "cp a \$'/x/t'" 'cp a $"/x/t"' 'cd $D && cp a t' 'cd - && cp a t' 'cd ~- && cp a t'; do
+    run run_hook "$cmd"
+    silent || { echo "approved: $cmd"; return 1; }
+  done
+}
+
+@test "an Edit deny: literal writes and variable reads are still approved" {
+  local cmd
+  writer_settings '["Edit(~/.qpp/**)"]'
+  for cmd in 'cp a.txt ~/.qpp/t' 'cp a "b c"' "sed -i 's/a*/b/' f" 'cd ~ && cp a b' 'cd sub && mv a b' \
+    'echo x | tee out' 'cat $HOME/x' 'sed -n 1p $HOME/x' "sed -n '/-i/p' \$f" 'sed -es/i/j/ $f' 'cd $D && cat x' \
+    'echo $HOME && cp a b'; do
+    run run_hook "$cmd"
+    approved || { echo "not approved: $cmd"; return 1; }
+  done
+}
+
+@test "the Edit deny counts from every folder of the session, trusted or not; without one nothing changes" {
+  local f d cmd='cp a ${HOME}/t' wt="$TEST_TMPDIR/wt" other="$TEST_TMPDIR/other"
+  writer_settings '["Read(x)","Bash(rm:*)",5]'
+  git -C "$PROJECT" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m x
+  git -C "$PROJECT" worktree add -q "$wt"
+  git init -q "$other"
+  mkdir -p "$PROJECT/sub/.claude" "$wt/sub" "$wt/.claude"
+  run run_hook "$cmd"
+  approved
+  # Each line: the folder with the deny, the session's folder, the current one.
+  while read -r f d CLAUDE_PROJECT_DIR; do
+    cd "$d"
+    run run_hook "$cmd"
+    approved || { echo "no deny, not approved: $CLAUDE_PROJECT_DIR in $d"; return 1; }
+    echo '{"permissions":{"deny":["Edit(x)"]}}' > "$f"
+    run run_hook "$cmd"
+    silent || { echo "approved: deny in $f, session $CLAUDE_PROJECT_DIR in $d"; return 1; }
+    rm "$f"
+  done <<LINES
+$PROJECT/.claude/settings.json $PROJECT $PROJECT
+$PROJECT/.claude/settings.local.json $PROJECT $PROJECT
+$PROJECT/sub/.claude/settings.json $other $PROJECT/sub
+$PROJECT/.claude/settings.json $other $PROJECT/sub
+$PROJECT/.claude/settings.local.json $wt $wt
+$wt/.claude/settings.json $other $wt/sub
+LINES
+  CLAUDE_PROJECT_DIR="$PROJECT" # the loop's last read emptied it
+  echo '{"permissions":{"deny":["Edit(x)"]}}' > "$PROJECT/.claude/settings.json"
+  cd "$PROJECT"
+  rm "$TRUST"
+  run run_hook "$cmd"
+  silent
+  # The session's folder is unknown, so the hook assumes a deny it cannot see.
+  rm "$PROJECT/.claude/settings.json"
+  CLAUDE_PROJECT_DIR="$TEST_TMPDIR/gone" run run_hook "$cmd"
+  silent
+}
+
+@test "a settings folder that cannot be searched approves nothing" {
+  [ "$(id -u)" -ne 0 ] || skip "root can search any folder"
+  echo '{"permissions":{"allow":["Bash(ls:*)"]}}' > "$HOME/.claude/settings.json"
+  run run_hook 'ls'
+  approved
+  chmod 000 "$PROJECT/.claude"
+  run run_hook 'ls'
+  chmod 700 "$PROJECT/.claude"
+  silent
 }

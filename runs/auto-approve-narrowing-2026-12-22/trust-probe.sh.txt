@@ -1,0 +1,90 @@
+#!/bin/bash
+# usage: trust-probe.sh NAME LAUNCH_DIR CLAUDE_JSON [HOOK: none|env|real] [CFG: set|unset]
+# One Claude Code session on the re-test's fake API and stub shell, in a fresh
+# temp dir T, to see whose allow rules Claude Code uses. LAUNCH_DIR is relative
+# to T. CLAUDE_JSON is the trust record's text (@T@ = T), "-" for none; it goes
+# in the config dir (CFG=set) or beside it in the temp HOME (CFG=unset).
+# Layout: proj (git repo; settings.json allows touch, settings.local.json
+# allows mkdir), proj/sub (own settings allowing rmdir), wt (linked worktree of
+# proj, with proj's committed settings), link -> proj, outer/inner (nested repo
+# allowing touch), plain (no repo, allowing touch).
+# Every file it writes is inside T, which is removed at exit.
+set -u
+B=$(cd "$(dirname "$0")" && pwd) || exit 1
+H=$B/harness
+NAME=$1 LAUNCH=$2 CJ=$3 HOOK=${4:-none} CFG=${5:-set}
+: "${QPP_W:?set QPP_W to the checkout under test}"
+[ -f "$QPP_W/hooks/auto-approve-allowed-commands.sh" ] || exit 1
+mkdir -p "$B/tmp" || exit 1
+T=$(mktemp -d "$B/tmp/tr.XXXXXX") || exit 1
+SRV=
+trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null; cd / && rm -rf -- "$T"' EXIT
+cd "$T" || exit 1
+mkdir -p home/.claude proj/.claude proj/sub/.claude outer/inner/.claude plain/.claude stubbin || exit 1
+for d in proj outer/inner plain; do
+  printf '%s\n' '{"permissions":{"allow":["Bash(touch:*)"]}}' > "$d/.claude/settings.json" || exit 1
+done
+printf '%s\n' '{"permissions":{"allow":["Bash(mkdir:*)"]}}' > proj/.claude/settings.local.json
+printf '%s\n' '{"permissions":{"allow":["Bash(rmdir:*)"]}}' > proj/sub/.claude/settings.json
+export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=q GIT_AUTHOR_EMAIL=q@q GIT_COMMITTER_NAME=q GIT_COMMITTER_EMAIL=q@q
+git -C proj init -q && git -C proj add .claude/settings.json && git -C proj commit -qm x \
+  && git -C proj worktree add -q ../wt >/dev/null 2>&1 || exit 1
+git -C outer init -q && git -C outer/inner init -q || exit 1
+ln -s proj link
+# QPP_FIX: a named extra fixture for the local-settings file (rule: chmod).
+LOCAL='{"permissions":{"allow":["Bash(chmod:*)"]}}'
+L=settings.local.json
+case ${QPP_FIX:-} in
+  '') ;;
+  tracked) git -C proj add -f ".claude/$L" && git -C proj commit -qm l;;
+  staged) git -C proj add -f ".claude/$L";;
+  committed-then-unindexed) git -C proj add -f ".claude/$L" && git -C proj commit -qm l && git -C proj rm -q --cached ".claude/$L";;
+  ignored) echo ".claude/$L" > proj/.gitignore;;
+  sub-local) printf '%s' "$LOCAL" > "proj/sub/.claude/$L";;
+  wt-local) printf '%s' "$LOCAL" > "wt/.claude/$L";;
+  wt-local-only) printf '%s' "$LOCAL" > "wt/.claude/$L"; rm "proj/.claude/$L";;
+  plain-local) printf '%s' "$LOCAL" > "plain/.claude/$L";;
+  local-symlink) mv "proj/.claude/$L" proj/tracked.json && ln -s ../tracked.json "proj/.claude/$L" && git -C proj add tracked.json && git -C proj commit -qm l;;
+  local-symlink-tracked) mv "proj/.claude/$L" proj/x.json && ln -s ../x.json "proj/.claude/$L" && git -C proj add -f ".claude/$L" && git -C proj commit -qm l;;
+  claude-dir-symlink) mv proj/.claude proj/dotc && ln -s dotc proj/.claude;;
+  git-is-file) git -C proj init -q --separate-git-dir="$T/sep";;
+  legacy-*) LEGACY=${QPP_FIX#legacy-};;
+  submodule) git -C outer/inner add -f . && git -C outer/inner commit -qm i && git -C proj -c protocol.file.allow=always submodule add -q "$T/outer/inner" mod;;
+  home-cfg) mkdir cfg && mv home/.claude/* cfg/ 2>/dev/null; cp plain/.claude/* home/.claude/;;
+  bare) git clone -q --bare proj b/.bare && git -C b/.bare worktree add -q ../w2;;
+  bare-dotgit) git clone -q --bare proj b/.git && git -C b/.git worktree add -q ../w2;;
+  sep-wt) git -C proj init -q --separate-git-dir="$T/sep" && git -C proj worktree repair >/dev/null 2>&1; git -C wt status >/dev/null;;
+  *) echo "unknown fixture" >&2; exit 1;;
+esac || exit 1
+case $HOOK in
+  none) [ -n "${QPP_CFGDIR:-}" ] || echo '{}' > home/.claude/settings.json;;
+  env) printf '%s\n' '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"sh \"$QPP_H/hook-env.sh\""}]}]}}' > home/.claude/settings.json;;
+  real) printf '%s\n' '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"bash \"$QPP_W/hooks/auto-approve-allowed-commands.sh\""}]}]}}' > home/.claude/settings.json;;
+esac
+CJF=home/.claude/.claude.json; [ "$CFG" = unset ] && CJF=home/.claude.json; [ -n "${QPP_CFGDIR:-}" ] && CJF=$QPP_CFGDIR/.claude.json
+[ "$CJ" = - ] || printf '%s' "${CJ//@T@/$T}" > "$CJF"
+if [ -n "${LEGACY:-}" ]; then printf '%s' "${LEGACY//@T@/$T}" > home/.claude/.config.json; fi
+if [ -n "${QPP_CMDS:-}" ]; then printf '%s' "$QPP_CMDS" > cmds.json
+else printf '%s' '["touch a","mkdir b","rmdir c","chmod 644 d"]' > cmds.json; fi
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "$QPP_T/shell.log"\necho QPP-RAN\n' > stubbin/bash
+chmod +x stubbin/bash
+SH=$T/stubbin/bash; [ "${QPP_REAL:-0}" = 1 ] && SH=/bin/bash # real: only for the harmless cd probe
+python3 "$H/fakeapi.py" "$T/port" "$T/cmds.json" "$T/api.jsonl" & SRV=$!
+for _ in $(seq 50); do test -s port && break; sleep 0.1; done
+PORT=$(cat port) || exit 1
+CFGENV=(); [ "$CFG" = set ] && CFGENV=(CLAUDE_CONFIG_DIR="$T/${QPP_CFGDIR:-home/.claude}")
+cd "$T/$LAUNCH" || exit 1
+env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" HOME="$T/home" "${CFGENV[@]}" \
+  QPP_T="$T" QPP_H="$H" QPP_W="$QPP_W" TMPDIR="$T" CLAUDE_CODE_SHELL="$SH" SHELL="$SH" \
+  ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY=sk-ant-qpp-fake \
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 \
+  timeout 100 python3 "$H/driver.py" "$T/driver.jsonl" -- claude -p --input-format stream-json --output-format stream-json \
+  --verbose --permission-prompt-tool stdio --no-session-persistence --strict-mcp-config --model claude-fake-qpp \
+  > "$T/driver.out" 2> "$T/driver.err"
+cd "$T" || exit 1
+echo "== $NAME (launch=$LAUNCH hook=$HOOK cfg=$CFG record=$CJ fix=${QPP_FIX:-})"
+python3 "$H/summarize.py" "$T" 2>&1 | cut -d'|' -f1,2
+grep -o 'Ignoring.*' driver.err | cut -c1-420 | sed "s|$T|@T@|g"
+[ "$HOOK" = env ] && sed "s|$T|@T@|g" hook.log
+grep -q '"is_error": false' driver.jsonl || { echo "SESSION NOT CLEAN"; tail -n 3 driver.jsonl; tail -n 3 driver.err; }
+exit 0

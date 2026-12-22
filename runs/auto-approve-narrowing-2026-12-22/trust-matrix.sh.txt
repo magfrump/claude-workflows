@@ -1,0 +1,45 @@
+#!/bin/bash
+# usage: trust-matrix.sh CHECKOUT  (in a dir holding harness/ and trust-probe.sh)
+# Which allow rules Claude Code itself uses, by trust record and launch folder.
+# No hook runs, except the env hook in the last case. Rules: touch = the repo's
+# shared file, mkdir = its local file, rmdir = proj/sub's shared file, chmod =
+# the extra local file a fixture adds.
+set -u
+cd "$(dirname "$0")" || exit 1
+export QPP_W=$1
+P=./trust-probe.sh
+t() { printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}' "$1"; }
+v() { printf '{"projects":{"@T@/proj":{"hasTrustDialogAccepted":%s}}}' "$1"; }
+timeout 30 claude --version
+$P no-record proj -
+$P root-key proj "$(t @T@/proj)"
+$P parent-key proj "$(t @T@)"
+$P trailing-slash-key proj "$(t @T@/proj/)"
+for x in false '"true"' 1; do $P "value-$x" proj "$(v "$x")"; done
+$P no-config-dir proj "$(t @T@/proj)" none unset
+QPP_FIX='legacy-{}' $P older-record-empty proj "$(t @T@/proj)"
+QPP_FIX="legacy-$(t @T@/proj)" $P older-record-trusts proj -
+$P subfolder-root-key proj/sub "$(t @T@/proj)"
+$P subfolder-own-key proj/sub "$(t @T@/proj/sub)"
+$P worktree-main-key wt "$(t @T@/proj)"
+$P worktree-own-key wt "$(t @T@/wt)"
+$P symlink-real-key link "$(t @T@/proj)"
+$P symlink-own-key link "$(t @T@/link)"
+QPP_FIX=submodule $P submodule-own-key proj/mod "$(t @T@/proj/mod)"
+QPP_FIX=submodule $P submodule-parent-key proj/mod "$(t @T@/proj)"
+QPP_FIX=bare $P bare-common-dir-key b/w2 "$(t @T@/b/.bare)"
+QPP_FIX=bare $P bare-worktree-key b/w2 "$(t @T@/b/w2)"
+QPP_FIX=git-is-file $P separate-git-dir proj "$(t @T@/proj)"
+$P no-repo-key plain "$(t @T@/plain)"
+$P no-repo-parent-key plain "$(t @T@)"
+for f in tracked staged committed-then-unindexed ignored local-symlink claude-dir-symlink; do
+  QPP_FIX=$f $P "untrusted-local-$f" proj -
+done
+QPP_FIX=tracked $P trusted-local-tracked proj "$(t @T@/proj)"
+QPP_FIX=sub-local $P untrusted-subfolder-local proj/sub -
+QPP_FIX=wt-local $P untrusted-worktree-local wt -
+QPP_FIX=plain-local $P untrusted-no-repo-local plain -
+# Real shell, harmless commands only: what a hook sees after the session moves.
+QPP_REAL=1 QPP_CMDS='["cd sub","touch q1",{"name":"EnterWorktree","input":{"name":"zz"}},"touch q3"]' \
+  $P moved-session proj "$(t @T@/proj)" env
+timeout 30 claude --version
