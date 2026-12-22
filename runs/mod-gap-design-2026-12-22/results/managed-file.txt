@@ -1,0 +1,521 @@
+claude --version at start: 2.1.354 (Claude Code)
+== control-nofile: /etc/claude-code stands in as etc/empty: cat: S/etc/empty/managed-settings.json: No such file or directory
+   flags:  env: none
+-- claude plugin list, built-in part
+  ❯ cc-plugin-agents-md@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-flag-gate@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-flag@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-plugin-authoring@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-privacy@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-verbs@builtin	    Status: ✔ enabled
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: LOADED
+probe-uskill: LOADED
+probe-pskill: LOADED
+probe-cache: LOADED
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
+[DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
+== file-short: /etc/claude-code stands in as etc/short: {"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: LOADED
+probe-uskill: LOADED
+probe-pskill: LOADED
+probe-cache: LOADED
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
+== file-long: /etc/claude-code stands in as etc/long: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+   flags:  env: none
+-- claude plugin list, built-in part
+  ❯ cc-plugin-agents-md@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-flag-gate@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-flag@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-plugin-authoring@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-privacy@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-sec-default@builtin	    Status: ✔ enabled · required by your org
+  ❯ cc-plugin-verbs@builtin	    Status: ✔ enabled
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 5
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== file-both: /etc/claude-code stands in as etc/both: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}, "sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== file-toplevel: /etc/claude-code stands in as etc/toplevel: {"allowManagedModsOnly": true}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: LOADED
+probe-uskill: LOADED
+probe-pskill: LOADED
+probe-cache: LOADED
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
+== flag-short-nofile: /etc/claude-code stands in as etc/empty: cat: S/etc/empty/managed-settings.json: No such file or directory
+   flags: --managed-settings {"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 3
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== file-dropin: /etc/claude-code stands in as etc/dropin2: cat: S/etc/dropin2/managed-settings.json: No such file or directory
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 3
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== file-mods-and-hook: /etc/claude-code stands in as etc/mods-hook2: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}, "hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "touch \"$QPP_T/marker-managed\""}]}]}}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: ran
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== file-hooksonly: /etc/claude-code stands in as etc/hooksonly: {"allowManagedHooksOnly": true}
+   flags:  env: none
+-- claude plugin list, built-in part
+  ❯ cc-plugin-agents-md@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-flag-gate@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-flag@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-plugin-authoring@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-privacy@builtin	    Status: ✔ enabled
+  ❯ cc-plugin-sec-default@builtin	    Status: ✔ enabled · required by your org
+  ❯ cc-plugin-verbs@builtin	    Status: ✔ enabled
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: did not run
+command hook of the ordinary plugin: did not run
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 5
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] Skipping plugin hooks - allowManagedHooksOnly is enabled and no managed plugins
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] hooks module dir@inline not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+[DEBUG] hooks module probe-cache@claude-plugins-official+cache not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+[DEBUG] hooks module pskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+[DEBUG] hooks module uskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
+== file-hooksonly-and-hook: /etc/claude-code stands in as etc/hooksonly-hook: {"allowManagedHooksOnly": true, "hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "touch \"$QPP_T/marker-managed\""}]}]}}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: did not run
+command hook of the ordinary plugin: did not run
+hook in the managed file: ran
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] Skipping plugin hooks - allowManagedHooksOnly is enabled and no managed plugins
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] hooks module dir@inline not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+[DEBUG] hooks module probe-cache@claude-plugins-official+cache not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+[DEBUG] hooks module pskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+[DEBUG] hooks module uskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
+== file-long-vs-settings-false: /etc/claude-code stands in as etc/long: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== file-both-vs-settings-false: /etc/claude-code stands in as etc/both: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}, "sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== file-long-vs-plugin-off: /etc/claude-code stands in as etc/long: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+-- file-long-vs-cli-disable: claude plugin disable cc-plugin-sec-default@builtin: ✘ Failed to disable plugin "cc-plugin-sec-default@builtin": This plugin is managed by your organization. Contact your admin to disable it.
+== file-long-vs-cli-disable: /etc/claude-code stands in as etc/long: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 5
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== file-long-vs-flag-false: /etc/claude-code stands in as etc/long: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+   flags: --managed-settings {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": false}}, "sec-default@builtin": {"options": {"allowManagedModsOnly": false}}}} env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== file-long-safe-mode: /etc/claude-code stands in as etc/long: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+   flags: --safe-mode env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain
+init skills: batch, claude-api, code-review, dataviz, debug, deep-research, doctor, fewer-permission-prompts, loop, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: did not run
+command hook of the ordinary plugin: did not run
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+== file-malformed: /etc/claude-code stands in as etc/bad: {"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=None result=None
+no init message
+non-managed SessionStart hook: did not run
+command hook of the ordinary plugin: did not run
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 3
+-- stderr (first 5 lines)
+/etc/claude-code/managed-settings.json: Managed settings document could not be parsed as a JSON object; none of its settings are in effect. Fix or remove it.
+-- debug lines (first 12)
+== file-bad-sibling-key: /etc/claude-code stands in as etc/badsibling2: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}, "permissions": {"deny": 7}, "noSuchKey": 1}
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+Managed settings contain invalid entries (remaining valid policies are still enforced):
+  /etc/claude-code/managed-settings.json (permissions.deny): "deny" was present but invalid (expected array) and was ignored; it cannot take effect until it is fixed.
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== file-unreadable: /etc/claude-code stands in as tmp/mgfile.8cF8Hj/unreadable: cat: S/tmp/mgfile.8cF8Hj/unreadable/managed-settings.json: Permission denied
+   flags:  env: none
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: LOADED
+probe-uskill: LOADED
+probe-pskill: LOADED
+probe-cache: LOADED
+opens of the stand-in managed-settings.json: 6
+-- stderr (first 5 lines)
+Managed settings failed to load; policies from the failed source are NOT in effect:
+  /etc/claude-code/managed-settings.json: Settings file could not be read: EACCES: permission denied, open 'W/unreadable/managed-settings.json'
+-- debug lines (first 12)
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
+[ERROR] settings file read failed at /etc/claude-code/managed-settings.json: Error: EACCES: permission denied, open '/etc/claude-code/managed-settings.json'
+[ERROR] settings file read failed at /etc/claude-code/managed-settings.json: Error: EACCES: permission denied, open 'W/unreadable/managed-settings.json'
+== control-no-network-nofile: /etc/claude-code stands in as etc/empty: cat: S/etc/empty/managed-settings.json: No such file or directory
+   flags:  env: ETCREDIR_NONET=1
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: LOADED
+probe-uskill: LOADED
+probe-pskill: LOADED
+probe-cache: LOADED
+opens of the stand-in managed-settings.json: 3
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
+[DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
+== file-long-no-network: /etc/claude-code stands in as etc/long: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+   flags:  env: ETCREDIR_NONET=1
+claude -p rc=1 (124 = timeout); is_error=True result='Not logged in · Please run /login'
+init plugins: cache, cc-plugin-agents-md, cc-plugin-flag, cc-plugin-flag-gate, cc-plugin-plugin-authoring, cc-plugin-privacy, cc-plugin-sec-default, cc-plugin-verbs, claude-md-management, code-simplifier, dir, frontend-design, plain, pskill, uskill
+init skills: batch, claude-api, claude-md-management:claude-md-improver, code-review, dataviz, debug, deep-research, dir:mixedskill, doctor, fewer-permission-prompts, frontend-design:frontend-design, loop, plain:plainplug, plainskill, plugin-authoring, run, run-skill-generator, simplify, update-config, verify, workflow-authoring
+init keys naming plugins or errors: {}
+non-managed SessionStart hook: ran
+command hook of the ordinary plugin: ran
+hook in the managed file: did not run
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+opens of the stand-in managed-settings.json: 4
+-- stderr (first 5 lines)
+-- debug lines (first 12)
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+[DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+[DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+[DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+[DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+claude --version at end: 2.1.354 (Claude Code)
