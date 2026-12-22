@@ -1,13 +1,15 @@
 #!/bin/bash
-# Runs the cc-mod-check sketch against each stand-in /etc/claude-code, against
-# broken claudes, and against probe mods that claude should not accept.
-# usage: mod-check-cases.sh SCRATCH
+# Runs the cc-mod-check sketch against each stand-in /etc/claude-code, with probe
+# mods that load but cannot write, and against stub claudes that fail part way.
+# usage: mod-check-cases.sh SCRATCH   (needs SCRATCH/etcredir, etc/, tools/cc-mod-check.sh)
 set -u
 exec < /dev/null
 S=$(realpath -- "$1") || exit 1
+mkdir -p "$S/tmp" "$S/results" || exit 1
 export TMPDIR=$S/tmp
 C=$S/tools/cc-mod-check.sh
-one() {  # one LABEL ETCDIR [ARG]: the sketch, traced, with that stand-in directory
+D=$(mktemp -d "$S/tmp/stub.XXXXXX") || exit 1
+one() {  # one LABEL ETCDIR [ARG]: the script $C, traced, with that stand-in directory
   local t0 out rc; t0=$(date +%s%N)
   out=$("$S/etcredir" "$2" "$S/tmp/modcheck.log" bash "$C" ${3:+"$3"} 2>&1); rc=$?
   echo "$1: exit $rc in $(( ($(date +%s%N) - t0) / 1000000 )) ms: ${out//$S/S}"
@@ -15,39 +17,53 @@ one() {  # one LABEL ETCDIR [ARG]: the sketch, traced, with that stand-in direct
 {
 one "no file, --control" "$S/etc/empty" --control
 one "no file" "$S/etc/empty"
-one "file, both ids" "$S/etc/both"
 one "file, long id" "$S/etc/long"
 one "file, long id, --control" "$S/etc/long" --control
+one "file, both ids" "$S/etc/both"
 one "file, short id" "$S/etc/short"
 one "file, top-level key" "$S/etc/toplevel"
 one "file, malformed" "$S/etc/bad"
-ETCREDIR_NONET=1 one "file, both ids, connect() to any address fails" "$S/etc/both"
+ETCREDIR_NONET=1 one "file, long id, connect() to any address fails" "$S/etc/long"
 echo "connections it tried in that case: $(grep -c "^connect" "$S/tmp/modcheck.log")"
-t0=$(date +%s%N); bash "$C" --control; echo "untraced, no file, --control: exit $? in $(( ($(date +%s%N) - t0) / 1000000 )) ms"
-echo "-- a claude that is missing, does nothing, or stalls or dies part way"
-D=$(mktemp -d "$S/tmp/stub.XXXXXX") || exit 1
-PATH=/usr/bin:/bin bash "$C"; echo "missing: exit $?"
-printf '#!/bin/sh\nexit 0\n' > "$D/claude"; chmod +x "$D/claude"
-PATH=$D:/usr/bin:/bin bash "$C"; echo "does nothing: exit $?"
-part() {  # part LABEL COMMANDS: a claude whose -p run does only COMMANDS
-  printf '#!/bin/sh\ncase "$1" in --version) echo stub;; plugin) exit 0;; -p) %s;; esac\n' "$2" > "$D/claude"
-  CC_MOD_CHECK_TIMEOUT=3 PATH=$D:/usr/bin:/bin bash "$C"; echo "$1: exit $?"
-}
-part "hangs before the hook" 'exec sleep 30'
-part "hangs after the hook" ': > "$TMPDIR/alive"; exec sleep 30'
-part "dies after the hook" ': > "$TMPDIR/alive"; kill -9 $$'
-part "hangs after one mod loaded" ': > "$TMPDIR/alive"; : > "$TMPDIR/loaded-m1"; exec sleep 30'
-part "finishes, no mod loaded" ': > "$TMPDIR/alive"; echo "{\"type\":\"result\"}"; exit 1'
-echo "-- does 'claude plugin validate' notice a dud mod?"
-for k in good syntax event nofile nomanifest; do
-  M=$D/$k; mkdir -p "$M/.claude-plugin" "$M/hooks" "$D/cfg" || exit 1
-  [ $k = nomanifest ] || printf '{"name":"p","version":"0.0.1","description":"probe"}\n' > "$M/.claude-plugin/plugin.json"
-  printf '{"modules":["./register.ts"]}\n' > "$M/hooks/hooks.json"
-  ev=session.start; [ $k = event ] && ev=no.such.event
-  body="export const register = (on: any) => { on('$ev', async (\$: any, e: any, next: any) => next(e)) }"
-  [ $k = syntax ] && body="export const register = (on: any => {"
-  [ $k = nofile ] || printf '%s\n' "$body" > "$M/hooks/register.ts"
-  out=$(HOME=$D CLAUDE_CONFIG_DIR=$D/cfg timeout 60 claude plugin validate "$M" 2>&1); rc=$?
-  echo "$k: exit $rc: $(printf '%s' "$out" | tr '\n' ' ' | cut -c1-260 | sed "s|$D|D|g")"
+echo "-- the user's own settings.json sets the option to false under both ids and at the top level, and disables the policy plugin"
+sed "s|^cd proj .*|printf '%s' '{\"allowManagedModsOnly\":false,\"enabledPlugins\":{\"cc-plugin-sec-default@builtin\":false,\"sec-default@builtin\":false},\"pluginConfigs\":{\"cc-plugin-sec-default@builtin\":{\"options\":{\"allowManagedModsOnly\":false}},\"sec-default@builtin\":{\"options\":{\"allowManagedModsOnly\":false}}}}' > \"\$CFG/settings.json\"; python3 -m json.tool \"\$CFG/settings.json\" > /dev/null \|\| exit 9; &|" "$C" > "$D/undo.sh"; C0=$C C=$D/undo.sh
+one "file, long id" "$S/etc/long"
+one "no file, --control" "$S/etc/empty" --control
+C=$C0
+echo "-- untraced, no file, --control, five times"
+for i in 1 2 3 4 5; do
+  t0=$(date +%s%N); bash "$C" --control > /dev/null; echo "exit $? in $(( ($(date +%s%N) - t0) / 1000000 )) ms"
 done
+echo "-- the mods' write call renamed, so that a loaded mod leaves no marker"
+sed 's/fs\.write(/fs.writeRenamed(/' "$C" > "$D/renamed.sh"; C0=$C C=$D/renamed.sh
+one "no file" "$S/etc/empty"
+one "no file, --control" "$S/etc/empty" --control
+one "file, long id" "$S/etc/long"
+echo "-- the log line this script reads, renamed"
+sed 's/plugin\.register: cc-probe/plugin.renamed: cc-probe/' "$C0" > "$D/reworded.sh"; C=$D/reworded.sh
+one "file, long id" "$S/etc/long"
+one "no file" "$S/etc/empty"
+one "no file, --control" "$S/etc/empty" --control
+C=$C0
+echo "-- stub claudes: LABEL, then what -p does"
+stub() {  # stub LABEL COMMANDS: a claude whose -p run does COMMANDS; L is the debug log
+  printf '#!/bin/bash\n[ "$1" = -p ] || { echo stub; exit 0; }\nL=${!#}\n%s\n' "$2" > "$D/claude"; chmod +x "$D/claude"
+  CC_MOD_CHECK_TIMEOUT=3 PATH=$D:/usr/bin:/bin bash "$C" 2>&1 | sed "s|$S|S|g"; echo "$1: exit ${PIPESTATUS[0]}"
+}
+rm -f "$D/claude"; PATH=$D:/usr/bin:/bin bash "$C" 2>&1 | sed "s|$S|S|g"; echo "missing: exit ${PIPESTATUS[0]}"
+says='say() { for m in flag user project cache; do echo "[DEBUG] plugin.register: cc-probe-$m (user, x), judged by x: $1"; done > "$L"; }'
+stub "does nothing" 'exit 0'
+stub "hangs" 'exec sleep 30'
+stub "is killed" 'kill -9 $$'
+stub "all left out, then ends" "$says; say 'hooks module left out by x'; exit 1"
+stub "all left out, then hangs" "$says; say 'hooks module left out by x'; exec sleep 30"
+stub "all admitted, no marker" "$says; say admitted; exit 1"
+stub "one of four has no verdict" "$says; say 'hooks module left out by x'; sed -i /probe-cache/d \"\$L\"; exit 1"
+stub "one of four admitted" "$says; say 'hooks module left out by x'; sed -i '/probe-cache/s/: hooks.*/: admitted/' \"\$L\"; exit 1"
+echo "-- arguments"
+bash "$C" --contrl 2>&1; echo "--contrl: exit $?"
+bash "$C" "" 2>&1; echo "an empty argument: exit $?"
+bash "$C" --control x 2>&1; echo "--control x: exit $?"
+bash "$C" --help > "$D/help" 2>&1; echo "--help: exit $?, $(wc -l < "$D/help") lines"
+CC_MOD_CHECK_TIMEOUT=soon bash "$C" 2>&1; echo "a timeout that is not a number: exit $?"
 } > "$S/results/mod-check-cases.txt" 2>&1

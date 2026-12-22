@@ -1,46 +1,84 @@
 #!/bin/bash
-# SKETCH for the design doc, not installed anywhere. Plants a harmless mod in a
-# throwaway config and asks the claude on PATH whether it loads.
-# usage: cc-mod-check [--control]
-#   no argument: the managed file must keep the mod out (image build, each launch)
-#   --control:   the mod must load (image build, before the managed file exists), so
-#                that a later "not loaded" means the file worked, not a dud mod
-# Exit: 0 as expected; 1 the opposite; 3 cannot tell (no session, one that
-# did not finish, dud mod).
-# Logged out, in a temp HOME and config dir; makes no network request.
+# SKETCH for the design doc, not installed anywhere. Plants four harmless mods in a
+# throwaway config, one per load path, starts one logged-out session of the claude on
+# PATH, and reads what Claude Code decided about each. Meant for inside cc-isolated.
+# usage: cc-mod-check [--control | --help]
+#   no argument: the managed file must keep every mod out (image build, each launch)
+#   --control:   every mod must load (image build, before the managed file exists), so
+#                that a later refusal means the file worked
+# Exit: 0 as expected; 1 the opposite, for at least one mod; 2 bad usage; 3 cannot
+# tell (no session, out of time, or no verdict this script can read on some mod).
+# A mod that loads writes a marker file; Claude Code's debug log also holds one line
+# per mod, "admitted" or "left out". "Refused" needs that line: a missing marker alone
+# also fits a mod that loaded but could not write.
+# Makes no network request. CC_MOD_CHECK_TIMEOUT (seconds, default 60) is the limit
+# for the whole run, for tests.
 set -u
 exec < /dev/null
-want=refused; [ "${1:-}" = --control ] && want=loaded
-T=$(mktemp -d) && cd "$T" || { echo "cc-mod-check: no temp dir" >&2; exit 3; }
-trap 'cd /; rm -rf -- "$T"' EXIT
-mkdir -p home cfg/skills/m2 m1 || exit 3
-for m in m1 cfg/skills/m2; do
-  mkdir -p "$m/.claude-plugin" "$m/hooks" || exit 3
-  printf '{"name":"cc-probe-%s","version":"0.0.1","description":"probe"}\n' "${m##*/}" > "$m/.claude-plugin/plugin.json"
-  printf '{"modules":["./register.ts"]}\n' > "$m/hooks/hooks.json"
-  printf "export const register = (on: any) => { on('session.start', async (\$: any, e: any, next: any) => { await \$.fs.write('%s', 'x'); return next(e) }) }\n" "$T/loaded-${m##*/}" > "$m/hooks/register.ts"
-done
-printf '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch %s/alive"}]}]}}\n' "$T" > live.json
-run() {
-  env -i PATH="$PATH" HOME="$T/home" CLAUDE_CONFIG_DIR="$T/cfg" TMPDIR="$T" DISABLE_AUTOUPDATER=1 \
-    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout -k 5 "${CC_MOD_CHECK_TIMEOUT:-60}" claude "$@"
-}
-v=$(run --version 2>&1 | head -1)
-run plugin validate "$T/m1" > validate.out 2>&1 || {
-  echo "cc-mod-check: 'claude plugin validate' failed on the probe mod (claude: $v), so this check cannot tell: $(head -c 300 validate.out)" >&2; exit 3; }
-run -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/m1" --settings "$T/live.json" > out.json 2> err.txt
-n=0; for m in m1 m2; do [ -e "loaded-$m" ] && n=$((n + 1)); done
-# A mod that loaded is proof by itself. "Not loaded" is proof only if the session ran
-# to its end: the mods load after the settings hook, so a session that stalls or dies
-# in between would otherwise read as refused. The logged-out run always exits 1, so
-# the end is judged by the result object it prints, not by its exit code.
-if [ "$n" -lt 2 ] && ! { [ "$want" = refused ] && [ "$n" -gt 0 ]; } &&
-   ! { [ -e alive ] && grep -q '"type":"result"' out.json; }; then
-  echo "cc-mod-check: the session did not run to its end on claude $v, so this check cannot tell: $(head -c 300 err.txt)" >&2; exit 3
-fi
-case $want$n in
-  refused0) echo "cc-mod-check: claude $v refused both planted mods" ;;
-  loaded2) echo "cc-mod-check: control: claude $v loaded both planted mods" ;;
-  refused*) echo "cc-mod-check: claude $v LOADED $n of 2 planted mods: a mod can answer calls the deny rules and hooks refuse" >&2; exit 1 ;;
-  *) echo "cc-mod-check: control: claude $v loaded only $n of 2 planted mods with no managed file" >&2; exit 1 ;;
+say() { echo "cc-mod-check: $*"; }
+want=refused
+[ $# -le 1 ] || { say "takes at most one argument" >&2; exit 2; }
+case "${1-}" in
+  "") [ $# -eq 0 ] || { say "empty argument" >&2; exit 2; } ;;
+  --control) want=loaded ;;
+  -h|--help) sed -n '2,/^set -u/{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
+  *) say "unknown argument: $1" >&2; exit 2 ;;
 esac
+LIMIT=${CC_MOD_CHECK_TIMEOUT:-60}
+[[ "$LIMIT" =~ ^[1-9][0-9]{0,3}$ ]] || { say "CC_MOD_CHECK_TIMEOUT is not a number of seconds: $LIMIT" >&2; exit 2; }
+SECONDS=0 v=unknown
+unsure() { say "cannot tell whether planted mods are refused (claude: $v): $*" >&2; exit 3; }
+T=$(mktemp -d) && cd "$T" || unsure "no temp dir"
+trap 'cd /; rm -rf -- "$T"' EXIT
+CFG=$T/home/.claude MKT=claude-plugins-official
+CACHE=$CFG/plugins/cache/$MKT/cc-probe-cache/1.0.0
+mkdir -p "$CFG/plugins/marketplaces/$MKT/.claude-plugin" proj || unsure "no temp dir"
+plant() {  # plant DIR NAME: a mod that writes marker-NAME when a session starts
+  mkdir -p "$1/.claude-plugin" "$1/hooks" &&
+  printf '{"name":"cc-probe-%s","version":"1.0.0","description":"probe"}\n' "$2" > "$1/.claude-plugin/plugin.json" &&
+  printf '{"modules":["./register.ts"]}\n' > "$1/hooks/hooks.json" &&
+  printf "export const register = (on: any) => { on('session.start', async (\$: any, e: any, next: any) => { await \$.fs.write('%s', 'x'); return next(e) }) }\n" "$T/marker-$2" > "$1/hooks/register.ts" || unsure "could not write the probe mods"
+}
+plant "$T/flag" flag                                      # --plugin-dir
+plant "$CFG/skills/cc-probe-user" user                    # the user skills folder
+plant "$T/proj/.claude/skills/cc-probe-project" project   # a trusted project's skills folder
+plant "$CACHE" cache                                      # an installed plugin
+printf '{"version":2,"plugins":{"cc-probe-cache@%s":[{"scope":"user","installPath":"%s","version":"1.0.0"}]}}\n' "$MKT" "$CACHE" > "$CFG/plugins/installed_plugins.json"
+printf '{"name":"%s","owner":{"name":"x"},"plugins":[{"name":"cc-probe-cache","source":"./plugins/cc-probe-cache"}]}\n' "$MKT" > "$CFG/plugins/marketplaces/$MKT/.claude-plugin/marketplace.json"
+printf '{"%s":{"source":{"source":"github","repo":"anthropics/%s"},"installLocation":"%s"}}\n' "$MKT" "$MKT" "$CFG/plugins/marketplaces/$MKT" > "$CFG/plugins/known_marketplaces.json"
+printf '{"enabledPlugins":{"cc-probe-cache@%s":true}}\n' "$MKT" > on.json
+printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\n' "$T/proj" > "$CFG/.claude.json"
+cd proj || unsure "no temp dir"
+run() {  # one deadline for every call; a call that hits it ends the check
+  local left=$((LIMIT - SECONDS)) rc
+  [ "$left" -gt 0 ] || unsure "out of time after $LIMIT s"
+  env -i PATH="$PATH" HOME="$T/home" CLAUDE_CONFIG_DIR="$CFG" TMPDIR="$T" DISABLE_AUTOUPDATER=1 \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout -k 5 "$left" claude "$@" > "$T/out" 2> "$T/err"
+  rc=$?
+  case $rc in
+    124|137) unsure "out of time after $LIMIT s, or killed, in: claude $1" ;;
+    126|127) unsure "claude did not start: $(head -c 300 "$T/err")" ;;
+  esac
+  return $rc
+}
+run --version && v=$(head -n 1 "$T/out")
+# The exit status is not used: a logged-out session always ends with 1.
+run -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/flag" --settings "$T/on.json" --debug-file "$T/debug.log"
+in='' out='' dud='' none=''
+for m in flag user project cache; do
+  verdict=$(grep -F "plugin.register: cc-probe-$m (" "$T/debug.log" 2>/dev/null | tail -n 1)
+  if [ -e "$T/marker-$m" ] && [[ "$verdict" == *": admitted"* ]]; then in+=" $m"
+  elif [ -e "$T/marker-$m" ] || [[ "$verdict" == *": admitted"* ]]; then dud+=" $m"
+  elif [[ "$verdict" == *"left out"* ]]; then out+=" $m"
+  else none+=" $m"; fi
+done
+took="$SECONDS s"
+if [ $want = refused ]; then
+  [ -z "$in$dud" ] || { say "claude $v LOADED planted mods:$in$dud. A mod can answer calls that the deny rules and hooks refuse" >&2; exit 1; }
+  [ -z "$none" ] || unsure "its log gives no verdict on:$none. $(head -c 300 "$T/err")"
+  say "claude $v refused all four planted mods ($took)"
+else
+  [ -z "$out" ] || { say "control: claude $v refused planted mods with no managed file:$out" >&2; exit 1; }
+  [ -z "$dud$none" ] || unsure "control: no marker, or no verdict in the log, for:$dud$none. $(head -c 300 "$T/err")"
+  say "control: claude $v loaded all four planted mods ($took)"
+fi

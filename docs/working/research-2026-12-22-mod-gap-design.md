@@ -7,9 +7,9 @@
 
 ## Summary
 
-1. **The pick: a root-owned `/etc/claude-code/managed-settings.json` in the image that sets `allowManagedModsOnly` as an option of Claude Code's built-in policy plugin.** The image build plants a mod and fails if it loads. The launcher repeats that check at every launch, because the container updates its own Claude Code.
+1. **The pick: a root-owned `/etc/claude-code/managed-settings.json` in the image that sets `allowManagedModsOnly` as an option of Claude Code's built-in policy plugin.** The image build plants four mods, one per load path, and fails if any loads. The launcher repeats that check at every launch, because the container updates its own Claude Code.
 2. **The file route is now measured, not inferred.** A small tracer made an unmodified Claude Code 2.1.354 read a stand-in for the file. The file stopped the mod on five load paths, and the 564 stored permission verdicts came out the same with a both-ids version of it in place.
-3. **The file needs the policy plugin's long id.** `cc-plugin-sec-default@builtin` works. The short id `sec-default@builtin`, which the last probe doc recommends for the file, works through the launch flag and **does nothing in the file**. A file written as recommended would have shipped inert.
+3. **The file needs the policy plugin's long id.** `cc-plugin-sec-default@builtin` works. The short id `sec-default@builtin`, which the last probe doc recommends for the file, works through the launch flag and **does nothing in the file**. A file written as recommended would have done nothing; the build check planned with it would have caught that.
 4. **No version pin, no root-owned engine and no host paste are needed.** Nothing here needs the owner.
 5. **The build must reinstall Claude Code in the same change.** Docker reuses the cached install layer, and the image's version was last reported as 2.1.316, older than the first version whose changelog names the option (2.1.328).
 
@@ -47,7 +47,7 @@ So criterion 5's question is answered: this threat does not need a root-owned en
 
 "Mods" is the four paths of the earlier probes: `--plugin-dir`, user skills folder, trusted project's skills folder, plugin cache. (`results/managed-file.txt`, `results/managed-file-2.txt`.)
 
-| Stand-in `/etc/claude-code` | Mods | Ordinary hooks (user's, and a plugin's command hook) |
+| Stand-in `/etc/claude-code` | Mods | Ordinary hooks (from a `--settings` file, and a plugin's command hook) |
 |---|---|---|
 | empty (control) | all load | run |
 | option under the **short** id | **all load** | run |
@@ -62,10 +62,11 @@ So criterion 5's question is answered: this threat does not need a root-owned en
 
 Attempts to undo the long-id file from a source that is not managed. The mods stayed out in all of them:
 
-- the option set to `false` under both ids, in a `--settings` file or through `--managed-settings`;
+- the option set to `false` under both ids, in a `--settings` file or through the `--managed-settings` flag (itself a managed source, but the file won);
+- the user's own `settings.json` setting the option to `false` under both ids and at the top level, and turning the policy plugin off (`results/mod-check-cases.txt`);
 - the policy plugin turned off under `enabledPlugins`;
 - `claude plugin disable`, which now refuses ("This plugin is managed by your organization");
-- the environment variable `CLAUDE_CODE_MANAGED_SETTINGS_PATH`, a name found in the program, pointed at an empty directory or a missing file. It had no effect, from the environment or from a settings `env` block.
+- the environment variable `CLAUDE_CODE_MANAGED_SETTINGS_PATH`, a name found in the program, pointed at an empty directory or a missing file. It had no effect from the environment, nor (empty directory only) from a settings `env` block.
 
 Other results:
 
@@ -74,7 +75,7 @@ Other results:
 - **How a bad file fails:** malformed JSON stops Claude Code from starting (exit 1). An invalid neighbouring key is reported and the option still holds. **A file the user cannot read fails open**: a warning on stderr, and every mod loads. So the file's mode matters.
 - **No network is needed:** with every `connect()` to an IP address made to fail, results were the same, and no such call was attempted.
 
-**What stays inferred.** The stand-in was owned by `node` and read through the tracer. That the same bytes, root-owned and mode 0444 at the real path, behave the same is a short step (the process reads them as `node` either way), and the image build checks it. Not tried: a logged-in session with the file, synced plugins, dev-mods, and the option in the user's own `settings.json` (only a `--settings` file was).
+**What stays inferred.** The stand-in was owned by `node` and read through the tracer. That the same bytes, root-owned and mode 0444 at the real path, behave the same is a short step (the process reads them as `node` either way), and the image build checks it. Not tried: a logged-in session with the file, synced plugins, dev-mods, and feature flags the server sends to a logged-in account. Hooks from the user's and the project's own settings files were not planted; that they keep running is inferred from the `--settings` and plugin hooks. The debug log shows a refused mod's code is still read into a worker before the verdict, and only its hooks are left out; whether code at the top level of the module runs then was not tested.
 
 ## What the pick costs (criterion 6)
 
@@ -85,17 +86,17 @@ Measured with the file against the control (`results/managed-file.txt`, `init` a
 - **Skills:** the session's skill list is identical. A plugin holding both a module and a skill loses only the module.
 - **Permission behaviour:** 564 of 564 stored verdicts unchanged (`results/retest-under-file.txt`), and so was the comparison over the hook corpus. That run used the file with both ids; the pick has the long one alone, and the two behaved the same in every phase that tried both.
 - **What stops working:** any mod the user installs or writes, inside cc-isolated. That includes trying one out with the plugin-authoring skill. The host is not affected.
-- **Time:** one check took 1.3 to 2.0 seconds in the sandbox (three untraced runs, on a loaded machine). Time through `devcontainer exec` is not measured.
+- **Time:** one check took about half a second in the sandbox (five untraced runs, `results/mod-check-cases.txt`). Earlier versions, on a busier machine, took up to about 3. Time through `devcontainer exec` is not measured.
 
 ## Design choice 1: the control (criterion 2)
 
-Prior pruning grep: no matches found for managed, plugin, root-owned, launch flag (over the `Pruned candidates` sections of `docs/decisions/*.md`; the hits concerned installs and repo splits).
+Prior pruning grep: no relevant matches for managed, plugin, root-owned, launch flag (over the `Pruned candidates` sections of `docs/decisions/*.md`; the hits concerned installs and repo splits).
 
 **Constraints.** Hard:
 
 - **C1**: a planted mod does not load. success: `tools/cc-mod-check.sh` exits 0, and exits 1 without the control.
 - **C2** (repo H1): the control is not editable by the session. success: its file is root-owned, in the image or on the host.
-- **C3** (repo H2): it fails closed and loudly. success: a build or launch where the mod loads, or where the check cannot tell, exits non-zero and says which.
+- **C3** (repo H2): it fails closed and loudly. success: a build or launch where a mod loads, or where the check has no positive verdict on every mod, exits non-zero and says which.
 - **C4** (repo H3): it can be tested in the sandbox. success: bats cases with a stub `claude` cover each exit.
 - **C5**: this repo's hooks and the deny rules keep working. success: the control reads s3 and s4 of the deny probe are still refused.
 - **C6**: skills, and plugins without a module, keep working. success: the session's skill list is the same with and without it.
@@ -129,14 +130,14 @@ Pruned: 0, 8 and 9 on a ⚠; 4, 5, 6 and 7 because they do not stop the mod or f
 
 Hypotheses:
 
-- **[1]**: if chosen, the first image build after release prints "refused both planted mods", and every launch does for the next 60 days. Counter-evidence: a build or launch where a planted mod loads.
+- **[1]**: if chosen, the first image build after release prints "refused all four planted mods", and every launch does for the next 60 days. Counter-evidence: a build or launch where a planted mod loads.
 - **[3]**: if chosen, no mod loads and the guards still log refusals. Counter-evidence: a project hook that used to run and no longer does.
 - **[10]**: if chosen, a swapped `hooks` link no longer disables the guard. Counter-evidence: double prompts, or the two wirings drifting apart.
 
 Stress tests:
 
 - *Boring alternative*: is there something simpler than [1]? Candidate 2 is one launcher line, but does not cover nested sessions and fails without a visible message. No change.
-- *Invert the thesis*: the best case against [1] is that it rests on an option of someone else's plugin, whose top-level spelling and short id both turned out inert. That is an argument for a behavioural check, not for another control. **Mitigation: the check plants a mod and looks at what happens; it never reads the setting or a version number.**
+- *Invert the thesis*: the best case against [1] is that it rests on an option of someone else's plugin, whose top-level spelling and short id both turned out inert. That is an argument for a behavioural check, not for another control. **Mitigation: the check plants mods and reads what Claude Code did with each; it never reads the setting or a version number.**
 - *Push to extreme*: what if an update drops the option? Then every candidate built on Claude Code's own enforcement fails together, and only the launch check notices. That is design choice 2.
 
 **Decision (Path A, one approach dominates): [1].** It meets every hard constraint, is the smallest, and leaves the hooks alone. [10] adds only the `hooks`-swap fix, which should be weighed on its own.
@@ -148,6 +149,7 @@ Stress tests:
 - *Which id in the file:* the long one alone. The short id has no effect there, and "both" adds a line whose loss no check would notice. The last probe doc found help text calling the short id "the id every release reads", so an older version might ignore the long one. The build check settles that for the version in the image, and the launch check for later ones.
 - *`managed-settings.json` or a drop-in:* the main file. Both work; one file is simpler.
 - *Where the check script lives:* `scripts/`, because that folder already reaches the image root-owned. `devcontainer-config/` would mean editing two file lists.
+- *Does it join `GATE_CODE`* (the list in `scripts/lib/dev-cycle-read.sh` of files a loop may not self-merge)? H1's success line asks that of a new gate. Not in these units. This script gates a launch, not a change, as `cc-isolated.sh` and `scripts/confine-tests.sh` do, and neither is on the list. The copy that runs is root-owned and reaches a host only through a release the owner reviews. Adding it means editing `dev-cycle-read.sh`, which the floor refuses to a self-merge unit, so it would be a separate change the owner merges. It is listed under "For the dev cycle".
 
 ## Design choice 2: holding after an update (criterion 4)
 
@@ -164,9 +166,9 @@ The file survives an update: it is outside the npm prefix, and `node` cannot wri
 | g | Turn auto-update off in the container | ✓ | ✓ | **yes**: it changes Q-455 [3], the owner's choice to stay on `latest` |
 | h | Pin a version | ✓ | ✓ | **yes**, the same |
 
-**Decision (Path A): b.** It is the only option that covers the version about to run, refuses, and leaves the owner's version choice alone. It reuses `probe_boundary`, which already refuses a launch on other failed checks. Hypothesis: it adds under 5 seconds to a launch and never fires without a real change in Claude Code. Counter-evidence: a refusal that goes away on a retry.
+**Decision (Path A): b.** It is the only option that covers the version about to run, refuses, and leaves the owner's version choice alone. It runs right after `probe_boundary`, which already refuses a launch on other failed checks. Hypothesis: it adds under 5 seconds to a launch and never fires without a real change in Claude Code. Counter-evidence: a refusal that goes away on a retry.
 
-- **The way forward it prints** (H2 asks for one that keeps the sandbox): `rebuild_hint`'s commands. A recreated container starts from the image's version, which passed the build check. If auto-update brings the bad version back, the owner can turn auto-update off or set a version until it is fixed. The message should name both. That is a choice for that day, not now.
+- **The way forward it prints** (H2 asks for one that keeps the sandbox): `rebuild_hint`'s commands. A recreated container starts from the image's version, which passed the build check. If auto-update brings the bad version back, two edits to `devcontainer-config/devcontainer.json` stop the loop: `"DISABLE_AUTOUPDATER": "1"` in `containerEnv`, and a version in place of `latest` in `CLAUDE_CODE_VERSION`. Then `cc-isolated --bless` and a recreate. A version alone may not hold, since the container would update past it. The message names both. That is a choice for that day, not now.
 - **What it does not cover:** a session that updates Claude Code and then starts a nested `claude -p` runs the new version unchecked until the next launch. Accepted: the window is one session, and the refusal comes at the next launch.
 - **Pruned:** `[a]: blind to updates. [c][e]: rely on the user noticing. [d]: skipped on a running container. [f]: one repo. [g][h]: work, but are the owner's call and are not needed.`
 
@@ -174,13 +176,14 @@ So the marker carries no question about a pin.
 
 ## The check, and the open question it settles (criterion 3)
 
-`tools/cc-mod-check.sh.txt` is a working sketch. It plants two harmless mods (`--plugin-dir` and the user skills folder) in a temp config, starts one logged-out `claude -p`, and looks for the files the mods would write.
+`tools/cc-mod-check.sh.txt` is a working sketch. It plants four harmless mods in a temp config (`--plugin-dir`, the user skills folder, a trusted project's skills folder, the plugin cache) and starts one logged-out `claude -p`. For each mod it reads two things: the marker file the mod writes when it runs, and the line Claude Code's debug log holds about it, `plugin.register: NAME … : admitted` or `… hooks module left out by …`.
 
-- **Exit 0:** both refused (or, with `--control`, both loaded).
-- **Exit 1:** the opposite.
-- **Exit 3:** it cannot tell, because the session did not run to its end or `claude plugin validate` rejects the probe mod. The second case matters after an update: if the mod format changed, "not loaded" would prove nothing.
+- **Exit 0:** the log says "left out" for all four and there is no marker (or, with `--control`, "admitted" for all four and every marker is there).
+- **Exit 1:** the opposite, for at least one mod. A marker or an "admitted" line is enough.
+- **Exit 2:** an unknown argument, so that a misspelled `--control` cannot run the other mode.
+- **Exit 3:** it cannot tell: no session, out of time (one 60-second limit for the whole check), or a mod with no verdict it can read.
 
-"Ran to its end" means that the liveness hook ran and the result object was printed. The hook alone is not enough: the mods load about a second after it, and the first version of the sketch called a session that stalled in between "refused". Review found that.
+The log line is there because a missing marker proves little. Review broke two earlier versions of the sketch that relied on it: one called a stalled session "refused", and one did the same for mods that loaded but could not write their marker. The cost is that the script depends on the wording of a debug line. If an update rewords it, the check says it cannot tell and the build or launch stops, although the control may still hold. That is the direction H2 asks for, and the fix is a one-line change to the script.
 
 | Case (`results/mod-check-cases.txt`) | Exit |
 |---|---|
@@ -190,12 +193,14 @@ So the marker carries no question about a pin.
 | Long id, `--control` | 1 |
 | Short id, or top-level key | 1 |
 | Malformed file | 3 |
-| All network connections failing | 0, none attempted |
-| `claude` missing, or a stub that does nothing | 3 |
-| A stub that hangs before the hook, hangs after it, or dies after it | 3 |
-| A stub that hangs after one mod loaded | 1 |
-
-`claude plugin validate` accepted the good mod and rejected four broken ones: a syntax error, an unknown event name, a missing module and a missing manifest.
+| Long id, all network connections failing | 0, none attempted |
+| Long id, and a user `settings.json` that tries to undo it | 0 |
+| The mods' write call renamed: no file / no file, `--control` / long id | 1 / 3 / 0 |
+| The log line renamed: no file / no file, `--control` / long id | 1 / 3 / 3 |
+| `claude` missing; a stub that does nothing, hangs, or is killed | 3 |
+| A stub that logs four refusals, then ends / then hangs | 0 / 3 |
+| A stub with no verdict on one mod / with one mod admitted | 3 / 1 |
+| Unknown, empty or extra argument; a time limit that is not a number | 2 |
 
 **In the Dockerfile** (a sketch, to go after the payload is made root-owned, which is where the file ends today):
 
@@ -212,16 +217,16 @@ RUN /opt/claude-workflows/scripts/cc-mod-check.sh
 
 - **`--network none` and logged out:** both work. The check strips the environment, has no key or login, and attempted no connection. The build has a network, so no `RUN --network` flag is needed.
 - **Fails closed:** any non-zero exit fails the build, so no image without a working control is made. Both steps run as `node`, so a file `node` cannot read, which fails open, is caught too.
-- **Why the control step:** without it, a Claude Code that cannot load the probe mod for some other reason would pass.
-- **The install line must change in the same commit**, for example by appending `&& claude --version`. Docker otherwise reuses the cached install layer. The image's version was last reported as 2.1.316 (the last probe doc), and whether that version honours the option from a file is unknown.
+- **Why the control step:** it shows that the probe mods load, and run, on the version in the image when there is no file. So a refusal in the second step is the file's work.
+- **The install layer must be refreshed in the same commit.** Docker otherwise reuses the cached one. Add `ARG CLAUDE_CODE_REFRESH=<date>` above the install `RUN`, use it in that command (`: "$CLAUDE_CODE_REFRESH" && npm install …`), and say in a comment that a new date fetches the current `latest`. The next refresh is then a one-word edit. The owner's own run of the Q-474 paste (the host check of the managed file) shows the image at 2.1.316, where the list of built-in plugins came out empty. So that version probably lacks the policy plugin, and the build check would refuse it.
 
 ## Pre-mortem (criterion 6)
 
 > No upstream what-if analysis: the stories come from the design and the probes.
 
-1. **The first release does not build.** The Dockerfile change left the `npm install` line alone, so Docker reused the layer holding Claude Code 2.1.316. The planted mod loaded, the build stopped, and because the config hash had changed, every project's next launch tried to rebuild and failed. The owner could not start a session until the release was reverted. Likely without a fix, and severe. `Mitigation: unit 1 changes the install line in the same commit, and a bats case asserts that it did.`
-2. **An update moves the option.** Claude Code 2.1.4xx read the option under a new id. Auto-update installed it mid-session, and the next launch refused with "LOADED 2 of 2 planted mods". The owner recreated the container, worked for a day, was updated again, and was refused again. Moderately likely over a year, and annoying rather than unsafe. `Mitigation: unit 2's message names the two ways to stop the loop (auto-update off, or a set version) along with the rebuild command.`
-3. **The check goes quiet.** An update changed what a logged-out `claude -p` does: it exits before the session starts. A check that looked only for the mods' marker files would have passed for months. `Mitigation: the liveness hook, the result object and the validate step make that exit 3, which refuses; unit 1's tests cover all three.`
+1. **The first release does not build.** The Dockerfile change left the `npm install` line alone, so Docker reused the layer holding Claude Code 2.1.316. The planted mods loaded, the build stopped, and because the config hash had changed, every project's next launch tried to rebuild and failed. The owner could not start a session until the release was reverted. Likely without a fix, and severe. `Mitigation: unit 1 adds the refresh argument in the same commit, and a bats case asserts that the install RUN uses it.`
+2. **An update moves the option.** Claude Code 2.1.4xx read the option under a new id. Auto-update installed it mid-session, and the next launch refused with "LOADED planted mods". The owner recreated the container, worked for a day, was updated again, and was refused again. Moderately likely over a year, and annoying rather than unsafe. `Mitigation: unit 2's message names the two edits that stop the loop (auto-update off, and a set version) along with the rebuild command.`
+3. **The check goes quiet.** An update renamed the call the probe mods use to write their markers, or made a logged-out `claude -p` exit before the session starts. A check that looked only for the marker files would have passed for months while mods loaded. `Mitigation: "refused" needs Claude Code's own "left out" line for every mod, so either change ends in exit 1 or 3, which refuse; unit 1's tests cover both.` The reverse, a reworded log line that stops every launch while the control still holds, is likelier. It is loud, and the message says that the verdict could not be read.
 4. **The file is right and the guard is gone anyway.** A session told to "fix the broken skills link" replaced `~/.claude/hooks` with a real directory holding an old copy of the guard. No mod was involved, and the mod check stayed green. Unlikely, and severe. `Revisit trigger: any ~/.claude entry that link-claude-home.sh reports as "exists and is not a symlink". This is a separate gap: see "For the dev cycle".`
 
 The bypass families the coding rules ask for are the table under "The threat".
@@ -230,32 +235,39 @@ The bypass families the coding rules ask for are the table under "The threat".
 
 Order: `[unit 1] → [unit 2]`. Unit 2 calls a script that only an image with unit 1 has.
 
-**Unit 1: the file and the build check.** About 200 lines.
+**Unit 1: the file and the build check.** About 250 lines.
 
 | Path | Change |
 |---|---|
 | `scripts/cc-mod-check.sh` | new, from the sketch |
-| `devcontainer-config/Dockerfile` | the three steps above, and the install line |
+| `devcontainer-config/Dockerfile` | the three steps above, and the refresh argument on the install line |
 | `test/scripts/cc-mod-check.bats` | new |
-| `guides/devcontainer-setup.md` | mods do not load in cc-isolated; what a failed build check means |
+| `guides/devcontainer-setup.md` | mods do not load in cc-isolated; what a failed build check means, in the "Reading a failure" list; how to refresh the image's Claude Code |
 
-Tests, with a stub `claude` in the bats file's own `PATH`: every exit in the check table, the stalls included (`CC_MOD_CHECK_TIMEOUT` shortens the wait); the temp dir is removed. Static cases on the Dockerfile: its JSON parses and holds the long id; the control step comes before the file and the check after it; both run as `node`; the install line changed. The stub shows the script's logic. That Claude Code honours the file is shown by this doc's traced runs, and again by each build.
+Tests, with a stub `claude` in the bats file's own `PATH`: every exit in the check table, with stub log lines copied from a real 2.1.354 log (`CC_MOD_CHECK_TIMEOUT` shortens the wait); the temp dir is removed. Static cases on the Dockerfile: its JSON parses and holds the long id; the control step comes before the file and the check after it; both run as `node`; the install `RUN` uses the refresh argument. The stub shows the script's logic. That Claude Code honours the file is shown by this doc's traced runs, and again by each build.
 
-**Unit 2: the launch check.** About 80 lines.
+**Unit 2: the launch check.** About 130 lines.
 
 | Path | Change |
 |---|---|
-| `devcontainer-config/cc-isolated.sh` | one check in `probe_boundary`, about 8 lines, after the firewall one |
-| `test/cc-isolated-functions.bats` | pass; mod loaded; cannot tell; script missing. The last three refuse and print the way forward |
+| `devcontainer-config/cc-isolated.sh` | a function `probe_mods`, about 15 lines, that `main` calls once after `probe_boundary` has passed, on a launch and on `--probe-only`; `record_verified_live` moves from the end of `probe_boundary` to after `probe_mods` passes; the "passed" line names the new check |
+| `test/cc-isolated-functions.bats` | pass; mod loaded; cannot tell; script missing. The last three refuse, print the way forward, record nothing, and never call `init-firewall.sh`. `smart_devcontainer_stub` gets an arm that matches the full path `/opt/claude-workflows/scripts/cc-mod-check.sh`: its default arm exits 0, which would pass a call to the wrong path |
+| `guides/cc-isolated-usage.md`, `guides/devcontainer-setup.md` | the lists that say "seven" checks, and a troubleshooting row for the new failure |
 
-`cc-isolated.sh` is over 1,000 lines, and S8 asks for no growth of such files. S3 ranks higher where the two conflict, and a second place that can refuse a launch would be worse than 8 lines. A refusal makes `main` re-assert the firewall and probe again, so the check runs twice before the launch stops: harmless, and a few seconds.
+What `probe_mods` does:
+
+- **It stays out of `probe_boundary`.** When that function fails, `main` runs `init-firewall.sh` again and re-probes. A mod refusal cannot be mended that way, and the re-run flushes the live firewall rules, which could interrupt another session in the same container.
+- **Any non-zero exit refuses.** The label is `PROBE FAIL (mods)`, followed by the script's own message. It says "a mod loaded" only when the script printed its `LOADED` line, because `devcontainer exec` can also return 1. A missing script (126 or 127) means the container is older than the image. The script's codes (1 opposite, 2 usage, 3 cannot tell) differ from `cc-verify.sh`'s, and its header should say so.
+- **It prints one line before it starts,** because a stalled check takes up to 65 seconds, and nothing more on success.
+
+`cc-isolated.sh` is over 1,000 lines, and S8 asks for no growth of such files. S3 (reuse) ranks higher where the two conflict, and a separate launcher step in another file would be worse than 15 lines.
 
 **Policy, per path.** The self-merge floor refuses none of these paths (checked with two of its rules, the read-as-truth list and the gate-code list in `scripts/lib/dev-cycle-read.sh`; the import walk was not run, and no instruction file is touched), and the never line lists only `workflows/`. So both units can be self-merge. Nothing reaches a host until the owner's next release, whose diff they review anyway. A decision-log row would be refused by the floor, so the units should not add one.
 
-**Commit rules.** `Dockerfile` and `cc-isolated.sh` are enforcement files, so their commits need a `Live-verified:` trailer. A loop has no Docker, so it writes `Live-verified: no`, with the reason that the first image build runs the check and stops on failure. Both plans can cite the pre-mortem above.
+**Commit rules.** `Dockerfile` and `cc-isolated.sh` are enforcement files, so their commits need a `Live-verified:` trailer. `scripts/cc-mod-check.sh` is not on that hook's list, so later edits to it alone need none; its bats file and the next image build are what test them. A loop has no Docker, so it writes `Live-verified: no`, with the reason that the first image build runs the check and stops on failure. Both plans can cite the pre-mortem above.
 
 **Against the waiting branches.**
-- **Q-487** (the owner's merge entry for the git exec-state check, branch `feat/git-exec-state-answer-filter`) changes `cc-exit-scan.sh`, `install.sh`, several files in `scripts/`, the dev-cycle skill, and tests, including three spots in `test/cc-isolated-functions.bats`. Unit 1 shares no file with it. Unit 2 shares the bats file only, so its cases should go at the end. Either order works.
+- **Q-487** (the owner's merge entry for the git exec-state check, branch `feat/git-exec-state-answer-filter`) changes `cc-exit-scan.sh`, `install.sh`, several files in `scripts/`, the dev-cycle skill, and tests, including three spots in `test/cc-isolated-functions.bats`. Unit 1 shares no file with it. Unit 2 shares the bats file only, so its cases should go at the end; its new stub arm is not near that branch's three spots. Either order works.
 - **Q-490** (the merge entry for the write guard's fail-closed fix, branch `fix/guard-taint-check-fail-closed`) changes `hooks/guard-trusted-writes.py`, its tests and one guide. Neither unit shares a file with it.
 
 **Not planned:** guard rules for the plugin folders (candidate 4). They would add prompts to ordinary plugin work to stop a write that no longer has an effect.
@@ -287,18 +299,19 @@ Each entry is an observable condition that should reopen this decision. `cc-mod-
 ### Prior failures
 
 - **FP-017** (one dead domain stopped the firewall from starting): a boundary check that can fail for outside reasons needs a way forward. Hence unit 2's message.
-- **FP-120** (an empty observation judged ok) and **FP-162** (a probe that could never pass): hence exit 3 and the control step.
+- **FP-120** (an empty observation judged ok) and **FP-162** (a probe that could never pass): hence the need for a "left out" line, exit 3 and the control step.
 - **FP-150** (a probe ran with its subject missing): each phase set here has a control that comes out the other way.
-- **FP-163** (every test moved the subject, so the real default was untested): the traced runs do move it. Only the build check uses the real path, so it cannot be dropped as redundant.
+- **FP-163** (every test moved the subject, so the real default was untested): the traced runs do move it. Only the build check and the launch check use the real path, so neither can be dropped as redundant.
 
 ## For the dev cycle
 
 - **Needs the owner: nothing.** File units 1 and 2 as two self-merge briefs, in that order.
-- **Q-474 (the host paste for the managed file):** withdraw the paste. It tests the top-level key, which does nothing in the file either, and the image build now asks its question. Its literal question, whether a *root-owned* file stops a mod, has not been observed yet, so I suggest not closing it by inference. Move it to `docs/working/watching.md` as a trigger, met when the first image build with unit 1 prints "refused both planted mods".
-- **Correct the short-id advice.** `docs/working/research-2026-12-22-probe-rerun-2-1-354.md` ("For the dev cycle", the Q-474 bullet and the design-pass bullet) says to use the short id in the file. The brief for this design repeats that form in its Motive. Both describe the flag correctly. Whoever builds unit 1 should follow this doc.
+- **Q-474 (the host paste for the managed file):** the owner has run it. The output is in `docs/human-author/answers-12-15-26.txt` in the main checkout, not yet committed. On the image's version 2.1.316, a root-owned file with the top-level `allowManagedModsOnly` key left all four probe mods loaded. That answers the paste as written, and agrees with this doc's top-level row. It does not test the option under the policy plugin's long id, which no root-owned file has been seen to honour yet. So record the answer, ask for no second paste, and file that remainder in `docs/working/watching.md` as a trigger, met when the first image build with unit 1 prints "refused all four planted mods".
+- **Correct the short-id advice.** `docs/working/research-2026-12-22-probe-rerun-2-1-354.md` ("For the dev cycle", the Q-474 bullet and the design-pass bullet) says to use the short id in the file. The brief for this design repeats that form in its Motive. Both describe the flag correctly. Whoever builds unit 1 should follow this doc. The correction belongs in the dev cycle's own record step, since the floor refuses edits to another unit's working doc.
+- **A small change for the owner to merge, if wanted:** add `scripts/cc-mod-check.sh` to `GATE_CODE` in `scripts/lib/dev-cycle-read.sh`, so that a build loop cannot self-merge an edit to it. Design choice 1 says why the units do not. The Q-487 branch (the git exec-state check) touches that file too, so do it after that one merges.
 - **A separate gap for the roadmap: the `hooks` symlink.** `~/.claude/hooks` is a link `node` owns, and the user settings run the guard through it. Replacing it swaps the guard's code for later sessions, with no mod involved (an H1 gap: a gate should run from a copy no session can edit). The managed file could carry the guard wiring with absolute `/opt/claude-workflows/hooks/…` paths: a managed hook runs alongside the option (measured above). Design question: how to avoid running each guard twice.
 - **Watch Q-492 (the container's Claude Code moving past the measured version)** matters less for mods once unit 2 ships, since each launch then tests the running version. It still matters for the permission probes.
-- **`etcredir` can answer other managed-settings questions** without a host paste. To re-run: compile `tools/etcredir.c.txt` to `SCRATCH/etcredir`; put each `etc/NAME.json.txt` at `SCRATCH/etc/NAME/managed-settings.json` (`dropin2` goes at `SCRATCH/etc/dropin2/managed-settings.d/10-mods.json`) and make an empty `SCRATCH/etc/empty`; optionally copy installed plugins to `SCRATCH/real/`; then run, in this order, `managed-file.sh SCRATCH`, `managed-file-2.sh SCRATCH` and `mod-check-cases.sh SCRATCH` (the first makes the folders the others use; the last wants `cc-mod-check.sh` in `SCRATCH/tools/`). x86-64 Linux with gcc only.
+- **`etcredir` can answer other managed-settings questions** without a host paste, so the roadmap idea of making a version re-probe one script should take in the tracer and these load paths. To re-run: compile `tools/etcredir.c.txt` to `SCRATCH/etcredir`; put each `etc/NAME.json.txt` at `SCRATCH/etc/NAME/managed-settings.json` (`dropin2` goes at `SCRATCH/etc/dropin2/managed-settings.d/10-mods.json`) and make an empty `SCRATCH/etc/empty`; optionally copy installed plugins to `SCRATCH/real/`; then run, in this order, `managed-file.sh SCRATCH`, `managed-file-2.sh SCRATCH` and `mod-check-cases.sh SCRATCH` (the first makes the folders the others use; the last wants `cc-mod-check.sh` in `SCRATCH/tools/`). x86-64 Linux with gcc only. Two results come from the last run's scripts, in `runs/probe-rerun-2-1-354-2026-12-22/tools/`, started under `etcredir ETC_DIR LOG`: `deny-file-*` from `modgap-deny-fake.sh`, and the 564 verdicts from `rerun-retest.sh`, each with its `BASE` line changed to the scratch folder.
 
 ## Files read
 
@@ -316,6 +329,7 @@ devcontainer-config/cc-isolated.sh
 devcontainer-config/install.sh
 devcontainer-config/link-claude-home.sh
 guides/devcontainer-setup.md
+guides/cc-isolated-usage.md
 hooks/live-verify-gate.sh
 hooks/wiring.json
 scripts/lib/dev-cycle-read.sh

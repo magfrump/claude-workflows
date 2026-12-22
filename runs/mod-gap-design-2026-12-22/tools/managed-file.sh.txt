@@ -6,7 +6,7 @@
 # get a stand-in directory. Phases named *-nofile use an empty stand-in directory.
 # Logged out (no key, no login in the temp config), so no request reaches a model.
 # usage: managed-file.sh SCRATCH   (needs SCRATCH/etcredir, SCRATCH/etc/*, and
-# optionally SCRATCH/real/*, copies of installed plugins, for the cost phases)
+# optionally SCRATCH/real/*, copies of installed plugins, passed to every phase)
 set -u
 exec < /dev/null
 S=$(realpath -- "$1") || exit 1
