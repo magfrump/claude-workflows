@@ -42,7 +42,7 @@ mkmod() {  # mkmod DIR NAME MARKERDIR
 }
 phase() {  # phase LABEL [FLAG...]
   local L=$1; shift
-  local T="$W/$L" m k rc
+  local T="$W/$L" m k rc out
   mkdir -p "$T/home/.claude" "$T/proj" || exit 1
   local CFG="$T/home/.claude" B
   B="$CFG/plugins/cache/claude-plugins-official/probe-cache/1.0.0"
@@ -62,7 +62,8 @@ phase() {  # phase LABEL [FLAG...]
   cd "$T/proj" || exit 1
   git init -q . || exit 1
   for k in ${CLI_DISABLE:-}; do
-    echo "-- $L: claude plugin disable $k: $(cc "$T" plugin disable "$k" 2>&1 | head -3 | sed "s|$W|W|g")"
+    out=$(cc "$T" plugin disable "$k" 2>&1); rc=$?
+    echo "-- $L: claude plugin disable $k (rc=$rc, 124 = timeout): $(printf '%s\n' "$out" | head -3 | sed "s|$W|W|g")"
   done
   cc "$T" -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/m" \
     --settings "$T/liveness.json" --debug-file "$T/debug.log" "$@" > "$T/p.json" 2> "$T/p.err"
@@ -105,18 +106,23 @@ phase flag-pluginopt-short-and-deny --managed-settings '{"permissions": {"deny":
 LIVE_EXTRA='"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}, "sec-default@builtin": {"options": {"allowManagedModsOnly": true}}},'
 phase settings-pluginopt-with-tier --managed-settings '{"permissions": {"deny": ["Read(//nosuch/qpp)"]}}'
 echo "(this phase's --settings file also held: $LIVE_EXTRA)"
-# Can a source that is not managed switch the managed option back off?
+# Can a source that is not managed switch the managed option back off? This phase and the
+# next two run under the plugin's long id and then (-short) its short one.
+SHORT='{"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
 LIVE_EXTRA='"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": false}}, "sec-default@builtin": {"options": {"allowManagedModsOnly": false}}},'
 phase flag-pluginopt-vs-settings-false --managed-settings '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
-echo "(this phase's --settings file also held: $LIVE_EXTRA)"
+phase flag-pluginopt-vs-settings-false-short --managed-settings "$SHORT"
+echo "(these two phases' --settings file also held: $LIVE_EXTRA)"
 LIVE_EXTRA=
 # Can the user tier turn the policy plugin itself off? By settings key, then by command.
 LIVE_PLUG='"cc-plugin-sec-default@builtin":false,"sec-default@builtin":false,'
 phase flag-pluginopt-vs-plugin-off --managed-settings '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
-echo "(this phase's --settings file also held, under enabledPlugins: $LIVE_PLUG)"
+phase flag-pluginopt-vs-plugin-off-short --managed-settings "$SHORT"
+echo "(these two phases' --settings file also held, under enabledPlugins: $LIVE_PLUG)"
 LIVE_PLUG=
 CLI_DISABLE='cc-plugin-sec-default@builtin'
 phase flag-pluginopt-vs-cli-disable --managed-settings '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
+phase flag-pluginopt-vs-cli-disable-short --managed-settings "$SHORT"
 CLI_DISABLE=
 # allowManagedHooksOnly beside a hook from the same managed source: does that hook run?
 phase flag-hooksonly-with-hook --managed-settings '{"allowManagedHooksOnly": true, "hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "touch '"$W"'/flag-hooksonly-with-hook/marker-managed"}]}]}}'

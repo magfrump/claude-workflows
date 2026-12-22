@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copies this unit's outputs and scripts into the branch's runs/ dir, every
-# file with a .txt suffix (drop it to run). In outputs the scratch prefix
+# file but the expected .tsv with a .txt suffix (drop it to run). Needs SCRATCH's
+# results/, tools/, retest/harness/ and expected/retest-verdicts.tsv. In outputs the scratch prefix
 # becomes "S". Harness: run-all.sh (P9, P10 added) and their inputs only; the rest
 # comes from the re-test doc's appendix and runs/probe-rerun-2-1-348-2026-12-15/harness/.
 # usage: assemble.sh SCRATCH DEST

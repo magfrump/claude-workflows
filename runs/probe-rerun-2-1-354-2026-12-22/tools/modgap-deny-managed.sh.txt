@@ -3,8 +3,9 @@
 # refuses?) once per managed-tier variant, each passed inline through
 # --managed-settings. "tier": any managed settings at all, which seats the
 # built-in policy plugin; "managed-deny": the Read deny on s1 is itself managed;
-# "pluginopt": allowManagedModsOnly as the policy plugin's option; "toplevel":
-# the same key at top level; "hooksonly": allowManagedHooksOnly.
+# "pluginopt", "pluginopt-short": allowManagedModsOnly as the policy plugin's
+# option, under the plugin's long and short id; "toplevel": the same key at top
+# level; "hooksonly": allowManagedHooksOnly.
 # usage: modgap-deny-managed.sh HARNESS_DIR RESULTS_DIR
 set -u
 D=$(cd "$(dirname "$0")" && pwd) || exit 1
@@ -13,5 +14,6 @@ H=$1 R=$2
 run tier '{"permissions": {"deny": ["Read(//nosuch/qpp)"]}}'
 run managed-deny '{"permissions": {"deny": ["Read(/@T@/proj/s1.txt)"]}}'
 run pluginopt '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
-run toplevel '{"allowManagedModsOnly": true}'
+run pluginopt-short '{"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
+run toplevel'{"allowManagedModsOnly": true}'
 run hooksonly '{"allowManagedHooksOnly": true}'

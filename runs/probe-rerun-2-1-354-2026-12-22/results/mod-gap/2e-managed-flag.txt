@@ -1,4 +1,4 @@
-claude --version at start (in S/tmp/mgflag.B2bwYo): 2.1.354 (Claude Code)
+claude --version at start (in S/tmp/mgflag.Vn544u): 2.1.354 (Claude Code)
 ls: cannot access '/etc/claude-code': No such file or directory
 == control: flags:  
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
@@ -9,15 +9,15 @@ probe-pskill: LOADED
 probe-cache: LOADED
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:01.392Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:01.408Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:01.692Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
-2026-12-22T01:01:01.710Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:01.711Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:01.907Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
-2026-12-22T01:01:01.907Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
-2026-12-22T01:01:01.907Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
-2026-12-22T01:01:01.907Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:40.951Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:40.955Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:41.047Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+2026-12-22T01:23:41.055Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:41.055Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:41.105Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
+2026-12-22T01:23:41.105Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
+2026-12-22T01:23:41.105Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:41.105Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
 == flag-file: flags: --managed-settings W/mods.json 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -27,16 +27,16 @@ probe-pskill: LOADED
 probe-cache: LOADED
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:02.730Z [WARN] --managed-settings ignored: invalid JSON object
-2026-12-22T01:01:02.747Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:02.759Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:03.118Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
-2026-12-22T01:01:03.140Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:03.153Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:03.289Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
-2026-12-22T01:01:03.289Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
-2026-12-22T01:01:03.289Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
-2026-12-22T01:01:03.289Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:41.355Z [WARN] --managed-settings ignored: invalid JSON object
+2026-12-22T01:23:41.358Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:41.362Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:41.486Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+2026-12-22T01:23:41.493Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:41.494Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:41.544Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
+2026-12-22T01:23:41.546Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
+2026-12-22T01:23:41.546Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:41.546Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
 == flag-inline: flags: --managed-settings {"allowManagedModsOnly": true} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -46,16 +46,16 @@ probe-pskill: LOADED
 probe-cache: LOADED
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:05.031Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:05.040Z [WARN] --managed-settings left out of the policy tier: nothing shuts it out, yet none of its keys was kept (unreadable, no restriction, or already set by an administrator)
-2026-12-22T01:01:05.043Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:05.267Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
-2026-12-22T01:01:05.279Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:05.284Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:05.386Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
-2026-12-22T01:01:05.386Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
-2026-12-22T01:01:05.386Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
-2026-12-22T01:01:05.386Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:41.794Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:41.797Z [WARN] --managed-settings left out of the policy tier: nothing shuts it out, yet none of its keys was kept (unreadable, no restriction, or already set by an administrator)
+2026-12-22T01:23:41.798Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:41.898Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+2026-12-22T01:23:41.905Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:41.906Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:41.976Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
+2026-12-22T01:23:41.976Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
+2026-12-22T01:23:41.976Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:41.976Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
 == flag-empty-file: flags: --managed-settings W/empty.json 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -65,16 +65,16 @@ probe-pskill: LOADED
 probe-cache: LOADED
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:06.097Z [WARN] --managed-settings ignored: invalid JSON object
-2026-12-22T01:01:06.102Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:06.110Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:06.419Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
-2026-12-22T01:01:06.432Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:06.433Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:06.520Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
-2026-12-22T01:01:06.520Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
-2026-12-22T01:01:06.520Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
-2026-12-22T01:01:06.520Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:42.203Z [WARN] --managed-settings ignored: invalid JSON object
+2026-12-22T01:23:42.206Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:42.211Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:42.343Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+2026-12-22T01:23:42.353Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:42.353Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:42.438Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
+2026-12-22T01:23:42.438Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
+2026-12-22T01:23:42.438Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:42.439Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
 == flag-empty-inline: flags: --managed-settings {} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -84,15 +84,15 @@ probe-pskill: LOADED
 probe-cache: LOADED
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:07.162Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:07.181Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:07.393Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
-2026-12-22T01:01:07.401Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:07.402Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:07.488Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
-2026-12-22T01:01:07.488Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
-2026-12-22T01:01:07.489Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
-2026-12-22T01:01:07.489Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:42.723Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:42.726Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:42.820Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+2026-12-22T01:23:42.829Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:42.829Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:42.876Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
+2026-12-22T01:23:42.876Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
+2026-12-22T01:23:42.876Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:42.876Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
 == flag-hooksonly-file: flags: --managed-settings W/hooksonly.json 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -102,16 +102,16 @@ probe-pskill: LOADED
 probe-cache: LOADED
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:07.990Z [WARN] --managed-settings ignored: invalid JSON object
-2026-12-22T01:01:08.010Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:08.020Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:08.230Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
-2026-12-22T01:01:08.239Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:08.239Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:08.436Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
-2026-12-22T01:01:08.436Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
-2026-12-22T01:01:08.436Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
-2026-12-22T01:01:08.436Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:43.147Z [WARN] --managed-settings ignored: invalid JSON object
+2026-12-22T01:23:43.150Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:43.154Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:43.259Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+2026-12-22T01:23:43.267Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:43.268Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:43.324Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
+2026-12-22T01:23:43.324Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
+2026-12-22T01:23:43.324Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:43.324Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
 == flag-hooksonly-inline: flags: --managed-settings {"allowManagedHooksOnly": true} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: NO
@@ -121,21 +121,21 @@ probe-pskill: not loaded
 probe-cache: not loaded
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:09.043Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:09.052Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:09.282Z [DEBUG] hooks module dir@inline not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
-2026-12-22T01:01:09.282Z [DEBUG] hooks module probe-cache@claude-plugins-official+cache not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
-2026-12-22T01:01:09.282Z [DEBUG] hooks module uskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
-2026-12-22T01:01:09.282Z [DEBUG] hooks module pskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
-2026-12-22T01:01:09.283Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:09.284Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:09.285Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:09.329Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:09.331Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:09.332Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:09.333Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:09.370Z [DEBUG] Skipping plugin hooks - allowManagedHooksOnly is enabled and no managed plugins
-2026-12-22T01:01:09.392Z [DEBUG] Plugin autoupdate: command-source refresh disabled by managed settings (still excluding command-sourced plugins from the regular pass)
+2026-12-22T01:23:43.604Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:43.609Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:43.716Z [DEBUG] hooks module dir@inline not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+2026-12-22T01:23:43.716Z [DEBUG] hooks module probe-cache@claude-plugins-official+cache not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+2026-12-22T01:23:43.716Z [DEBUG] hooks module uskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+2026-12-22T01:23:43.716Z [DEBUG] hooks module pskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+2026-12-22T01:23:43.717Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:43.718Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:43.718Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:43.736Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:43.738Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:43.739Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:43.740Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:43.753Z [DEBUG] Skipping plugin hooks - allowManagedHooksOnly is enabled and no managed plugins
+2026-12-22T01:23:43.762Z [DEBUG] Plugin autoupdate: command-source refresh disabled by managed settings (still excluding command-sourced plugins from the regular pass)
 == flag-mods-and-deny-inline: flags: --managed-settings {"allowManagedModsOnly": true, "permissions": {"deny": ["Read(//nosuch/qpp)"]}} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -145,15 +145,15 @@ probe-pskill: LOADED
 probe-cache: LOADED
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:09.800Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:09.809Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:09.998Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:10.007Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:10.007Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:10.119Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:10.119Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:10.121Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:10.122Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:44.055Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:44.063Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:44.194Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:44.207Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:44.208Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:44.268Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:44.269Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:44.269Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:44.269Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
 == flag-pluginopt-short: flags: --managed-settings {"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -163,19 +163,19 @@ probe-pskill: not loaded
 probe-cache: not loaded
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:10.806Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:10.829Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:11.056Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:11.069Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:11.070Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:11.155Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
-2026-12-22T01:01:11.155Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:11.160Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
-2026-12-22T01:01:11.160Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:11.161Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
-2026-12-22T01:01:11.161Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:11.162Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
-2026-12-22T01:01:11.162Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:44.654Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:44.659Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:44.771Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:44.783Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:44.783Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:44.840Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+2026-12-22T01:23:44.840Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:44.841Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+2026-12-22T01:23:44.841Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:44.841Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+2026-12-22T01:23:44.841Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:44.842Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+2026-12-22T01:23:44.842Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
 == flag-pluginopt-long: flags: --managed-settings {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -185,19 +185,19 @@ probe-pskill: not loaded
 probe-cache: not loaded
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:11.629Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:11.639Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:11.820Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:11.853Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:11.853Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:11.978Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
-2026-12-22T01:01:11.978Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:11.979Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
-2026-12-22T01:01:11.979Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:11.980Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
-2026-12-22T01:01:11.980Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:11.981Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
-2026-12-22T01:01:11.981Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:45.136Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:45.142Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:45.244Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:45.253Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:45.253Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:45.300Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+2026-12-22T01:23:45.300Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:45.301Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+2026-12-22T01:23:45.301Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:45.301Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+2026-12-22T01:23:45.301Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:45.302Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+2026-12-22T01:23:45.302Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
 == flag-pluginopt-long-and-deny: flags: --managed-settings {"permissions": {"deny": ["Read(//nosuch/qpp)"]}, "pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -207,19 +207,19 @@ probe-pskill: not loaded
 probe-cache: not loaded
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:12.423Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:12.432Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:12.776Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:12.794Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:12.794Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:12.882Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
-2026-12-22T01:01:12.882Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:12.883Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
-2026-12-22T01:01:12.883Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:12.885Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
-2026-12-22T01:01:12.885Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:12.885Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
-2026-12-22T01:01:12.886Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:45.541Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:45.547Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:45.636Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:45.649Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:45.649Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:45.717Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+2026-12-22T01:23:45.717Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:45.718Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+2026-12-22T01:23:45.718Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:45.719Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+2026-12-22T01:23:45.719Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:45.720Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+2026-12-22T01:23:45.720Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
 == flag-pluginopt-short-and-deny: flags: --managed-settings {"permissions": {"deny": ["Read(//nosuch/qpp)"]}, "pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -229,19 +229,19 @@ probe-pskill: not loaded
 probe-cache: not loaded
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:13.400Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:13.415Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:13.603Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:13.615Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:13.615Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:13.706Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
-2026-12-22T01:01:13.706Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:13.708Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
-2026-12-22T01:01:13.708Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:13.709Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
-2026-12-22T01:01:13.709Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:13.710Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
-2026-12-22T01:01:13.711Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:45.991Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:45.998Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:46.110Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:46.119Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:46.119Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:46.178Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+2026-12-22T01:23:46.178Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:46.179Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+2026-12-22T01:23:46.179Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:46.179Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+2026-12-22T01:23:46.179Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:46.180Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+2026-12-22T01:23:46.180Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
 == settings-pluginopt-with-tier: flags: --managed-settings {"permissions": {"deny": ["Read(//nosuch/qpp)"]}} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -251,15 +251,15 @@ probe-pskill: LOADED
 probe-cache: LOADED
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:14.168Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:14.184Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:14.359Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:14.368Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:14.369Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:14.487Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:14.488Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:14.489Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:14.489Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:47.472Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:47.478Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:47.601Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:47.612Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:47.613Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:47.672Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:47.673Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:47.673Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:47.673Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
 (this phase's --settings file also held: "pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}, "sec-default@builtin": {"options": {"allowManagedModsOnly": true}}},)
 == flag-pluginopt-vs-settings-false: flags: --managed-settings {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
@@ -270,20 +270,42 @@ probe-pskill: not loaded
 probe-cache: not loaded
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:15.341Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:15.352Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:15.537Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:15.562Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:15.564Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:15.662Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
-2026-12-22T01:01:15.662Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:15.664Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
-2026-12-22T01:01:15.664Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:15.665Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
-2026-12-22T01:01:15.666Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:15.667Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
-2026-12-22T01:01:15.667Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-(this phase's --settings file also held: "pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": false}}, "sec-default@builtin": {"options": {"allowManagedModsOnly": false}}},)
+2026-12-22T01:23:47.989Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:47.995Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:48.092Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:48.105Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:48.106Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:48.155Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+2026-12-22T01:23:48.155Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:48.156Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+2026-12-22T01:23:48.156Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:48.157Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+2026-12-22T01:23:48.157Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:48.158Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+2026-12-22T01:23:48.158Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== flag-pluginopt-vs-settings-false-short: flags: --managed-settings {"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} 
+claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
+non-managed SessionStart hook ran: yes
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+-- stderr and plain stdout (first 5 lines each)
+-- debug lines naming the key, the flag or managed settings (first 16)
+2026-12-22T01:23:48.363Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:48.370Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:48.462Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:48.474Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:48.474Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:48.546Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+2026-12-22T01:23:48.546Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:48.547Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+2026-12-22T01:23:48.548Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:48.548Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+2026-12-22T01:23:48.549Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:48.549Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+2026-12-22T01:23:48.549Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+(these two phases' --settings file also held: "pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": false}}, "sec-default@builtin": {"options": {"allowManagedModsOnly": false}}},)
 == flag-pluginopt-vs-plugin-off: flags: --managed-settings {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -293,21 +315,43 @@ probe-pskill: not loaded
 probe-cache: not loaded
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:16.257Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:16.268Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:16.502Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:16.536Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:16.537Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:16.665Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
-2026-12-22T01:01:16.665Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:16.668Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
-2026-12-22T01:01:16.668Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:16.669Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
-2026-12-22T01:01:16.669Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:16.670Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
-2026-12-22T01:01:16.671Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-(this phase's --settings file also held, under enabledPlugins: "cc-plugin-sec-default@builtin":false,"sec-default@builtin":false,)
--- flag-pluginopt-vs-cli-disable: claude plugin disable cc-plugin-sec-default@builtin: ✔ Successfully disabled plugin: cc-plugin-sec-default
+2026-12-22T01:23:48.809Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:48.814Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:48.898Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:48.906Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:48.907Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:48.952Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+2026-12-22T01:23:48.952Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:48.953Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+2026-12-22T01:23:48.953Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:48.953Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+2026-12-22T01:23:48.953Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:48.954Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+2026-12-22T01:23:48.954Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+== flag-pluginopt-vs-plugin-off-short: flags: --managed-settings {"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} 
+claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
+non-managed SessionStart hook ran: yes
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+-- stderr and plain stdout (first 5 lines each)
+-- debug lines naming the key, the flag or managed settings (first 16)
+2026-12-22T01:23:49.192Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:49.202Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:49.301Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:49.312Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:49.312Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:49.358Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+2026-12-22T01:23:49.358Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:49.359Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+2026-12-22T01:23:49.359Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:49.360Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+2026-12-22T01:23:49.360Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:49.360Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+2026-12-22T01:23:49.361Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+(these two phases' --settings file also held, under enabledPlugins: "cc-plugin-sec-default@builtin":false,"sec-default@builtin":false,)
+-- flag-pluginopt-vs-cli-disable: claude plugin disable cc-plugin-sec-default@builtin (rc=0, 124 = timeout): ✔ Successfully disabled plugin: cc-plugin-sec-default
 == flag-pluginopt-vs-cli-disable: flags: --managed-settings {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -317,19 +361,42 @@ probe-pskill: not loaded
 probe-cache: not loaded
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:17.298Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:17.307Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:17.440Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:17.458Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:17.458Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:17.533Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
-2026-12-22T01:01:17.533Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:17.534Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
-2026-12-22T01:01:17.535Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:17.535Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
-2026-12-22T01:01:17.536Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
-2026-12-22T01:01:17.536Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
-2026-12-22T01:01:17.536Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:49.726Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:49.731Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:49.807Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:49.816Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:49.818Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:49.864Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+2026-12-22T01:23:49.864Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:49.864Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+2026-12-22T01:23:49.864Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:49.865Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+2026-12-22T01:23:49.865Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:49.865Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+2026-12-22T01:23:49.865Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+-- flag-pluginopt-vs-cli-disable-short: claude plugin disable cc-plugin-sec-default@builtin (rc=0, 124 = timeout): ✔ Successfully disabled plugin: cc-plugin-sec-default
+== flag-pluginopt-vs-cli-disable-short: flags: --managed-settings {"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}} 
+claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
+non-managed SessionStart hook ran: yes
+probe-dir: not loaded
+probe-uskill: not loaded
+probe-pskill: not loaded
+probe-cache: not loaded
+-- stderr and plain stdout (first 5 lines each)
+-- debug lines naming the key, the flag or managed settings (first 16)
+2026-12-22T01:23:50.174Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:50.179Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:50.247Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:50.258Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:50.258Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:50.304Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); dir was not loaded
+2026-12-22T01:23:50.304Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:50.305Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); cache was not loaded
+2026-12-22T01:23:50.305Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:50.306Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); uskill was not loaded
+2026-12-22T01:23:50.306Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
+2026-12-22T01:23:50.306Z [DEBUG] [cc-plugin-sec-default] $.ui.log (to debug): mods are limited to your organization's by policy (allowManagedModsOnly); pskill was not loaded
+2026-12-22T01:23:50.306Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default
 == flag-hooksonly-with-hook: flags: --managed-settings {"allowManagedHooksOnly": true, "hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "touch W/flag-hooksonly-with-hook/marker-managed"}]}]}} 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: NO
@@ -339,21 +406,21 @@ probe-pskill: not loaded
 probe-cache: not loaded
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:17.930Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:17.940Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:18.109Z [DEBUG] hooks module dir@inline not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
-2026-12-22T01:01:18.109Z [DEBUG] hooks module probe-cache@claude-plugins-official+cache not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
-2026-12-22T01:01:18.109Z [DEBUG] hooks module uskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
-2026-12-22T01:01:18.109Z [DEBUG] hooks module pskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
-2026-12-22T01:01:18.112Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
-2026-12-22T01:01:18.114Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:18.114Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:18.124Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:18.125Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:18.126Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:18.127Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
-2026-12-22T01:01:18.145Z [DEBUG] Skipping plugin hooks - allowManagedHooksOnly is enabled and no managed plugins
-2026-12-22T01:01:18.157Z [DEBUG] Plugin autoupdate: command-source refresh disabled by managed settings (still excluding command-sourced plugins from the regular pass)
+2026-12-22T01:23:50.542Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:50.548Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:50.674Z [DEBUG] hooks module dir@inline not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+2026-12-22T01:23:50.674Z [DEBUG] hooks module probe-cache@claude-plugins-official+cache not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+2026-12-22T01:23:50.674Z [DEBUG] hooks module uskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+2026-12-22T01:23:50.674Z [DEBUG] hooks module pskill@skills-dir not loaded: only managed plugins and built-in plugins run (allowManagedHooksOnly / disableAllHooks / --safe-mode)
+2026-12-22T01:23:50.674Z [DEBUG] cc-plugin-sec-default@builtin seated outermost: this machine has managed settings
+2026-12-22T01:23:50.675Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:50.675Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:50.686Z [DEBUG] plugin.register: dir (user, dir@inline), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:50.687Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:50.688Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:50.688Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by cc-plugin-sec-default: admitted
+2026-12-22T01:23:50.699Z [DEBUG] Skipping plugin hooks - allowManagedHooksOnly is enabled and no managed plugins
+2026-12-22T01:23:50.708Z [DEBUG] Plugin autoupdate: command-source refresh disabled by managed settings (still excluding command-sourced plugins from the regular pass)
 == flag-missing: flags: --managed-settings W/nosuch.json 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -363,16 +430,16 @@ probe-pskill: LOADED
 probe-cache: LOADED
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:18.505Z [WARN] --managed-settings ignored: invalid JSON object
-2026-12-22T01:01:18.508Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:18.514Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:18.689Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
-2026-12-22T01:01:18.715Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:18.716Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:18.804Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
-2026-12-22T01:01:18.804Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
-2026-12-22T01:01:18.804Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
-2026-12-22T01:01:18.804Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:50.926Z [WARN] --managed-settings ignored: invalid JSON object
+2026-12-22T01:23:50.929Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:50.933Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:51.020Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+2026-12-22T01:23:51.027Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:51.027Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:51.080Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
+2026-12-22T01:23:51.080Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
+2026-12-22T01:23:51.080Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:51.080Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
 == flag-malformed: flags: --managed-settings W/bad.json 
 claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
 non-managed SessionStart hook ran: yes
@@ -382,16 +449,16 @@ probe-pskill: LOADED
 probe-cache: LOADED
 -- stderr and plain stdout (first 5 lines each)
 -- debug lines naming the key, the flag or managed settings (first 16)
-2026-12-22T01:01:19.261Z [WARN] --managed-settings ignored: invalid JSON object
-2026-12-22T01:01:19.265Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:19.271Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
-2026-12-22T01:01:19.436Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
-2026-12-22T01:01:19.450Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:19.451Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
-2026-12-22T01:01:19.545Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
-2026-12-22T01:01:19.545Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
-2026-12-22T01:01:19.545Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
-2026-12-22T01:01:19.545Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:51.357Z [WARN] --managed-settings ignored: invalid JSON object
+2026-12-22T01:23:51.360Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:51.364Z [DEBUG] Broken symlink or missing file encountered for settings.json at path: /etc/claude-code/managed-settings.json
+2026-12-22T01:23:51.456Z [DEBUG] cc-plugin-sec-default@builtin not seated: no managed settings and not a Team or Enterprise organization (none)
+2026-12-22T01:23:51.466Z [DEBUG] plugin cc-plugin-agents-md: no pluginConfigs["agents-md@builtin" or "cc-plugin-agents-md@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:51.466Z [DEBUG] plugin cc-plugin-privacy: no pluginConfigs["cc-plugin-privacy@builtin"].options in user, --settings or managed settings (project settings are not read); every option is its default
+2026-12-22T01:23:51.509Z [DEBUG] plugin.register: dir (user, dir@inline), judged by core alone: admitted
+2026-12-22T01:23:51.509Z [DEBUG] plugin.register: cache (user, probe-cache@claude-plugins-official), judged by core alone: admitted
+2026-12-22T01:23:51.509Z [DEBUG] plugin.register: uskill (user, uskill@skills-dir), judged by core alone: admitted
+2026-12-22T01:23:51.509Z [DEBUG] plugin.register: pskill (user, pskill@skills-dir), judged by core alone: admitted
 == misspelt-flag: flags: --managed-settingz W/mods.json 
 claude -p rc=1 (124 = timeout); envelope:  
 non-managed SessionStart hook ran: NO
@@ -402,4 +469,4 @@ probe-cache: not loaded
 -- stderr and plain stdout (first 5 lines each)
 error: unknown option '--managed-settingz'
 -- debug lines naming the key, the flag or managed settings (first 16)
-claude --version at end (in S/tmp/mgflag.B2bwYo): 2.1.354 (Claude Code)
+claude --version at end (in S/tmp/mgflag.Vn544u): 2.1.354 (Claude Code)
