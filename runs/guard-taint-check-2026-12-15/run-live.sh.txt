@@ -1,0 +1,74 @@
+#!/bin/bash
+# Live check for the guard-taint-check fix (2026-12-15): the real `claude`
+# against the fake Messages API of runs/edit-deny-probe-2026-12-15/harness/
+# (no model, no quota, no network), with the guard's taint directory below a
+# mode-000 parent, so the taint-marker check raises PermissionError.
+#
+# usage: run-live.sh NEW_CHECKOUT BASE_COMMIT OUT_FILE
+#   NEW_CHECKOUT  checkout whose hooks/guard-trusted-writes.py is the fixed guard
+#   BASE_COMMIT   commit whose guard is the unfixed one (read with git show)
+#   OUT_FILE      where the summary goes
+# Stored with a .txt suffix so the health check's shellcheck and bats sweeps
+# skip it; copy it out and drop the suffix to run.
+#
+# Four sessions: {base guard, fixed guard} x {default mode, bypassPermissions},
+# each in the bare-host layout (fixtures.py `bare`), with the shipped deny list
+# and the shipped guard group (mksettings.py's e3-guard.json), plus allow rules
+# for Write/Edit in the project and `ls`, so a hook that has no opinion shows
+# as RAN, and a hook ask shows as PROMPTED. The hook command creates the locked
+# taint dir on its first call, logs the guard's exit status to guard.log, and
+# passes the guard's stdout through unchanged.
+# Each session prints `rm: cannot remove …/locked`: run-probe.sh's own trap cannot
+# remove the mode-000 dir. This script's trap restores the modes and removes all.
+set -u
+NEW=$(realpath -- "$1") BASE=$2 OUTF=$(realpath -- "$3")
+# The harness and the call list are read from NEW_CHECKOUT, so a copy of this
+# script runs from anywhere.
+SRC=$NEW/runs/edit-deny-probe-2026-12-15/harness
+CMDS=$NEW/runs/guard-taint-check-2026-12-15/live-cmds.json.txt
+[ -f "$SRC/run-probe.sh.txt" ] && [ -f "$CMDS" ] || { echo "no harness or call list in $NEW" >&2; exit 1; }
+W=$(mktemp -d) || exit 1
+cd "$W" || exit 1
+# A session's own trap cannot remove the mode-000 dir; this one restores the
+# modes and removes everything.
+trap 'cd / && chmod -R u+rwx -- "$W" 2>/dev/null; rm -rf -- "$W"' EXIT
+mkdir -p harness tmp old/hooks || exit 1
+for f in "$SRC"/*.txt; do cp -- "$f" "harness/$(basename "$f" .txt)" || exit 1; done
+cp -- "$CMDS" harness/live-cmds.json || exit 1
+chmod +x harness/*.sh harness/*.py || exit 1
+git -C "$NEW" show "$BASE:hooks/guard-trusted-writes.py" > old/hooks/guard-trusted-writes.py || exit 1
+git -C "$NEW" show "$BASE:hooks/wiring.json" > old/hooks/wiring.json || exit 1
+export TMPDIR="$W/tmp"
+cd harness || exit 1
+python3 -I mksettings.py "$NEW/hooks/wiring.json" . || exit 1
+python3 -I - <<'EOF' || exit 1
+import json
+s = json.load(open("e3-guard.json"))
+hook = s["hooks"]["PreToolUse"][0]["hooks"][0]
+assert hook["command"] == 'python3 "$QPP_W/hooks/guard-trusted-writes.py"', hook
+hook["command"] = (
+    '{ test -e "$QPP_T/locked" || { mkdir -p "$QPP_T/locked/taint" && chmod 000 "$QPP_T/locked"; }; }; '
+    'CC_WEB_TAINT_DIR="$QPP_T/locked/taint" python3 "$QPP_W/hooks/guard-trusted-writes.py"; '
+    'rc=$?; printf "guard rc=%s\\n" "$rc" >> "$QPP_T/guard.log"; exit $rc')
+s["permissions"]["allow"] += ["Write(/@T@/proj/**)", "Edit(/@T@/proj/**)", "Bash(ls:*)"]
+json.dump(s, open("live-guard.json", "w"), indent=1)
+EOF
+{
+  echo "claude --version: $(claude --version)"
+  for which in base fixed; do
+    co=$W/old; [ "$which" = fixed ] && co=$NEW
+    for mode in default bypassPermissions; do
+      name=live-$which-$mode
+      m=; [ "$mode" = bypassPermissions ] && m=bypassPermissions
+      QPP_W=$co QPP_MODE=$m QPP_TIER=user QPP_FIXTURES=bare \
+        timeout 250 ./run-probe.sh "$name" live-guard.json live-cmds.json >/dev/null \
+        || { echo "ABORT: probe $name failed"; exit 1; }
+      echo "== $name"
+      python3 -I summarize.py "../out/$name"
+      echo "guard exits: $(sort ../out/$name/guard.log 2>/dev/null | uniq -c | tr -s ' ' | tr '\n' ';')"
+      python3 -I check.py "../out/$name" | sed "s#$W/tmp/[^/ ]*#T#g"
+    done
+  done
+  echo "claude --version: $(claude --version)"
+} > "$OUTF" 2>&1
+echo "done: $OUTF"
