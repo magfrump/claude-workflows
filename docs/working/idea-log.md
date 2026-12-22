@@ -516,3 +516,4 @@ Trigger: a week since the last brainstorm (2026-12-14). Signals read: the 10 see
 - Make a version re-probe a script with stored expected verdicts, not a build loop (signal: three re-runs in a week, 2.1.347, 2.1.348 and 2.1.354)
 - Have `--status` print how many briefs fill the queue (signal: iteration 2026-12-16-0008 counted six waiting briefs as filling three slots and wrote none)
 - Flag a review brief whose paths neither the floor nor a never glob refuses (signal: the guard and firewall briefs of 2026-12-15, held for review because of the kind of path)
+- Decide whether a loop may skip the fix-drift check, and have it record the skip in its rubric (signal: the single-live-option loop ran no fix-drift check and recorded no reason, the probe re-run loop skipped it because its brief rules out live model calls, and decision 031's T4 cannot be decided from records without it)
