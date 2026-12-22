@@ -45,6 +45,8 @@ opportunities. Not required to pass review.
 
 ## ↩️ Considered Overrides
 
+Scan: pre-filter, 41 of 1052 rows
+
 Rows lifted from `docs/reviews/override-log.md` that matched the current diff per the
 Step 3.5 scan. Each row records how the current run treated the prior call.
 
