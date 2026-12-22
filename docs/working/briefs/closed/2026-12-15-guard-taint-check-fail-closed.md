@@ -41,3 +41,4 @@ Review, not self-merge: it changes an enforcement file, which needs the live-ver
 - `hooks/wiring.json`, settings, `devcontainer-config/` and every other hook.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 Dispatched: 2
+Applied: Q-490=merged

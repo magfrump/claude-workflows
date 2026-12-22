@@ -24,6 +24,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-351](#q-351--threat-model-walkthrough-2027-q1-due) | deferred | Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` entry when it falls due (Q-3... | 2026-11-20 |
 | [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Q-382: met — `docs/working/questions-archive.md` on main (8532febe) holds the heading for Q-377, and the ... | 2026-11-25 |
 | [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, ... | 2026-12-01 |
+| [Q-496](#q-496--git-exec-state-release-checks) | deferred | Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the... | 2026-12-22 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -225,6 +226,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-21 (iteration 2026-12-22-0208 UTC):** `scanned d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1..7aae10f7809c19aa71d5beceed42e0e4f43fa7bb commits=13 missing=0 next-cursor=7aae10f7809c19aa71d5beceed42e0e4f43fa7bb`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0252 UTC):** `scanned 7aae10f7809c19aa71d5beceed42e0e4f43fa7bb..54f4eb4cb6615624271a10f1704ada1b7237c52d commits=17 missing=0 next-cursor=54f4eb4cb6615624271a10f1704ada1b7237c52d`. Not met (the auto-approve narrowing, 54f4eb4c, changed a gated hook and carries its trailers).
 - **2026-12-21 (iteration 2026-12-22-0350 UTC):** `scanned 54f4eb4cb6615624271a10f1704ada1b7237c52d..b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c commits=13 missing=0 next-cursor=b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c`. Not met.
+- **2026-12-22 (iteration 2026-12-22-2140 UTC):** `scanned b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c..6977b1a4240e7f8f5c3ae26ec76f22940eb644b9 commits=72 missing=0 next-cursor=6977b1a4240e7f8f5c3ae26ec76f22940eb644b9`. Not met (the five approved merges change gated files and carry their trailers).
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -267,6 +269,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-21 (iteration 2026-12-22-0208 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0252 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0350 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-22 (iteration 2026-12-22-2140 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -302,6 +305,7 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **Interim:** the 2.1.348 results stand until the re-run merges, and its own results after that.
 - **2026-12-21 (iteration 2026-12-22-0127 UTC):** the re-run merged at 0298a02f and measured 2.1.354, so its results are the ones that stand; the container still prints 2.1.354. Its research doc, "Re-running next time", gives the steps. Not met.
 - **2026-12-21 (iteration 2026-12-22-0252 UTC):** when this fires, also re-run `trust-matrix.sh.txt` and `live-check.sh.txt` under `runs/auto-approve-narrowing-2026-12-22/`: the auto-approve hook now copies how Claude Code decides that a folder is trusted (54f4eb4c). The container still prints 2.1.354. Not met.
+- **2026-12-22 (iteration 2026-12-22-2140 UTC):** the container now prints 2.1.356, so the version has moved. The changelog, as fetched today, gives 2.1.355 only "Bug fixes and reliability improvements" and does not list 2.1.356, so it shows no permission, hook, plugin or mod change, and by this watch's rule no re-run is filed. That wording cannot rule one out. The 2.1.354 results stand; read again when the changelog lists 2.1.356, or when the version next moves.
 
 ### Q-494 · managed-mods-file-seen-working
 **Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
@@ -312,6 +316,19 @@ Has the root-owned settings file that refuses mods been seen working in a real i
 - **Condition:** both observations, after the build unit of that design has merged and shipped in an image: (1) the image build prints "refused all four planted mods"; (2) a logged-in session in that image, started with a harmless planted mod and `--debug-file`, logs "left out" for it. A loop inside the container can make the second.
 - **When it fires:** close this watch, and say in the guide that the check was seen to pass.
 - **Interim:** mods still load in cc-isolated, as before.
+
+### Q-496 · git-exec-state-release-checks
+**Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
+
+Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the digest section that flags a new git hook or code-running git setting).
+
+- **Read:** `docs/working/research-2026-12-07-git-exec-state-c2.md` and `docs/working/research-2026-12-15-git-exec-state-answer-filter.md`, each at "For the dev cycle".
+- **Condition:** an image whose `commit=` is at or past 6977b1a4 is running (release entry Q-495).
+- **Check 1, the cycle's own, in the released container:** `stat -c '%U:%G %a %n' /opt/claude-workflows/devcontainer-config/cc-exit-scan.sh /opt/claude-workflows/devcontainer-config/cc-gitdir.sh` prints two lines, each `root:root 555`. Anything else means the staged copy did not land as reviewed: file agent work.
+- **Check 2, the owner's:** the ask below. It pays the `Host-tool-tested: no` trailers of that merge.
+- **At the next release:** after the install, start `cc-isolated` on a repository with a linked worktree (this one has several), exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected).
+- **Interim:** the running image has no such section; nothing reads the new scan yet.
+- **Closes:** when both results are on record here.
 
 ## Closed
 

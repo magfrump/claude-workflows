@@ -47,3 +47,4 @@ Review, not self-merge: `skills/code-review/SKILL.md` and the other `SKILL.md` f
 - Any change to `scripts/` (the gate's `ownfile` rule included), `workflows/` or `hooks/`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 Dispatched: 2
+Applied: Q-488=merged
