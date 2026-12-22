@@ -40,3 +40,4 @@ Paths: hooks/auto-approve-allowed-commands.sh test/auto-approve-allowed-commands
 - `hooks/guard-trusted-writes.py`, which a branch waiting in Q-490 changes, and `hooks/wiring.json`.
 - `docs/decisions/`, which is the owner's: put a proposed note for log row 53 under "For the dev cycle".
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
