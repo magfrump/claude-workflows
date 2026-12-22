@@ -1,0 +1,14 @@
+#!/bin/bash
+# Diffs a fresh permission re-test against the stored expected verdicts.
+# Exit 0 and "N verdicts, all as expected", or 1 and the differing lines
+# (< expected, > this run); a missing or unparsable input is exit 2.
+# usage: diff-verdicts.sh EXPECTED.tsv RUN-ALL.txt
+set -u
+D=$(cd "$(dirname "$0")" && pwd) || exit 2
+[ -s "$1" ] || { echo "no expected-verdict file: $1" >&2; exit 2; }
+new=$(python3 -I "$D/verdicts.py" "$2") || exit 2
+if out=$(diff -- "$1" <(printf '%s\n' "$new")); then
+  echo "$(wc -l < "$1") verdicts, all as expected"
+else
+  printf '%s\n' "$out"; exit 1
+fi

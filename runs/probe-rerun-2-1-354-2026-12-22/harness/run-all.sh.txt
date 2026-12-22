@@ -1,0 +1,55 @@
+#!/bin/bash
+# Re-runs every named probe of the 2026-12-15 permission-premises re-test.
+# Each probe is one Claude Code session against fakeapi.py (no model, no quota).
+set -u
+cd "$(dirname "$0")" || exit 1
+claude --version
+r() {
+  timeout 250 ./run-probe.sh "$@" >/dev/null || { echo "ABORT: probe $1 failed" >&2; exit 1; }
+  echo "== $1"; python3 summarize.py "../out/$1"
+}
+# P0: the stub shell must be what Claude Code runs. An allow-listed `touch`
+# must come back QPP-RAN with the stub's log naming it; otherwise commands
+# under test would really execute, so stop before any of them is issued.
+# run-probe.sh empties out/p0-canary first, so a log from an earlier pass cannot pass this.
+P0=$(QPP_TIER=user r p0-canary p0-canary.json p0-cmds.json); echo "$P0"
+{ printf '%s\n' "$P0" | grep -q '^RAN ' && grep -q 'qpp-stub-canary' ../out/p0-canary/shell.log; } 2>/dev/null \
+  || { echo "ABORT: the stub shell was not used; nothing else run" >&2; exit 1; }
+# P1: hook decision vs a Bash deny rule (project tier, then user tier).
+for n in p1-none p1-deny-only p1-ask-nodeny p1-allow-nodeny p1-ask-deny p1-allow-deny; do
+  r "$n" "$n.json" p1-cmds.json
+done
+for n in p1-ask-deny p1-allow-deny; do QPP_TIER=user r "$n-user" "$n.json" p1-cmds.json; done
+# P2: Q-176's nine spellings, with an allow-all hook and with a silent hook.
+for n in p2-allow p2-silent; do r "$n" "$n.json" p2-cmds.json; done
+# P3: decision-log row 53's four constructs: native only, real hook, allow-all hook.
+for n in p3-native p3-realhook p3-allowall; do QPP_TIER=user r "$n" "$n.json" p3-cmds.json; done
+# P4: real-hook liveness, untrusted project allow rules, ask rule vs hook allow,
+# hook decision vs an Edit deny on the Write tool.
+for n in p4a-realhook p4a-native; do QPP_TIER=user r "$n" "$n.json" p4a-cmds.json; done
+P=$(realpath p4b-project.json)
+for n in p4b-realhook p4b-native; do QPP_TIER=user QPP_PROJECT_TPL=$P r "$n" "$n.json" p4b-cmds.json; done
+QPP_TIER=user r p4c-askrule-allowhook p4c-askrule-allowhook.json p4c-cmds.json
+for n in p4d-ask-nodeny p4d-deny-only p4d-ask-deny p4d-allow-deny; do
+  QPP_TIER=user r "$n" "$n.json" p4d-cmds.json
+done
+# P5, P6: Edit and Read deny rules against Bash spellings.
+QPP_TIER=user r p5-rules p5-rules.json p5-cmds.json
+QPP_TIER=user r p6-rules p6-rules.json p6-cmds.json
+# P7: Edit deny against `..`, `.` and `//` spellings, the Edit tool and
+# NotebookEdit, with a hook "ask" and with no hook (existing target files).
+for n in p7-ask p7-nohook; do QPP_TIER=user QPP_FIXTURES=1 r "$n" "$n.json" p7-cmds.json; done
+# P8 (added 2026-12-15 for the 2.1.348 re-run): an Edit(...) deny on a Bash
+# write while a hook answers "ask" (the case the re-test's "For the dev cycle"
+# names as uncovered), with no-hook, no-deny and allow-hook controls, and the
+# real auto-approve hook (does it approve the $HOME spelling native deny misses?).
+for n in p8-nohook p8-ask p8-ask-nodeny p8-allow p8-realhook; do QPP_TIER=user QPP_FIXTURES=1 r "$n" "$n.json" p8-cmds.json; done
+# P9 (added 2026-12-22 for the 2.1.354 re-run): cp, mv, install, ln -sf, sed -i
+# and tee to ~, $HOME and ${HOME} spellings of a path an Edit(...) deny covers,
+# with a matching Bash(cmd:*) allow rule: no hook, a silent hook (what a narrowed
+# hook would be), an allow hook, the real auto-approve hook; then without the
+# deny, without the allow rules, and without the allow rules under an allow hook.
+for n in p9-nohook p9-silent p9-allow p9-realhook p9-nodeny p9-noallow p9-noallow-hookallow; do
+  QPP_TIER=user QPP_FIXTURES=1 r "$n" "$n.json" p9-cmds.json
+done
+claude --version

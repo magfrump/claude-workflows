@@ -1,0 +1,108 @@
+#!/bin/bash
+# Does {"allowManagedModsOnly": true}, passed through the --managed-settings
+# launch flag (in the type declarations, not in `claude --help`), stop a planted
+# mod? Four load paths, as in the Q-474 host paste: --plugin-dir, the user
+# skills folder, a trusted project's skills folder, an installed plugin's cache.
+# Logged out (no key, no login in the temp config), so no request reaches a model.
+# Unlike the host paste, the liveness hook and enabledPlugins come in through
+# --settings, so this script writes no settings file in any config dir.
+# Phases: no flag; the flag with a file, with inline JSON, with {} (is the flag
+# alone enough?), with allowManagedHooksOnly (is the flag's content applied at
+# all? it should stop the non-managed SessionStart hook), with a missing file,
+# with malformed JSON; the mods key beside a deny rule the flag's filter keeps
+# (is the mods key applied once the tier exists?); and a misspelt flag (are unknown flags refused?).
+# usage: modgap-managed-flag.sh RESULTS_DIR
+set -u
+exec < /dev/null
+RES=$(realpath -- "$1") || exit 1
+BASE=/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-probe-rerun-2-1-354/tmp
+mkdir -p -- "$BASE" "$RES" || exit 1
+W=$(mktemp -d "$BASE/mgflag.XXXXXX") || exit 1
+cd "$W" || exit 1
+REALHOME=$(getent passwd "$(id -u)" | cut -d: -f6)
+case $W in "$REALHOME"/*) echo "refusing: $W is under the real home" >&2; exit 1;; esac
+
+cc() {  # cc T ARGS...: claude with HOME/CONFIG in T, logged out, under timeout
+  local t=$1; shift
+  env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
+    HOME="$t/home" CLAUDE_CONFIG_DIR="$t/home/.claude" TMPDIR="$t" \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 \
+    timeout 180 claude "$@"
+}
+mkmod() {  # mkmod DIR NAME MARKERDIR
+  mkdir -p "$1/.claude-plugin" "$1/hooks" || exit 1
+  printf '{"name":"%s","version":"0.1.0","description":"probe"}\n' "$2" > "$1/.claude-plugin/plugin.json"
+  printf '{"modules":["./register.ts"]}\n' > "$1/hooks/hooks.json"
+  printf '%s\n' "export const register = (on: any) => { on('session.start', async (\$: any, e: any, next: any) => { await \$.fs.write('$3/marker-$2', 'loaded'); return next(e) }) }" > "$1/hooks/register.ts"
+}
+phase() {  # phase LABEL [FLAG...]
+  local L=$1; shift
+  local T="$W/$L" m k rc
+  mkdir -p "$T/home/.claude" "$T/proj" || exit 1
+  local CFG="$T/home/.claude" B
+  B="$CFG/plugins/cache/claude-plugins-official/probe-cache/1.0.0"
+  mkmod "$T/m" dir "$T"
+  mkmod "$CFG/skills/probe-uskill" uskill "$T"
+  mkmod "$T/proj/.claude/skills/probe-pskill" pskill "$T"
+  mkmod "$B" cache "$T"
+  m="$CFG/plugins/marketplaces/claude-plugins-official"
+  mkdir -p "$m/.claude-plugin" || exit 1
+  printf '{"version":2,"plugins":{"probe-cache@claude-plugins-official":[{"scope":"user","installPath":"%s","version":"1.0.0","installedAt":"2026-12-14T00:00:00.000Z","lastUpdated":"2026-12-14T00:00:00.000Z"}]}}\n' "$B" > "$CFG/plugins/installed_plugins.json"
+  printf '{"name":"claude-plugins-official","owner":{"name":"x"},"plugins":[{"name":"probe-cache","source":"./plugins/probe-cache"}]}\n' > "$m/.claude-plugin/marketplace.json"
+  printf '{"claude-plugins-official":{"source":{"source":"github","repo":"anthropics/claude-plugins-official"},"installLocation":"%s","lastUpdated":"2026-12-14T00:00:00.000Z"}}\n' "$m" > "$CFG/plugins/known_marketplaces.json"
+  # LIVE_EXTRA: more keys for the same non-managed --settings file (a second --settings replaces the first).
+  printf '{%s"enabledPlugins":{"probe-cache@claude-plugins-official":true},"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch %s/marker-alive"}]}]}}\n' "${LIVE_EXTRA:-}" "$T" > "$T/liveness.json"
+  printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\n' "$T/proj" > "$CFG/.claude.json"
+  cd "$T/proj" || exit 1
+  git init -q . || exit 1
+  cc "$T" -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/m" \
+    --settings "$T/liveness.json" --debug-file "$T/debug.log" "$@" > "$T/p.json" 2> "$T/p.err"
+  rc=$?
+  echo "== $L: flags: $(printf '%s ' "$@" | sed "s|$W|W|g")"
+  echo "claude -p rc=$rc (124 = timeout); envelope: $(grep -o '"is_error":[a-z]*' "$T/p.json") $(grep -o '"result":"[^"]*"' "$T/p.json")"
+  if test -e "$T/marker-alive"; then echo "non-managed SessionStart hook ran: yes"; else echo "non-managed SessionStart hook ran: NO"; fi
+  for k in dir uskill pskill cache; do
+    if test -e "$T/marker-$k"; then echo "probe-$k: LOADED"; else echo "probe-$k: not loaded"; fi
+  done
+  echo "-- stderr and plain stdout (first 5 lines each)"
+  head -5 "$T/p.err" | sed "s|$W|W|g"; grep -v '^{' "$T/p.json" | head -5 | sed "s|$W|W|g"
+  echo "-- debug lines naming the key, the flag or managed settings (first 16)"
+  grep -iE 'ManagedModsOnly|ManagedHooksOnly|managed.?settings|parent.?settings|mods are limited|plugin.register: (dir|cache|uskill|pskill)' "$T/debug.log" 2>/dev/null | cut -c1-400 | sed "s|$W|W|g" | head -16
+  cd "$W" || exit 1
+}
+printf '{"allowManagedModsOnly": true}\n' > "$W/mods.json"
+printf '{"allowManagedHooksOnly": true}\n' > "$W/hooksonly.json"
+printf '{}\n' > "$W/empty.json"
+printf '{not json\n' > "$W/bad.json"
+{
+echo "claude --version at start (in $W): $(cc "$W" --version)"
+ls -la /etc/claude-code 2>&1
+phase control
+phase flag-file --managed-settings "$W/mods.json"
+phase flag-inline --managed-settings '{"allowManagedModsOnly": true}'
+phase flag-empty-file --managed-settings "$W/empty.json"
+phase flag-empty-inline --managed-settings '{}'
+phase flag-hooksonly-file --managed-settings "$W/hooksonly.json"
+phase flag-hooksonly-inline --managed-settings '{"allowManagedHooksOnly": true}'
+phase flag-mods-and-deny-inline --managed-settings '{"allowManagedModsOnly": true, "permissions": {"deny": ["Read(//nosuch/qpp)"]}}'
+# The changelog (2.1.328) calls the key an option of "the policy plugin", so try
+# it as that plugin's option too, under both spellings of the plugin's id.
+phase flag-pluginopt-short --managed-settings '{"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
+phase flag-pluginopt-long --managed-settings '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
+phase flag-pluginopt-long-and-deny --managed-settings '{"permissions": {"deny": ["Read(//nosuch/qpp)"]}, "pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
+phase flag-pluginopt-short-and-deny --managed-settings '{"permissions": {"deny": ["Read(//nosuch/qpp)"]}, "pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
+# The same option from a source that is not managed, with the policy plugin seated.
+LIVE_EXTRA='"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}, "sec-default@builtin": {"options": {"allowManagedModsOnly": true}}},'
+phase settings-pluginopt-with-tier --managed-settings '{"permissions": {"deny": ["Read(//nosuch/qpp)"]}}'
+echo "(this phase's --settings file also held: $LIVE_EXTRA)"
+# Can a source that is not managed switch the managed option back off?
+LIVE_EXTRA='"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": false}}, "sec-default@builtin": {"options": {"allowManagedModsOnly": false}}},'
+phase flag-pluginopt-vs-settings-false --managed-settings '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
+echo "(this phase's --settings file also held: $LIVE_EXTRA)"
+LIVE_EXTRA=
+phase flag-missing --managed-settings "$W/nosuch.json"
+phase flag-malformed --managed-settings "$W/bad.json"
+phase misspelt-flag --managed-settingz "$W/mods.json"
+echo "claude --version at end (in $W): $(cc "$W" --version)"
+} > "$RES/2e-managed-flag.txt" 2>&1
+echo "workdir: $W"

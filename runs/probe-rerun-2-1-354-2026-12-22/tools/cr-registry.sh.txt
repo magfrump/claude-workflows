@@ -1,0 +1,60 @@
+#!/bin/bash
+# Quota-free stand-in for part of the which-code-review probe: read the
+# system/init event's slash_commands and skills from a fake-API session whose
+# temp config links skills/ to the payload, as the container does, normally and
+# under --safe-mode. It shows which entries the registry holds, not which
+# prompt a call loads (that is the skilltool probe, not run).
+# usage: cr-registry.sh HARNESS_DIR RESULTS_FILE
+set -u
+exec < /dev/null
+H=$(realpath -- "$1") || exit 1
+OUTF=$2
+BASE=/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-probe-rerun-2-1-354/tmp
+T=$(mktemp -d "$BASE/crreg.XXXXXX") || exit 1
+cd "$T" || exit 1
+SRV=
+trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null' EXIT
+mkdir -p home/.claude proj || exit 1
+ln -s /opt/claude-workflows/skills "$T/home/.claude/skills" || exit 1
+echo '[]' > cmds.json
+python3 "$H/fakeapi.py" "$T/port" "$T/cmds.json" "$T/api.jsonl" &
+SRV=$!
+for _ in $(seq 50); do test -s "$T/port" && break; sleep 0.1; done
+PORT=$(cat "$T/port") || exit 1
+cd "$T/proj" || exit 1
+git init -q .
+run_env() {
+  env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
+    HOME="$T/home" CLAUDE_CONFIG_DIR="$T/home/.claude" TMPDIR="$T" \
+    ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY=sk-ant-qpp-fake \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 "$@"
+}
+{
+echo "claude --version at start (in $T/proj): $(run_env timeout 30 claude --version)"
+for mode in normal safemode; do
+  extra=()
+  [ "$mode" = safemode ] && extra=(--safe-mode)
+  run_env timeout 120 claude -p hi --output-format stream-json --verbose --tools "" \
+    --strict-mcp-config --no-session-persistence --model claude-fake-qpp "${extra[@]}" \
+    > "$T/$mode.jsonl" 2> "$T/$mode.err"
+  echo "== $mode (rc=$?)"
+  python3 -I - "$T/$mode.jsonl" <<'EOF'
+import json, sys
+for line in open(sys.argv[1]):
+    try:
+        m = json.loads(line)
+    except ValueError:
+        continue
+    if m.get("type") == "system" and m.get("subtype") == "init":
+        sc, sk = m.get("slash_commands") or [], m.get("skills") or []
+        print("claude_code_version:", m.get("claude_code_version"))
+        print("slash_commands: %d entries; code-review x%d; security-review x%d; ultrareview x%d"
+              % (len(sc), sc.count("code-review"), sc.count("security-review"), sc.count("ultrareview")))
+        print("skills: %d entries; code-review x%d" % (len(sk), sk.count("code-review")))
+    if m.get("type") == "result":
+        print("result: subtype=%s is_error=%s" % (m.get("subtype"), m.get("is_error")))
+EOF
+done
+echo "claude --version at end (in $T/proj): $(run_env timeout 30 claude --version)"
+} > "$OUTF" 2>&1
+echo "workdir: $T"

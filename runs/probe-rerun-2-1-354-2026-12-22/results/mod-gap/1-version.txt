@@ -1,0 +1,6 @@
+== 1. version and managed directory
+claude --version (in S/tmp/modgap.r18sz3): 2.1.354 (Claude Code)
+ls: cannot access '/etc/claude-code': No such file or directory
+drwxr-xr-x 1 root root 4096 Dec 15 13:52 /etc
+/etc not writable
+node

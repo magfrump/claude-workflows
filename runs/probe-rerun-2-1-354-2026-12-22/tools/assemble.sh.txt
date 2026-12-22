@@ -1,0 +1,22 @@
+#!/bin/bash
+# Copies this unit's outputs and scripts into the branch's runs/ dir, every
+# file with a .txt suffix (drop it to run). In outputs the scratch prefix
+# becomes "S". Harness: run-all.sh (P9 added) and the p9 inputs only; the rest
+# comes from the re-test doc's appendix and runs/probe-rerun-2-1-348-2026-12-15/harness/.
+# usage: assemble.sh SCRATCH DEST
+set -u
+S=$(realpath -- "$1") D=$2
+mkdir -p -- "$D/harness" "$D/tools" "$D/expected" || exit 1
+mask() { python3 -I -c 'import sys; sys.stdout.write(open(sys.argv[1], encoding="utf-8").read().replace(sys.argv[2], "S"))' "$1" "$S"; }
+for sub in retest edit-deny mod-gap which-code-review; do
+  mkdir -p -- "$D/results/$sub" || exit 1
+  for f in "$S/results/$sub"/*; do
+    b=$(basename "$f")
+    mask "$f" > "$D/results/$sub/${b%.txt}.txt" || exit 1
+  done
+done
+for f in run-all.sh "$S"/retest/harness/p9-*.json; do
+  b=$(basename "$f"); cp -- "$S/retest/harness/$b" "$D/harness/$b.txt" || exit 1
+done
+for f in "$S"/tools/*; do cp -- "$f" "$D/tools/$(basename "$f").txt" || exit 1; done
+cp -- "$S/expected/retest-verdicts.tsv" "$D/expected/retest-verdicts.tsv" || exit 1

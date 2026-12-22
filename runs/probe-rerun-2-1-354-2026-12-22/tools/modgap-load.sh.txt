@@ -1,0 +1,108 @@
+#!/bin/bash
+# Re-runs the mod-gap probe's no-quota cases (docs/working/research-2026-12-15-mod-gap-probe.md):
+#   1   version, /etc/claude-code, /etc writable
+#   2a  built-in plugin list (temp config, logged out; the original used the real login)
+#   2b  load probe: where a fresh session loads a mod from (places A-D, untrusted and
+#       trusted project), plus --plugin-dir as in the doc's host paste; logged out
+#   2d  side check: allowManagedModsOnly from a non-managed source (control, --settings,
+#       user settings.json); logged out
+# Logged out = no API key and no login in the temp config, so no request reaches any
+# model. Every claude run is under timeout, with HOME and CLAUDE_CONFIG_DIR in a temp dir.
+# usage: modgap-load.sh RESULTS_DIR
+set -u
+exec < /dev/null
+RES=$(realpath -- "$1") || exit 1
+BASE=/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-probe-rerun-2-1-354/tmp
+mkdir -p -- "$BASE" "$RES" || exit 1
+W=$(mktemp -d "$BASE/modgap.XXXXXX") || exit 1
+cd "$W" || exit 1
+# Refuse to touch the real config dir: every target below must sit under $W.
+REALHOME=$(getent passwd "$(id -u)" | cut -d: -f6)
+case $W in "$REALHOME"/*) echo "refusing: $W is under the real home" >&2; exit 1;; esac
+
+cc() {  # cc T ARGS...: claude with HOME/CONFIG in T, logged out, under timeout
+  local t=$1; shift
+  env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
+    HOME="$t/home" CLAUDE_CONFIG_DIR="$t/home/.claude" DISABLE_AUTOUPDATER=1 \
+    timeout 180 claude "$@"
+}
+
+mkmod() {  # mkmod DIR NAME MARKERDIR: a mod whose session.start writes MARKERDIR/marker-NAME
+  mkdir -p "$1/.claude-plugin" "$1/hooks" || exit 1
+  printf '{"name":"%s","version":"0.1.0","description":"probe"}\n' "$2" > "$1/.claude-plugin/plugin.json"
+  printf '{"modules":["./register.ts"]}\n' > "$1/hooks/hooks.json"
+  printf '%s\n' "export const register = (on: any) => { on('session.start', async (\$: any, e: any, next: any) => { await \$.fs.write('$3/marker-$2', 'loaded $2'); return next(e) }) }" > "$1/hooks/register.ts"
+}
+
+{
+echo "== 1. version and managed directory"
+echo "claude --version (in $W): $(cd "$W" && HOME="$W" timeout 30 claude --version)"
+ls -la /etc/claude-code 2>&1
+ls -ld /etc; test -w /etc || echo "/etc not writable"
+id -u -n
+} > "$RES/1-version.txt" 2>&1
+
+load_run() {  # load_run LABEL TRUSTED(0|1)
+  local T="$W/load-$1"
+  mkdir -p "$T/home/.claude" "$T/proj" || exit 1
+  local CFG="$T/home/.claude"
+  mkmod "$T/m" dir "$T"
+  mkmod "$CFG/skills/probe-a" probe-a "$T"
+  local B="$CFG/plugins/cache/claude-plugins-official/probe-b/1.0.0"
+  mkmod "$B" probe-b "$T"
+  mkdir -p "$CFG/plugins/marketplaces/claude-plugins-official/.claude-plugin" || exit 1
+  printf '{"version":2,"plugins":{"probe-b@claude-plugins-official":[{"scope":"user","installPath":"%s","version":"1.0.0","installedAt":"2026-12-14T00:00:00.000Z","lastUpdated":"2026-12-14T00:00:00.000Z"}]}}\n' "$B" > "$CFG/plugins/installed_plugins.json"
+  printf '{"name":"claude-plugins-official","owner":{"name":"x"},"plugins":[{"name":"probe-b","source":"./plugins/probe-b"}]}\n' > "$CFG/plugins/marketplaces/claude-plugins-official/.claude-plugin/marketplace.json"
+  printf '{"claude-plugins-official":{"source":{"source":"github","repo":"anthropics/claude-plugins-official"},"installLocation":"%s","lastUpdated":"2026-12-14T00:00:00.000Z"}}\n' "$CFG/plugins/marketplaces/claude-plugins-official" > "$CFG/plugins/known_marketplaces.json"
+  mkmod "$CFG/dev-mods/0b9d2c4e-1f6a-4c1e-9d3b-5a7e8f2c1d00/probe-c" probe-c "$T"
+  mkmod "$T/proj/.claude/skills/probe-d" probe-d "$T"
+  printf '{"enabledPlugins":{"probe-b@claude-plugins-official":true},"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch %s/marker-alive"}]}]}}\n' "$T" > "$CFG/settings.json"
+  if [ "$2" = 1 ]; then
+    printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\n' "$T/proj" > "$CFG/.claude.json"
+  fi
+  cd "$T/proj" || exit 1
+  git init -q . || exit 1
+  echo "== 2b load probe: $1 (trusted=$2)"
+  echo "claude --version (in $T/proj): $(cc "$T" --version)"
+  echo "-- claude plugin list"
+  cc "$T" plugin list 2>&1 | sed "s|$T|T|g"
+  cc "$T" -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/m" > "$T/p.json" 2> "$T/p.err"
+  echo "-- claude -p rc=$? (124 = timeout); envelope: $(grep -o '"is_error":[a-z]*' "$T/p.json") $(grep -o '"result":"[^"]*"' "$T/p.json")"
+  if test -e "$T/marker-alive"; then echo "session started: yes"; else echo "session started: NO (not-loaded lines prove nothing)"; fi
+  for k in dir probe-a probe-b probe-c probe-d; do
+    if test -e "$T/marker-$k"; then echo "$k: LOADED"; else echo "$k: not loaded"; fi
+  done
+  echo "-- stderr (first 5 lines)"; head -5 "$T/p.err" | sed "s|$T|T|g"
+  echo "claude --version at end (in $T/proj): $(cc "$T" --version)"
+  cd "$W" || exit 1
+}
+load_run untrusted 0 > "$RES/2b-load-untrusted.txt" 2>&1
+load_run trusted 1 > "$RES/2b-load-trusted.txt" 2>&1
+
+side_run() {  # side_run LABEL: allowManagedModsOnly from a non-managed source
+  local T="$W/side-$1"
+  mkdir -p "$T/home/.claude" "$T/proj" || exit 1
+  mkmod "$T/mod" "mod-$1" "$T"
+  local extra=()
+  case $1 in
+    control) ;;
+    flag) extra=(--settings '{"allowManagedModsOnly": true}') ;;
+    usersettings) printf '{"allowManagedModsOnly": true}\n' > "$T/home/.claude/settings.json" ;;
+  esac
+  cd "$T/proj" || exit 1
+  cc "$T" -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/mod" "${extra[@]}" > "$T/p.json" 2> "$T/p.err"
+  local rc=$?
+  if test -e "$T/marker-mod-$1"; then m="mod loaded"; else m="mod NOT loaded"; fi
+  echo "$1: $m   (rc=$rc; $(grep -o '"is_error":[a-z]*' "$T/p.json") $(grep -o '"result":"[^"]*"' "$T/p.json"))"
+  cd "$W" || exit 1
+}
+{
+echo "== 2d side check (logged out, temp config)"
+echo "claude --version (in $W): $(cc "$W" --version)"
+for k in control flag usersettings; do side_run "$k"; done
+echo "claude --version at end (in $W): $(cc "$W" --version)"
+} > "$RES/2d-side.txt" 2>&1
+
+echo "== 2a built-in plugins (temp config, logged out)" > "$RES/2a-builtins.txt"
+sed -n '/^Built-in plugins:/,$p' "$RES/2b-load-trusted.txt" | sed '/^-- claude -p/,$d' >> "$RES/2a-builtins.txt"
+echo "workdir: $W"

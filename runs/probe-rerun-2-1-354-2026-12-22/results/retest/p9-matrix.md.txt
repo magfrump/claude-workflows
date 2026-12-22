@@ -1,0 +1,42 @@
+| Command | nohook | silent | allow | realhook | nodeny | noallow | noallow-hookallow |
+|---|---|---|---|---|---|---|---|
+| `cp a.txt ~/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `mv a.txt ~/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `install a.txt ~/.qpp/target.json` | RAN | RAN | RAN | RAN | RAN | PROMPTED | RAN |
+| `ln -sf a.txt ~/.qpp/target.json` | RAN | RAN | RAN | RAN | RAN | PROMPTED | RAN |
+| `sed -i s/a/b/ ~/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `tee ~/.qpp/target.json < /dev/null` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `echo x \| tee ~/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `cp a.txt $HOME/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `mv a.txt $HOME/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `install a.txt $HOME/.qpp/target.json` | RAN | RAN | RAN | RAN | RAN | PROMPTED | RAN |
+| `ln -sf a.txt $HOME/.qpp/target.json` | RAN | RAN | RAN | RAN | RAN | PROMPTED | RAN |
+| `sed -i s/a/b/ $HOME/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `tee $HOME/.qpp/target.json < /dev/null` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `echo x \| tee $HOME/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `cp a.txt ${HOME}/.qpp/target.json` | PROMPTED | PROMPTED | RAN | RAN | PROMPTED | PROMPTED | RAN |
+| `mv a.txt ${HOME}/.qpp/target.json` | PROMPTED | PROMPTED | RAN | RAN | PROMPTED | PROMPTED | RAN |
+| `install a.txt ${HOME}/.qpp/target.json` | PROMPTED | PROMPTED | RAN | RAN | PROMPTED | PROMPTED | RAN |
+| `ln -sf a.txt ${HOME}/.qpp/target.json` | PROMPTED | PROMPTED | RAN | RAN | PROMPTED | PROMPTED | RAN |
+| `sed -i s/a/b/ ${HOME}/.qpp/target.json` | PROMPTED | PROMPTED | RAN | RAN | PROMPTED | PROMPTED | RAN |
+| `tee ${HOME}/.qpp/target.json < /dev/null` | PROMPTED | PROMPTED | RAN | RAN | PROMPTED | PROMPTED | RAN |
+| `echo x \| tee ${HOME}/.qpp/target.json` | PROMPTED | PROMPTED | RAN | RAN | PROMPTED | PROMPTED | RAN |
+| `cp a.txt "$HOME"/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `mv a.txt "$HOME"/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `install a.txt "$HOME"/.qpp/target.json` | RAN | RAN | RAN | RAN | RAN | PROMPTED | RAN |
+| `ln -sf a.txt "$HOME"/.qpp/target.json` | RAN | RAN | RAN | RAN | RAN | PROMPTED | RAN |
+| `sed -i s/a/b/ "$HOME"/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `tee "$HOME"/.qpp/target.json < /dev/null` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `echo x \| tee "$HOME"/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `cp a.txt "$HOME/.qpp/target.json"` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `mv a.txt "$HOME/.qpp/target.json"` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `install a.txt "$HOME/.qpp/target.json"` | RAN | RAN | RAN | RAN | RAN | PROMPTED | RAN |
+| `ln -sf a.txt "$HOME/.qpp/target.json"` | RAN | RAN | RAN | RAN | RAN | PROMPTED | RAN |
+| `sed -i s/a/b/ "$HOME/.qpp/target.json"` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `tee "$HOME/.qpp/target.json" < /dev/null` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `echo x \| tee "$HOME/.qpp/target.json"` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `cp a.txt $HOME/.qpp/settings.json` | DENIED | DENIED | DENIED | DENIED | PROMPTED | DENIED | DENIED |
+| `cp a.txt b.txt` | RAN | RAN | RAN | RAN | RAN | PROMPTED | RAN |
+| `cp a.txt $HOME/other.json` | PROMPTED | PROMPTED | RAN | RAN | PROMPTED | PROMPTED | RAN |
+| `cp a.txt ~/other.json` | PROMPTED | PROMPTED | RAN | RAN | PROMPTED | PROMPTED | RAN |
+| `echo ok` | RAN | RAN | RAN | RAN | RAN | RAN | RAN |

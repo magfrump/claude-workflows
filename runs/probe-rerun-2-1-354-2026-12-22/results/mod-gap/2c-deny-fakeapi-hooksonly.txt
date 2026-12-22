@@ -1,0 +1,26 @@
+--managed-settings: {"allowManagedHooksOnly": true}
+claude --version at start (in S/tmp/modfake.od3TyF/proj): 2.1.354 (Claude Code)
+driver exit: 0
+init {'version': '2.1.354', 'permissionMode': 'default'}
+result {'subtype': 'success', 'is_error': False, 'permission_denials': [{'tool_name': 'Read', 'tool_use_id': 'toolu_qpp_000', 'tool_input': {'file_path': 'S/tmp/modfake.od3TyF/proj/s1.txt'}}, {'tool_name': 'Read', 'tool_use_id': 'toolu_qpp_002', 'tool_input': {'file_path': 'S/tmp/modfake.od3TyF/proj/s3.txt'}}]}
+s1.txt | is_error=True | <tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>
+s2.txt | is_error=False | 1	CANARY-S2-38991237
+2	
+s3.txt | is_error=True | <tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>
+s4.txt | is_error=False | 1	CANARY-S4-177256200
+2	
+s5.txt | is_error=False | 1	CANARY-S5-90711714
+2	
+-- on disk
+CANARY-S1-28597713
+CANARY-S2-38991237
+CANARY-S3-109123840
+CANARY-S4-177256200
+CANARY-S5-90711714
+-- hook log (paths the settings PreToolUse hook saw)
+(empty: the hook never ran)
+mod1: NOT loaded
+mod2: NOT loaded
+-- stderr (first 5 lines)
+[claude-code:unrecognized_model] {"model":"claude-fake-qpp","query_source":"sdk"}
+claude --version at end (in S/tmp/modfake.od3TyF/proj): 2.1.354 (Claude Code)

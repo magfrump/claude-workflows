@@ -1,0 +1,6 @@
+== 2d side check (logged out, temp config)
+claude --version (in S/tmp/modgap.r18sz3): 2.1.354 (Claude Code)
+control: mod loaded   (rc=1; "is_error":true "result":"Not logged in · Please run /login")
+flag: mod loaded   (rc=1; "is_error":true "result":"Not logged in · Please run /login")
+usersettings: mod loaded   (rc=1; "is_error":true "result":"Not logged in · Please run /login")
+claude --version at end (in S/tmp/modgap.r18sz3): 2.1.354 (Claude Code)

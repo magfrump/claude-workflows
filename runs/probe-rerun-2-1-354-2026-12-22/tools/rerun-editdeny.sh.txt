@@ -1,0 +1,32 @@
+#!/bin/bash
+# Re-runs the Edit-deny harness (runs/edit-deny-probe-2026-12-15/harness/,
+# stored as .txt) from a fresh temp dir, as that doc's steps 1-3 describe,
+# with HOME and CLAUDE_CONFIG_DIR inside the temp dir for the version checks.
+# usage: rerun-editdeny.sh CHECKOUT RESULTS_DIR
+set -u
+exec < /dev/null
+QPP_W=$(realpath -- "$1") RES=$(realpath -- "$2")
+BASE=/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-probe-rerun-2-1-354/tmp
+mkdir -p -- "$BASE" "$RES" || exit 1
+W=$(mktemp -d "$BASE/editdeny.XXXXXX") || exit 1
+cd "$W" || exit 1
+mkdir -p harness tmp home/.claude || exit 1
+export HOME="$W/home" CLAUDE_CONFIG_DIR="$W/home/.claude" QPP_W
+for f in "$QPP_W"/runs/edit-deny-probe-2026-12-15/harness/*.txt; do
+  cp -- "$f" "./harness/$(basename "$f" .txt)" || exit 1
+done
+chmod +x harness/*.sh harness/*.py || exit 1
+echo "version at start (in $W): $(timeout 30 claude --version)"
+cd "$W/harness" || exit 1
+# run-all.sh sets TMPDIR to ../tmp itself.
+timeout 900 ./run-all.sh > "$RES/run-all.txt" 2>&1
+echo "run-all exit: $?"
+python3 -I check.py ../out/* > "$RES/check.txt"
+for d in ../out/*/; do
+  n=$(basename "$d"); t=$(cat "$d/tempdir.txt")
+  [ -f "$d/hook.log" ] || continue
+  echo "== $n"
+  python3 -I -c 'import sys; print(open(sys.argv[1]).read().replace(sys.argv[2], "T"), end="")' "$d/hook.log" "$t"
+done > "$RES/hook-logs.txt"
+echo "version at end (in $W): $(cd "$W" && timeout 30 claude --version)"
+echo "workdir: $W"
