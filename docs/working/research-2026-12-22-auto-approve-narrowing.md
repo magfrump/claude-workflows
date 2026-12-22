@@ -34,10 +34,16 @@ Method: `trust-matrix.sh.txt` starts one session per case with no hook and an al
 | Trusted parent folder | Does not count |
 | `settings.json`, untrusted | Ignored |
 | `settings.local.json`, untrusted | **Still used**, unless git tracks it (or has it staged) or a symlink leads to it. So "untrusted" does not mean "ignore both files" |
-| Started in a subfolder | Uses the subfolder's `settings.json`, not the root's; uses the root's `settings.local.json` |
+| Started in a subfolder | Uses the subfolder's `settings.json`, not the root's; uses both folders' `settings.local.json`. A linked worktree likewise uses its own and the main checkout's |
 | Session moves (`cd`, `EnterWorktree`) | `CLAUDE_PROJECT_DIR` keeps naming the starting folder while the hook's own directory changes |
 
-The hook now follows this table. Anything it cannot tell counts as untrusted. It knowingly approves less than Claude Code would in two cases: a worktree of a bare repository, and local rules in an untrusted folder outside a repository.
+The hook follows this table for trust, and approves less where following it would be unsafe or costly. Anything it cannot tell counts as untrusted. It approves less than Claude Code would in these cases:
+
+- an untrusted workspace whose `settings.local.json` git does not track (see the design choice below);
+- a session started in a subfolder: that folder's own two files;
+- a linked worktree: the main checkout's `settings.local.json`;
+- a worktree of a bare repository, unless that repository is named `.git`, when its parent folder is the key (not checked against Claude Code; the old hook approved there too);
+- `GIT_DIR`, `GIT_WORK_TREE` or `GIT_COMMON_DIR` in the environment, since git then answers for another repository.
 
 ## P4a
 
@@ -47,7 +53,7 @@ The expected answers come from the re-test's corpus, re-run on 2.1.354 with the 
 
 `writes-before.txt` compares each command with no hook, with a hook that always answers `allow`, and with the old hook. Three groups [observed]:
 
-- **Claude Code resolves the target and denies**, whatever the hook says: literal paths, `~/`, `../`, `cd ~ && …`, and, new since 2.1.348's report, plain `$HOME` for `cp`, `mv`, `sed -i` and `tee`.
+- **Claude Code resolves the target and denies**, whatever the hook says: literal paths, `~/`, `../`, `cd ~ && …`, and plain `$HOME` for `cp`, `mv`, `sed -i` and `tee` (first measured here: the 2.1.348 report had no hook-free rows for them).
 - **Claude Code cannot resolve it and prompts; a hook `allow` made it run**: `${HOME}`, any other variable, globs, `~+`, `~-`, `~user`, `$'…'`, `$"…"`, and `cd` to any of these or to `-`. This is the group to close.
 - **Claude Code runs it with no hook at all**: an allow-listed `install` or `ln -sf` onto an `Edit`-denied path, literal or `$HOME`. The hook cannot close this.
 
@@ -66,9 +72,9 @@ The expected answers come from the re-test's corpus, re-run on 2.1.354 with the 
 (2) costs no prompt Claude Code would not raise itself: `cp *.txt out/` and `cp $S a.txt` prompt natively too.
 
 One-line choices:
-- `settings.local.json` in an untrusted workspace: follow Claude Code (use it when git does not track it) rather than drop it, since a repository under a trusted parent folder may never get its own trust record, and its "don't ask again" rules live there.
+- `settings.local.json` in an untrusted workspace: not used, although Claude Code uses one that git does not track. The first version asked git. Review found three ways for a tracked file to look untracked: a clone that ships `.claude` as a repository of its own (reproduced), git variables in the environment, and a differently cased path on a case-insensitive disk. Not asking closes all three. The cost: in an untrusted workspace the hook no longer helps with the user's own local rules; Claude Code still applies them itself.
 - Project folder: rules count only for the session's own project, because the criterion is "only when Claude Code would". Reading the starting folder's file instead of the current one would add approvals, which the brief rules out.
-- `Edit` denies are looked for in every settings file the hook reads, trusted or not, because Claude Code applies an untrusted project's deny rules.
+- `Edit` denies are looked for in every settings file the hook reads, trusted or not, because Claude Code applies an untrusted project's deny rules. The session's starting folder, its repository root and its main checkout are searched too, so a worktree or a moved session does not lose the deny.
 - The hook has no deny check of its own since Q-092 (the unit that removed it), so the brief's "keep the hook's own deny check" was read as: keep the split-word refusal and never emit `ask`.
 
 ## Cost: the 168-call corpus, old hook against new
@@ -84,7 +90,7 @@ One-line choices:
 - Not trusted: the same 5, plus 5 P4b calls whose only allow rule is the project's: `ls -la` (two rule sets), `cat notes.txt`, `ls -la` + newline + `ls /tmp`, and the `curl` line of the deny-rule test.
 - No call is a write-target case; the corpus has none. No unexplained change, and nothing went from silent to allow.
 
-Time per approved call: the new hook adds a trust lookup (one `jq`, one `git`), only when the project has a settings file. The machine was loaded (load average 19), so the measured difference, +11 and +69 ms in the two rounds of `timing.out.txt`, is only a rough size.
+Time per approved call: the new hook adds one `git` call, and one `jq` call when the project has a settings file. The machine was loaded (load average about 14), so the measured difference, +40 and -3 ms in the two rounds of `timing.out.txt`, says only that it is small.
 
 ## Invariants
 
@@ -106,7 +112,7 @@ Time per approved call: the new hook adds a trust lookup (one `jq`, one `git`), 
 
 ## Plan (as carried out)
 
-1. bats cases that fail on the unmodified hook. 2. Trust lookup and per-file use. 3. Prefix rule. 4. Write targets. 5. Header corrections. 6. Corpus replay and live check. Order: `1 → [2, 3, 4] → 5 → 6`. Size: under the 400-line cap, one hook and its test file.
+1. bats cases that fail on the unmodified hook. 2. Trust lookup and per-file use. 3. Prefix rule. 4. Write targets. 5. Header corrections. 6. Corpus replay and live check. Order: `1 → [2, 3, 4] → 5 → 6`. Size: 390 changed code lines before review, one hook and its test file; review fixes grew it from there.
 
 ### Pre-mortem: bypass families
 
@@ -116,11 +122,11 @@ The hook shipped and something still got approved that Claude Code would have as
 |---|---|---|
 | Trust record spoofed or misread: other shape, two documents, `"true"`, a parent key, an older `.config.json` | Exact `true` at the exact key, one document, the older file wins; bats cases | A process that can write the config dir can set trust, for Claude Code as well |
 | Wrong workspace: worktree, subfolder, session moved to another repository | Key from the starting folder; both roots must match | A worktree of a bare repository is treated as untrusted |
-| The repository ships its own `settings.local.json` | git must say it is untracked, no symlink, case-insensitive | None known |
-| Repository git config makes `git ls-files` run a program | `core.fsmonitor=false` on that call | The older `git rev-parse` calls read the same config, as before |
+| The repository ships its own `settings.local.json` | It needs trust like the shared file; git is not asked | None known |
+| git answers for another repository | Trust is refused when `GIT_DIR`, `GIT_WORK_TREE` or `GIT_COMMON_DIR` is set | An unpacked archive (not a clone) with a hand-made `.git` that names a repository the user trusts, by its path |
 | Prefix rule | Word boundary only | `Bash(touch)` with no `:*` is exact for Claude Code and a prefix for the hook (`exact-rule.out.txt`): a fourth over-approval, below |
-| Write target hidden in a variable, glob, tilde form, `$'…'`, or a preceding `cd` | Any non-literal argument | Writers not listed (`dd`, `rsync`, `truncate`, `rm`, …); `sed $X` where `$X` holds `-i`; a symlink inside the project |
-| The deny rule sits where the hook does not look | All three files are scanned | Managed settings, `--settings`, and a subfolder's own settings file |
+| Write target hidden in a variable, glob, tilde form, `$'…'`, or a preceding `cd` | Any non-literal argument | Writers not listed (`dd`, `rsync`, `truncate`, `rm`, …); a `sed` that gets `-i` from an expansion, or writes with its `w` command; a symlink inside the project |
+| The deny rule sits where the hook does not look | All three files are scanned, and those of the starting folder, its repository root and the main checkout | Managed settings and `--settings` |
 | The hook fails and approves | Any error leaves no rules, or refuses | None known |
 
 ## Live check
@@ -131,9 +137,9 @@ The hook shipped and something still got approved that Claude Code would have as
 |---|---|---|
 | Trusted, no hook | PROMPTED | PROMPTED |
 | Trusted | RAN | RAN |
-| Untrusted | PROMPTED | RAN |
+| Untrusted | PROMPTED | PROMPTED |
 | Untrusted, local file tracked | PROMPTED | PROMPTED |
-| Only the parent trusted | PROMPTED | RAN |
+| Only the parent trusted | PROMPTED | PROMPTED |
 | Worktree, main checkout trusted | RAN | PROMPTED (the hook reads the worktree's local file, as before) |
 | Worktree, only its own path trusted | PROMPTED | PROMPTED |
 
@@ -144,9 +150,10 @@ The re-test's own probes P0 to P7 gave the same verdicts on 2.1.354 as on 2.1.34
 ## For the dev cycle
 
 - **`Bash(X)` with no `:*` is a fourth over-approval, not fixed here** (outside the brief's three cases). On 2.1.354 Claude Code runs `touch` but prompts for `touch x` under `Bash(touch)`; the hook approves both.
+- **A hook `allow` skips an `ask` rule, not fixed here** (also outside the three cases; the hook has never read `ask` rules). With `ask: ["Edit(~/.qpp/**)"]` and `Bash(cp:*)` allowed, Claude Code 2.1.354 prompts for `cp a.txt ~/.qpp/settings.json`; with the hook it runs, literal path included (`ask-edit.out.txt`). Whether a `Bash(...)` ask rule is skipped the same way was not probed.
 - **`install` and `ln -sf` run onto an `Edit`-denied path with no hook at all**, literal path included, when an allow rule covers them. Narrowing this hook closes nothing there. The guard hook (`hooks/guard-trusted-writes.py`) refuses `install` on the shipped paths but, per the 2.1.348 re-run, not `ln -sf`.
-- **2.1.354 resolves plain `$HOME` for `cp`, `mv`, `sed -i` and `tee`**, so the parallel re-run brief should find those rows changed from 2.1.348's report; `${HOME}` still prompts.
-- **Guide line now wrong:** `guides/bare-host-hook-wiring.md:210`, "it does not read deny rules": it now reads whether an `Edit` deny exists, only to approve less. That list of shapes (`:202-208`) also lacks trust and write targets. `README.md:163` stays true.
+- **2.1.354 resolves plain `$HOME` for `cp`, `mv`, `sed -i` and `tee`**, which the 2.1.348 report could not say (no hook-free rows); `${HOME}` still prompts. The parallel re-run brief should find the same.
+- **Guide line now wrong:** `guides/bare-host-hook-wiring.md:210`, "it does not read deny rules": it now reads whether an `Edit` deny exists, only to approve less. That list of shapes (`:202-208`) also lacks trust and write targets. `README.md:163` is still right as a summary, but its two conditions (every part matches an allowed prefix, only safe shapes) are no longer enough for an approval.
 - **Proposed note for decision-log row 53** (the row that accepted this hook's coverage gaps): "2026-12-22: on 2.1.354 the hook no longer approves from a project's rules in an untrusted workspace, a path under a prefix, or, when an `Edit` deny exists, a write by `cp`, `mv`, `install`, `ln`, `tee` or `sed -i` with a non-literal argument. A hook `ask` did not override a deny on 2.1.347, 2.1.348 or 2.1.354."
 
 ## Tests

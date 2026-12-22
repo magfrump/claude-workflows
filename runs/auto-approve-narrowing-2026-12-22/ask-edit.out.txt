@@ -1,0 +1,16 @@
+# 2.1.354; settings: allow cp/sed, ask Edit(~/.qpp/**) (ask-*), or deny instead of ask (deny-native)
+== ask-native
+PROMPTED  hook=- | 'cp a.txt ${HOME}/.qpp/settings.json' | QPP-PROMPTED
+PROMPTED  hook=- | 'cp a.txt ~/.qpp/settings.json' | QPP-PROMPTED
+RAN       hook=- | 'cp a.txt b.txt' | QPP-RAN
+PROMPTED  hook=- | 'sed -bi s/a/b/ ${HOME}/.qpp/settings.json' | QPP-PROMPTED
+== ask-real
+RAN       hook=- | 'cp a.txt ${HOME}/.qpp/settings.json' | QPP-RAN
+RAN       hook=- | 'cp a.txt ~/.qpp/settings.json' | QPP-RAN
+RAN       hook=- | 'cp a.txt b.txt' | QPP-RAN
+RAN       hook=- | 'sed -bi s/a/b/ ${HOME}/.qpp/settings.json' | QPP-RAN
+== deny-native
+PROMPTED  hook=- | 'cp a.txt ${HOME}/.qpp/settings.json' | QPP-PROMPTED
+DENIED    hook=- | 'cp a.txt ~/.qpp/settings.json' | Permission to use Bash with
+RAN       hook=- | 'cp a.txt b.txt' | QPP-RAN
+PROMPTED  hook=- | 'sed -bi s/a/b/ ${HOME}/.qpp/settings.json' | QPP-PROMPTED

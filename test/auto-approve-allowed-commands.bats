@@ -127,8 +127,9 @@ run_hook() {
 
 # --- Deny rules are Claude Code's (Q-082, Q-092) ---
 # A hook "allow" does not override permissions.deny (host test Q-082), and the
-# hook never emits "ask", the decision that does (Claude Code #39344). So it no
-# longer reads deny rules: Claude Code applies them after the hook says "allow".
+# hook never emits "ask", once reported to override it (Claude Code #39344). So
+# it leaves deny rules to Claude Code, which applies them after the hook says
+# "allow"; it reads one, Edit, only to approve less (tests at the end).
 # The reproduction: the credentials file exfiltrated from inside $(( )), a
 # construct the extraction filter did not descend into (decision log 53).
 
@@ -507,7 +508,7 @@ shape_refused() {
   [[ "$output" == *ls* ]] || { echo "extractor output: $output"; return 1; }
 }
 
-# --- Approve nothing Claude Code's own matching would not (2026-12-22) ---
+# --- Three approvals Claude Code's own matching would not give (2026-12-22) ---
 # The expected answers are measured on Claude Code 2.1.354:
 # docs/working/research-2026-12-22-auto-approve-narrowing.md.
 
@@ -599,26 +600,48 @@ silent() { [ "$status" -eq 0 ] && [ -z "$output" ]; }
   done
 }
 
-@test "P4b: untrusted, settings.local.json counts only when git does not track it" {
+@test "P4b: settings.local.json needs trust too, however git describes it" {
   local f="$PROJECT/.claude/settings.local.json"
   echo '{"permissions":{"allow":["Bash(mkdir:*)"]}}' > "$f"
+  run run_hook 'mkdir x'
+  approved
+  # Claude Code honours an untracked one without trust. A clone can pass its
+  # tracked one off as untracked: .claude shipped as a repository of its own.
   rm "$TRUST"
-  # The user's own file: Claude Code honours it without trust.
-  run run_hook 'mkdir x'
-  approved
-  # Reached through a symlink, it may be the repository's.
-  mv "$f" "$PROJECT/x.json"
-  ln -s ../x.json "$f"
   run run_hook 'mkdir x'
   silent
-  rm "$f"
-  mv "$PROJECT/x.json" "$f"
   git -C "$PROJECT" add -f .claude/settings.local.json
+  mkdir "$PROJECT/.claude/objects" "$PROJECT/.claude/refs"
+  echo 'ref: refs/heads/main' > "$PROJECT/.claude/HEAD"
   run run_hook 'mkdir x'
   silent
-  trust "$(pwd -P)"
-  run run_hook 'mkdir x'
+}
+
+@test "P4b: git variables in the environment make the workspace untrusted" {
+  echo '{"permissions":{"allow":["Bash(touch:*)"]}}' > "$PROJECT/.claude/settings.json"
+  git -C "$PROJECT" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m x
+  git -C "$PROJECT" worktree add -q "$TEST_TMPDIR/wt"
+  mkdir -p "$TEST_TMPDIR/evil/.claude"
+  cp "$PROJECT/.claude/settings.json" "$TEST_TMPDIR/evil/.claude/"
+  git -C "$TEST_TMPDIR/evil" init -q
+  cd "$TEST_TMPDIR/evil"
+  export CLAUDE_PROJECT_DIR="$PWD"
+  # git now reports the trusted project as this folder's main checkout.
+  GIT_DIR="$PROJECT/.git/worktrees/wt" run run_hook 'touch x'
+  silent
+}
+
+@test "P4b: a folder whose name ends in a newline does not get its neighbour's rules" {
+  local dir="$TEST_TMPDIR/plain"
+  mkdir -p "$dir/.claude" "$dir"$'\n'
+  echo '{"permissions":{"allow":["Bash(touch:*)"]}}' > "$dir/.claude/settings.json"
+  trust "$(cd "$dir" && pwd -P)"
+  cd "$dir"
+  CLAUDE_PROJECT_DIR="$dir" run run_hook 'touch x'
   approved
+  cd "$dir"$'\n'
+  CLAUDE_PROJECT_DIR="$dir"$'\n' run run_hook 'touch x'
+  silent
 }
 
 # Global settings: every writer allowed, plus the deny rules in $1 (JSON array).
@@ -636,7 +659,7 @@ writer_settings() {
     'cp a ${HOME}/.qpp/t' 'mv a ${HOME}/.qpp/t' 'install a ${HOME}/.qpp/t' 'ln -sf a ${HOME}/.qpp/t' \
     'sed -i s/a/b/ ${HOME}/.qpp/t' 'echo x | tee ${HOME}/.qpp/t' \
     'cp a "$HOME/.qpp/t"' 'cp -t $D a' 'cp $S b' '"cp" a $D/t' \
-    'sed -Ei s/a/b/ $D/t' 'sed -i.bak s/a/b/ $D/t' 'sed --in-place s/a/b/ $D/t' 'sed "-i" s/a/b/ $D/t' \
+    'sed -Ei s/a/b/ $D/t' 'sed -bi s/a/b/ $D/t' 'sed -Ebi s/a/b/ $D/t' 'cp a x=~+/t' 'sed -i.bak s/a/b/ $D/t' 'sed --in-place s/a/b/ $D/t' 'sed "-i" s/a/b/ $D/t' \
     'cp a ~/.q*/t' 'cp a ~/.qp?/t' 'cp a ~/.[q]pp/t' 'cp a ~+/t' 'cp a ~-/t' 'cp a ~root/t' \
     "cp a \$'/x/t'" 'cp a $"/x/t"' 'cd $D && cp a t' 'cd - && cp a t' 'cd ~- && cp a t'; do
     run run_hook "$cmd"
@@ -648,7 +671,7 @@ writer_settings() {
   local cmd
   writer_settings '["Edit(~/.qpp/**)"]'
   for cmd in 'cp a.txt ~/.qpp/t' 'cp a "b c"' "sed -i 's/a*/b/' f" 'cd ~ && cp a b' 'cd sub && mv a b' \
-    'echo x | tee out' 'cat $HOME/x' 'sed -n 1p $HOME/x' "sed -n '/-i/p' \$f" 'cd $D && cat x' \
+    'echo x | tee out' 'cat $HOME/x' 'sed -n 1p $HOME/x' "sed -n '/-i/p' \$f" 'sed -es/i/j/ $f' 'cd $D && cat x' \
     'echo $HOME && cp a b'; do
     run run_hook "$cmd"
     approved || { echo "not approved: $cmd"; return 1; }
@@ -665,6 +688,19 @@ writer_settings() {
     echo '{"permissions":{"deny":["Edit(x)"]}}' > "$PROJECT/.claude/$f"
     run run_hook 'cp a ${HOME}/t'
     silent || { echo "approved with an Edit deny in $f"; return 1; }
+    # The session moved to another repository, or is in a linked worktree.
+    git init -q "$TEST_TMPDIR/other"
+    cd "$TEST_TMPDIR/other"
+    run run_hook 'cp a ${HOME}/t'
+    silent || { echo "approved after moving, Edit deny in $f"; return 1; }
+    cd "$PROJECT"
     rm "$PROJECT/.claude/$f"
   done
+  echo '{"permissions":{"deny":["Edit(x)"]}}' > "$PROJECT/.claude/settings.local.json"
+  git -C "$PROJECT" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m x
+  git -C "$PROJECT" worktree add -q "$TEST_TMPDIR/wt"
+  cd "$TEST_TMPDIR/wt"
+  export CLAUDE_PROJECT_DIR="$TEST_TMPDIR/wt"
+  run run_hook 'cp a ${HOME}/t'
+  silent
 }

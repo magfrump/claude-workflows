@@ -1,5 +1,5 @@
 2.1.354 (Claude Code)
-c58a5c0adc4d93de
+9982b85a922224bd
 == trusted-nohook (launch=proj hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
 PROMPTED  hook=- | 'touch a 1>&-' 
 PROMPTED  hook=- | 'mkdir b 1>&-' 
@@ -8,15 +8,15 @@ RAN       hook=- | 'touch a 1>&-'
 RAN       hook=- | 'mkdir b 1>&-' 
 == untrusted (launch=proj hook=real cfg=set record=- fix=)
 PROMPTED  hook=- | 'touch a 1>&-' 
-RAN       hook=- | 'mkdir b 1>&-' 
+PROMPTED  hook=- | 'mkdir b 1>&-' 
 Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
 == untrusted-local-tracked (launch=proj hook=real cfg=set record=- fix=tracked)
 PROMPTED  hook=- | 'touch a 1>&-' 
 PROMPTED  hook=- | 'mkdir b 1>&-' 
-Ignoring 2 permissions.allow entries from .claude/settings.json and .claude/settings.local.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true 
+Ignoring 2 permissions.allow entries from .claude/settings.json and .claude/settings.local.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@
 == parent-trusted (launch=proj hook=real cfg=set record={"projects":{"@T@":{"hasTrustDialogAccepted":true}}} fix=)
 PROMPTED  hook=- | 'touch a 1>&-' 
-RAN       hook=- | 'mkdir b 1>&-' 
+PROMPTED  hook=- | 'mkdir b 1>&-' 
 Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
 == worktree-main-trusted (launch=wt hook=real cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
 RAN       hook=- | 'touch a 1>&-' 

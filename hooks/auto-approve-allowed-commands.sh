@@ -89,9 +89,10 @@
 # file below denies Edit, a line where cp, mv, install, ln, tee or sed -i, or a
 # cd beside one, has any non-literal argument gets no answer (any, because `$X`
 # can be `-t DIR` and a glob decides the name written). RESIDUALS: other writers
-# (dd, rsync, ...); a sed that gets -i from a variable; Edit denies in settings
-# not read here; and 2.1.354 itself runs an allow-listed `install` or `ln -sf`
-# onto an Edit-denied path, whatever this hook answers.
+# (dd, rsync, ...); a sed that gets -i from an expansion, or writes with its w
+# command; Edit denies in settings not read here; and 2.1.354 itself runs an
+# allow-listed `install` or `ln -sf` onto an Edit-denied path spelled literally
+# or with $HOME, whatever this hook answers.
 #
 # FAILS CLOSED on its inputs: if any settings file below exists but cannot be
 # read, does not hold exactly one JSON object, or has a permissions that is not
@@ -101,7 +102,7 @@
 # settings file for an invalid value, and a file it drops should not feed
 # allow rules here. Non-string entries are skipped, not refused: Claude Code
 # drops those with a warning and keeps the file. RESIDUAL: anything Claude Code
-# rejects that this check accepts (another key's value, a BOM, jq-only literals
+# rejects that this check accepts (another key's value, jq-only literals
 # such as NaN) can still make Claude Code drop the file, and its deny rules
 # with it, while its allow rules approve here; the deny reader used to cover
 # that case.
@@ -110,7 +111,9 @@
 # like devcontainer-config/link-claude-home.sh's DEST (an empty value falls
 # back; a relative value approves nothing), then <git root>/.claude/settings.json
 # and settings.local.json (the cwd's .claude/ outside a repo). One jq call reads
-# all of them (SETTINGS_RULES_JQ). --permissions replaces all three. Managed
+# all of them (SETTINGS_RULES_JQ). The same two files of the session's starting
+# folder, its repository root and its main checkout, where those differ, are
+# read for Edit deny rules only. --permissions replaces all of them. Managed
 # settings and --settings files are not read, so their allow rules approve
 # nothing here.
 #
@@ -120,11 +123,15 @@
 # projects[KEY].hasTrustDialogAccepted is true in Claude Code's own record, KEY
 # being the main checkout's root (for a linked worktree too), or the session's
 # folder outside a repository; a trusted parent does not count. settings.json
-# counts when trusted, and only from the folder the session started in
-# (CLAUDE_PROJECT_DIR); settings.local.json when trusted, or when git does not
-# track it (then the user wrote it). What the hook cannot tell is untrusted, so
-# it approves less than Claude Code would for a worktree of a bare repository
-# and for local rules in an untrusted folder outside a repository.
+# counts only from the folder the session started in (CLAUDE_PROJECT_DIR),
+# settings.local.json only from that folder's repository root. What the hook
+# cannot tell is untrusted (GIT_DIR in the environment, a worktree of a bare
+# repository not named .git). It approves less than Claude Code would there; in
+# a session started in a subfolder (that folder's own files) or a worktree (the
+# main checkout's local file); and in an untrusted project with a
+# settings.local.json git does not track. Claude Code uses that one as the
+# user's own, but a clone can make its file look untracked to a git query, so
+# the hook does not ask.
 #
 # RULE SYNTAX. parse_bash_rule reads `Bash(BODY)`, with a trailing legacy `:*`
 # stripped from BODY, or a bare `Bash`; anything else (another tool, no closing
@@ -175,31 +182,20 @@ workspace_trusted() {
     "$record" >/dev/null 2>&1
 }
 
-# True if $1/.claude/settings.local.json is the user's own file: git says it is
-# not tracked, and no symlink leads to it. Any other git answer (no repository,
-# an error) counts as "cannot tell". -C .claude, so that a .claude that is its
-# own repository answers for itself; :(icase), because the file system may
-# ignore case.
-local_settings_untracked() {
-  local st=0
-  [[ -L "$1/.claude" || -L "$1/.claude/settings.local.json" ]] && return 1
-  git -c core.fsmonitor=false -C "$1/.claude" ls-files --error-unmatch \
-    -- ':(icase)settings.local.json' >/dev/null 2>&1 || st=$?
-  [[ $st -eq 1 ]]
-}
-
 # Emit the settings files in order (header: SETTINGS SOURCES), each as two
 # NUL-terminated fields: "allow" or "deny-only", then the path. The global path
 # is resolved exactly as devcontainer-config/link-claude-home.sh resolves DEST,
 # so the file the linker merges into is the one read here. A project file is
 # "allow" only when Claude Code would use its allow rules in this session.
 settings_files() {
-  local root pdir key proot shared=deny-only user_local=deny-only
+  local root dir pdir="" key="" proot="" shared=deny-only user_local=deny-only
   local -a info=()
-  root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$(pwd -P)
-  if [[ ! -e "$root/.claude/settings.json" && ! -e "$root/.claude/settings.local.json" ]]; then
-    : # no project files, so nothing to decide
-  elif [[ "${CLAUDE_PROJECT_DIR:-}" == /* ]] \
+  local -A seen=()
+  # $(...) drops trailing newlines, which would name another folder. The "."
+  # keeps one that is part of the name; read_settings_rules then refuses it.
+  root=$(git rev-parse --show-toplevel 2>/dev/null || pwd -P; printf .)
+  root=${root%$'\n.'}
+  if [[ "${CLAUDE_PROJECT_DIR:-}" == /* && "$CLAUDE_PROJECT_DIR" != *$'\n'* ]] \
       && pdir=$(cd -- "$CLAUDE_PROJECT_DIR" 2>/dev/null && pwd -P); then
     # The session's repository root, and the folder its trust is recorded
     # under: the main checkout for a linked worktree (its git dir differs from
@@ -213,18 +209,28 @@ settings_files() {
            key=""
            [[ "${info[2]}" == /*/.git ]] && key=${info[2]%/.git}
          fi ;;
-      *) proot="" key="" ;;
     esac
-    if [[ -n "$key" ]] && workspace_trusted "$key"; then
+    # With one of these set, git answers for the repository it names, not for
+    # the folder.
+    if [[ -n "$key" && -z "${GIT_DIR+x}${GIT_WORK_TREE+x}${GIT_COMMON_DIR+x}" ]] \
+        && [[ -e "$root/.claude/settings.json" || -e "$root/.claude/settings.local.json" ]] \
+        && workspace_trusted "$key"; then
       [[ "$root" == "$pdir" ]] && shared=allow
       [[ "$root" == "$proot" ]] && user_local=allow
-    elif [[ "$root" == "$proot" ]] && local_settings_untracked "$root"; then
-      user_local=allow
     fi
   fi
   printf '%s\0' allow "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" \
     "$shared" "$root/.claude/settings.json" \
     "$user_local" "$root/.claude/settings.local.json"
+  # The session's other folders, for their Edit deny rules only.
+  seen[$root]=1
+  for dir in "$pdir" "$proot" "$key"; do
+    if [[ -n "$dir" && -z "${seen[$dir]:-}" ]]; then
+      seen[$dir]=1
+      printf '%s\0' deny-only "$dir/.claude/settings.json" \
+        deny-only "$dir/.claude/settings.local.json"
+    fi
+  done
 }
 
 # One jq program over every existing settings file. The file names are passed
@@ -709,7 +715,8 @@ def builtins:
    "ulimit","umask","unalias","unset","wait"];
 def safe_builtins: ["cd","pwd","echo","true","false","type"];
 # A word bash expands to something this filter cannot read off the text: a
-# variable, a glob, $'...', $"...", or a tilde form other than ~ and ~/...
+# variable, a glob, $'...', $"...", or a tilde form other than ~ and ~/... (bash
+# expands a tilde after the = or : of `x=~+/t` too).
 def quoted: .Type == "SglQuoted" or .Type == "DblQuoted";
 def unresolved:
   any(.Parts[]?;
@@ -717,15 +724,16 @@ def unresolved:
       or (quoted and (.Dollar // false))
       or (.Type == "DblQuoted" and any(.Parts[]?; .Type == "ParamExp"))
       or (.Type == "Lit" and (.Value | test("[*?\\[]"))))
-  or (.Parts[0] | .Type == "Lit" and (.Value | test("^~[^/]")));
+  or (.Parts[0] | .Type == "Lit" and (.Value | test("(^|[=:])~[^/]")));
 def cmd_name: (.Args[0] // {}) | lit_word | gsub("\\\\"; "") | sub(".*/"; "");
 def words: (.Args // [])[1:][];
 # The commands whose writes an Edit(...) deny rule is meant to stop (header:
-# WRITE TARGETS). sed only with -i, alone or in a cluster, or --in-place.
+# WRITE TARGETS). sed only with -i, alone or in a cluster, or --in-place. After
+# e, f or l the rest of a cluster is that option's argument, so not an -i.
 def writer:
   cmd_name as $n
   | ($n | IN("cp","mv","install","ln","tee"))
-    or ($n == "sed" and any(words; lit_word | test("^-([nErsuz]*[iI]|-i)")));
+    or ($n == "sed" and any(words; lit_word | test("^-([^-efl]*[iI]|-i)")));
 # A word whose quoting or escaping splits its text (Q-177 [3]): Claude Code's
 # deny matcher reads the raw string, so `.cred""entials.json`,
 # `.c\redentials.json` and `$'.c\x72edentials.json'` get past

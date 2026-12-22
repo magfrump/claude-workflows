@@ -1,4 +1,4 @@
-old-hook.sh 239 ms
-auto-approve-allowed-commands.sh 250 ms
-old-hook.sh 174 ms
-auto-approve-allowed-commands.sh 243 ms
+old-hook.sh 136 ms
+auto-approve-allowed-commands.sh 176 ms
+old-hook.sh 187 ms
+auto-approve-allowed-commands.sh 184 ms
