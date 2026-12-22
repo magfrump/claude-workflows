@@ -1,13 +1,15 @@
-Commit: 2e3b14f8
-Fact-check runs: 1, 3
+Commit: 25985b34
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** `main...HEAD` (research/threat-model-checks-refresh) | **Reviewed:** 2026-12-22 | **Status: 🟡 IN PROGRESS** — passes 1 and 2 of the loop, no red; pass 2's fixes await a third pass
+**Scope:** `main...HEAD` (research/threat-model-checks-refresh) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — three passes (the cap), no red; every amber row fixed but A35, acknowledged: the last fixes had no full review pass
 
 Pass 1 (09132088, a loop pass) ran one fact-check (28 claims, 22 Verified), the security critic and the API-consistency critic. "Doc" is `docs/working/research-2026-12-22-threat-model-checks-refresh.md`; line numbers are those at the pass that found the row. The agents returned their reports as messages; this rubric holds their findings.
 
 Pass 2 (2e3b14f8, full scope, without `--loop-pass`) ran three fact-checks (28 to 31 claims each; none Incorrect or Stale), then the same two critics: security 3 Medium, 3 Low, 1 Informational; API consistency 4 Minor, 4 Informational. Rows A14 to A25 and C7 to C13 are from it. While its fixes were made, a wider search found A25, which no reviewer had: a cycle record that reached main during the pass, which the doc's own command missed.
+
+Pass 3 (25985b34, full scope, without `--loop-pass`) ran three fact-checks (34 to 40 claims each; one or two Incorrect, document only) and the two critics: security 5 Medium, 2 Low, 1 Informational; API consistency 3 Minor, 3 Informational. Rows A26 to A35 and C14 to C17 are from it. The critics' routed endorsement claims were already verified by the same pass's fact-checks, so no extra check ran. One claim stays unverified: that a push by URL is never in the reflog count, since testing it needs a push.
 
 ---
 
@@ -49,6 +51,16 @@ No red items.
 | A23 | C3's push count reaches back only as far as the reflog, about four weeks today | Security | Medium | Security 2 | for-author | — | 🟡 Fixed | Command for the oldest entry, and the limit |
 | A24 | R2's replacement text shows agent-editable settings as a bound equal to the container | Security | Medium | Security 3 | for-author | — | 🟡 Fixed | Qualified in the R2 section, the F21 line, the R2 row and the script line |
 | A25 | C8's command misses the 2026-12-21 finding, whose `4b.` line is worded differently; "none since the last walkthrough" is no longer true | Accuracy | Incorrect (doc only) | Orchestrator | for-author | — | 🟡 Fixed | Wider pattern; table row and counts added |
+| A26 | The guard hook refuses C2.5's block when it is run whole, though the doc says each block runs by itself | Accuracy | Incorrect (doc only) | Fact-check N1 (3/3) | for-author | — | 🟡 Fixed | Block split; every block fed to the installed hook, none refused, and a control was |
+| A27 | C8's second command misses checks written "Drift check:", so its "not checked" rule can be wrong | Accuracy | Incorrect (doc only) | Fact-check N2 (r1; Mostly accurate in r2, r3) | for-author | — | 🟡 Fixed | New command; it lists all eight checks of the table. The rule now asks for a read by hand |
+| A28 | R8's trigger change is not under "For the dev cycle", and the pointer text leaves it out | Consistency | Mostly accurate / Minor | Fact-check N3 (2/3), API 2 | for-author | — | 🟡 Fixed | R8 row added there; pointer names it |
+| A29 | C2.1 shows the state now, not since the last start; the invariant on printed contents is too wide; one clause on the guard hook | Accuracy | Mostly accurate | Fact-check N4, N5, N6 (1/3 each) | for-author | — | 🟡 Fixed | Each reworded |
+| A30 | C2.5's plugin check misses `ttrpg-prep`, a synced plugin that sessions load | Security | Medium | Security F1 | for-author | — | 🟡 Fixed | Command and result added; the owner is asked about it |
+| A31 | C2.1 calls permissions good without the project settings (20 `allow` rules) or `autoMode` | Security | Medium | Security F2 | for-author | — | 🟡 Fixed | All three files read, counts recorded |
+| A32 | C2.3's filter is silent on most git keys that run a command | Security | Medium | Security F3 | for-author | — | 🟡 Fixed | Whole name list printed, masked, and recorded |
+| A33 | "The container is the real limit" leaves out what the container keeps open | Security | Medium | Security F4 | for-author | — | 🟡 Fixed | Added to the R2 section, the F21 line, the R2 row and the script line |
+| A34 | C2.5 leaves out MCP servers, replaced links and shell startup files | Security | Medium | Security F5 | for-author | — | 🟡 Fixed | Three commands added, each run |
+| A35 | The fixes for A26 to A34 and C14 to C16 came after the third and last pass, so no full review pass has read them | Process | Unreviewed | Orchestrator | for-author | — | 🟡 Acknowledged | Prose and read-only commands. Checked by script: every command block was run as printed and fed to the guard hook. Revisit trigger: the first walkthrough on or after 2027-02-20 (watch Q-351), which runs every command here |
 
 ---
 
@@ -69,6 +81,10 @@ No red items.
 | C11 | R8's trigger conflicts with the new C8 | API 2 | Minor | for-author | — | 🟢 Fixed |
 | C12 | C3 points to the C3 it replaces for the host checks; Files read misses cited files | API 3, 4 | Minor | for-author | — | 🟢 Fixed |
 | C13 | "The hooks" is wider than the two that refuse; script timing; literal date; layout | API 5 to 8 | Informational | for-author | — | 🟢 Timing noted; the brief asked for "the hooks"; the last two need no change |
+| C14 | R2's trigger is narrower than the new C2 | Security F6, API 1 | Low / Minor | for-author | — | 🟢 Fixed |
+| C15 | `git status` has no result or "good"; less common credential variables | Security F7, F8 | Low / Informational | for-author | — | 🟢 Fixed; the config keys of F8 are covered by C2.3's full list |
+| C16 | No pointer in the November doc; its template's `Time:` line | API 3, 4 | Minor / Informational | for-author | — | 🟢 Asked for under "For the dev cycle"; editing that doc is out of scope |
+| C17 | No `[observed]` tag; C3's parts are not numbered | API 5, 6 | Informational | for-author | — | 🟢 No change: both optional |
 
 ---
 
@@ -80,7 +96,14 @@ No prior overrides matched this diff.
 
 ## ✅ Confirmed Good
 
-To be filled by the confirming pass.
+| Item | Fact-check claim | Evidence |
+|---|---|---|
+| The R2 history: six commits, their dates and order; the bound did not change after 2026-10-17 | fact-check r1, r2, r3 (executed) | `docs/decisions/log.md:76` "in cc-isolated the sandbox was never there" |
+| 8 checks with a finding, 11 findings, 9 merges; no finding missed, by three separate searches | fact-check r1, r2, r3 (executed) | `docs/working/cycles/cycle-2026-12-21.md:133` "Drift check on it: two findings" |
+| The F21 replacement changed only the "outside git" sentence of line 148 (the last fix changed that same sentence again) | fact-check r1, r2, r3 (executed), API critic | `docs/working/plan-build-loop-handoff.md:148` "Brief or plan text injection, with no human read of briefs (D10)" |
+| The masks hide a planted fake token; the remote-URL count includes `pushurl` | fact-check r1, r2, r3 (executed), security critic | `git config` run on a scratch repo; a token with a raw `@` or `/`, or in a URL's path, is not covered |
+| `GH_TOKEN` is a launch option | fact-check r1, r2, r3 (static) | `devcontainer-config/devcontainer.json:131` `"GH_TOKEN": "${localEnv:GH_TOKEN}"` |
+| Both hook scripts of C2.1 are root-owned and read-only, reached through `~/.claude/hooks` | fact-check r1, r2, r3 (executed), security critic | `ls -l`: `-r-xr-xr-x 1 root root` |
 
 ---
 

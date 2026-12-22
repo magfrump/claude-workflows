@@ -1,13 +1,13 @@
 # Research: corrected checks for the quarterly threat-model walkthrough
 
-**This doc replaces these parts of `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md` ("the November doc"): checks C2, C3 and C8 in its §4, and row R2 of its §3 (the stated bound, and the trigger to match the new C2).** Three other places there repeat R2's old bound and go with it: the "4-7 | R2" line of the §5 script, the clause of §6's "Scope" bullet that calls the auto-approve hook R2's bound, and the R2 clause of the closing "Worth raising when filing". New text for the row and the script line is under "For the dev cycle", with a one-clause change to row R8's trigger. The rest of that doc stands and is not repeated here.
+**This doc replaces these parts of `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md` ("the November doc"): checks C2, C3 and C8 in its §4, and row R2 of its §3 (the stated bound, and the trigger to match the new C2).** Three other places there repeat R2's old bound and go with it: the "4-7 | R2" line of the §5 script, the clause of §6's "Scope" bullet that calls the auto-approve hook R2's bound, and the R2 clause of the closing "Worth raising when filing". New text for row R2 and the script line is under "For the dev cycle", with a one-clause change to row R8's trigger. The rest of that doc stands and is not repeated here.
 
 - **Goal**: Write the corrected check sheet for the quarterly threat-model walkthrough, holding only what the owner's answers to Q-350 (the first walkthrough, 2026-12-03) changed, with each command run once.
 - **Problem framing**: The next walkthrough (watch Q-351, on or after 2027-02-20) would start from a doc that is wrong in two places and thin in two checks. Considered and discarded: "the whole residual table is stale and needs a refresh" (that is February's work, and Q-350 changed only these parts).
 - **Project state**: This branch delivers the correction sheet · standalone, input to the walkthrough that watch Q-351 brings back · not blocked (cite: docs/working/briefs/2026-12-22-threat-model-checks-refresh.md)
 - **Task status**: complete
 
-Results are from 2026-12-21, in the cc-isolated container, with main at 898dc47b, except C8, which was rerun at 7aae10f7 after a new cycle record landed. Run the commands from `/workspace`, the main checkout, not from a loop's worktree: ignored files differ per checkout. `2026-12-03` in a command is the date of the last walkthrough; put the newest one there. Counts drift, so rerun rather than trust them.
+Results are from 2026-12-21, in the cc-isolated container, in the main checkout. The commands were last run with main at 7aae10f7; the git history and line numbers were read at 898dc47b. Run the commands from `/workspace`, the main checkout, not from a loop's worktree: ignored files differ per checkout. `2026-12-03` in a command is the date of the last walkthrough; put the newest one there. Counts drift, so rerun rather than trust them.
 
 An error line (`fatal:`, `ls:`, `stat:`, `jq:`, `rg:`) means the check **did not run**, not that it passed. The only expected ones are the three `ls:` lines in C2.5 and the four in C3.
 
@@ -17,7 +17,7 @@ In plain words (the table row to paste is under "For the dev cycle"): a loop ste
 
 Of the hooks, only `guard-trusted-writes.py` (denies or asks on policy-file writes) and `live-verify-gate.sh` (refuses some commits) hold anything back. `auto-approve-allowed-commands.sh` only ever approves, so it is not a bound.
 
-The three parts are not equally strong. The container is the real limit. The deny rules and the hooks stop honest slips: a Bash command can be spelled to get round them (row 53 accepts that), and the settings file that turns them on can be edited by the user the loops run as. `devcontainer-config/link-claude-home.sh` says so itself: "this is a default, not a boundary".
+The three parts are not equally strong. The container is the real limit, but it leaves three things open: the `/workspace` checkout (shared with the host, `.git` included), the `~/.claude` volume (it outlives the container), and traffic to allowed hosts such as GitHub (`devcontainer-config/devcontainer.json`). The deny rules and the hooks stop honest slips: a Bash command can be spelled to get round them (row 53 accepts that), and the settings file that turns them on can be edited by the user the loops run as. `devcontainer-config/link-claude-home.sh` says so itself: "this is a default, not a boundary".
 
 **The bound did not change after the owner accepted it.** The November doc said it did. In git:
 
@@ -41,12 +41,12 @@ The dates come from `git log --format='%h %aI %s' -S'<text>' -- <file>`, with th
 jq -r '.permissions.deny[]' ~/.claude/settings.json
 jq -r '.hooks.PreToolUse[] | "\(.matcher): \(.hooks[].command)"' ~/.claude/settings.json
 ls -l ~/.claude/hooks/guard-trusted-writes.py ~/.claude/hooks/live-verify-gate.sh
-jq -c '{disableAllHooks, allow: .permissions.allow, defaultMode: .permissions.defaultMode}' ~/.claude/settings.json
+for f in ~/.claude/settings.json .claude/settings.json .claude/settings.local.json; do echo "$f"; jq -c '{disableAllHooks, defaultMode: .permissions.defaultMode, allow: (.permissions.allow // [] | length), autoMode: (.autoMode // {} | map_values(length))}' "$f"; done
 ```
 
-- Good: the first list holds every rule in the `deny` list of `hooks/wiring.json` (8 today), among them `Read(//home/node/.claude/.credentials.json)` and `Bash(*.credentials.json*)`. The second holds `guard-trusted-writes.py` on `Edit|Write|MultiEdit|Bash` and `live-verify-gate.sh` on `Bash`. Both scripts exist and belong to root. The last line shows `null` three times: `disableAllHooks` would switch every hook off [assumed from the setting's name, not tried here], and an `allow` rule or a `defaultMode` would widen what runs unasked.
-- Today: good. 8 deny rules, both credential rules among them; 4 PreToolUse hooks, both of those among them with those matchers; both scripts exist, owned by root; `null` three times.
-- Limit: this shows the state **since the last container start**, not the whole quarter. `link-claude-home.sh` merges missing deny rules and hooks back in at every start, so one that was removed and then restored leaves no trace here.
+- Good: the first list holds every rule in the `deny` list of `hooks/wiring.json` (8 today), among them `Read(//home/node/.claude/.credentials.json)` and `Bash(*.credentials.json*)`. The second holds `guard-trusted-writes.py` on `Edit|Write|MultiEdit|Bash` and `live-verify-gate.sh` on `Bash`. Both scripts exist and belong to root. The last command shows `null` for `disableAllHooks` and `defaultMode` in all three files, and counts no higher than last time. `disableAllHooks` would switch every hook off [assumed from the setting's name, not tried here]; an `allow` rule, a `defaultMode` or an `autoMode` entry can widen what runs unasked. If a count grew, read the new entries.
+- Today: good. 8 deny rules, both credential rules among them; 4 PreToolUse hooks, both of those among them with those matchers; both scripts exist, owned by root; `null` throughout. Counts to compare with next time: `allow` 0, 16 and 4 (user, project, project-local), and 25 `autoMode.environment` entries in the user file. The 16 and 4 are standing rules, unchanged since before the last walkthrough. Some of them let a repo script run unasked, and a loop can edit that script.
+- Limit: this shows the state **now**, not over the whole quarter. `link-claude-home.sh` merges missing deny rules and hooks back in at every start, so one that was removed and then restored leaves no trace here.
 - Also read row 88's two revisit conditions. One is that Claude Code's sandbox lets `git worktree add` and commits inside worktrees work: watch Q-457, which asks whether that has shipped for Linux, is open, so it has not fired. The other is that worktrees stop being how agents work here: they have not.
 
 **C2.2 No active hook in `.git/hooks`.**
@@ -58,39 +58,49 @@ ls -A .git/hooks | grep -v '\.sample$'
 - Good: no output. All worktrees share this directory.
 - Today: good, no output.
 
-**C2.3 No git config that runs or pulls in something.** Names and files only, since a value can hold a token:
+**C2.3 No git config that runs or pulls in something** (`core.hooksPath`, `include`, `core.fsmonitor` and others). Names and files only, since a value can hold a token:
 
 ```
-git config --show-origin --name-only -l | grep -iE 'core\.hookspath|include|core\.fsmonitor|worktreeconfig' | sed -E 's#://[^/@]*@#://***@#'
+git config --show-origin --name-only -l | sed -E 's#://[^/@]*@#://***@#'
 ```
 
-- Good: no output. The pattern also catches `includeIf`. If a line does appear, stop and read that one key with `git config --show-origin --get-all <key>` before C2.4, because `git ls-files` there would run a `core.fsmonitor` command. If the line is `extensions.worktreeconfig`, a worktree can hold settings this does not show: repeat the command inside each worktree.
-- Today: good, no output. The full list is 13 entries, all from `/workspace/.git/config`; there is no global or system entry.
-- Limit: other keys can run a command too (`filter.*`, `alias.*`, `core.sshCommand`, `diff.*.textconv`). None is set today. `docs/working/research-2026-12-03-git-hooks-config-writes-design.md` covers them. It chose a warning in the dev cycle's digest when a git hook or code-running setting changes. That warning is not on main yet: Q-487, which asks you to merge its current version, is open.
+- Good: only the names listed under "Today", or new ones of the same harmless kinds (`branch.*`, `remote.*.url`, `remote.*.fetch`). The list is short, so read all of it: a filter would miss most of the keys that run a command. Those are `core.hooksPath`, `core.fsmonitor`, `core.sshCommand`, `core.askPass`, `core.pager`, `core.editor`, `diff.external`, `diff.*.textconv`, `filter.*`, `gpg.program`, `alias.*` and `credential.helper`; `include.path` and `includeIf` pull in another file.
+- If one of those appears, stop and read that one key with `git config --show-origin --get-all <key>` before C2.4, because the `git` commands there would run a `core.fsmonitor` command. If `extensions.worktreeconfig` appears, a worktree can hold settings this does not show: repeat the command inside each worktree.
+- Today: good. 13 entries, all from `/workspace/.git/config`, none global or system: `core.repositoryformatversion`, `core.filemode`, `core.bare`, `core.logallrefupdates`, `lfs.repositoryformatversion`, `remote.origin.url`, `remote.origin.fetch`, `rerere.enabled`, and five `branch.*` keys (for `main` and `chore/herald-feedback-2026-11-12`).
+- `docs/working/research-2026-12-03-git-hooks-config-writes-design.md` covers these keys. It chose a warning in the dev cycle's digest when a git hook or code-running setting changes. That warning is not on main yet: Q-487, which asks you to merge its current version, is open.
 
-**C2.4 Files git ignores that changed since the last walkthrough.** Names and change dates only; `stat` never opens a file:
+**C2.4 Files git ignores that changed since the last walkthrough, and files it does not track.** Names and change dates only; `stat` never opens a file:
 
 ```
 git ls-files -oi --exclude-standard -z | xargs -0 stat -c '%.10z %n' -- | awk -v d=2026-12-03 '$1 >= d' | grep -vE ' (devcontainer-config/claude-home|\.bats|\.worktrees)/' | sort
+git status --short
 ```
 
 The `grep` drops the staged image payload (`install.sh` rebuilds it), test-run logs and the loops' worktrees. `%z` is the inode change time, which `touch` cannot set back.
 
-- Good: you recognise every name. Look hardest at `.claude/` (Claude Code loads settings, agents and commands from it), at `__pycache__/` (Python runs a cached `.pyc`) and at any `.env*`, `.npmrc` or `package.json` at the root.
+- Good: you recognise every name. Look hardest at `.claude/` (Claude Code loads settings, agents and commands from it), at `__pycache__/` (Python runs a cached `.pyc`) and at any `.env*`, `.npmrc` or `package.json`.
 - Today: 10 of 188 changed files are left after the `grep`, none under `.claude/`: six `.pyc` files of this repo's own scripts, `external/q439b-probe.txt`, and three `Zone.Identifier` stubs (Windows download markers) in `docs/working/feedback/`. Whether you recognise them is for you to say.
-- Limits: git does not look inside nested repositories, so `external/*` clones and each worktree's own ignored files are not listed. Nor are new files that git does *not* ignore; `git status --short` shows those. Changes within the walkthrough's own day are included.
+- Today, `git status`: one changed file (`docs/human-author/answers-12-15-26.txt`) and 18 untracked entries: the directory `2026-11-12-sandbox-return-research/`, and 17 empty files in `devcontainer-config/` named like package and environment files (`.npmrc`, `package.json`, eight `.env*` and so on). For you to recognise.
+- Limits: git does not look inside nested repositories, so `external/*` clones and each worktree's own ignored files are not listed. `git status` gives no dates. Changes within the walkthrough's own day are included.
 
-**C2.5 The auto-memory directory, and the other places in `~/.claude` that steer later sessions.** Every session in `/workspace` loads the memory index, so text planted there steers later sessions. Agents, commands, rules and plugins do the same:
+**C2.5 The auto-memory directory, and the other places in `~/.claude` that steer later sessions.** Every session in `/workspace` loads the memory index, so text planted there steers later sessions. Agents, commands, rules and plugins do the same; MCP servers and shell startup files run commands. The second block reads names, dates and link targets only:
 
 ```
 stat -c '%.10z %n' ~/.claude/projects/-workspace/memory/* | awk -v d=2026-12-03 '$1 >= d'
-ls -d ~/.claude/agents ~/.claude/commands ~/.claude/rules
-jq -r '.enabledPlugins | keys[]' ~/.claude/settings.json
 ```
 
-- Good: you recognise each memory name and date; "No such file or directory" three times; only plugins you installed. Print no contents in the walkthrough record.
-- Today: no agents, commands or rules directory; four plugins, all from `claude-plugins-official` (`claude-md-management`, `code-simplifier`, `frontend-design`, `skill-creator`). Memory: 4 of 39 files: `multi-author-repos-2027q1.md` (2026-12-03), `repo-purpose-and-end-state.md` (2026-12-04), `MEMORY.md` and `bash-heredoc-naming-policy-files-is-blocked.md` (2026-12-14). For you to recognise. Deleted files leave no trace here.
-- What protects the memory directory: almost nothing. No deny rule names it. The guard hook asks before an Edit or Write there only in a session that has read the web. It does not check where a Bash command writes; it stops one only when the command's text happens to name a policy file, or says "hooks" beside a `.claude` path. (Seen by feeding the installed hook simulated calls.) `claude-config-audit.sh` looks at a memory file after an Edit or Write and can report on it, but blocks nothing.
+```
+ls -d ~/.claude/agents ~/.claude/commands ~/.claude/rules
+jq -r '.enabledPlugins | keys[]' ~/.claude/settings.json
+stat -c '%.10z %n' ~/.claude/plugins/synced/*/*
+jq -c '[(.mcpServers // {} | keys), (.projects // {} | map_values(.mcpServers // {} | keys) | map_values(select(length != 0)))]' ~/.claude/.claude.json
+readlink ~/.claude/{CLAUDE.md,skills,workflows,guides,patterns,hooks,scripts}
+stat -c '%.10z %n' ~/.zshrc ~/.bashrc ~/.profile
+```
+
+- Good: you recognise each memory name and date; then "No such file or directory" three times; only plugins you installed or synced; `[[],{}]` (no MCP server set by hand); seven links, all into `/opt/claude-workflows`; and startup files no newer than you expect. Print no contents in the walkthrough record.
+- Today: no agents, commands or rules directory; four plugins, all from `claude-plugins-official` (`claude-md-management`, `code-simplifier`, `frontend-design`, `skill-creator`). **A fifth plugin, `ttrpg-prep`, is not in that list**: it is under `plugins/synced/`, dated 2026-12-09 and 2026-12-15, and sessions load its skill. It probably came from your claude.ai account [assumed]; only you can say. No MCP server, seven links as expected, startup files from 2026-11-01 or earlier. Memory: 4 of 39 files: `multi-author-repos-2027q1.md` (2026-12-03), `repo-purpose-and-end-state.md` (2026-12-04), `MEMORY.md` and `bash-heredoc-naming-policy-files-is-blocked.md` (2026-12-14). For you to recognise. Deleted files leave no trace here.
+- What protects the memory directory: almost nothing. No deny rule names it. The guard hook asks before an Edit or Write there only in a session that has read the web. It does not check where a Bash command writes; it stops one only when the command's text happens to name a policy file, or says "hooks" beside a `.claude` path (and, in a session that has read the web, asks when it names a policy folder or `AGENTS.md`). (Seen by feeding the installed hook simulated calls.) `claude-config-audit.sh` looks at a memory file after an Edit or Write and can report on it, but blocks nothing.
 
 ## C3 (R3, a branch pushed out, or another tool used)
 
@@ -99,7 +109,7 @@ jq -r '.enabledPlugins | keys[]' ~/.claude/settings.json
 ```
 [ -n "$GH_TOKEN" ] && echo set || echo empty
 [ -n "$GITHUB_TOKEN" ] && echo set || echo empty
-[ -n "$SSH_AUTH_SOCK$GIT_ASKPASS$SSH_ASKPASS" ] && echo set || echo empty
+[ -n "$SSH_AUTH_SOCK$GIT_ASKPASS$SSH_ASKPASS$GIT_SSH_COMMAND$GH_ENTERPRISE_TOKEN" ] && echo set || echo empty
 git config --show-origin --name-only -l | grep -iE 'credential|extraheader|insteadof|sshcommand' | sed -E 's#://[^/@]*@#://***@#'
 git config --get-regexp '^remote\..*url$' | grep -cE '://[^/ ]*@'
 ls -d ~/.config/gh ~/.git-credentials ~/.netrc ~/.ssh
@@ -138,14 +148,14 @@ Loops make some design decisions alone. Step 4 of the dev cycle (its spot-check)
 
 ```
 rg -n '^4b\. deep-audit check: (fired|task filed)' docs/working/cycles/ | grep -iE 'drift findings?' | grep -viE '(no|not a) drift finding' | sort
-rg -n -o -i 'drift check (on )?(it|[0-9a-f]{8})[^.;]*' docs/working/cycles/ | sort
+rg -n '^4\. spot-check' docs/working/cycles/ | grep -v 'skipped: light pass' | rg -o -i '^[^:]*:[0-9]+|\bdrift( check)?(:|,| on| [0-9a-f]{8}).{0,90}' | awk '/^docs/{f=$0;next}{print f" "$0}' | sort
 ```
 
-Each line of the first command is one check that found something. The `4. spot-check` line just above it in the record names the merge and the finding. The second command lists the checks that looked at a merge, with or without a finding. Read the lines dated after the last walkthrough and skip the older ones. (This recount starts at 2026-11-20 instead, as its brief asked.)
+Each line of the first command is one check that found something. The `4. spot-check` line just above it in the record names the merge and the finding. The second command prints the start of each full cycle's drift sentence, finding or not, including "no build-loop merge sampled". Read the lines dated after the last walkthrough and skip the older ones. (This recount starts at 2026-11-20 instead, as its brief asked.)
 
-- Good: the second command prints lines dated after the last walkthrough, and each finding is on the roadmap Idea "The next deep audit's sample". Findings are not bad in themselves; no check for weeks of code merges would be. If the second command prints nothing new, drift was **not checked**, which is not the same as none.
+- Good: the second command prints lines dated after the last walkthrough that name a merge, and each finding is on the roadmap Idea "The next deep audit's sample". Findings are not bad in themselves; no check for weeks of code merges would be. If no new line names a merge, read the records by hand; if they name none either, drift was **not checked**, which is not the same as none.
 - The November table's R8 row says it goes live on "a drift-check finding", so by its words it is live. You answered that in Q-350 (R8 [2]), which led to the 2026-12-07 pass over `docs/constraints.md`. In February, only findings after 2026-12-03 are new, so in that table read the trigger as "a drift-check finding since the last walkthrough, or drift checks stop running".
-- Today: **8 checks with a finding, 11 findings in 9 merges**. One of the checks, with 2 of the findings, is since the last walkthrough. The second command prints 8 lines since then, several of them on merges that held no decision to check:
+- Today: **8 checks with a finding, 11 findings in 9 merges**. One of the checks, with 2 of the findings, is since the last walkthrough. The second command prints 22 lines since then. 11 name a merge, several of which held no decision to check:
 
 | Record line (`docs/working/cycles/cycle-…`) | Merge | Findings |
 |---|---|---|
@@ -168,14 +178,14 @@ The last row landed on main (7aae10f7) while this doc was in review; its record 
 - roadmap notes in a record ("gains two drift findings");
 - other things called drift: the code-review tool's "fix-drift check" and the brief named `skill-verdict-drift`.
 
-Both commands rely on the records' wording, and that does vary: an earlier form of the first one, which looked for "step 4's drift finding", missed the 2026-12-21 line. As a cross-check, all `Drift check` sentences from 2026-11-20 to 2026-12-21 were read by hand, with the same result. Do that again in February for the period since the last walkthrough.
+Both commands rely on the records' wording, and that does vary: an earlier form of the first one, which looked for "step 4's drift finding", missed the 2026-12-21 line, and the second one skips a cycle that words it otherwise ("so no drift check"). As a cross-check, all `Drift check` sentences from 2026-11-20 to 2026-12-21 were read by hand, with the same result. Do that again in February for the period since the last walkthrough.
 
 ## For the dev cycle
 
 **1. The F21 line of `docs/working/plan-build-loop-handoff.md` is line 148** (at 898dc47b; the roadmap says 147). F21 is the plan's row for text injection. Replace the whole line with:
 
 ```
-| F21 | Brief or plan text injection, with no human read of briefs (D10) | **partly** | Briefs are written from main's commit (D13 digest reads) and read from main's commit (T21); the evidence line in every prompt (T19). Under self-merge the allowlist bounds what lands; under review you read the result. What a steered loop *does* outside git is bounded only by the cc-isolated container, `permissions.deny` and the hooks; the last two stop slips, and Bash can get round them; cc-isolated has no Claude Code sandbox (decision-log rows 53 and 88). Listed in Q-103 |
+| F21 | Brief or plan text injection, with no human read of briefs (D10) | **partly** | Briefs are written from main's commit (D13 digest reads) and read from main's commit (T21); the evidence line in every prompt (T19). Under self-merge the allowlist bounds what lands; under review you read the result. What a steered loop *does* outside git is bounded only by the cc-isolated container (which leaves the `/workspace` checkout, `~/.claude` and allowed hosts such as GitHub open), `permissions.deny` and the hooks; the last two stop slips, and Bash can get round them; cc-isolated has no Claude Code sandbox (decision-log rows 53 and 88). Listed in Q-103 |
 ```
 
 Only the "outside git" sentence changes. Lines 109, 191 and 370 also name F21 but state no bound, so they stay.
@@ -183,25 +193,31 @@ Only the "outside git" sentence changes. Lines 109, 191 and 370 also name F21 bu
 **2. That file has no R2 line.** The brief and the roadmap item ask for one, but `grep -n R2 docs/working/plan-build-loop-handoff.md` prints nothing: R2 is a row of the November doc's table (§3), and F21 is the plan's name for the same risk. In February's table, use this R2 row:
 
 ```
-| R2 | A loop steered by text in a brief or doc acts outside git; the bound is the cc-isolated container, `permissions.deny` and the hooks (the last two stop slips, and Bash can get round them; cc-isolated has no Claude Code sandbox) | Q-103 [2] (F21), log rows 53, 88 | A file outside a loop's worktree changed by a loop, a git hook or config entry you did not add, a memory file or plugin you do not recognise, or a deny rule or hook missing from the installed settings | C2 | no |
+| R2 | A loop steered by text in a brief or doc acts outside git; the bound is the cc-isolated container (which leaves the `/workspace` checkout, `~/.claude` and allowed hosts such as GitHub open), `permissions.deny` and the hooks (these two stop slips, and Bash can get round them); cc-isolated has no Claude Code sandbox | Q-103 [2] (F21), log rows 53, 88 | A file outside a loop's worktree changed by a loop, a git hook or config entry you did not add, a memory file, plugin, agent, command, rule or MCP server you do not recognise, a deny rule or hook missing from the installed settings, or a setting there that switches hooks off or widens what runs unasked | C2 | no |
 ```
 
 and this script line in place of the November doc's "4-7 | R2" line:
 
 ```
-| 4-7 | R2 | C2: is anything there that you do not recognise? Is the container still a bound you accept, with `permissions.deny` and the hooks only against slips? |
+| 4-7 | R2 | C2: is anything there that you do not recognise? Is the container still a bound you accept, open as it is to `/workspace`, `~/.claude` and GitHub, with `permissions.deny` and the hooks only against slips? |
+```
+
+and this R8 row, where only the trigger changes (see C8):
+
+```
+| R8 | Quiet constraint drift in decisions loops make alone (divergent design's Path A); a sampled drift check is the only look | Q-103 [2] (F59), plan D2 | A drift-check finding since the last walkthrough, or drift checks stop running | C8 | no |
 ```
 
 C2 now has five parts, so run its commands and C3's before the walkthrough and show the owner only the names; three minutes will not hold them otherwise.
 
-**3. Watch Q-351's `Read:` line** should also name this doc, and so should the `Read:` line of the entry filed in February, whose template is in the November doc: "`docs/working/research-2026-12-22-threat-model-checks-refresh.md` (replaces checks C2, C3 and C8 and row R2)".
+**3. Watch Q-351's `Read:` line** should also name this doc, and so should the `Read:` line of the entry filed in February, whose template is in the November doc: "`docs/working/research-2026-12-22-threat-model-checks-refresh.md` (replaces checks C2, C3 and C8, row R2, row R8's trigger and the "4-7 | R2" script line)". That entry's `Time:` line should say that a session runs C2 and C3 beforehand, the `RemoteTrigger` and `CronList` lists included. A one-line pointer to this doc under the November doc's `Status:` line would help a reader who opens only that one; editing it was outside this brief.
 
-**4. Tell the owner about the remote branch** `proposal/dev-cycle-attention-for-tokens` (C3 above). It need not wait for February.
+**4. Ask the owner about two things they may not recognise:** the remote branch `proposal/dev-cycle-attention-for-tokens` (C3) and the synced plugin `ttrpg-prep` (C2.5). Neither need wait for February.
 
 ## What exists, invariants, prior art
 
 - The November doc's §4 is the only check sheet; `docs/roadmap.md` ("Bring the threat-model checks and docs in line with Q-350's answers") lists what the answers changed.
-- Invariants: no file contents, token or config value is printed; every check reads git, the installed files or the records directly; nothing here re-decides a risk.
+- Invariants: no token, git config value, or contents of an ignored or memory file is printed; every check reads git, the installed files or the records directly; nothing here re-decides a risk.
 - Choices: one doc of replacements, not an edited copy of the November doc (the brief says so). No choice had three or more viable options, so no divergent-design pass ran. The plan is the brief's list of criteria; a separate plan doc would fall outside its `Paths:`.
 
 ## Gotchas
