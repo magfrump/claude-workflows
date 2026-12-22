@@ -28,15 +28,15 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, a 1,073-line hook th... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
-| [Q-486](#q-486--merge-2026-12-14-override-log-prefilter-55d31cfdece5) | you: judgment | Merge the override-log pre-filter at 55d31cfd, with its one known gap (rubric row A1) left for a follow-up ... | 2026-12-15 |
-| [Q-487](#q-487--merge-gate-2026-12-15-git-exec-state-answer-filter-b6bbb898166d) | you: judgment | Merge the git exec-state check's redesign at its new tip b6bbb898, the same design you approved at 235efefa... | 2026-12-15 |
-| [Q-488](#q-488--merge-2026-12-15-critic-report-names-8386920aad2a) | you: judgment | Merge per-review names for the critic reports at 8386920a? The last fix commit (wording and two test assert... | 2026-12-15 |
-| [Q-490](#q-490--merge-2026-12-15-guard-taint-check-fail-closed-86c2205298ef) | you: judgment | Merge the write guard's fail-closed fix at 86c22052? The final review pass's fixes (comments, message text,... | 2026-12-15 |
-| [Q-491](#q-491--merge-2026-12-15-firewall-residual-gradle-front-end-e3316992df50) | you: judgment | Merge the comment-only correction to the firewall's RESIDUAL note on the Gradle name `plugins-artifacts.gra... | 2026-12-15 |
+| [Q-486](#q-486--merge-2026-12-14-override-log-prefilter-55d31cfdece5) | you: judgment | Q-486: [1] | 2026-12-15 |
+| [Q-487](#q-487--merge-gate-2026-12-15-git-exec-state-answer-filter-b6bbb898166d) | you: judgment | Q-487: [1] | 2026-12-15 |
+| [Q-488](#q-488--merge-2026-12-15-critic-report-names-8386920aad2a) | you: judgment | Q-488: [1] | 2026-12-15 |
+| [Q-490](#q-490--merge-2026-12-15-guard-taint-check-fail-closed-86c2205298ef) | you: judgment | Q-490: [1] | 2026-12-15 |
+| [Q-491](#q-491--merge-2026-12-15-firewall-residual-gradle-front-end-e3316992df50) | you: judgment | Q-491: [1] | 2026-12-15 |
 | [Q-493](#q-493--loop-spend-proposal-2026-12-16) | you: judgment | Should the dev cycle ask you before it starts each build loop, as the unmerged proposal of 2026-12-16 says? | 2026-12-21 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
-| [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
+| [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Q-474: does not stop it | 2026-12-14 |
 <!-- index:end -->
 
 ## Open
@@ -109,7 +109,8 @@ It passes when the first line ends `"mcp_servers":[]` and the second lists at le
 
 
 ### Q-474 · mod-gap-managed-file-host-check
-**Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-474: does not stop it
 
 Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is the one question the mod-gap probe (merged at 406af208 on your Q-467 [1]) could not answer from inside the sandbox.
 
@@ -303,7 +304,8 @@ The options are the loop's, in its numbers:
 
 
 ### Q-486 · merge-2026-12-14-override-log-prefilter-55d31cfdece5
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-486: [1]
 
 Merge the override-log pre-filter at 55d31cfd, with its one known gap (rubric row A1) left for a follow-up unit, as your Q-484 [2] answer ("merge now, fix later") chose?
 
@@ -369,7 +371,8 @@ TIP: 55d31cfdece554308e1cdfbf1ceb139187d1bb29
 > PRIMITIVE AVAILABLE — refusing to run."
 
 ### Q-487 · merge-gate-2026-12-15-git-exec-state-answer-filter-b6bbb898166d
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-487: [1]
 
 Merge the git exec-state check's redesign at its new tip b6bbb898, the same design you approved at 235efefa (Q-483 [1]), now with main merged in and one more full review pass?
 
@@ -429,7 +432,8 @@ TIP: b6bbb898166d8de15f949c7bbf6d50f8be22cc4b
 > - Size 735 code lines against main (limit about 800). Tests pass; hermeticity-lint passes; scripts/confine-tests.sh --probe exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
 
 ### Q-488 · merge-2026-12-15-critic-report-names-8386920aad2a
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-488: [1]
 
 Merge per-review names for the critic reports at 8386920a? The last fix commit (wording and two test assertions) came after the final review and was not reviewed again.
 
@@ -479,7 +483,8 @@ TIP: 8386920aad2a945a203dbcd098f1e234ac35c6f8
 > Claude-Session: https://claude.ai/code/session_01LnnDaGZ3CHNB8FkaSscj5n
 
 ### Q-490 · merge-2026-12-15-guard-taint-check-fail-closed-86c2205298ef
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-490: [1]
 
 Merge the write guard's fail-closed fix at 86c22052? The final review pass's fixes (comments, message text, a moved import, in 333e29d8) were not reviewed again: the loop had used its three passes.
 
@@ -532,7 +537,8 @@ TIP: 86c2205298ef99545a2cffe2b7aa61dd9e5943f2
 > Claude-Session: https://claude.ai/code/session_01LnnDaGZ3CHNB8FkaSscj5n
 
 ### Q-491 · merge-2026-12-15-firewall-residual-gradle-front-end-e3316992df50
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-491: [1]
 
 Merge the comment-only correction to the firewall's RESIDUAL note on the Gradle name `plugins-artifacts.gradle.org`, at e3316992?
 
