@@ -384,7 +384,7 @@ What changed since 235efefa:
 
 One new residual, in main's reader and not in this branch's code (rubric row A32): if you close a git-state entry with [1] and later write a range line picking [2] that has a comment after it or on the next line, the reader takes that line as prose, keeps your [1], and the baseline is written. A plain `Q-NNN: [2]` line does refuse. Fixing it changes what `check_answer` reads, which the brief puts out of scope. The loop recorded it in a new override-log row and in its research doc's "For the dev cycle" section; the cycle files it as roadmap work if this merges.
 
-Unchanged from Q-483: the paths self-merge's floor refuses (the gate's own code: `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, the new `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `skills/dev-cycle/SKILL.md`; and two enforcement files, `devcontainer-config/cc-exit-scan.sh` and `devcontainer-config/install.sh`), no symlink or gitlink, the 7c entry route [1] accept / [2] drop (rubric row C17), and decision 036's revisit trigger (`docs/decisions/036-cc-isolated-repo-split.md`: one commit touches `devcontainer-config/` and `skills/` together), which fires on this merge and becomes roadmap work, not a reason to refuse.
+Unchanged from Q-483: the paths self-merge's floor refuses (the gate's own code: `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, the new `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `skills/dev-cycle/SKILL.md`; it also changes `devcontainer-config/cc-exit-scan.sh` and `devcontainer-config/install.sh`, which this entry used to list as refused too; corrected 2026-12-21, iteration 2026-12-22-0123 UTC: they are not, and the gate's own code is what makes this review), no symlink or gitlink, the 7c entry route [1] accept / [2] drop (rubric row C17), and decision 036's revisit trigger (`docs/decisions/036-cc-isolated-repo-split.md`: one commit touches `devcontainer-config/` and `skills/` together), which fires on this merge and becomes roadmap work, not a reason to refuse.
 
 **What an attacker would want here:** a stranger whose text reaches a session (a web page, another repo's feedback file, a pasted log) gets that session to plant a git hook or a code-running git setting. They then want the 7c check to stay quiet, or to accept the change without your keep (now also through a range line in an answers file, the A32 case). Or they want `cc-exit-scan.sh`, which cc-isolated sources on the host at the end of every container session, to run something.
 
@@ -495,7 +495,7 @@ Deferred, each with a revisit trigger in the rubric: a relative or empty `CC_WEB
 
 The loop drafted a failure-pattern entry (FP-214, in its research doc's "Failure-pattern skip" line) for `docs/failure-patterns.md`, a file neither the loop nor the cycle may write. If you want it kept, append it when you merge; nothing waits on it.
 
-Paths self-merge's floor refuses, so this is review either way: `hooks/guard-trusted-writes.py` (an enforcement file). No symlink or gitlink.
+Corrected 2026-12-21 (iteration 2026-12-22-0123 UTC): this entry used to say the gate's self-merge rules refuse `hooks/guard-trusted-writes.py`. They do not. You are asked because the brief chose review for a file that guards your settings, not because a rule forces it. No symlink or gitlink.
 
 **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-fix-guard-taint-check-fail-closed.md`, 2 red and 13 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
 
@@ -543,7 +543,7 @@ The loop's review caught a misreading in the cycle's own records: watch Q-393's 
 
 Live check: the commits that touch the enforcement file carry "Live-verified: no — comment-only…" in their message bodies, above the attribution lines, so `git interpret-trailers` does not list it as a trailer; the loop reports the live-verify gate's grep finds it and passed the comment-only diff.
 
-Paths self-merge's floor refuses, so this is review either way: `devcontainer-config/init-firewall.sh` (an enforcement file). No symlink or gitlink.
+Corrected 2026-12-21 (iteration 2026-12-22-0123 UTC): this entry used to say the gate's self-merge rules refuse `devcontainer-config/init-firewall.sh`. They do not. You are asked because the brief chose review for the firewall script, not because a rule forces it, and the change is comments only. No symlink or gitlink.
 
 **How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md`, 0 red and 10 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
 
