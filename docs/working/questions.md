@@ -60,10 +60,12 @@ It passes when all of these hold. Answer `Q-458: passed`, or say what was differ
 - **Blocks:** nothing.
 - **Interim:** the code is on main and does nothing on the host until your next install.
 
+**Since this was written (2026-12-21, iteration 2026-12-22-0014 UTC):** you installed on 2026-12-15 from commit 554c19a7, which already holds this merge. So the paste's first line may find nothing to review, and what is still unseen is the rest: the screen, the acknowledgement and the two launches.
+
 **Also at this install** (added 2026-12-14, iteration 2026-12-15-0514 UTC). Two of the cycle's watches have each been holding an ask for the next install that re-blesses the container configuration, and this one does, because the merge changed files under `devcontainer-config/`. They are the watches' own asks, not checked as the paste is, and neither changes whether this entry passes:
 
 - Ask: catch what the fresh bless prints, before the first launch. Run the paste's first line as `devcontainer-config/install.sh 2>&1 | tee "$TMPDIR/install.log"`, then send back the output of `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and of `cc-isolated --list 2>&1 | grep -i 'blessed config'` (for watch Q-167, which waits to read the hint text a fresh bless prints; the last two installs ran a probe first and lost it).
-- Ask: on the host, outside any container, run the command below and send back its five lines (for watch Q-393, which waits for the host's own reading of whether Gradle's plugin download host answers for other sites' names).
+- (Already answered on 2026-12-15, so skip it.) Ask: on the host, outside any container, run the command below and send back its five lines (for watch Q-393, which waits for the host's own reading of whether Gradle's plugin download host answers for other sites' names).
 
 ```bash
 b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }; for tgt in plugins-artifacts.gradle.org plugins.gradle.org registry.npmjs.org repo.maven.apache.org www.cloudflare.com; do printf '%-30s fronted=[%s] direct=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)" "$(probe "https://$tgt/")"; done; rm -f "$b"
@@ -116,6 +118,7 @@ What it does: it starts a throwaway container from the image your running cc-iso
 
 How to read it: a phase counts only if it prints `session started: yes`. If the key works, all four probes print `LOADED` under `== control` and `not loaded` under `== managed`. Answer with `works`, `does not stop it`, or the pasted output, after the entry's ID.
 
+- **Please hold this paste (2026-12-21, iteration 2026-12-22-0014 UTC):** it may not test what it should. It starts from the image, and the Claude Code baked into the image can be older than the one your running container has updated itself to. A run on the host printed `version: 2.1.316`; the container is on 2.1.354, and Claude Code's changelog first names the key this paste tests (`allowManagedModsOnly`, the setting that should refuse every mod an administrator did not install) at 2.1.328. So "all LOADED" at 2.1.316 does not show that the key fails today. A build loop (brief `docs/working/briefs/2026-12-22-probe-rerun-2-1-354.md`) first tries the key inside the sandbox on the current version. If that cannot settle it, this entry gets a corrected paste.
 - **Read:** `docs/working/research-2026-12-15-mod-gap-probe.md` (its Summary, and "For the dev cycle", which this paste is copied from unchanged).
 - **Blocks:** the managed-file part of roadmap Now "Agent: close the mod gap the probe confirmed".
 - **Interim:** nothing changes in the image or the hooks. It can share a sitting with Q-458 (the first-open check's host run) and Q-472 (the lite-review host calls), in any order.

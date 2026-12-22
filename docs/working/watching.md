@@ -43,7 +43,8 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-457](#q-457--linux-sandbox-new-repositories) | trigger | Has Claude Code shipped a Linux way for sandboxed sessions to create and commit in new or foreign git workt... | 2026-12-14 |
 | [Q-476](#q-476--claude-code-version-moves-past-2-1-347) | trigger | Q-476: met — the container's Claude Code is 2.1.348 (`/usr/local/share/npm-global/lib/node_modules/@anthr... | 2026-12-14 |
 | [Q-482](#q-482--by-choice-briefs-after-the-bound) | trigger | After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle... | 2026-12-15 |
-| [Q-489](#q-489--claude-code-version-moves-past-2-1-348) | trigger | Has the container's Claude Code moved past 2.1.348? The probe re-run merged at ed166cb5 found every no-quot... | 2026-12-15 |
+| [Q-489](#q-489--claude-code-version-moves-past-2-1-348) | trigger | Q-489: met — `claude --version` in the container printed `2.1.354 (Claude Code)` on 2026-12-21 (iteration... | 2026-12-15 |
+| [Q-492](#q-492--claude-code-version-moves-past-2-1-354) | trigger | Has the container's Claude Code moved past the version the 2026-12-22 probe re-run measured (2.1.354 when i... | 2026-12-21 |
 <!-- index:end -->
 
 ## Open
@@ -236,6 +237,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-10 (iteration 2026-12-10-0820 UTC):** `scanned cb4f25454af7c45f9721e3456b833f31822ce660..86b61f6e2c7e6494c12a0b2a97330bb4fd447cce commits=32 missing=0 next-cursor=86b61f6e2c7e6494c12a0b2a97330bb4fd447cce`. Not met.
 - **2026-12-10 (iteration 2026-12-10-2059 UTC):** `scanned 86b61f6e2c7e6494c12a0b2a97330bb4fd447cce..a405d0f7e4208447c0cae70ec41a1ddd95debfba commits=13 missing=0 next-cursor=a405d0f7e4208447c0cae70ec41a1ddd95debfba`. Not met.
 - **2026-12-15 (iteration 2026-12-15-2156 UTC):** `scanned a405d0f7e4208447c0cae70ec41a1ddd95debfba..554c19a732bc1df40ca39f3ce338fd16f35bccb3 commits=295 missing=0 next-cursor=554c19a732bc1df40ca39f3ce338fd16f35bccb3`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0014 UTC):** `scanned 554c19a732bc1df40ca39f3ce338fd16f35bccb3..794e9ce9869581bdd595bb93b50a51c77e4f5029 commits=39 missing=0 next-cursor=794e9ce9869581bdd595bb93b50a51c77e4f5029`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -273,6 +275,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-10 (iteration 2026-12-10-2059 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-15 (iteration 2026-12-15-0809 UTC):** scan not run in this session's cycles (the skill names no such command; steps 3 of 2026-12-15-0630 and 0743 read the count by hand as 0). Two approved merges were refused for a conflict with main on 2026-12-14 and sent back: Q-464 (the no-workflow baseline arm) and Q-468 (the remembered go-ahead probe). Neither has a second merge entry yet, so the count stays 0. Each will get one at its new tip; the baseline arm's loop reports the same patch id outside `docs/`, which would make its entry a re-ask the carry covers. Read again at the step 3 after those entries land.
 - **2026-12-15 (iteration 2026-12-15-0817 UTC):** by hand, scan not run: Q-480 re-asks Q-468 (the remembered go-ahead probe) at a new tip after a merge of main; the branch's research doc is unchanged and its two conflicting reports moved byte-identical, so this is a re-ask the carry would have covered: 1 of 2, dated 2026-12-15, inside the window. Not met. The no-workflow baseline arm (Q-464) is next: its second merge entry follows Q-479's answer.
+- **2026-12-21 (iteration 2026-12-22-0014 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met. The scan reads Q-480 (which re-asks Q-468) as `code-changed`, so the hand count of 1 on 2026-12-15 does not stand: this watch counts only the scan's `would-carry`, which is 0 of 2.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -297,16 +300,26 @@ After the release that carries the "review by choice" bound (merged at aea56a73 
 - **Second look, no rule change by itself:** two by-choice briefs in the window whose merge entries the owner answered [1] with nothing changed.
 - **Interim:** the bound stands as merged. Closes itself after the tenth record in the window with no firing, the close line giving the count and each reason.
 
+### Q-492 · claude-code-version-moves-past-2-1-354
+**Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
+
+Has the container's Claude Code moved past the version the 2026-12-22 probe re-run measured (2.1.354 when its brief was written)?
+
+- **Read:** `docs/working/briefs/2026-12-22-probe-rerun-2-1-354.md` and, once merged, its research doc (the version it measured, and how to re-run) · closed watch Q-489, which this succeeds.
+- **Condition:** once that re-run has merged, a cycle record, a loop's research doc or an owner line names a container version other than the one it measured. The container installs `latest` (owner, Q-455 [3]). When it fires, read Claude Code's changelog between the two versions for permission, hook, plugin or mod changes first, and file a re-run only if there is one, or if a script makes the re-run cheap (the Idea "Make a version re-probe a script, not a loop").
+- **Interim:** the 2.1.348 results stand until the re-run merges, and its own results after that.
+
+## Closed
+
 ### Q-489 · claude-code-version-moves-past-2-1-348
-**Needs:** trigger · **Opened:** 2026-12-15 · **Status:** OPEN
+**Needs:** trigger · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-489: met — `claude --version` in the container printed `2.1.354 (Claude Code)` on 2026-12-21 (iteration 2026-12-22-0014 UTC; the installed package's metadata says the same). The re-run is roadmap In flight, brief `docs/working/briefs/2026-12-22-probe-rerun-2-1-354.md`, with the `$HOME` row this entry asked for. Successor watch: Q-492.
 
 Has the container's Claude Code moved past 2.1.348? The probe re-run merged at ed166cb5 found every no-quota probe that held on 2.1.347 still holds on 2.1.348, and four roadmap items rest on those results (the mod gap, the auto-approve hook narrowing, the guard brief, the `ask` Idea).
 
 - **Read:** `docs/working/research-2026-12-15-probe-rerun-2-1-348.md` (its re-run steps: the harness files, the `BASE=` line to edit, the version mask to widen) · closed watch Q-476 (the 2.1.347 watch this succeeds).
 - **Condition:** a cycle record, a loop's research doc or an owner line names a Claude Code version in the container other than 2.1.348 (the container installs `latest`: owner, Q-455 [3]). When it fires, the re-run becomes one agent item, adding the row the 2.1.348 review asked for: whether Claude Code alone, with no hook, runs a `$HOME/...` write under a `Bash(cp:*)` allow rule while an `Edit(...)` deny covers the path.
 - **Interim:** the results stand for 2.1.348.
-
-## Closed
 
 ### Q-393 · gradle-fronting-host-probe
 **Needs:** deferred · **Opened:** 2026-12-01 · **Status:** ANSWERED
