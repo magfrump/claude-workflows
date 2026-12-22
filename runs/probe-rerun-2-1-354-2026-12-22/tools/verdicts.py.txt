@@ -1,0 +1,27 @@
+#!/usr/bin/env python3
+"""Turn a re-test run-all.txt into one line per call: probe, verdict, hook
+decisions, command (tab-separated), temp paths masked as T. Two such files
+from different runs and versions can be compared with plain `diff`. The result
+text is left out: it is cut at 160 characters, so it moves with path length.
+
+usage: verdicts.py RUN-ALL.txt
+"""
+import re
+import sys
+
+probe = None
+n = 0
+for line in open(sys.argv[1], encoding="utf-8").read().splitlines():
+    if line.startswith("== "):
+        probe = line[3:].strip()
+        continue
+    if re.fullmatch(r"\d+\.\d+\.\d+ \(Claude Code\)", line):
+        continue
+    m = re.match(r"(RAN|PROMPTED|DENIED|OTHER) +hook=(\S+) \| (.*) \| ", line)
+    if not m or probe is None:
+        sys.exit("unparsed line: %r" % line[:200])
+    cmd = re.sub(r"(?:\bS|(?<![\w.~}])(?=/))/?[\w./-]*?/tmp/tmp\.[A-Za-z0-9]{10}", "T", m.group(3))
+    print("\t".join((probe, m.group(1), m.group(2), cmd)))
+    n += 1
+if not n:
+    sys.exit("no verdict lines")

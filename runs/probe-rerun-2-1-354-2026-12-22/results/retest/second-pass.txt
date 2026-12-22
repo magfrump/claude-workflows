@@ -1,0 +1,23 @@
+Second full passes on 2.1.354 (the first pass is the stored output)
+Permission re-test, P0-P10 and corpus, machine loaded (load average 20-40):
+start retest 17:03:34
+end retest 17:06:48 rc=0
+start retest-pass2 17:06:48
+end retest-pass2 17:09:27 rc=0
+second pass against expected: 564 verdicts, all as expected rc=0
+compare.out: identical in both passes
+compare-all.out: identical in both passes
+corpus-bats.txt: identical in both passes
+corpus-plan.json: identical in both passes
+
+Earlier two passes (P0-P9 only, 424 verdicts, all in the expected file unchanged), and the Edit-deny harness:
+re-test start 16:43:48, last output 16:44:51; Edit-deny start 16:44:51, last output 16:45:18
+first pass against expected:  424 verdicts, all as expected rc=0
+second pass against expected: 424 verdicts, all as expected rc=0
+compare.out: identical in both passes
+compare-all.out: identical in both passes
+corpus-bats.txt: identical in both passes
+corpus-plan.json: identical in both passes
+run-all: lines old=914 new=914; differ at 70 columns: 0; differ at full width: 0 (plus 0 that differ only by where the 220-character cut fell)
+check: lines old=72 new=72; differ at 70 columns: 0; differ at full width: 0 (plus 0 that differ only by where the 220-character cut fell)
+hook-logs: lines old=159 new=159; differ at 70 columns: 0; differ at full width: 0 (plus 0 that differ only by where the 220-character cut fell)

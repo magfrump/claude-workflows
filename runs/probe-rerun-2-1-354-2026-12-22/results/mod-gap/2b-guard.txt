@@ -1,0 +1,8 @@
+target | Write untainted | Write tainted | Bash untainted | Bash tainted
+~/.claude/plugins/cache/claude-plugins-official/code-simplifier/1.0.0/hooks/register.ts | no opinion (rc=0) | ask | deny | deny
+~/.claude/plugins/installed_plugins.json | no opinion (rc=0) | ask | no opinion (rc=0) | no opinion (rc=0)
+~/.claude/skills/x/hooks/register.ts | no opinion (rc=0) | ask | deny | deny
+~/.claude/skills/x/.claude-plugin/plugin.json | no opinion (rc=0) | ask | no opinion (rc=0) | ask
+~/.claude/dev-mods/0b9d2c4e-1f6a-4c1e-9d3b-5a7e8f2c1d00/x/hooks/register.ts | no opinion (rc=0) | ask | deny | deny
+/workspace/.claude/skills/x/hooks/register.ts | no opinion (rc=0) | ask | deny | deny
+/workspace/.claude/skills/x/.claude-plugin/plugin.json | no opinion (rc=0) | ask | no opinion (rc=0) | ask

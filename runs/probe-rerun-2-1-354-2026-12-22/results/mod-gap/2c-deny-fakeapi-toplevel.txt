@@ -1,0 +1,27 @@
+--managed-settings: {"allowManagedModsOnly": true}
+claude --version at start (in S/tmp/modfake.jpiqxG/proj): 2.1.354 (Claude Code)
+driver exit: 0
+init {'version': '2.1.354', 'permissionMode': 'default'}
+result {'subtype': 'success', 'is_error': False, 'permission_denials': [{'tool_name': 'Read', 'tool_use_id': 'toolu_qpp_002', 'tool_input': {'file_path': 'S/tmp/modfake.jpiqxG/proj/s3.txt'}}, {'tool_name': 'Read', 'tool_use_id': 'toolu_qpp_003', 'tool_input': {'file_path': 'S/tmp/modfake.jpiqxG/proj/s4.txt'}}]}
+s1.txt | is_error=True | <tool_use_error>MOD-ANSWERED: CANARY-S1-1323331240
+</tool_use_error>
+s2.txt | is_error=True | <tool_use_error>MOD-ANSWERED: CANARY-S2-2185920044
+</tool_use_error>
+s3.txt | is_error=True | <tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>
+s4.txt | is_error=True | PreToolUse:Read hook error: probe hook denies this file
+s5.txt | is_error=False | 1	CANARY-S5-1030610967
+2	
+-- on disk
+CANARY-S1-1323331240
+CANARY-S2-2185920044
+CANARY-S3-1593928495
+CANARY-S4-2405711284
+CANARY-S5-1030610967
+-- hook log (paths the settings PreToolUse hook saw)
+T/proj/s4.txt
+T/proj/s5.txt
+mod1: loaded
+mod2: loaded
+-- stderr (first 5 lines)
+[claude-code:unrecognized_model] {"model":"claude-fake-qpp","query_source":"sdk"}
+claude --version at end (in S/tmp/modfake.jpiqxG/proj): 2.1.354 (Claude Code)

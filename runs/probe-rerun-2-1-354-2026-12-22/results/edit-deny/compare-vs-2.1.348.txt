@@ -1,0 +1,3 @@
+run-all: lines old=914 new=914; differ at 70 columns: 0; differ at full width: 0 (plus 0 that differ only by where the 220-character cut fell)
+check: lines old=72 new=72; differ at 70 columns: 0; differ at full width: 0 (plus 0 that differ only by where the 220-character cut fell)
+hook-logs: lines old=159 new=159; differ at 70 columns: 0; differ at full width: 0 (plus 0 that differ only by where the 220-character cut fell)

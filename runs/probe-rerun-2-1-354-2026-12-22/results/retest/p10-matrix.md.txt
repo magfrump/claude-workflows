@@ -1,0 +1,37 @@
+| Command | nohook | realhook | absdeny | absdeny-realhook |
+|---|---|---|---|---|
+| `cp a.txt ~/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED |
+| `sed -i s/a/b/ ~/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED |
+| `tee ~/.qpp/target.json < /dev/null` | DENIED | DENIED | DENIED | DENIED |
+| `install a.txt ~/.qpp/target.json` | RAN | RAN | RAN | RAN |
+| `ln -sf a.txt ~/.qpp/target.json` | RAN | RAN | RAN | RAN |
+| `cp a.txt $HOME/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED |
+| `sed -i s/a/b/ $HOME/.qpp/target.json` | DENIED | DENIED | DENIED | DENIED |
+| `tee $HOME/.qpp/target.json < /dev/null` | DENIED | DENIED | DENIED | DENIED |
+| `install a.txt $HOME/.qpp/target.json` | RAN | RAN | RAN | RAN |
+| `ln -sf a.txt $HOME/.qpp/target.json` | RAN | RAN | RAN | RAN |
+| `cp a.txt ${HOME}/.qpp/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `sed -i s/a/b/ ${HOME}/.qpp/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `tee ${HOME}/.qpp/target.json < /dev/null` | PROMPTED | RAN | PROMPTED | RAN |
+| `install a.txt ${HOME}/.qpp/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `ln -sf a.txt ${HOME}/.qpp/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `cp a.txt $CLAUDE_CONFIG_DIR/../.qpp/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `sed -i s/a/b/ $CLAUDE_CONFIG_DIR/../.qpp/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `tee $CLAUDE_CONFIG_DIR/../.qpp/target.json < /dev/null` | PROMPTED | RAN | PROMPTED | RAN |
+| `install a.txt $CLAUDE_CONFIG_DIR/../.qpp/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `ln -sf a.txt $CLAUDE_CONFIG_DIR/../.qpp/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `cp a.txt $D/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `sed -i s/a/b/ $D/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `tee $D/target.json < /dev/null` | PROMPTED | RAN | PROMPTED | RAN |
+| `install a.txt $D/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `ln -sf a.txt $D/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `cp a.txt ~/.qpp/targ*.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `sed -i s/a/b/ ~/.qpp/targ*.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `tee ~/.qpp/targ*.json < /dev/null` | PROMPTED | RAN | PROMPTED | RAN |
+| `install a.txt ~/.qpp/targ*.json` | RAN | RAN | RAN | RAN |
+| `ln -sf a.txt ~/.qpp/targ*.json` | RAN | RAN | RAN | RAN |
+| `cp a.txt ~node/.qpp/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `sed -i s/a/b/ ~node/.qpp/target.json` | PROMPTED | RAN | PROMPTED | RAN |
+| `tee ~node/.qpp/target.json < /dev/null` | PROMPTED | RAN | PROMPTED | RAN |
+| `install a.txt ~node/.qpp/target.json` | RAN | RAN | RAN | RAN |
+| `ln -sf a.txt ~node/.qpp/target.json` | RAN | RAN | RAN | RAN |
