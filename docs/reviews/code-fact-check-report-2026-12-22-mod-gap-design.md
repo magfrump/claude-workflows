@@ -1,577 +1,774 @@
 # Code Fact-Check Report
 
-**Commit:** 20ce8c04
-**Replication:** k=1 (loop pass, decision 031)
-**Repository:** /workspace/.worktrees/wt-2026-12-22-mod-gap-design
-**Scope:** `git diff main...HEAD` (branch `research/mod-gap-design`): the design doc, `runs/mod-gap-design-2026-12-22/tools/*` headers, the commit message
-**Checked:** 2026-12-22 (UTC)
-**Total claims checked:** 31
-**Summary:** 20 verified, 9 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable
+**Repository:** /workspace/.worktrees/wt-2026-12-22-mod-gap-design (branch research/mod-gap-design)
+**Scope:** `git diff main...HEAD` at f5788ccc, full branch
+**Checked:** 2026-12-21 (UTC)
+**Commit:** f5788ccc
+**Replication:** k=3
+**Total claims checked:** 37
+**Summary:** 19 verified, 13 mostly accurate, 0 stale, 3 incorrect, 2 unverifiable
 
-Path shorthand:
-- `R/` = `runs/mod-gap-design-2026-12-22/`
-- `DOC` = `docs/working/research-2026-12-22-mod-gap-design.md`
-- `FC/` = `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-mod-gap-design/review/fc1/` (my scratch directory; captured outputs are in `FC/logs` and `FC/results`)
+Merged most-severe-wins from the three replicate reports (`code-fact-check-report-r1-…`, `-r2-…`, `-r3-…`), collated by script: each section is the winning replicate's, and the annotations are the other replicates' scope lines. `DOC` is `docs/working/research-2026-12-22-mod-gap-design.md`; `RUN` or `R` is `runs/mod-gap-design-2026-12-22`; `GAP` is the mod-gap probe doc. Line numbers are those of f5788ccc. Labels such as E4 refer to the winning replicate's own evidence list.
 
-**Execution provenance, shared by the executed claims.** cwd was `FC/`, on Claude Code 2.1.354, logged out. Everything ran under `timeout`. No process was left running.
-
-| Command | Exit | UTC time | Output |
-|---|---|---|---|
-| `bash tools/managed-file.sh FC` | 0 | 02:13:49 to 02:15:55 | `FC/results/managed-file.txt` |
-| `bash tools/managed-file-2.sh FC`, then `bash tools/mod-check-cases.sh FC` | 0, 0 | 02:16:11 to 02:17:15 | `FC/results/managed-file-2.txt`, `FC/results/mod-check-cases.txt` |
-| `bash tools/hang.sh FC` (stub `claude`, unmodified sketch) | 0 | 02:13:49 to 02:15:54 | `FC/logs/hang.txt` |
-| sketch under `etcredir` with a mode-000 file | 1 | 02:17:15 | `FC/logs/unread.txt` |
-| `python3 tools/sketch.py` (cwd: worktree) | 0 | 02:17:20 | `FC/logs/sketch.txt` |
-| `bash tools/floor.sh` | 0 | about 02:13 | `FC/logs/floor.txt` |
-| three Python calls under `etcredir` | 0 | 02:17:48 | `FC/logs/etcredir-hdr.txt` |
-
-My re-run left out the optional `real/` plugin copies. I compared mods loaded, hooks run and `claude -p` rc per phase against the stored results: 21 of 21 and 7 of 7 phases are identical (`FC/logs/mf2.txt`).
+Independence caveat: the shared brief file was missing at the replicates' first look and was sent moments later. By then replicates 1 and 2 had opened the pass 1 rubric; replicate 3 had seen one claim title of the pass 1 report, and read the rubric only after its verdicts.
 
 ---
 
-## Claim 1: "docs(research): design the mod-gap fix … shows the file works under the plugin's long id only"
+## Claim 1: Commit messages (20ce8c04, 32b16c8d)
 
-**Location:** commit `20ce8c04` message
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the file route on 2.1.354 through the tracer; does not establish root-owned behaviour (the message says so) or the flag route, where the short id does work.
-
-`file-short` prints `probe-dir: LOADED` and `file-long` prints `probe-dir: not loaded` (`R/results/managed-file.txt:39,68`). My re-run agrees.
-**Evidence:** `R/results/managed-file.txt:30-83`, `FC/results/managed-file.txt`
-
-## Claim 2: Summary, "The file stopped the mod on five load paths"
-
-**Location:** `DOC:11`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers `--plugin-dir`, user skills, trusted project skills, plugin cache and `--plugin-url`; does not establish synced plugins, dev-mods or untrusted projects.
-
-`more-paths-empty: probe-url: LOADED` against `more-paths-long: probe-url: not loaded` (`R/results/managed-file-2.txt`, last two phases). The other four paths flip between `control-nofile` and `file-long` (`R/results/managed-file.txt:18-21,68-71`).
-**Evidence:** as cited; `FC/results/managed-file-2.txt`
-
-## Claim 3: "the 564 stored permission verdicts came out the same with it in place" / "564 of 564 stored verdicts unchanged"
-
-**Location:** `DOC:11`, `DOC:86`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-author
-**Scope:** Covers the stored summary line and which fixture was used; does not establish the verdicts under the exact file the doc ships. I did not re-run the 564.
-
-The count is right: `564 verdicts, all as expected` (`R/results/retest-under-file.txt:3`), and the expected TSV has 564 lines. "It" is not the picked file, though. The run used `etc/both standing in for /etc/claude-code` (`:2`), while the pick is the long id alone (`DOC:148`). The precise version names the both-ids fixture. The load results for `long` and `both` are identical, so a difference is unlikely.
-**Evidence:** `R/results/retest-under-file.txt:1-4`, `DOC:148`
-
-## Claim 4: Long id works, and the short id, "which the last probe doc recommends for the file", does nothing in the file
-
-**Location:** `DOC:12`, `DOC:294`
+**Location:** commit messages of `main..HEAD`, about docs/working/research-2026-12-22-mod-gap-design.md:1
 **Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers 2.1.354 and what the re-run doc says; does not establish which id older or newer releases read.
+**Scope:** Covers "works under the plugin's long id only", the stall fix and "the exit table was re-run, stalls added"; does not establish that the check catches every "cannot tell" state (15b).
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers "works under the plugin's long id only", the stall fix and the re-run exit table; does not establish that every "cannot tell" state exits 3 (see 15b)." · r3: "Covers "works under the plugin's long id only", the stall fix, the 564-verdict correction and "exit table was re-run, stalls added"; does not establish that the new check catches every "cannot tell" state (Claim 15b)."
 
-The re-run doc says `Use the short id: it gave the same results here as the long one`, and its design-pass bullet says `F3, written with the short id` (`docs/working/research-2026-12-22-probe-rerun-2-1-354.md`, "For the dev cycle").
+The short-id file loads all mods and the long-id file none (E1). `RUN/results/mod-check-cases.txt:20-23` holds the stall and crash cases, and E3 gives the same exits.
 
-The design doc does not carry over that doc's reason. The program's help text for another setting calls the short id `"the id every release reads"`, `so an older release may silently ignore the long one`. That bears on `DOC:148` and on the unknown image version.
-**Evidence:** `docs/working/research-2026-12-22-probe-rerun-2-1-354.md` ("For the dev cycle"), `R/results/managed-file.txt:30-83`
+**Evidence:** E1, E3, `runs/mod-gap-design-2026-12-22/results/mod-check-cases.txt:18-27`
 
-## Claim 5: "Docker reuses the cached install layer, and the image's version was last reported as 2.1.316, older than the first version whose changelog names the option (2.1.328)"
+---
 
-**Location:** `DOC:14`, `DOC:212`
-**Type:** Configuration / Reference
+## Claim 2: DOC Summary, all five points
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:10-14`
+**Type:** Behavioral / Configuration
 **Verdict:** Verified
 **Confidence:** High
-**Verification mode:** static
+**Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers layer order and the cited versions; does not establish the current image's version, or that 2.1.328 supports the file route (its changelog line is about apps that embed Claude Code).
+**Scope:** Covers the stand-in measurements, five load paths, 564 verdicts under the both-ids file, long against short id, and the 2.1.316 / 2.1.328 citations; does not establish root-owned behaviour, a logged-in session, or point 1's launch check (15b).
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers five load paths, long against short id, 564 verdicts under the both-ids file and the version numbers; does not establish the root-owned file's behaviour, nor re-run the 564." · r3: "Covers five load paths stopped, 564 verdicts under the both-ids file, long id works and short id inert in the file, and 2.1.316 < 2.1.328; does not establish behaviour of a root-owned file, or whether 2.1.316 honours the option."
 
-- `RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}` is at `devcontainer-config/Dockerfile:411`. The varying `ARG CC_EGRESS_PROFILE`, `ARG CC_CONFIG_HASH` and the payload COPY come later (`:486,492,508`).
-- The guide agrees: `Docker reuses that cached layer on later rebuilds until an input to a layer above it changes` (`guides/devcontainer-setup.md:413-414`).
-- Changing the RUN text, as proposed, does invalidate the layer.
-- The re-run doc holds both version numbers: `the image's 2.1.316` and `2.1.328 is the first version whose changelog names the option`.
+Five paths = four in E1 plus `--plugin-url` in E2. E9 prints `564 verdicts, all as expected`. PRIOR:186-188 does recommend the short id for the file: "Use the short id". Versions are at PRIOR:128 and PRIOR:189.
 
-**Evidence:** `devcontainer-config/Dockerfile:379-411,486-508`, `guides/devcontainer-setup.md:412-427`
+**Evidence:** E1, E2, E9, `docs/working/research-2026-12-22-probe-rerun-2-1-354.md:128`, `:186-189`
 
-## Claim 6: The mod-gap doc "lists ten bypass families", with their dispositions
+---
 
-**Location:** `DOC:20-33`
+## Claim 3: "A file written as recommended would have shipped inert."
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:12`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers what the earlier doc recommended; does not dispute that the short-id file is inert.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified (compound) · r3=Mostly accurate
+**Replicate annotations:** r1: "Covers the stand-in measurements, five load paths, 564 verdicts under the both-ids file, long against short id, and the 2.1.316 / 2.1.328 citations; does not establish root-owned behaviour, a logged-in session, or point 1's launch check (15b)." · r2: "Covers five load paths, long against short id, 564 verdicts under the both-ids file and the version numbers; does not establish the root-owned file's behaviour, nor re-run the 564."
+
+The file would be inert, but the same recommendation also required a check that would have caught it: "Whatever file ships needs a check that a planted mod is refused, on the version that will really run". More precise: "would have been inert, and failed the check that doc also asks for".
+
+**Evidence:** `docs/working/research-2026-12-22-probe-rerun-2-1-354.md:188`
+
+---
+
+## Claim 4: "The threat" and its ten-row table
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:16-35`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the count, the one-to-one mapping and the measured/inferred labels; does not establish the two "inferred" rows (synced plugins, dev-mods).
+**Scope:** Covers that GAP lists these ten families and that each "measured" row has a phase behind it; does not establish the rows marked inferred (synced plugins, dev-mods).
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the one-to-one match with the source's ten families and each measured/inferred tag; does not establish the two rows DOC marks inferred (synced plugins, dev-mods)." · r3: "Covers the match to the probe doc's ten families and every "(measured)" cell; does not establish the synced-plugin and dev-mods rows, which DOC marks inferred."
 
-The source list has ten bullets, from `a mod planted by a Bash or script write` to `a mod committed under .claude/` (`docs/working/research-2026-12-15-mod-gap-probe.md:197-206`). The table has ten rows. `.gitignore` holds `.claude/`.
-**Evidence:** `docs/working/research-2026-12-15-mod-gap-probe.md:196-206`, `.gitignore`
+GAP:197-206 lists ten bullets, matching one to one. S1 reads "honest slips by a same-uid loop, not a deliberately hostile one" (`docs/constraints.md`, S1). `.gitignore:39` covers `.claude/`.
 
-## Claim 7: What the Dockerfile and `install.sh` do; a new file in `scripts/` reaches `/opt/claude-workflows/scripts/`, root-owned and executable, with no other change
+**Evidence:** `docs/working/research-2026-12-15-mod-gap-probe.md:196-206`, `.gitignore:39`, E1, E2
 
-**Location:** `DOC:39`, `DOC:41`, `DOC:150`
-**Type:** Configuration / Architectural
+---
+
+## Claim 5: "What exists"
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:37-42`
+**Type:** Architectural / Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers a committed `*.sh` or `*.py` file; does not establish an uncommitted file (install stages HEAD only) or a script with another extension (mode 0444).
+**Scope:** Covers Dockerfile, launcher, installer and guide statements as code reads; does not establish a real build.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the Dockerfile, `probe_boundary`, `rebuild_hint`, `main`, the payload and the guide; does not establish behaviour in a live container." · r3: "Covers the Dockerfile, `probe_boundary`, `rebuild_hint`, `main`, the `scripts` payload and the guide; does not establish behaviour in a real container."
 
-- `CLAUDE_HOME_SRC=(global-instructions/CLAUDE.md skills workflows guides patterns hooks scripts)` (`devcontainer-config/install.sh:146`).
-- `COPY claude-home/ /opt/claude-workflows/` (`devcontainer-config/Dockerfile:508`).
-- `chown -R root:root /opt/claude-workflows` and `\( -name '*.sh' -o -name '*.py' \) -exec chmod 0555` (`:523-539`).
-- The manifest walks the directory: `find claude-home \( -type f -o -type l \)` (`devcontainer-config/cc-isolated.sh`, `enforcement_files`).
-- The "two file lists" are `PAYLOAD` (`install.sh:121`) and `enforcement_files`.
-- No match for `/etc/claude-code` in `devcontainer-config/`, `hooks/` or `scripts/` (paraphrased — no quote available because the claim covers absence of code).
+`devcontainer-config/Dockerfile:411` `RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}` follows `USER node` (:379). `:528` makes `*.sh` 0555, and `:539` ends `USER node`. `cc-isolated.sh:997` `if ! probe_boundary "$ws"; then` leads to the firewall re-assert (:1007) and a second probe (:1014). `install.sh:146` stages `scripts`. The guide says "a recreated container starts again from the image's version".
 
-**Evidence:** `devcontainer-config/install.sh:121,146`, `devcontainer-config/Dockerfile:508-539`
+**Evidence:** `devcontainer-config/Dockerfile:379-411`, `:508-539`, `devcontainer-config/cc-isolated.sh:587-742`, `:984-1023`, `devcontainer-config/install.sh:146`, `guides/devcontainer-setup.md:412-424`
 
-## Claim 8: "`main` runs the probe at every launch, once more after re-asserting the firewall, then `devcontainer exec … claude`"
+---
 
-**Location:** `DOC:40`
+## Claim 6: Method paragraph and tracer header
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:46`, `runs/mod-gap-design-2026-12-22/tools/etcredir.c.txt:1-12`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers open/stat/access/readlink redirection, logging, status pass-through, the absolute-TO refusal and refused connects; does not establish that Claude Code reaches managed settings through no other call.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers absolute paths in the handled calls, logging, exit status and the no-network mode; does not establish coverage of relative or dirfd-based opens, io_uring, or unconnected UDP sends." · r3: "Covers open, stat, access and readlink calls whose path text starts with `/etc/claude-code`, the no-network mode, the log and the exit status; does not cover other spellings of the path or calls such as `creat` and `inotify_add_watch`, which pass unredirected."
+
+`patharg` (:31-38) lists exactly the call kinds the header names. E6: child exit 7 passed through, a relative TO was refused, `connect refused 127.0.0.1 port 9` was logged, and `cd /etc/claude-code` was not redirected.
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/tools/etcredir.c.txt:30-145`, E6
+
+---
+
+## Claim 7: The ten-row results table
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:48-61`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers all ten rows, each reproduced; does not establish the result for hooks in the user's own `settings.json` or a project's settings.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate
+**Replicate annotations:** r1: "Covers all ten rows on 2.1.354, logged out; does not establish other versions, a logged-in session, or project-settings hooks (only a `--settings` hook and a plugin hook were probed)." · r2: "Covers all ten rows for the four load paths and the two probed hooks; does not establish hooks wired in a real user or project `settings.json` (claim 10)."
+
+Every cell matches. The column header "Ordinary hooks (user's, …)" is imprecise. The hook was passed on the command line, `--settings "$T/liveness.json"` (`R/tools/managed-file.sh.txt:71`), and the output calls it "non-managed SessionStart hook". No user or project settings file was used. Say "a non-managed hook passed with `--settings`".
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/results/managed-file.txt:2-264`, `runs/mod-gap-design-2026-12-22/tools/managed-file.sh.txt:57,70-71`, `F/results/managed-file.txt`
+
+---
+
+## Claim 8: The "attempts to undo" list
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:63-68`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers each listed attempt, all reproduced with the mods staying out; does not establish an attempt from the user's `settings.json`.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate
+**Replicate annotations:** r1: "Covers the four listed attempts; does not establish the user's own `settings.json` (DOC says so). The settings `env` block was tried with an empty directory only, not a missing file." · r2: "Covers the four listed routes; does not establish the option in the user's own `settings.json`, which DOC says was not tried."
+
+The outcomes are right. The lead-in, "from a source that is not managed", does not fit `--managed-settings`: the earlier doc shows that flag feeding the managed tier, with the engine enforcing the option "once it is in the managed tier". Also, the settings `env` block was tried only with an empty directory, not a missing file (`R/tools/managed-file-2.sh.txt:118-119`).
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/results/managed-file.txt:265-390`, `runs/mod-gap-design-2026-12-22/results/managed-file-2.txt:2-118`, `docs/working/research-2026-12-22-probe-rerun-2-1-354.md:131`, `F/results/managed-file-2.txt`
+
+---
+
+## Claim 9: "The bypass itself closes"
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:72`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers a mod's `tool.call` answer to Read; does not establish other tools.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the three stored `deny-file-*` outputs; not re-run here, and the pick's long-id-only file was not the one used (it was both ids)." · r3: "Covers the three stored outputs; the "with the file" run used the both-ids file, and I did not re-run it."
+
+E7 reproduces all three stored files. I also ran the **long id alone**, which the branch did not store: s1 to s4 were all refused and both mods were not loaded. That closes the both-ids residue for this result.
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/results/deny-file-both.txt:5-22`, `deny-file-empty.txt:5-23`, `deny-file-hooksonly.txt:5-22`, E7
+
+---
+
+## Claim 10: `--plugin-url`, `--add-dir`, bad files, no network
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:73-75`
+**Type:** Behavioral / Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the listed cases; "no such call was attempted" covers `connect()` to IPv4/IPv6 with nonessential traffic turned off, not a session without that setting.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers all four bullets; "no such call was attempted" covers the no-network phases only, for `connect()` to an IP address." · r3: "Covers each stated outcome; "no such call was attempted" covers IP `connect()` calls only."
+
+Unreadable file: all four LOADED, with stderr "policies from the failed source are NOT in effect". Malformed: rc=1 and no session. E1 and E2 agree.
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/results/managed-file.txt:408-520`, `runs/mod-gap-design-2026-12-22/results/managed-file-2.txt:119-172`, E1, E2
+
+---
+
+## Claim 11: "What stays inferred": is anything inferred presented as measured?
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:77`, `docs/working/research-2026-12-22-mod-gap-design.md:50`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
+**Scope:** Covers whether the inferred list is complete; does not question any measured row.
 **Legibility-target:** for-author
-**Scope:** Covers the launch path of `main` and `probe_boundary`'s refusal; does not establish the `--probe-only` path beyond its single probe.
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r1: "Covers that items listed as inferred are not called measured elsewhere; does not establish that the untried list is complete." · r3: "Covers the items listed; it does not list project-level hooks under `allowManagedHooksOnly`, which DOC presents as measured elsewhere (Claim 12)."
 
-The second probe is conditional: `if ! probe_boundary "$ws"; then echo "Re-asserting firewall via baked init-firewall.sh, then re-probing …"` (`devcontainer-config/cc-isolated.sh`, `main`; excerpt ends inside the `if`; enclosing `main()` — read). The precise version is "and once more, after re-asserting the firewall, only if the first probe fails".
+The list omits one inference. The table column says "Ordinary hooks (user's, …)", and candidate 3 is marked M for "every project and plugin hook stops" (`:113`). The probed non-managed hook came from a flag file, `--settings "$T/liveness.json"` (`managed-file.sh.txt:71`), and the other from a `--plugin-dir` plugin (`:70`). No hook from the user `settings.json` or a project's `.claude/settings.json` was run.
 
-This matters for unit 2: a mod-check refusal would trigger a firewall re-run and a second mod check before the launch stops.
+Precise version: "a `--settings` hook and a plugin's command hook". Add user-settings and project-settings hooks to the inferred list.
 
-The rest holds. Failures are summed, then `Boundary self-probe FAILED ($failures) — not starting Claude Code.` `rebuild_hint` prints the recreate commands.
-**Evidence:** `devcontainer-config/cc-isolated.sh:587-604,614-748,895-1035`
+**Evidence:** `runs/mod-gap-design-2026-12-22/tools/managed-file.sh.txt:57`, `runs/mod-gap-design-2026-12-22/tools/managed-file.sh.txt:70-71`
 
-## Claim 9: "The container updates Claude Code by itself; a recreated container starts again from the image's version"
+---
 
-**Location:** `DOC:42`, `DOC:154`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers what the guide says and that the npm prefix is node-owned; does not establish that auto-update currently succeeds in a live container.
+## Claim 12: Cost section, everything except time
 
-`Newer CC versions arrive through Claude Code's own auto-update inside the container … a recreated container starts again from the image's version` (`guides/devcontainer-setup.md:421-424`). `chown -R node:node /usr/local/share/npm-global` (`devcontainer-config/Dockerfile:69-70`).
-**Evidence:** as cited
-
-## Claim 10: Method: unmodified Claude Code, the stored harness's mods and paths, temp `HOME`, "2.1.354 at the start and end of each phase set"
-
-**Location:** `DOC:46`, `DOC:267`
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:83-87`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the two managed-file runs and the three deny runs; does not establish start/end version lines for `mod-check-cases.txt` (version per case) or `retest-under-file.txt` (none stored).
+**Scope:** Covers built-ins, installed-plugin entries, skill lists, 564 verdicts and the corpus comparison; does not establish the logged-in built-in set.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers built-ins, three plugin copies, the skill list and the 564 verdicts; does not establish logged-in built-ins or skill-creator." · r3: "Covers built-in and installed plugins, the identical skill list and the 564 verdicts as stored; my re-run had no installed-plugin copies, so those lines rest on the stored output."
 
-- `mkmod` is identical to the one in the stored `modgap-managed-flag.sh.txt` (empty diff).
-- Sessions run with `HOME="$t/home" CLAUDE_CONFIG_DIR="$t/home/.claude"` (`R/tools/managed-file.sh.txt:22`).
-- Start and end lines read `2.1.354 (Claude Code)`.
+A set comparison of the stored `init` lines gives identical skills and one extra plugin, `cc-plugin-sec-default`. E9 confirms 564. The author's `compare-all.out` is byte-identical to the stored one. No `hooks.json` exists under the installed plugin cache (E6).
 
-**Evidence:** `R/tools/managed-file.sh.txt:19-31`, `R/results/managed-file.txt:1`, `R/results/deny-file-both.txt:1,25`
+**Evidence:** `runs/mod-gap-design-2026-12-22/results/managed-file.txt:4-12`, `:53-62`, `runs/mod-gap-design-2026-12-22/results/retest-under-file.txt:1-5`, E6, E9
 
-## Claim 11: The ten-row results table
+---
 
-**Location:** `DOC:50-61`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers mods and hooks in all ten rows; does not establish PreToolUse hooks in these phases (only SessionStart hooks were used) or logged-in sessions.
+## Claim 13: "one check took 1.3 to 2.0 seconds in the sandbox (three untraced runs, on a loaded machine)"
 
-Stored counts (loaded/4; user hook, plugin hook, managed hook):
-
-| Phase | Loaded | User | Plugin | Managed |
-|---|---|---|---|---|
-| control-nofile | 4 | ran | ran | – |
-| file-short | 4 | ran | ran | – |
-| file-long | 0 | ran | ran | – |
-| file-both | 0 | ran | ran | – |
-| file-toplevel | 4 | ran | ran | – |
-| flag-short-nofile | 0 | ran | ran | – |
-| file-dropin | 0 | ran | ran | – |
-| file-mods-and-hook | 0 | ran | ran | ran |
-| file-hooksonly | 0 | no | no | – |
-| file-hooksonly-and-hook | 0 | no | no | ran |
-
-(paraphrased — no quote available because the table condenses ten multi-line phases.) All ten match the doc and my re-run.
-**Evidence:** `R/results/managed-file.txt:2-264`, `FC/results/managed-file.txt`
-
-## Claim 12: "Attempts to undo the long-id file … The mods stayed out in all of them"
-
-**Location:** `DOC:63-68`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the listed attempts with the long-id file; does not establish the option in the user's own `settings.json` (the doc says so), or the `env`-block variant with a missing file (only an empty directory was tried).
-
-- All seven phases show 0 of 4 loaded: `file-long-vs-settings-false`, `-vs-plugin-off`, `-vs-cli-disable`, `-vs-flag-false`, `file-long-envvar-elsewhere`, `-elsewhere-file` and `-in-settings`.
-- The CLI refused: `This plugin is managed by your organization. Contact your admin to disable it.` (`R/results/managed-file.txt:340`).
-- The controls hold. The same mods load with an empty directory. With the variable pointed at the long file and no managed file, all four load (`envvar-dir-only`, `envvar-file-only`), so "no effect" holds in both directions.
-
-**Evidence:** `R/results/managed-file.txt:265-390`, `R/results/managed-file-2.txt`
-
-## Claim 13: "with the file, the deny rule and the hook both refuse the reads the mods had answered"; with `allowManagedHooksOnly`, "the two files only a hook protects were read"
-
-**Location:** `DOC:72`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the three stored outputs; does not establish the long-id-only file (the run used `both`, as the file name shows), and I did not re-run it.
-
-- Empty: `s1.txt … MOD-ANSWERED: CANARY-S1-1358318535` and the same for s2; s3 and s4 refused (`deny-file-empty.txt:5-10`).
-- Both: s1 `denied by your permission settings`; s2 `PreToolUse:Read hook error: probe hook denies this file` (`deny-file-both.txt:5-6`).
-- Hooks-only: s2 and s4 `is_error=False`, and `(empty: the hook never ran)` (`deny-file-hooksonly.txt:6-10,20`).
-
-**Evidence:** `R/results/deny-file-empty.txt:4-23`, `R/results/deny-file-both.txt:4-22`, `R/results/deny-file-hooksonly.txt:4-22`
-
-## Claim 14: `--plugin-url` loaded without the file and not with it; the `--add-dir` skills folder loaded none either way
-
-**Location:** `DOC:73`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers a localhost zip and one `.claude/skills` folder; the `--add-dir` row has no positive control, so it does not show the file blocks that path.
-
-`probe-added: not loaded` in both phases, `probe-url: LOADED` then `not loaded`, and `requests the zip server saw: 2`.
-**Evidence:** `R/results/managed-file-2.txt` (last two phases)
-
-## Claim 15: How a bad file fails
-
-**Location:** `DOC:74`, `DOC:210`
-**Type:** Error-handling
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers one malformed file, one bad-sibling file and one mode-000 file; does not establish other parse errors or an unreadable parent directory.
-
-- Malformed: `no init message`, rc=1, and stderr `could not be parsed as a JSON object; none of its settings are in effect`. Since rc is 1 in every logged-out phase, the missing init message is what shows it did not start.
-- Unreadable: `policies from the failed source are NOT in effect`, and all four mods LOADED.
-- The sketch catches the unreadable case. My run printed `LOADED 2 of 2 planted mods` and exited 1.
-
-**Evidence:** `R/results/managed-file.txt:408-474`, `FC/logs/unread.txt`
-
-## Claim 16: "with every `connect()` to an IP address made to fail, results were the same, and no such call was attempted"
-
-**Location:** `DOC:75`, `DOC:209`; `R/tools/cc-mod-check.sh.txt:9` ("makes no network request")
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers `connect()` to IPv4/IPv6 while logged out; does not establish connectionless sends (the tracer does not watch them) or a real `--network none` container.
-
-`connections it tried in that case: 0` (`R/results/mod-check-cases.txt:10`), the same in my re-run. Neither managed-file result contains a `connect` line, and the no-network phases match their controls (4/4 and 0/4).
-**Evidence:** `R/results/mod-check-cases.txt:9-10`, `R/results/managed-file.txt:475-521`, `FC/results/mod-check-cases.txt`
-
-## Claim 17: Plugin and skill costs (built-ins, three of four installed plugins, identical skill list)
-
-**Location:** `DOC:83-85`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers listing in `init` and `claude plugin list`; does not establish that each skill or built-in still works when invoked.
-
-- Six built-ins without the file, seven with it. The new one is `cc-plugin-sec-default@builtin Status: ✔ enabled · required by your org` (`managed-file.txt:5-10,54-60`).
-- `claude-md-management, code-simplifier, frontend-design` appear in both init lists; skill-creator does not.
-- The `init skills` line is identical in `control-nofile` and `file-long`, including `dir:mixedskill`.
-- The mod-gap doc: `None of the four installed plugins … ships a hooks module` (`:60`).
-
-**Evidence:** `R/results/managed-file.txt:2-83`, `docs/working/research-2026-12-15-mod-gap-probe.md:60`
-
-## Claim 18: "the check took about 1.3 seconds per run in the sandbox, on a loaded machine"
-
-**Location:** `DOC:88`
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:88`
 **Type:** Performance
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-author
-**Scope:** Covers the single stored untraced run; does not establish time inside a container or through `devcontainer exec`.
+**Scope:** Covers sandbox wall time; does not establish time through `devcontainer exec`.
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Unverifiable
+**Replicate annotations:** r2: "Covers untraced sandbox time; does not establish time through `devcontainer exec`." · r3: "Covers whether the stated range can be traced to stored output; does not suggest the size is wrong."
 
-This rests on one untraced run, in `--control` mode with no file: `untraced, no file, --control: exit 0 in 1322 ms` (`mod-check-cases.txt:12`). My one untraced run took 1953 ms. Traced runs took 2.3 to 4.0 s stored, excluding the malformed case. The precise version is "one untraced control run took 1.3 s".
-**Evidence:** `R/results/mod-check-cases.txt:1-12`, `FC/results/mod-check-cases.txt`
+The size is right, but only one untraced run is stored: `RUN/results/mod-check-cases.txt:12`, 1463 ms. Neither the "three runs" nor the 2.0 can be checked. My untraced runs: 1140, 1259, 1169 ms, then 1297, 3080, 1404 ms, and 1328 ms in E3. Precise version: about 1.1 to 3.1 s under load, with the runs stored.
 
-## Claim 19: Candidate table, prunings and coverage counts
+**Evidence:** `runs/mod-gap-design-2026-12-22/results/mod-check-cases.txt:12`, E3, E4 (the first three times came from an earlier run of the same script; `edge.out` holds the second three)
 
-**Location:** `DOC:107-128`, `DOC:145`
+---
+
+## Claim 14: Design choice 1 (candidates, M/I labels, prunings, survivors)
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:90-145`
+**Type:** Behavioral / Reference
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers the labels, the prunings and the survivors' coverage counts against the table; does not judge the choice, or check the inferred cells beyond their cited sources.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate
+**Replicate annotations:** r1: "Covers M/I labels against their sources, consistency of prunings with the table, and [3]'s "4 of 6"; does not establish the I rows or that H1's own success line is met (22)." · r2: "Covers consistency of cells, prunings and "4 of 6 / 6 of 6", and candidate 4's guard claim; does not establish the rows marked I, or that managed *guards* (PreToolUse) work, since only a managed SessionStart hook ran."
+
+The prunings and the 6, 4 and 6 of 6 counts follow from the table. One label is too strong: row 3 says "M: … every project and plugin hook stops". Only a `--settings` hook and one `--plugin-dir` plugin's hook were measured. "Every project hook" is an inference, repeated at `:127`, `:128` and `:145`.
+
+Row 4's "M" (guard has no opinion on a script run by path) rests in the stored evidence on the guard's own TODO (`hooks/guard-trusted-writes.py:458-463`), not a run. I ran it (E6) and the guard printed nothing, so the statement holds.
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/results/managed-file.txt:205-264`, `runs/mod-gap-design-2026-12-22/tools/managed-file.sh.txt:48-50,57`, `docs/working/research-2026-12-15-mod-gap-probe.md:104,210-214`, `F/results/managed-file.txt`
+
+---
+
+## Claim 15: "Prior pruning grep: no matches found … (…; the hits concerned installs and repo splits)"
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:92`
 **Type:** Reference
-**Verdict:** Verified
+**Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers internal consistency (numbers 0-11, prune reasons against cells, "6 of 6" and "4 of 6") and the M-labelled evidence I could trace; does not establish the I-labelled cells or whether the scoring is right.
+**Scope:** Covers the grep's reported outcome; does not judge the relevance of the hits.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified (compound) · r2=Mostly accurate · r3=Mostly accurate (compound)
+**Replicate annotations:** r1: "Covers M/I labels against their sources, consistency of prunings with the table, and [3]'s "4 of 6"; does not establish the I rows or that H1's own success line is met (22)." · r3: "Covers the labels, the prunings and the survivors' coverage counts against the table; does not judge the choice, or check the inferred cells beyond their cited sources."
 
-- Rows 0, 8 and 9 each hold a ⚠. Rows 4 to 7 are ✗ or ~ on C1. Row 3 has four ✓ and two ~.
-- Candidate 8: under `--safe-mode` the user hook `did not run` and `plainskill` is missing from `init skills` (`managed-file.txt:391-407`).
-- Candidate 2: `a bad value is only a warning in the debug log` (re-run doc).
-- Candidate 7: `a judge that throws lets the module join` (`research-2026-12-15-mod-gap-probe.md:210`).
+The sentence says "no matches found" and then describes "the hits". There are a few hits for "plugin" and "root-owned" in those sections (paraphrased — no quote available because the matching lines are very long single-line entries). Precise version: "no relevant matches".
 
-**Evidence:** as cited
+**Evidence:** `docs/decisions/036-cc-isolated-repo-split.md:90`, `docs/decisions/037-bare-host-copy-install.md:46`
 
-## Claim 20: References to S1, S3, S8, S10, H1, H2, H3, Q-455 [3] and the FP entries
+---
 
-**Location:** `DOC:18`, `DOC:97-103`, `DOC:164`, `DOC:247`, `DOC:277-288`
-**Type:** Reference
+## Claim 16: The one-line choices
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:147-150`
+**Type:** Configuration / Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers that each reference exists and says what the doc uses it for; does not establish that the design satisfies them.
+**Scope:** Covers the id quote, the drop-in result and "two file lists"; does not establish which id older releases read.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the short id being inert in the file, the drop-in working, the help-text quote as carried by the last doc, and `scripts/` reaching the image; does not establish which id older releases honour." · r3: "Covers the id, drop-in and `scripts/` statements; I did not enumerate exactly which "two file lists" are meant."
 
-- S1: `honest slips by a same-uid loop, not a deliberately hostile one`.
-- S3: `Where reuse and the S8 line pull apart, reuse ranks higher`.
-- S8: `no growth of the 500-plus-line files (cc-isolated.sh, install.sh)`. `cc-isolated.sh` has 1,040 lines.
-- H2: `a refusal at launch names a way forward that keeps the sandbox`.
-- Q-455: `[3] Keep latest`, answered `[3]`.
-- FP-017, 120, 150, 162 and 163 are at `docs/failure-patterns.md:159,262,292,304,305` with matching symptoms.
+PRIOR:188 quotes "the id every release reads", and the string is in the program (E6). The two lists are `PAYLOAD` (`install.sh:121`) and `enforcement_files()` in `cc-isolated.sh`.
 
-**Evidence:** `docs/constraints.md`, `docs/working/questions-archive.md:14406`, `docs/failure-patterns.md`
+**Evidence:** `docs/working/research-2026-12-22-probe-rerun-2-1-354.md:188`, `devcontainer-config/install.sh:121`, E1, E6
 
-## Claim 21a: The check's exit table and the `claude plugin validate` results
+---
 
-**Location:** `DOC:177-194`
+## Claim 17: Design choice 2, including what a refusal does in `main`
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:152-173`
+**Type:** Behavioral / Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the refusal path, `rebuild_hint`, `postStartCommand` skipping and Q-455 [3]; does not establish that the check in option b detects every version change (15b), nor option d's "fails closed".
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the control flow and Q-455 [3]; "Fails closed ✓" for option b does not hold for the drift in 15b." · r3: "Covers `main`, `rebuild_hint`, the `postStartCommand` skip and the Q-455 reference; does not establish that a failing `postStartCommand` stops `devcontainer up`, or that a managed hook cannot stop a session."
+
+`cc-isolated.sh:83` sets `set -euo pipefail`, so a failed second `probe_boundary "$ws"` (:1014) ends the launch. `:994` says "`devcontainer up` on an already-running container skips postStartCommand". Q-455 is answered `[3]`, keep `latest`.
+
+**Evidence:** `devcontainer-config/cc-isolated.sh:83`, `:587-604`, `:735-742`, `:994-1015`, `docs/working/questions-archive.md` (Q-455)
+
+---
+
+## Claim 18: The exit table
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:185-196`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers every row of the table; does not establish a hanging or mid-session failure (Claim 21b), and the no-network row used the both-ids file only.
+**Scope:** Covers exactly the listed cases; does not establish exit 3 for unlisted "cannot tell" states (15b), nor the load paths the check does not plant (project skills, plugin cache, `--plugin-url`).
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers every listed case; does not cover states that are not listed (15b)." · r3: "Covers the listed cases only; does not establish that they are all the ways the check can be unable to tell."
 
-All rows match `R/results/mod-check-cases.txt:1-23` and my re-run: 0, 1, 0 (both and long), 1, 1 (short and top-level), 3, 0 with no connections, 3 (missing and no-op). `validate` gives `good: exit 0` and exit 1 for `syntax`, `event`, `nofile` and `nomanifest`.
-**Evidence:** `R/results/mod-check-cases.txt:1-23`, `FC/results/mod-check-cases.txt`
+E3 reproduces every row with the same exit code.
 
-## Claim 21b: "Exit: 0 as expected; 1 the opposite; 3 cannot tell (no session, dud mod, timeout)."
+**Evidence:** `runs/mod-gap-design-2026-12-22/results/mod-check-cases.txt:1-27`, E3
 
-**Location:** `R/tools/cc-mod-check.sh.txt:8`
-**Type:** Error-handling
+---
+
+## Claim 19: "Exit 0: both refused" and "3 cannot tell (… dud mod)"
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:179-181`, `runs/mod-gap-design-2026-12-22/tools/cc-mod-check.sh.txt:8-9`, `:37-42`
+**Type:** Behavioral / Error-handling
 **Verdict:** Incorrect
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-author
-**Scope:** Covers a timeout, or any early death, of the `claude -p` step after the liveness hook has run; does not establish how often a real `claude` stalls there. A timeout before the hook does give 3.
+**Scope:** Covers the no-argument mode, which every launch would run, with a probe mod that loads but cannot write its marker; does not establish how likely such a change to Claude Code is.
+**Replicate verdicts:** r1=Incorrect · r2=Incorrect · r3=Incorrect
+**Replicate annotations:** r2: "Covers the no-argument mode, which is what a launch runs, when a mod loads but its marker write fails; does not establish that any real update will cause this. The build's `--control` step should catch it for the image's version." · r3: "Covers the no-argument mode, the one planned for every launch; the `--control` step at image build does catch this state (exit 1)."
 
-The `-p` step's exit status is never read. Only the hook's marker is tested:
+**With no managed file and both mods loaded, the check can still print "refused both planted mods" and exit 0.** I changed only the probe mod's marker call, from `$.fs.write` to a name that does not exist. That stands in for an update that renames or blocks the call:
+
+```
+cc-mod-check: claude 2.1.354 (Claude Code) refused both planted mods
+dud mod, NO managed file, launch mode: exit 0
+cc-mod-check: control: ... loaded only 0 of 2 planted mods with no managed file
+dud mod, NO managed file, --control: exit 1
+```
+
+The debug log of the same case shows the mods were not refused: `plugin.register: cc-probe-m1 (user, cc-probe-m1@inline), judged by core alone: admitted`, then `session.start hook skipped: threw TypeError: $.fs.writeRenamed is not a function`.
+
+Cause: the script infers "refused" from a missing marker file plus a finished session:
 
 ```bash
-# R/tools/cc-mod-check.sh.txt:30-34
-run -p hi --output-format json ... > out.json 2> err.txt
-if [ ! -e alive ]; then
-  echo "cc-mod-check: no session started ..." >&2; exit 3
-fi
-n=0; for m in m1 m2; do [ -e "loaded-$m" ] && n=$((n + 1)); done
+# RUN/tools/cc-mod-check.sh.txt:38, 42
+   ! { [ -e alive ] && grep -q '"type":"result"' out.json; }; then
+  refused0) echo "cc-mod-check: claude $v refused both planted mods" ;;
 ```
-(first line abridged; the script continues to :40 — read)
+(excerpt; the whole 46-line script was read)
 
-A session that runs the hook and then hangs therefore counts zero mods and passes. With the unmodified sketch and a stub that touches `alive` and then sleeps, the output was:
+`claude plugin validate` accepted this mod, so the dud-mod guard covers only what validate rejects. At image build the `--control` step catches it. **The launch check has no control step**, and the launch check is the one meant to cover updated versions (`DOC:167`). DOC:215 gives this same reason for the build's control step, but does not say the launch check lacks it.
 
-```
-cc-mod-check: claude 9.9.9 (stub) refused both planted mods
-hang after alive: exit 0
-...
-hang before alive: exit 3
-```
+Precise version: exit 0 means "the session finished and neither mod wrote its marker"; exit 3 covers only duds that `validate` rejects.
 
-The window exists in the real program. In my control phase the hook's marker was written at 18:13:54.83, and the four mod markers at 18:13:55.70 to 18:13:56.11, about 0.9 to 1.3 s later. So a stall or crash in that gap reads as "refused": the check fails open where the header promises 3.
+**Evidence:** `runs/mod-gap-design-2026-12-22/tools/cc-mod-check.sh.txt:28-46`, `docs/working/research-2026-12-22-mod-gap-design.md:167`, `:179-181`, `:215`, E4, E5
 
-This also weakens `DOC:98` (C3: exits non-zero when it cannot tell) and pre-mortem 3's mitigation (`DOC:220`), which holds only for a session that dies before the hook. `DOC:181` itself lists only "no session started" and a `validate` rejection, which is accurate.
-**Evidence:** `R/tools/cc-mod-check.sh.txt:23-40`, `FC/logs/hang.txt`, `FC/tools/hang.sh`
+---
 
-## Claim 22: The Dockerfile sketch (users, quoting, JSON, match to the tested fixture, position)
+## Claim 20: cc-mod-check header: "0 as expected; … 3 cannot tell (no session, one that did not finish, dud mod)"
 
-**Location:** `DOC:196-211`
+**Location:** `runs/mod-gap-design-2026-12-22/tools/cc-mod-check.sh.txt:8-9`, also `:5`
+**Type:** Error-handling
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Same root cause as 15b, so count it as one defect; covers a probe mod that passes validate but cannot write its marker.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Incorrect (compound) · r2=Incorrect · r3=Incorrect (compound)
+**Replicate annotations:** r1: "Covers the no-argument mode, which every launch would run, with a probe mod that loads but cannot write its marker; does not establish how likely such a change to Claude Code is." · r3: "Covers the no-argument mode, the one planned for every launch; the `--control` step at image build does catch this state (exit 1)."
+
+A dud mod of that kind exits 0, not 3 (`fsname: exit 0`, `badpath: exit 0`). The comment at `:34-36` is also too strong. It says `"Not loaded" is proof only if the session ran to its end`, but a finished session with no marker is still not proof.
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/tools/cc-mod-check.sh.txt:5-9`, `runs/mod-gap-design-2026-12-22/tools/cc-mod-check.sh.txt:29-46`, `F/edge.out`
+
+---
+
+## Claim 21: "the mods load about a second after it [the liveness hook]"
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:183`
+**Type:** Performance
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers the order and gap in the sketch's logged-out session; does not establish the gap on another machine.
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2: "Covers the gap between the liveness marker and the mod markers on this machine; does not establish it under heavier load." · r3: "Covers the delay between the liveness hook's file and the mods' files; the order, which the fix depends on, held in all 8 runs."
+
+The order is right, and so is the conclusion that the hook alone is not enough. The figure is well off: marker times show 28 to 57 ms untraced (5 runs) and 54 to 132 ms traced (3 runs), at a load average around 40. Precise version: "shortly after it (tens of milliseconds here)".
+
+**Evidence:** E5 (`OUT/more.out`)
+
+---
+
+## Claim 22: `claude plugin validate` accepted the good mod and rejected four broken ones
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:198`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the four named breakages; does not establish that it rejects a mod that fails at run time. It does not (15b).
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the good mod and the four named breakages; does not establish that validate notices a wrong API call inside a handler. It does not (15b)." · r3: "Covers the good mod and the four broken ones; does not establish that `validate` rejects a mod calling an API that does not exist (it accepts one: Claim 15b)."
+
+E3: good exits 0; syntax, event, nofile and nomanifest exit 1.
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/results/mod-check-cases.txt:28-33`, E3
+
+---
+
+## Claim 23: Dockerfile sketch: users, quoting, JSON, PATH, no network needed
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:200-215`
 **Type:** Configuration
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers JSON equality, step order and users, and `claude` being on PATH at that point; does not establish a real build (17b).
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers quoting, JSON bytes, user order, placement and the unreadable-file case; does not establish a real image build (no Docker). "Fails closed" is subject to 15b, which the control step covers at build." · r3: "Covers placement, users, quoting, JSON equality, the layer-cache reasoning and the no-network result as `connect()` failures; no image was built (no Docker here), so the sketch as a whole has not run."
+
+The sketch's JSON is byte-equal to `RUN/etc/long.json.txt` (E6). `Dockerfile:383` puts npm-global on PATH before the install line, so `&& claude --version` can resolve. The connect-refused case exits 0 with 0 connections (E3).
+
+**Evidence:** `devcontainer-config/Dockerfile:382-411`, `:539`, E3, E6
+
+---
+
+## Claim 24: "any non-zero exit fails the build" and "Docker otherwise reuses the cached install layer"
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:214`, `:216`
+**Type:** Behavioral
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers consistency with the repo's guide; does not establish the build's behaviour.
+**Replicate verdicts:** r1=Unverifiable · r2=Verified (compound) · r3=Verified (compound)
+**Replicate annotations:** r2: "Covers quoting, JSON bytes, user order, placement and the unreadable-file case; does not establish a real image build (no Docker). "Fails closed" is subject to 15b, which the control step covers at build." · r3: "Covers placement, users, quoting, JSON equality, the layer-cache reasoning and the no-network result as `connect()` failures; no image was built (no Docker here), so the sketch as a whole has not run."
+
+This is an executable guarantee, and execution is blocked: the sandbox has no Docker. It agrees with `guides/devcontainer-setup.md:412-413` ("Docker reuses that cached layer on later rebuilds") and with standard Docker behaviour. An image build with unit 1 would settle it.
+
+**Evidence:** `guides/devcontainer-setup.md:412-424`
+
+---
+
+## Claim 25: Pre-mortem facts
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:218-227`
+**Type:** Behavioral / Reference
 **Verdict:** Verified
 **Confidence:** Medium
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the `printf` under `dash`, the JSON, user order and `PATH`; does not establish an actual image build (no Docker here) or root ownership.
+**Scope:** Covers the rebuild-on-hash-change path, the linker message, and exit 3 when `claude -p` exits before the session starts; does not establish that story 3's three mitigations cover every quiet failure (15b is one they miss).
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the config-hash rebuild, the message text and the linker's warning; story 3's mitigation covers an early exit, not the write-call drift in 15b." · r3: "Covers the cache and config-hash mechanics, story 3's exit 3 for a session that never starts, and the linker's message; story 3's mitigation does not cover the "goes quiet" route in Claim 15b."
 
-- The `printf` output is byte-equal to `etc/long.json.txt` and parses (`FC/logs/sketch.txt`).
-- The Dockerfile ends with `USER node` (`:539`), so the first `USER node` in the sketch is redundant but harmless. Both checks run as `node` and the write as root.
-- `ENV PATH=$PATH:/usr/local/share/npm-global/bin` (`:383`) puts `claude` on the `PATH` the sketch passes through.
-- A non-zero RUN fails a build (paraphrased — no quote available because this is Docker semantics, not repo code).
+`cc-isolated.sh:989-991` recreates the container on a hash mismatch. `link-claude-home.sh:60` prints "exists and is not a symlink". The "does nothing" stub exits 3 (E3).
 
-**Evidence:** `devcontainer-config/Dockerfile:379-383,523-539`, `FC/logs/sketch.txt`
+**Evidence:** `devcontainer-config/cc-isolated.sh:984-992`, `devcontainer-config/link-claude-home.sh:56-61`, E3
 
-## Claim 23: "The self-merge floor refuses none of these paths … the never line lists only `workflows/` … A decision-log row would be refused"
+---
 
-**Location:** `DOC:249`
+## Claim 26: Build plan: paths, floor, never line, commit rules, tests
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:229-255`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers `truthrule` and `GATE_CODE` for the six planned paths; does not establish the import walk (the doc says so too).
+**Scope:** Covers the two floor rules DOC says it checked, the never line, the trailer rule and the file size; does not establish the import walk (DOC says it was not run) or the line estimates.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers the two floor lists, the never line, the decision-log refusal, the enforcement regex and the file size; does not run `floor` or the import walk, and does not address H1's GATE_CODE criterion (see Escalate)." · r3: "Covers `truthrule`, `GATE_CODE`, the never line and the trailer rule for the six planned paths; like DOC, it does not cover the import walk, and it does not settle whether H1 wants the new script added to `GATE_CODE` (see Escalate)."
 
-All six paths print `not refused by those two rules`; `docs/decisions/log.md truthrule: record`. `Self-merge never: workflows/` (`docs/dev-cycle.md:11`).
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1008-1108`, `FC/logs/floor.txt`
+E8: all six plan paths pass both rules, and `docs/decisions/log.md` is refused as a record. `docs/dev-cycle.md:11` reads `Self-merge never: workflows/`. `cc-isolated.sh` has 1,040 lines. `hooks/live-verify-gate.sh:116` gates both files and accepts `Live-verified: no — …` (:18).
 
-## Claim 24: "`Dockerfile` and `cc-isolated.sh` are enforcement files, so their commits need a `Live-verified:` trailer … writes `Live-verified: no`, with the reason"
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1009-1105`, `docs/dev-cycle.md:11`, `hooks/live-verify-gate.sh:18`, `:116`, E8
 
-**Location:** `DOC:251`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the file pattern and the documented `no` form; does not establish the hook's result on a real commit.
+---
 
-`enforcement='^devcontainer-config/(Dockerfile|devcontainer\.json|…|cc-isolated\.sh|…)'` (`hooks/live-verify-gate.sh:116`, middle elided). `Live-verified: no — <why, and what will run it>` (`:18`).
-**Evidence:** `hooks/live-verify-gate.sh:13-20,116`
+## Claim 27: "the check runs twice before the launch stops: harmless, and a few seconds"
 
-## Claim 25: Q-487's branch "changes `cc-exit-scan.sh`, `install.sh` and three spots in `test/cc-isolated-functions.bats`"; Q-490's changes the guard, its tests and one guide
-
-**Location:** `DOC:254-255`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:251`
+**Type:** Performance
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** static
+**Scope:** Covers a refusal's added time; "runs twice" is right for a normal launch (`--probe-only` probes once).
 **Legibility-target:** for-author
-**Scope:** Covers changed files and the no-overlap conclusions; does not establish that later merges are conflict-free.
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified (compound) · r3=Mostly accurate
+**Replicate annotations:** r1: "Covers the refusal path, `rebuild_hint`, `postStartCommand` skipping and Q-455 [3]; does not establish that the check in option b detects every version change (15b), nor option d's "fails closed"." · r2: "Covers the control flow and Q-455 [3]; "Fails closed ✓" for option b does not hold for the drift in 15b."
 
-The conclusions hold. Unit 1 shares no file with either branch, and unit 2 shares only the bats file, which has three hunks (`@@ -918`, `-925`, `-936`).
+"A few seconds" holds when the mod loads (exit 1). For the stall cases behind exit 3, each `claude` call may wait `timeout -k 5 "${CC_MOD_CHECK_TIMEOUT:-60}"`. A session that stalls after the hook therefore costs over a minute per probe, so over two minutes for the two. If `--version` or `validate` hangs too, it is longer.
 
-The Q-487 list is partial. That branch also changes `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `skills/dev-cycle/SKILL.md` and three more bats files (paraphrased — no quote available because the source is `git diff --name-only` output). The precise version is "among others". The Q-490 list is right, apart from docs and `runs/` files.
-**Evidence:** `git diff main...feat/git-exec-state-answer-filter --name-only`, `git diff main...fix/guard-taint-check-fail-closed --name-only`
+**Evidence:** `runs/mod-gap-design-2026-12-22/tools/cc-mod-check.sh.txt:24-31`, `devcontainer-config/cc-isolated.sh:997-1015`
 
-## Claim 26: "The hooks keep running with the file in place. [observed: liveness hook in every phase with the option; 564 verdicts]"
+---
 
-**Location:** `DOC:268`
-**Type:** Invariant
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers phases that set the option in the managed file; does not establish the 564 verdicts under the long id alone (Claim 3).
+## Claim 28: Q-487 and Q-490 branch overlap
 
-One phase with the option is an exception. `file-long-safe-mode` shows `non-managed SessionStart hook: did not run` (`managed-file.txt:391-397`), because of `--safe-mode` and not the file. The precise version is "every phase with the option except the `--safe-mode` one".
-**Evidence:** `R/results/managed-file.txt:391-407`
-
-## Claim 27: What the doc says about Q-474, Q-492 and the `hooks` symlink gap
-
-**Location:** `DOC:221`, `DOC:293-296`
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:257-259`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the entries' text and the link/wiring facts; does not establish that a swapped `hooks` link was tried.
+**Scope:** Covers file overlap at the branches' current tips; does not establish a clean merge.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers files changed at the current branch tips; does not establish that a later tip or a trial merge is clean." · r3: "Covers file overlap at the branches' current tips; does not establish a conflict-free merge."
 
-- The Q-474 paste writes `printf '{"allowManagedModsOnly": true}\n'`, and its question asks `whether a root-owned managed settings file stops a planted mod`.
-- Q-492 is a trigger in `docs/working/watching.md:288`.
-- `link-claude-home.sh:60` prints `exists and is not a symlink — leaving it alone.`
-- `hooks` is in its `ENTRIES` (`:50`), and wiring uses `{{CLAUDE_DIR}}/hooks/…`.
+`git diff --name-only main...<branch>` shows no unit 1 file on either branch. The Q-487 branch has three hunks in `test/cc-isolated-functions.bats`, near lines 918 to 943. Both branches also carry docs, and Q-490's carries `runs/` files; none are in either unit.
 
-**Evidence:** `docs/working/questions.md:110`, `docs/working/watching.md:288`, `devcontainer-config/link-claude-home.sh:50-66`, `hooks/wiring.json`
+**Evidence:** paraphrased — no quote available because the evidence is `git diff` name lists for `feat/git-exec-state-answer-filter` and `fix/guard-taint-check-fail-closed`; `docs/working/questions.md` (Q-487, Q-490)
 
-## Claim 28: The re-run instructions
+---
 
-**Location:** `DOC:297`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
+## Claim 29: Invariants, Prior art, checkable Gotchas
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:269-284`
+**Type:** Invariant / Behavioral
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers the three named scripts; does not establish a re-run of the deny probes or the 564 re-test, which the instructions do not mention.
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers temp homes in the scripts, the liveness hook in every option phase except `--safe-mode`, the relative-path refusal and the write-guard refusal; does not establish by audit what the author's session wrote.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers temp HOME and config in the stored scripts, hooks running in phases where the option is in force, and the tracer's absolute-path check; does not audit every command the author ran." · r3: "Covers the temp `HOME` and config in every stored script, the liveness hook, the absolute-path refusal and the write guard's refusal; does not establish the two history notes (the `LD_PRELOAD` attempt and the first draft with short-id override cases), which have no stored evidence."
 
-I followed them and all three scripts exited 0 with matching results. Two details are missing:
-- The binary must be at `SCRATCH/etcredir`: the scripts call `"$S/etcredir"` (`managed-file.sh.txt:24`), while the C header's build line only says `-o etcredir`.
-- The listed order matters. `mod-check-cases.sh` uses `$S/tmp` and `$S/results` without creating them (`:8,44`), and `managed-file.sh` makes them (`:13`).
+E1 shows the hook running in each such phase. E6 shows the refusal message. The write guard refused two of my own Bash commands in the way DOC:284 describes.
 
-**Evidence:** `R/tools/managed-file.sh.txt:13,24`, `R/tools/mod-check-cases.sh.txt:7-12,44`, `FC/logs/mf.txt`, `FC/logs/mf2.txt`
+**Evidence:** `runs/mod-gap-design-2026-12-22/tools/managed-file.sh.txt:12-25`, `devcontainer-config/Dockerfile:532-535`, E1, E6
 
-## Claim 29: `etcredir.c` header: "when any of its threads or child processes passes the kernel a path at or under /etc/claude-code, points that one argument at the same path under TO"
+---
 
-**Location:** `R/tools/etcredir.c.txt:1-12`; repeated at `DOC:46` ("whenever a traced process passes the kernel a path")
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers which system calls are redirected; does not establish that Claude Code uses any unhandled one. The measured results show its reads were redirected.
+## Claim 30: History notes: the `LD_PRELOAD` attempt, and the first draft's short-id cases
 
-Only the calls in `patharg` are handled: `SYS_open`, `stat`, `lstat`, `access`, `readlink`, `openat`, `openat2`, `newfstatat`, `statx`, `faccessat`, `faccessat2` and `readlinkat` (`:31-38`). Others pass through. Under the tracer `os.listdir('/etc/claude-code')` returned the stand-in, while `os.chdir` gave `No such file or directory`. The precise version is "a path to one of the open, stat, access or readlink calls". The absolute-TO check, logging, `ENETUNREACH` and exit-status claims match the code (`:56-68,97,102,126-127`).
-**Evidence:** `R/tools/etcredir.c.txt:30-38,71-145`, `FC/logs/etcredir-hdr.txt`
-
-## Claim 30: Headers of the other four tools
-
-**Location:** `R/tools/managed-file.sh.txt:2-9`, `R/tools/managed-file-2.sh.txt:2-11`, `R/tools/mod-check-cases.sh.txt:2-4,27`, `R/tools/summarize.py.txt:2`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Legibility-target:** for-author
-**Scope:** Covers header text and printed section labels against the code; does not re-judge `cc-mod-check.sh` (Claim 21b) or `etcredir.c` (Claim 29).
-
-- `mod-check-cases.sh.txt:27` prints `-- a claude that is missing, hangs up, or exits 0 doing nothing`, and the label is stored in the results. Only the missing and do-nothing cases run (`:29-31`). No hanging `claude` was tested, which is the case that fails in Claim 21b.
-- `summarize.py` says `One line per phase`, but it also prints stderr and connect lines: 27 lines for 21 phases and a header.
-- The managed-file headers hold. The diff above the `E=` line is only the two added header lines, so "unchanged" is right.
-
-**Evidence:** `R/tools/mod-check-cases.sh.txt:27-31`, `R/tools/summarize.py.txt:16-20`, `FC/logs/mf2.txt`
-
-## Claim 31: "`managed-file.sh` was written after a first draft whose override cases used the short id"; an `LD_PRELOAD` shim "was tried first and was not enough"
-
-**Location:** `DOC:279`, `DOC:281`; `R/tools/etcredir.c.txt:5-6`
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:283`, `:285`, `runs/mod-gap-design-2026-12-22/tools/etcredir.c.txt:5-6`
 **Type:** Reference
 **Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers whether the branch holds evidence for them; does not establish that they are false.
+**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=Verified (compound)
+**Replicate annotations:** r2: "Covers whether the branch evidences these notes; no result rests on them." · r3: "Covers the temp `HOME` and config in every stored script, the liveness hook, the absolute-path refusal and the write guard's refusal; does not establish the two history notes (the `LD_PRELOAD` attempt and the first draft with short-id override cases), which have no stored evidence."
+
+Neither attempt is stored on the branch (paraphrased — no quote available because the claim is about absent files). No result depends on either.
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/tools/` listing
+
+---
+
+## Claim 31: FP entries and S/H constraint references
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:94-103`, `:251`, `:281-292`
+**Type:** Reference
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
 **Legibility-target:** for-orchestrator-synthesis
-**Scope:** Covers the history claims only; does not affect any measured result.
+**Scope:** Covers that each cited FP, H and S entry exists and says what DOC uses it for; does not establish "meets every hard constraint" (`DOC:142`) against H1's own success line.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers FP-017, 120, 150, 162, 163 and H1, H2, H3, S1, S3, S8, S10 as cited; does not establish that the design meets each one (H2: 15b; H1: see Escalate)." · r3: "Covers FP-017, 120, 150, 162, 163 and S1, S3, S8, S10, H1, H2, H3 as DOC paraphrases them; DOC's C2 uses only part of H1's success line (see Escalate)."
 
-Neither the draft nor the shim is stored on the branch, which has one commit (paraphrased — no quote available because the claim covers absence of files). The author's scratch files would be needed.
-**Evidence:** `git log main..HEAD`, `R/tools/`
+FP-017, 120, 150, 162 and 163 match their glosses, and S3 does rank reuse above S8. H1's success line also says "a new gate or reviewer path is added to GATE_CODE in `scripts/lib/dev-cycle-read.sh`". DOC never says whether that applies to `scripts/cc-mod-check.sh`. See Escalate.
+
+**Evidence:** `docs/failure-patterns.md:159`, `:262`, `:292`, `:304-305`, `docs/constraints.md` (H1-H3, S1, S3, S8, S10)
+
+---
+
+## Claim 32: "Only the build check uses the real path"
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:292`
+**Type:** Architectural
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers which checks read the real `/etc/claude-code`; the conclusion, that the build check is not redundant, stands.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified (compound) · r3=Mostly accurate
+**Replicate annotations:** r1: "Covers that each cited FP, H and S entry exists and says what DOC uses it for; does not establish "meets every hard constraint" (`DOC:142`) against H1's own success line." · r2: "Covers FP-017, 120, 150, 162, 163 and H1, H2, H3, S1, S3, S8, S10 as cited; does not establish that the design meets each one (H2: 15b; H1: see Escalate)."
+
+DOC's own unit 2 runs the same script inside the container at every launch, which also reads the real path (`:10`, `:248`). Say "only the build and launch checks".
+
+**Evidence:** `docs/working/research-2026-12-22-mod-gap-design.md:10,248`
+
+---
+
+## Claim 33: "For the dev cycle": Q-474, Q-492, short-id correction, hooks link
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:294-300`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers what those entries and docs say now; does not establish whether Q-474 should be closed.
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2: "Covers Q-474, Q-492, the short-id correction, the hooks-link gap and the three-script re-run; does not cover re-running `deny-file-*` or the 564-verdict test, for which DOC gives no steps." · r3: "Covers the re-run steps for the three named scripts; does not cover re-running the `deny-file-*` or 564-verdict outputs, for which DOC gives no steps."
+
+Q-474's paste has `printf '{"allowManagedModsOnly": true}\n'`. The short-id advice is at PRIOR:186-190, and the brief's Motive repeats that form. `~/.claude/hooks` is a node-owned link into `/opt/claude-workflows/hooks` (`ls -ld`).
+
+**Evidence:** `docs/working/questions.md` (Q-474), `docs/working/watching.md` (Q-492), `docs/working/research-2026-12-22-probe-rerun-2-1-354.md:186-190`
+
+---
+
+## Claim 34: "Its literal question, whether a *root-owned* file stops a mod, has not been observed yet"
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:297`
+**Type:** Reference
+**Verdict:** Incorrect
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers whether the Q-474 paste has been run and what it showed; does not dispute that a root-owned file with the long-id option is still unobserved.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified (compound) · r2=Verified (compound) · r3=Incorrect
+**Replicate annotations:** r1: "Covers what those entries and docs say now; does not establish whether Q-474 should be closed." · r2: "Covers Q-474, Q-492, the short-id correction, the hooks-link gap and the three-script re-run; does not cover re-running `deny-file-*` or the 564-verdict test, for which DOC gives no steps."
+
+**The owner has already run the Q-474 paste.** The output is in the main checkout's uncommitted `docs/human-author/answers-12-15-26.txt`. With a root-owned file holding the top-level key, on 2.1.316, all four probes print `LOADED` under `== managed`. So the paste's own question has a result: that file does not stop the mod.
+
+Committed records in this branch mention the run:
+- `docs/roadmap.md:389`: "a host run of Q-474's paste printed 2.1.316 for the image".
+- `docs/working/cycles/cycle-2026-12-21.md:52`: "the only uncommitted answers text is Q-474's probe output".
+
+What this changes in DOC:
+- "Withdraw the paste" should say it was run and what it showed. What remains unobserved is the long-id form at the real path.
+- The same output has an empty `built-in plugins:` list on 2.1.316. That may mean the image's version lacks the policy plugin, or only that its list prints differently. It bears on "whether that version honours the option from a file is unknown" (`:216`) and supports pre-mortem story 1.
+
+Confidence is medium because the output itself is uncommitted and the loop's worktree does not hold it.
+
+**Evidence:** `/workspace/docs/human-author/answers-12-15-26.txt:37-58` (uncommitted), `docs/roadmap.md:130,389`, `docs/working/cycles/cycle-2026-12-21.md:52`, `docs/working/questions.md:110`
+
+---
+
+## Claim 35: The re-run steps
+
+**Location:** `docs/working/research-2026-12-22-mod-gap-design.md:301`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers the three scripts in the stated order; does not establish the by-hand fixture layout, since I linked the author's fixture folder.
+**Replicate verdicts:** r1=Mostly accurate · r2=Verified (compound) · r3=Verified (compound)
+**Replicate annotations:** r2: "Covers Q-474, Q-492, the short-id correction, the hooks-link gap and the three-script re-run; does not cover re-running `deny-file-*` or the 564-verdict test, for which DOC gives no steps." · r3: "Covers the re-run steps for the three named scripts; does not cover re-running the `deny-file-*` or 564-verdict outputs, for which DOC gives no steps."
+
+The steps work: E1 to E3 reproduced those results. They leave out four of the stored result files. `deny-file-both`, `-empty` and `-hooksonly` came from the earlier unit's `modgap-deny-fake.sh` run under `etcredir`, which nothing on the branch says. `retest-under-file.txt` names its script, but not the command. Precise version: add one line for each. My E7 command is one that works; it needs that script's `BASE=` line changed and the re-test harness folder.
+
+**Evidence:** `docs/working/research-2026-12-22-mod-gap-design.md:72`, `:301`, `runs/mod-gap-design-2026-12-22/results/retest-under-file.txt:1-2`, E1, E2, E3, E7
+
+---
+
+## Claim 36: Headers of the other scripts
+
+**Location:** `runs/mod-gap-design-2026-12-22/tools/managed-file-2.sh.txt:2-11`
+**Type:** Behavioral / Configuration
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `managed-file.sh`, `managed-file-2.sh`, `mod-check-cases.sh` and `summarize.py`; only `managed-file-2.sh`'s header needs a change.
+**Legibility-target:** for-author
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate (compound) · r3=Mostly accurate (compound)
+**Replicate annotations:** r1: "Covers these headers apart from `cc-mod-check`'s exit-3 "dud mod" wording, judged in 15b." · r3: "Covers these four scripts' headers and inline comments; `cc-mod-check.sh`'s exit comments are under Claim 15b."
+
+- "The part above the line that sets E is managed-file.sh's, unchanged" is true for the code (`diff` is empty).
+- The copied header no longer fits its own file. It says `usage: managed-file.sh SCRATCH` (`:10`). It also says "Phases named *-nofile use an empty stand-in directory" (`:8`), but its empty-directory phases are `envvar-dir-only`, `envvar-file-only` and `more-paths-empty`.
+- The other three headers match what the scripts did in E1.
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/tools/managed-file-2.sh.txt:1-12`, `runs/mod-gap-design-2026-12-22/tools/managed-file-2.sh.txt:104-137`, `F/setup-run.out`
+
+---
+
+## Claim 37: `managed-file-2.sh` usage line
+
+**Location:** `runs/mod-gap-design-2026-12-22/tools/managed-file-2.sh.txt:10`
+**Type:** Staleness
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers the header; its "above the line that sets E … unchanged" claim holds for the code.
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2: "Covers `managed-file.sh`, `managed-file-2.sh`, `mod-check-cases.sh` and `summarize.py`; only `managed-file-2.sh`'s header needs a change." · r3: "Covers these four scripts' headers and inline comments; `cc-mod-check.sh`'s exit comments are under Claim 15b."
+
+The line reads `# usage: managed-file.sh SCRATCH`, copied from the first script. It should name `managed-file-2.sh`. The arguments are right.
+
+**Evidence:** `runs/mod-gap-design-2026-12-22/tools/managed-file-2.sh.txt:2-11`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 21b** (`R/tools/cc-mod-check.sh.txt:8`): a timeout after the liveness hook gives exit 0, "refused both planted mods", not 3. The header, or the sketch's logic, needs to change before unit 1 copies it. `DOC:98` and `DOC:220` lean on it.
+- **Claim 19** (r1's 15b): "Exit 0: both refused" and "3 cannot tell (… dud mod)"
+- **Claim 20** (r2's 24a): cc-mod-check header: "0 as expected; … 3 cannot tell (no session, one that did not finish, dud mod)"
+- **Claim 34** (r3's 23b): "Its literal question, whether a *root-owned* file stops a mod, has not been observed yet"
 
 ### Stale
-- None.
+None.
 
 ### Mostly Accurate
-- **Claim 3** (`DOC:11`, `DOC:86`): the 564 verdicts ran under the both-ids file, not the long-id file the doc picks.
-- **Claim 8** (`DOC:40`): the second probe runs only when the first one fails.
-- **Claim 18** (`DOC:88`): the 1.3 s is one untraced control run; mine took 1.95 s.
-- **Claim 25** (`DOC:254`): the Q-487 branch also changes scripts, a skill and three more bats files; the no-overlap conclusion holds.
-- **Claim 26** (`DOC:268`): the hook did not run in the `--safe-mode` phase, which has the option.
-- **Claim 28** (`DOC:297`): say the binary goes at `SCRATCH/etcredir` and that the order matters.
-- **Claim 29** (`R/tools/etcredir.c.txt:1-4`, `DOC:46`): only open, stat, access and readlink calls are redirected.
-- **Claim 30** (`R/tools/mod-check-cases.sh.txt:27`): the label says "hangs up", but no such case runs.
+- **Claim 3** (r3's 2b): "A file written as recommended would have shipped inert."
+- **Claim 7** (r3's 6): The ten-row results table
+- **Claim 8** (r3's 7): The "attempts to undo" list
+- **Claim 11** (r2's 10): "What stays inferred": is anything inferred presented as measured?
+- **Claim 13** (r1's 11b): "one check took 1.3 to 2.0 seconds in the sandbox (three untraced runs, on a loaded machine)"
+- **Claim 14** (r3's 12): Design choice 1 (candidates, M/I labels, prunings, survivors)
+- **Claim 15** (r2's 12b): "Prior pruning grep: no matches found … (…; the hits concerned installs and repo splits)"
+- **Claim 21** (r1's 15c): "the mods load about a second after it [the liveness hook]"
+- **Claim 27** (r3's 19b): "the check runs twice before the launch stops: harmless, and a few seconds"
+- **Claim 32** (r3's 22b): "Only the build check uses the real path"
+- **Claim 35** (r1's 23b): The re-run steps
+- **Claim 36** (r2's 24b): Headers of the other scripts
+- **Claim 37** (r1's 24b): `managed-file-2.sh` usage line
 
 ### Unverifiable
-- **Claim 31** (`DOC:279,281`): the first draft and the `LD_PRELOAD` attempt are not stored.
+- **Claim 24** (r1's 17b): "any non-zero exit fails the build" and "Docker otherwise reuses the cached install layer"
+- **Claim 30** (r1's 21b): History notes: the `LD_PRELOAD` attempt, and the first draft's short-id cases
 
-The header counts verdict entries: 31 numbered claims, with Claim 21 split into 21a and 21b, make 32 entries: 22 verified, 8 mostly accurate, 1 incorrect, 1 unverifiable. **Use these figures; the header's Summary line miscounts.**
+## Escalations
 
-## Goal-Alignment Note
+- The sketch's "refused" is a behavioural defect on the launch path, where no control step runs (r1, r2, r3; `RUN/tools/cc-mod-check.sh.txt:37-42`; addressee: orchestrator, security-reviewer). Read by all four critics.
+- H1 asks that a new gate path join `GATE_CODE` in `scripts/lib/dev-cycle-read.sh`; the build plan does not say whether the check script counts (r1, r2, r3; `docs/constraints.md:4`, DOC:253; addressee: orchestrator). Taken up by the security, API and tech-debt critics.
+- The probes ran with feature flags off and real sessions run with them on (r1; DOC:77; addressee: security-reviewer). Security finding 4.
+- The Q-474 host paste has been run; its output is in an uncommitted file of the owner's (r3; DOC:297; addressee: orchestrator). Confirmed by the orchestrator.
 
-- **Success criterion:** "a fact-check report in the skill's format, with the header lines `**Commit:** <HEAD short SHA>` and `**Replication:** k=1 (loop pass, decision 031)`."
-- **Answered:** all ten listed areas. The three stored probe scripts were re-run and matched. The central findings hold: long id works, short id is inert in the file, the drop-in works, and the bad-file behaviours are as described.
-- **Out of scope:** whether the pick is right, code quality, and the size and effort estimates. I did not re-run the 564 verdicts or the fake-API deny probes, and did not re-run the doc's "Prior pruning grep" (`DOC:92`) exactly as described.
-- **Escalate:**
-  - Claim 21b: the check that both build units depend on can pass without having seen the mods get their chance to load.
-  - Claim 4: the re-run doc's warning that older releases may ignore the long id is not answered in the design doc.
-  - `docs/reviews/hallucination-patterns.md` was not updated, because this pass may not edit the repo. No verdict here is a fabricated symbol, so no entry is due.
+## Verdict stability
+
+- Clusters: 37. All reporting replicates agreed: 23. Disagreed: 14.
+  - Claim 3: r1=Verified (compound) · r2=Verified (compound) · r3=Mostly accurate
+  - Claim 7: r1=Verified · r2=Verified · r3=Mostly accurate
+  - Claim 8: r1=Verified · r2=Verified · r3=Mostly accurate
+  - Claim 11: r1=Verified · r2=Mostly accurate · r3=Verified
+  - Claim 13: r1=Mostly accurate · r2=Mostly accurate · r3=Unverifiable
+  - Claim 14: r1=Verified · r2=Verified · r3=Mostly accurate
+  - Claim 15: r1=Verified (compound) · r2=Mostly accurate · r3=Mostly accurate (compound)
+  - Claim 24: r1=Unverifiable · r2=Verified (compound) · r3=Verified (compound)
+  - Claim 27: r1=Verified (compound) · r2=Verified (compound) · r3=Mostly accurate
+  - Claim 30: r1=Unverifiable · r2=Unverifiable · r3=Verified (compound)
+  - Claim 32: r1=Verified (compound) · r2=Verified (compound) · r3=Mostly accurate
+  - Claim 34: r1=Verified (compound) · r2=Verified (compound) · r3=Incorrect
+  - Claim 35: r1=Mostly accurate · r2=Verified (compound) · r3=Verified (compound)
+  - Claim 36: r1=Verified · r2=Mostly accurate (compound) · r3=Mostly accurate (compound)
+- Agreement rate: 62%.
