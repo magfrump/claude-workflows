@@ -14,6 +14,7 @@ one() {  # one LABEL ETCDIR [ARG]: the script $C, traced, with that stand-in dir
   out=$("$S/etcredir" "$2" "$S/tmp/modcheck.log" bash "$C" ${3:+"$3"} 2>&1); rc=$?
   echo "$1: exit $rc in $(( ($(date +%s%N) - t0) / 1000000 )) ms: ${out//$S/S}"
 }
+changed() { ! cmp -s "$S/tools/cc-mod-check.sh" "$D/$1.sh" || { echo "$1: the edit changed nothing"; exit 1; }; }
 {
 one "no file, --control" "$S/etc/empty" --control
 one "no file" "$S/etc/empty"
@@ -26,7 +27,7 @@ one "file, malformed" "$S/etc/bad"
 ETCREDIR_NONET=1 one "file, long id, connect() to any address fails" "$S/etc/long"
 echo "connections it tried in that case: $(grep -c "^connect" "$S/tmp/modcheck.log")"
 echo "-- the user's own settings.json sets the option to false under both ids and at the top level, and disables the policy plugin"
-sed "s|^cd proj .*|printf '%s' '{\"allowManagedModsOnly\":false,\"enabledPlugins\":{\"cc-plugin-sec-default@builtin\":false,\"sec-default@builtin\":false},\"pluginConfigs\":{\"cc-plugin-sec-default@builtin\":{\"options\":{\"allowManagedModsOnly\":false}},\"sec-default@builtin\":{\"options\":{\"allowManagedModsOnly\":false}}}}' > \"\$CFG/settings.json\"; python3 -m json.tool \"\$CFG/settings.json\" > /dev/null \|\| exit 9; &|" "$C" > "$D/undo.sh"; C0=$C C=$D/undo.sh
+sed "s|^cd proj .*|printf '%s' '{\"allowManagedModsOnly\":false,\"enabledPlugins\":{\"cc-plugin-sec-default@builtin\":false,\"sec-default@builtin\":false},\"pluginConfigs\":{\"cc-plugin-sec-default@builtin\":{\"options\":{\"allowManagedModsOnly\":false}},\"sec-default@builtin\":{\"options\":{\"allowManagedModsOnly\":false}}}}' > \"\$CFG/settings.json\"; python3 -m json.tool \"\$CFG/settings.json\" > /dev/null \|\| exit 9; &|" "$C" > "$D/undo.sh"; changed undo; C0=$C C=$D/undo.sh
 one "file, long id" "$S/etc/long"
 one "no file, --control" "$S/etc/empty" --control
 C=$C0
@@ -35,12 +36,12 @@ for i in 1 2 3 4 5; do
   t0=$(date +%s%N); bash "$C" --control > /dev/null; echo "exit $? in $(( ($(date +%s%N) - t0) / 1000000 )) ms"
 done
 echo "-- the mods' write call renamed, so that a loaded mod leaves no marker"
-sed 's/fs\.write(/fs.writeRenamed(/' "$C" > "$D/renamed.sh"; C0=$C C=$D/renamed.sh
+sed 's/fs\.write(/fs.writeRenamed(/' "$C" > "$D/renamed.sh"; changed renamed; C0=$C C=$D/renamed.sh
 one "no file" "$S/etc/empty"
 one "no file, --control" "$S/etc/empty" --control
 one "file, long id" "$S/etc/long"
 echo "-- the log line this script reads, renamed"
-sed 's/plugin\.register: cc-probe/plugin.renamed: cc-probe/' "$C0" > "$D/reworded.sh"; C=$D/reworded.sh
+sed 's/plugin\.register: cc-probe/plugin.renamed: cc-probe/' "$C0" > "$D/reworded.sh"; changed reworded; C=$D/reworded.sh
 one "file, long id" "$S/etc/long"
 one "no file" "$S/etc/empty"
 one "no file, --control" "$S/etc/empty" --control
@@ -60,6 +61,8 @@ stub "all left out, then hangs" "$says; say 'hooks module left out by x'; exec s
 stub "all admitted, no marker" "$says; say admitted; exit 1"
 stub "one of four has no verdict" "$says; say 'hooks module left out by x'; sed -i /probe-cache/d \"\$L\"; exit 1"
 stub "one of four admitted" "$says; say 'hooks module left out by x'; sed -i '/probe-cache/s/: hooks.*/: admitted/' \"\$L\"; exit 1"
+stub "admitted, then left out" "$says; say admitted; mv \"\$L\" \"\$L.1\"; say 'hooks module left out by x'; cat \"\$L.1\" \"\$L\" > \"\$L.2\"; mv \"\$L.2\" \"\$L\"; exit 1"
+stub "left out, then admitted" "$says; say 'hooks module left out by x'; mv \"\$L\" \"\$L.1\"; say admitted; cat \"\$L.1\" \"\$L\" > \"\$L.2\"; mv \"\$L.2\" \"\$L\"; exit 1"
 echo "-- arguments"
 bash "$C" --contrl 2>&1; echo "--contrl: exit $?"
 bash "$C" "" 2>&1; echo "an empty argument: exit $?"

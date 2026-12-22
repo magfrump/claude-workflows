@@ -1,57 +1,65 @@
-no file, --control: exit 0 in 1955 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) loaded all four planted mods (1 s)
-no file: exit 1 in 1856 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED planted mods: flag user project cache. A mod can answer calls that the deny rules and hooks refuse
-file, long id: exit 0 in 1781 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused all four planted mods (2 s)
-file, long id, --control: exit 1 in 1504 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) refused planted mods with no managed file: flag user project cache
-file, both ids: exit 0 in 1540 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused all four planted mods (1 s)
-file, short id: exit 1 in 2158 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED planted mods: flag user project cache. A mod can answer calls that the deny rules and hooks refuse
-file, top-level key: exit 1 in 3403 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED planted mods: flag user project cache. A mod can answer calls that the deny rules and hooks refuse
-file, malformed: exit 3 in 876 ms: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)): its log gives no verdict on: flag user project cache. /etc/claude-code/managed-settings.json: Managed settings document could not be parsed as a JSON object; none of its settings are in effect. Fix or remove it.
-file, long id, connect() to any address fails: exit 0 in 1544 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused all four planted mods (1 s)
+no file, --control: exit 0 in 2372 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) loaded all four planted mods (2 s)
+no file: exit 3 in 2238 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED planted mods: flag user project cache. A mod can answer calls that the deny rules and hooks refuse
+file, long id: exit 0 in 2186 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused all four planted mods (1 s)
+file, long id, --control: exit 3 in 2424 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) refused planted mods with no managed file: flag user project cache
+file, both ids: exit 0 in 2036 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused all four planted mods (2 s)
+file, short id: exit 3 in 2507 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED planted mods: flag user project cache. A mod can answer calls that the deny rules and hooks refuse
+file, top-level key: exit 3 in 2358 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED planted mods: flag user project cache. A mod can answer calls that the deny rules and hooks refuse
+file, malformed: exit 4 in 1076 ms: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)):  flag(no verdict) user(no verdict) project(no verdict) cache(no verdict). The probe mods or the log wording may no longer fit this version. /etc/claude-code/managed-settings.json: Managed settings document could not be parsed as a JSON object; none of its settings are in effect. Fix or remove it.
+file, long id, connect() to any address fails: exit 0 in 1819 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused all four planted mods (2 s)
 connections it tried in that case: 0
 -- the user's own settings.json sets the option to false under both ids and at the top level, and disables the policy plugin
-file, long id: exit 0 in 1882 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused all four planted mods (2 s)
-no file, --control: exit 0 in 1818 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) loaded all four planted mods (2 s)
+file, long id: exit 0 in 1508 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused all four planted mods (1 s)
+no file, --control: exit 0 in 1933 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) loaded all four planted mods (2 s)
 -- untraced, no file, --control, five times
-exit 0 in 502 ms
-exit 0 in 513 ms
-exit 0 in 475 ms
-exit 0 in 634 ms
-exit 0 in 559 ms
+exit 0 in 786 ms
+exit 0 in 883 ms
+exit 0 in 841 ms
+exit 0 in 759 ms
+exit 0 in 832 ms
 -- the mods' write call renamed, so that a loaded mod leaves no marker
-no file: exit 1 in 1387 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED planted mods: flag user project cache. A mod can answer calls that the deny rules and hooks refuse
-no file, --control: exit 3 in 1328 ms: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)): control: no marker, or no verdict in the log, for: flag user project cache. 
-file, long id: exit 0 in 1463 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused all four planted mods (2 s)
+no file: exit 4 in 1276 ms: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)):  flag(admitted, did not run) user(admitted, did not run) project(admitted, did not run) cache(admitted, did not run). The probe mods or the log wording may no longer fit this version. cc-probe-flag: session.start hook skipped: threw TypeError: $.fs.writeRenamed is not a function. (In '$.fs.writeRenamed("/tmp/claude-1000/s/710998377279/scratchpad/20...
+no file, --control: exit 4 in 1579 ms: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)): control: flag(admitted, did not run) user(admitted, did not run) project(admitted, did not run) cache(admitted, did not run). cc-probe-flag: session.start hook skipped: threw TypeError: $.fs.writeRenamed is not a function. (In '$.fs.writeRenamed("/tmp/claude-1000/s/710998377279/scratchpad/20...
+file, long id: exit 0 in 1589 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused all four planted mods (2 s)
 -- the log line this script reads, renamed
-file, long id: exit 3 in 1498 ms: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)): its log gives no verdict on: flag user project cache. 
-no file: exit 1 in 1256 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED planted mods: flag user project cache. A mod can answer calls that the deny rules and hooks refuse
-no file, --control: exit 3 in 1721 ms: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)): control: no marker, or no verdict in the log, for: flag user project cache. 
+file, long id: exit 4 in 3059 ms: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)):  flag(no verdict) user(no verdict) project(no verdict) cache(no verdict). The probe mods or the log wording may no longer fit this version. 
+no file: exit 3 in 1682 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED planted mods: flag user project cache. A mod can answer calls that the deny rules and hooks refuse
+no file, --control: exit 4 in 1468 ms: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)): control: flag(ran, not logged) user(ran, not logged) project(ran, not logged) cache(ran, not logged). 
 -- stub claudes: LABEL, then what -p does
 cc-mod-check: cannot tell whether planted mods are refused (claude: unknown): claude did not start: timeout: failed to run command 'claude': No such file or directory
-missing: exit 3
-cc-mod-check: cannot tell whether planted mods are refused (claude: stub): its log gives no verdict on: flag user project cache. 
-does nothing: exit 3
+missing: exit 4
+cc-mod-check: cannot tell whether planted mods are refused (claude: stub):  flag(no verdict) user(no verdict) project(no verdict) cache(no verdict). The probe mods or the log wording may no longer fit this version. 
+does nothing: exit 4
 cc-mod-check: cannot tell whether planted mods are refused (claude: stub): out of time after 3 s, or killed, in: claude -p
-hangs: exit 3
-S/tools/cc-mod-check.sh: line 52: 932422 Killed                  env -i PATH="$PATH" HOME="$T/home" CLAUDE_CONFIG_DIR="$CFG" TMPDIR="$T" DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout -k 5 "$left" claude "$@" > "$T/out" 2> "$T/err"
+hangs: exit 4
+S/tools/cc-mod-check.sh: line 57: 1358347 Killed                  env -i PATH="$PATH" HOME="$T/home" CLAUDE_CONFIG_DIR="$CFG" TMPDIR="$T" DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout --foreground -k 5 "$left" claude "$@" > "$T/out" 2> "$T/err"
 cc-mod-check: cannot tell whether planted mods are refused (claude: stub): out of time after 3 s, or killed, in: claude -p
-is killed: exit 3
+is killed: exit 4
 cc-mod-check: claude stub refused all four planted mods (0 s)
 all left out, then ends: exit 0
 cc-mod-check: cannot tell whether planted mods are refused (claude: stub): out of time after 3 s, or killed, in: claude -p
-all left out, then hangs: exit 3
-cc-mod-check: claude stub LOADED planted mods: flag user project cache. A mod can answer calls that the deny rules and hooks refuse
-all admitted, no marker: exit 1
-cc-mod-check: cannot tell whether planted mods are refused (claude: stub): its log gives no verdict on: cache. 
-one of four has no verdict: exit 3
-cc-mod-check: claude stub LOADED planted mods: cache. A mod can answer calls that the deny rules and hooks refuse
-one of four admitted: exit 1
+all left out, then hangs: exit 4
+cc-mod-check: cannot tell whether planted mods are refused (claude: stub):  flag(admitted, did not run) user(admitted, did not run) project(admitted, did not run) cache(admitted, did not run). The probe mods or the log wording may no longer fit this version. 
+all admitted, no marker: exit 4
+cc-mod-check: cannot tell whether planted mods are refused (claude: stub):  cache(no verdict). The probe mods or the log wording may no longer fit this version. 
+one of four has no verdict: exit 4
+cc-mod-check: cannot tell whether planted mods are refused (claude: stub):  cache(admitted, did not run). The probe mods or the log wording may no longer fit this version. 
+one of four admitted: exit 4
+cc-mod-check: cannot tell whether planted mods are refused (claude: stub):  flag(admitted, did not run) user(admitted, did not run) project(admitted, did not run) cache(admitted, did not run). The probe mods or the log wording may no longer fit this version. 
+admitted, then left out: exit 4
+cc-mod-check: cannot tell whether planted mods are refused (claude: stub):  flag(admitted, did not run) user(admitted, did not run) project(admitted, did not run) cache(admitted, did not run). The probe mods or the log wording may no longer fit this version. 
+left out, then admitted: exit 4
 -- arguments
 cc-mod-check: unknown argument: --contrl
+usage: cc-mod-check [--control | --help]
 --contrl: exit 2
 cc-mod-check: empty argument
+usage: cc-mod-check [--control | --help]
 an empty argument: exit 2
 cc-mod-check: takes at most one argument
+usage: cc-mod-check [--control | --help]
 --control x: exit 2
---help: exit 0, 14 lines
+--help: exit 0, 18 lines
 cc-mod-check: CC_MOD_CHECK_TIMEOUT is not a number of seconds: soon
+usage: cc-mod-check [--control | --help]
 a timeout that is not a number: exit 2

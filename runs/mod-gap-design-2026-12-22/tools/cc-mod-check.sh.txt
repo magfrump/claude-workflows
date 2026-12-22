@@ -1,33 +1,38 @@
 #!/bin/bash
 # SKETCH for the design doc, not installed anywhere. Plants four harmless mods in a
 # throwaway config, one per load path, starts one logged-out session of the claude on
-# PATH, and reads what Claude Code decided about each. Meant for inside cc-isolated.
+# PATH, and reads what Claude Code decided about each.
+# WHERE THIS RUNS: inside cc-isolated only. A bare host has no managed file, so there
+# it reports that the mods load, which is true and expected.
 # usage: cc-mod-check [--control | --help]
 #   no argument: the managed file must keep every mod out (image build, each launch)
 #   --control:   every mod must load (image build, before the managed file exists), so
 #                that a later refusal means the file worked
-# Exit: 0 as expected; 1 the opposite, for at least one mod; 2 bad usage; 3 cannot
-# tell (no session, out of time, or no verdict this script can read on some mod).
+# Exit: 0 as expected; 1 an error in the script; 2 bad usage; 3 the opposite, for at
+# least one mod; 4 cannot tell (no session, out of time, or no clear verdict on some mod).
+# 3 and 4 mean "found" and "could not finish", as in cc-isolated.
 # A mod that loads writes a marker file; Claude Code's debug log also holds one line
 # per mod, "admitted" or "left out". "Refused" needs that line: a missing marker alone
 # also fits a mod that loaded but could not write.
+# "Refused" covers a logged-out session with feature flags off, nothing more.
 # Makes no network request. CC_MOD_CHECK_TIMEOUT (seconds, default 60) is the limit
 # for the whole run, for tests.
 set -u
 exec < /dev/null
 say() { echo "cc-mod-check: $*"; }
+usage() { say "$*" >&2; echo "usage: cc-mod-check [--control | --help]" >&2; exit 2; }
 want=refused
-[ $# -le 1 ] || { say "takes at most one argument" >&2; exit 2; }
+[ $# -le 1 ] || usage "takes at most one argument"
 case "${1-}" in
-  "") [ $# -eq 0 ] || { say "empty argument" >&2; exit 2; } ;;
+  "") [ $# -eq 0 ] || usage "empty argument" ;;
   --control) want=loaded ;;
   -h|--help) sed -n '2,/^set -u/{/^#/s/^# \{0,1\}//p}' "$0"; exit 0 ;;
-  *) say "unknown argument: $1" >&2; exit 2 ;;
+  *) usage "unknown argument: $1" ;;
 esac
 LIMIT=${CC_MOD_CHECK_TIMEOUT:-60}
-[[ "$LIMIT" =~ ^[1-9][0-9]{0,3}$ ]] || { say "CC_MOD_CHECK_TIMEOUT is not a number of seconds: $LIMIT" >&2; exit 2; }
+[[ "$LIMIT" =~ ^[1-9][0-9]{0,3}$ ]] || usage "CC_MOD_CHECK_TIMEOUT is not a number of seconds: $LIMIT"
 SECONDS=0 v=unknown
-unsure() { say "cannot tell whether planted mods are refused (claude: $v): $*" >&2; exit 3; }
+unsure() { say "cannot tell whether planted mods are refused (claude: $v): $*" >&2; exit 4; }
 T=$(mktemp -d) && cd "$T" || unsure "no temp dir"
 trap 'cd /; rm -rf -- "$T"' EXIT
 CFG=$T/home/.claude MKT=claude-plugins-official
@@ -50,10 +55,11 @@ printf '{"enabledPlugins":{"cc-probe-cache@%s":true}}\n' "$MKT" > on.json
 printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\n' "$T/proj" > "$CFG/.claude.json"
 cd proj || unsure "no temp dir"
 run() {  # one deadline for every call; a call that hits it ends the check
+  # --foreground: without it a Ctrl-C at the terminal does not reach claude
   local left=$((LIMIT - SECONDS)) rc
   [ "$left" -gt 0 ] || unsure "out of time after $LIMIT s"
   env -i PATH="$PATH" HOME="$T/home" CLAUDE_CONFIG_DIR="$CFG" TMPDIR="$T" DISABLE_AUTOUPDATER=1 \
-    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout -k 5 "$left" claude "$@" > "$T/out" 2> "$T/err"
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout --foreground -k 5 "$left" claude "$@" > "$T/out" 2> "$T/err"
   rc=$?
   case $rc in
     124|137) unsure "out of time after $LIMIT s, or killed, in: claude $1" ;;
@@ -62,23 +68,26 @@ run() {  # one deadline for every call; a call that hits it ends the check
   return $rc
 }
 run --version && v=$(head -n 1 "$T/out")
-# The exit status is not used: a logged-out session always ends with 1.
-run -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/flag" --settings "$T/on.json" --debug-file "$T/debug.log"
-in='' out='' dud='' none=''
+# The exit status and output are not used: a logged-out session always ends with 1, and
+# the debug log holds the verdicts.
+run -p hi --tools "" --strict-mcp-config --plugin-dir "$T/flag" --settings "$T/on.json" --debug-file "$T/debug.log"
+ran='' out='' odd=''
 for m in flag user project cache; do
-  verdict=$(grep -F "plugin.register: cc-probe-$m (" "$T/debug.log" 2>/dev/null | tail -n 1)
-  if [ -e "$T/marker-$m" ] && [[ "$verdict" == *": admitted"* ]]; then in+=" $m"
-  elif [ -e "$T/marker-$m" ] || [[ "$verdict" == *": admitted"* ]]; then dud+=" $m"
-  elif [[ "$verdict" == *"left out"* ]]; then out+=" $m"
-  else none+=" $m"; fi
+  # Every line counts: one "admitted" outweighs any "left out" before or after it.
+  verdicts=$(grep -F "plugin.register: cc-probe-$m (" "$T/debug.log" 2>/dev/null)
+  if [ -e "$T/marker-$m" ]; then
+    ran+=" $m"; [[ "$verdicts" == *": admitted"* ]] || odd+=" $m(ran, not logged)"
+  elif [[ "$verdicts" == *": admitted"* ]]; then odd+=" $m(admitted, did not run)"
+  elif [[ "$verdicts" == *"left out"* ]]; then out+=" $m"
+  else odd+=" $m(no verdict)"; fi
 done
 took="$SECONDS s"
 if [ $want = refused ]; then
-  [ -z "$in$dud" ] || { say "claude $v LOADED planted mods:$in$dud. A mod can answer calls that the deny rules and hooks refuse" >&2; exit 1; }
-  [ -z "$none" ] || unsure "its log gives no verdict on:$none. $(head -c 300 "$T/err")"
+  [ -z "$ran" ] || { say "claude $v LOADED planted mods:$ran. A mod can answer calls that the deny rules and hooks refuse" >&2; exit 3; }
+  [ -z "$odd" ] || unsure "$odd. The probe mods or the log wording may no longer fit this version. $(head -c 300 "$T/err")"
   say "claude $v refused all four planted mods ($took)"
 else
-  [ -z "$out" ] || { say "control: claude $v refused planted mods with no managed file:$out" >&2; exit 1; }
-  [ -z "$dud$none" ] || unsure "control: no marker, or no verdict in the log, for:$dud$none. $(head -c 300 "$T/err")"
+  [ -z "$out" ] || { say "control: claude $v refused planted mods with no managed file:$out" >&2; exit 3; }
+  [ -z "$odd" ] || unsure "control:$odd. $(head -c 300 "$T/err")"
   say "control: claude $v loaded all four planted mods ($took)"
 fi

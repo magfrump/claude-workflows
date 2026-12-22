@@ -1,5 +1,5 @@
 #!/bin/bash
-# Second set of phases (the environment variable, --add-dir, --plugin-url). The part
+# Second set of phases (the environment variable, --add-dir, --plugin-url). The code
 # above the line that sets E is managed-file.sh's, unchanged.
 # Does a managed settings FILE stop a planted mod, as the --managed-settings flag
 # did? The mods, load paths and liveness hook are those of
