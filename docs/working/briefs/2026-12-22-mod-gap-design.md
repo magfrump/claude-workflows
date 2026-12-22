@@ -34,3 +34,4 @@ Paths: docs/working/briefs/2026-12-22-mod-gap-design.md docs/working/research-20
 - Any change to `hooks/`, `devcontainer-config/`, settings wiring or the earlier research docs.
 - A live `claude -p` run against the real model, or a write to the real home config directory or `/etc`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+Dispatched: 1
