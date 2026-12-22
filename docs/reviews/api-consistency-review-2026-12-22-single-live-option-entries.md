@@ -1,197 +1,148 @@
-Commit: b16bad91
+Commit: aeeb02ee
 
-# API Consistency Review — research/single-live-option-entries, full branch at b16bad91 (confirming pass)
+# API Consistency Review — research/single-live-option-entries, full branch at aeeb02ee (last confirming pass)
 
-**Scope:** `git diff 48f27327...HEAD`; one file under review, `docs/working/research-2026-12-22-single-live-option-entries.md` ("doc"). Contract: the merge-entry grammar.
+**Scope:** `git diff 48f27327...HEAD`. One file is under review: `docs/working/research-2026-12-22-single-live-option-entries.md` ("doc"). The contract is the merge-entry grammar.
 **Date:** 2026-12-22
-**Based on:** fcsum2.md (F1-F8 not re-reported), shared2.md, and the pass 1 rubric.
+**Based on:** fcsum3.md (G1-G6 and its caveats are not re-reported), shared3.md, and the rubric at b16bad91.
 
-**Result:** no Breaking finding. 3 Inconsistent, 2 Minor, 1 Informational, all in draft wording for a later owner-reviewed unit. The pick is not affected. All 11 earlier API rows are fixed. The brief's six criteria are met, with one weakness in a worked example (finding 1).
+**Result:** no Breaking finding. There are 2 Inconsistent and 1 Minor, all in draft wording for the later, owner-reviewed unit. The pick is not affected. The six API rows are fixed, though A23 leaves a remainder (finding 2). The six acceptance criteria are met. Findings 1 and 2 would change what a cycle writes or does, so fix them here or name them for the build unit.
 
 ## Baseline Conventions
 
 - **Entry order** (`skills/dev-cycle/SKILL.md:141-146`): question, `**If you say no:**`, the lines needed to decide, the options table, the grammar's closing lines, then verbatim text.
-- **Labels** are bold, sentence case, ending in a colon: `**If you say no:**`, `**How it was reviewed:**`, `**What an attacker would want here:**`, `**Why it's yours:**`.
-- **Unreadable is never empty** (`SKILL.md:951-970`): the `How it was reviewed` line has its own wording for a failed read, for "no rubric", and for "docs only: no rubric expected".
-- **Answers are bare numbers.** "a bare `[2]` is a complete instruction, and everything needed to act on it must already be in the entry" (global grammar). `docs/audiences/owner.md` gives about 73% bare numbers.
-- **Why a brief is review** has a fixed home (`SKILL.md:1111-1131`): by-choice briefs say it in the brief. Path-held briefs need not, and the cycle record's `8.` line carries the reason.
+- **Labels:** bold, sentence case, colon at the end (`**How it was reviewed:**`, `**What an attacker would want here:**`).
+- **Failed read:** it has its own wording and never reads as "none" (`SKILL.md:951-970`).
+- **Rubric status words:** a closed vocabulary in `skills/code-review/references/rubric.md:213-230`.
+- **Answers:** a bare option number is a complete instruction (global grammar). `[3]` maps to `done` and re-dispatches the brief (`SKILL.md:1047`).
 
 ## Name-Pattern Audit
 
 | New name | Category | Closest existing | Precedent path | Verdict |
 |---|---|---|---|---|
-| `**Open points:**` | entry line | `**If you say no:**`, `**How it was reviewed:**`, `**Why it's yours:**` | `skills/dev-cycle/SKILL.md:115,952`; `global-instructions/` grammar | Consistent in shape. "Open" already means an unfixed rubric row and an unanswered entry, but the uses are related and the line's text separates them |
-| `You are asked because REASON.` | fixed clause | `**Why it's yours:**` | global grammar | Consistent. It replaces that line for merge entries only, and says so |
-| `none that the record shows` | value | "none open", "docs only: no rubric expected" | `SKILL.md:954,967` | Consistent, properly hedged |
-| `not checked: WHY` | value | "the gate could not check PATH: REASON" | `SKILL.md:956-959` | Consistent in intent. See findings 2 and 4 for where it is dropped or over-applied |
+| `**Open points:**` | entry line | `**If you say no:**`, `**How it was reviewed:**`, `**Why it's yours:**` | `skills/dev-cycle/SKILL.md:115,952`; global grammar | Consistent |
+| `You are asked because REASON.` | fixed clause | `**Why it's yours:**` | global grammar | Consistent; replaces that line on merge entries only, and says so |
+| `none that the record shows` | value | "none open", "docs only: no rubric expected" | `SKILL.md:954,967` | Consistent, hedged |
+| `not checked: WHY` | value | "the gate could not check PATH: REASON" | `SKILL.md:956` | Consistent |
+| `none open; settled by you: ...` | value | "one line quoting it with its PATH:LINE" | `SKILL.md:134` | Consistent |
+| `Deferred or Won't-Fix row` | status words used as a filter | `Acknowledged`, `Won't-Fix`, `Deferred`, `Waived` | `skills/code-review/references/rubric.md:220-230` | Incomplete: finding 1 |
 | `STAMP`, `PATHS`, `WHAT`, `REASON` | placeholders | `WHAT`, `REASON`, `TIP`, `SHA12` | `SKILL.md:919,952,988` | Consistent |
 
 ## Findings
 
-#### 1. REASON can say "without giving a reason" when the skill records one elsewhere, and the Q-462 example does
+#### 1. The limits bullet reads "Deferred or Won't-Fix" rows and leaves out `Acknowledged`, the usual status for a standing amber
 
 **Severity:** Inconsistent
-**Location:** doc:233-237 (draft), doc:267 (example)
-**Move:** 3 (consumer contract), 7 (asymmetry)
-**Confidence:** High
+**Location:** doc:222-224 (draft), doc:95 (test table)
+**Move:** 3 (consumer contract), 8 (what counts as present)
+**Confidence:** High on the vocabulary and counts; Medium on how often it changes a line
 **Legibility-target:** for-author
 
-Evidence:
-- doc:234-236: `the brief's own stated reason for review, given as the brief's ("its brief says ..."), or "its brief says review, without giving a reason"`
-- `skills/dev-cycle/SKILL.md:1124-1126`: `A path the floor or a never glob refuses is not a choice: that brief is review without the sentence, and the record's `8.` line gives the path or the rule that refuses it, as `(review: REASON)`.`
-- `docs/working/cycles/cycle-2026-12-14.md:98`: `2026-12-15-remove-out-of-loop-check.md` (review: gate code)`
-- doc:267: `You are asked because its brief says review, without giving a reason.`
-
-By the skill's own rule, a brief with no by-choice sentence is one that a path rule holds. The draft's last fallback therefore reports a missing reason in exactly the cases where the `8.` line gives one.
-
-Q-462 is a `merge-gate-` entry. Its original text named four gate-code files under "Self-merge floor". The redrafted example tells the owner there was no reason, under a heading that says gate code. The owner's first question is "Is this mine to decide?", so this is the least useful answer available. It also contradicts step 7's required per-path note in the same entry, which F2 covers from the other side.
-
-I read the policy text of all 26 briefs. Seven give no reason (Q-442, 450, 452, 453, 460, 462, 469). All those written after the bound do, but no rule requires it.
-
-**Recommendation:**
-- Add a REASON case before the fallback: the record's `8.` line for that brief, quoted as the record's ("the cycle record says: gate code").
-- Allow the plain statement "it changes gate code (PATH)" when the heading is `merge-gate-`, since a printed `path` line matching GATE_CODE proves it.
-- Redo the Q-462 example.
-- Do not present the `8.` line as a gate verdict. Q-490's and Q-491's `8.` lines say "an enforcement file", which is the slip the doc found.
-
-#### 2. The final-message clause drops "not checked", so an unchecked entry looks the same as a "none" entry
-
-**Severity:** Inconsistent
-**Location:** doc:244, against doc:229-232 and doc:196
-**Move:** 8 (nullability), 7 (asymmetry)
-**Confidence:** High on the text, Medium on how a cycle would read it
-**Legibility-target:** for-author
+Precedent: the closed status vocabulary, used in `skills/code-review/references/rubric.md:220-230`
 
 Evidence:
-- doc:244: `becomes "(merge entries marked, with their open points if any; …".`
-- doc:229-232: `A point whose source could not be read (...) reads "not checked: WHY". When no point holds and none is "not checked", WHAT is "none that the record shows".`
+- doc:222-223: `a departure from the brief, or a defect or a limit in how the merged result behaves, that the marker ("the loop says ..."), a Deferred or Won't-Fix row of the rubric or the entry's own text names ([3])`
+- `rubric.md:224`: `| `Acknowledged` | 🟡, 🟢 | stands with a [qualifying author note](#qualifying-author-note) | the note |`
+- Q-488's rubric at 8386920a, row A20: `| Acknowledged | Documented in the research doc's For the dev cycle (two transition bullets) with the remedy`
 
-The entry line has three states: a named point, "not checked" and "none". The message clause carries only the first. An entry whose only content is "not checked" has no open point, so the message says nothing about it. The same sentence then offers `Q-235..237: [1]` for a batch approval. This is the read-as-nothing shape (FP-184) that the doc guards against inside the entry.
+`Acknowledged` means the defect ships unfixed with a note. The gate reads such a row as closed, so its line says "clean".
 
-**Recommendation:** Word it "(merge entries marked, with their open points and anything not checked, if any; …". Add that wording to the planned bats case.
+I scanned the status cells of the rubrics that the 26 entries cite:
+- Q-465, Q-467, Q-485 and Q-488 have standing rows that are all `Acknowledged`, with no Deferred or Won't-Fix row.
+- Q-488's A20 is the limit shown in the doc's own worked example. Read literally, the rubric source misses it, and it appears only because the marker or the entry's text also names it.
+- Q-487's A32, the "new residual" the doc's table counts as a limit, is `Acknowledged` too.
 
-#### 3. `[3]` is offered as the option that acts on a point, but a bare `[3]` may not say what to do, or may do nothing
+A21 added the rubric as a source precisely for limits the marker omits. With this word missing, that safeguard fails for the largest class of standing ambers, and the line could read "none that the record shows".
+
+**Recommendation:** Write "an Acknowledged, Deferred or Won't-Fix row" at doc:223 and doc:95. Then re-check Q-465, the "none" entry with Acknowledged rows. Its C2 and C3 are small faults in a probe script (it fails with a relative OUTDIR and leaves its temp dir behind). Say whether they count, as G1 requires for Q-486.
+
+#### 2. The `[3]` row may promise what a bare `[3]` does, but step 10 forwards only answers that carry a note or offered [4]
 
 **Severity:** Inconsistent
-**Location:** doc:208, 212, 222 (draft), doc:260 (Q-488 example)
-**Move:** 3 (consumer contract)
+**Location:** doc:237-239 (draft), doc:249-253 (the clauses that go elsewhere), doc:271 (Q-488 example)
+**Move:** 3 (consumer contract), 7 (asymmetry between what is written and what is acted on)
 **Confidence:** Medium-High
 **Legibility-target:** for-author
 
 Evidence:
-- doc:260: `[3] has them reviewed first. The loop also says ... ([3] if you want that closed first).`
-- `SKILL.md:930-931`: `**[3] changes needed** (the answer's note goes back to the loop)`
-- `SKILL.md:1442-1443`: the re-dispatch line defines `[4] applies that row's option`, and nothing for a bare [3].
-- Q-486's table (`questions.md` at 48f27327): `**[3] changes needed** | Recorded only: the brief has used its 4 dispatches, so no loop picks up your note`
+- doc:237: `When a point names [3], the [3] row says what a bare [3] asks for (every point marked [3], if it says nothing else)`
+- doc:271: `A bare [3] asks for both.`
+- `SKILL.md:1440-1443`: `"Answered for you: Q-NNN, ..., read from the default branch's questions files." ... the `Applied:` IDs for TIP, its merge entry's included, whose answer carries a note for the loop or that offered [4], given as "Q-NNN (its first `Q-NNN:` line, or PATH:LINE, decides: [4] applies that row's option; no line keeps the pick)"`
 
-Today [3] means "send my note". The new line gives it a specific effect ("has them reviewed first"), which invites a bare `Q-488: [3]`.
-- **Two points on [3]:** the loop then gets an answer with no note and two candidate instructions.
-- **Brief at the dispatch cap:** the line would name an option that acts on nothing. The doc never mentions the cap.
+A bare `Q-488: [3]` carries no note, and Q-488 offers no [4]. By step 10's wording its ID is left off the loop's prompt. Even when the ID is named, that sentence points the loop at the answer line, which holds only `[3]`, not at the option's row.
 
-**Recommendation:** Add two sentences to the draft.
-- When a point names [3], the [3] row says what a bare [3] asks for (by default, every point marked [3]).
-- When the brief has used its last dispatch, the line says that [3] is only recorded.
+The owner is told that one character sends two jobs back, and the loop may be re-dispatched with neither. That spends a dispatch under the cap. Step 7 does say `done` re-dispatches "naming the ID" (`SKILL.md:1047`), so a careful cycle could recover. Q-380 is a past bare [3] with such text.
 
-#### 4. With no rubric, the "unreviewed" point always reads "not checked"
+A23's fix covers the entry side but not this reader.
+
+**Recommendation:**
+- Add a fourth clause to the "go elsewhere" list, for step 10's send-back line. The ID is also named when the entry's `[3]` row says what a bare [3] asks for, given as "a bare [3] asks for what that row says".
+- Name `test/scripts/build-loop-orchestrator.bats:535` under "What would have to change". It pins the adjoining "or that offered [4], given as ..." text.
+
+#### 3. REASON quotes the brief or the `8.` line, whose usual content is the floor claim the next sentence bans
 
 **Severity:** Minor
-**Location:** doc:209-213, 229-231
-**Move:** 4 (error consistency)
+**Location:** doc:243-245
+**Move:** 3 (consumer contract)
 **Confidence:** Medium
 **Legibility-target:** for-author
 
 Evidence:
-- doc:229-231: `(no usable STAMP, a failed git call, ...) reads "not checked: WHY"`
-- `SKILL.md:966-968`: `The docs-only `none`: "docs only: no rubric expected"; the `none` of a branch that changes no path: "no change to review".`
+- doc:243-245: `the brief's stated reason ("its brief says ..."); the reason in the record's `8.` line ("the cycle record says ..."); ... In this line, never state that the floor or a gate rule holds a path unless a gate line for this TIP shows it.`
+- `docs/working/briefs/2026-12-15-critic-report-names.md`: ``skills/code-review/SKILL.md` and the other `SKILL.md` files are instruction files, which the self-merge floor always refuses.`
+- `SKILL.md:1124-1126`: `the record's `8.` line gives the path or the rule that refuses it, as `(review: REASON)`.`
 
-STAMP comes from a rubric, so a missing rubric is an unusable STAMP.
-- **Docs-only review brief:** the neighbouring line says no rubric is expected, while this one reports a failed check on every such entry.
-- **Code branch with no rubric:** the first bullet already names it with [3], and the second adds "not checked" for the same fact.
+Step 8 tells the cycle to put the refusing path or rule in the source REASON reads from. For a review brief, `--check` prints no floor verdict (doc:84). So one cycle may quote the claim as "its brief says", and another may drop it as banned.
 
-None of the 26 entries appears to be this case. Five older ones (Q-315, 329, 333, 335, 337) are the second kind.
+The first form could repeat a false floor claim under attribution. The second could lose the only true reason. The Q-488 example settles it well by naming only the kind of file ("the change edits a skill's prompt file"), but no rule says to do that.
 
-**Recommendation:** Say that with a `none` rubric line the unreviewed point is skipped. The first bullet covers code, and a docs-only change says "docs only: no rubric expected".
+**Recommendation:** Add one clause: "where that reason claims the floor or a never glob, give only the kind of file it names".
 
-#### 5. "Leave out" a settled point, but "cite the answer": the draft does not say where
+## Earlier API rows
 
-**Severity:** Minor
-**Location:** doc:227-228
-**Move:** 8 (contract clarity)
-**Confidence:** High
-**Legibility-target:** for-author
-
-Evidence: `Leave out a point that an owner answer on the default branch settles, never one a marker or the branch reports as settled; cite the answer by its ID, option and PATH:LINE.`
-
-If the point is left out, the line has nowhere to put the citation. If the citation goes in, the line is no longer the bare "none that the record shows". Q-486 is the real case (settled by Q-484 [2]), and none of the three examples shows it. Two cycles could write it two ways, and the owner may not learn that a known gap was dropped from the line.
-
-**Recommendation:** Fix one form, for example "none that the record shows, apart from the gap you deferred in Q-484 [2] (PATH:LINE)". Show Q-486 as a short fourth example, or put it in place of Q-491.
-
-#### 6. The examples never show the "not checked", pick or deny-line forms
-
-**Severity:** Informational
-**Location:** doc:246-269
-**Move:** 1 (baseline)
-**Confidence:** High
-**Legibility-target:** for-author
-
-The three examples cover "none", "unreviewed", "limit" and "removes". The forms a cycle is likeliest to improvise ("not checked: WHY", a [4] point, quoted `deny` lines) appear only as rules. The brief asked for three examples, so this is not a gap against it.
-
-**Recommendation:** In the build unit, add one-line specimens of these forms to the skill text or the bats case.
-
-## Earlier API rows (pass 1)
-
-| Row | Check at b16bad91 | Verdict |
+| Row | Check at aeeb02ee | Verdict |
 |---|---|---|
-| A4 | "pick" is tied to [4], and "departs, limit" is a separate point that excludes flaws only in a message, record or comment (doc:94-95, 219-222). Examples redone | Fixed |
-| A9 | The plain line stays and points are added only if any (doc:196, 244) | Fixed; leaves finding 2 |
-| A11 | Label is "Open points", with the reason at doc:194 | Fixed |
-| A12 | Policy case at doc:234 matches the `Build-loop policy:` key (`SKILL.md:178`) | Fixed |
-| A13 | "the loop's pick, when [4] is offered for it" (doc:219) matches `SKILL.md:944-946` | Fixed |
-| A14 | The line always ends with REASON (doc:206) | Fixed; its last fallback is finding 1 |
-| A15 | Claim withdrawn, roadmap Idea named (doc:84, 301) | Fixed |
-| C3 | `unread` split into a file fault and a failed read (doc:209, 230), as in `SKILL.md:956-959` | Fixed |
-| C4 | "a commit named under one point is not named again" (doc:208) | Fixed |
-| C5 | Register paragraph listed (doc:275); watch scheduled (doc:299) | Fixed |
-| C6 | "all three with the Rules' `log.showSignature` pin" (doc:216-217) | Fixed |
+| A20 | doc:253 reads "with their open points and anything not checked, if any"; doc:196 agrees | Fixed |
+| A22 | The `merge-gate-` case and the `8.` line case come before the fallback (doc:241-244). The Q-462 example now says it edits gate code (doc:278) | Fixed; wording edge in finding 3 |
+| A23 | The [3] row rule and the dispatch-cap sentence are at doc:237-239 | Fixed in the entry; step 10 remainder is finding 2 |
+| C7 | A `none` rubric line skips the point (doc:219-220), and "no usable STAMP beside a rubric" is narrowed (doc:230) | Fixed; its docs-only wording is G3 |
+| C8 | One form for a settled point, with its own WHAT when only settled ones remain (doc:231-235) | Fixed |
+| C10 | Specimens of the three missing forms are assigned to the build unit's test case (doc:255) | Fixed as a hand-over; the forms are still not shown |
 
 ## The brief's six acceptance criteria
 
-1. **Motive, list, counts, commands: met** (doc:28-84, appendix A-B). It says the "real alternative" reading is one reader's.
-2. **Test, wrong cases, cost of a wrong label: met** (doc:86-115). F7 and finding 4 are edges of the test, not gaps in the criterion.
-3. **Divergent design over the six named candidates, checked against constraints and the gate: met** (candidates 0-5, plus seven more; doc:117-196).
-4. **Exact text, three real entries, files to change, falsifier: met, with a weakness.** The Q-462 example follows the draft but gives the owner a misleading reason (finding 1). The change list is otherwise complete: I found no other bats pin on the step 10 phrase, and the pins at `build-loop-orchestrator.bats:474`, `519` and `532` still hold with the new line.
+1. **Motive, list, counts and the rule behind each: met** (doc:28-84, appendix A-B).
+2. **Test, wrong cases, cost of a wrong label: met** (doc:86-115). Finding 1 and G1 are edges of one point, not gaps in the criterion.
+3. **Divergent design over the six named candidates, against constraints and the gate: met** (doc:117-196).
+4. **Exact text, three real entries, scripts and tests to change, falsifier: met.** The change list grows by one clause and one pin if finding 2 is taken.
 5. **No question the record answers: met.** None is asked.
-6. **Doc with a "For the dev cycle" section naming unit, paths and policy: met** (doc:296-301).
+6. **Doc with a "For the dev cycle" section naming unit, paths and policy: met** (doc:307-312).
 
-Still owed at landing: the brief reads `Status: open`. Its last bullet asks for `done` in the change that merges this work.
+Still owed at landing: the brief reads `Status: open`, and its last bullet asks for `done` in the change that merges this work.
 
 ## What Looks Good
 
-- One line on every merge entry avoids an ambiguous absence, matching how `How it was reviewed` works.
-- Nothing the gate parses changes: heading, option numbers and `--check-answer` stay as they are.
-- The new line sits among "the lines needed to decide", so the Rules' order holds without an edit.
-- Overriding `Why it's yours` for merge entries only leaves the global grammar and other repos alone.
-- "None that the record shows", with the ban on "nothing to decide" and "safe", fits constraint H4.
+- The line changes nothing the gate parses: heading, option numbers and `--check-answer` stay as they are.
+- It sits among "the lines needed to decide", so the Rules' order holds without an edit.
+- One line on every merge entry avoids an ambiguous absence, as `How it was reviewed` does.
+- The pinned phrase the step 7 clause breaks is correctly named (`build-loop-orchestrator.bats:1595`). I found no pin on the step 10 "merge entries marked" phrase.
 
 ## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | REASON says "without giving a reason" though the record's `8.` line has one | Inconsistent | doc:233-237, 267 | High |
-| 2 | Final message drops "not checked" | Inconsistent | doc:244 | High / Medium |
-| 3 | A bare [3] is ambiguous with two points, and inert at the cap | Inconsistent | doc:208-222, 260 | Medium-High |
-| 4 | No rubric always gives "not checked" | Minor | doc:209-213, 229-231 | Medium |
-| 5 | Settled point is both left out and cited | Minor | doc:227-228 | High |
-| 6 | Some forms have no specimen | Informational | doc:246-269 | High |
+| 1 | `Acknowledged` rows are not read as limits | Inconsistent | doc:222-224, 95 | High / Medium |
+| 2 | Step 10 does not forward a bare [3] | Inconsistent | doc:237-239, 249-253 | Medium-High |
+| 3 | REASON's sources carry the floor claim it bans | Minor | doc:243-245 | Medium |
 
 ## Overall Assessment
 
-The drafted line fits the merge-entry grammar in name, place and shape, and the earlier API rows are really fixed. What remains is at the edges, where the line meets three other parts of the skill: step 8's home for the review reason, step 10's message, and what [3] does. Each is one or two sentences of draft wording and can be fixed in place. By effect none blocks merging a research doc. Findings 1 to 3 should be fixed here or listed for the follow-up unit, because that unit will copy this text.
+The line fits the merge-entry grammar in name, place and shape, and the earlier fixes hold. The remaining gaps are where the draft meets two neighbours it does not quote: the rubric's status vocabulary and step 10's send-back line. Each takes a word or a clause, in place. None blocks merging a research doc, but the build unit will copy this text.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "an API-consistency review structured per the skill, each finding with severity, location, verbatim evidence, confidence and a specific recommendation."
-- **Answered:** the drafted line against the entry grammar, steps 7-10, the Rules, owner.md and the bats pins; the 11 earlier API rows; the six acceptance criteria.
-- **Out of scope:** fact-check rows F1-F8 (cited only where they touch a finding), re-running the draft's git commands, security and performance.
-- **Escalate:** nothing needs the owner. The orchestrator chooses between fixing findings 1-3 now and handing them to the follow-up unit.
-- **Decisions I made:** I rated findings 1-3 Inconsistent, not Breaking, because nothing consumes the draft yet. I wrote no files, and started no agents or background processes.
+- **Answered:** the draft against the entry grammar, steps 7-10, the Rules, owner.md, the rubric vocabulary and the bats pins; the six named API rows; the six acceptance criteria.
+- **Out of scope:** fact-check rows G1-G6 and caveats (cited only where they touch a finding), re-running the draft's git commands, security and performance.
+- **Escalate:** nothing needs the owner. The orchestrator chooses between fixing findings 1 and 2 now and handing them to the build unit.
+- **Decisions I made:** I rated findings 1 and 2 Inconsistent, not Breaking, because nothing consumes the draft yet. The status scan was a regex over rubric rows, spot-read for Q-460, 465, 480, 486, 487 and 488. I wrote no files, and started no agents or background processes.

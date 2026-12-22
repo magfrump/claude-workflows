@@ -1,507 +1,520 @@
-Commit: b16bad91
+Commit: aeeb02ee
 
 # Code Fact-Check Report
 
 **Repository:** /workspace/.worktrees/wt-2026-12-22-single-live-option-entries (claude-workflows)
-**Scope:** `docs/working/research-2026-12-22-single-live-option-entries.md` at b16bad91 (`git diff 48f27327...HEAD`; `docs/reviews/` files not under review and not read)
-**Checked:** 2026-12-22 (UTC)
-**Total claims checked:** 24
-**Summary:** 19 verified, 5 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
+**Scope:** `git diff 48f27327...HEAD`, docs/working/research-2026-12-22-single-live-option-entries.md at aeeb02ee ("DOC" below)
+**Checked:** 2026-12-21 local (2026-12-22 UTC)
+**Total claims checked:** 27
+**Summary:** 24 verified, 2 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
 
-`R` = the research doc. `$S` = `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-single-live-option-entries/r1` (captured outputs). Every executed command ran with cwd = the checkout, unless a claim says otherwise.
-Hallucination log read: no claim matches a logged pattern. The two nearest ("test tally" and "`build-loop.sh --check-answer`") do not recur, because the doc attributes `--check-answer` correctly.
+Execution provenance:
+- Scripts and raw output are in `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-single-live-option-entries/f1/` ("F1" below).
+- All ran 2026-12-22, about 01:03 to 01:10 UTC. The scripts `cd` to the checkout, except the scratch-repo parts of `e.sh` and `h.sh`.
+- `python3 -I c.py` → `c.out`: command C for every entry.
+- `bash d.sh F1` → `d.out`: command D for every entry's changed paths.
+- `bash m.sh F1` → `m.out`, exit 0: the draft's git commands and other probes.
+- `bash e.sh` → `e.out`: the first scratch repo, and `build-loop.sh --check`.
+- `bash h.sh` → `h.out`: the second scratch repo, and merge parents.
+- Exit codes of `c.py`, `d.sh`, `e.sh` and `h.sh` themselves were not captured. The gate calls inside them print their own.
+- `git status --short` in the checkout was empty after the runs.
+
+The hallucination log was read. No claim matches a logged pattern.
 
 ---
 
-## Claim 1: "26 merge entries were opened since 2026-12-09 … 21 answered (20 [1], one [2]), 5 open … 19 filed before the bound and … 7 after"
+## Claim 1: "26 merge entries were opened since 2026-12-09 ... 26 merge entries opened. (Its 23 answered and 22 first options also count entries opened earlier.)"
 
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:10`, `:32-36`, `:69-70`, `:331-336`
+**Location:** DOC:10, DOC:32
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers appendix commands A and B, the answers, and the before/after column; does not establish that the "real alternative" readings are the only reasonable ones.
-**Legibility-target:** for-orchestrator-synthesis
-
-- Command A as printed gives 26 headings (exit 0, 2026-12-22T00:51:03Z).
-- `scripts/questions.sh counts --since 2026-12-09` prints `| merge | 26 | 23 | 22 | 0 | 4 |`, matching the doc's caveat about 23 and 22.
-- Command B: Q-441 to Q-480 (19) are before aea56a73. Q-483, 485, 486, 487, 488, 490 and 491 (7) are after, all added on 2026-12-15.
-
-**Evidence:** `$S/heads.txt`, `$S/entries.md`; `docs/working/questions.md`, `docs/working/questions-archive.md` at 48f27327
-
----
-
-## Claim 2: Table arithmetic: 11 with no alternative (9+2), 5 "none", 21 named in 13 combinations, all 15 with an alternative flagged, 6 flagged without one
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:38-70`, `:104`, `:178`, `:185`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the arithmetic over the table's rows; does not establish each cell (Claims 7a, 7b).
-**Legibility-target:** for-orchestrator-synthesis
-
-I parsed the 26 rows by script. There are 5 `none` rows and 14 distinct cells including `none`, so 13 combinations; "(document)" counts as distinct. The six flagged without an alternative are Q-441, 442, 445, 466, 467 and 469.
-
-**Evidence:** `docs/working/research-2026-12-22-single-live-option-entries.md:40-65`
-
----
-
-## Claim 3: "`Why it's yours` … In the 26 entries it appears in 8: Q-477 and the 7 filed after aea56a73"
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:17`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the 26 entries only; older merge entries (e.g. Q-380, Q-400) also carry the line.
+**Scope:** Covers appendix command A and `questions.sh counts --since 2026-12-09`; does not establish that any entry's `Opened:` date is itself right.
 **Legibility-target:** for-author
 
-A string search finds exactly Q-477, 483, 485, 486, 487, 488, 490 and 491.
+Command A printed 26 headings. `counts` printed `| merge | 26 | 23 | 22 | 0 | 4 |`, against 21 answered in the list. (Run inline; output not saved to a file, except the headings in F1/heads.)
 
-**Evidence:** `$S/entries.md`
+**Evidence:** `docs/working/questions.md`, `docs/working/questions-archive.md` at 48f27327; F1/heads
 
 ---
 
-## Claim 4: `approval` lands only on option 1 with the exact heading, never reads the table; `--check-answer` maps [1]/[2]/[3] to keep/drop/done whatever the table says
+## Claim 2: "21 answered (20 [1], one [2]), 5 open", 19 before / 7 after the bound, and the "Filed" column
 
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:18-19`, `:24`, `:143`, `:276`
-**Type:** Behavioral
+**Location:** DOC:69-70 and the table
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the answer lines and first-parent filing order against aea56a73; does not establish which image rule each brief was written under.
+**Legibility-target:** for-author
+
+Every entry was read. Q-462 is the only `[2]`; Q-486, 487, 488, 490 and 491 are OPEN. Command B gives "before" for Q-441 to Q-480 (19) and "after" for the last seven, all filed 2026-12-15. (Command B's output was read inline, not saved.)
+
+**Evidence:** F1/Q-*.txt (extracted entries)
+
+---
+
+## Claim 3: Table arithmetic: 11 with no real alternative (9+2), 5 "none", 21 named, 13 combinations, all 15 real alternatives flagged, 6 flagged without one
+
+**Location:** DOC:70, DOC:104, DOC:185
+**Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers `approval` whole, `check_answer` whole and the `dev-cycle.sh` dispatch; does not cover `--merge`'s later refusals.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers sums over the table's own labels; does not establish that each label is right (Claims 5 and 6).
+**Legibility-target:** for-author
 
-`scripts/build-loop.sh:1999` reads `"keep $1") ;;`, and every other word returns 1. `:2006` reads `[[ "$ANSWER_HEADING" == "$1 · $s" ]]` (excerpt ends :2006; `approval()` continues to :2008 — read). `scripts/dev-cycle.sh:243` reads `--check-answer) check_answer "$a" ;;`. Neither function mentions a table (paraphrased — no quote available because this is an absence of code). Claim 14 confirms it by a run.
+Recounted by hand from the 26 rows: 9+2 with no alternative, 5 "none", 21 named in 13 distinct label sets, 6 flagged of the 11, 15 of 15 flagged (paraphrased — no quote available because the claim is a tally over the whole table).
 
-**Evidence:** `scripts/build-loop.sh:1989-2008`, `scripts/lib/dev-cycle-read.sh:1532-1637`, `scripts/dev-cycle.sh:243`
+**Evidence:** DOC (section "The entries")
 
 ---
 
-## Claim 5a: The bound reaches Q-465, 466, 467, 480 (review by choice); only the review-file rule refuses anything there; Q-466 also rewrote five shared reports; the other pre-bound five were held by a path rule
+## Claim 4: "148 answered, 144 with [1] ... The four others are Q-288 [3], Q-380 [3], Q-400 [3] and Q-462 [2]", and none of the four would read "none"
 
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:71`
+**Location:** DOC:72, DOC:104, DOC:295
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the count and what the four entries say; does not establish how the test does on other pre-2026-12-09 entries (the doc says it was not run on them).
+**Legibility-target:** for-author
+
+`counts --since 2026-01-01` printed `| merge | 153 | 148 | 144 |` (inline, not saved). Q-288 has "A numbering clash to know about" and suggests **[3]**. Q-380 says "do not merge it as it stands". Q-400 has three `open` rubric lines (A10, A11, A13). Q-462 removes a check.
+
+**Evidence:** `docs/working/questions-archive.md` (Q-288, Q-380, Q-400, Q-462)
+
+---
+
+## Claim 5: The "Open points found" labels for "unreviewed", "unreviewed (document)" and "review"
+
+**Location:** DOC, table under "The entries"
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers today's floor and never line over each branch's diff from its merge's first parent; does not establish what the floor printed on the filing date.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers every "unreviewed" and "review" label, present or absent; the judgment labels were checked only by reading the entries, and the column itself says it may omit points.
+**Legibility-target:** for-author
 
-- All four closed briefs carry `review by choice:` (Q-480 is the re-ask of Q-468's brief).
-- Q-465, 467 and 480: every refusal is `review`.
-- Q-466: the five `M` files are `code-fact-check-report.md`, `-r1`, `-r2`, `-r3` and `code-fact-check-submitted-claims.md`. Three added review files are refused too.
-- Q-441 and 445: `scripts/questions.sh : gate`. Q-442: another branch's rubric. Q-460: `docs/decisions/012… : record` plus `workflows/`. Q-469: `skills/code-review/SKILL.md : instr`.
+- Command C lists code after STAMP for exactly Q-450, 453, 462, 464, 471, 483, 485, 487, 488 and 490.
+- It lists the deliverable document for Q-442, 466, 467 and 470, and nothing for Q-465 and Q-480. Q-468's document is also unchanged since its stamp 67c7415b (h.out).
+- `open`, `stale` or faulty `unread` rubric lines occur only in Q-453, 468, 483 and 487.
 
-Command: `timeout 300 bash $S/x.sh $S`, between 00:52:43Z and 00:54:39Z. Its output was captured, but its exit code was not recorded separately.
-
-**Evidence:** `$S/x.out`; `docs/working/briefs/closed/2026-12-15-which-code-review-runs.md:28`, `docs/working/briefs/closed/2026-12-15-permission-premises-retest.md:30`, `docs/working/briefs/closed/2026-12-15-mod-gap-probe.md:32`, `docs/working/briefs/closed/2026-12-15-remembered-go-ahead-probe.md:28`
+**Evidence:** F1/c.out, F1/h.out, F1/Q-*.txt
 
 ---
 
-## Claim 5b: "their loops named them after the branch"
+## Claim 6: "That is how Q-486 comes out as 'none' ... (Q-486's rubric also defers a wording row and a token-saving row, which I do not count as limits.)" and "The test finds nothing open on 5 entries (... Q-486 ...)"
 
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:71`
+**Location:** DOC:100 (also DOC:61, DOC:76, DOC:104, DOC:185)
+**Type:** Reference / Behavioral
+**Verdict:** Incorrect
+**Confidence:** High on the row list; Medium on the consequence for the "none" label
+**Verification mode:** static
+**Scope:** Covers the Deferred and Won't-Fix rows of the rubric at 55d31cfd against the test's wording; does not establish how the owner would weigh them.
+**Legibility-target:** for-author
+
+The parenthesis accounts for two deferred rows besides A1. The rubric defers six: A2 (wording), C6 (output size), and also C1, C2, C4 and C7, which the doc does not mention. C1 and C2 describe how the merged script and skill behave. From `docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md` at 55d31cfd:
+
+```
+:42 | C1 | `--text` makes a binary file's bytes changed lines: a 50 MB binary took 21.1 s against 0.18 s before 1ed1641f; about 280 MB would reach the 120 s timeout, which falls back to the full read | performance-reviewer | Low | for-author | — | Deferred: override-log row 2026-12-15 (revisit trigger in the row) |
+:43 | C2 | `Scan: full read (...)` has no defined content for a crash or a timeout, and the chat deliverable has no `Scan:` line | api-consistency-reviewer | Informational | for-author | C13 of 2026-12-14 (Deferred) | Deferred: override-log row 2026-12-15, with C13's contract test |
+```
+
+(excerpt ends :43; the Consider table continues to C7 at :48 — read)
+
+The test as written holds when "a Deferred or Won't-Fix row of the rubric ... names ... a defect or limit in how the merged result behaves". C1 meets that literally. Q-484 [2] does not settle it: that question asks only "how should the gap its last review pass found (rubric row A1) be handled?". So by the doc's own rule Q-486 reads "limit", not "none".
+
+If Q-486 is relabelled:
+- the "none" count is 4, not 5;
+- 22 entries are named, not 21;
+- 7 no-alternative entries are flagged, not 6;
+- a "limit"-only label makes 14 combinations, not 13;
+- option 7's "5 of the 26" and "two [open entries] have no open point" also move.
+
+A smaller mismatch: even with only A1, the drafted text would print "none open; settled by you: ..." for Q-486, not the bare "none" that the stress test counts.
+
+Fix, either way:
+- relabel Q-486 and update the counts; or
+- name C1, C2, C4 and C7 and narrow the "limit" rule so that wall-time or informational rows do not count. The draft block would need the same narrowing.
+
+**Evidence:** `docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md:30-48` at 55d31cfd; `docs/working/questions-archive.md` (Q-484); `docs/working/questions.md:304` (Q-486)
+
+---
+
+## Claim 7: "Of the 26 branches, 22 changed their own research doc after the last review pass"; Q-466 "60 changed lines of the deliverable, harness commands included"
+
+**Location:** DOC:102
 **Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers research docs against the newest rubric's `Commit:` stamp; does not establish that each stamp is truly the last pass.
+**Legibility-target:** for-author
+
+`c.out` ends `doc changed after stamp: 22`; the exceptions are Q-445, 465, 468 and 480. 0851751c changed Q-466's doc by 36+24 lines, harness shell lines among them (`rm -rf -- "$OUT" && mkdir -p -- "$OUT"`).
+
+**Evidence:** F1/c.out; commit 0851751c
+
+---
+
+## Claim 8: The bound reaches Q-465, 466, 467 and 480; only the review-file rule refuses anything there; Q-466 rewrote five shared report files; the other five pre-bound entries were held by a path rule
+
+**Location:** DOC:71
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `floor` with today's lib and main, plus the `workflows/` glob; does not re-run the gate as it stood when the entries were filed.
+**Legibility-target:** for-author
+
+- For the four, every refusal is `REFUSED review`. All four briefs hold `review by choice:`.
+- Q-466 has five `M` review files, the fact-check report set.
+- Q-441 and 445 are refused as gate, Q-442 as another branch's review record, Q-460 as `workflows/` plus a decision record, Q-469 as an instruction file.
+
+**Evidence:** F1/d.out, F1/m.out, F1/h.out
+
+---
+
+## Claim 9: `Why it's yours` appears in 8 of the 26 entries: Q-477 and the 7 filed after aea56a73
+
+**Location:** DOC:17
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers presence and position in these 26 entries; does not cover earlier merge entries.
+**Legibility-target:** for-author
+
+A grep over the extracted entries hits exactly Q-477, 483, 485, 486, 487, 488, 490 and 491, each below the table (paraphrased — no quote available because the claim is a count over 26 entries).
+
+**Evidence:** F1/Q-*.txt
+
+---
+
+## Claim 10: `--approved` accepts only option 1 under the exact heading and never reads the table; `--check-answer` maps [1]/[2]/[3] to keep/drop/done
+
+**Location:** DOC:18-19
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers `approval` read whole, and `--check-answer` run on [1], [2] and open entries; [3] was read in code, not run.
+**Legibility-target:** for-author
+
+`[[ "$ANSWER_HEADING" == "$1 · $s" ]]` (scripts/build-loop.sh, `approval`, from :1989). `if (substr(s, 1, 3) == "[3]") return "done"` (scripts/lib/dev-cycle-read.sh, `OPTION_AWK`). Runs printed `keep Q-001`, `drop Q-002` and `open Q-002`, exit 0.
+
+**Evidence:** `scripts/build-loop.sh:1980-2013`; F1/e.out, F1/h.out
+
+---
+
+## Claim 11: "an entry with the new line passes both [checks]. An entry with no table is still read as an answer"; `seen` reads as no option
+
+**Location:** DOC:170, and the match table's row 8
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the "none" and settled forms on well-formed files; does not cover the "not checked" form. `seen` was read in code, not run.
+**Legibility-target:** for-author
+
+`questions.sh check` printed `✓ questions: structure valid, indexes current`, exit 0, with both forms present. The table-less entry read `drop Q-002` when answered. `option()` returns `unrecognized` for any text outside 1/2/3/keep/drop/done.
+
+**Evidence:** F1/h.out, F1/e.out; `scripts/lib/dev-cycle-read.sh` (`OPTION_AWK`)
+
+---
+
+## Claim 12: Q-490, 491 and 487 claim a floor refusal that `floor` does not make; nothing else on the Q-490 and Q-491 branches is held except review files; Q-487's other named paths are gate code
+
+**Location:** DOC:12, DOC:80
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers all four files with command D; does not establish whether these units should have been review for other reasons.
+**Legibility-target:** for-author
+
+`d.out` reads `ok M` for `hooks/guard-trusted-writes.py`, `devcontainer-config/init-firewall.sh`, `cc-exit-scan.sh` and `install.sh`. The only refusals on the first two branches are 6 and 8 review files. The entries' quoted words are exact.
+
+**Evidence:** F1/d.out; `docs/working/questions.md` (Q-487, Q-490, Q-491)
+
+---
+
+## Claim 13: The two briefs' quoted reasons; the Q-477 rule; 554c19a7 contained the rule and was the installed image; the newest such brief is self-merge
+
+**Location:** DOC:82
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the brief text, ancestry and the image commit in the cycle record; does not establish which skill text the filing session had loaded.
+**Legibility-target:** for-author
+
+- Both briefs hold "Review, not self-merge: it changes an enforcement file" and "It is not held for review by choice."
+- aea56a73 is an ancestor of 554c19a7. Both entries landed at 794e9ce9, 16:20, and that iteration's record says "Image check: C 554c19a732bc on main".
+- `docs/working/briefs/2026-12-22-auto-approve-narrowing.md:34` reads `Policy: self-merge`.
+
+**Evidence:** `docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md:35`, `docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md:28`; `skills/dev-cycle/SKILL.md:1111-1127`
+
+---
+
+## Claim 14: The roadmap Idea "Flag a review brief that nothing forces to review" is a check running the floor over a review brief's paths, and would not catch Q-487
+
+**Location:** DOC:84, and "For the dev cycle" item 4
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the Idea's wording; does not establish that a build of it would work.
+**Legibility-target:** for-orchestrator-synthesis
+
+"a check that runs the floor and the never globs over a review brief's paths and says when neither refuses any of them" (`docs/roadmap.md:131`). Q-487 has refused gate paths, so that check stays silent on it.
+
+**Evidence:** `docs/roadmap.md:131`
+
+---
+
+## Claim 15: "for a review brief `--check` prints no floor verdict and the skill gives the cycle no command that does"
+
+**Location:** DOC:84
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the checkout's `build-loop.sh`, run on the Q-490 brief; does not run the image copy.
+**Legibility-target:** for-orchestrator-synthesis
+
+`--check` exited 0 with `ok`, `path` and `rubric` lines and no deny, refuse or floor text. The floor call sits in `srules`, skipped when not self-merge: `[[ -n "$DENY" || -z "$sm" || "$p" == "$a" ]] || srules ...` (scripts/build-loop.sh:1955). The only other caller, `scripts/approval-reask-scan.sh:272`, is not named in the skill.
+
+**Evidence:** F1/e.out; `scripts/build-loop.sh:1705-1717`, `:1955`
+
+---
+
+## Claim 16: The motive evidence is "the session's wording, not a quote"; no merge entry filed since 2026-12-15
+
+**Location:** DOC:76
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the cycle record and the questions files at 48f27327; does not cover anything the owner said in session.
+**Legibility-target:** for-author
+
+"(the session's wording, not a quote)" (`docs/working/cycles/cycle-2026-12-14.md:597`, `:694`). The newest merge entries are Q-490 and Q-491, opened 2026-12-15. The section's "two have no open point" depends on Claim 6.
+
+**Evidence:** `docs/working/cycles/cycle-2026-12-14.md:597`; `docs/working/questions.md:533`
+
+---
+
+## Claim 17: "Code came in by a merged side branch. The command follows the branch's own line of commits, so a branch other than main merged into it goes unseen."
+
+**Location:** DOC:112, against DOC:217-218
+**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the refused review files of the four branches; does not affect the count of 4 or the rule that refuses them.
-**Legibility-target:** for-author
-
-The cause is right: none of the names ends in the brief's stem, which `ownfile` requires (`"$b" == *"-$2.md"`, `scripts/lib/dev-cycle-read.sh:1053`). But most are not branch names. The rubrics are, while others are named by date or topic:
-- Q-466: `security-review-2026-12-15.md`, `tech-debt-triage-review-2026-12-15.md`
-- Q-480: `security-review-2026-12-14.md`, `code-fact-check-report-r1-remembered-go-ahead.md`
-- Q-467: `code-fact-check-report-2026-12-15-mod-gap-i1.md`
-
-Precise version: "named after the branch, the date or the topic, not the brief".
-
-**Evidence:** `$S/x.out`; `scripts/lib/dev-cycle-read.sh:1049-1054`
-
----
-
-## Claim 6: "148 answered, 144 with [1] … The four others are Q-288 [3], Q-380 [3], Q-400 [3] and Q-462 [2]"
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:72`, `:284`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the script's count and those four answer lines; does not independently re-derive the script's merge class.
-**Legibility-target:** for-orchestrator-synthesis
-
-`scripts/questions.sh counts --since 2026-01-01` (exit 0, 2026-12-22T00:55:26Z) prints `| merge | 153 | 148 | 144 | 0 | 8 |`. The four answer lines read [3], [3], [3] and [2].
-
-**Evidence:** `$S/counts.out`; `docs/working/questions-archive.md` at 48f27327
-
----
-
-## Claim 7a: The "Open points found" column under the seven-point test
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:38-65`, `:88-104`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Covers every named point except Q-490's "limit" (7b), and the absence of unreviewed code or deliverable changes on the five "none" rows; does not establish the column is exhaustive (the doc disclaims that) or settle the judgment on Q-460 below.
-**Legibility-target:** for-orchestrator-synthesis
-
-I ran command C for all 26 entries and read all 26 entry texts.
-
-- **"none" rows.** Q-465 and Q-480 have nothing after the stamp. Q-480's merge ac928783 lists no hand-resolved file. Q-486 and Q-491 changed only their research docs, which are not the deliverable. Q-460 changed only its research doc.
-- **Document-rule rows.** Q-442 (12 changed lines), Q-466 (60), Q-467 (35), Q-470 (14).
-- **Unreviewed code.** Q-450 adc3f68e, Q-453 0e48fbcd, Q-462 43d30b21, Q-464 19b702d5, Q-471 1582896a, Q-483 7de62b97 and 6c54e869, Q-485 aa7838c0, Q-487 8e60e6c2, Q-488 6cfd5a3d, Q-490 333e29d8.
-- **departs.** Q-441 (stdout line), Q-445 ("Two departures from the brief"), Q-469 (criterion 2), Q-483 (row C17).
-- **review.** Q-453 `open`, Q-468 `unread`, Q-483 and Q-487 `stale`.
-- **other.** Q-452 offers two further review rounds.
-- **limit.** Q-450, 487 and 488 are each stated in the marker.
-
-One arguable cell: Q-460's branch deleted a conditional checklist gate from `workflows/divergent-design.md` (the "## Hypothesis: this round's claim" item). The cycle record says "the "Round claim" subsection and its checklist gate removed". Read literally, "removes … a check" could hold. The gate served only the retired loop (decision-log row 93), so "none" is defensible, but the test as written does not say so.
-
-Command: `python3 $S/c.py $S`, about 00:52Z.
-
-**Evidence:** `$S/c.out`, `$S/entries.md`; `docs/working/cycles/cycle-2026-12-14.md:666`
-
----
-
-## Claim 7b: Q-490 — "unreviewed, limit"
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:64`, `:95`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the "limit" half under row `:95`'s own wording; "unreviewed" is right (333e29d8), and the counts of 21 and 13 do not change (Q-450 and Q-488 share the combination).
+**Scope:** Covers the limit bullet against the drafted text; does not establish that a cycle would notice such a parent.
 **Legibility-target:** for-author
 
-The test says "limit" holds when "**the marker** names … a defect or limit in how the merged result behaves" (`R:95`). The draft says the same: "what the loop's marker says" (`R:220`). Q-490's marker names none. Its body covers what changed, the unreviewed final fixes, the live check and a drafted failure-pattern entry. The limits are only in the entry's own text: "The new prompt for an unreadable taint state is not a gate in bypassPermissions mode", and inputs that "still get no decision".
+True of the commands: `--first-parent --no-merges` never lists a side branch's commits. But the draft changed in this commit to say "A merged parent that is not on the default branch counts too" (DOC:217-218). So the drafted test does cover the case, while criterion 2 lists it as a miss and the test table has no such clause.
 
-So under the test as written the cell is "unreviewed", or "unreviewed, other" if the entry's text counts. Either the cell or the test's source for "limit" needs adjusting. It matters for the draft, because a cycle following it would leave these limits off Q-490's line.
+The draft gives no command for spotting such a parent. Precise version: "the commands do not show it; the draft tells the cycle to count it, by looking at each merge's parents." No merge after STAMP on the 25 branches with a stamp in `c.out` has a non-main parent, so no table row changes. (Q-468 was not covered by that probe.)
 
-**Evidence:** `docs/working/questions.md` at 48f27327 (Q-490); marker commit 86c22052; `docs/working/research-2026-12-22-single-live-option-entries.md:95`, `:220-222`
+**Evidence:** DOC:112, DOC:217-218; F1/h.out
 
 ---
 
-## Claim 8: Motive evidence is second-hand; the cycle record says so; no merge entry since 2026-12-15; the after-bound sample is one day
+## Claim 18: The draft's three git commands work as written, `--sparse` is needed for d6395450, and Q-487's hand-resolved merge is found at fe2dd03c, which a later pass reviewed
 
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:76`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the citations; does not establish what the owner actually said.
-**Legibility-target:** for-author
-
-`docs/working/cycles/cycle-2026-12-14.md:597` reads "(the session's wording, not a quote)". All seven after-bound entries were added on 2026-12-15.
-
-**Evidence:** `docs/working/cycles/cycle-2026-12-14.md:597`, `:694`; `docs/working/dd-question-entry-beliefs.md:7`
-
----
-
-## Claim 9a: The floor refuses none of `hooks/guard-trusted-writes.py`, `init-firewall.sh`, `cc-exit-scan.sh`, `install.sh`, though Q-490, Q-491 and Q-487 say it does; Q-487 is still rightly a review entry
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:12`, `:80`, `:300`
+**Location:** DOC (draft block; Gotchas, DOC:304; appendix C)
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers main's `floor` and never line today; does not hold for `cc-exit-scan.sh` once Q-487 merges, because that branch adds it to GATE_CODE.
-**Legibility-target:** for-orchestrator-synthesis
-
-`$S/fl.sh` implements command D. Run over Q-487, 490 and 491 (exit 0, 2026-12-22T00:55:23Z), it prints `ok M` for all four files. Q-487's `scripts/…` paths print `gate`, and its `skills/dev-cycle/SKILL.md` prints `instr`.
-
-Q-490 and Q-491 both say "Paths self-merge's floor refuses, so this is review either way". Q-487 says "the paths self-merge's floor refuses (… and two enforcement files, …)".
-
-Q-487's branch changes GATE_CODE to end `|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$`.
-
-**Evidence:** `$S/floor.out`; `scripts/lib/dev-cycle-read.sh:1063`, `:1090-1107`; `scripts/lib/dev-cycle-read.sh:1064` at b6bbb898
-
----
-
-## Claim 9b: "I ran `floor` … on the changed paths … (command D) … Nothing else on those two branches is held except review files"
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:80`, `:340`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers command D as printed on Q-490 and Q-491; the conclusion holds for the gate itself.
+**Scope:** Covers git 2.39.5 with the `log.showSignature=false` pin and `:(top)` pathspecs, from the root and a subdirectory; does not cover octopus merges.
 **Legibility-target:** for-author
 
-Command D, run "for each changed path", also refuses each branch's own brief:
+- On d6395450, `--sparse` printed `test/auto-approve-allowed-commands.bats`; without it, nothing. Both exited 0.
+- `dffa3867..b6bbb898` printed `scripts/lib/dev-cycle-read.sh`. The newest rubric's stamp is fe2dd03c itself, so from that stamp nothing prints.
+- The `log` and `show --shortstat` forms work, and so does the document pathspec.
 
-```
-REFUSED M docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md : cycle
-REFUSED M docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md : cycle
-```
-
-The gate exempts that path before calling `srules`: `[[ -n "$DENY" || -z "$sm" || "$p" == "$a" ]] || srules …` (`scripts/build-loop.sh:1955`; excerpt ends inside `check_line()`, which continues to :1964 — read). So nothing else is held in practice, but someone re-running D sees an extra refusal. Precise version: "for each changed path but the brief itself, which the gate exempts".
-
-**Evidence:** `$S/floor.out`; `scripts/build-loop.sh:1955`
+**Evidence:** F1/m.out
 
 ---
 
-## Claim 10: Brief quotes, the Q-477 rule, image 554c19a7, the newest brief's policy, the roadmap Idea
+## Claim 19: Each bullet of the draft block has one meaning and none contradicts the rest of the skill or the entry grammar
 
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:82-84`, `:301`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the quotes, ancestry and dates; does not establish that the Q-490 and Q-491 briefs themselves were written after the install.
-**Legibility-target:** for-orchestrator-synthesis
-
-- Both briefs say "Review, not self-merge: it changes an enforcement file" and "It is not held for review by choice."
-- Q-477 names "(`hooks/`, `devcontainer-config/install.sh`)" as no longer held.
-- aea56a73 is an ancestor of 554c19a7 (13:22 -0800). Q-490 and Q-491 were added at 16:20 -0800. The cycle record says 554c19a7 is the image's manifest commit.
-- `2026-12-22-auto-approve-narrowing.md:34` reads `Policy: self-merge`, and its `Paths:` line starts with a `hooks/` file.
-- The Idea proposes "a check that runs the floor and the never globs over a review brief's paths" and cites the Q-490 and Q-491 briefs, so Q-487 is a third case.
-
-**Evidence:** `docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md:35`, `docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md:28`, `docs/working/cycles/cycle-2026-12-15.md:635`, `docs/roadmap.md:131`, `docs/working/briefs/2026-12-22-auto-approve-narrowing.md:34-35`
-
----
-
-## Claim 11: "for a review brief `--check` prints no floor verdict"
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:84`
+**Location:** DOC (draft block, DOC:219-220 and DOC:234 on)
 **Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers review briefs under `--check`; the N rules can still print a `deny` line for one.
-**Legibility-target:** for-orchestrator-synthesis
-
-`sm` is set only for self-merge briefs: `[[ "$pol" != self-merge || "$AUTH" == approved ]] || sm=1` (`scripts/build-loop.sh:1902`). `srules`, the only caller of `floor` there, is skipped when `sm` is empty (`:1955`).
-
-`timeout 200 bash scripts/build-loop.sh --check BRIEF BRIEF` on the Q-490 and Q-491 briefs (exit 0, about 00:54:40Z) prints `ok`, `path` and `rubric` lines and no `deny`.
-
-**Evidence:** `$S/chk.out`; `scripts/build-loop.sh:1893-1964`
-
----
-
-## Claim 12: "Of the 26 branches, 22 changed their own research doc after the last review pass"; Q-466's "60 changed lines … harness commands included"
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:102`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers non-merge first-parent commits after the newest rubric's `Commit:`; for Q-452 my script printed no rubric, so that entry is inferred from its log.
-**Legibility-target:** for-orchestrator-synthesis
-
-The four without such a change are Q-445, 465, 468 and 480. Q-452 counts as changed: its rubric stamp is 6b5d901e, and a90fd19d ("pass 8 fact-check … brief done") follows it. I did not list that commit's files, so this one entry is medium confidence.
-
-Q-466: 0851751c, "re-runnable harness made safe", has 36 insertions and 24 deletions in the doc, 60 in all.
-
-**Evidence:** `$S/c.out`; commit 0851751c
-
----
-
-## Claim 13: None of Q-288, 380, 400, 462 would read "none"
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:104`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the four entries' text; does not establish the test's hit rate on other old entries, which the doc says it did not run.
-**Legibility-target:** for-orchestrator-synthesis
-
-- Q-288: "**A numbering clash to know about.** … answer this one **[3]** with "renumber …"".
-- Q-380: "**My read: do not merge it as it stands.**"
-- Q-400: three `open` rubric lines (A10, A11, A13).
-- Q-462: removes a check, and "The cycle filed this removal itself".
-
-**Evidence:** `docs/working/questions-archive.md` at 48f27327 (Q-288, Q-380, Q-400, Q-462)
-
----
-
-## Claim 14: Scratch-repo gate facts (new line passes both; no table still reads; a batch answer reads; `seen` reads as no option)
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:159-170`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `questions.sh check` and `dev-cycle.sh --check-answer`; `approval`'s refusal of a batch heading is from reading only, as the doc says.
-**Legibility-target:** for-author
-
-`timeout 120 bash $S/p.sh $S CHECKOUT` ran at 2026-12-22T00:54:39Z in the scratch repo `$S/sc`. `questions.sh check` returned rc 0 and `--check-answer` rc 0:
-
-```
-keep Q-901          (new line and table)
-drop Q-902          (new line, no table)
-keep Q-903          (batch heading)
-unrecognized Q-904  (fyi, "seen")
-```
-
-**Evidence:** `$S/p.out`; `scripts/build-loop.sh:2006`
-
----
-
-## Claim 15: "Build loops may merge only main"
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:112`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the instruction in the loop's prompt; does not establish that a gate enforces it.
-**Legibility-target:** for-author
-
-The loop prompt says "You may merge the default branch, and no other branch, into your own branch" (excerpt ends inside `loop_prompt()`, which continues — read).
-
-**Evidence:** `scripts/build-loop.sh:2470-2495`
-
----
-
-## Claim 16: The three applied entries (Q-491, Q-488, Q-462)
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:246-269`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers figures, commits, quoted reasons and whether each shows every point I found; does not judge the wording's clarity.
-**Legibility-target:** for-orchestrator-synthesis
-
-- **Q-491:** the only file-changing commit after the stamp 0fc972f7 is d57fec3f. It touches only `docs/reviews/`, the brief and the research doc. The marker names no limit in the result.
-- **Q-488:** 6cfd5a3d changes `skills/code-review/SKILL.md` and `test/skills/code-review-report-names.bats`, 27+15 = 42 lines. Rubric row A20 supports "though never in their last": "each loop's terminal pass runs the full panel at k=3 and never short-circuits". The brief's reason is "`SKILL.md` files are instruction files", which the example paraphrases fairly.
-- **Q-462:** 43d30b21 is 5+5 = 10 lines, a comment in `scripts/lib/rubric-check.sh` plus skill text. The brief has a bare `Policy: review`. The original entry names 43d30b21 only in "The loop reports the full suite passed at 43d30b21". I found no owner answer asking for the removal in `docs/human-author/` or the archive. The marker's one other item is a commit-message error, which the test excludes.
-
-**Evidence:** `$S/c.out`; commits d57fec3f, 6cfd5a3d, 43d30b21, 2461f5f8; `docs/working/briefs/closed/2026-12-15-remove-out-of-loop-check.md:27`; `docs/working/briefs/2026-12-15-critic-report-names.md:42`
-
----
-
-## Claim 17: The draft's three git commands work under the Rules' pin, including on a hand-resolved merge; fe2dd03c "which a later pass did review"
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:212-218`, `:293`, `:338`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers Q-487's branch with two stamps and all 26 branches for the listing; does not cover a stamp that is off the first-parent chain.
-**Legibility-target:** for-orchestrator-synthesis
-
-`timeout 60 bash $S/g.sh` (exit 0, 2026-12-22T00:55:16Z), on tip b6bbb898:
-- **STAMP dffa3867** (before the merge): three commits, and the hand-resolved list prints `scripts/lib/dev-cycle-read.sh`.
-- **STAMP fe2dd03c** (the current rubric's): only 8e60e6c2, and an empty hand-resolved list.
-- `show --shortstat` on 8e60e6c2: `3 files changed, 9 insertions(+), 2 deletions(-)`.
-
-Commit 92a5a33a holds the "post-merge final confirming pass (iteration 4) artifacts at fe2dd03c".
-
-**Evidence:** `$S/g.sh`, `$S/g.out`
-
----
-
-## Claim 18: The skill change needed is "the paragraph and the two clauses above" (draft consistent with the rest of the skill)
-
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:236-237`, `:273`
-**Type:** Architectural
 **Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers the draft against step 7, step 10 and the Rules; the conflict exists only if the ban is read as covering the whole entry, which the draft does not rule out.
+**Scope:** Covers the block read against the Rules, step 7, step 8, step 10 and the grammar; does not test how a model applies it.
 **Legibility-target:** for-author
 
-The draft says "Never state that the floor or a gate rule holds a path unless a gate line for this TIP says so." The existing step 7 bullet, which the draft keeps, tells the cycle to state exactly that for every review entry:
+I submitted this claim from brief item 8; the doc does not state it in these words. No contradiction found with the skill's `[4]`, dispatch cap, `8.` line or `log.showSignature` rules. One instruction has two readings, the docs-only `none` line:
 
-> a note on each path that is an instruction or prompt file, a dot path or gate code, which self-merge's floor would have refused (`skills/dev-cycle/SKILL.md:924-928`)
+> "A `none` rubric line leaves no STAMP: skip this point, and for the docs-only `none` write "docs only, with no review record"" (DOC:219-220)
 
-For a review brief no gate line ever says so (Claim 11). Read literally, a correct note such as "`skills/code-review/SKILL.md`, which the floor would refuse" would be banned. Limiting the ban to the `**Open points:**` line, or amending the step 7 note, removes the conflict.
+> "With no point, none "not checked" and none settled, WHAT is "none that the record shows"" (DOC:234 on)
 
-That note is also the sentence whose slot carried the false statements in Q-490 and Q-491. A ban limited to the new line would leave that slip possible there. I found no other contradiction with the skill or the entry grammar.
+For a docs-only branch with no rubric and no other point, both apply. The text does not say whether the phrase replaces "none that the record shows", follows it, or counts as a point. One clause would settle it.
 
-**Evidence:** `skills/dev-cycle/SKILL.md:924-928`; `docs/working/research-2026-12-22-single-live-option-entries.md:236-237`
+**Evidence:** DOC:219-220, DOC:234; `skills/dev-cycle/SKILL.md:918-970`
 
 ---
 
-## Claim 19: The bats pin, `docs/audiences/owner.md`'s success test and Register paragraph, the step 10 phrase, and no script changes
+## Claim 20: Q-491 example: no point holds; the one commit after the last pass, besides the marker, changed only the research doc, the brief's status and review records
 
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:16`, `:20`, `:243-244`, `:274-276`
+**Location:** DOC, "Applied to three real entries"
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the named pins and phrases; I did not apply the draft and run the suite.
-**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers commits after 0fc972f7 and the rubric's Deferred rows; does not re-review the comment's accuracy.
+**Legibility-target:** for-author
 
-- `test/scripts/build-loop-orchestrator.bats:1595` pins `line (below), and a note on each path`. The proposed clause goes inside that string, so the pin must change.
-- `docs/audiences/owner.md`: "From the question line, `If you say no` and the table alone", and "The dev cycle adds the `**If you say no:**` line".
-- Step 10 has "a plain line on what each asks (merge entries marked; several open ones …" (`skills/dev-cycle/SKILL.md:1466-1467`). No test pins that phrase (paraphrased — no quote available because the search returned no match).
-- `scripts/questions.sh check` and `--check-answer` ignore the new line (Claim 14), and `approval` reads no body (Claim 4).
+After the stamp: d57fec3f (8 files, all of those kinds) and the marker e3316992. Deferred rows C2 to C4 concern the cycle's records and an existing guide, not the merged comment. The brief quote is exact.
 
-**Evidence:** `test/scripts/build-loop-orchestrator.bats:1595`; `docs/audiences/owner.md`; `skills/dev-cycle/SKILL.md:1466-1467`
+**Evidence:** commit d57fec3f; `docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md:40-42` at e3316992
 
 ---
 
-## Claim 20a: "`git diff STAMP TIP` overstates unreviewed work …: 78 files for Q-480, none from the loop's own commits"
+## Claim 21: Q-488 example: two points; 42 changed lines in 6cfd5a3d in the skill and one test file; the skipped-reviewers effect, "never in their last"
 
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:293`
+**Location:** DOC:266-271
 **Type:** Reference
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the figure for 67c7415b..822bfd9a; the point it supports (count first-parent commits instead) holds.
+**Scope:** Covers the line count, the files, row A20 and the absence of other Deferred limits; does not establish that A20's bound holds in practice.
 **Legibility-target:** for-author
 
-78 is the count only with all of `docs/` excluded, which the doc does not say:
+`2 files changed, 27 insertions(+), 15 deletions(-)`. A20: "each loop's terminal pass runs the full panel at k=3 and never short-circuits". The brief says review because the skill files are instruction files.
 
-| Pathspec | Files |
-|---|---|
-| none (the command as written) | 199 |
-| the doc's own PATHS (excludes `docs/reviews/`, `docs/working/`) | 82 |
-| `docs/` excluded | 78 |
-
-"None from the loop's own commits" is true for the second and third rows. It is false for the command as written, because the loop's commits changed `docs/reviews/` files. Precise version: "78 files outside `docs/`" (or 82 under PATHS).
-
-**Evidence:** `$S/x.out` (first lines); `$S/c.out` (Q-480)
+**Evidence:** F1/c.out, F1/h.out; `docs/working/briefs/2026-12-15-critic-report-names.md:42`
 
 ---
 
-## Claim 20b: Remaining gotchas and references: failure-pattern grep and meanings, Q-485's clean rubric, Q-487's two GATE_CODE paths and shared skill file, decision 040's pruned list, constraints H2/H3/H4/S-lines
+## Claim 22: Q-462 example: 10 changed lines in 43d30b21, a comment and skill text; gate code in `scripts/dev-cycle.sh` and three other files; what the original entry said
 
-**Location:** `docs/working/research-2026-12-22-single-live-option-entries.md:119`, `:141-148`, `:288-294`
+**Location:** DOC:273-280
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the diff, the gate paths and the entry's wording; does not establish why the owner chose [2].
+**Legibility-target:** for-author
+
+`2 files changed, 5 insertions(+), 5 deletions(-)`: a header comment in `scripts/lib/rubric-check.sh` and step 9 text. Gate files: `dev-cycle.sh`, `landings.sh`, `rubric-check.sh` and the skill. The entry has "The cycle filed this removal itself", and names 43d30b21 only as where "the full suite passed".
+
+**Evidence:** F1/c.out, F1/d.out; `docs/working/questions-archive.md` (Q-462)
+
+---
+
+## Claim 23: The three clauses' anchors, and the bats pin "line (below), and a note on each path"
+
+**Location:** DOC:249-253, DOC:285
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the citations; does not assess the option matrix's judgments.
+**Scope:** Covers the quoted anchors and the pins found by grep in `test/`; does not run the suite against an edited skill.
+**Legibility-target:** for-orchestrator-synthesis
+
+The anchors are at `skills/dev-cycle/SKILL.md:926-928` and `:1466-1467` ("(merge / entries marked; several open ones"). The pin is at `test/scripts/build-loop-orchestrator.bats:1595`, and the first clause would break it. No test pins the step 10 parenthesis.
+
+**Evidence:** as cited
+
+---
+
+## Claim 24: What `docs/audiences/owner.md` says: reading habits, first question, the Q-139 pain, success test, Register paragraph
+
+**Location:** DOC:20, DOC:286
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the profile's text; does not establish that the profile is right about the owner.
 **Legibility-target:** for-author
 
-- The grep returns FP-184, FP-212 and FP-213, the last only through its `ref:`.
-- Q-485's rubric line is `clean`, while aa7838c0 follows the stamp 1aa2088d.
-- Q-487's branch adds `cc-(exit-scan|gitdir)\.sh` and changes `skills/dev-cycle/SKILL.md` (+12/-7).
-- Decision 040 has "[5] generated view" and "[11] shorter entries: wrong measure (clarity, not length)". The doc's quote changes only punctuation.
+"From the question line, `If you say no` and the table alone" (:136). "The dev cycle adds the `**If you say no:**` line" (:53-54). "Is this mine to decide?" (:94). "a "why it's yours" that doesn't match the table (Q-139)" (:120).
 
-**Evidence:** `docs/failure-patterns.md:326`, `:354-355`; `docs/decisions/040-questions-doc-owner-only.md:64`, `:70`; `$S/c.out`
+**Evidence:** `docs/audiences/owner.md:51-55`, `:94`, `:108`, `:120`, `:136`
+
+---
+
+## Claim 25: Gotchas: 78 files outside `docs/` for Q-480; Q-485's rubric clean with an unreviewed fix; Q-487's branch adds two GATE_CODE paths; the failure-pattern grep
+
+**Location:** DOC:298-305
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers these four facts; does not cover how the draft would re-anchor after Q-487 lands.
+**Legibility-target:** for-author
+
+- 78 files, and no non-merge commit listed for Q-480.
+- aa7838c0 follows stamp 1aa2088d while the gate line reads `clean`.
+- The branch's pattern ends `|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$`.
+- The grep returns FP-184, FP-212 and FP-213, the last by its `ref:` only.
+
+**Evidence:** F1/m.out, F1/c.out; `docs/failure-patterns.md:326`, `:354-355`
+
+---
+
+## Claim 26: "about 45 skill lines"; "'removes' is also a judgment: Q-460 deleted a checklist step that served only a retired loop"
+
+**Location:** DOC:177, DOC:104
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the block's length and Q-460's diff; does not decide whether that deletion should count as "removes".
+**Legibility-target:** for-author
+
+The block is 42 lines, plus three clauses. Q-460's diff drops the item "*If DD was invoked within a multi-round generation/picker context*", used by "the retired self-improvement loop".
+
+**Evidence:** F1/m.out; `workflows/divergent-design.md` diff at f6eabe7b
+
+---
+
+## Claim 27: Decision 040's pruned candidates, Q-020 as the grammar's table rule, "owner call" already used by the skill
+
+**Location:** DOC, "Criterion 3" and DOC:194
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers these three references; does not re-judge the design matrix, which is opinion.
+**Legibility-target:** for-author
+
+"[5] generated view: closure and rot unchanged." and "[11] shorter entries: wrong measure (clarity, not length)." (`docs/decisions/040-questions-doc-owner-only.md:64`, `:70`). Q-020 is named at `docs/audiences/owner.md:52`. "owner call" is at `skills/dev-cycle/SKILL.md:813` and `:1075`.
+
+**Evidence:** as cited
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-None.
+- **Claim 6** (DOC:100, also :61, :76, :104, :185): the doc names two of the six rows Q-486's rubric defers besides A1. C1 (21 s on a 50 MB binary, timeout near 280 MB) and C2 describe merged behaviour, and Q-484 [2] settles only A1. By the test as written Q-486 is "limit", not "none". Relabel it and update the counts, or narrow the "limit" rule in both the test and the draft.
 
 ### Stale
-None.
+- None.
 
 ### Mostly Accurate
-- **Claim 5b** (`docs/working/research-2026-12-22-single-live-option-entries.md:71`): many of the four branches' review files are named by date or topic, not branch; say "not after the brief".
-- **Claim 7b** (`docs/working/research-2026-12-22-single-live-option-entries.md:64`, `:95`, `:220`): Q-490's "limit" is in the entry's text, not its marker, but both the test and the draft look only in the marker.
-- **Claim 9b** (`docs/working/research-2026-12-22-single-live-option-entries.md:80`, `:340`): command D as printed also refuses the brief's own file; say it is skipped because the gate exempts it.
-- **Claim 18** (`docs/working/research-2026-12-22-single-live-option-entries.md:236-237`, `:273`): the draft's "Never state that the floor … holds a path" conflicts, read literally, with step 7's required note on paths the floor "would have refused".
-- **Claim 20a** (`docs/working/research-2026-12-22-single-live-option-entries.md:293`): 78 files is the count outside `docs/`; the command as written gives 199, and the doc's PATHS give 82.
+- **Claim 17** (DOC:112): the doc says a merged side branch "goes unseen", but the draft at DOC:217-218 now says such a parent "counts too". Align the two, and say how the cycle spots one.
+- **Claim 19** (DOC:219-220 against DOC:234): for a docs-only branch with no rubric, two instructions give two different WHAT texts. Say which one is written.
 
 ### Unverifiable
-None.
+- None.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** a code-fact-check report (standard schema) covering all eight "claims that particularly need checking" and any other checkable claim.
-- **Answered:** all eight. 1 → Claims 1, 2, 5a, 6, 12. 2 → 7a, 7b. 3 → 4, 9a, 11. 4 → 5a, 9a, 9b, 10. 5 → 13. 6 → 19. 7 → 16. 8 → 17, 18. Claims 3, 8, 14, 15, 20a and 20b cover the rest.
-- **Out of scope:** the option matrix's judgments, the pick itself, and `docs/reviews/` records (not opened).
-- **Escalate:** Claims 18 and 7b affect the text the follow-up unit will paste into the skill. The other three are wording in the doc.
-- **Questions I would have asked:** does "Never state that the floor …" cover only the new line or the whole entry?
-- **Decisions I made:** I treated Q-460's "none" as defensible and noted the removed checklist gate under 7a. I did not append to the hallucination log: no fabrication was found and the checkout is read-only. My probes ran under `timeout` or to completion, and `git status --short` in the checkout was empty at the end.
+- **Success criterion:** "a code-fact-check report (standard schema) covering all eight "claims that particularly need checking" and any other checkable claim."
+- **Answered:** all eight items. Item 1: Claims 1-4, 7. Item 2: 5, 6. Item 3: 10, 15. Item 4: 8, 12-14. Item 5: 4. Item 6: 23, 24. Item 7: 20-22. Item 8: 18, 19. Other claims: 9, 11, 16, 17, 25-27.
+- **Out of scope:** the design pick, the match table's opinions, and `docs/reviews/`. I did not open any earlier finding for this unit, but saw their file names in a directory listing.
+- **Escalate:** Claim 6. It moves several published counts, and the same "limit" wording is in the draft the later unit will build from.
+- **Decisions I made:** logs stay in the scratch directory, since the shared file forbids new files in the repo. No hallucination-pattern entry is proposed: Claim 6 is an incomplete list, not a fabricated symbol.

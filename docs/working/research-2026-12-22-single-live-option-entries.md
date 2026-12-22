@@ -41,23 +41,23 @@ Rule for "real alternative": the entry's text gives a reason specific to this un
 | Q-442 | review of a hand merge | [1] | before | none | unreviewed (document) |
 | Q-445 | counts refusal tests | [1] | before | none | departs |
 | Q-450 | closing line for file answers | [1] | before | [3]: last fix unreviewed | unreviewed, limit |
-| Q-452 | first-open tool | [1] | before | [2] and [3]: two more review rounds offered | other |
+| Q-452 | first-open tool | [1] | before | [2] and [3]: two more review rounds offered | limit, other |
 | Q-453 | first-open wiring | [1] | before | [3]: security fix unreviewed | review, unreviewed |
 | Q-460 | dead-text sweep | [1] | before | none | none |
 | Q-462 | remove the out-of-loop check | **[2]** | before | [2]: the cycle's own idea to remove a check | unreviewed, removes |
 | Q-464 | baseline arm | [1] | before | [3]: restore five overwritten reports | unreviewed |
 | Q-465 | which code-review runs | [1] | before | none | none |
 | Q-466 | permission re-test | [1] | before | none | unreviewed (document) |
-| Q-467 | mod-gap probe | [1] | before | none | unreviewed (document), not undone by a revert |
+| Q-467 | mod-gap probe | [1] | before | none | unreviewed (document), limit, not undone by a revert |
 | Q-468 | go-ahead probe | [1] | before | [3]: run the untested variant | review |
-| Q-469 | fact-check report names | [1] | before | none: a hard constraint rules the others out | departs |
+| Q-469 | fact-check report names | [1] | before | none: a hard constraint rules the others out | departs, limit |
 | Q-470 | fix-drift replay | [1] | before | [4] | pick, unreviewed (document) |
 | Q-471 | lite-review parser | [1] | before | [3]: hold the instruction-file edit for the host check | unreviewed |
 | Q-473 | Sonnet pin | [1] | before | [4] | pick |
 | Q-477 | bound review by choice | [1] | before | [4] | pick |
 | Q-480 | go-ahead probe, new tip | [1] | before | none | none |
-| Q-483 | git exec-state check | [1] | after | [3]: a change made without asking | review, unreviewed, departs |
-| Q-485 | range line | [1] | after | [3]: last fix unreviewed | unreviewed |
+| Q-483 | git exec-state check | [1] | after | [3]: a change made without asking | review, unreviewed, departs, limit |
+| Q-485 | range line | [1] | after | [3]: last fix unreviewed | unreviewed, limit |
 | Q-486 | override-log pre-filter | open | after | none: Q-484 [2] settled its gap | none |
 | Q-487 | exec-state, new tip | open | after | [3]: a new residual | review, unreviewed, limit |
 | Q-488 | critic report names | open | after | [3]: last fix unreviewed | unreviewed, limit |
@@ -68,7 +68,7 @@ Rule for "real alternative": the entry's text gives a reason specific to this un
 
 - Answers: 21 answered (20 [1], one [2]), 5 open.
 - No real alternative: 11 of 26. That is 9 of the 19 filed before the bound and 2 of the 7 after.
-- The bound reaches 4 of the 11: Q-465, Q-466, Q-467 and Q-480, which were review by choice. For these four, the only rule that refuses anything is the one on review files: their loops did not name them after the brief, and Q-466's also rewrote five shared report files. The other pre-bound five (Q-441, Q-442, Q-445, Q-460, Q-469) were held by a path rule, so the same work would be filed again today.
+- The bound reaches 4 of the 11: Q-465, Q-466, Q-467 and Q-480, which were review by choice. For these four, the only rule that refuses anything is the one on review files: their loops did not name them after the brief, and Q-466's also rewrote five shared report files. The other pre-bound five (Q-441, Q-442, Q-445, Q-460, Q-469) were held by a path rule (Q-442 by the review-file one: its brief had it edit another branch's rubric), so the same work would be filed again today.
 - All merge entries so far: 148 answered, 144 with [1] (`scripts/questions.sh counts --since 2026-01-01`). The four others are Q-288 [3], Q-380 [3], Q-400 [3] and Q-462 [2].
 
 ### Is the motive real?
@@ -79,7 +79,7 @@ Yes, in a narrow form. The bound did not remove most of these entries. The 5 now
 
 Both entries say "Paths self-merge's floor refuses", naming `hooks/guard-trusted-writes.py` and `devcontainer-config/init-firewall.sh`. I ran `floor` from `scripts/lib/dev-cycle-read.sh` on the changed paths of the entries' branches (all but the brief itself, which the gate exempts), and matched the `Self-merge never: workflows/` line by hand (command D). It returns "not refused" for both files. Nothing else on those two branches is held except review files, which are not named after the brief. Q-487 makes the same claim for `devcontainer-config/cc-exit-scan.sh` and `devcontainer-config/install.sh`, which the floor does not refuse either, but its other paths are gate code, so it is rightly a review entry. [observed]
 
-Their briefs say "Review, not self-merge: it changes an enforcement file" and "It is not held for review by choice". But the rule the owner approved in Q-477 [1] says the kind of path is not a reason beyond the floor and the never line, and Q-477's entry named `hooks/` as a path that would no longer be held. The rule was already in the installed image (554c19a7) when both entries were filed. The newest brief on such a file, `docs/working/briefs/2026-12-22-auto-approve-narrowing.md`, is self-merge.
+Their briefs say "Review, not self-merge: it changes an enforcement file" and "It is not held for review by choice". But the rule the owner approved in Q-477 [1] says the kind of path is not a reason beyond the floor and the never line, and Q-477's entry named `hooks/` as a path that would no longer be held. The rule was already in the installed image (554c19a7) when both entries were filed, and on the default branch before either brief was written. The newest brief on such a file, `docs/working/briefs/2026-12-22-auto-approve-narrowing.md`, is self-merge.
 
 The roadmap already has an Idea for this, "Flag a review brief that nothing forces to review" (`docs/roadmap.md`, Ideas): a check that runs the floor over a review brief's paths. That is the right fix. The line picked below cannot catch the slip, because for a review brief `--check` prints no floor verdict and the skill gives the cycle no command that does.
 
@@ -90,18 +90,23 @@ Only [1] is live when none of these seven points holds for the tip. Each is read
 | Name | Holds when | Points to |
 |---|---|---|
 | review | a `rubric` line of `--check` reads `open` or `stale`, or `unread` for a fault in the file, or counts paths outside `docs/` with no rubric | [3] |
-| unreviewed | a commit after the last review pass changes a path outside `docs/reviews/` and `docs/working/`, or a merge after it was resolved by hand there. When the brief's deliverable is a document under `docs/working/`, that document counts too ("document" in the table above) | [3] |
+| unreviewed | a commit after the last review pass changes a path outside `docs/reviews/` and `docs/working/`, or a merge after it was resolved by hand there or brought in a branch other than the default one. When the brief's deliverable is a document under `docs/working/`, that document counts too ("document" in the table above) | [3] |
 | pick | the marker names a pick that needs the owner by the Rules' test, so step 7 offers [4] | [4] |
-| departs, limit | the marker, a Deferred or Won't-Fix row of the rubric, or the entry's own text names a departure from the brief, or a defect or limit in how the merged result behaves. A flaw only in a commit message, a review record or a comment does not count | [3] |
-| removes | the unit removes or loosens a check, a refusal or a review, and no answer of the owner's asks for that | [2] |
+| departs, limit | the marker, a red or amber rubric row closed without a fix (`Acknowledged`, `Deferred`, `Won't-Fix`, `Waived`, `Split`), or the entry's own text names a departure from the brief, or a defect or limit in how the merged result behaves. A flaw only in a commit message, a review record or a comment does not count | [3] |
+| removes | the unit removes or loosens a check, a refusal or a review, and no answer of the owner's asks for that removal; an earlier approval that only foresaw it does not settle it | [2] |
 | not undone by a revert | the merge leaves something one `git revert` does not undo | [2] or [3] |
 | other | the entry's own text gives another reason to prefer [2] or [3] | that option |
 
-A point that an owner answer on the default branch already settles does not count. That is how Q-486 comes out as "none": Q-484 [2] chose to defer its gap. The line still names the settled point, so the owner can object. (Q-486's rubric also defers a wording row and a token-saving row, which I do not count as limits.)
+A point that an owner answer on the default branch already settles does not count. That is how Q-486 comes out as "none": Q-484 [2] chose to defer its gap. The line still names the settled point, so the owner can object.
+
+**Rubric rows closed without a fix.** The gate prints such a row as closed, so its `clean` says nothing about it. Q-485 is the case that matters: two amber rows on the code that reads approvals, one of them that a wrong digit in a range answers every older open entry the range then spans, and neither the entry nor the marker mentions them. Green rows are left out, to keep the line short. On the two "none" entries with such rows, I counted none as a limit:
+
+- Q-486: one amber is settled (above), one is a wording gap in a skill whose full rule stands two lines below, and one concerns only output size. Its green rows include one with an effect: a diff with a 50 MB binary takes 21 seconds, and a much larger one falls back to the full read.
+- Q-465: its ambers are small inexactnesses in a research document.
 
 **Why the document rule.** Of the 26 branches, 22 changed their own research doc after the last review pass. Counting those everywhere would put the same point on almost every entry. Leaving them out everywhere would hide Q-466, where 60 changed lines of the deliverable, harness commands included, came after the last pass.
 
-**Against the record.** The test finds nothing open on 5 entries (Q-460, Q-465, Q-480, Q-486, Q-491), and my reading of the text agrees on all 5. It flags 6 entries I read as having no alternative (Q-441, Q-442, Q-445, Q-466, Q-467, Q-469), which costs a clause or two each. It flags all 15 where I read one. Of the four merge entries ever answered with something other than [1], none would read "none": Q-288 names a numbering clash and suggests [3] itself ("other"), Q-380 advises against merging ("other"), Q-400 has three open rows, and Q-462 removes a check. This is weaker than it looks. I wrote "removes" and "other" knowing these cases, review of this doc changed several points after I had seen the table, and I did not run the test on the answered entries opened before 2026-12-09, apart from those three. "removes" is also a judgment: Q-460 deleted a checklist step that served only a retired loop, which I did not count as a check the owner has.
+**Against the record.** The test finds nothing open on 5 entries (Q-460, Q-465, Q-480, Q-486, Q-491), and my reading of the text agrees on all 5. It flags 6 entries I read as having no alternative (Q-441, Q-442, Q-445, Q-466, Q-467, Q-469), which costs a clause or two each. It flags all 15 where I read one. Of the four merge entries ever answered with something other than [1], none would read "none": Q-288 names a numbering clash and suggests [3] itself ("other"), Q-380 advises against merging ("other"), Q-400 has three open rows, and Q-462 removes a check. This is weaker than it looks. I wrote "removes" and "other" knowing these cases, review of this doc changed several points after I had seen the table (the last pass added the rubric rows, and with them "limit" on five entries), and I did not run the test on the answered entries opened before 2026-12-09, apart from those three. "removes" is also a judgment: Q-460 deleted a checklist step that served only a retired loop, which I did not count as a check the owner has.
 
 **Where it would be wrong**
 
@@ -109,7 +114,7 @@ A point that an owner answer on the default branch already settles does not coun
 - **The review missed something.** A clean rubric is one sample. "None" repeats its silence.
 - **The marker leaves something out.** "pick", "departs" and "limit" depend largely on the loop's own account, and a marker body may be empty. The line says so when it is.
 - **The last pass is misdated, or was not a full one.** The rubric's `Commit:` line is written by the loop. A missing or malformed one has to read "not checked", never "none". A wrong but valid one goes unseen, and so does a last pass that skipped its critics.
-- **Code came in by a merged side branch.** The command follows the branch's own line of commits, so a branch other than main merged into it goes unseen. Build loops may merge only main.
+- **A green rubric row matters after all.** The line does not list them.
 - **"Settled" is read too widely.** An old answer is taken to cover a new fact, for example an approval at an earlier tip whose code has since changed (Q-487).
 
 **What a wrong "none" costs.** The owner approves unread something they would have stopped. For most units, undoing that is one `git revert`. For gate code it is a revert plus an image release, and until then the flawed gate runs. For something a revert does not undo, such as the personal detail Q-467 reported in a branch's history, it is permanent. A wrong flag costs one clause of reading. So the test leans towards flagging, and the line says "none that the record shows", never "nothing to decide" or "safe".
@@ -174,15 +179,15 @@ Gate facts checked in a scratch repo, with `dev-cycle.sh --check-answer` and `qu
 | Option | Effort | Main risk | Covers |
 |---|---|---|---|
 | 0 do nothing | none | the open entries keep looking alike | nothing new |
-| **6 a line on every merge entry** | about 45 skill lines and one test | the line turns into boilerplate | both kinds of entry |
+| **6 a line on every merge entry** | about 50 skill lines and one test | the line turns into boilerplate | both kinds of entry |
 | 7 a line only where only [1] is live | the same | a missing line is ambiguous | 5 of the 26 |
-| 10 the gate prints the points | a gate script change | five of the seven points stay a judgment | review and unreviewed only |
+| 10 the gate prints the points | a gate script change | most points stay a judgment | review and unreviewed only |
 
 **Pick: 6 (Path A).** It beats 7 at the same cost: entries that do hold a choice gain most, since the line says which option carries it, and a forgotten line cannot be mistaken for a verdict. It beats 0 because the bound leaves such entries in place, and three of the five open ones have a point worth finding fast. 10 is a possible follow-up for the "unreviewed" point if the cycle gets that command wrong. Confidence: medium-high. The motive rests on second-hand evidence, but one revert undoes the change.
 
 **Stress test.**
 
-- *Boilerplate:* if every line said the same, the owner would stop reading it. Over the 26 entries it would read "none" 5 times and name open points 21 times, in 13 different combinations of the table's labels.
+- *Boilerplate:* if every line said the same, the owner would stop reading it. Over the 26 entries it would read "none" 5 times and name open points 21 times, in 14 different combinations of the table's labels. (One of the 5, Q-486, would read "none open; settled by you".)
 - *A confident wrong "none":* handled by the wording, by leaning towards flagging, and by the falsifier below.
 - *Extra work per entry:* two or three git commands and a re-read of the marker the cycle has already fetched. No agent dispatch.
 
@@ -209,22 +214,25 @@ words, with the option that acts on it; a commit named under one point is not na
 - a `rubric` line reads `open` or `stale`, or `unread` for a fault in the file, or counts paths
   outside `docs/` with no rubric ([3]; the row or the reason stays in `**How it was
   reviewed:**`);
-- code no review pass read ([3]). STAMP is the `Commit:` line of the newest rubric the gate
-  read; it must be hex only and an ancestor of TIP. `log --first-parent --no-merges
+- code no review pass read ([3]). STAMP is the `Commit:` line of the newest rubric a
+  `rubric` line names; it must be hex only and an ancestor of TIP. `log --first-parent --no-merges
   --format=%h STAMP..TIP -- PATHS` lists the commits, `show --shortstat --format= SHA -- PATHS`
   gives each one's changed lines, and `log --first-parent --merges --sparse --remerge-diff
-  --name-only --format= STAMP..TIP -- PATHS` lists files a merge resolved by hand; all three
-  with the Rules' `log.showSignature` pin. A merged parent that is not on the default branch
-  counts too. PATHS leaves out `docs/reviews/` and `docs/working/`; when the brief's deliverable
-  is a file under `docs/working/`, run them for that file too. A `none` rubric line leaves no
-  STAMP: skip this point, and for the docs-only `none` write "docs only, with no review record";
+  --format= STAMP..TIP -- PATHS` prints a `diff --git` line for each file a merge resolved by
+  hand; all with the Rules' `log.showSignature` pin. A side branch merged in counts too: a
+  parent after the first in `log --first-parent --merges --format=%P STAMP..TIP` for which
+  `merge-base --is-ancestor PARENT DEFAULT-BRANCH` exits 1. PATHS leaves out `docs/reviews/`
+  and `docs/working/`; when the brief's deliverable is a file under `docs/working/`, run them
+  for that file too. A `none` rubric line leaves no STAMP: the docs-only one is this point, as "no
+  review record, docs only", and the other is the point above;
 - the loop's pick, when [4] is offered for it ([4]);
 - a departure from the brief, or a defect or a limit in how the merged result behaves, that the
-  marker ("the loop says ..."), a Deferred or Won't-Fix row of the rubric or the entry's own text
-  names ([3]), but not a flaw only in a commit message, a review record or a comment. An empty
-  marker body: "the loop named no departure or limit";
-- the unit removes or loosens a check, a refusal or a review, and no owner answer asks for it
-  ([2]);
+  marker ("the loop says ..."), a red or amber rubric row closed without a fix (`Acknowledged`,
+  `Deferred`, `Won't-Fix`, `Waived`, `Split`) or the entry's own text names ([3]), but not a flaw
+  only in a commit message, a review record or a comment. An empty marker body adds "the loop
+  named no departure or limit";
+- the unit removes or loosens a check, a refusal or a review, and no owner answer asks for that
+  removal ([2]); an earlier approval that only foresaw it is quoted here and settles nothing;
 - the merge leaves something one `git revert` does not undo ([2] or [3]);
 - the entry's own text gives another reason to prefer [2] or [3].
 A point whose source could not be read (no usable STAMP beside a rubric, a failed git call, an
@@ -235,22 +243,24 @@ settles nothing about code changed since. With no point, none "not checked" and 
 WHAT is "none that the record shows"; with only settled ones, "none open; settled by you: ...".
 Never say that there is nothing to decide, or that the change is safe.
 When a point names [3], the [3] row says what a bare [3] asks for (every point marked [3], if
-it says nothing else); when the brief has used its last dispatch, the line says that [3] is
-only recorded.
+it says nothing else); when the brief has used its last dispatch, the line says that [3]
+starts no new pass.
 REASON is the first of these that applies: the gate refused PATH (its `deny` lines stay with the
 quoted lines at the end); the approved tip changed, for a re-asked entry; the change edits gate
 code (PATH), for a `merge-gate-` heading; this repo's `Build-loop policy:` is review or unset;
 the brief's stated reason ("its brief says ..."); the reason in the record's `8.` line ("the
 cycle record says ..."); else "its brief says review, without giving a reason". In this line,
-never state that the floor or a gate rule holds a path unless a gate line for this TIP shows it.
+never state that the floor or a gate rule holds a path unless a gate line for this TIP shows it;
+where a quoted reason claims that, give only the kind of file it names.
 The line is the cycle's reading: it changes no verdict and removes no option.
 ```
 
-Three clauses go elsewhere:
+Four clauses go elsewhere:
 
 - Step 7, "ready, review" bullet, after "the `**How it was reviewed:**` line (below)": ", the `**Open points:**` line (below)".
-- The same bullet's note on paths "which self-merge's floor would have refused (rows 680, 683)" gains ", those three kinds only (an enforcement file outside gate code is none of them)". The false sentences in Q-487, Q-490 and Q-491 sat in this note's place, so the ban above does not reach them.
+- The same bullet's note on paths "which self-merge's floor would have refused (rows 680, 683)" gains " (an enforcement file outside gate code is not one unless a gate line says so)". The false sentences in Q-487, Q-490 and Q-491 sat in this note's place, so the ban above does not reach them.
 - Step 10, final message: "a plain line on what each asks" stays, and its parenthesis "(merge entries marked; …" becomes "(merge entries marked, with their open points and anything not checked, if any; …".
+- Step 10, the send-back line: today it names an ID only when the answer carries a note or the entry offered [4], so a bare [3] reaches the loop with nothing. After "or that offered [4]" add ", or that is [3] on an entry whose [3] row says what a bare [3] asks for", and after "[4] applies that row's option" add "; a bare [3] asks for what its row says".
 
 The build unit should put one-line specimens of the "not checked", settled and [4] forms in its test case, since the three examples below do not show them.
 
@@ -275,14 +285,14 @@ The build unit should put one-line specimens of the "not checked", settled and [
 > Merge the removal of the out-of-loop landings check at 2461f5f8?
 >
 > **If you say no:** nothing merges. The digest keeps the check for code that landed on main without a build loop.
-> **Open points:** the cycle proposed removing this check, and no answer of yours asks for that; [2] keeps it. Also, 10 changed lines came after the last review pass (43d30b21, a comment and skill text); [3] has them reviewed. You are asked because the change edits gate code (`scripts/dev-cycle.sh` and three other files).
+> **Open points:** this removes a check. You agreed in Q-353 [1] that its step would retire itself after ten days of zero, and the cycle now asks to delete the code too; [2] keeps it. Also, 10 changed lines came after the last review pass (43d30b21, a comment and skill text); [3] has them reviewed. You are asked because the change edits gate code (`scripts/dev-cycle.sh` and three other files).
 
 The original Q-462 said "The cycle filed this removal itself" below its "If you say no" line. It named 43d30b21 only as the commit the test suite passed at, not as one no pass had read.
 
 ### What would have to change
 
-- `skills/dev-cycle/SKILL.md`: the paragraph and the three clauses above. It is gate code, so the change reaches cycles at the next image release.
-- `test/scripts/build-loop-orchestrator.bats`: one new case pinning the line's place, the seven points, the "not checked" wording, the REASON order, and the ban on naming a gate rule the gate did not print. The existing case that pins the step 7 phrase "line (below), and a note on each path" has to take the new clause.
+- `skills/dev-cycle/SKILL.md`: the paragraph and the four clauses above. It is gate code, so the change reaches cycles at the next image release.
+- `test/scripts/build-loop-orchestrator.bats`: one new case pinning the line's place, the seven points, the "not checked" wording, the REASON order, and the ban on naming a gate rule the gate did not print. The existing case that pins the step 7 phrase "line (below), and a note on each path" has to take the new clause, and so does the one that pins step 10's "or that offered [4], given as".
 - `docs/audiences/owner.md`: its success test names the question line, "If you say no" and the table, and its Register paragraph names the one line the dev cycle adds to the grammar; add the new line to both.
 - No script changes: `scripts/questions.sh`, `--check-answer` and `--approved` do not read the line. The global instructions stay as they are, since the skill overrides one line for merge entries only.
 
@@ -290,7 +300,7 @@ The original Q-462 said "The cycle filed this removal itself" below its "If you 
 
 Read at the first weekly digest with 10 or more merge entries answered after the release that carries the line:
 
-- **Wrong:** an entry whose line said "none" is answered with something other than [1], or rerunning the unreviewed-code commands for a "none" line lists a commit or a file. One case means the test needs a new point. Two mean the "none" form is removed and only named points stay.
+- **Wrong:** an entry whose line said "none" is answered with something other than [1], or rerunning the unreviewed-code commands for a "none" line lists a commit or a file, or its rubric holds a red or amber row closed without a fix that changes how the merged result behaves. One case means the test needs a new point. Two mean the "none" form is removed and only named points stay.
 - **Ignored or useless:** the owner says again that they cannot see what an entry asks, or 8 of the first 10 lines say the same thing. Then the line goes, by one revert.
 - An all-[1] record proves nothing: 144 of 148 answers were [1] before the line existed.
 
@@ -301,7 +311,7 @@ Read at the first weekly digest with 10 or more merge entries answered after the
   - FP-184: a missing file was read as "nothing open". A failed check that reads "none" would be the same shape, hence the "not checked" wording.
   - FP-212: the eight by-choice briefs behind the bound.
 - The gate's `clean` rubric line does not mean the whole tip was reviewed. Q-485's rubric reads clean while its last fix came after the last pass. [observed]
-- `git diff STAMP TIP` overstates unreviewed work when the loop merged main in: 78 files outside `docs/` for Q-480, none from the loop's own commits. Count the loop's first-parent, non-merge commits, and look at merges separately with `--remerge-diff`, which shows only what was resolved by hand, and `--sparse`, without which git skips a merge that kept the branch's own side of every conflict (d6395450 is a real case). In Q-487's branch that finds `scripts/lib/dev-cycle-read.sh` at fe2dd03c, which a later pass did review. [observed]
+- `git diff STAMP TIP` overstates unreviewed work when the loop merged main in: 78 files outside `docs/` for Q-480, none from the loop's own commits. Count the loop's first-parent, non-merge commits, and look at merges separately with `--remerge-diff`, which shows only what was resolved by hand, and `--sparse`, without which git skips a merge that kept the branch's own side of every conflict (d6395450 is a real case). `--name-only` would hide a kept binary file and a kept file that the default branch had deleted (checked in a scratch repo), so the draft reads the patch form. In Q-487's branch that finds `scripts/lib/dev-cycle-read.sh` at fe2dd03c, which a later pass did review. [observed]
 - Q-487's branch adds two paths to GATE_CODE and edits the same skill file, so the draft may need placing again after it lands. [observed]
 
 ## For the dev cycle
@@ -346,6 +356,6 @@ git show 48f27327:docs/working/questions-archive.md 48f27327:docs/working/questi
 
 B. Before or after the bound: `git merge-base --is-ancestor aea56a73 C`, C the first-parent commit whose diff of `docs/working/questions.md` adds the heading.
 
-C. Unreviewed code: `git log --first-parent --no-merges --format='%h %s' STAMP..TIP -- ':(top)' ':(top,exclude)docs/reviews/' ':(top,exclude)docs/working/'`, STAMP from `git show TIP:RUBRIC`. The same with `--merges --sparse --remerge-diff --name-only --format=` in place of `--no-merges --format=...` lists files resolved by hand. For the document rule, the pathspec is the research doc.
+C. Unreviewed code: `git log --first-parent --no-merges --format='%h %s' STAMP..TIP -- ':(top)' ':(top,exclude)docs/reviews/' ':(top,exclude)docs/working/'`, STAMP from `git show TIP:RUBRIC`. The same with `--merges --sparse --remerge-diff --format=` in place of `--no-merges --format=...` shows files resolved by hand, one `diff --git` line each. For the document rule, the pathspec is the research doc.
 
 D. The floor: in bash, from the checkout's root, set `ROOT_REAL` to it, source `scripts/lib/dev-cycle-read.sh`, call `resolve_main`, then `floor PATH STEM STATUS` for each changed path but the brief itself (exit 0 means refused, the reason in `FLOOR_WHY`).
