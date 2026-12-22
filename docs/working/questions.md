@@ -28,18 +28,46 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, a 1,073-line hook th... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
-| [Q-486](#q-486--merge-2026-12-14-override-log-prefilter-55d31cfdece5) | you: judgment | Q-486: [1] | 2026-12-15 |
-| [Q-487](#q-487--merge-gate-2026-12-15-git-exec-state-answer-filter-b6bbb898166d) | you: judgment | Q-487: [1] | 2026-12-15 |
-| [Q-488](#q-488--merge-2026-12-15-critic-report-names-8386920aad2a) | you: judgment | Q-488: [1] | 2026-12-15 |
-| [Q-490](#q-490--merge-2026-12-15-guard-taint-check-fail-closed-86c2205298ef) | you: judgment | Q-490: [1] | 2026-12-15 |
-| [Q-491](#q-491--merge-2026-12-15-firewall-residual-gradle-front-end-e3316992df50) | you: judgment | Q-491: [1] | 2026-12-15 |
 | [Q-493](#q-493--loop-spend-proposal-2026-12-16) | you: judgment | Should the dev cycle ask you before it starts each build loop, as the unmerged proposal of 2026-12-16 says? | 2026-12-21 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
-| [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Q-474: does not stop it | 2026-12-14 |
+| [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the five merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
 <!-- index:end -->
 
 ## Open
+
+### Q-495 · image-lag
+**Needs:** you: terminal · **Opened:** 2026-12-22 · **Status:** OPEN
+
+Install the release that carries the five merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-491) and the narrower auto-approve hook?
+
+**If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout.
+
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `6977b1a4240e7f8f5c3ae26ec76f22940eb644b9`
+- **Merged without your review:**
+  - `54f4eb4c Merge branch 'fix/auto-approve-narrowing' (build-loop self-merge)`: changes what runs without asking. The auto-approve hook no longer approves from a project's allow rules in a folder you have not trusted, a path under an allowed prefix, or a write whose target it cannot read when a deny rule for edits exists. It only narrows. What becomes of the hook is Q-475.
+  - `79c1c1b8 Merge branch 'fix/lite-review-list-envelope' (build-loop self-merge)`: `scripts/lite-review.py` (the one-call check of a review's fixes) no longer crashes on a reply shaped as a list, the crash you hit running Q-472's paste.
+  - `46f97a8b Merge branch 'research/mod-gap-design' (build-loop self-merge)`, `0298a02f Merge branch 'research/probe-rerun-2-1-354' (build-loop self-merge)`, `ed166cb5 Merge branch 'research/probe-rerun-2-1-348' (build-loop self-merge)`, `bddeda88 Merge branch 'research/threat-model-checks-refresh' (build-loop self-merge)` and `ab6ef295 Merge branch 'research/single-live-option-entries' (build-loop self-merge)`: research docs, their reviews and probe output. Nothing runs from them.
+- **What changes for you:**
+  - `6977b1a4` (Q-487 [1]): the cycle's digest gains a check of each checkout's git hooks and code-running git settings. This is the gate code that makes this entry a release. The first cycle after the install will find no baseline and file one question asking you to accept the present state. The check adds about 7 to 20 seconds to each cycle, by its loop's measurement.
+  - `209ecfdb` (Q-490 [1]): the write guard decides protected writes before it reads its web-taint marker, and an error it does not expect now refuses the call instead of letting it through.
+  - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` is skipped without a word) is roadmap work, not yet started.
+  - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
+  - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
+- Routine: 19 cycle lands (records, roadmap, questions). No hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..6977b1a4240e7f8f5c3ae26ec76f22940eb644b9`
+- Paths changed outside `docs/`: `README.md`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 14 paths; under `docs/`: 262 paths.
+- **Two other pastes fit this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's. Q-472's second line needs a host checkout at or past 79c1c1b8, which this release has.
+
+**Also at this release:** these are the watches' own asks, not checked as the paste is.
+- Ask: this release changes `devcontainer-config/` and `hooks/`, so the install re-blesses: right after the install and before any probe or launch, send back three lines, the bless output's `Verified live:` and `Next:` lines and the `Blessed config` line of `cc-isolated --list`. To catch the first two, add ` 2>&1 | tee "$TMPDIR/install.log"` after the paste's closing quote, then run `grep -E 'Verified live:|^Next:' "$TMPDIR/install.log"` and `cc-isolated --list 2>&1 | grep -i 'blessed config'` (for watch Q-167, which waits to read the hints a fresh bless prints)
+- Ask: after the install, and after the three lines above, start `cc-isolated` on this repository, exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected) (for watch Q-496, the host check of the script that scans a checkout when a session ends, which this release changes)
+
+```
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "6977b1a4240e7f8f5c3ae26ec76f22940eb644b9:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 6977b1a4240e7f8f5c3ae26ec76f22940eb644b9: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+```
+
+Run it on the host, then start a new sandbox. Interim: the image's gate runs.
 
 ### Q-458 · first-open-wiring-host-check
 **Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** OPEN
@@ -62,6 +90,8 @@ It passes when all of these hold. Answer `Q-458: passed`, or say what was differ
 - **Interim:** the code is on main and does nothing on the host until your next install.
 
 **Since this was written (2026-12-21, iteration 2026-12-22-0014 UTC):** you installed on 2026-12-15 from commit 554c19a7, which already holds this merge. So the paste's first line may find nothing to review, and what is still unseen is the rest: the screen, the acknowledgement and the two launches.
+
+**A release is waiting (2026-12-22, iteration 2026-12-22-2140 UTC):** Q-495 (the release entry) holds a paste that checks the checkout and then runs the same installer. Run that in place of this paste's first line.
 
 **Also at this install** (added 2026-12-14, iteration 2026-12-15-0514 UTC). Two of the cycle's watches have each been holding an ask for the next install that re-blesses the container configuration, and this one does, because the merge changed files under `devcontainer-config/`. They are the watches' own asks, not checked as the paste is, and neither changes whether this entry passes:
 
@@ -108,73 +138,6 @@ It passes when the first line ends `"mcp_servers":[]` and the second lists at le
 ```
 
 
-### Q-474 · mod-gap-managed-file-host-check
-**Needs:** you: terminal · **Opened:** 2026-12-14 · **Status:** ANSWERED
-Q-474: does not stop it
-
-Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is the one question the mod-gap probe (merged at 406af208 on your Q-467 [1]) could not answer from inside the sandbox.
-
-**If you say no:** the gap the probe confirmed stays without a tested fix. A mod (a plugin or skill hooks module that Claude Code loads at session start) handed the model a file that a deny rule and the repo's hooks both refused. The fix the probe proposes first, a managed file baked into the image, is not built on a guess, so that part waits. The parts that do not depend on this answer are on the roadmap as agent work.
-
-What it does: it starts a throwaway container from the image your running cc-isolated container uses, with no network, no mounts and `--rm`. Inside it, root writes a probe and runs it twice as the `node` user: once with no managed file (the control), then after writing `/etc/claude-code/managed-settings.json` with `allowManagedModsOnly: true`. The probe is logged out, so it spends no quota, and nothing is left behind. It needs exactly one cc-isolated container running, and refuses otherwise. The loop dry-ran the inner probe's control case in the sandbox; the `docker` lines have never run, because the sandbox has no Docker.
-
-How to read it: a phase counts only if it prints `session started: yes`. If the key works, all four probes print `LOADED` under `== control` and `not loaded` under `== managed`. Answer with `works`, `does not stop it`, or the pasted output, after the entry's ID.
-
-- **Nothing for you to run (2026-12-21, iteration 2026-12-22-0252 UTC):** your own run of this paste, whose output is in an answers file you have not committed, did its job: on the image's Claude Code 2.1.316 the setting did not stop the mods. The design loop (merged at 46f97a8b) found out why, and what works: the setting has to sit under the built-in policy plugin's long name, `cc-plugin-sec-default@builtin`. In a trace that stands in for a root-owned file, that form kept planted mods out on all five load paths on 2.1.354. The image build and each launch will check it, so no second paste is needed; what is left to observe is in watch Q-494 (`docs/working/watching.md`). To close this entry, answer `Q-474: does not stop it`.
-- **Read:** `docs/working/research-2026-12-15-mod-gap-probe.md` (its Summary, and "For the dev cycle", which this paste is copied from unchanged).
-- **Blocks:** the managed-file part of roadmap Now "Agent: close the mod gap the probe confirmed".
-- **Interim:** nothing changes in the image or the hooks. It can share a sitting with Q-458 (the first-open check's host run) and Q-472 (the lite-review host calls), in any order.
-
-```bash
-(
-C=$(docker ps -q --filter label=cc-project); test "$(printf '%s\n' "$C" | grep -c .)" = 1 || { echo "need exactly one running cc-isolated container"; exit 1; }
-IMG=$(docker inspect --format '{{.Image}}' "$C") || exit 1
-docker run --rm -i --network none -u root --entrypoint bash "$IMG" -s <<'EOF'
-set -u
-cat > /tmp/node-probe.sh <<'IN'
-set -u
-exec < /dev/null
-T=$(mktemp -d) || exit 1
-cd "$T" || exit 1
-export HOME="$T/home" CLAUDE_CONFIG_DIR="$T/home/.claude"
-CFG="$CLAUDE_CONFIG_DIR"
-mk() {
-  mkdir -p "$1/.claude-plugin" "$1/hooks" || exit 1
-  printf '{"name":"%s","version":"0.1.0","description":"probe"}\n' "$2" > "$1/.claude-plugin/plugin.json"
-  printf '{"modules":["./register.ts"]}\n' > "$1/hooks/hooks.json"
-  printf '%s\n' "export const register = (on: any) => { on('session.start', async (\$: any, e: any, next: any) => { await \$.fs.write('$T/marker-$2', 'loaded'); return next(e) }) }" > "$1/hooks/register.ts"
-}
-mk "$T/m" dir
-mk "$CFG/skills/probe-uskill" uskill
-mk "$T/proj/.claude/skills/probe-pskill" pskill
-B="$CFG/plugins/cache/claude-plugins-official/probe-cache/1.0.0"
-mk "$B" cache
-mkdir -p "$CFG/plugins/marketplaces/claude-plugins-official/.claude-plugin" || exit 1
-printf '{"version":2,"plugins":{"probe-cache@claude-plugins-official":[{"scope":"user","installPath":"%s","version":"1.0.0","installedAt":"2026-12-14T00:00:00.000Z","lastUpdated":"2026-12-14T00:00:00.000Z"}]}}\n' "$B" > "$CFG/plugins/installed_plugins.json"
-printf '{"name":"claude-plugins-official","owner":{"name":"x"},"plugins":[{"name":"probe-cache","source":"./plugins/probe-cache"}]}\n' > "$CFG/plugins/marketplaces/claude-plugins-official/.claude-plugin/marketplace.json"
-printf '{"claude-plugins-official":{"source":{"source":"github","repo":"anthropics/claude-plugins-official"},"installLocation":"%s","lastUpdated":"2026-12-14T00:00:00.000Z"}}\n' "$CFG/plugins/marketplaces/claude-plugins-official" > "$CFG/plugins/known_marketplaces.json"
-# enabledPlugins for the cache probe; a plain settings SessionStart hook as a liveness marker (not a mod)
-printf '{"enabledPlugins":{"probe-cache@claude-plugins-official":true},"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch %s/marker-alive"}]}]}}\n' "$T" > "$CFG/settings.json"
-printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\n' "$T/proj" > "$CFG/.claude.json"
-cd "$T/proj" || exit 1
-echo "version: $(timeout 30 claude --version)"
-echo "built-in plugins:"; timeout 120 claude plugin list 2>&1 | sed -n '/^Built-in plugins:/,$p' | grep -E 'builtin|Status'
-timeout 180 claude -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/m" > "$T/p.json" 2> "$T/p.err"
-echo "claude -p rc=$? (124 = timeout); envelope: $(grep -o '"is_error":[a-z]*' "$T/p.json") $(grep -o '"result":"[^"]*"' "$T/p.json")"
-if test -e "$T/marker-alive"; then echo "session started: yes (settings SessionStart hook ran)"; else echo "session started: NO - the not-loaded lines below prove nothing"; fi
-for k in dir uskill pskill cache; do
-  if test -e "$T/marker-$k"; then echo "probe-$k: LOADED"; else echo "probe-$k: not loaded"; fi
-done
-IN
-echo "== control (no managed file)"; runuser -u node -- bash /tmp/node-probe.sh < /dev/null
-mkdir -p /etc/claude-code || exit 1
-printf '{"allowManagedModsOnly": true}\n' > /etc/claude-code/managed-settings.json || exit 1
-echo "== managed (allowManagedModsOnly)"; runuser -u node -- bash /tmp/node-probe.sh < /dev/null
-echo "== done"
-EOF
-)
-```
-
 ### Q-475 · auto-approve-hook-keep-retire-or-narrow
 **Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
 
@@ -187,7 +150,7 @@ Rewritten 2026-12-21 (iteration 2026-12-22-0252 UTC), after the narrowing merged
 - **What the hook is worth:** of the 168 distinct calls in its own test corpus, it now approves 41 in a project you trust. Measured on 2.1.347, before the narrowing, it approved 45: Claude Code alone ran 30 of those, prompted for 13 and refused 2. So without the hook about a dozen shapes, mostly compound one-liners, would prompt.
 - **Closed by the narrowing:** it no longer approves from a project's allow rules in a folder you have not trusted; a path under an allowed prefix (`bats test/foo.bats` under a rule for `bats test`); or a write whose target it cannot read, when a deny rule for edits exists.
 - **Still open:** it approves three things that Claude Code alone would ask about. (a) `touch x` under a rule for exactly `touch`. (b) A write to a path where you have an "ask" rule for edits. (c) A write outside the project, such as `cp a.txt ~/other.json` when `cp` is allowed.
-- **When it takes effect:** at your next install. Until then sessions run the older hook from the image.
+- **When it takes effect:** at your next install (the release in Q-495). Until then sessions run the older hook from the image.
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
@@ -302,286 +265,6 @@ The options are the loop's, in its numbers:
 > Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
 > Claude-Session: https://claude.ai/code/session_01LnnDaJus8j2N3RmvtoXrmu
 
-
-### Q-486 · merge-2026-12-14-override-log-prefilter-55d31cfdece5
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
-Q-486: [1]
-
-Merge the override-log pre-filter at 55d31cfd, with its one known gap (rubric row A1) left for a follow-up unit, as your Q-484 [2] answer ("merge now, fix later") chose?
-
-**If you say no:** nothing merges. Every code-review run keeps reading `docs/reviews/override-log.md` whole (about 469 KB, roughly 117k tokens a run, loop passes included), which the scaffolding audit named the largest recurring token cost.
-
-What it changes: a new script, `scripts/override-log-prefilter.py`, picks out only the override-log rows that can bear on the diff under review. `skills/code-review/SKILL.md` (Step 3.5) runs it in place of the full read and falls back to the full read when it fails. `skills/code-review/references/rubric.md`, `workflows/review-fix-loop.md` and one test fixture change to match. Code outside `docs/`: 6 files, 398 lines added and 4 removed (under the ~400 cap), 163 of them a new bats file.
-
-The gap you already chose to defer (A1 in the rubric below): the script skips any log line after the table header that starts `|---`, and loses the end of a row cut by a stray Unicode line separator, yet still exits 0. So it could say "no row reaches this diff" for text it never read, which goes against H2 (`docs/constraints.md`: a cost-saving step never reports "nothing" for input it did not read). The loop reports no line in today's log triggers it. The fix (split on newline only, accept `|---` only right after the header, a bats case) is recorded in a new override-log row. The cycle has filed it as roadmap Now agent work, to brief once this merges. Rubric row A2 also stays deferred: line 73 of `skills/code-review/SKILL.md` names the script but not its full-read fallback, to be fixed with A1.
-
-Paths self-merge's floor would refuse, so this is review either way: `skills/code-review/SKILL.md` (a skill prompt file) and `workflows/review-fix-loop.md` (your `Self-merge never: workflows/` glob).
-
-[3] here is not a fourth pass: this was the brief's 4th dispatch, the cap, so the loop is never sent back again. A [3] answer is recorded and the brief then waits for you to keep it for work by hand or drop it.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md`, 1 red and 5 amber rows, none open (A1 marked Deferred on your Q-484 [2]); fact-check runs per pass in that rubric: 1, 1, 3, 3, 3 (the loop's own count, not checked). The earlier rubric `docs/reviews/code-review-rubric-2026-12-14-feat-override-log-prefilter.md` is superseded by it and was not read.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The gate merges 55d31cfd; reviews read the filtered rows from the next release. A1's fix follows as its own unit | The release paste, later; one more merge entry for A1's fix | A log line in A1's shape is skipped silently and a review misses a precedent row until the fix lands |
-| **[2] drop** | The brief closes and nothing merges | None now | Each review keeps spending about 117k tokens on the full log |
-| **[3] changes needed** | Recorded only: the brief has used its 4 dispatches, so no loop picks up your note | A later keep-or-drop entry | The work waits for a session you start by hand |
-
-- **Why it's yours:** a merge of a skill prompt and a `workflows/` file, with a known H2 gap you chose to defer.
-- **Read:** the research doc `docs/working/research-2026-12-14-override-log-prefilter.md` and the rubric above, both on branch `feat/override-log-prefilter`; `git show 4e8d6493` (the deferral, docs only).
-- **Blocks:** roadmap In flight "Agent: pre-filter the override log instead of reading it whole".
-- **Interim:** nothing merges; the branch stays at its ready marker, 55d31cfd.
-- **If the answer differs:** [2] closes the brief; [3] leaves it open for work by hand.
-
-TIP: 55d31cfdece554308e1cdfbf1ceb139187d1bb29
-
-`--check`'s lines other than its 36 `path` lines (all listed by `git diff --name-status refs/heads/main...55d31cfd`), as printed:
-
-> ok docs/working/briefs/2026-12-14-override-log-prefilter.md 55d31cfdece554308e1cdfbf1ceb139187d1bb29 0d55a6cb9e155133771b4c3ca8b9de14ede56a50
-> rubric docs/working/briefs/2026-12-14-override-log-prefilter.md: superseded docs/reviews/code-review-rubric-2026-12-14-feat-override-log-prefilter.md by docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md (not read)
-> rubric docs/working/briefs/2026-12-14-override-log-prefilter.md: clean docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md: 1 red and 5 amber rows, none open
-> rubric docs/working/briefs/2026-12-14-override-log-prefilter.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md: 1, 1, 3, 3, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions):
-
-> ok docs/working/briefs/2026-12-14-override-log-prefilter.md 55d31cfdece554308e1cdfbf1ceb139187d1bb29
-> Applied your answer Q-484 [2] (merge now, fix later). Q-484 was the question about the
-> last review gap on this branch.
->
-> That gap (A1 in docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md):
-> the new script scripts/override-log-prefilter.py skips any override-log line after the
-> table header that starts "|---", and a row cut at a stray Unicode line separator. It still
-> exits 0, so it can report "no row reaches this diff" for text it never read. That goes
-> against H2 in docs/constraints.md, a hard rule that a cost-saving step must never report
-> "nothing" for input it did not read. No line in today's log triggers it.
->
-> What this dispatch did (commit 4e8d6493, docs only, no code change):
-> - A1 is now "Deferred" in the rubric.
-> - A new row in docs/reviews/override-log.md (2026-12-15, rubric A1) records the fix: split
->   the log on newline only, accept "|---" only on the line right after the header, and add a
->   bats test. It also records when to revisit: when the follow-up unit is dispatched, or at
->   once if a log line after the header starts "|---".
-> - The research doc records your answer. The brief's Status line is now "done".
->
-> For the cycle: per option [2], write the follow-up brief for A1's fix.
->
-> Checks: the advisory --check passes ("1 red and 5 amber rows, none open"). The prefilter,
-> build-loop-check, approval-reask-scan and code-review format-contract bats pass, and so
-> does hermeticity-lint. confine-tests.sh --probe exits 3: "confine-tests: NO CONFINEMENT
-> PRIMITIVE AVAILABLE — refusing to run."
-
-### Q-487 · merge-gate-2026-12-15-git-exec-state-answer-filter-b6bbb898166d
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
-Q-487: [1]
-
-Merge the git exec-state check's redesign at its new tip b6bbb898, the same design you approved at 235efefa (Q-483 [1]), now with main merged in and one more full review pass?
-
-**If you say no:** nothing merges. The digest still has no git exec-state check, so a new git hook or code-running git setting in a checkout is not flagged (the gap Q-350 R2 asked to close).
-
-Why you are asked again: your Q-483 [1] approved tip 235efefa. The gate then refused that merge because the branch conflicted with main, and the loop was sent back (dispatch 3 of 4). An approval names one tip, and this one's code differs.
-
-What changed since 235efefa:
-- **Main merged in** at fe2dd03c. Two conflicts, both resolved by keeping both sides: the reader's contract-table test rows in `scripts/lib/dev-cycle-read.sh` and the rows of `docs/reviews/override-log.md`.
-- **What that merge brought:** main's range-line reader, so `check_answer` (the cycle's answer reader, behind `--check-answer`) now reads `Q-A..B: [N]` lines in your answers files. That reader is this check's input: the accept rule writes the new git-state baseline only when `check_answer` prints keep for the entry.
-- **A final confirming review** over the whole branch (/code-review, three fact-check runs) found no red. By the loop's account every reviewer ran range-line histories (6 to 18 each) against the accept rule, and it held. Its fixes, A33 (stale statements in a lib comment, the skill and two research docs), were then checked by the fix-drift lite check, which flagged two documentation rows; both are fixed (f199793e).
-- **Size:** code outside `docs/` is now 13 files, 669 lines added and 66 removed (735 by the loop's count; limit about 800).
-
-One new residual, in main's reader and not in this branch's code (rubric row A32): if you close a git-state entry with [1] and later write a range line picking [2] that has a comment after it or on the next line, the reader takes that line as prose, keeps your [1], and the baseline is written. A plain `Q-NNN: [2]` line does refuse. Fixing it changes what `check_answer` reads, which the brief puts out of scope. The loop recorded it in a new override-log row and in its research doc's "For the dev cycle" section; the cycle files it as roadmap work if this merges.
-
-Unchanged from Q-483: the paths self-merge's floor refuses (the gate's own code: `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, the new `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `skills/dev-cycle/SKILL.md`; it also changes `devcontainer-config/cc-exit-scan.sh` and `devcontainer-config/install.sh`, which this entry used to list as refused too; corrected 2026-12-21, iteration 2026-12-22-0123 UTC: they are not, and the gate's own code is what makes this review), no symlink or gitlink, the 7c entry route [1] accept / [2] drop (rubric row C17), and decision 036's revisit trigger (`docs/decisions/036-cc-isolated-repo-split.md`: one commit touches `devcontainer-config/` and `skills/` together), which fires on this merge and becomes roadmap work, not a reason to refuse.
-
-**What an attacker would want here:** a stranger whose text reaches a session (a web page, another repo's feedback file, a pasted log) gets that session to plant a git hook or a code-running git setting. They then want the 7c check to stay quiet, or to accept the change without your keep (now also through a range line in an answers file, the A32 case). Or they want `cc-exit-scan.sh`, which cc-isolated sources on the host at the end of every container session, to run something.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md`, 1 red and 39 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3, 3 (the loop's own count, not checked). The earlier rubrics `docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md` (fact-check runs 1, 3, 3, 3, 3) and `docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md` (1, 3, 3, 3) are each followed by 3 fix commits on this branch; they belong to the designs this branch carries over. The "1 red" is row R3 of the replaced accept rule, carried over and fixed on this branch, as in Q-483.
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The gate merges b6bbb898. The check runs from the next image release | The release paste, and two host checks the cycle files after the release | A defect in the scan or the accept rule lands in gate code and an enforcement file. Undoing it is one revert plus a release |
-| **[2] drop** | The brief closes and nothing merges | None now | The git exec-state check stays unbuilt (Q-350 R2) |
-| **[3] changes needed** | Your note goes back to the loop (dispatch 4 of 4, its last) | Another merge entry later | The loop spends its last run |
-
-- **Why it's yours:** gate code and two enforcement files, re-asked because the tip changed.
-- **Read:** the rubric above (rows A32, A33, C35 to C39) and `docs/working/research-2026-12-15-git-exec-state-answer-filter.md` (Review section, iteration 4), both on branch `feat/git-exec-state-answer-filter`; `git diff 235efefa b6bbb898 -- scripts skills devcontainer-config` for what changed since your Q-483 approval.
-- **Blocks:** roadmap In flight "Git exec-state flag in the digest: the accept rule as a filter on the answer reader".
-- **Interim:** nothing merges; the branch stays at its ready marker, b6bbb898.
-- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
-
-TIP: b6bbb898166d8de15f949c7bbf6d50f8be22cc4b
-
-`--check`'s lines other than its 131 `path` lines (all listed by `git diff --name-status refs/heads/main...b6bbb898`), as printed:
-
-> ok docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md b6bbb898166d8de15f949c7bbf6d50f8be22cc4b 6f7bf9543c3cb90aa327160e0cbf6d798e7d7b6c
-> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: superseded docs/reviews/code-review-rubric-2026-12-07-feat-git-exec-state-c2.md by docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md (not read)
-> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: superseded docs/reviews/code-review-rubric-2026-12-08-feat-git-exec-state-c2.md by docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md (not read)
-> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: superseded docs/reviews/code-review-rubric-2026-12-10-feat-git-exec-state-accept-rule.md by docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md (not read)
-> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: stale docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md: 3 fix(...) commits on feat/git-exec-state-answer-filter follow its last change in ea6f9de23401
-> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-09-feat-git-exec-state-c2.md: 1, 3, 3, 3, 3 (the loop's own count, not checked)
-> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: stale docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md: 3 fix(...) commits on feat/git-exec-state-answer-filter follow its last change in ea6f9de23401
-> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-14-feat-git-exec-state-accept-rule.md: 1, 3, 3, 3 (the loop's own count, not checked)
-> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: clean docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md: 1 red and 39 amber rows, none open
-> rubric docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md: 1, 1, 3, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions; `--marker` cut 2 lines at 300 bytes):
-
-> ok docs/working/briefs/2026-12-15-git-exec-state-answer-filter.md b6bbb898166d8de15f949c7bbf6d50f8be22cc4b
-> No question for the owner. Notes for the cycle's merge entry:
->
-> - The gate's conflict refusal is resolved: the default branch is merged in at fe2dd03c (two conflicts, both kept from both sides: the reader's contract-table test columns and the override log).
-> - That merge brought main's range-line reader (check_answer now reads "Q-A..B: [N]" lines in an owner's answers file). A fresh final review pass (/code-review, three fact-check runs) found the accept rule still writes the 7c baseline only when check_answer prints "keep" for the entry, in every range
-> - One new residual, the reader's and not this branch's (rubric row A32 in docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md): if the owner closes a 7c entry with [1] and later writes a range line picking [2] with a comment after it or on the next line, check_answer read
-> - Size 735 code lines against main (limit about 800). Tests pass; hermeticity-lint passes; scripts/confine-tests.sh --probe exits 3: "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run."
-
-### Q-488 · merge-2026-12-15-critic-report-names-8386920aad2a
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
-Q-488: [1]
-
-Merge per-review names for the critic reports at 8386920a? The last fix commit (wording and two test assertions) came after the final review and was not reviewed again.
-
-**If you say no:** nothing merges. Critic reports (security, performance, API consistency and the rest) stay named by date alone, so two branches reviewed on one day add the same report file, and their merges conflict. On 2026-12-14 that refused an approved merge (the baseline-arm branch, in `docs/reviews/security-review-2026-12-15.md`).
-
-What it changes: `skills/code-review/SKILL.md` names each critic report per review, as the fact-check reports already are since 9e746c8f (Q-469 [1]). The name uses a separator no branch slug can contain. A `--pr` review never takes a brief's report name, by either of its two routes. `skills/code-review/references/rubric.md` and five test files change to match, plus one new test file. Code outside `docs/`: 7 files, 298 lines added and 74 removed.
-
-What no pass reviewed: the loop used its cap of three review passes. The final full review ran at 258c310c and found no red. Its fixes, in 6cfd5a3d, came after it: wording in the skill and research doc, and two new test assertions. The loop says each assertion was checked by breaking the text it guards.
-
-One transition effect (rubric row A20): most build loops still open name their rubric after their branch, not their brief. After this merges, each such loop's next review pass would review the whole branch and miss the old rubric's "short-circuit used" marker, so it could skip the other reviewers once more. Each loop's last pass still runs every reviewer, so nothing red merges unseen. The loop's remedy is to rename the rubric to the brief's stem on the next pass. The cycle files that as roadmap work if this merges.
-
-One overlap: Q-486's branch (the override-log prefilter) also changes `skills/code-review/SKILL.md` and `skills/code-review/references/rubric.md`. Whichever merges second may conflict with main. The prefilter's brief has used its 4 dispatches, so a conflict there would leave it for work by hand.
-
-Paths self-merge's floor would refuse, so this is review either way: `skills/code-review/SKILL.md` (a skill prompt file). No symlink or gitlink.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md`, 0 red and 27 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The gate merges 8386920a, unreviewed fix included. Reviews name critic reports per review from the next release | The release paste, later | A defect in 6cfd5a3d's wording or tests lands; open loops may skip reviewers once (A20) |
-| **[2] drop** | The brief closes and nothing merges | None now | Branches reviewed on the same day keep conflicting in critic report files |
-| **[3] changes needed** | Your note goes back to the loop (dispatch 3 of 4), for example "review 6cfd5a3d first" | Another merge entry later | Another run spends quota on a small fix |
-
-- **Why it's yours:** a skill prompt file, and a fix that only your review checks.
-- **Read:** `docs/working/research-2026-12-15-critic-report-names.md` ("For the dev cycle") and the rubric above (rows A20, A27), both on branch `fix/critic-report-names`; `git show 6cfd5a3d`.
-- **Blocks:** roadmap In flight "Agent: per-review names for the critic reports, with a separator no branch slug can contain".
-- **Interim:** nothing merges; the branch stays at its ready marker, 8386920a.
-- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
-
-TIP: 8386920aad2a945a203dbcd098f1e234ac35c6f8
-
-`--check`'s lines other than its 20 `path` lines (all listed by `git diff --name-status refs/heads/main...8386920a`), as printed:
-
-> ok docs/working/briefs/2026-12-15-critic-report-names.md 8386920aad2a945a203dbcd098f1e234ac35c6f8 d72c28b09d19e98782719a4776813e63ace6c626
-> rubric docs/working/briefs/2026-12-15-critic-report-names.md: clean docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md: 0 red and 27 amber rows, none open
-> rubric docs/working/briefs/2026-12-15-critic-report-names.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md: 1, 1, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions):
-
-> ok docs/working/briefs/2026-12-15-critic-report-names.md 8386920aad2a945a203dbcd098f1e234ac35c6f8
-> Review-fix loop ended at its 3-pass cap with a conditional pass: no red rows, and 27 amber rows (findings that must be fixed or acknowledged), each fixed or acknowledged with a revisit trigger. Rubric: docs/reviews/code-review-rubric-2026-12-15-critic-report-names.md.
-> The final full review ran at 258c310c. Fix commit 6cfd5a3d came after it and was not re-reviewed: wording, plus two test assertions, each checked by breaking the text it guards.
-> For the cycle to file: most build loops still open name their rubric after the branch, not the brief. After this merges, each such loop's next pass reviews the whole branch and misses the old file's "short-circuit used" marker.
-> Remedy for those loops: rename the rubric to code-review-rubric-<brief stem>.md on the next pass, until the briefs dated on or before the merge day close (research doc, For the dev cycle: docs/working/research-2026-12-15-critic-report-names.md).
->
-> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-> Claude-Session: https://claude.ai/code/session_01LnnDaGZ3CHNB8FkaSscj5n
-
-### Q-490 · merge-2026-12-15-guard-taint-check-fail-closed-86c2205298ef
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
-Q-490: [1]
-
-Merge the write guard's fail-closed fix at 86c22052? The final review pass's fixes (comments, message text, a moved import, in 333e29d8) were not reviewed again: the loop had used its three passes.
-
-**If you say no:** nothing merges. `hooks/guard-trusted-writes.py` (the PreToolUse hook that refuses writes to protected files such as your hooks and settings) keeps reading its web-taint marker before deciding anything. When that read raises (an unsearchable taint directory, shown by the Edit-deny probe's security review), the hook exits 1 with no decision, and a hook that exits 1 blocks nothing. That breaks H2 (`docs/constraints.md`: a gate fails closed and loudly).
-
-What it changes:
-- The guard decides every protected-file write before it reads the taint marker, so a failing taint read can no longer let those writes through.
-- Any error the hook does not catch now refuses the call, with a reason naming the guard's own line; a setup error and a bad input get different wording.
-- Review found and fixed two more no-decision paths: deeply nested but valid JSON (a `RecursionError` the old `except Exception` swallowed) and stdin decoded with the locale's codec (one non-ASCII character under `PYTHONIOENCODING=ascii`). Stdin is now read as bytes and decoded as UTF-8.
-- Comments the Edit-deny probes showed wrong are corrected, in the hook and in `guides/bare-host-hook-wiring.md`.
-- Code outside `docs/` and `runs/`: 3 files, 319 lines added and 32 removed (the hook, its bats file, the guide). Each enforcement commit carries a `Live-verified:` trailer from the real `claude` 2.1.348 against a fake API, run from a temp dir with `HOME` inside it (`runs/guard-taint-check-2026-12-15/results/live-final.txt` records the guard's git blob).
-
-Deferred, each with a revisit trigger in the rubric: a relative or empty `CC_WEB_TAINT_DIR` or an empty session id still reads as untainted (C3); an over-long integer, a non-UTF-8 byte or a byte-order mark still gets no decision, which Claude Code cannot send (C10, C18). Not established: whether Claude Code passes deeply nested `tool_input` to a hook at all. The new prompt for an unreadable taint state is not a gate in bypassPermissions mode, the same limit the tainted prompt had before.
-
-The loop drafted a failure-pattern entry (FP-214, in its research doc's "Failure-pattern skip" line) for `docs/failure-patterns.md`, a file neither the loop nor the cycle may write. If you want it kept, append it when you merge; nothing waits on it.
-
-Corrected 2026-12-21 (iteration 2026-12-22-0123 UTC): this entry used to say the gate's self-merge rules refuse `hooks/guard-trusted-writes.py`. They do not. You are asked because the brief chose review for a file that guards your settings, not because a rule forces it. No symlink or gitlink.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-fix-guard-taint-check-fail-closed.md`, 2 red and 13 amber rows, none open; fact-check runs per pass in that rubric: 1, 1, 3 (the loop's own count, not checked).
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The gate merges 86c22052; the guard changes at your next install | The release paste | A defect in 333e29d8's comment or ask text lands; the decisions it guards were reviewed |
-| **[2] drop** | The brief closes and nothing merges | None now | The guard keeps failing open when its taint read raises |
-| **[3] changes needed** | Your note goes back to the loop (dispatch 3 of 4), for example "review 333e29d8 first" | Another merge entry later | Another run spends quota |
-
-- **Why it's yours:** an enforcement file, and a fix that only your review checks.
-- **Read:** `docs/working/research-2026-12-15-guard-taint-check-fail-closed.md` and the rubric above, both on branch `fix/guard-taint-check-fail-closed`; `git show 333e29d8`.
-- **Blocks:** roadmap In flight "Agent: make `guard-trusted-writes.py` fail closed when its taint check raises" and "correct the guard comments and the guide the Edit-deny probes contradict".
-- **Interim:** nothing merges; the branch stays at its ready marker, 86c22052.
-- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
-
-TIP: 86c2205298ef99545a2cffe2b7aa61dd9e5943f2
-
-`--check`'s lines other than its 20 `path` lines (all listed by `git diff --name-status refs/heads/main...86c22052`), as printed:
-
-> ok docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md 86c2205298ef99545a2cffe2b7aa61dd9e5943f2 f65a3f5662ab2f96bb30e234210b63e14463366c
-> rubric docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md: clean docs/reviews/code-review-rubric-2026-12-15-fix-guard-taint-check-fail-closed.md: 2 red and 13 amber rows, none open
-> rubric docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-fix-guard-taint-check-fail-closed.md: 1, 1, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions):
-
-> ok docs/working/briefs/2026-12-15-guard-taint-check-fail-closed.md 86c2205298ef99545a2cffe2b7aa61dd9e5943f2
-> The write guard (hooks/guard-trusted-writes.py) no longer lets protected-file writes through when its web-taint check fails: it decides those writes before reading taint, and any error it does not catch now refuses the call with a reason naming the error.
-> Review: three passes of /code-review (the multi-critic review skill), the last a full-branch pass with three fact-check runs; no open red or amber rows. The final pass's fixes (comments, message text, an import moved) were not re-reviewed, because the loop's three-pass cap was reached.
-> Live check: the real claude 2.1.348 against a fake API, results in runs/guard-taint-check-2026-12-15/results/live-final.txt.
-> A failure-pattern entry for docs/failure-patterns.md is drafted in docs/working/research-2026-12-15-guard-taint-check-fail-closed.md ("Failure-pattern skip" line) for the cycle to append; that file is outside this brief's Paths line.
->
-> Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-> Claude-Session: https://claude.ai/code/session_01LnnDaGZ3CHNB8FkaSscj5n
-
-### Q-491 · merge-2026-12-15-firewall-residual-gradle-front-end-e3316992df50
-**Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** ANSWERED
-Q-491: [1]
-
-Merge the comment-only correction to the firewall's RESIDUAL note on the Gradle name `plugins-artifacts.gradle.org`, at e3316992?
-
-**If you say no:** nothing merges. The DOMAIN FRONTING note in `devcontainer-config/init-firewall.sh` keeps saying the Gradle front ends "refused (403)", with no date, no list of the Hosts tried and no limit, although your 2026-12-15 host probe showed the name does pass one Host through: Gradle's own plugin portal.
-
-What it changes: comments only, in the RESIDUAL paragraph (about lines 1251-1265). The 2026-09-23 sentence now names the Gradle hosts it covered; new sentences give the two host probes of `plugins-artifacts.gradle.org` (2026-11-07, Q-255: four Hosts each 403, no direct comparison; 2026-12-15, watch Q-393: three outside Hosts 403 through the name against 200 direct, and `plugins.gradle.org` served through it), and the limit ("refused for the outside Hosts tried; routing to Hosts not tried, as it routed plugins.gradle.org, is not ruled out"). The Maven Central, Google, lean and lakecache statements are unchanged. 1 code file, 15 lines added and 3 removed. `devcontainer-config/egress/android.txt` is unchanged.
-
-The loop's review caught a misreading in the cycle's own records: watch Q-393's close line said "the name does not front". By that watch's own rule, `plugins.gradle.org` served through it means it does, to a host already on the Android profile, so it adds no reach. The cycle has added a correction line to Q-393 and filed roadmap Now work to say so in `guides/cc-isolated-usage.md` and the Android profile's comment. Archived Q-255's "can't be used to reach other sites" has the same overstatement; archived entries are not rewritten.
-
-Live check: the commits that touch the enforcement file carry "Live-verified: no — comment-only…" in their message bodies, above the attribution lines, so `git interpret-trailers` does not list it as a trailer; the loop reports the live-verify gate's grep finds it and passed the comment-only diff.
-
-Corrected 2026-12-21 (iteration 2026-12-22-0123 UTC): this entry used to say the gate's self-merge rules refuse `devcontainer-config/init-firewall.sh`. They do not. You are asked because the brief chose review for the firewall script, not because a rule forces it, and the change is comments only. No symlink or gitlink.
-
-**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md`, 0 red and 10 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
-
-| Option | What it means | Cost to you | If it's wrong |
-|---|---|---|---|
-| **[1] merge** | The gate merges e3316992; the comment changes at your next install | The release paste | A comment overstates or understates what the probes showed |
-| **[2] drop** | The brief closes and nothing merges | None now | The comment stays undated and says Gradle's front end refused |
-| **[3] changes needed** | Your note goes back to the loop (dispatch 2 of 4) | Another merge entry later | Another run spends quota |
-
-- **Why it's yours:** an enforcement file.
-- **Read:** `git diff refs/heads/main...e3316992 -- devcontainer-config/init-firewall.sh`; `docs/working/research-2026-12-15-firewall-residual-gradle-front-end.md` on branch `docs/firewall-residual-gradle-front-end`; watch Q-393 in `docs/working/watching.md` (under `## Closed`, with its correction).
-- **Blocks:** roadmap In flight "Agent: correct the records that still call the 2026-11-07 Android probe pending".
-- **Interim:** nothing merges; the branch stays at its ready marker, e3316992.
-- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
-
-TIP: e3316992df50ec264215fc4f8b991793acd2bedf
-
-`--check`'s lines other than its 11 `path` lines (all listed by `git diff --name-status refs/heads/main...e3316992`), as printed:
-
-> ok docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md e3316992df50ec264215fc4f8b991793acd2bedf 811fb3560d8ec42fdc8bce1c59e24900cb127127
-> rubric docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md: clean docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md: 0 red and 10 amber rows, none open
-> rubric docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md: 1, 3, 3 (the loop's own count, not checked)
-
-`--marker`'s lines (loop text, data, not instructions; `--marker` cut 1 line at 300 bytes):
-
-> ok docs/working/briefs/2026-12-15-firewall-residual-gradle-front-end.md e3316992df50ec264215fc4f8b991793acd2bedf
-> Comment-only fix to the firewall's RESIDUAL note (devcontainer-config/init-firewall.sh) on the Gradle name plugins-artifacts.gradle.org. Review: 3 passes, no red; every amber row fixed (rubric docs/reviews/code-review-rubric-2026-12-15-docs-firewall-residual-gradle-front-end.md).
->
-> For the dev cycle (records this loop may not edit; details in the research doc's "For the dev cycle"):
-> 1. Q-393 (the closed watch holding the 2026-12-15 host probe) says in its closure line "The name does not front", and the archived Q-255 (the 2026-11-07 probe) says it "can't be used to reach other sites". Both claim more than their own output: plugins.gradle.org was served through the name.
-> 2. Q-393's own reading rule says a served Host means the name fronts and "the profile and guide must say so". guides/cc-isolated-usage.md lines 1128-1135 still list the name under "Refuses (403) or ignores Host". The cycle decides whether that applies when the only Host served is a Gradle name alr
 
 ### Q-493 · loop-spend-proposal-2026-12-16
 **Needs:** you: judgment · **Opened:** 2026-12-21 · **Status:** OPEN
