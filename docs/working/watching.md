@@ -224,6 +224,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-21 (iteration 2026-12-22-0127 UTC):** `scanned 794e9ce9869581bdd595bb93b50a51c77e4f5029..d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1 commits=17 missing=0 next-cursor=d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0208 UTC):** `scanned d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1..7aae10f7809c19aa71d5beceed42e0e4f43fa7bb commits=13 missing=0 next-cursor=7aae10f7809c19aa71d5beceed42e0e4f43fa7bb`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0252 UTC):** `scanned 7aae10f7809c19aa71d5beceed42e0e4f43fa7bb..54f4eb4cb6615624271a10f1704ada1b7237c52d commits=17 missing=0 next-cursor=54f4eb4cb6615624271a10f1704ada1b7237c52d`. Not met (the auto-approve narrowing, 54f4eb4c, changed a gated hook and carries its trailers).
+- **2026-12-21 (iteration 2026-12-22-0350 UTC):** `scanned 54f4eb4cb6615624271a10f1704ada1b7237c52d..b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c commits=13 missing=0 next-cursor=b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -265,6 +266,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-21 (iteration 2026-12-22-0127 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0208 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0252 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0350 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
