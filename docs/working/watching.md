@@ -168,7 +168,7 @@ Bring back a per-project cache volume (belegarth-herald's harness feedback F-013
 
 Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` entry when it falls due (Q-340 [1]: one each quarter).
 
-- **Read:** `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md` (the first one's table, checks and script); Q-350 (the first walkthrough).
+- **Read:** `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md` (the first one's table, checks and script); `docs/working/research-2026-12-22-threat-model-checks-refresh.md` (replaces checks C2, C3 and C8, row R2, row R8's trigger and the "4-7 | R2" script line; the entry filed in February names it too, and its Time line says that a session runs C2 and C3 beforehand); Q-350 (the first walkthrough).
 - **Condition:** the first cycle iteration on or after 2027-02-20.
 - **When it fires:** refresh the table from the decision records and questions files since the last walkthrough (a research brief like the first), file the entry, and open the next quarter's watch. Then close this one.
 - **Also revisit:** R12 (constraints-builder trusts the repo's git config), since the owner expects multi-author repos in 2027Q1 (Q-350 R12 [1]); see roadmap Next 4, multi-author repo setups.
@@ -221,6 +221,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-15 (iteration 2026-12-15-2156 UTC):** `scanned a405d0f7e4208447c0cae70ec41a1ddd95debfba..554c19a732bc1df40ca39f3ce338fd16f35bccb3 commits=295 missing=0 next-cursor=554c19a732bc1df40ca39f3ce338fd16f35bccb3`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0014 UTC):** `scanned 554c19a732bc1df40ca39f3ce338fd16f35bccb3..794e9ce9869581bdd595bb93b50a51c77e4f5029 commits=39 missing=0 next-cursor=794e9ce9869581bdd595bb93b50a51c77e4f5029`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0127 UTC):** `scanned 794e9ce9869581bdd595bb93b50a51c77e4f5029..d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1 commits=17 missing=0 next-cursor=d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0208 UTC):** `scanned d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1..7aae10f7809c19aa71d5beceed42e0e4f43fa7bb commits=13 missing=0 next-cursor=7aae10f7809c19aa71d5beceed42e0e4f43fa7bb`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -260,6 +261,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-15 (iteration 2026-12-15-0817 UTC):** by hand, scan not run: Q-480 re-asks Q-468 (the remembered go-ahead probe) at a new tip after a merge of main; the branch's research doc is unchanged and its two conflicting reports moved byte-identical, so this is a re-ask the carry would have covered: 1 of 2, dated 2026-12-15, inside the window. Not met. The no-workflow baseline arm (Q-464) is next: its second merge entry follows Q-479's answer.
 - **2026-12-21 (iteration 2026-12-22-0014 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met. The scan reads Q-480 (which re-asks Q-468) as `code-changed`, so the hand count of 1 on 2026-12-15 does not stand: this watch counts only the scan's `would-carry`, which is 0 of 2.
 - **2026-12-21 (iteration 2026-12-22-0127 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0208 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
