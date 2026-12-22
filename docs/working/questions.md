@@ -33,6 +33,7 @@ The index below is generated — edit entries, not the table.
 | [Q-488](#q-488--merge-2026-12-15-critic-report-names-8386920aad2a) | you: judgment | Merge per-review names for the critic reports at 8386920a? The last fix commit (wording and two test assert... | 2026-12-15 |
 | [Q-490](#q-490--merge-2026-12-15-guard-taint-check-fail-closed-86c2205298ef) | you: judgment | Merge the write guard's fail-closed fix at 86c22052? The final review pass's fixes (comments, message text,... | 2026-12-15 |
 | [Q-491](#q-491--merge-2026-12-15-firewall-residual-gradle-front-end-e3316992df50) | you: judgment | Merge the comment-only correction to the firewall's RESIDUAL note on the Gradle name `plugins-artifacts.gra... | 2026-12-15 |
+| [Q-493](#q-493--loop-spend-proposal-2026-12-16) | you: judgment | Should the dev cycle ask you before it starts each build loop, as the unmerged proposal of 2026-12-16 says? | 2026-12-21 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-474](#q-474--mod-gap-managed-file-host-check) | you: terminal | Run one paste on the host to find out whether a root-owned managed settings file stops a planted mod? It is... | 2026-12-14 |
@@ -577,3 +578,26 @@ TIP: e3316992df50ec264215fc4f8b991793acd2bedf
 > For the dev cycle (records this loop may not edit; details in the research doc's "For the dev cycle"):
 > 1. Q-393 (the closed watch holding the 2026-12-15 host probe) says in its closure line "The name does not front", and the archived Q-255 (the 2026-11-07 probe) says it "can't be used to reach other sites". Both claim more than their own output: plugins.gradle.org was served through the name.
 > 2. Q-393's own reading rule says a served Host means the name fronts and "the profile and guide must say so". guides/cc-isolated-usage.md lines 1128-1135 still list the name under "Refuses (403) or ignores Host". The cycle decides whether that applies when the only Host served is a Gradle name alr
+
+### Q-493 · loop-spend-proposal-2026-12-16
+**Needs:** you: judgment · **Opened:** 2026-12-21 · **Status:** OPEN
+
+Should the dev cycle ask you before it starts each build loop, as the unmerged proposal of 2026-12-16 says?
+
+**If you say no:** the cycle goes back to starting up to three loops at a time without asking, as `docs/dev-cycle.md` on main says today.
+
+The branch `origin/proposal/dev-cycle-attention-for-tokens` (one commit, 6d147331, by a Claude session outside this container) was fetched into this checkout on 2026-12-16 and never merged. No cycle record mentions it. It opens with "Tokens are the constraint again, so the loop now asks before it spends". Not knowing of it, this session started five build loops on 2026-12-21. Four are research and one is a hook fix; the two whose use I have at hand spent about 187,000 and 327,000 tokens, not counting the review agents they started.
+
+What the proposal changes: one loop at a time instead of three; a question to you for each new brief before its loop starts; loops run on the `opus` model; each loop's spend is logged; a brainstorm runs only when you ask. Its own message says that its tests were not run and that two cases are unchecked.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Adopt all of it** | A build loop finishes and tests the proposal; from then on no loop starts without your go | One merge entry and a release, then one short question per brief | More questions for you, in a file that already opened 26 merge entries in 12 days |
+| **[2] One loop at a time, no question per brief** (recommended) | The cycle sets `Build-loop slots: 1` in `docs/dev-cycle.md` now; nothing else changes | None after this answer | Work lands about three times slower, and a loop you would have refused can still start |
+| **[3] Keep three loops, no question** | Nothing changes | None | Quota goes on work you would have put off |
+
+- **Why it's yours:** only you know how short your quota is, and whether you wrote or asked for the proposal.
+- **Read:** the proposal, with `git show 6d147331`; `docs/roadmap.md`, the Idea "Brainstorm only when Next is short, and gate meta-work dispatch", which records from you on 2026-12-09 that the binding budget is "attention, and now tokens too".
+- **Blocks:** every new build loop. First in line is roadmap Now "Agent: rerun the asks research on 2026-12-09 to 2026-12-20".
+- **Interim:** no new loop starts. The two already running (the auto-approve narrowing and the mod-gap design) finish and are collected.
+- **If the answer differs:** nothing to redo; the waiting briefs start when you say.
