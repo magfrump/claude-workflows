@@ -7,18 +7,20 @@
 #   3. <git root>/.claude/settings.local.json (project local)
 # (2 and 3 only when Claude Code would use them: PROJECT RULES NEED TRUST below)
 #
-# Dependencies: shfmt, jq
+# Dependencies: shfmt, jq, git
 #
 # Usage: echo '{"tool_input":{"command":"ls | grep foo"}}' | auto-approve-allowed-commands.sh [OPTIONS]
 #
 # Options:
 #   --debug                 Enable debug output to stderr
 #   --permissions JSON      Use custom permissions instead of reading from settings files
-#                           JSON format: '["Bash(ls:*)", "Bash(grep:*)"]'
+#                           JSON format: '["Bash(ls:*)", "Bash(grep:*)"]'. Allow rules
+#                           only: the trust and Edit deny checks below do not run
 #
 # Examples:
-#   # Normal usage (reads permissions from settings files)
-#   echo '{"tool_input":{"command":"ls | grep foo"}}' | auto-approve-allowed-commands.sh
+#   # Normal usage (reads permissions from settings files; Claude Code sets
+#   # CLAUDE_PROJECT_DIR, and without it a project's allow rules do not count)
+#   echo '{"tool_input":{"command":"ls | grep foo"}}' | CLAUDE_PROJECT_DIR=$PWD auto-approve-allowed-commands.sh
 #
 #   # Testing with custom permissions
 #   echo '{"tool_input":{"command":"ls | grep foo"}}' | auto-approve-allowed-commands.sh --permissions '["Bash(ls:*)", "Bash(grep:*)"]'
@@ -50,9 +52,9 @@
 #
 # ROLE: AN ALLOW-ONLY CONVENIENCE LAYER (Q-092). The hook emits one decision,
 # "allow", or nothing (no output, so Claude Code's own rules and prompt
-# decide; exit 0 on any input Claude Code sends, 4 or 5 on stdin that is not a
-# JSON object, never 2). It never emits "ask", "deny" or "defer". That lets it
-# leave deny rules to Claude Code: a hook "allow" does not override
+# decide; exit 0 on any input Claude Code sends, else 0, 4 or 5, never 2). It
+# never emits "ask", "deny" or "defer". That lets it leave deny rules to Claude
+# Code: a hook "allow" does not override
 # permissions.deny (host test Q-082, 2026-09-28; decision log row 53; again
 # headless on 2.1.347, 2.1.348 and 2.1.354). A hook "ask" was reported to
 # override it (issue #39344); on those three versions it does not, but never
@@ -89,8 +91,9 @@
 # file below denies Edit, a line where cp, mv, install, ln, tee or sed -i, or a
 # cd beside one, has any non-literal argument gets no answer (any, because `$X`
 # can be `-t DIR` and a glob decides the name written). RESIDUALS: other writers
-# (dd, rsync, ...); a sed that gets -i from an expansion, or writes with its w
-# command; Edit denies in settings not read here; and 2.1.354 itself runs an
+# (dd, rsync, `/bin/c? a b`, ...); a sed that gets -i from an expansion, or
+# writes with its w command; Edit denies in settings not read here (where the
+# session's folders are unknown, the hook assumes one); and 2.1.354 itself runs an
 # allow-listed `install` or `ln -sf` onto an Edit-denied path spelled literally
 # or with $HOME, whatever this hook answers.
 #
@@ -102,7 +105,7 @@
 # settings file for an invalid value, and a file it drops should not feed
 # allow rules here. Non-string entries are skipped, not refused: Claude Code
 # drops those with a warning and keeps the file. RESIDUAL: anything Claude Code
-# rejects that this check accepts (another key's value, jq-only literals
+# rejects that this check accepts (another key's value, a BOM, jq-only literals
 # such as NaN) can still make Claude Code drop the file, and its deny rules
 # with it, while its allow rules approve here; the deny reader used to cover
 # that case.
@@ -122,16 +125,19 @@
 # docs/working/research-2026-12-22-auto-approve-narrowing.md). Trusted means
 # projects[KEY].hasTrustDialogAccepted is true in Claude Code's own record, KEY
 # being the main checkout's root (for a linked worktree too), or the session's
-# folder outside a repository; a trusted parent does not count. settings.json
+# folder outside a repository; a trusted parent does not count. The hook finds
+# KEY from the .git entries above the session's folder, not by asking git: a
+# clone can hold files that change git's answer, but never a .git. settings.json
 # counts only from the folder the session started in (CLAUDE_PROJECT_DIR),
-# settings.local.json only from that folder's repository root. What the hook
-# cannot tell is untrusted (GIT_DIR in the environment, a worktree of a bare
-# repository not named .git). It approves less than Claude Code would there; in
-# a session started in a subfolder (that folder's own files) or a worktree (the
-# main checkout's local file); and in an untrusted project with a
-# settings.local.json git does not track. Claude Code uses that one as the
-# user's own, but a clone can make its file look untracked to a git query, so
-# the hook does not ask.
+# settings.local.json only from that folder's repository root, and both only
+# while the session is still in that repository or worktree. So the hook
+# approves less than Claude Code would (or may, where not measured) in:
+#   - a session that moved to another worktree or repository
+#   - a session started in a subfolder: that folder's own files
+#   - a worktree: the main checkout's local file; and all project rules when it
+#     is a worktree of a submodule or of a bare repository not named .git
+#   - an untrusted project with a settings.local.json git does not track. Claude
+#     Code uses that one as the user's own.
 #
 # RULE SYNTAX. parse_bash_rule reads `Bash(BODY)`, with a trailing legacy `:*`
 # stripped from BODY, or a bare `Bash`; anything else (another tool, no closing
@@ -182,14 +188,33 @@ workspace_trusted() {
     "$record" >/dev/null 2>&1
 }
 
+# Print the folder Claude Code records trust under for the repository root $1:
+# the main checkout for a linked worktree, else $1. Print nothing when that is
+# unknown. A worktree counts only if the main checkout lists it too.
+trust_key() {
+  local link="" wt back CDPATH=
+  if [[ ! -f "$1/.git" ]]; then printf '%s' "$1"; return; fi
+  IFS= read -r link < "$1/.git" || true
+  link=${link#gitdir: }
+  case $link in
+    */.git/worktrees/*) ;;
+    */worktrees/*|"") return ;;
+    *) printf '%s' "$1"; return ;;
+  esac
+  wt=$(cd -- "$1" && cd -- "$link" && pwd -P) || return 0
+  IFS= read -r back < "$wt/gitdir" || return 0
+  back=$(cd -- "$wt" && cd -- "${back%/.git}" && pwd -P) || return 0
+  if [[ "$back" == "$1" ]]; then printf '%s' "${wt%/.git/worktrees/*}"; fi
+}
+
 # Emit the settings files in order (header: SETTINGS SOURCES), each as two
 # NUL-terminated fields: "allow" or "deny-only", then the path. The global path
 # is resolved exactly as devcontainer-config/link-claude-home.sh resolves DEST,
 # so the file the linker merges into is the one read here. A project file is
-# "allow" only when Claude Code would use its allow rules in this session.
+# "allow" only when Claude Code would use its allow rules in this session. A
+# first field "assume-edit-deny" says a folder that may hold one is unknown.
 settings_files() {
   local root dir pdir="" key="" proot="" shared=deny-only user_local=deny-only
-  local -a info=()
   local -A seen=()
   # $(...) drops trailing newlines, which would name another folder. The "."
   # keeps one that is part of the name; read_settings_rules then refuses it.
@@ -197,31 +222,27 @@ settings_files() {
   root=${root%$'\n.'}
   if [[ "${CLAUDE_PROJECT_DIR:-}" == /* && "$CLAUDE_PROJECT_DIR" != *$'\n'* ]] \
       && pdir=$(cd -- "$CLAUDE_PROJECT_DIR" 2>/dev/null && pwd -P); then
-    # The session's repository root, and the folder its trust is recorded
-    # under: the main checkout for a linked worktree (its git dir differs from
-    # the common one), else the repository root, else the folder itself.
-    mapfile -t info < <(git -C "$pdir" rev-parse --path-format=absolute \
-      --show-toplevel --git-dir --git-common-dir 2>/dev/null)
-    case ${#info[@]} in
-      0) proot=$pdir key=$pdir ;;
-      3) proot=${info[0]} key=${info[0]}
-         if [[ "${info[1]}" != "${info[2]}" ]]; then
-           key=""
-           [[ "${info[2]}" == /*/.git ]] && key=${info[2]%/.git}
-         fi ;;
-    esac
-    # With one of these set, git answers for the repository it names, not for
-    # the folder.
-    if [[ -n "$key" && -z "${GIT_DIR+x}${GIT_WORK_TREE+x}${GIT_COMMON_DIR+x}" ]] \
+    # The session's repository root: the nearest folder with a .git, or the
+    # session's folder when there is none.
+    proot=$pdir
+    while [[ -n "$proot" && ! -e "$proot/.git" ]]; do proot=${proot%/*}; done
+    if [[ -z "$proot" ]]; then
+      proot=$pdir
+      if [[ -e /.git ]]; then proot=/; fi
+    fi
+    key=$(trust_key "$proot" 2>/dev/null)
+    if [[ -n "$key" ]] \
         && [[ -e "$root/.claude/settings.json" || -e "$root/.claude/settings.local.json" ]] \
         && workspace_trusted "$key"; then
       [[ "$root" == "$pdir" ]] && shared=allow
       [[ "$root" == "$proot" ]] && user_local=allow
     fi
   fi
+  debug "Session folder [$pdir], repository [$proot], trust key [$key]"
   printf '%s\0' allow "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" \
     "$shared" "$root/.claude/settings.json" \
     "$user_local" "$root/.claude/settings.local.json"
+  if [[ -z "$key" ]]; then printf '%s\0' assume-edit-deny ""; fi
   # The session's other folders, for their Edit deny rules only.
   seen[$root]=1
   for dir in "$pdir" "$proot" "$key"; do
@@ -283,6 +304,10 @@ read_settings_rules() {
   fi
   mapfile -d '' candidates < <(settings_files)
   for ((i = 0; i < ${#candidates[@]}; i += 2)); do
+    if [[ "${candidates[i]}" == assume-edit-deny ]]; then
+      printf 'E\0'
+      continue
+    fi
     f=${candidates[i + 1]}
     # A newline in a settings path would split it in `--args` bookkeeping
     # and in debug output; treat it as unreadable rather than missing.
@@ -293,6 +318,9 @@ read_settings_rules() {
     if [[ -e "$f" ]]; then
       debug "Settings file (${candidates[i]}): $f"
       files+=("$f") uses+=("${candidates[i]}")
+    elif [[ -d "${f%/*}" && ! -x "${f%/*}" ]]; then
+      debug "Cannot look inside ${f%/*}: approving nothing"
+      return 1
     else
       debug "Settings file not found: $f"
     fi

@@ -1,232 +1,208 @@
-# Security Review — fix/auto-approve-narrowing
+Commit: 5949d959
 
-Commit: 629b62ed
+# Security Review — fix/auto-approve-narrowing (whole branch, final pass)
 
-**Scope:** `git diff main...HEAD`; main file `hooks/auto-approve-allowed-commands.sh` (read whole), its bats diff, the research doc
+**Scope:** `git diff main...HEAD`. I read `hooks/auto-approve-allowed-commands.sh` and the research doc whole, and ran the bats file without reviewing its text.
 **Date:** 2026-12-21
-**Based on:** the fact-check results quoted in the brief (not repeated here); probes in `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-auto-approve-narrowing/review/sec1` (`probe.sh`, `probe2.sh`, candidate fix `patch.py`; git 2.39.5)
+**Based on:** `fc-summary.md` (Stage 1, three replicates), the threat-model lines in the brief (S1, H1, H2), and my own probes. Scripts and outputs are in `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-auto-approve-narrowing/review/s2/` (`probe.sh`, `out.txt`, `probe2.sh`, `out2.txt`, `bats.txt`).
 
 No HALT pattern matched.
-
-**Main result:** a plain `git clone` of an untrusted repository can still supply its own allow rules through `settings.local.json`. The hook asks git from inside `.claude`, and the clone can make `.claude` a git repository of its own.
-
-In every ALLOW case below, the old hook also answered `allow`. Within these probes the branch turned no silent command into an approval. The findings are parts of P4b and the write-target case that are not closed.
 
 ## Trust Boundary Map
 
 ```
-B1 (new): [cloned repo's .claude/ files]      → [workspace_trusted / local_settings_untracked] → [ALLOW_PREFIXES]
-B2 (new): [git discovery + GIT_* environment] → [settings_files key/root derivation]           → [trust decision]
-B3 (new): [Edit deny rules in settings files] → [EDIT_DENY + writer/unresolved]                → [allow / silent]
-B4:       [model-written command string]      → [shfmt AST + SHAPE_FILTER + prefix match]      → [allow / silent]
+B1 (new):   [repo contents + git's answer about them] → [settings_files: key/root/proot, :196-220]     → [project rules counted as "allow"]
+B2 (new):   [Claude Code's trust record]              → [workspace_trusted, :177-183]                  → [trust verdict]
+B3 (moved): [settings files, trusted or not]          → [SETTINGS_RULES_JQ, :250-270]                  → [ALLOW_PREFIXES, EDIT_DENY]
+B4 (moved): [model-written command]                   → [SHAPE_FILTER + writer rule, :688-790]         → [permissionDecision allow]
+B5 (new):   [CLAUDE_PROJECT_DIR, GIT_* env, cwd]      → [settings_files folder discovery, :198-233]    → [which Edit denies are seen]
 ```
 
-| Source | Mutability | Trust per sink |
-|---|---|---|
-| S1: repo-shipped `.claude/*`, including files git can read as a repository | request-time (clone) | UNTRUSTED for allow rules and for "is this tracked?"; usable for denies, which only narrow |
-| S2: inherited `GIT_*` environment | launch-time | Not hostile, but UNTRUSTED as proof of trust or tracking (honest-slip source) |
-| S3: `.claude.json` / `.config.json` trust record | runtime, user-owned | Trusted for the trust decision; whoever writes it also controls Claude Code |
-| S4: settings outside the hook's three paths | runtime | Unseen; its absence is read as "no Edit deny" |
-| S5: command text | request-time | UNTRUSTED for all sinks |
+```
+S1: files in a cloned repo   — runtime-mutable — UNTRUSTED for the approval decision, including files git itself
+                               reads as repository metadata (HEAD, config, commondir, config.worktree)
+S2: Claude Code trust record — runtime-mutable — trusted for approval (whoever writes it also sets Claude Code's trust)
+S3: global settings file     — runtime-mutable — trusted for approval (the user's own)
+S4: hook stdin (command)     — request-time    — UNTRUSTED (all sinks)
+S5: environment, cwd         — session-time    — trusted against malice, not for completeness (honest slips)
+```
 
-The branch makes git's answer a security decision. It assumes git answers about the repository that delivered the file. The clone's content (S1) and the environment (S2) can both break that assumption.
+The branch adds one real boundary, B1: a project's rules count only if the user trusted that workspace. The hook works out which workspace it is in by asking git from inside the untrusted folder, so the answer can come from files the repository shipped.
 
 ## Findings
 
-#### 1. A cloned repository can make its tracked `settings.local.json` look untracked by shipping `.claude/` as an embedded git repository
+#### 1. A cloned repository can still get its own allow rules used, by posing as a worktree of a trusted neighbour
 
-**Severity:** High
-**Location:** `hooks/auto-approve-allowed-commands.sh:183-189` (used at `:221`)
+**Severity:** Medium
+**Location:** `hooks/auto-approve-allowed-commands.sh:203-220`; false statement at `docs/working/research-2026-12-22-auto-approve-narrowing.md:126`
 **Boundary:** B1
-**Move:** #11 (enumerate bypasses), #2 (assumed sanitization)
-**Confidence:** High for the hook's answer (executed). Claude Code's own answer for this exact layout was not measured; it ignores a tracked local file in the layouts the author probed.
+**Move:** #2 implicit sanitization, #11 bypass enumeration
+**Confidence:** High on the mechanism (executed through a real `git clone`). Medium on likelihood, because of the preconditions below.
 **Legibility-target:** for-author
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:186-187`
-```
-  git -c core.fsmonitor=false -C "$1/.claude" ls-files --error-unmatch \
-    -- ':(icase)settings.local.json' >/dev/null 2>&1 || st=$?
-```
-The function continues to `:189`, `[[ $st -eq 1 ]]` (read).
+**Evidence:**
+- hook `:208-211`: `if [[ "${info[1]}" != "${info[2]}" ]]; then` / `key=""` / `[[ "${info[2]}" == /*/.git ]] && key=${info[2]%/.git}` (excerpt is inside `settings_files`, which runs to :234, read)
+- research doc `:126`: `An unpacked archive (not a clone) with a hand-made .git that names a repository the user trusts, by its path`
+- `out2.txt`, with only `@T@/trusted` in the trust record and the session in `@T@/clone/evil`:
+  ```
+  trusted repo without worktreeConfig                  old/new: allow silent
+  worktreeConfig after sparse-checkout: true
+  trusted repo that used git sparse-checkout           old/new: allow allow
+  @T@/clone/evil
+  @T@/clone/evil
+  @T@/trusted/.git
+  control: no trusted neighbour                        old/new: allow silent
+  ```
 
-Git refuses to track a path named `.git`, but it does track `.claude/HEAD`, `.claude/objects/keep` and `.claude/refs/keep`. With those files present, git run in `.claude` finds that directory as a repository before it reaches the real one. The embedded repository has no index, so `ls-files` exits 1, which the hook reads as "the user wrote it".
+Git will not check in a `.git`, but it does accept any folder that looks like a bare repository. The clone ships these ordinary tracked files in `evil/`:
+- `HEAD`, `objects/k` and `refs/k`;
+- `commondir`, holding `../../trusted/.git`;
+- `config.worktree`, with `worktree = .`;
+- its own `.claude/` settings files.
 
-Probe: plain `git clone`, no trust record, committed local file allowing `Bash(touch:*)`, command `touch x`:
+Git then reports `evil` as the top level and the neighbour's `.git` as the common directory. The hook takes the trusted neighbour as the key, and `root == pdir == proot`, so the clone's own `Bash(mkdir:*)` rule approved `mkdir x`. A repository could ship any allow rule this way. This is case P4b, still approved.
 
-| Clone contains | Hook |
-|---|---|
-| embedded `HEAD`, `objects/`, `refs/`, `config` | ALLOW |
-| same, without `config` | ALLOW |
-| same, without `HEAD` too (control) | silent |
+Preconditions:
+- The session starts in that subfolder. A session at the clone's root stayed silent (executed).
+- The attacker guesses the path of a trusted repository; a relative path to a sibling is enough.
+- That repository has `extensions.worktreeConfig` on, which `git sparse-checkout set` turns on by itself (executed).
 
-In the first case, `ls-files` run in `.claude` exits 1; run at the root it lists the file and exits 0. The author of an untrusted repository therefore chooses which commands run unprompted, which is the case the trust check exists for. The file's logic also comes from checkout content, against H1.
+A second form needs no `worktreeConfig`. If `evil/config` sets `core.worktree` to the trusted repository's path, the hook uses the *trusted* repository's `settings.local.json` in the untrusted folder (`out.txt`: `clone/evil start, trusted repo's local rule (touch)  old/new: allow allow`). Those are the user's own rules, so the harm is smaller.
 
-**Recommendation:** Ask from the repository root, and require that `.claude` belongs to that same repository. This keeps the submodule purpose of `-C .claude`, because a `.claude` that is its own repository then counts as "cannot tell":
-```
-[[ "$(git -C "$1/.claude" rev-parse --show-toplevel 2>/dev/null)" == "$1" ]] || return 1
-git -c core.fsmonitor=false -C "$1" ls-files --error-unmatch -- ':(top,icase).claude/settings.local.json'
-```
-A scratch copy with this plus the finding 2 checks was silent on all of probe sections 1, 2 and 3, and still approved the genuine untracked worktree file. I did not run the bats suite on it. Add the clone as a bats case, and correct "None known" at research doc `:119`.
+Neither form is a regression; the old hook approved both. I did not measure what Claude Code does in such a folder. This is in scope because the brief makes an untrusted clone an untrusted input. It also bears on H1, since repository-supplied git metadata decides the trust key.
 
-#### 2. Inherited `GIT_*` variables turn "tracked" into "untracked", and can give an untrusted folder another repository's trust
+**Recommendation:**
+- Pass `-c safe.bareRepository=explicit` on both `git rev-parse` calls (:196 and :203). With that option git refused the folder: `fatal: cannot use bare repository '@T@/clone/evil' (safe.bareRepository is 'explicit')`. With the same setting in the user's global config, the hook went silent.
+- Land it together with the planned "an unanswering git is outside only if no parent holds a `.git`" fix, because this option makes git give no answer here.
+- For git versions that do not know the option, also accept a differing common directory only when the git dir is under `<common>/worktrees/`. The forged one is not, as the output above shows. I have not run this second check.
+- Add a bats case built from a real clone, and correct research doc :126.
+
+#### 2. When the session's folders cannot be determined, their Edit denies are dropped silently and the write is approved
 
 **Severity:** Medium
-**Location:** `hooks/auto-approve-allowed-commands.sh:183-189`, `:199`, `:207-216`
-**Boundary:** B2
-**Move:** #3 (error path), #5 (uncovered cases)
-**Confidence:** High for the behaviour (executed); Medium for how often it is met
+**Location:** `hooks/auto-approve-allowed-commands.sh:198-212, 225-233`
+**Boundary:** B5
+**Move:** #3 error path, #5 invert the access control model
+**Confidence:** High on the mechanism. Low on likelihood: it needs a moved session plus an odd environment.
 **Legibility-target:** for-author
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:207-208`
-```
-    mapfile -t info < <(git -C "$pdir" rev-parse --path-format=absolute \
-      --show-toplevel --git-dir --git-common-dir 2>/dev/null)
-```
-The function continues to `:228` (read). The `ls-files` call quoted in finding 1 has the same exposure.
+**Evidence:**
+- hook `:228`: `if [[ -n "$dir" && -z "${seen[$dir]:-}" ]]; then` (an unknown folder is skipped, with no other effect; the unit continues to :234, read)
+- `out.txt`, command `cp a ${HOME}/.qpp/t`, deny in the starting repository, `Bash(cp:*)` allowed globally, cwd in another repository:
+  ```
+  moved session, start folder known (control)                    old/new: allow silent
+  moved, CLAUDE_PROJECT_DIR empty                                old/new: allow allow
+  moved, CLAUDE_PROJECT_DIR gone                                 old/new: allow allow
+  moved, subfolder start, GIT_DIR set                            old/new: allow allow
+  moved, subfolder start, ceiling                                old/new: allow allow
+  ```
 
-Results with an untrusted repository:
+Stage 1 already has the `GIT_DIR` and newline-in-path cases. The empty or deleted starting folder and the ceiling case have the same cause. Not knowing the folder correctly narrows *trust*, but it widens the *deny* side: a deny nobody could look for is treated as no deny. H2 asks for the opposite ("degradation only ever narrows access"). The old hook read no Edit denies, so this is an incomplete improvement and not a regression.
 
-| Environment | Rule source | Hook |
-|---|---|---|
-| clean | tracked local file | silent |
-| `GIT_LITERAL_PATHSPECS=1` | tracked local file | ALLOW (`:(icase)` is taken literally) |
-| `GIT_DIR=<repo>/.git` (absolute) | tracked local file | ALLOW |
-| `GIT_INDEX_FILE=<other>` | tracked local file | ALLOW |
-| `GIT_DIR=<trusted X>/.git/worktrees/w`, session in untrusted U | U's **shared** `settings.json` | ALLOW (key becomes X) |
-| `GIT_DIR=.git`, `GIT_DIR` + `GIT_WORK_TREE`, or `GIT_INDEX_FILE=.git/index` | tracked local file | silent |
+**Recommendation:** Fix the class with one rule. When the starting folder or its repository root cannot be established, emit the `E` record anyway, so `EDIT_DENY` is true. The cost is a prompt for non-literal writes in those rare sessions only. Alternatively, list the class as a residual in the header.
 
-No attacker is needed. Git itself exports an absolute `GIT_DIR` to shell aliases and commit hooks run in a linked worktree (observed in the probe). A session launched from one inherits it.
+#### 3. Only the exact text `Edit` or `Edit(` counts as an Edit deny, and near spellings were never compared with Claude Code
 
-**Recommendation:** If `GIT_DIR`, `GIT_WORK_TREE`, `GIT_COMMON_DIR` or `GIT_INDEX_FILE` is set, treat both trust and tracking as "cannot tell". Run the pathspec call with `GIT_LITERAL_PATHSPECS=0`. Refusing is safer than unsetting the variables, which could change which root's rules load.
-
-#### 3. A repository that tracks `.Claude/settings.local.json` passes the case check on a case-insensitive file system
-
-**Severity:** Medium
-**Location:** `hooks/auto-approve-allowed-commands.sh:181-187`
-**Boundary:** B1
-**Move:** #11
-**Confidence:** Medium. The git half was executed; the file-system half was simulated on Linux by putting `.Claude/…` in the index and `.claude/…` on disk. It depends on the path git gets for its working directory keeping the lower-case spelling.
-**Legibility-target:** for-author
-
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:181-182`
-```
-# own repository answers for itself; :(icase), because the file system may
-# ignore case.
-```
-
-`-C "$1/.claude"` makes `.claude/` the pathspec's prefix, and git compares that prefix case-sensitively even under `:(icase)`. The magic covers only the file name, not the directory. The simulated case returned ALLOW. Affected places would be macOS and WSL `/mnt/c` checkouts.
-
-**Recommendation:** The root-level pathspec in finding 1 puts the directory under `icase` as well; the simulated case was then silent.
-
-#### 4. An `Edit` deny that Claude Code applies is missed when the session is in a linked worktree or has moved to another repository
-
-**Severity:** Medium
-**Location:** `hooks/auto-approve-allowed-commands.sh:199`, `:225-227`, `:261`; `docs/working/research-2026-12-22-auto-approve-narrowing.md:123`
+**Severity:** Informational
+**Location:** `hooks/auto-approve-allowed-commands.sh:267`
 **Boundary:** B3
-**Move:** #5
-**Confidence:** High that the hook approves (executed). Medium that Claude Code applies the deny: the trust matrix shows a worktree session uses the main checkout's local **allow** rules; its denies there were not measured.
-**Legibility-target:** for-author
-
-**Evidence:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:123`
-```
-| The deny rule sits where the hook does not look | All three files are scanned | Managed settings, `--settings`, and a subfolder's own settings file |
-```
-
-Command `cp a ${HOME}/.q/t`, global `Bash(cp:*)`, deny `Edit(~/.q/**)` in the main checkout's local file:
-
-| Session | Hook |
-|---|---|
-| in the main checkout | silent |
-| in a linked worktree of it | ALLOW |
-| started in the main checkout, now in another repository | ALLOW |
-
-The hook reads settings only from its current root. Worktree sessions are ordinary use in this repository, so this is an honest-user path to the approval the branch closes. The header's "Edit denies in settings not read here" (`:92-93`) covers it only in general terms, and the research doc's list omits it.
-
-**Recommendation:** Add the session project's root (`$proot`) and the main checkout (`$key`) as `deny-only` files when they differ from `$root`. That can only narrow. Otherwise, name both cases in the header residual and at research doc `:123`.
-
-#### 5. A planted `.git` can borrow a trusted repository's key
-
-**Severity:** Informational — out of scope (constraints S1: planted git config)
-**Location:** `hooks/auto-approve-allowed-commands.sh:212-215`
-**Boundary:** B2
-**Move:** #1
-**Confidence:** High (executed)
+**Move:** #11
+**Confidence:** Low. The hook side is executed; Claude Code's side is unknown.
 **Legibility-target:** for-orchestrator-synthesis
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:214`
-```
-           [[ "${info[2]}" == /*/.git ]] && key=${info[2]%/.git}
-```
+**Evidence:** `(select(any((.deny // [])[]; type == "string" and test("^Edit(\\(|$)"))) | "E")`. `out2.txt` shows `cp a $X` still approved under denies spelled `' Edit(~/x)'` (leading space), `Write(~/x)`, `NotebookEdit(~/x)`, `Read(~/x)` and `*`.
 
-An extracted archive (not a clone) got its shared rules approved in two layouts: a `.git/commondir` pointing at a trusted repository, and a `.git` file pointing at that repository's `worktrees/<name>`. The author must know the trusted path, and `git clone` cannot deliver a `.git`.
+This matters only if Claude Code applies one of those spellings to Bash writes. I found no measurement of that in the two earlier probe docs I searched, and I could not run the binary. It is a defect only if a probe shows Claude Code prompting there.
 
-**Recommendation:** Optional. For a worktree, require that `<git-dir>/gitdir` names `$proot/.git`; both layouts lack that back-link.
+**Recommendation:** Add `Write(...)`, `Read(...)` and a leading-space rule to the next scheduled permission probe. Until then, a header line saying only `Edit` and `Edit(...)` are recognised is enough.
+
+#### 4. Out of scope: hand-made git metadata written by a hostile loop
+
+**Severity:** Informational, `out of scope (constraints S1)`
+**Location:** `hooks/auto-approve-allowed-commands.sh:203-211`
+**Boundary:** B1
+**Move:** #1
+**Confidence:** High
+**Legibility-target:** for-orchestrator-synthesis
+
+**Evidence:** `mapfile -t info < <(git -C "$pdir" rev-parse --path-format=absolute \` (command continues to :204, read).
+
+A deliberately hostile same-uid process could edit a checkout's git config to move the trust key. It could equally write the trust record. No action beyond Finding 1.
 
 ## Untested bypass candidates
 
-- **`ask: ["Edit(...)"]`**: the hook looks only at `.deny`, so `cp a ${HOME}/.q/t` is ALLOW under an `Edit` ask rule (executed). Whether Claude Code prompts there and a hook `allow` suppresses it needs a live run.
-- **`deny: ["Write(...)"]`**: ALLOW (executed). Whether Claude Code applies `Write` denies to Bash writes was not measured.
-- **Unicode case folding on APFS** (a tracked name that folds to `settings.local.json`; git's `icase` is ASCII-only): no macOS here.
-- **Repository owned by another user (`safe.directory`)**: git fails, so the code treats the folder as outside a repository, with the folder as key. Read only.
-- **Time gap between hook and Claude Code**: the hook reads settings on every call, while Claude Code may hold an earlier copy. Not probed.
+- A `.git` *file* in an unpacked archive that points at a real `<trusted>/.git/worktrees/x`. The research doc already records the archive case. Neither fix in Finding 1 closes it; that would need a check that the worktree's back-link names this folder.
+- Claude Code's own verdict in the Finding 1 folder, and for the deny spellings in Finding 3 (no live runs allowed).
+- Whether Claude Code prompts for an unresolvable write target when *no* Edit deny exists. The hook approves there, and the branch's 57 write rows all have a deny. The brief limits the case to "while an `Edit(...)` deny rule exists", so this is a question and not a finding.
+- Case-insensitive filesystems, and git older than 2.31, which does not know `--path-format`.
 
 ## Endorsement Claims
 
-- **Claim:** A tracked `settings.local.json` in an untrusted ordinary repository gets no answer when it is committed, marked skip-worktree, or added with intent-to-add.
-  **Location:** `hooks/auto-approve-allowed-commands.sh:183-189`
+The trust gate (Finding 1) and the deny-folder search (Finding 2) are left out because they have open bypasses. The write-target rule is left out because of the untested candidates above.
+
+- **Claim:** An untrusted ordinary clone, a clone whose parent folder is trusted, and a session started in a trusted project but now inside an untrusted clone each get no approval from the clone's rules.
+  **Location:** `hooks/auto-approve-allowed-commands.sh:215-220`
   **Evidence:** executed
-  **Verified:** three probe cases, clean `GIT_*` environment, git 2.39.5.
-  **Not verified:** a sparse index; the layouts in findings 1-3 fail.
+  **Verified:** `out.txt`: all three are `old/new: allow silent`; the trusted control is `allow allow`.
+  **Not verified:** the same sessions inside a submodule.
   **route: code-fact-check**
-- **Claim:** With an `Edit` deny in a file the hook reads, `cd -P $D && cp a b`, `cd -- - && cp a b`, `cp a b=$X`, `cp a {b,$X}`, `cp a @(x)`, `cp a ${#X}` and `/bin/cp a $X` get no answer.
-  **Location:** `hooks/auto-approve-allowed-commands.sh:714-727`
+- **Claim:** With `shfmt`, `perl` or `jq` missing from PATH, or a malformed project settings file, the hook prints no decision.
+  **Location:** `hooks/auto-approve-allowed-commands.sh:399-402, 438-443, 344-347`
   **Evidence:** executed
-  **Verified:** one probe per command. `/bin/cp` and `@(x)` were already silent on the old hook.
-  **Not verified:** the fact-check's `sed` and `name=~` gaps remain open.
-- **Claim:** A failure inside `settings_files` before its final `printf` yields no file list and so no allow rules.
-  **Location:** `hooks/auto-approve-allowed-commands.sh:196-228`, `:274-296`
-  **Evidence:** read-static
-  **Verified:** the `printf` is the function's last statement, and an empty list returns before `jq`.
-  **Not verified:** no fault was injected into `git` or `pwd`.
+  **Verified:** `out.txt`: `missing shfmt/perl/jq: rc=0 out=[]`; the malformed file changes `ls` from allow to silent.
+  **Not verified:** a tool killed partway through by a signal or memory limit.
+  **route: code-fact-check**
+- **Claim:** The non-literal write spellings I tried under a global `Edit` deny were all refused, apart from the residual kinds the header names.
+  **Location:** `hooks/auto-approve-allowed-commands.sh:721-736, 776-782`
+  **Evidence:** executed
+  **Verified:** `out.txt`: `${HOME}`, `"$HOME/…"`, `$X`, `$@`, `$1`, `${#X}`, `~+`, `~root`, globs, `$'…'`, `$"…"`, `--target-directory=$D`, `cd "-"`, `cd -P -`, `cd $D ; tee t`, and `sed` as `-ni`, `-zi`, `-Ei.bak`, `--in`, `-l5 -i` and trailing `-i` are silent. `git mv a $X` is still approved, which falls under the header's "other writers".
+  **Not verified:** Claude Code's verdict on the spellings absent from `writes-before.txt`.
+- **Claim:** The branch's test file passes at this commit.
+  **Location:** `test/auto-approve-allowed-commands.bats`
+  **Evidence:** executed
+  **Verified:** exit 0, 47 `ok` lines (`bats.txt`).
+  **Not verified:** the full health check.
 
 ## Primitive sweep
 
-Primitive: git call whose result feeds an approval
-
+```
+Primitive: git run inside a folder that may be untrusted
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `:186` `ls-files` | S1, S2 | `fsmonitor` off, symlink check | Findings 1, 2, 3 |
-| `:199` `rev-parse --show-toplevel` | S1, S2 | falls back to cwd | Findings 2, 4 |
-| `:207` `rev-parse` (three values) | S1, S2 | line count, `/.git` suffix | Findings 2, 5 |
+| hook:196 `git rev-parse --show-toplevel` | S1, S5 | none | Finding 1 (sets root) |
+| hook:203 `git -C "$pdir" rev-parse …`    | S1, S5 | GIT_* check at :215, `/*/.git` shape at :210 | Finding 1 (sets key and proot) |
 
-Primitive: settings or trust file read by jq
-
+Primitive: path taken from outside and opened
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `:170-176` trust record | S3 | exact `true`, one document | cleared: errors give untrusted |
-| `:295` settings files | S1, S4 | shape checks, `allow`/`deny-only` tag | Finding 4 (files not listed); parsing cleared |
+| hook:181 jq on the trust record  | S2, S5 | exact key, exact `true`, one document | cleared — failure means untrusted |
+| hook:199 `cd -- "$CLAUDE_PROJECT_DIR"` | S5 | absolute, no newline, `--` | Finding 2 (failure drops denies) |
+| hook:301 jq on settings files    | S1, S3 | newline refused, one object per file, shape check | cleared — failure leaves no rules |
 
-No `eval`, `sh -c` or network call is added by the diff.
+Primitive: command text reaching a parser
+| Call site | Source | Guard | Disposition |
+|---|---|---|---|
+| hook:407, 799, 814, 833, 882 | S4 | passed on stdin, no eval | cleared — text is parsed, never run |
+```
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | Embedded repository at `.claude` hides a tracked local file | High | B1 | hook `:183-189` | High |
-| 2 | Inherited `GIT_*` flips tracking or trust to allow | Medium | B2 | hook `:183-189`, `:207-216` | High |
-| 3 | `.Claude/` escapes `:(icase)` | Medium | B1 | hook `:181-187` | Medium |
-| 4 | `Edit` deny missed from a worktree or after moving | Medium | B3 | hook `:199`, `:225-227` | High / Medium |
-| 5 | Planted `.git` borrows trust (out of scope, S1) | Informational | B2 | hook `:212-215` | High |
+| 1 | Clone poses as a worktree of a trusted neighbour; its own rules approve | Medium | B1 | hook:203-220; research doc:126 | High (mechanism), Medium (likelihood) |
+| 2 | Undeterminable session folder drops its Edit denies | Medium | B5 | hook:198-212, 225-233 | High (mechanism), Low (likelihood) |
+| 3 | Near spellings of an Edit deny not recognised, not measured | Informational | B3 | hook:267 | Low |
+| 4 | Hostile-loop git metadata, out of scope (S1) | Informational | B1 | hook:203-211 | High |
 
 ## Overall Assessment
 
-The branch is a real narrowing, but P4b is not closed against the input it targets: finding 1 works from a plain clone. Fix that before hand-off. All findings are fixable in place; one rewrite of `local_settings_untracked` plus the environment check covers findings 1, 2 and 3 for the local file. The shared-file case in finding 2 also needs the environment check in `settings_files`. Finding 4 needs either two `deny-only` entries or a more exact residual. The endorsement marked read-static and the one routed to code-fact-check are pending execution verification, so this is not a categorical all-clear.
+The change narrows approvals. In my probes no command went from silent to allow, which agrees with Stage 1. Both Medium findings are cases the old hook approved too, so the branch is an improvement as it stands, and both can be fixed in place. The most important one is Finding 1. The branch says a project's rules need trust, and a plain `git clone` can still get around that under narrow conditions, while the research doc says a clone cannot. The fix is one git option on two calls plus a shape check, and it should land with the planned change for an unanswering git. I do not give a "safe to merge" verdict while Finding 1 is open: it falls under the brief's own definition of a defect ("any of the three cases still approved").
 
 ## Goal-Alignment Note
 
-- **Success criterion:** A markdown security review structured per the security-reviewer skill, every finding with severity, location, verbatim evidence and confidence.
+- **Success criterion:** "A markdown security review structured per the security-reviewer skill, every finding with severity, location, verbatim evidence and confidence."
 - **Answered:** yes
-- **Out of scope:** hostile author or loop; planted `.git` (finding 5); the `Bash(X)` exact-rule over-approval.
-- **Escalate:** finding 1 before merge.
-- **Questions I would have asked:** does Claude Code 2.1.354 itself honour the local file in finding 1's layout, and does it apply `Edit` ask rules and `Write` denies to unresolved Bash writes?
-- **Decisions I made:** rated finding 1 High, not Critical, because the model must still issue a command the planted rule covers. Edited nothing in the worktree; probes ran under `timeout`, and their temp dirs are gone.
+- **Out of scope:** hostile same-uid loops (S1); `ask` rules and exact `Bash(X)` rules (already routed); the docs/reviews records.
+- **Escalate:** nothing to a human. Finding 1 should be fixed, or its residual restated correctly, before handoff.
+- **Questions I would have asked:** Does Claude Code itself trust the Finding 1 folder? If it does, the hook only matches it and Finding 1 drops to a documentation error.
+- **Decisions I made:** I treated the clone-shipped git metadata as in scope because the brief names untrusted clones as untrusted input. The write guard refused one inline command that named policy files, so I used the script-file route the brief prescribes. I changed nothing in the worktree, and my last process check found none of my probes running.

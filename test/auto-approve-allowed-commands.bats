@@ -509,8 +509,8 @@ shape_refused() {
 }
 
 # --- Three approvals Claude Code's own matching would not give (2026-12-22) ---
-# The expected answers are measured on Claude Code 2.1.354:
-# docs/working/research-2026-12-22-auto-approve-narrowing.md.
+# Measured on Claude Code 2.1.354; where the hook is stricter on purpose, its
+# header says so: docs/working/research-2026-12-22-auto-approve-narrowing.md.
 
 # The hook ran cleanly and gave no answer, so Claude Code decides.
 silent() { [ "$status" -eq 0 ] && [ -z "$output" ]; }
@@ -617,17 +617,41 @@ silent() { [ "$status" -eq 0 ] && [ -z "$output" ]; }
   silent
 }
 
-@test "P4b: git variables in the environment make the workspace untrusted" {
-  echo '{"permissions":{"allow":["Bash(touch:*)"]}}' > "$PROJECT/.claude/settings.json"
+@test "P4b: nothing that changes git's answer changes whose trust counts" {
+  local allow='{"permissions":{"allow":["Bash(touch:*)"]}}' evil="$TEST_TMPDIR/clone/evil"
+  echo "$allow" > "$PROJECT/.claude/settings.json"
   git -C "$PROJECT" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m x
   git -C "$PROJECT" worktree add -q "$TEST_TMPDIR/wt"
-  mkdir -p "$TEST_TMPDIR/evil/.claude"
-  cp "$PROJECT/.claude/settings.json" "$TEST_TMPDIR/evil/.claude/"
-  git -C "$TEST_TMPDIR/evil" init -q
-  cd "$TEST_TMPDIR/evil"
-  export CLAUDE_PROJECT_DIR="$PWD"
-  # git now reports the trusted project as this folder's main checkout.
-  GIT_DIR="$PROJECT/.git/worktrees/wt" run run_hook 'touch x'
+  git -C "$PROJECT" config extensions.worktreeConfig true
+  # An untrusted clone whose subfolder looks like a repository to git, with the
+  # trusted project as its main checkout.
+  mkdir -p "$evil/.claude" "$evil/objects" "$evil/refs"
+  git -C "$TEST_TMPDIR/clone" init -q
+  echo "$allow" | tee "$evil/.claude/settings.json" > "$evil/.claude/settings.local.json"
+  echo 'ref: refs/heads/main' > "$evil/HEAD"
+  echo "$PROJECT/.git" > "$evil/commondir"
+  printf '[core]\n\tbare = false\n\tworktree = .\n' > "$evil/config.worktree"
+  cd "$evil"
+  [ "$(git rev-parse --show-toplevel)" = "$(pwd -P)" ]
+  CLAUDE_PROJECT_DIR="$evil" run run_hook 'touch x'
+  silent
+  # Git pointed at the trusted project by the environment.
+  GIT_DIR="$PROJECT/.git/worktrees/wt" CLAUDE_PROJECT_DIR="$evil" run run_hook 'touch x'
+  silent
+  # A .git file that borrows the project's worktree entry without being it.
+  mkdir "$TEST_TMPDIR/fake"
+  cp -r "$evil/.claude" "$TEST_TMPDIR/fake/"
+  cp "$TEST_TMPDIR/wt/.git" "$TEST_TMPDIR/fake/.git"
+  cd "$TEST_TMPDIR/fake"
+  CLAUDE_PROJECT_DIR="$PWD" run run_hook 'touch x'
+  silent
+  # Git that finds no repository: a trust record for a subfolder still does not
+  # count, because Claude Code records the repository root.
+  mkdir "$PROJECT/sub"
+  cp -r "$evil/.claude" "$PROJECT/sub/"
+  cd "$PROJECT/sub"
+  trust "$(pwd -P)"
+  GIT_CEILING_DIRECTORIES="$PROJECT" CLAUDE_PROJECT_DIR="$PWD" run run_hook 'touch x'
   silent
 }
 
@@ -641,6 +665,8 @@ silent() { [ "$status" -eq 0 ] && [ -z "$output" ]; }
   approved
   cd "$dir"$'\n'
   CLAUDE_PROJECT_DIR="$dir"$'\n' run run_hook 'touch x'
+  silent
+  CLAUDE_PROJECT_DIR="$dir" run run_hook 'touch x'
   silent
 }
 
@@ -678,29 +704,51 @@ writer_settings() {
   done
 }
 
-@test "the Edit deny counts from any settings file, trusted or not; without one nothing changes" {
-  local f
+@test "the Edit deny counts from every folder of the session, trusted or not; without one nothing changes" {
+  local f d cmd='cp a ${HOME}/t' wt="$TEST_TMPDIR/wt" other="$TEST_TMPDIR/other"
   writer_settings '["Read(x)","Bash(rm:*)",5]'
-  rm "$TRUST"
-  run run_hook 'cp a ${HOME}/t'
-  approved
-  for f in settings.json settings.local.json; do
-    echo '{"permissions":{"deny":["Edit(x)"]}}' > "$PROJECT/.claude/$f"
-    run run_hook 'cp a ${HOME}/t'
-    silent || { echo "approved with an Edit deny in $f"; return 1; }
-    # The session moved to another repository, or is in a linked worktree.
-    git init -q "$TEST_TMPDIR/other"
-    cd "$TEST_TMPDIR/other"
-    run run_hook 'cp a ${HOME}/t'
-    silent || { echo "approved after moving, Edit deny in $f"; return 1; }
-    cd "$PROJECT"
-    rm "$PROJECT/.claude/$f"
-  done
-  echo '{"permissions":{"deny":["Edit(x)"]}}' > "$PROJECT/.claude/settings.local.json"
   git -C "$PROJECT" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m x
-  git -C "$PROJECT" worktree add -q "$TEST_TMPDIR/wt"
-  cd "$TEST_TMPDIR/wt"
-  export CLAUDE_PROJECT_DIR="$TEST_TMPDIR/wt"
-  run run_hook 'cp a ${HOME}/t'
+  git -C "$PROJECT" worktree add -q "$wt"
+  git init -q "$other"
+  mkdir -p "$PROJECT/sub/.claude" "$wt/sub" "$wt/.claude"
+  run run_hook "$cmd"
+  approved
+  # Each line: the folder with the deny, the session's folder, the current one.
+  while read -r f d CLAUDE_PROJECT_DIR; do
+    cd "$d"
+    run run_hook "$cmd"
+    approved || { echo "no deny, not approved: $CLAUDE_PROJECT_DIR in $d"; return 1; }
+    echo '{"permissions":{"deny":["Edit(x)"]}}' > "$f"
+    run run_hook "$cmd"
+    silent || { echo "approved: deny in $f, session $CLAUDE_PROJECT_DIR in $d"; return 1; }
+    rm "$f"
+  done <<LINES
+$PROJECT/.claude/settings.json $PROJECT $PROJECT
+$PROJECT/.claude/settings.local.json $PROJECT $PROJECT
+$PROJECT/sub/.claude/settings.json $other $PROJECT/sub
+$PROJECT/.claude/settings.json $other $PROJECT/sub
+$PROJECT/.claude/settings.local.json $wt $wt
+$wt/.claude/settings.json $other $wt/sub
+LINES
+  CLAUDE_PROJECT_DIR="$PROJECT" # the loop's last read emptied it
+  echo '{"permissions":{"deny":["Edit(x)"]}}' > "$PROJECT/.claude/settings.json"
+  cd "$PROJECT"
+  rm "$TRUST"
+  run run_hook "$cmd"
+  silent
+  # The session's folder is unknown, so the hook assumes a deny it cannot see.
+  rm "$PROJECT/.claude/settings.json"
+  CLAUDE_PROJECT_DIR="$TEST_TMPDIR/gone" run run_hook "$cmd"
+  silent
+}
+
+@test "a settings folder that cannot be searched approves nothing" {
+  [ "$(id -u)" -ne 0 ] || skip "root can search any folder"
+  echo '{"permissions":{"allow":["Bash(ls:*)"]}}' > "$HOME/.claude/settings.json"
+  run run_hook 'ls'
+  approved
+  chmod 000 "$PROJECT/.claude"
+  run run_hook 'ls'
+  chmod 700 "$PROJECT/.claude"
   silent
 }
