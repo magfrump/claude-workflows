@@ -29,7 +29,7 @@ Method: `trust-matrix.sh.txt` starts one session per case with no hook and an al
 | Question | Answer on 2.1.354 |
 |---|---|
 | Which file | `.claude.json` in `CLAUDE_CONFIG_DIR`, or in `HOME` when that is unset. If the config dir holds an older `.config.json`, that file is read instead, even when it is `{}` |
-| Which key | `projects[KEY].hasTrustDialogAccepted`. KEY is the main checkout's root, also for a subfolder or a linked worktree; a submodule's own root; the folder itself outside a repository; the bare directory for a worktree of a bare repository. Always the real path, no trailing slash |
+| Which key | `projects[KEY].hasTrustDialogAccepted`. KEY is the main checkout's root, also for a subfolder or a linked worktree; a submodule's own root; the folder itself outside a repository; the bare directory for a worktree of a bare repository (its parent folder if it is named `.git`). Always the real path, no trailing slash |
 | Which value | Exactly `true`. `"true"`, `1` and `false` are untrusted |
 | Trusted parent folder | Does not count |
 | `settings.json`, untrusted | Ignored |
@@ -37,7 +37,7 @@ Method: `trust-matrix.sh.txt` starts one session per case with no hook and an al
 | Started in a subfolder | Uses the subfolder's `settings.json`, not the root's; uses both folders' `settings.local.json`. A linked worktree likewise uses its own and the main checkout's |
 | Session moves (`cd`, `EnterWorktree`) | `CLAUDE_PROJECT_DIR` keeps naming the starting folder while the hook's own directory changes |
 
-The hook follows this table for trust, with two differences. It finds the key from the `.git` entries above the session's folder, not by asking git, because a repository can hold files that change git's answer (see the pre-mortem). And it approves less than Claude Code in the cases the hook's header lists under PROJECT RULES NEED TRUST. For a bare repository in a folder named `.git` it takes the parent folder as the key; that was not checked against Claude Code, and the old hook approved there too.
+The hook follows this table for trust, with two differences. It finds the key from the `.git` entries above the session's folder, not by asking git, because a repository can hold files that change git's answer (see the pre-mortem). And it approves less than Claude Code in the cases the hook's header lists under PROJECT RULES NEED TRUST. For a worktree of a bare repository in a folder named `.git` it takes that folder's parent as the key, and so does Claude Code (`trust-matrix-2.out.txt`).
 
 ## P4a
 
@@ -45,7 +45,7 @@ The expected answers come from the re-test's corpus, re-run on 2.1.354 with the 
 
 ## Write targets
 
-`writes-before.txt` compares each command with no hook, with a hook that always answers `allow`, and with the old hook. Three groups [observed]:
+`writes-before.txt` compares each command with no hook, with a hook that always answers `allow`, and with the old hook. Three groups [observed; for `cd`, only `-`, `${HOME}`, `~+` and `$'…'` were probed]:
 
 - **Claude Code resolves the target and denies**, whatever the hook says: literal paths, `~/`, `../`, `cd ~ && …`, and plain `$HOME` for `cp`, `mv`, `sed -i` and `tee` (first measured here: the 2.1.348 report had no hook-free rows for them).
 - **Claude Code cannot resolve it and prompts; a hook `allow` made it run**: `${HOME}`, any other variable, globs, `~+`, `~-`, `~user`, `$'…'`, `$"…"`, and `cd` to any of these or to `-`. This is the group to close.
@@ -84,7 +84,7 @@ One-line choices:
 - Not trusted: the same 5, plus 5 P4b calls whose only allow rule is the project's: `ls -la` (two rule sets), `cat notes.txt`, `ls -la` + newline + `ls /tmp`, and the `curl` line of the deny-rule test.
 - No call is a write-target case; the corpus has none. No unexplained change, and nothing went from silent to allow.
 
-Time per call, approved or not: one more `jq` when the project has a settings file, to read the trust record. It costs one `jq` start (about 23 ms here) plus reading that file, which grows with it (about 11 ms more at 321 KB). The review measured the whole call at 145 ms before and 190 to 215 ms after, minimum of 40, on a loaded machine and with one more `git` call than the final version makes.
+Time per call, approved or not: one more `jq` when the project has a settings file, to read the trust record. It costs one `jq` start (about 23 ms here) plus reading that file, which grows with it (about 11 ms more at 321 KB). The last review pass measured the whole call at 163 ms before and 229 ms after, minimum of 50 on a loaded machine, with a record of 268 KB (`docs/reviews/performance-review-2026-12-22-auto-approve-narrowing.md`).
 
 ## Invariants
 
@@ -106,7 +106,7 @@ Time per call, approved or not: one more `jq` when the project has a settings fi
 
 ## Plan (as carried out)
 
-1. bats cases that fail on the unmodified hook. 2. Trust lookup and per-file use. 3. Prefix rule. 4. Write targets. 5. Header corrections. 6. Corpus replay and live check. Order: `1 → [2, 3, 4] → 5 → 6`. Size: 390 changed code lines before review, one hook and its test file; about 530 after it.
+1. bats cases that fail on the unmodified hook. 2. Trust lookup and per-file use. 3. Prefix rule. 4. Write targets. 5. Header corrections. 6. Corpus replay and live check. Order: `1 → [2, 3, 4] → 5 → 6`. Size: 390 changed code lines before review, one hook and its test file; about 550 after it.
 
 ### Pre-mortem: bypass families
 
@@ -115,7 +115,7 @@ The hook shipped and something still got approved that Claude Code would have as
 | Family | Closed by | What is left |
 |---|---|---|
 | Trust record spoofed or misread: other shape, two documents, `"true"`, a parent key, an older `.config.json` | Exact `true` at the exact key, one document, the older file wins; bats cases | A process that can write the config dir can set trust, for Claude Code as well |
-| Wrong workspace: worktree, subfolder, session moved to another repository | Key from the starting folder; both roots must match | A worktree of a bare repository is treated as untrusted |
+| Wrong workspace: worktree, subfolder, session moved to another repository | Key from the starting folder; both roots must match | A worktree of a repository whose git folder is not named `.git` is treated as untrusted |
 | The repository ships its own `settings.local.json` | It needs trust like the shared file; git is not asked | None known |
 | git answers for another repository: a clone's folder that looks like a repository and names a trusted neighbour (reproduced through a real `git clone`), `GIT_DIR`, a git that refuses to answer | The key comes from `.git` entries, which a clone cannot contain; a worktree counts only if the main checkout lists it too | None known |
 | Prefix rule | Word boundary only | `Bash(touch)` with no `:*` is exact for Claude Code and a prefix for the hook (`exact-rule.out.txt`): a fourth over-approval, below |
@@ -150,6 +150,8 @@ The re-test's own probes P0 to P7 gave the same verdicts on 2.1.354 as on 2.1.34
 - **Guide line now wrong:** `guides/bare-host-hook-wiring.md:210`, "it does not read deny rules": it now reads whether an `Edit` deny exists, only to approve less. That list of shapes (`:202-208`) also lacks trust and write targets. `README.md:163` is still right as a summary, but its two conditions (every part matches an allowed prefix, only safe shapes) are no longer enough for an approval.
 - **`hooks/wiring.json:48-49` is now wrong the same way**: "that hook does not read deny rules" should say Bash deny rules. Its point (the credentials backstop is Claude Code's alone) still holds.
 - **Q-475's text is out of date**: it says the hook has 917 lines and two over-approvals. It is about 1,070 lines now, three are closed here, and the two bullets above are open.
+- **Version watch**: Q-492 in `docs/working/watching.md` (re-run the permission probes when Claude Code moves past 2.1.354) should also name `trust-matrix.sh.txt` and `live-check.sh.txt` in `runs/auto-approve-narrowing-2026-12-22/`, because the hook now copies Claude Code's trust lookup.
+- **Not measured**: whether Claude Code prompts for `rm`, `touch` or `mkdir` with an unresolvable target under an `Edit(...)` deny. The hook still approves those three when they are allow-listed.
 - **Proposed note for decision-log row 53** (the row that accepted this hook's coverage gaps): "2026-12-22: on 2.1.354 the hook no longer approves from a project's rules in an untrusted workspace, a path under a prefix, or, when an `Edit` deny exists, a write by `cp`, `mv`, `install`, `ln`, `tee` or `sed -i` with a non-literal argument. A hook `ask` did not override a deny on 2.1.347, 2.1.348 or 2.1.354."
 
 ## Tests

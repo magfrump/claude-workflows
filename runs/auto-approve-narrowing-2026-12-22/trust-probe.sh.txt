@@ -52,6 +52,7 @@ case ${QPP_FIX:-} in
   submodule) git -C outer/inner add -f . && git -C outer/inner commit -qm i && git -C proj -c protocol.file.allow=always submodule add -q "$T/outer/inner" mod;;
   home-cfg) mkdir cfg && mv home/.claude/* cfg/ 2>/dev/null; cp plain/.claude/* home/.claude/;;
   bare) git clone -q --bare proj b/.bare && git -C b/.bare worktree add -q ../w2;;
+  bare-dotgit) git clone -q --bare proj b/.git && git -C b/.git worktree add -q ../w2;;
   sep-wt) git -C proj init -q --separate-git-dir="$T/sep" && git -C proj worktree repair >/dev/null 2>&1; git -C wt status >/dev/null;;
   *) echo "unknown fixture" >&2; exit 1;;
 esac || exit 1

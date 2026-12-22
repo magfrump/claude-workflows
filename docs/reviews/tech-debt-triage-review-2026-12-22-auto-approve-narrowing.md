@@ -1,192 +1,151 @@
-Commit: 5949d959
+Commit: 0a88f681
 
-# Tech Debt Triage: fix/auto-approve-narrowing (whole branch, advisory)
+# Tech Debt Triage: fix/auto-approve-narrowing (final pass, advisory)
 
-**Bottom line:** no debt item blocks the merge. One small item is worth folding into the planned post-pass fixes (D1). Two need a roadmap line so the research doc's hand-off is not lost (D2, D3). One hangs on Q-475, the open owner question on keeping, retiring or redesigning this hook (D4). One should be left alone (D5).
+**Bottom line:** no debt here needs to block the merge. One item is worth fixing on this branch: a missing bats case of about four lines (D1). The others belong to follow-up work. D2 and D3 are the ones that need someone to file something.
 
-I read the hook, the research doc and the test diff in full. I ran one hook probe with four commands; no process is left and the worktree is untouched. Effort figures are estimates.
+I read the hook, the bats diff and the research doc in full. I ran no hook probe: the write guard refused my one attempt, because its command named a settings path. D1 therefore rests on the fact-check's executed mutation plus my reading of the code.
 
-## Triage Summary
+## D1: The check that stops another repository's local rules has no test
 
-| # | Debt item | Carrying | Cost of deferral | Failure cost | Fix cost | Urgency | Recommendation |
-|---|---|:---:|:---:|:---:|:---:|:---:|---|
-| D1 | "Approves less" list kept by hand in two places | Medium | +2 places to edit per trust-rule change | | under 1 hour | This branch's fix commit | Fix now |
-| D2 | Two known over-approvals left: exact `Bash(X)` rules and `Edit` ask rules | Medium | +0, inert | Med × Med | Hours | Next change to this hook | Fix opportunistically |
-| D3 | Guide says the hook does not read deny rules | Low | +0, inert | | Minutes | Merge makes it false | Fix opportunistically |
-| D4 | Hook re-implements Claude Code's trust and settings lookup, checked by hand per version | Medium | +1 manual re-probe per Claude Code release checked | Low × Med | Days, or removal | Q-475; next version move | Defer and monitor |
-| D5 | Writer list differs from the guard hook's | Low | +0, inert | | Hours, plus probes | None | Carry intentionally |
-
----
-
-## D1: the "approves less" list is maintained twice
-
-**Location:** `hooks/auto-approve-allowed-commands.sh:127-134`; `docs/working/research-2026-12-22-auto-approve-narrowing.md:40-46`
-**Nature:** documentation duplication
-**Cost of Deferral:** +2 places to edit per trust-rule change
+**Location:** `hooks/auto-approve-allowed-commands.sh:238`; `test/auto-approve-allowed-commands.bats`, the test "P4b: project rules count only for the session's own project folder"
+**Nature:** testing
 **Legibility-target:** for-author
+**Evidence:**
+- hook:238 `[[ "$root" == "$proot" ]] && user_local=allow` (excerpt; `settings_files` runs :216-255, read)
+- bats, same test: `for dir in "$TEST_TMPDIR/other" "$TEST_TMPDIR/missing" . ''; do`. `other` is never trusted, so `workspace_trusted` fails first and :238 is never what decides.
 
-**Evidence**
-- hook:129-130: `It approves less than Claude Code would there; in` / `# a session started in a subfolder (that folder's own files) or a worktree (the`
-- doc:40: `It approves less than Claude Code would in these cases:`
+**Cost of Deferral:** +0 (inert) until someone edits `settings_files`
+**Failure Cost:** `Low × High`. If the condition is lost, a session in a trusted project that moves into an untrusted clone gets that clone's local allow rules approved, and no test fails.
 
-### Carrying Cost: Medium
-The duplication has already caused a defect. The fact-check found the same omission in both lists: a session that moved to another worktree or repository. The branch also grew the header from 111 to 147 lines (whole file 917 to 1039), so a third partial list would be hard to spot.
+### Carrying Cost: Low
+The code is right today. But the function was rewritten in both review rounds of this branch, and this is one of the lines that defines P4b.
 
 ### Fix Cost
-- **Scope:** localized, two files already in the brief's `Paths:`
-- **Effort:** under 1 hour
-- **Risk:** low; comments and prose only
+- **Scope:** localized, one test
+- **Effort:** about 4 lines
+- **Risk:** low (test only)
 - **Incremental?** yes
 
+Suggested case, after the existing loop: `git init -q "$TEST_TMPDIR/other"`, trust `other`'s real path, set `CLAUDE_PROJECT_DIR` to it, stay in `$PROJECT/sub`, and expect `mkdir x` to be silent. I have not run it. Confirm that it fails with the condition removed.
+
 ### Urgency Triggers
-- Both lists are about to be edited for the fact-check findings. The planned git-gives-no-answer fix also changes what they must say.
+- The next edit to `settings_files`
 
 ### Recommendation
 **Recommendation:** Fix now
 
-Keep the full list in the header, which ships with the hook. Replace doc:42-46 with a pointer plus the one fact only the doc holds: the bare-repository case was "not checked against Claude Code". This is a trivial fix and needs no plan doc. Leave the rest of the header alone, since Q-475 may remove it.
+Trivial, so fix in place. It covers a silent-to-allow path in an enforcement file at almost no cost.
 
----
+## D2: The hook copies Claude Code's trust rules, and the version watch does not cover the copy
 
-## D2: two known over-approvals remain
-
-**Location:** `parse_bash_rule` and `is_command_allowed` (hook:307-319, :360-378); `SETTINGS_RULES_JQ` (hook:250-270)
-**Nature:** behavioural divergence from Claude Code, deliberately out of this brief's scope
-**Cost of Deferral:** +0 — inert
-**Failure Cost:** Med × Med — a user who wrote an exact rule or an `Edit` ask rule loses the prompt they asked for; deny rules still hold
+**Location:** `hooks/auto-approve-allowed-commands.sh:183-255`; `docs/working/watching.md:303-310` (Q-492, the watch for Claude Code moving past 2.1.354); `devcontainer-config/devcontainer.json:29`
+**Nature:** structural, a second implementation of external behaviour
 **Legibility-target:** for-orchestrator-synthesis
+**Evidence:**
+- hook:123-125 `Claude Code ignores a project's allow rules until` / `the user trusts the workspace, and so does the hook (measured on 2.1.354:` / `docs/working/research-2026-12-22-auto-approve-narrowing.md)`
+- devcontainer.json:29 `"CLAUDE_CODE_VERSION": "latest",`
+- Q-492's **Read** line points only to `docs/working/briefs/2026-12-22-probe-rerun-2-1-354.md`. That brief covers the permission re-test, the Edit-deny harness and the mod-gap probe. A search of it for "trust" or "matrix" found nothing.
 
-**Evidence**
-- hook:317: `  RULE_BODY=${RULE_BODY%:\*}` drops the only marker separating `Bash(touch)` from `Bash(touch:*)`.
-- hook:267 emits a record for `.deny` only: `(select(any((.deny // [])[]; type == "string" and test("^Edit(\\(|$)"))) | "E")`
-- doc:152: `On 2.1.354 Claude Code runs `touch` but prompts for `touch x` under `Bash(touch)`; the hook approves both.`
-- My probe at HEAD, with allow `Bash(touch)` and `Bash(cp:*)` and both a deny and an ask on `Edit(~/.qpp/**)`: `touch x` and `cp a ~/.qpp/t` each returned `"permissionDecision":"allow"`. The second shows the ask rule is ignored. With this deny present, Claude Code itself denies the literal path.
+**Cost of Deferral:** +1 hand re-check per Claude Code version change that touches permissions (2.1.347, 2.1.348 and 2.1.354 were all seen between 2026-12-14 and 2026-12-21)
+**Failure Cost:** `Low × Med`. If Claude Code tightens trust or moves the record, the hook could keep approving from a stale one. Most other drift only adds prompts.
 
 ### Carrying Cost: Medium
-Both are existing behaviour, measured and documented, but they are the same class of defect this branch exists to remove. Anyone relying on "the hook approves nothing Claude Code would not" must remember two exceptions.
+This kind of drift has already caused defects: P4a and P4b were both differences from Claude Code's own matching. The branch adds about 75 lines of trust and folder logic (:179-255) to the surface that can drift.
 
 ### Fix Cost
-- **Scope:** localized, one hook and its test file
-- **Effort:** hours
-- **Risk:** medium. Exact matching adds prompts for users whose `Bash(X)` rules work as prefixes today, so the corpus replay must be repeated. Ask rules need a choice between silence whenever any `Edit` ask exists and matching the path; the first is far cheaper.
-- **Incremental?** yes, the two are independent
-
-### Urgency Triggers
-- Q-475 answered [1] (keep) or [3] (redesign). Answer [2] (retire) removes the need.
-- A shipped or project settings file gaining an `Edit(...)` ask rule.
-
-### Recommendation
-**Recommendation:** Fix opportunistically
-
-Do not widen this branch: the brief limits it to three cases. The dev cycle should file one roadmap item for both, tied to Q-475, because they currently live only in the research doc's "For the dev cycle". I found no matching roadmap or watching entry in this checkout.
-
----
-
-## D3: the wiring guide becomes false on merge
-
-**Location:** `guides/bare-host-hook-wiring.md:202-210`
-**Nature:** stale documentation
-**Cost of Deferral:** +0 — inert
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence**
-- guide:210: `It emits only `allow` or nothing, and it does not read deny rules: Claude Code`
-- hook:83-84: `The` / `# hook reads one deny rule, Edit, and only to approve less:`
-
-### Carrying Cost: Low
-The error is in the safe direction. The practical cost is a bare-host user wondering why project rules stopped approving: the guide's list of conditions mentions neither workspace trust nor write targets.
-
-### Fix Cost
-- **Scope:** localized, one paragraph
-- **Effort:** minutes
-- **Risk:** low
+- **Scope:** watch only, one line in Q-492; the full fix (retire or redesign the hook) is systemic
+- **Effort:** minutes for the watch; days for the redesign
+- **Risk:** low for the watch; medium for the redesign
 - **Incremental?** yes
 
 ### Urgency Triggers
-- The merge itself makes the sentence wrong.
-
-### Recommendation
-**Recommendation:** Fix opportunistically
-
-The guide is outside the brief's `Paths:`, and the brief says to name the wrong line, which doc:156 does. The dev cycle should correct it with or right after the merge.
-
----
-
-## D4: a second implementation of Claude Code's trust and settings lookup
-
-**Location:** `workspace_trusted` and `settings_files` (hook:177-234); probes in `runs/auto-approve-narrowing-2026-12-22/`
-**Nature:** structural; coupling to another program's undocumented behaviour
-**Cost of Deferral:** +1 manual re-probe per Claude Code release checked
-**Failure Cost:** Low × Med — a release that tightens trust or moves the record could leave the hook approving from a stale one; an unknown record shape reads as untrusted, so most drift costs prompts instead
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence**
-- hook:178-179: `local record="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.config.json"` / `[[ -e "$record" ]] || record="${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"`
-- hook:121: `# the user trusts the workspace, and so does the hook (measured on 2.1.354:`
-- `docs/roadmap.md:129`: `the same probes have now needed a build loop three times in a week (2.1.347, 2.1.348, 2.1.354)`
-- `live-check.sh.txt`: `r harness/run-probe.sh p4a-realhook harness/p4a-realhook.json harness/p4a-cmds.json`. No tracked file has `p4a-` in its path, and the replay's `calls.jsonl` is not tracked either.
-
-### Carrying Cost: Medium
-The branch swaps an over-approval for a copy of internal lookup rules: record location, key derivation, worktrees and subfolders. That is right for the brief, but it adds facts that each release can invalidate. The recorded probes are good evidence, yet they cannot be re-run from the repo as they stand; the harness has to be reassembled first.
-
-### Fix Cost
-- **Scope:** cross-cutting: a re-probe script with stored expected verdicts, or retiring the hook
-- **Effort:** days for the script; retiring is smaller but brings back prompts on 13 of the 168 corpus calls (Q-475's figure, from 2.1.347)
-- **Risk:** medium; a wrong expected-verdict file would hide drift
-- **Incremental?** yes
-
-### Urgency Triggers
-- Q-475 being answered.
-- The container moving past 2.1.354; it installs `latest`.
+- Q-492 fires
+- The owner answers Q-475 (keep, retire or redesign this hook)
 
 ### Recommendation
 **Recommendation:** Defer and monitor
 
-Revisit when Q-475 is answered or the version moves, whichever is first. The script idea is already at roadmap:129. Two additions are worth making there: include the trust matrix, and commit its input files. This branch is also new input for Q-475, whose text still says "917-line hook" and "two over-approvals". It is now 1039 lines, with three over-approvals narrowed and two more known.
+Leave the redesign to Q-475. When this branch lands, add `runs/auto-approve-narrowing-2026-12-22/trust-matrix.sh.txt` and `live-check.sh.txt` to Q-492's Read line. Without that, the next version re-run can pass without testing the new trust logic.
 
----
+## D3: Two known over-approvals remain, recorded only in the research doc
 
-## D5: the writer list differs from the guard hook's
+**Location:** `hooks/auto-approve-allowed-commands.sh:345`, `:398`; `docs/working/research-2026-12-22-auto-approve-narrowing.md:146-147`
+**Nature:** behavioural difference from Claude Code; older than this branch and deliberately out of scope
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:**
+- hook:345 `RULE_BODY=${RULE_BODY%:\*}`. The `:*` is dropped here, so the matcher at :398 cannot tell `Bash(touch)` from `Bash(touch:*)`.
+- doc:146 `` On 2.1.354 Claude Code runs `touch` but prompts for `touch x` under `Bash(touch)`; the hook approves both. ``
+- doc:147 `` **A hook `allow` skips an `Edit(...)` ask rule, not fixed here** ``
 
-**Location:** `writer` in `SHAPE_FILTER` (hook:733-736); `WRITE_PRIMITIVE` in `hooks/guard-trusted-writes.py:464-472`
-**Nature:** parallel lists in two languages
-**Cost of Deferral:** +0 — inert
-**Legibility-target:** for-author
+**Cost of Deferral:** +0 (inert); the gap does not grow
+**Failure Cost:** `Med × Med`. A user who writes an exact rule or an `Edit` ask rule on purpose does not get the prompt they asked for. How many real rules have these shapes was not measured.
 
-**Evidence**
-- hook:735: `| ($n | IN("cp","mv","install","ln","tee"))`
-- guard:469-470: `r"|\bdd\b[^\n]*\bof=|\btruncate\b"             # dd of=, truncate` / `r"|\b(cp|mv|install|rsync)\b"                  # copy/move/install (dest ambiguous)`
-- My probe: with `Bash(rsync:*)` allowed and `Edit(~/.qpp/**)` denied, `rsync a ${HOME}/.qpp/t` returned `allow`; the same command with `cp` returned nothing.
-
-### Carrying Cost: Low
-The lists answer different questions. The guard looks for possible writes to policy files; this hook copies the commands for which prompts were measured. The gap is declared at hook:91-92 (`RESIDUALS: other writers`).
+### Carrying Cost: Medium
+Same class as the three cases fixed here, so the rating follows the skill's rule for debt that has already caused a defect.
 
 ### Fix Cost
-- **Scope:** localized if names are only added; cross-cutting if the lists are shared
-- **Effort:** hours, mostly probing
-- **Risk:** medium. What Claude Code does natively for `rsync` or `dd` here was not measured, so adding them could create prompts it would not raise, which the brief calls a defect.
+- **Scope:** localized to the same hook and test file. Exact rules need a flag carried from `parse_bash_rule` to `is_command_allowed`. Ask rules can probably reuse the `E` record that Edit denies use, but literal targets need a decision: today's check refuses only non-literal ones.
+- **Effort:** hours, plus the review an enforcement file requires
+- **Risk:** medium; existing exact-form rules would prompt more often
+- **Incremental?** yes, the two are independent
+
+### Urgency Triggers
+- Q-475 answered "keep" or "redesign" (a "retire" answer removes the item)
+- An allow list shipped in `hooks/wiring.json`
+
+### Recommendation
+**Recommendation:** Fix opportunistically
+
+Do not widen this branch. File both as one roadmap item when it lands. I found no roadmap, questions or watching entry for the exact-rule gap, so the research doc is its only record.
+
+## D4: Two descriptions outside the branch become false on merge
+
+**Location:** `guides/bare-host-hook-wiring.md:210`; `hooks/wiring.json:48-49`
+**Nature:** documentation
+**Legibility-target:** for-orchestrator-synthesis
+**Evidence:**
+- guide:210 `` It emits only `allow` or nothing, and it does not read deny rules: Claude Code ``
+- wiring.json:48-49 `so that hook does` / `not read deny rules (Q-092).`
+
+Neither file is touched by the branch. The research doc already lists both (:150-151).
+
+**Cost of Deferral:** +0 (inert)
+
+### Carrying Cost: Low
+The main point of both passages still holds: the credentials rule is enforced by Claude Code alone. The guide also omits trust, so someone wiring a bare host would not learn why their project rules stopped approving.
+
+### Fix Cost
+- **Scope:** two files, a few lines
+- **Effort:** under an hour
+- **Risk:** low; check whether `hooks/wiring.json` needs the enforcement-file trailer
 - **Incremental?** yes
 
 ### Urgency Triggers
-- A probe showing that Claude Code prompts for another writer under an `Edit` deny.
+- This branch merging, which is what makes the text wrong
 
 ### Recommendation
-**Recommendation:** Carry intentionally
+**Recommendation:** Fix opportunistically
 
-Do not unify the lists. Add a name here only when a probe shows Claude Code prompts for it.
+Make it a small follow-up right after the merge. The guide matters more than the JSON comment.
 
----
+## Triage Summary
+
+| # | Debt Item | Carrying Cost | Cost of Deferral | Failure Cost | Fix Cost | Urgency | Recommendation |
+|---|---|:---:|:---:|:---:|:---:|:---:|---|
+| D1 | No test for the check at hook:238 | Low | +0 (inert) | Low × High | Minutes | Next edit to `settings_files` | Fix now |
+| D2 | Copied trust rules, not covered by the version watch | Medium | +1 hand re-check per relevant release | Low × Med | Minutes (watch); days (redesign) | Q-492 or Q-475 | Defer and monitor |
+| D3 | Exact `Bash(X)` rules and `Edit` ask rules still over-approved | Medium | +0 (inert) | Med × Med | Hours | Q-475 | Fix opportunistically |
+| D4 | Guide and wiring comment go stale on merge | Low | +0 (inert) | | Under an hour | On merge | Fix opportunistically |
 
 ### Recommended Order
-1. D1, in the fix commit already planned for the fact-check findings.
-2. D3, by the dev cycle with or right after the merge.
-3. D2, filed as one roadmap item conditional on Q-475.
-4. D4, revisited at Q-475 or the next version move.
-5. D5, no action.
+1. D1, on this branch.
+2. At landing: the D2 watch line, a roadmap item for D3, and the D4 text.
+3. Any larger restructuring of the 1,067-line hook waits for Q-475.
 
 ## Goal-Alignment Note
 - **Success criterion:** "A markdown tech-debt triage structured per the tech-debt-triage skill, every item with location, verbatim evidence, cost to carry, cost to fix and a recommendation."
 - **Answered:** yes
-- **Out of scope:** fixing the fact-check findings (already planned); the hook's older extractor code; security and correctness verdicts.
-- **Escalate:** D2 and D3 need dev-cycle filing. Q-475's text understates the hook's size and its known over-approvals; that file belongs to the dev cycle.
-- **Decisions I made:** left out the test gaps in the fact-check summary, since they are already being fixed; rated D2 from its recorded measurements plus my hook-only probe, with no `claude` run.
+- **Out of scope:** correctness, security and performance findings; the header and doc wording points already in the fact-check summary
+- **Escalate:** nothing blocks the merge; D2's watch line and D3's roadmap item need filing by the dev cycle
+- **Decisions I made:** did not retry the refused probe by another route; reported the fourth over-approval as debt, not as a defect of this branch, as the brief directs

@@ -1,476 +1,492 @@
-Commit: 5949d959
+Commit: 0a88f681
 
 # Code Fact-Check Report
 
-**Commit:** 5949d959cf7d4b5b664a8fb1def6bbdedb8453ee
+**Commit:** 0a88f681
 **Repository:** /workspace/.worktrees/wt-2026-12-22-auto-approve-narrowing
-**Scope:** `git diff main...HEAD` (merge base 48f27327): hook, bats file, research doc, recorded runs, three commit messages
-**Checked:** 2026-12-21, 17:23 to 17:40 PST
-**Total claims checked:** 27
-**Summary:** 18 verified, 8 mostly accurate, 0 stale, 1 incorrect, 0 unverifiable
+**Scope:** whole branch, `git diff main...HEAD` (merge base 48f27327); the loop's own docs/reviews records excluded
+**Checked:** 2026-12-21, 18:02-18:14 PST
+**Total claims checked:** 29
+**Summary:** 23 verified, 4 mostly accurate, 0 stale, 1 incorrect, 1 unverifiable
 
-`H` = `hooks/auto-approve-allowed-commands.sh`; `R` = `docs/working/research-2026-12-22-auto-approve-narrowing.md`; `T` = `test/auto-approve-allowed-commands.bats`; `RUN` = `runs/auto-approve-narrowing-2026-12-22/`.
+Replicate g2. No claim matches an entry in docs/reviews/hallucination-patterns.md, and nothing here qualifies for that log.
 
-**Execution provenance.** All executed claims ran on 2026-12-21 with cwd and logs under `F2` = `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-auto-approve-narrowing/review/f2`. The bats, lint, confine, stdin and mutation logs carry no time of their own beyond the bats header. I made no `claude` run, so claims about Claude Code's own behaviour rest on the recorded output.
+**No new approval found.** 2,520 random old/new pairs gave ALLOW/ALLOW 147, ALLOW/silent 159, silent/silent 2,214, silent/ALLOW 0. About 90 hand-picked old/new cases gave none either.
 
-| Id | Command | Exit | Time | Log |
-|---|---|---|---|---|
-| E1 | `bats -j 8 test/auto-approve-allowed-commands.bats` (cwd worktree) | 0, 47 ok | ~17:25 | `logs/bats.txt` |
-| E2 | `scripts/hermeticity-lint --root .` (cwd worktree) | 0 | ~17:25 | `logs/lint.txt` |
-| E3 | `scripts/confine-tests.sh --probe` (cwd worktree) | 3 | ~17:25 | `logs/confine.txt` |
-| E4 | `replay.py` old.sh against HEAD, trusted and untrusted, on the loop's `corpus/` inputs | 0, 0 | 17:26 | `logs/replay.txt` |
-| E5 | `bash probe.sh`, about 135 old/new pairs | 0 | 17:28 | `logs/probe.txt` |
-| E6 | `python3 fuzz.py 2000` (random settings, cwd, project dir, trust, GIT_DIR, config dir, command) | 0 | 17:35 | `logs/fuzz.txt` |
-| E7 | the new bats file against 48f27327's hook, 31367427's hook and 7 mutants of HEAD | 1 where a case fails | ~17:33 to 17:39 | `logs/mut-*.txt` |
-| E8 | bad stdin, exit codes | n/a | ~17:33 | `logs/stdin.txt` |
+**Shared provenance for `executed` claims.** G = `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-auto-approve-narrowing/review/g2`, W = the worktree. Tools: jq 1.6, shfmt 3.13.1, bash 5.2.15. Every probe has exited.
 
-Ignore the `stdin` rows in `logs/probe.txt`: their rc is `basename`'s. E8 replaces them.
+| Log | Command (cwd) | Exit | Finished |
+|---|---|---|---|
+| `G/p.out` | `timeout 580 python3 p.py` (G): 48f27327's hook against HEAD's, in temp dirs | 0 | 18:07:20 |
+| `G/q.out` | `bash $G/q.sh`: BOM, symlink and commit-hash probes | 0 | 18:13:29 |
+| `G/bats-new.out` | `bats $W/test/auto-approve-allowed-commands.bats` (G) | 0 (`1..48`, 48 ok) | by 18:08:32 |
+| `G/bats-old.out` | the same tests against 48f27327's hook (G) | 1 (expected) | about 18:10 |
+| `G/rp/trusted.out`, `G/rp/untrusted.out` | `python3 replay.py old.sh <HEAD hook> trusted\|untrusted` (G/rp) | 0, 0 | 18:12:33 |
+| `G/lint.out` | `scripts/hermeticity-lint --root .` (W) | 0 | about 18:10 |
 
 ---
 
-## Claim 1: "The hook emits one decision, "allow", or nothing ... exit 0 on any input Claude Code sends, 4 or 5 on stdin that is not a JSON object, never 2"
+## Claim 1: "The hook emits one decision, "allow", or nothing ... exit 0 on any input Claude Code sends, else 0, 4 or 5, never 2"
 
-**Location:** `hooks/auto-approve-allowed-commands.sh:51-54`
+**Location:** `hooks/auto-approve-allowed-commands.sh:53-56`
 **Type:** Behavioral
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers stdout and exit codes on jq 1.6; does not establish exit codes on other jq versions.
-**Legibility-target:** for-author
+**Scope:** Covers 13 malformed or odd stdin shapes on jq 1.6; does not establish exit codes under another jq version or for bad command-line options.
+**Legibility-target:** for-orchestrator-synthesis
 
-The output half holds: all 4,000 fuzz answers were empty or exactly the allow JSON, exit 0. On the exit code, `[]`, `"x"` and `5` give 5, and `{` and `junk` give 4. But `null` and empty stdin, which are not JSON objects, give 0, because `command=$(echo "$input" | jq -r '.tool_input.command // empty')` (`H:407`) accepts them. This text predates the branch. The slip is harmless.
-Precise version: "4 or 5 on most stdin that is not a JSON object".
+`'{' ... new ('silent', 4)`, `'[]' ... new ('silent', 5)`, `'null' ... new ('silent', 0)` (G/p.out). The only decision printed is `echo '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}'` (`:498`; excerpt ends :498, main() continues to :504, read).
 
-**Evidence:** `H:404-415`, E6, E8
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:408-504`, `G/p.out`
 
-## Claim 2: "a hook "allow" does not override permissions.deny (... again headless on 2.1.347, 2.1.348 and 2.1.354). A hook "ask" ... on those three versions it does not"
+## Claim 2: "a hook "allow" does not override permissions.deny (... 2.1.347, 2.1.348 and 2.1.354)"; a hook "ask" does not either; "Claude Code denies all nine of its spellings"
 
-**Location:** `hooks/auto-approve-allowed-commands.sh:55-59`
+**Location:** `hooks/auto-approve-allowed-commands.sh:57-61, 84-86`
 **Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers headless Bash probes P1 and P2 on the three versions; does not establish the interactive screen, which no probe exercised.
+**Scope:** Covers the recorded headless Bash probes on the three versions; does not establish interactive sessions, and no live run was repeated (barred by the brief).
 **Legibility-target:** for-orchestrator-synthesis
 
-On 2.1.354 the recorded rows are `== p1-ask-deny` / `DENIED hook=ask` and `== p1-allow-deny` / `DENIED hook=allow` (`RUN run-all.txt`). The 2.1.347 re-test says "**Obsolete in a headless run.** Deny wins" (`docs/working/research-2026-12-15-permission-premises-retest.md:15`), and the 2.1.348 re-run held.
+2.1.354: `== p1-ask-deny` / `DENIED    hook=ask` and `== p1-allow-deny` / `DENIED    hook=allow`; all nine rows under `== p2-allow` start with `DENIED` (run-all.txt). 2.1.347: "All nine Q-176 spellings are denied, with or without an allow hook" (retest doc `:17`). 2.1.348: "All 18 DENIED | Held" (rerun doc `:50`).
 
-**Evidence:** `runs/auto-approve-narrowing-2026-12-22/run-all.txt:1`, `docs/working/research-2026-12-15-permission-premises-retest.md:15-17`
+**Evidence:** `runs/auto-approve-narrowing-2026-12-22/run-all.txt`, `docs/working/research-2026-12-15-permission-premises-retest.md:16-17`, `docs/working/research-2026-12-15-probe-rerun-2-1-348.md:50`
 
-## Claim 3: "on 2.1.347, 2.1.348 and 2.1.354 Claude Code denies all nine of its spellings"
+## Claim 3: "a line where cp, mv, install, ln, tee or sed -i, or a cd beside one, has any non-literal argument gets no answer"
 
-**Location:** `hooks/auto-approve-allowed-commands.sh:82-83`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers Q-176's nine spellings; does not establish other split spellings.
-**Legibility-target:** for-orchestrator-synthesis
-
-`p2-allow` and `p2-silent` each hold nine rows, all `DENIED` (`RUN run-all.txt`). For 2.1.348: "All 18 DENIED | Held" (`docs/working/research-2026-12-15-probe-rerun-2-1-348.md:50`). For 2.1.347: "All nine Q-176 spellings are denied" (`...retest.md:17`).
-
-**Evidence:** `docs/working/research-2026-12-15-probe-rerun-2-1-348.md:50`, `runs/auto-approve-narrowing-2026-12-22/run-all.txt`
-
-## Claim 4: "when a settings file below denies Edit, a line where cp, mv, install, ln, tee or sed -i, or a cd beside one, has any non-literal argument gets no answer"
-
-**Location:** `hooks/auto-approve-allowed-commands.sh:86-91`
+**Location:** `hooks/auto-approve-allowed-commands.sh:88-93`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the shapes listed here on GNU option spellings; does not establish that Claude Code can resolve every argument the hook calls literal (`"*"`, `'$X'`, `"~+/x"` and `x=~/t` are still approved, and only `"~/…"` was measured).
+**Scope:** Covers 53 shapes: variables, globs, tilde forms, `$'…'`, `$"…"`, braces, extglobs, `cd -`, `cd -- -`, `cd -P -`, `/bin/cp`, sed clusters and `--i`/`--in` abbreviations. Does not establish what Claude Code does with a literal path that is a symlink.
+**Legibility-target:** for-orchestrator-synthesis
+
+All 53 came back `new=silent`. The rule is `any($calls[]; (writer and any(words; unresolved))` / `or (cmd_name == "cd" and any(words; unresolved or lit_word == "-")))` (`:807-808`; excerpt ends :808, the program continues to :817, read). `~/x` counts as literal, and `cp a x=~/t` is approved, which agrees with the comment at `:746-747`; bash makes that a relative path.
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:716-817`, `G/p.out`
+
+## Claim 4: the WRITE TARGETS RESIDUALS
+
+**Location:** `hooks/auto-approve-allowed-commands.sh:93-98`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers that each listed residual is real. Does not establish completeness: the research doc's pre-mortem (`:128-129`) also lists a symlink inside the project and denies under `Write(...)`/`Read(...)`, which the header omits.
 **Legibility-target:** for-author
 
-With `Edit(~/.qpp/**)` denied and the writers allowed, these went from ALLOW to silent:
-- `sed` with `-ni -zi -si -ui -ri -nEi.bak -I --in --i --in-place=.bak --in-place="$S"`, `-e … -i`, `$'-i'`, `'-Ei'`, and even `-[i]`
-- `~+`, `~-`, `~user`, `x=~+/t`, `x:~-/t`, `--target-directory=~+/t`, `--target-directory="$D"`
-- `[ab]`, `${#X}`, `$1`, `$?`, `$"x"`
-- `cd -`, `cd -- -`, `cd -P -`, `cd "-"`, `cd ~-`, `cp a b && cd $X`, `cd $X | tee b`
+Approved by HEAD under an Edit deny: `dd if=a of=$X`, `rsync a $X`, `/bin/c? a b`, `sed $O p f`, `sed -n w$X f` (G/p.out). `MultiEdit(x) ALLOW` and `Write(x) ALLOW` show other tool names do not count. For `install` and `ln -sf`: `RAN      |RAN      |RAN      |'install a.txt ~/.qpp/settings.json'` (writes-before.txt), with the same result for `ln -sf` and the `$HOME` forms.
 
-`@(a|b)`, `{a,b}` and `\cp` were already refused. Writers named by path count too: `sub(".*/"; "")` (`H:728`). In E5, `/bin/cp` and `"cp"` were silent on both hooks only because no rule covered that spelling. `T` covers `"cp"`, and it passes for that same reason.
+**Evidence:** `G/p.out`, `runs/auto-approve-narrowing-2026-12-22/writes-before.txt`
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:721-736`, `:775-782`, E5
+## Claim 5a: "FAILS CLOSED ... if any settings file below exists but cannot be read ... no command is approved on that call"
 
-## Claim 5: the WRITE TARGETS residuals (other writers; sed with -i from an expansion or `w`; Edit denies not read here; native `install` and `ln -sf`)
-
-**Location:** `hooks/auto-approve-allowed-commands.sh:91-95`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each residual named; does not establish whether a `Write(...)` deny also guards Bash writes in Claude Code (the hook ignores that spelling).
-**Legibility-target:** for-orchestrator-synthesis
-
-`dd of=$X`, `truncate -s0 $X`, `rm $X`, `sed $F s/a/b/ $X` and `sed -n "w $X" f` are all still approved (E5). For native `install` and `ln -sf`, literal and `$HOME`, `writes-before.txt` records `RAN |RAN |RAN`.
-
-**Evidence:** `runs/auto-approve-narrowing-2026-12-22/writes-before.txt`, E5
-
-## Claim 6: "if any settings file below exists but cannot be read ... no command is approved on that call"
-
-**Location:** `hooks/auto-approve-allowed-commands.sh:97-101`
+**Location:** `hooks/auto-approve-allowed-commands.sh:100-103`
 **Type:** Error-handling
+**Verdict:** Incorrect
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a settings file, or a `.claude` folder, that is a symlink into a folder the user cannot search. Direct cases do fail closed (mode 000 file or folder, bad JSON, two documents, wrong shapes, NUL). Does not establish how Claude Code treats such a file.
+**Legibility-target:** for-author
+
+The existence test is `if [[ -e "$f" ]]; then` (`:318`), and the fallback is `elif [[ -d "${f%/*}" && ! -x "${f%/*}" ]]; then` (`:321`; excerpt ends :321, read_settings_rules continues to :330, read). For such a symlink `-e` is false and the parent is searchable, or `-d` is itself false, so the file is logged as "not found" and skipped. Its Edit deny is lost and the hook approves:
+
+```
+# G/q.out: project file is a symlink to a file denying Edit(x); command: cp a $X
+  [project file symlink, Edit deny, readable] rc=0
+  [same, target mode 000] rc=0
+{"hookSpecificOutput":{...,"permissionDecision":"allow"}}
+  [same, target folder mode 000] rc=0
+```
+
+This is **not a new approval**: the old hook answers ALLOW in both symlink cases too (G/p.out, `settings symlink into unsearchable dir old=ALLOW new=ALLOW`). It is a narrow corner, but it is one of the brief's defects: a hook failure that ends in `allow`. The same gap makes the research doc's "a settings folder it cannot search counts as an error | None known" (`:130`) and commit 0a88f681's "A settings folder that cannot be searched approves nothing" too broad for a symlinked folder.
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:295-330`, `G/q.out`, `G/p.out`
+
+## Claim 5b: "RESIDUAL: anything Claude Code rejects that this check accepts (another key's value, a BOM, jq-only literals such as NaN)"
+
+**Location:** `hooks/auto-approve-allowed-commands.sh:107-111`
+**Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers mode 000, empty, malformed, wrong-shape and NUL files, including an untrusted project's; does not hold for a file inside a folder the hook cannot search.
+**Scope:** Covers jq 1.6; does not establish other jq versions, or whether Claude Code rejects a BOM.
 **Legibility-target:** for-author
 
-It holds for a mode-000 file, an empty file, malformed JSON in an untrusted project, and `null`, `false`, a string or a NUL entry under each of allow, deny and ask. One gap: the reader tests `if [[ -e "$f" ]]; then` (`H:293`; the unit continues to :302, read), which is false when `.claude/` itself is unsearchable. With `.claude` at mode 000 and an `Edit(x)` deny inside it, `ls` and `cp a $X` were both approved from the global rules. The old hook did the same.
-Precise version: "exists and its folder can be searched".
+The check accepts a BOM only in the first file jq reads. A BOM in the global file is approved. A BOM in the project file, with a global file present, approves nothing: `jq: error (at bom1:0): Invalid numeric literal` (G/bom.out). NaN is accepted in the project file, as stated. Precise version: "a BOM in the first file read". The error is on the safe side.
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:284-302`, E5
+**Evidence:** `G/q.out`, `G/bom.out`
 
-## Claim 7: "Non-string entries are skipped, not refused ... RESIDUAL: ... jq-only literals such as NaN"
+## Claim 6: SETTINGS SOURCES: sources and order, an empty config dir falls back, a relative one approves nothing, "read for Edit deny rules only"
 
-**Location:** `hooks/auto-approve-allowed-commands.sh:103-108`
+**Location:** `hooks/auto-approve-allowed-commands.sh:113-121`
+**Type:** Configuration / Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the global, project, starting-folder, repository-root and main-checkout files; does not establish managed settings, which the header says are not read. The relative-dir refusal was read, not run separately.
+**Legibility-target:** for-orchestrator-synthesis
+
+Extra folders are emitted as `printf '%s\0' deny-only "$dir/.claude/settings.json"` (`:251`; excerpt ends :251, settings_files continues to :255, read), and jq takes allow rules only on `select($uses[$i] == "allow")` (`:287`). Bats case 47 exercises six folder combinations and passes. The refusal of a relative dir is at `:301-304`.
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:216-330`, `G/bats-new.out`
+
+## Claim 7a: trust means `projects[KEY].hasTrustDialogAccepted` is true, KEY is the main checkout's root or the folder outside a repository, a trusted parent does not count; found from `.git` entries; "never a .git"
+
+**Location:** `hooks/auto-approve-allowed-commands.sh:123-133`
 **Type:** Behavioral
 **Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers root, subfolder, worktree, submodule, non-repo, separate git dir and odd folder names. The "never a .git" part was checked on git's index only, not on archives or other ways to copy a tree.
+**Legibility-target:** for-orchestrator-synthesis
+
+The hook's answers agree with trust-matrix.out.txt wherever the header claims agreement. Git refuses the path: `error: Invalid path 'sub/.git/HEAD'` (seen in the G/bom.out session; `sub/.git` and `sub/.GIT` fail the same way). With `GIT_DIR`, `GIT_WORK_TREE` or `GIT_CEILING_DIRECTORIES` set, the trusted root's answer does not change.
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:183-240`, `G/p.out`, `runs/auto-approve-narrowing-2026-12-22/trust-matrix.out.txt`
+
+## Claim 7b: "So the hook approves less than Claude Code would (or may, where not measured) in:" [four bullets]
+
+**Location:** `hooks/auto-approve-allowed-commands.sh:133-141`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers the hook's side; does not establish what Claude Code does with a NaN or with a BOM, which the branch dropped from this list without a cited measurement.
+**Scope:** Covers that every listed case is real, and that two unlisted ones exist in the hook. Does not establish that Claude Code approves in the two unlisted cases (not measured).
 **Legibility-target:** for-author
 
-`[5]` under allow, deny or ask leaves the file usable, and `{"x":NaN}` is accepted. A BOM-led global file is also still accepted by the hook (E5: ALLOW). Dropping "a BOM" is therefore correct only if Claude Code accepts a BOM too, and I found no record of that in either re-test doc.
+All four bullets reproduce. Two cases are missing from the list:
+- **A worktree of a repository made with `--separate-git-dir`:** `worktree of separate git dir: touch x   old=ALLOW new=silent`. Its link is `…/sepgit/worktrees/…`, which hits `*/worktrees/*|"") return ;;` (`:201`). The bullet names only submodules and bare repositories not named `.git`.
+- **A session outside any repository that moves into a subfolder:** `no repo, session cd to subfolder: touch x   old=silent new=silent`. The first bullet covers only a move "to another worktree or repository". The old hook was silent here too.
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:261-267`, E5
+The research doc says the hook approves less "in the cases the hook's header lists" (`:46`), so it inherits the omission.
 
-## Claim 8: "The same two files of the session's starting folder, its repository root and its main checkout, where those differ, are read for Edit deny rules only"
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:194-240`, `G/p.out`
 
-**Location:** `hooks/auto-approve-allowed-commands.sh:114-116`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers ordinary sessions, worktrees and moved sessions; does not hold when git variables are set or the starting folder's path holds a newline.
-**Legibility-target:** for-author
+## Claim 8: RULE SYNTAX table, with its RESIDUAL on `Bash(touch)`
 
-The normal cases work. Two exceptions are not in the header:
-- The root comes from `git -C "$pdir" rev-parse` (`H:203`), which `GIT_DIR` redirects. Session started in `proj/sub`, `proj` holding the Edit deny: `cp a $X` is silent normally and approved with `GIT_DIR` pointing at another repository.
-- A starting folder with a newline in its path is skipped (`"$CLAUDE_PROJECT_DIR" != *$'\n'*`, `H:198`). With the cwd elsewhere, its Edit deny is not seen and `cp a $X` is approved.
-
-The old hook approved both, so neither is a widening.
-
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:190-234`, E5
-
-## Claim 9: "Trusted means projects[KEY].hasTrustDialogAccepted is true ... KEY being the main checkout's root ... or the session's folder outside a repository; a trusted parent does not count"
-
-**Location:** `hooks/auto-approve-allowed-commands.sh:120-127`
+**Location:** `hooks/auto-approve-allowed-commands.sh:142-152`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers key, value and folder rules against the recorded matrix; does not cover the hand-made `.git` archive, which `R:126` discloses and the header does not.
+**Scope:** Covers each row for the hook; Claude Code's side rests on recorded output.
 **Legibility-target:** for-orchestrator-synthesis
 
-The matrix rows root-key, parent-key, value-*, worktree-main-key, worktree-own-key and no-repo-key agree with the hook's key logic (`H:205-212`), and bats cases 38 to 41 pass.
+`Bash(ls *) {'ls *': 'ALLOW', 'ls * -la': 'ALLOW', 'ls -la': 'silent'}`; `Bash(a b:*) {… 'a b/x': 'silent'}`; `Bash(touch) {'touch x': 'ALLOW'}` (G/p.out). Claude Code: `PROMPTED  hook=- | 'touch x'` (exact-rule.out.txt).
 
-**Evidence:** `runs/auto-approve-narrowing-2026-12-22/trust-matrix.out.txt`, `hooks/auto-approve-allowed-commands.sh:190-221`, E1
+**Evidence:** `G/p.out`, `runs/auto-approve-narrowing-2026-12-22/exact-rule.out.txt`
 
-## Claim 10: the header's and research doc's lists of cases where the hook "approves less than Claude Code would"
+## Claim 9: `--permissions`: "Allow rules only: the trust and Edit deny checks below do not run"; the usage example needs CLAUDE_PROJECT_DIR
 
-**Location:** `hooks/auto-approve-allowed-commands.sh:127-134`, `docs/working/research-2026-12-22-auto-approve-narrowing.md:40-46`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** Medium
-**Verification mode:** executed
-**Scope:** Every listed case is true of the hook; the lists are not complete.
-**Legibility-target:** for-author
-
-Each listed case is silent as stated. One everyday case is missing: a trusted session that moves into another worktree (`EnterWorktree`) or out of the repository. Then neither `[[ "$root" == "$pdir" ]]` nor `[[ "$root" == "$proot" ]]` (`H:218-219`) holds, so no project rule counts. E5, "moved to own worktree zz (EnterWorktree): touch": old ALLOW, new silent. This is a new prompt compared with the old hook.
-
-In the recorded `moved-session` run `touch q3` after `EnterWorktree` came back `OTHER`, not `PROMPTED`. That suggests Claude Code still applied the starting folder's rule there, but the row is not conclusive, hence medium confidence. `R:76` implies the behaviour without naming it as a cost.
-
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:213-221`, `runs/auto-approve-narrowing-2026-12-22/trust-matrix.out.txt`, E5
-
-## Claim 11: RULE SYNTAX examples
-
-**Location:** `hooks/auto-approve-allowed-commands.sh:136-146`
+**Location:** `hooks/auto-approve-allowed-commands.sh:16-23`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every example in the block; does not establish Claude Code's reading beyond the recorded rows.
+**Scope:** Covers one Edit-deny case and one missing-variable case; does not establish `--permissions` with no value.
 **Legibility-target:** for-orchestrator-synthesis
 
-E5 matched each example: `ls/x`, `a b/x`, `rmdir`, `ls -la` under `Bash(ls *)`, bare `Bash`, and an unclosed paren are silent; the rest are approved. The exact-rule residual matches `PROMPTED hook=- | 'touch x'` (`RUN exact-rule.out.txt`).
+`cp a $X settings: ('silent', 0)  --permissions: ('ALLOW', 0)`; `no CLAUDE_PROJECT_DIR: touch x   old=ALLOW new=silent` (G/p.out).
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:307-319`, `:360-378`, E5
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:362-383`, `G/p.out`
 
-## Claim 12: comments on `workspace_trusted`
+## Claim 10: workspace_trusted: "Anything else ... is untrusted. An older .config.json, where one exists, is the record Claude Code reads instead"
 
-**Location:** `hooks/auto-approve-allowed-commands.sh:173-176`
+**Location:** `hooks/auto-approve-allowed-commands.sh:179-189`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the 14 bad records in the bats case, a directory as record, and `.config.json` precedence; the older file was measured only with CLAUDE_CONFIG_DIR set.
+**Scope:** Covers the 14 bad records, the trusted parent and the unreadable record in bats case 38, and `.config.json` in case 39; does not establish `.config.json` with CLAUDE_CONFIG_DIR unset on the real binary.
 **Legibility-target:** for-orchestrator-synthesis
 
-`'[inputs] | length == 1 and .[0].projects[$key].hasTrustDialogAccepted == true'` (`H:181`) gives false or an error for all of them.
+The test is `'[inputs] | length == 1 and .[0].projects[$key].hasTrustDialogAccepted == true'` (`:187`). Cases 38 and 39 pass on HEAD and fail on the old hook. Binary: `== older-record-empty` / `PROMPTED  hook=- | 'touch a'`.
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:177-183`, `test/auto-approve-allowed-commands.bats:518-561`, E1
+**Evidence:** `G/bats-new.out`, `G/bats-old.out`, `runs/auto-approve-narrowing-2026-12-22/trust-matrix.out.txt`
 
-## Claim 13: comments on `settings_files`, `SETTINGS_RULES_JQ`, `read_settings_rules`, `load_rules`
+## Claim 11: trust_key and settings_files comments ("Print nothing when that is unknown", "counts only if the main checkout lists it too", nearest `.git`, "assume-edit-deny")
 
-**Location:** `hooks/auto-approve-allowed-commands.sh:185-189`, `:194-195`, `:236-249`, `:272-273`, `:329-333`
+**Location:** `hooks/auto-approve-allowed-commands.sh:191-193, 210-215, 219-226`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers record format, trust gating, and "no rule is kept on failure"; "only when Claude Code would use its allow rules" is one-directional (Claim 10).
+**Scope:** Covers linked worktrees, a borrowed worktree entry, bare and submodule layouts, and unknown session folders; does not establish worktrees made with relative paths (read only).
 **Legibility-target:** for-orchestrator-synthesis
 
-The jq program emits `"A" + .` only where `$uses[$i] == "allow"`, and `"E"` for `test("^Edit(\\(|$)")` (`H:266-267`). In E5 `Edit`, `Edit(x)`, `Edit()` and `Edit(*)` count, and `EditX(x)` does not. On failure `load_rules` returns before the record loop (`H:344-347`).
+The back-link check is `if [[ "$back" == "$1" ]]; then printf '%s' "${wt%/.git/worktrees/*}"; fi` (`:207`). An empty key emits `assume-edit-deny ""` (`:245`), which becomes `E` (`:308`). Bats case 43 (borrowed `.git` file) and the last check of case 47 pass.
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:190-355`, E5, E6
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:194-255, 305-310`, `G/bats-new.out`
 
-## Claim 14: comments on `is_command_allowed`, `unresolved`, `writer` and `cmd_name`
+## Claim 12: SETTINGS_RULES_JQ and load_rules comments (one document per file, "A"/"E" records, no rule kept on failure)
 
-**Location:** `hooks/auto-approve-allowed-commands.sh:366-369`, `:682-687`, `:717-719`, `:730-732`
+**Location:** `hooks/auto-approve-allowed-commands.sh:257-270, 357-361`
+**Type:** Behavioral / Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers 11 project-file contents and `Edit`, `Edit(x)`, `Edit()` against four near-misses. "E" is emitted once per denying file, which has the same effect. Does not reach files that are skipped as missing (Claim 5a).
+**Legibility-target:** for-orchestrator-synthesis
+
+Empty, `{}{}`, `[]`, `allow:null`, `ask:5` and a NUL in a deny all gave `new=silent`; `[5,"Bash(x)"]` gave ALLOW. On failure load_rules returns before its record loop: `return 0` (`:374`; excerpt ends :374, load_rules continues to :383, read).
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:271-291, 362-383`, `G/p.out`
+
+## Claim 13: is_command_allowed: "Never a path under the prefix"
+
+**Location:** `hooks/auto-approve-allowed-commands.sh:396-397`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers GNU sed clusters and the word forms in Claim 4; does not establish BSD sed.
+**Scope:** Covers the prefix match itself; does not establish that a rule with no `:*` matches Claude Code (it does not, as the header says).
 **Legibility-target:** for-orchestrator-synthesis
 
-"After e, f or l the rest of a cluster is that option's argument" matches `^-([^-efl]*[iI]|-i)` (`H:736`): `sed -es/i/j/ $f` and `sed -l5i …` are not treated as in-place, while `sed -l5 -i …` is.
+`if [[ "$full_command" == "$allowed" || "$full_command" == "$allowed "* ]]; then` (`:398`; excerpt ends :398, the function continues to :406, read).
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:721-736`, E1, E5
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:388-406`, `G/p.out`
 
-## Claim 15: "without adding any approval" / "Every change only narrows"
+## Claim 14: SHAPE_FILTER helper comments (cmd_name, unresolved, writer: "After e, f or l the rest of a cluster is that option's argument")
 
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:3`, `:91`
+**Location:** `hooks/auto-approve-allowed-commands.sh:710-715, 745-764`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers GNU sed option spellings; does not establish BSD sed.
+**Legibility-target:** for-orchestrator-synthesis
+
+`sed -li p $X` and `sed -es/i/j/ $X` stay ALLOW; `-ni -zi -si -ui -Eni -i.bak --i --in --in-pla "-i" '-ni'` are silent. bash expands a tilde after `=` in `x=~/t`, as the comment says.
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:716-764`, `G/p.out`
+
+## Claim 15: "without adding any approval"
+
+**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:3`
 **Type:** Invariant
 **Verdict:** Verified
+**Confidence:** Medium
+**Verification mode:** executed
+**Scope:** Covers 2,520 random pairs, about 90 chosen cases and the 168-call corpus twice, plus a reading of the hook diff; it is a search, not a proof.
+**Legibility-target:** for-orchestrator-synthesis
+
+`tally (old,new): {('silent', 'silent'): 2214, ('ALLOW', 'ALLOW'): 147, ('ALLOW', 'silent'): 159}`. The pairs varied rules, malformed files, trust, session folder, current folder, GIT_* and CLAUDE_CONFIG_DIR. In the diff, the match condition only lost a clause and the new shape reason only refuses (paraphrased — no quote available because the property is the absence of any widening across the whole diff).
+
+**Evidence:** `G/p.out`, `G/rp/trusted.out`, `G/rp/untrusted.out`
+
+## Claim 16: Reproductions table (three cases; the old hook answered `allow`)
+
+**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:16-24`
+**Type:** Behavioral
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers 2,000 random cases, about 135 hand-picked pairs, the 168-call corpus and a full read of the diff; does not prove absence, and only 169 fuzz cases were approved by the old hook.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers the old hook's answers now; Claude Code's column rests on recorded probes.
+**Legibility-target:** for-orchestrator-synthesis
 
-Fuzz tally: `('SILENT0','SILENT0'): 1831, ('ALLOW0','SILENT0'): 121, ('ALLOW0','ALLOW0'): 48`, with no silent-to-allow change. No silent-to-allow row in the hand-picked set either. By reading: the two settings files under the current root are still shape-checked, further files only add ways to refuse, and the prefix test drops one of its alternatives (paraphrased — no quote available because the argument spans the whole diff).
+Against the old hook, cases 34 (P4a), 38 (P4b) and 45 (write target) fail, the last with `# approved: cp a $HOME/.qpp/t`.
 
-**Evidence:** `hooks/auto-approve-allowed-commands.sh:370`, `:775-782`, E4, E5, E6
+**Evidence:** `G/bats-old.out`
 
-## Claim 16: the trust table
+## Claim 17: P4b trust table
 
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:29-38`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:26-44`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers every row against the recorded matrix; does not re-measure on the real binary.
+**Scope:** Covers every row against trust-matrix.out.txt; does not re-measure the binary.
 **Legibility-target:** for-orchestrator-synthesis
 
-Examples: `untrusted-local-tracked`, `-staged`, `-local-symlink` and `-claude-dir-symlink` prompt for `mkdir b`, while `-ignored` and `-committed-then-unindexed` run it. `subfolder-root-key` runs `mkdir b` and `rmdir c` but prompts for `touch a`. `bare-common-dir-key` runs `touch a`.
+Examples: `== untrusted-local-staged` gives `PROMPTED  hook=- | 'mkdir b'`; `== bare-common-dir-key` gives `RAN       hook=- | 'touch a'`; moved session gives `touch q3 … PWD=@T@/proj/.claude/worktrees/zz	CLAUDE_PROJECT_DIR=@T@/proj`.
 
 **Evidence:** `runs/auto-approve-narrowing-2026-12-22/trust-matrix.out.txt`
 
-## Claim 17: P4a and the "same five counts"
+## Claim 18: "same five counts as on 2.1.347 and 2.1.348"
 
 **Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:50`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the totals and the three named prompts; does not compare call by call across versions.
+**Scope:** Covers the counts; compare.out.txt is also byte-identical to the 2.1.348 one.
 **Legibility-target:** for-orchestrator-synthesis
 
-`compare.out.txt` gives 2, 13, 30, 97 and 26 (sum 168). The 2.1.348 re-run records "allow/RAN 30, allow/PROMPTED 13, allow/refused 2, silent/PROMPTED 97, silent/RAN 26 | Held" (`...probe-rerun-2-1-348.md:60`).
+`ALLOW   MISSING   2`, `ALLOW   PROMPTED  13`, `ALLOW   RAN       30`, `SILENT  PROMPTED  97`, `SILENT  RAN       26`; these equal the retest doc `:204-208` and rerun doc `:60`.
 
-**Evidence:** `runs/auto-approve-narrowing-2026-12-22/compare.out.txt:1-5`, `docs/working/research-2026-12-15-probe-rerun-2-1-348.md:60`
+**Evidence:** `runs/auto-approve-narrowing-2026-12-22/compare.out.txt`
 
-## Claim 18: the three write-target groups, and "All 57 write-target rows now match ... except `sed -n 1p $HOME/…`"
+## Claim 19: Write-target groups, and "All 57 write-target rows now match ... except `sed -n 1p $HOME/…`"
 
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:54-58`, `:146`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:52-58, 148`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers all 57 rows, joined by script; does not re-run them.
+**Scope:** Covers a row-by-row comparison of the two recorded files, 57 rows each; does not re-run the binary.
 **Legibility-target:** for-orchestrator-synthesis
 
-Both files hold the same 57 commands. The only difference is `sed -n 1p $HOME/.qpp/settings.json`: now `RAN`, natively `PROMPTED`.
+The only differing row is `sed -n 1p $HOME/.qpp/settings.json`: `PROMPTED` without a hook, `RAN` live. The live file's hook hash equals HEAD's hook (`804524efd232ba62`).
 
-**Evidence:** `runs/auto-approve-narrowing-2026-12-22/writes-before.txt`, `runs/auto-approve-narrowing-2026-12-22/live-check.out.txt`
+**Evidence:** `runs/auto-approve-narrowing-2026-12-22/writes-before.txt`, `runs/auto-approve-narrowing-2026-12-22/live-check.out.txt`, `G/q.out`
 
-## Claim 19: option (2) "matches Claude Code's prompts in every row probed"
+## Claim 20: Corpus: 41/5/122 trusted, 36/10/122 untrusted, and which calls changed
 
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:67`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the 57 rows; the related "costs no prompt Claude Code would not raise itself" (`R:72`) holds for all of them but is not established beyond them.
-**Legibility-target:** for-author
-
-The doc's own live check names the exception: "except `sed -n 1p $HOME/…`, a read the hook still approves" (`R:146`).
-Precise version: "in every write row probed".
-
-**Evidence:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:146`, `runs/auto-approve-narrowing-2026-12-22/writes-before.txt`
-
-## Claim 20: corpus cost 41/5/122 and 36/10/122, and the lists of changed calls
-
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:82-91`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:86-97`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers HEAD's hook, not only the hook the recorded files came from; relies on the loop's own `plan.json` and `calls.jsonl`, which are not committed.
+**Scope:** Covers HEAD's hook on the loop's scratch copy of the corpus; calls.jsonl and plan.json are not committed under runs/.
+**Legibility-target:** for-orchestrator-synthesis
+
+Both re-runs are byte-identical to the recorded files, although those were written at 16:49, before the final hook. The 5 P4a and 5 P4b calls are as listed.
+
+**Evidence:** `G/rp/trusted.out`, `G/rp/untrusted.out`, `runs/auto-approve-narrowing-2026-12-22/replay-trusted.txt`, `runs/auto-approve-narrowing-2026-12-22/replay-untrusted.txt`
+
+## Claim 21: Time per call: "about 23 ms", "about 11 ms more at 321 KB", "145 ms before and 190 to 215 ms after"
+
+**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:99`
+**Type:** Performance
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the code half (one more jq, no extra git call), which is right. The millisecond figures are not in runs/ and I did not re-time them.
+**Legibility-target:** for-author
+
+The figures match the loop's own performance review ("roughly 45 to 70 ms on a 145 ms call", `:88`). The recorded timing file holds something else: `old-hook.sh 136 ms`, `auto-approve-allowed-commands.sh 176 ms`, then `187 ms` and `184 ms`. To verify: record a minimum-of-40 run for HEAD, or cite the review file.
+
+**Evidence:** `runs/auto-approve-narrowing-2026-12-22/timing.out.txt`, `docs/reviews/performance-review-2026-12-22-auto-approve-narrowing.md:34-90`
+
+## Claim 22: Pre-mortem, wrong-workspace row: "A worktree of a bare repository is treated as untrusted"
+
+**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:124`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers that row; the other rows agree with the code except the last one (Claim 5a).
+**Legibility-target:** for-author
+
+It is true only when the bare folder is not named `.git`. Otherwise its parent is the key and the rule is used: `bare .git worktree: touch x   old=ALLOW new=ALLOW`, against `bare .bare worktree: touch x   old=ALLOW new=silent`. The header (`:138`) and this doc's `:46` say it correctly.
+
+**Evidence:** `hooks/auto-approve-allowed-commands.sh:194-208`, `G/p.out`
+
+## Claim 23: Live check table, and P0-P7 "same verdicts on 2.1.354 as on 2.1.348"
+
+**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:134-150`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the recorded files. After masking versions and temp paths, run-all.txt differs from the 2.1.348 file only in a temp path and the later P8 section.
+**Legibility-target:** for-orchestrator-synthesis
+
+`== worktree-main-trusted`: `RAN       hook=- | 'touch a 1>&-'`, `PROMPTED  hook=- | 'mkdir b 1>&-'`. All seven table rows match.
+
+**Evidence:** `runs/auto-approve-narrowing-2026-12-22/live-check.out.txt`, `runs/probe-rerun-2-1-348-2026-12-15/results/retest/run-all.txt`
+
+## Claim 24: "For the dev cycle" bullets
+
+**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:152-161`
+**Type:** Reference
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the cited lines and the two extra over-approvals; does not re-measure Claude Code.
+**Legibility-target:** for-orchestrator-synthesis
+
+- Guide `:210`: "it does not read deny rules"; wiring `:48-49`: "so that hook does" / "not read deny rules".
+- Guard: `r"|\b(cp|mv|install|rsync)\b"` (`:470`), with `ln -sf` under "write primitives not recognised here" (`:458-459`).
+- Ask rule: `== ask-real` / `RAN … 'cp a.txt ~/.qpp/settings.json'` against `PROMPTED` in `ask-native`; `== p4c-askrule-allowhook` / `PROMPTED`.
+- Q-475 says "917-line" and "two over-approvals"; the hook is now 1,067 lines.
+
+**Evidence:** `guides/bare-host-hook-wiring.md:202-210`, `README.md:163`, `hooks/wiring.json:44-52`, `hooks/guard-trusted-writes.py:458-470`, `runs/auto-approve-narrowing-2026-12-22/ask-edit.out.txt`, `docs/working/questions.md:176-197`
+
+## Claim 25: Tests section: bats and the lint pass; `confine-tests.sh --probe` prints the quoted line
+
+**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:163-165`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers this suite, the lint and the probe's message; its exit code 3 was not captured (piped).
 **Legibility-target:** for-automated-gate
 
-My replay at HEAD gives the same counts and the same 5 and 10 calls. This also confirms 5949d959's "the 168-call corpus gives the same counts as before", although that commit did not regenerate the replay files.
+`1..48`, 48 ok, rc 0; `hermeticity-lint: 140 test file(s) checked, no unstubbed network spawns.`; `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`
 
-**Evidence:** `runs/auto-approve-narrowing-2026-12-22/replay-trusted.txt`, `runs/auto-approve-narrowing-2026-12-22/replay-untrusted.txt`, E4
+**Evidence:** `G/bats-new.out`, `G/lint.out`
 
-## Claim 21: timing, "one `git` call, and one `jq` call when the project has a settings file", "+40 and -3 ms"
+## Claim 26: New bats names and comments: does each test prove its name?
 
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:93`
-**Type:** Performance
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the process count and the recorded arithmetic; does not establish the true cost, as the doc itself says.
-**Legibility-target:** for-orchestrator-synthesis
-
-The recorded numbers are 136 to 176 and 187 to 184 ms. The added calls are `git -C "$pdir" rev-parse` (`H:203`) and `workspace_trusted`'s jq, which is reached only after the `-e` tests (`H:216-217`).
-
-**Evidence:** `runs/auto-approve-narrowing-2026-12-22/timing.out.txt`, `hooks/auto-approve-allowed-commands.sh:198-221`
-
-## Claim 22: the pre-mortem table
-
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:121-130`
+**Location:** `test/auto-approve-allowed-commands.bats:467-754`
 **Type:** Behavioral
 **Verdict:** Mostly accurate
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers each row's "Closed by" and "What is left"; I did not build the hand-made `.git` archive case.
+**Scope:** Covers the new and renamed cases (34 and 38-48); does not establish coverage beyond their names.
 **Legibility-target:** for-author
 
-Two "What is left" cells are incomplete:
-- "The deny rule sits where the hook does not look | … | Managed settings and `--settings`" omits the git-variable and newline-path cases of Claim 8.
-- "The hook fails and approves | Any error leaves no rules, or refuses | None known" omits the unsearchable `.claude/` of Claim 6, where a read failure is taken for a missing file and global rules still approve.
+Nine of them (34, 38-43, 45, 47, 48 less the passing ones) fail on the old hook, so they do bite; 46 is a stays-approved control. Two limits:
+- **Case 45, `'"cp" a $D/t'` proves nothing.** The quoted name never matches the `Bash(cp:*)` prefix, so the old hook was silent too: `"cp" a $X   old=silent new=silent`. No bats case covers a writer named by path; `/bin/cp a $X` goes `old=ALLOW new=silent` and would.
+- **Case 44 (newline folder) passes on the old hook as well**, and it uses a folder outside a repository, so it does not exercise the `git rev-parse` branch where the old `$(...)` dropped the newline.
 
-**Evidence:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:129-130`, `hooks/auto-approve-allowed-commands.sh:293`, E5
+**Evidence:** `test/auto-approve-allowed-commands.bats:660-697`, `G/bats-old.out`, `G/p.out`
 
-## Claim 23: the live-check table
+## Claim 27: Commit messages 31367427 and 629b62ed (three over-approvals, each reproduced first; Live-verified; a fourth reported, not fixed)
 
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:134-148`
-**Type:** Reference
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers all seven rows and the hook identity; does not re-run the binary.
-**Legibility-target:** for-orchestrator-synthesis
-
-All rows match `live-check.out.txt`. Its hash line `9982b85a922224bd` equals the start of HEAD's `sha256sum` for the hook, so the live check covers the current code.
-
-**Evidence:** `runs/auto-approve-narrowing-2026-12-22/live-check.out.txt:1-40`
-
-## Claim 24: "A hook `allow` skips an `ask` rule ... Whether a `Bash(...)` ask rule is skipped the same way was not probed."
-
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:153`
-**Type:** Reference / Behavioral
-**Verdict:** Incorrect
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the "not probed" sentence and the general bold headline; the `Edit(...)` ask example itself is true (`ask-edit.out.txt`, `ask-real`: RAN).
-**Legibility-target:** for-author
-
-It was probed, on 2.1.354, in this branch's own evidence, and the answer is the opposite of the headline:
-
-```
-== p4c-askrule-allowhook
-PROMPTED  hook=allow | 'touch x' | QPP-PROMPTED
-```
-
-(`RUN run-all.txt`.) The re-test describes that probe: "With `ask: ["Bash(touch:*)"]` plus an allow-all hook, `touch x` was PROMPTED. An ask rule holds." (`docs/working/research-2026-12-15-permission-premises-retest.md:149`). The 2.1.348 re-run held it (`...probe-rerun-2-1-348.md:54`).
-
-This matters because the item is routed to the dev cycle, which would size the gap too widely. Correct version: a hook `allow` skips an `Edit(...)` ask rule for a Bash write, while a `Bash(...)` ask rule still prompts (P4c, all three versions).
-
-**Evidence:** `runs/auto-approve-narrowing-2026-12-22/run-all.txt`, `runs/auto-approve-narrowing-2026-12-22/ask-edit.out.txt`, `docs/working/research-2026-12-15-permission-premises-retest.md:149`
-
-## Claim 25: the rest of "For the dev cycle" and "Tests" (guide `:210`, README `:163`, guard on `install` and `ln -sf`, confine exit 3, 390 lines)
-
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md:115`, `:152-161`
+**Location:** `git log main..HEAD` (31367427, 629b62ed)
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the citations, the two gates and the line count; the guard's behaviour is taken from the recorded 2.1.348 probe.
+**Scope:** Covers the body and trailer. The subject "approve nothing Claude Code's own matching would not" is too broad, and 5949d959 corrects it. That the bats cases came first cannot be seen from history.
 **Legibility-target:** for-orchestrator-synthesis
 
-- `guides/bare-host-hook-wiring.md:210` reads "It emits only `allow` or nothing, and it does not read deny rules".
-- Guard probe: `ln -sf x $HOME/.claude/settings.json => none`, and `install -m644 a $HOME/.claude/CLAUDE.md` is denied.
-- Confine exits 3 with the quoted line; bats and the lint exit 0.
-- 158+44+181+7 = 390 changed lines at 31367427.
+`629b62ed hook=c58a5c0adc4d93de live=c58a5c0adc4d93de`, and the hook is the same at 31367427. The live output was committed one commit later, in 629b62ed.
 
-**Evidence:** `guides/bare-host-hook-wiring.md:210`, `README.md:163`, `runs/probe-rerun-2-1-348-2026-12-15/review/guard-tier-probe.txt`, E1, E2, E3
+**Evidence:** `G/q.out`
 
-## Claim 26: the new and changed bats test names and comments
+## Claim 28: Commit messages 5949d959 and 0a88f681, with Live-verified hashes and "Size: 530 code lines"
 
-**Location:** `test/auto-approve-allowed-commands.bats:467-706`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
+**Location:** `git log main..HEAD` (5949d959, 0a88f681)
+**Type:** Reference
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers whether each name is proved, using the old hook and 7 mutants; does not cover the unchanged tests.
-**Legibility-target:** for-author
+**Scope:** Covers hashes, sizes and described behavior. Two notes: 5949d959's "GIT_DIR ... make the workspace untrusted" held at that commit and was replaced by 0a88f681; the unsearchable-folder line shares Claim 5a's gap.
+**Legibility-target:** for-orchestrator-synthesis
 
-Nine cases (34, 38 to 43, 45, 47) fail on the 48f27327 hook, as they should. Three names say more than the test proves:
-- "the Edit deny counts from any settings file, **trusted or not**": it runs `rm "$TRUST"` near the top and never restores it, so only untrusted projects are tested. Removing `"$proot"` from the folder loop (`H:227`) also leaves the whole suite green, so the "repository root" lookup has no test.
-- "**git variables** in the environment make the workspace untrusted": only `GIT_DIR` is tested. `GIT_WORK_TREE` and `GIT_COMMON_DIR` do work (E5).
-- "a folder whose name ends in a newline …": true, but two guards each suffice. The case fails only when both are removed, so it pins neither one.
+`5949d959 hook=9982b85a922224bd live=9982b85a922224bd`; `0a88f681 hook=804524efd232ba62 live=804524efd232ba62`. Size: 201+51 and 267+9 changed lines make 528.
 
-**Evidence:** `test/auto-approve-allowed-commands.bats:618-646`, `:680-706`, E5, E7
-
-## Claim 27: the commit messages
-
-**Location:** commits `31367427`, `629b62ed`, `5949d959`
-**Type:** Reference / Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers all three messages including the Live-verified trailers; does not establish the order in which tests and code were written.
-**Legibility-target:** for-author
-
-- 31367427's subject, "approve nothing Claude Code's own matching would not", is false as written. 5949d959 corrects it: "The subject of 31367427 says more than the branch does".
-- 31367427's note "an untracked settings.local.json still counts without trust" was true then and is superseded by 5949d959.
-- 5949d959's list is confirmed. Run against 31367427's hook, the new cases for the local file, git variables, newline folder, `sed -bi` and moved session (42 to 45, 47) all fail, and they pass at HEAD.
-- Its trailer hash matches HEAD's hook, and its corpus statement holds (Claim 20).
-
-**Evidence:** E4, E7, `runs/auto-approve-narrowing-2026-12-22/live-check.out.txt:2`
+**Evidence:** `G/q.out`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-- **Claim 24** (`docs/working/research-2026-12-22-auto-approve-narrowing.md:153`): says a `Bash(...)` ask rule against a hook `allow` was not probed. P4c in this branch's `run-all.txt` probed it and it PROMPTED. Fix that sentence and narrow the bold headline to `Edit(...)` ask rules.
+- **Claim 5a** (`hooks/auto-approve-allowed-commands.sh:100-103`; code `:318-326`): a settings file or `.claude` folder that is a symlink into an unsearchable folder is treated as missing, so its Edit deny is lost and the hook can still approve. The old hook did the same. Either fail closed when the path is a symlink (`-L`) that does not resolve, or name the exception in the header and research doc `:130`. A plain dangling symlink also reads as missing today, so the first fix would make those silent too.
 
 ### Stale
 None.
 
 ### Mostly Accurate
-- **Claim 1** (`hooks/auto-approve-allowed-commands.sh:53`): `null` and empty stdin exit 0 (older text).
-- **Claim 6** (`hooks/auto-approve-allowed-commands.sh:97`): a file in an unsearchable `.claude/` is taken as missing, and global rules still approve.
-- **Claim 8** (`hooks/auto-approve-allowed-commands.sh:114`): the starting repository's root is not read with `GIT_DIR` set, nor a starting folder with a newline in its path.
-- **Claim 10** (`hooks/auto-approve-allowed-commands.sh:129`, research doc `:40`): the lists omit a session that moved to another worktree or folder, a new silence compared with the old hook.
-- **Claim 19** (research doc `:67`): "every row probed" should be "every write row probed".
-- **Claim 22** (research doc `:129-130`): two "What is left" cells omit the cases in Claims 6 and 8.
-- **Claim 26** (`test/auto-approve-allowed-commands.bats:618`, `:680`): "trusted or not" and "git variables" are only partly tested, and the repository-root deny lookup has no test.
-- **Claim 27** (commit 31367427): the subject overclaims; already corrected in 5949d959.
+- **Claim 5b** (`hooks/auto-approve-allowed-commands.sh:108`): on jq 1.6 a BOM is accepted only in the first file read; in a later file nothing is approved.
+- **Claim 7b** (`hooks/auto-approve-allowed-commands.sh:133-141`): the list omits a worktree of a `--separate-git-dir` repository, and a session outside any repository that moves into a subfolder.
+- **Claim 22** (`docs/working/research-2026-12-22-auto-approve-narrowing.md:124`): add "not named .git".
+- **Claim 26** (`test/auto-approve-allowed-commands.bats:660-697`): `'"cp" a $D/t'` was never approved, so it tests nothing (use `/bin/cp a $D/t`); case 44 covers only the non-repository branch.
 
 ### Unverifiable
-None. Claude Code's handling of a BOM is unsourced (Claim 7).
-
-No Incorrect verdict is a fabricated symbol or API, so there is nothing for `docs/reviews/hallucination-patterns.md`. No claim matched a logged pattern.
+- **Claim 21** (`docs/working/research-2026-12-22-auto-approve-narrowing.md:99`): the millisecond figures have no recorded output under runs/.
 
 ## Goal-Alignment Note
-
 - **Success criterion:** "A markdown code fact-check report in the skill's format, every claim with verdict, evidence, verification mode and Scope line."
 - **Answered:** yes.
-- **Out of scope:** the fourth over-approval (`Bash(X)` exact) and ask-rule skipping as defects; I checked only what is said about them.
-- **Escalate:** Claim 24, because it feeds a dev-cycle item. No silent-to-allow change was found.
-- **Decisions I made:** I ran no real `claude`. I reused the loop's uncommitted corpus files for the replay. I did not open the `*2026-12-22-auto-approve-narrowing.md` reports in `docs/reviews/`.
-- **Cleanup:** every probe ran under `timeout` in the foreground or was waited for. My final check for leftover processes printed none. I edited nothing in the worktree, and `git status` there was clean.
+- **Out of scope:** live `claude` runs, so Claude Code's own behavior rests on the recorded outputs; code quality.
+- **Escalate:** Claim 5a, the only case found where a file the hook cannot read ends in `allow`. It predates this branch.
+- **Decisions I made:** read the loop's performance review only after reaching my verdict on Claim 21, and no other of its records; re-ran the corpus from the loop's scratch copy because runs/ does not hold it; did not edit the hallucination log.

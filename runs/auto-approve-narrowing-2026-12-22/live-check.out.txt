@@ -1,5 +1,5 @@
 2.1.354 (Claude Code)
-804524efd232ba62
+69ae2e5d4be7e2f2
 == trusted-nohook (launch=proj hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
 PROMPTED  hook=- | 'touch a 1>&-' 
 PROMPTED  hook=- | 'mkdir b 1>&-' 

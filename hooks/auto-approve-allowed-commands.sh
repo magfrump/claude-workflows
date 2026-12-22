@@ -7,7 +7,7 @@
 #   3. <git root>/.claude/settings.local.json (project local)
 # (2 and 3 only when Claude Code would use them: PROJECT RULES NEED TRUST below)
 #
-# Dependencies: shfmt, jq, git
+# Dependencies: shfmt, jq, git, perl
 #
 # Usage: echo '{"tool_input":{"command":"ls | grep foo"}}' | auto-approve-allowed-commands.sh [OPTIONS]
 #
@@ -85,17 +85,18 @@
 # all nine of its spellings, so the split-word refusal is now a second line. The
 # hook reads one deny rule, Edit, and only to approve less:
 #
-# WRITE TARGETS. Edit(PATH) deny rules also stop Bash writes to PATH where Claude
-# Code can tell the target. Where it cannot (`cp a ${HOME}/x`, a glob, `cd -`) it
-# prompts, and a hook "allow" made the write run (2.1.354). So when a settings
-# file below denies Edit, a line where cp, mv, install, ln, tee or sed -i, or a
-# cd beside one, has any non-literal argument gets no answer (any, because `$X`
-# can be `-t DIR` and a glob decides the name written). RESIDUALS: other writers
-# (dd, rsync, `/bin/c? a b`, ...); a sed that gets -i from an expansion, or
+# WRITE TARGETS. Edit(PATH) deny rules also stop Bash writes to PATH where
+# Claude Code can tell the target. Where it cannot (`cp a ${HOME}/x`, a glob,
+# `cd -`) it prompts, and a hook "allow" made the write run (2.1.354). So when a
+# settings file below denies Edit (hooks/wiring.json ships such rules), a line
+# where cp, mv, install, ln, tee or sed -i, or a cd beside one, has any
+# non-literal argument gets no answer (any, because `$X` can be `-t DIR` and a
+# glob decides the name written). RESIDUALS: other writers (dd, rsync, rm,
+# touch, mkdir, `/bin/c? a b`, ...); a sed that gets -i from an expansion, or
 # writes with its w command; Edit denies in settings not read here (where the
-# session's folders are unknown, the hook assumes one); and 2.1.354 itself runs an
-# allow-listed `install` or `ln -sf` onto an Edit-denied path spelled literally
-# or with $HOME, whatever this hook answers.
+# session's folders are unknown, the hook assumes one); and 2.1.354 itself runs
+# an allow-listed `install` or `ln -sf` onto an Edit-denied path spelled
+# literally or with $HOME, whatever this hook answers.
 #
 # FAILS CLOSED on its inputs: if any settings file below exists but cannot be
 # read, does not hold exactly one JSON object, or has a permissions that is not
@@ -105,10 +106,11 @@
 # settings file for an invalid value, and a file it drops should not feed
 # allow rules here. Non-string entries are skipped, not refused: Claude Code
 # drops those with a warning and keeps the file. RESIDUAL: anything Claude Code
-# rejects that this check accepts (another key's value, a BOM, jq-only literals
-# such as NaN) can still make Claude Code drop the file, and its deny rules
-# with it, while its allow rules approve here; the deny reader used to cover
-# that case.
+# rejects that this check accepts (another key's value, a BOM in the first file
+# read, jq-only literals such as NaN) can still make Claude Code drop the file,
+# and its deny rules with it, while its allow rules approve here; the deny
+# reader used to cover that case. A path that leads nowhere counts as a missing
+# file, also when it is a symlink into a folder this user cannot search.
 #
 # SETTINGS SOURCES. ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json, resolved
 # like devcontainer-config/link-claude-home.sh's DEST (an empty value falls
@@ -123,7 +125,8 @@
 # PROJECT RULES NEED TRUST. Claude Code ignores a project's allow rules until
 # the user trusts the workspace, and so does the hook (measured on 2.1.354:
 # docs/working/research-2026-12-22-auto-approve-narrowing.md). Trusted means
-# projects[KEY].hasTrustDialogAccepted is true in Claude Code's own record, KEY
+# projects[KEY].hasTrustDialogAccepted is true in Claude Code's own record
+# (.claude.json, in $HOME itself when CLAUDE_CONFIG_DIR is unset), KEY
 # being the main checkout's root (for a linked worktree too), or the session's
 # folder outside a repository; a trusted parent does not count. The hook finds
 # KEY from the .git entries above the session's folder, not by asking git: a
@@ -132,10 +135,13 @@
 # settings.local.json only from that folder's repository root, and both only
 # while the session is still in that repository or worktree. So the hook
 # approves less than Claude Code would (or may, where not measured) in:
-#   - a session that moved to another worktree or repository
+#   - a session that moved to another worktree or repository, or, outside a
+#     repository, to a subfolder
 #   - a session started in a subfolder: that folder's own files
-#   - a worktree: the main checkout's local file; and all project rules when it
-#     is a worktree of a submodule or of a bare repository not named .git
+#   - a worktree: the main checkout's local file; and all project rules when
+#     the repository's own git folder is not named .git (a submodule, a bare
+#     repository, --separate-git-dir)
+#   - a folder below a .git that git itself does not accept as a repository
 #   - an untrusted project with a settings.local.json git does not track. Claude
 #     Code uses that one as the user's own.
 #

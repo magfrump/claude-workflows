@@ -1,9 +1,10 @@
-Commit: 5949d959
+Commit: 0a88f681
+Loop closed at 0a88f681
 Loop-pass short-circuit: used at 629b62ed
-Fact-check runs: 1, 3
+Fact-check runs: 1, 3, 3
 # Code Review Rubric
 
-**Scope:** fix/auto-approve-narrowing, `main...HEAD`: pass 1 at 629b62ed (full branch, `--loop-pass`, k=1, short-circuited after fact-check; security ran because the hook is an enforcement file); pass 2 at 5949d959 (full branch, k=3, full panel) | **Reviewed:** 2026-12-21 | **Status: 🟡 CONDITIONAL PASS** — 0 red, 0 amber open; pass 2 found a red, now fixed, so one more confirming pass follows
+**Scope:** fix/auto-approve-narrowing, `main...HEAD`: pass 1 at 629b62ed (full branch, `--loop-pass`, k=1, short-circuited after fact-check; security ran because the hook is an enforcement file); pass 2 at 5949d959 (full branch, k=3, full panel); pass 3 at 0a88f681, the confirming one (full branch, k=3, full panel, submitted claims checked) | **Reviewed:** 2026-12-21 | **Status: ✅ PASSES REVIEW**: 0 red and 0 amber open after 3 iterations. Pass 3 found no code defect that needs a fix; the commit after it changes only comments in the hook, two bats cases and the research doc
 
 ---
 
@@ -45,6 +46,12 @@ Fact-check runs: 1, 3
 | A21 | Research doc: "every row probed" should be "every write row"; bats section comment | Docs | Mostly accurate | Fact-check pass 2, r2 claim 19, r1 claim 26 | for-author | — | ✅ Fixed | |
 | A22 | The header's usage example gives no answer for project rules without `CLAUDE_PROJECT_DIR` | API | Inconsistent | api-consistency-reviewer 1 (executed) | for-author | — | ✅ Fixed | |
 | A23 | `hooks/wiring.json:48-49` says the hook does not read deny rules; the follow-up list omitted it | API | Inconsistent | api-consistency-reviewer 2 | for-author | — | ✅ Fixed | The file is outside this unit's paths; named under "For the dev cycle" |
+| A24 | Header: "if any settings file below exists but cannot be read ... no command is approved" is false for a path that is a symlink into a folder the user cannot search: it counts as missing | Docs | Incorrect (doc-only) | Fact-check pass 3, r2 claim 5a (executed), r1 claim 13 (+ security-reviewer pass 3, finding 1, Low) | for-author | — | ✅ Fixed | The header now names the case. The code stays: Claude Code runs as the same user, so it cannot read that file's deny either, and refusing would also stop approvals for any dangling link. The old hook did the same |
+| A25 | The "approves less" list omits a session outside a repository that moved to a subfolder, a worktree of a `--separate-git-dir` repository, and a parent `.git` that git does not accept | Docs | Mostly accurate | Fact-check pass 3, all three | for-author | — | ✅ Fixed | |
+| A26 | No test fails when `[[ "$root" == "$proot" ]]` is dropped, though that would bring back P4b (project rules without trust) for the local file | Tests | Mostly accurate | Fact-check pass 3, r1 claim 25 (executed) (+ tech-debt-triage D1) | for-author | — | ✅ Fixed | The other repository in that test is now trusted; the case fails with the condition removed |
+| A27 | The bats row `"cp" a $D/t` proves nothing: no rule in the fixture matches the quoted name | Tests | Mostly accurate | Fact-check pass 3, r2 claim 26, r3 claim 28 (executed) | for-author | — | ✅ Fixed | The fixture has that rule now; a `/bin/cp` row added |
+| A28 | Header: `perl` missing from the dependencies; a byte-order mark is accepted only in the first file read | Docs | Mostly accurate | Fact-check pass 3, r1 claim 10, r2 claim 5b, r3 claim 1 | for-author | — | ✅ Fixed | |
+| A29 | Research doc: the bare-repository row needs "not named `.git`"; "observed" covers four `cd` forms; the 190 ms figure had no source | Docs | Mostly accurate | Fact-check pass 3, r1 claims 2 and 6, r2 claims 21 and 22, r3 claims 21 and 23 | for-author | — | ✅ Fixed | |
 
 ---
 
@@ -57,12 +64,19 @@ Fact-check runs: 1, 3
 | C3 | `--permissions` skips the trust and Edit-deny checks without saying so | api-consistency-reviewer 3 | Minor | for-author | — | Fixed: said in the option's text |
 | C4 | `--debug` does not say why a project file is not used | api-consistency-reviewer 4 | Minor | for-author | — | Fixed: one line with the folder, repository and trust key |
 | C5 | The dependency line omits git, whose version mattered | api-consistency-reviewer 5 | Minor | for-author | — | Fixed: git listed; the call that needed 2.31 is gone |
-| C6 | The header does not name the trust record's file | api-consistency-reviewer 6 | Informational | for-author | — | Won't-Fix: the comment on `workspace_trusted` and the research doc's table name it |
+| C6 | The header does not name the trust record's file | api-consistency-reviewer 6 | Informational | for-author | — | Fixed after pass 3 raised it again: the header names the file and its folder |
 | C7 | The trust lookup adds a `jq` that reads all of `.claude.json` on every Bash call in a project with a settings file | performance-reviewer 1 | Low | for-author | — | Won't-Fix: bounded, and the reviewer calls it acceptable; cost stated in the research doc |
 | C8 | "Small" was not supported by the recorded timing; the header's cost note stops in September | performance-reviewer 2, 3 | Informational | for-author | — | Fixed in the research doc; the header note is dated and stays |
 | C9 | Denies spelled `Write(...)` or `Read(...)` are not seen; whether Claude Code applies them to Bash writes was not measured | security-reviewer pass 2, finding 3 | Informational | for-orchestrator-synthesis | — | Deferred: named in the research doc's bypass table |
 | C10 | Two over-approvals remain (exact `Bash(X)`, `Edit` ask rules), and the wiring guide's line 210 becomes false | tech-debt-triage D2, D3 | — | for-orchestrator-synthesis | — | Deferred: under "For the dev cycle" |
 | C11 | The hook re-implements Claude Code's trust lookup, checked by hand per release | tech-debt-triage D4 | — | for-orchestrator-synthesis | — | Deferred: Q-475 (the owner's open question on keeping, retiring or redesigning the hook) decides it |
+| C12 | "A project file is allow only when Claude Code would use its allow rules" was never compared with Claude Code for a worktree of a bare repository named `.git` | Fact-check pass 3, r1 claim 19 | Unverifiable | for-author | — | Fixed: measured on 2.1.354, and the hook uses the same key (`runs/auto-approve-narrowing-2026-12-22/trust-matrix-2.out.txt`) |
+| C13 | `rm`, `touch` and `mkdir` are writers the header does not name; whether Claude Code prompts for them was not measured | security-reviewer pass 3, finding 2 | Informational | for-orchestrator-synthesis | — | Fixed: named in the header; the measurement is left to the dev cycle |
+| C14 | `--debug` says "under an Edit deny rule" when the deny is only assumed, and does not say "untrusted" | api-consistency-reviewer pass 3, finding 2 | Minor | for-author | — | Won't-Fix: diagnosis only; the "Session folder" line shows an empty trust key when a deny is assumed. Not worth a code change after the confirming pass |
+| C15 | The guide, `hooks/wiring.json` and README describe the old contract | api-consistency-reviewer pass 3, finding 1 (+ tech-debt-triage D4) | Minor | for-orchestrator-synthesis | — | Deferred: outside this unit's paths; under "For the dev cycle" |
+| C16 | The header words the write-target check as conditional, but the shipped wiring turns it on | api-consistency-reviewer pass 3, finding 3 | Informational | for-author | — | Fixed: said in the header |
+| C17 | The header's cost note does not mention the extra `jq` | performance-reviewer pass 3, finding 2 | Informational | for-author | — | Won't-Fix: same as C8; the research doc has the cost |
+| C18 | The watch on Claude Code's version (Q-492 in `docs/working/watching.md`) does not name the trust probes to re-run | tech-debt-triage pass 3, D2 | — | for-orchestrator-synthesis | — | Deferred: that file is not this loop's to edit; under "For the dev cycle" |
 
 ---
 
@@ -74,7 +88,16 @@ No prior overrides matched this diff. (The log's rows on this hook, 2026-09-27 a
 
 ## ✅ Confirmed Good
 
-Left to the final pass.
+Pass 3, on 0a88f681. No fact-check finding contradicts a row. Rows E1 to E4 cite `code-fact-check-report-submitted-2026-12-22-auto-approve-narrowing.md`.
+
+| Item | Verdict | Source | Evidence |
+|---|---|---|---|
+| Nothing the old hook left silent is approved now | Confirmed (searched, not proved) | Fact-check pass 3, all three replicates | executed: about 5,600 random old/new cases, the 168-call corpus in two modes, and hand-picked cases, 0 silent-to-allow |
+| E1: a folder that poses as, points at or sits inside a trusted repository does not get its own `touch` rule approved, in the listed setups | ✅ Confirmed | security-reviewer, submitted claim 1 | executed: 50 rows, 0 mismatches. Other layouts are not covered |
+| E2: folder names with shell or subscript characters neither run code nor lose the Edit deny | ✅ Confirmed | security-reviewer, submitted claim 2 | executed: 11 names in 4 roles |
+| E3: an Edit deny survives a missing or failing git, a deleted folder and unset variables | ✅ Confirmed | security-reviewer, submitted claim 3 | executed, one failure at a time |
+| E4: the listed non-literal write spellings get no answer under an Edit deny | ✅ Confirmed | security-reviewer, submitted claim 4 | executed: 54 lines with controls. The header's residuals are not covered |
+| The trust key costs no external command, the write check no new process, and one `jq` reads at most nine settings files | ✅ Confirmed | performance-reviewer, submitted claims 5 to 7 | executed with counting shims. The branch does add one `jq` for the trust record |
 
 ---
 
@@ -86,7 +109,7 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran in pass 2; no skips applied. (Pass 1 short-circuited after a red and ran security only.)
+All core critics ran in passes 2 and 3; no skips applied. (Pass 1 short-circuited after a red and ran security only.)
 
 ---
 

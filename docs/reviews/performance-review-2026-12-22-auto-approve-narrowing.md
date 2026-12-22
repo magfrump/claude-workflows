@@ -1,141 +1,135 @@
-Commit: 5949d959
+Commit: 0a88f681
 
-# Performance Review — fix/auto-approve-narrowing
+# Performance Review — fix/auto-approve-narrowing (final pass)
 
-**Scope:** `git diff main...HEAD`, chiefly `hooks/auto-approve-allowed-commands.sh` (read whole) and the cost claims in `docs/working/research-2026-12-22-auto-approve-narrowing.md`
+**Scope:** `git diff main...HEAD`, chiefly `hooks/auto-approve-allowed-commands.sh` (read whole), plus the cost text in the research doc
 **Date:** 2026-12-21
-**Based on:** `fc-summary.md` (Stage 1, three replicates at 5949d959)
+**Based on:** `fc-summary.md` (Stage 1, three replicates at 0a88f681)
+
+**Result:** no performance reason to hold the merge. One Low finding and one Informational finding.
 
 ## Data Flow and Hot Paths
 
-The hook is wired as a PreToolUse command on Bash, so every Bash call pays its whole cost before running. That makes it a hot path by frequency, but N is small: one command, up to nine settings files, one trust record.
+`hooks/wiring.json:78-85` wires the hook as a PreToolUse command on Bash, so every Bash call pays its cost before running. The path is hot by frequency, but N is small: one command, at most nine settings files and one trust record.
 
-New work per call:
-- a second `git rev-parse`, when `CLAUDE_PROJECT_DIR` is set
-- a `jq` over Claude Code's `.claude.json`, when the current root has a settings file
-- a longer `SHAPE_FILTER`, inside an existing `jq`
-
-Process counts, from PATH shims over `jq`, `git`, `shfmt`, `perl` and `cat` (`perl`, `shfmt` and `cat` stay at 1 each):
+External processes per call, counted with PATH shims over `jq`, `git`, `shfmt`, `perl` and `cat`:
 
 | Case | Old | New |
 |---|---|---|
-| Project with a settings file, approved (`ls -la`, `touch x`) | 1 git, 4 jq | 2 git, 5 jq |
-| Same project, no matching rule (`npm test`) | 1 git, 4 jq | 2 git, 5 jq |
-| Same project, shape refused (`for …`) | 1 git, 3 jq | 2 git, 4 jq |
-| Repository with no project settings file, approved | 1 git, 4 jq | 2 git, 4 jq |
+| Repository with no project settings file, or outside a repository | 8 (4 jq, 1 git) | 8 (4 jq, 1 git) |
+| Project settings file, trusted, approved | 8 (4 jq) | 9 (5 jq) |
+| Same, no rule covers the command | 8 (4 jq) | 9 (5 jq) |
+| Same, Edit deny rule, `cp a b` | 8 (4 jq) | 9 (5 jq) |
+| Linked worktree, trusted | 8 (4 jq) | 9 (5 jq) |
+| Untrusted project, global rules exist | 8 (4 jq) | 9 (5 jq) |
+| Untrusted project, no global rules | 8 (approved) | 5 (3 jq, silent) |
 
-Component minimums over 40 interleaved runs (8 for the 3.2 MB record and the 20- to 200-command rows), load average about 30, jq 1.6:
+The extra `git` call that pass 2 counted is gone. Bash subshell forks are not counted here.
 
-| Component | Minimum |
-|---|---|
-| `jq -n 1` (startup only) | 22.6 ms |
-| `git rev-parse`, three fields | 1.7 ms |
-| Trust `jq`, 8 KB record | 23.4 ms |
-| Trust `jq`, 321 KB record | 34.1 ms |
-| Trust `jq`, 3.2 MB record | 159.3 ms |
-| Shape filter, 1 command (old / new) | 35.4 / 35.1 ms |
-| Shape filter, 200 commands (old / new, Edit deny on) | 208.6 / 304.0 ms |
+Minimum time per call for `ls -la` in a trusted project (50 interleaved runs, load 35 to 41, 16 cores, jq 1.6):
 
-This container's own trust record is 261,177 bytes. I read only its size.
+| Trust record | Old | New | New, trust `jq` stubbed out | Bare `jq` start | Trust `jq` alone |
+|---|---|---|---|---|---|
+| under 1 KB | 168 ms | 209 ms | 195 ms | 27 ms | 27 ms |
+| 268 KB | 163 ms | 229 ms | 181 ms | 28 ms | 32 ms |
+
+This container's own record is 266,854 bytes (I read only its size), so the second row is the realistic one. In an earlier run, two cases with identical process counts differed by +8 and -7 ms. Treat differences of that size as noise.
 
 ## Findings
 
-#### 1. The trust lookup adds a full `jq` process, and a full parse of `.claude.json`, to every Bash call in a project with a settings file
+#### 1. The trust lookup adds one `jq` process, and a full parse of `.claude.json`, to every Bash call in a project with a settings file
 
 **Severity:** Low
-**Location:** `hooks/auto-approve-allowed-commands.sh:177-183` (whole function), called at `:215-217` in `settings_files` (`:190-234`, read whole)
+**Location:** `hooks/auto-approve-allowed-commands.sh:183-189` (whole function), called at `:234-236` in `settings_files` (`:216-255`, read whole)
 **Move:** Work moved to the wrong place; serialization tax
 **Classification:** Micro (one process, plus a parse linear in record size) / Hot path (every Bash tool call)
-**Confidence:** High on the process count and linear growth; Medium on the milliseconds (loaded machine)
-**Baseline:** 144.8 ms, old hook, `ls -la` in a trusted project, minimum of 40 (my probe, 2026-12-21)
+**Confidence:** High on the process count; Medium on the milliseconds (loaded machine)
+**Baseline:** 163 ms, old hook, `ls -la`, trusted project, 268 KB record, minimum of 50 (my probe, 2026-12-21)
 **Legibility-target:** for-author
 
 **Evidence:**
-`hooks/auto-approve-allowed-commands.sh:180-182`
+`hooks/auto-approve-allowed-commands.sh:186-188`
 ```
   jq -en --arg key "$1" \
     '[inputs] | length == 1 and .[0].projects[$key].hasTrustDialogAccepted == true' \
     "$record" >/dev/null 2>&1
 ```
-`hooks/auto-approve-allowed-commands.sh:216`
+`hooks/auto-approve-allowed-commands.sh:235`
 ```
         && [[ -e "$root/.claude/settings.json" || -e "$root/.claude/settings.local.json" ]] \
 ```
 
-The new hook's minimum for the same call was 215.5 ms, so +71 ms. An earlier, less closely interleaved probe gave +44 and +47 ms at the same record size. With no project settings file the interleaved difference was +11 ms, so most of the cost is this lookup.
+- **When it runs:** before the command is parsed or matched, whenever a project settings file exists, even one with no Bash allow rule. Commands that end silent pay for it too.
+- **Size of the cost:** the same call took 229 ms on the new hook, +66 ms. Stubbing out the lookup brought it to 181 ms, so the lookup accounts for most of the increase.
+- **Growth:** the whole record is parsed to read one boolean, so cost follows file size. Whole-call minimums of 12 were 303 ms at 297 KB, 395 ms at 3.0 MB and 663 ms at 10 MB, under heavier load. The two large sizes are synthetic; verify data size.
 
-The lookup runs before the command is parsed and whenever a project settings file exists, even one with no Bash allow rule. Commands that are then refused or unmatched pay for it too. The whole record is materialized to read one boolean, so cost follows the size of the file: about 11 ms above startup at 321 KB, about 137 ms at 3.2 MB. The 3.2 MB case is synthetic; verify data size.
+**Recommendation:** Fine to merge as is. If the delay is ever noticed, run the lookup only when a project file's text contains `Bash(`, read with `$(<file)` and no new process. A rule spelled with JSON escapes would then count as untrusted, which only approves less.
 
-**Recommendation:** Acceptable to merge as is. A cheap later gain is to run the lookup only when a project file's text contains `Bash(`, tested with bash's `$(<file)` and no new process. A rule spelled with JSON escapes would then count as untrusted, which only approves less.
-
-#### 2. The recorded timing does not support "it is small"
-
-**Severity:** Informational
-**Location:** `docs/working/research-2026-12-22-auto-approve-narrowing.md`, last paragraph of "Cost: the 168-call corpus"
-**Move:** Asymptotic behaviour, not just the constant (unstated scaling input)
-**Classification:** Micro / Hot path
-**Confidence:** High
-**Baseline:** 144.8 ms, old hook, same probe as finding 1
-**Legibility-target:** for-author
-
-**Evidence:**
-`docs/working/research-2026-12-22-auto-approve-narrowing.md`
-> Time per approved call: the new hook adds one `git` call, and one `jq` call when the project has a settings file. The machine was loaded (load average about 14), so the measured difference, +40 and -3 ms in the two rounds of `timing.out.txt`, says only that it is small.
-
-`runs/auto-approve-narrowing-2026-12-22/timing.sh.txt`
-> `printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}' "$T/proj" > home/.claude.json`
-
-The process counts in the sentence are right; I reproduced them. The conclusion is not supported: two 20-call means that disagree in sign show noise, not smallness. Minimum times put the increase at roughly 45 to 70 ms on a 145 ms call here. The probe's trust record holds one project, so the size-dependent part never showed. "Per approved call" is also too narrow, since unapproved calls pay the same.
-
-**Recommendation:** State the process counts, say every call pays them, and replace "small" with a minimum-based figure or "about one jq start (~23 ms here) plus parsing `.claude.json`, which grows with that file".
-
-#### 3. The header's cost note stops at the September change
+#### 2. The header's cost note does not mention this branch's extra process
 
 **Severity:** Informational
-**Location:** `hooks/auto-approve-allowed-commands.sh:48-49`; the PROJECT RULES NEED TRUST section (`:120-134`) gives no cost
+**Location:** `hooks/auto-approve-allowed-commands.sh:50-51`; the PROJECT RULES NEED TRUST section (`:123-140`) gives no cost
 **Move:** Hidden multiplications
 **Classification:** Micro / Hot path
 **Confidence:** High
-**Baseline:** 144.8 ms, old hook, same probe as finding 1
+**Baseline:** 163 ms, old hook, same probe as finding 1
 **Legibility-target:** for-author
 
 **Evidence:**
-`hooks/auto-approve-allowed-commands.sh:48-49`
+`hooks/auto-approve-allowed-commands.sh:50-51`
 ```
 # Each approved call spawns one more jq process than before: about +25 ms
 # (mean of 20 approved `git status` calls, 110 -> 136 ms, 2026-09-28).
 ```
 
-The note is dated and is true of the change it describes. A reader looking for the hook's current per-call cost will still miss this branch's extra `git` and `jq`.
+The note is dated and describes the September change, so it is not false. A reader looking for the current per-call cost will miss the second added `jq`, which unapproved calls pay as well. Only the research doc (`:87`) records it. Pass 2 raised the same point.
 
-**Recommendation:** Add one line to the trust section: one more `git` per call, and one more `jq` when the project has a settings file.
+**Recommendation:** Optional: add one line to the trust section, such as "one more `jq` per call when the project has a settings file".
+
+## Checked, no finding
+
+- **Research doc cost paragraph (`:87`):** it now gives the process count correctly, says every call pays, and names the growth with file size. Its "145 ms before and 190 to 215 ms after" is in line with my +41 to +66 ms. Stage 1 already covers the provenance of its 190 ms figure.
+- **Large commands with an Edit deny rule:** these runs show no cliff in the new shape filter.
+
+| Command | Old | New |
+|---|---|---|
+| `cp a b` × 50, joined by `&&` | 565 ms | 627 ms |
+| one `cp`, 500 arguments | 298 ms | 423 ms |
+| one `cp`, 2,000 arguments | 831 ms | 904 ms |
+| one `cp`, 8,000 arguments | 2,500 ms | 3,139 ms |
+
+These are minimums of 4, so they are rough. At 200 and 400 chained commands both hooks stayed silent, so those sizes do not compare the filter.
 
 ## Endorsements
 
-- The write-target check runs inside the existing shape `jq`, not in a new process: `if ! out=$(jq -r --argjson edit_deny "$EDIT_DENY" "$SHAPE_FILTER" <<<"$ast"); then`. `[read: hooks/auto-approve-allowed-commands.sh:688-790, 872-912]`
-- The new shape filter's time grows about linearly with command count: 98, 178 and 304 ms at 20, 100 and 200 commands, against 68, 123 and 209 ms for the old one. I measured this; Stage 1 did not. `[unverified — submitted as claim]`
-- The deny-only files of the session's other folders go to the same single settings `jq`, de-duplicated by `seen`, so the list is at most nine files. `[read: hooks/auto-approve-allowed-commands.sh:222-233, 274-302]`
+- The trust key is found with file tests, `cd` and `read`, with no external command in `trust_key` or the upward `.git` walk. `[read: hooks/auto-approve-allowed-commands.sh:194-208, 223-233]`
+- The write-target check runs inside the existing shape `jq`, not in a new process. `[read: hooks/auto-approve-allowed-commands.sh:716-818, 900-940]`
+- The session's other folders are de-duplicated by `seen` and read by the same single settings `jq`, so the list is at most nine files. `[read: hooks/auto-approve-allowed-commands.sh:242-254, 295-330]`
 
 ## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | Trust lookup adds a `jq` and a full `.claude.json` parse per call | Low | `hooks/auto-approve-allowed-commands.sh:177-183, 215-217` | High (count), Medium (ms) |
-| 2 | Recorded timing does not support "small" | Informational | research doc, "Cost" section, last paragraph | High |
-| 3 | Header cost note omits this branch's processes | Informational | `hooks/auto-approve-allowed-commands.sh:48-49` | High |
+| 1 | Trust lookup adds a `jq` and a full `.claude.json` parse per call | Low | `hooks/auto-approve-allowed-commands.sh:183-189, 234-236` | High (count), Medium (ms) |
+| 2 | Header cost note omits this branch's process | Informational | `hooks/auto-approve-allowed-commands.sh:50-51` | High |
 
 ## Overall Assessment
 
-I found no performance reason to hold the merge. The branch adds a bounded, constant number of processes, and the only input that grows is the trust record, linearly. The increase is noticeable in relative terms (about a third to a half more per call here, under heavy load), and it buys the trust check the branch exists for. The most useful fix is the wording in finding 2; the gate in finding 1 is optional follow-up. Timing on an idle machine would settle the absolute milliseconds but would not change the severities.
+The branch adds one external process per Bash call in projects with a settings file, and none elsewhere. The only new input that grows independently of the command is the trust record. The increase is about 25 to 40 percent of the hook's time here, under heavy load, and it pays for the trust check the branch exists to add. Both findings can be fixed in place, and neither needs to be fixed before merge. An idle-machine timing would settle the absolute milliseconds but would not change the severities.
 
-**Not covered:** idle-machine timing, jq versions other than 1.6, and slow or network filesystems. A 400-stage pipeline exceeded jq's parse depth on both hooks, so it gave no comparison; large pipelines are already accepted in the override log.
+**Not covered:** idle-machine timing, jq versions other than 1.6, and slow or network filesystems.
 
-**Cleanup:** both probes have exited, their temp directories are removed, and the worktree is clean. The scripts remain at `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-auto-approve-narrowing/review/p2/probe.sh` and `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-auto-approve-narrowing/review/p2/probe2.sh`.
+**Cleanup:** both probes have exited, their temp directories are removed, and the worktree is clean. Scripts and the first probe's output:
+- `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-auto-approve-narrowing/review/p3/probe.py`
+- `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-auto-approve-narrowing/review/p3/probe2.py`
+- `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-auto-approve-narrowing/review/p3/out.txt`
+
+The second probe's output was not saved; its figures are the timing table above.
 
 ## Goal-Alignment Note
 
 - **Success criterion:** "A markdown performance review structured per the performance-reviewer skill, every finding with severity, location, verbatim evidence and confidence."
 - **Answered:** yes
-- **Out of scope:** approval correctness; the fact-check items already queued for fixing
+- **Out of scope:** approval correctness; the fact-check items already listed in `fc-summary.md`
 - **Escalate:** none
 - **Decisions I made:** rated finding 1 Low, not Medium, because the added work is one process with a small typical input

@@ -590,7 +590,12 @@ silent() { [ "$status" -eq 0 ] && [ -z "$output" ]; }
   run run_hook 'mkdir x'
   approved
   # A session of another folder that moved here, or no usable project folder.
+  # The other folder is a trusted repository, so only the move is wrong.
   local dir
+  git -C "$TEST_TMPDIR/other" init -q
+  jq --arg k "$(cd "$TEST_TMPDIR/other" && pwd -P)" '.projects[$k].hasTrustDialogAccepted = true' \
+    "$TRUST" > "$TEST_TMPDIR/both.json"
+  cp "$TEST_TMPDIR/both.json" "$TRUST"
   for dir in "$TEST_TMPDIR/other" "$TEST_TMPDIR/missing" . ''; do
     export CLAUDE_PROJECT_DIR="$dir"
     run run_hook 'touch x'
@@ -673,7 +678,7 @@ silent() { [ "$status" -eq 0 ] && [ -z "$output" ]; }
 # Global settings: every writer allowed, plus the deny rules in $1 (JSON array).
 writer_settings() {
   jq -n --argjson deny "$1" '{permissions:{deny:$deny,
-    allow:["cp","mv","install","ln","sed","tee","cd","cat","echo"] | map("Bash(\(.):*)")}}' \
+    allow:["cp","\"cp\"","/bin/cp","mv","install","ln","sed","tee","cd","cat","echo"] | map("Bash(\(.):*)")}}' \
     > "$HOME/.claude/settings.json"
 }
 
@@ -684,7 +689,7 @@ writer_settings() {
     'sed -i s/a/b/ $HOME/.qpp/t' 'echo x | tee $HOME/.qpp/t' \
     'cp a ${HOME}/.qpp/t' 'mv a ${HOME}/.qpp/t' 'install a ${HOME}/.qpp/t' 'ln -sf a ${HOME}/.qpp/t' \
     'sed -i s/a/b/ ${HOME}/.qpp/t' 'echo x | tee ${HOME}/.qpp/t' \
-    'cp a "$HOME/.qpp/t"' 'cp -t $D a' 'cp $S b' '"cp" a $D/t' \
+    'cp a "$HOME/.qpp/t"' 'cp -t $D a' 'cp $S b' '/bin/cp a $D/t' '"cp" a $D/t' \
     'sed -Ei s/a/b/ $D/t' 'sed -bi s/a/b/ $D/t' 'sed -Ebi s/a/b/ $D/t' 'cp a x=~+/t' 'sed -i.bak s/a/b/ $D/t' 'sed --in-place s/a/b/ $D/t' 'sed "-i" s/a/b/ $D/t' \
     'cp a ~/.q*/t' 'cp a ~/.qp?/t' 'cp a ~/.[q]pp/t' 'cp a ~+/t' 'cp a ~-/t' 'cp a ~root/t' \
     "cp a \$'/x/t'" 'cp a $"/x/t"' 'cd $D && cp a t' 'cd - && cp a t' 'cd ~- && cp a t'; do
