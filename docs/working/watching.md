@@ -45,6 +45,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-482](#q-482--by-choice-briefs-after-the-bound) | trigger | After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle... | 2026-12-15 |
 | [Q-489](#q-489--claude-code-version-moves-past-2-1-348) | trigger | Q-489: met — `claude --version` in the container printed `2.1.354 (Claude Code)` on 2026-12-21 (iteration... | 2026-12-15 |
 | [Q-492](#q-492--claude-code-version-moves-past-2-1-354) | trigger | Has the container's Claude Code moved past the version the 2026-12-22 probe re-run measured (2.1.354 when i... | 2026-12-21 |
+| [Q-494](#q-494--managed-mods-file-seen-working) | trigger | Has the root-owned settings file that refuses mods been seen working in a real image? | 2026-12-21 |
 <!-- index:end -->
 
 ## Open
@@ -222,6 +223,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-21 (iteration 2026-12-22-0014 UTC):** `scanned 554c19a732bc1df40ca39f3ce338fd16f35bccb3..794e9ce9869581bdd595bb93b50a51c77e4f5029 commits=39 missing=0 next-cursor=794e9ce9869581bdd595bb93b50a51c77e4f5029`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0127 UTC):** `scanned 794e9ce9869581bdd595bb93b50a51c77e4f5029..d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1 commits=17 missing=0 next-cursor=d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0208 UTC):** `scanned d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1..7aae10f7809c19aa71d5beceed42e0e4f43fa7bb commits=13 missing=0 next-cursor=7aae10f7809c19aa71d5beceed42e0e4f43fa7bb`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0252 UTC):** `scanned 7aae10f7809c19aa71d5beceed42e0e4f43fa7bb..54f4eb4cb6615624271a10f1704ada1b7237c52d commits=17 missing=0 next-cursor=54f4eb4cb6615624271a10f1704ada1b7237c52d`. Not met (the auto-approve narrowing, 54f4eb4c, changed a gated hook and carries its trailers).
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -262,6 +264,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-21 (iteration 2026-12-22-0014 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met. The scan reads Q-480 (which re-asks Q-468) as `code-changed`, so the hand count of 1 on 2026-12-15 does not stand: this watch counts only the scan's `would-carry`, which is 0 of 2.
 - **2026-12-21 (iteration 2026-12-22-0127 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-21 (iteration 2026-12-22-0208 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0252 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -296,6 +299,17 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **Condition:** once that re-run has merged, a cycle record, a loop's research doc or an owner line names a container version other than the one it measured. The container installs `latest` (owner, Q-455 [3]). When it fires, read Claude Code's changelog between the two versions for permission, hook, plugin or mod changes first, and file a re-run only if there is one, or if a script makes the re-run cheap (the Idea "Make a version re-probe a script, not a loop").
 - **Interim:** the 2.1.348 results stand until the re-run merges, and its own results after that.
 - **2026-12-21 (iteration 2026-12-22-0127 UTC):** the re-run merged at 0298a02f and measured 2.1.354, so its results are the ones that stand; the container still prints 2.1.354. Its research doc, "Re-running next time", gives the steps. Not met.
+- **2026-12-21 (iteration 2026-12-22-0252 UTC):** when this fires, also re-run `trust-matrix.sh.txt` and `live-check.sh.txt` under `runs/auto-approve-narrowing-2026-12-22/`: the auto-approve hook now copies how Claude Code decides that a folder is trusted (54f4eb4c). The container still prints 2.1.354. Not met.
+
+### Q-494 · managed-mods-file-seen-working
+**Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
+
+Has the root-owned settings file that refuses mods been seen working in a real image?
+
+- **Read:** `docs/working/research-2026-12-22-mod-gap-design.md` ("The check, and the open question it settles"; "For the dev cycle") · Q-474 (the owner's host paste, which tested another form of the setting).
+- **Condition:** both observations, after the build unit of that design has merged and shipped in an image: (1) the image build prints "refused all four planted mods"; (2) a logged-in session in that image, started with a harmless planted mod and `--debug-file`, logs "left out" for it. A loop inside the container can make the second.
+- **When it fires:** close this watch, and say in the guide that the check was seen to pass.
+- **Interim:** mods still load in cc-isolated, as before.
 
 ## Closed
 
