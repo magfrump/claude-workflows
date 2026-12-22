@@ -12,6 +12,7 @@
 #        scripts/dev-cycle.sh --check-branch NAME...
 #        scripts/dev-cycle.sh --check-fix PATH...
 #        scripts/dev-cycle.sh --check-answer Q-NNN...
+#        scripts/dev-cycle.sh --git-exec-baseline Q-NNN   (the one mode that writes: section 7c's baseline)
 #
 #   --since   start of the cycle window: commits whose committer date, in the
 #             committer's own time zone (git's %cs), is on or after this date.
@@ -94,7 +95,11 @@
 #             like a range, is a skip naming it for an open entry
 #             (check_answer's rows 23 to 25 say when).
 #             The lib's check_answer comment lists every case.
-#   --check-brief, --check-branch and --check-answer need a default branch
+#   --git-exec-baseline  write section 7c's baseline (lib/git-exec-state.sh; its only write) when --check-answer's reading of Q-NNN is
+#             "keep Q-NNN" and the entry's heading is "Q-NNN · git-exec-state-" and the current hash's first 16 digits (section 7c prints it).
+#             One line, exit 0: "baseline written: HASH", "changed again: ...", "declined: Q-NNN's answer ... reads WORD to
+#             --check-answer ..." (WORD its drop, done or unrecognized) or "refuse baseline: WHY".
+#   --check-brief, --check-branch, --check-answer and --git-exec-baseline need a default branch
 #   found by name (origin/HEAD, main or master): they read its commit.
 #
 # Every revisit trigger is printed every run (an output line over 4096 bytes is cut);
@@ -110,11 +115,11 @@
 # project. Its git reads are hardened (the lib's git_harden): they read no user
 # or system git config (a repository owned by another user that needs a global
 # safe.directory reads as "Not inside a git repository") and no transport (a
-# partial clone's missing object fails). Read-only: writes nothing to the repo (one temp file and one temp directory, removed on exit).
+# partial clone's missing object fails). Read-only but for --git-exec-baseline: writes nothing to the repo (one temp file and temp directories, removed on exit or after section 7c). Section 7c reads the main checkout's whole working tree (cc-exit-scan.sh's snapshot).
 # Exit: 0 digest printed (or, for the check modes, every argument answered: a
-# skip is an answer, not an error); 1 bad usage, a GIT_CONFIG_COUNT that is not
+# skip is an answer, not an error; --git-exec-baseline's refusals too); 1 bad usage (for --git-exec-baseline, an argument that is not one Q-NNN), a GIT_CONFIG_COUNT that is not
 # plain decimal, not a git repo, no perl or lib/dev-cycle-read.sh, or no
-# default branch (for the digest, --check-brief, --check-branch and --check-answer); a failed step exits non-zero mid-digest. Printed repo text is data.
+# default branch (for the digest, --check-brief, --check-branch, --check-answer and --git-exec-baseline); a failed step exits non-zero mid-digest. Printed repo text is data.
 
 set -euo pipefail
 
@@ -146,6 +151,8 @@ while [[ $# -gt 0 ]]; do
       break ;;
     # The header: from line 2 to the first non-empty line not starting with # (no fixed range to go stale).
     -h|--help) sed -n '2,/^[^#]/{/^#/p}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --git-exec-baseline) CHECK="$1"; CHECK_ARGS=("${2:-}")
+      [[ $# -eq 2 && "${2:-}" =~ ^Q-[0123456789]+$ ]] || { echo "$1 needs one Q-NNN" >&2; exit 1; }; break ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -225,12 +232,19 @@ check_fix() {
   else check_path "$a"; fi
 }
 resolve_main || [[ -n "$CHECK" ]] || { echo "Could not resolve a default branch (tried origin/HEAD, main, master, the current branch)" >&2; exit 1; }
-# The check modes run here. --check-brief, --check-branch and --check-answer
-# read the default branch's commit, so they need one found by name
+# The check modes run here. --check-brief, --check-branch, --check-answer and
+# --git-exec-baseline read the default branch's commit, so they need one found by name
 # (origin/HEAD, main or master), not the current branch; the other modes do
 # not use it.
-if [[ "$CHECK" == --check-brief || "$CHECK" == --check-branch || "$CHECK" == --check-answer ]] && ! main_by_name; then
+if [[ "$CHECK" == --check-brief || "$CHECK" == --check-branch || "$CHECK" == --check-answer || "$CHECK" == --git-exec-baseline ]] && ! main_by_name; then
   echo "$CHECK needs a default branch (origin/HEAD, main or master); found none" >&2; exit 1
+fi
+GES_LIB="$SCRIPT_DIR/lib/git-exec-state.sh"  # section 7c and --git-exec-baseline; checked before use, as lib/migrations.sh
+# shellcheck source=lib/git-exec-state.sh
+ges_ok() { [[ -f "$GES_LIB" && ! -L "$GES_LIB" ]] && bash -n -- "$GES_LIB" 2>/dev/null && source "$GES_LIB"; }
+if [[ "$CHECK" == --git-exec-baseline ]]; then
+  ges_ok || { echo "refuse baseline: lib/git-exec-state.sh is missing beside this script, a symlink, or does not parse"; exit 0; }
+  ges_run ges_baseline "${CHECK_ARGS[0]}"; exit
 fi
 if [[ -n "$CHECK" ]]; then
   for a in "${CHECK_ARGS[@]}"; do
@@ -799,6 +813,13 @@ fi
 skipped docs/dev-cycle.md || true
 skipdir docs/working/briefs || true
 skipdir docs/working/weekly || true
+
+printf '\n%s\n\n' "## 7c. Git exec state"
+# cc-exit-scan.sh's snapshot, values hashed, against --git-exec-baseline's baseline (lib/git-exec-state.sh's header).
+if ! ges_ok; then echo "**Git exec state was NOT checked** — lib/git-exec-state.sh is missing beside this script, a symlink, or does not parse"
+else rec=0; ges_t=$SECONDS; ges_recorded && rec=1; ges_run ges_section "$rec" || true
+  # Shown because the scan's walk of the checkout is most of a digest's time.
+  echo "Section 7c took $((SECONDS - ges_t)) s."; fi
 
 printf '\n%s\n\n' "## 8. Skipped inputs"
 if [[ ${#SKIPPED[@]} -eq 0 ]]; then

@@ -303,7 +303,7 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    unless WT's questions files hold one: [1] rebuild from main (the paste below, which
    refuses until the host checkout is at main's tip), [2] keep this image. On main: run
    `git -C MAIN_WT diff --quiet C M -- PATHS`, PATHS being GATE_CODE's (a test pins the line):
-   `scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/`
+   `scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh`
    Exit 1: the gate that runs differs from main's. File one `you: terminal` entry
    `image-lag` (an open one has its body rewritten), which is also the release entry: the
    release is your review of what it ships (F58). It reads as short release notes, written
@@ -323,13 +323,13 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    `(withheld: see SHA)` (questions.sh finds its `<!-- index:` markers anywhere in a line,
    and `--check-answer` refuses an unclosed `<!--`); a backtick, `<` or `>` is shown, a
    path holding a backtick in a double-backtick span with spaces inside it; the asks waiting for this release, when there are any (`**Also at this release:**`, below); and the one paste, alone on one line of a fenced block, with A, M (all 40 hex digits) and PATHS written out (and `master` for `main` where that is the default branch):
-   `sh -c 'n=0; if cd "A"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in PATHS devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "M:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'`
+   `sh -c 'n=0; if cd "A"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in PATHS devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "M:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'`
    (host; then a new sandbox launch), interim: the image's gate runs. The paste runs from a
    checkout at main's tip: the cycle's lands move main past M but carry no gate code. It
    refuses, saying which, a checkout that is not at main's tip, and gate code or an
    installer that is not M's: one that reached main after the paste was written, which the
-   entry does not describe. Keep its shape: the installer runs only after all nine checks
-   counted (the `cd`, the tip, PATHS' six and the installer); each count and the installer
+   entry does not describe. Keep its shape: the installer runs only after all eleven checks
+   counted (the `cd`, the tip, PATHS' eight and the installer); each count and the installer
    sit inside an `if` or the `case`, never after a bare `&&` or an `exit`; and the whole of
    it is one quoted word. So a copy broken into lines, with CR LF ends too, refuses or
    fails instead of installing. Every
@@ -447,7 +447,10 @@ reads the window start, triggers, questions, roadmap and idea log from that work
 its output. It is read-only. Its sections feed the steps: 1 activity (context), 2 triggers
 (step 2), 3 watched questions (step 3), 4 spot-check sample, 6 merges with code but no
 docs and 6b code landings outside the build loop (step 4), 5 roadmap (steps 6 and 8), 7 inputs (steps 4b and 5), 7b pending migrations (step
-1b), 8 skipped inputs (the record's `### Skipped inputs`). If the digest says the repo has no
+1b), 7c git exec state (below), 8 skipped inputs (the record's `### Skipped inputs`).
+Section 7c (once the image's digest has it): on "changed" or "no baseline" it prints an `Entry heading:` line, `Q-NNN · git-exec-state-` and the hash's first 16 digits. Find the newest entry under that heading. ANSWERED on main: run `dev-cycle.sh --git-exec-baseline Q-NNN` with its ID through d6 from WT (one answer line, exit 0). OPEN: run `--check-answer Q-NNN`, act on a `from PATH:LINE` reading as below, and otherwise wait for its answer. None: file one `you: judgment` entry under that heading (Q-NNN the new ID), quoting the records and the hash line, with two options: `[1] accept` (this state becomes the baseline) and `[2] drop` (not accepted: the cycle finds what made the change, then reverts it or reports why it stands). In the quoted records cut every `#` and its 16 hex digits (a hashed value, name or path part) to `#`: the entry is committed, and a short value could be guessed from its hash (a changed value then shows as one line removed and the same line added). Its body says that the hashes are left out and that `git config --show-origin --list`, run on the host in the main checkout, shows the value and the file behind each key that checkout's own config sets (run it in an embedded repository or a worktree for theirs).
+The baseline mode is a filter on the answer reader: it writes only when `--check-answer` prints `keep Q-NNN` for the entry (marked ANSWERED, its answer reading `keep` by step 7's option rule) and its heading names the current hash. That is `--approved`'s check without its answers-file acceptance, with the state's hash where a merge entry has the tip. So record the owner's answer in the entry as any other answer and never change its heading. The reader decides by the answer's leading option and reads none of the text after an option it takes (`[1] but hold it` reads `keep`; `keep it` reads `unrecognized`), so that care is the cycle's: an answer that says more than its option (`[1], but revert the hook first`), in session or in an answers file, is not recorded or closed, and the mode is not run on it. Quote it in the final message and leave the entry open, as for `seen`, prose or a `done` reading (`[3]`, which the entry does not offer). For an open entry a `Q-NNN:` line of an answers file answers, `--check-answer` prints the same `keep Q-NNN from PATH:LINE` whatever follows the option, so read the line at PATH:LINE itself. Only when it holds the option alone, reading `keep` or `drop`, and the entry holds no answer line of its own (step 7: such an entry stays open), close the entry in WT as step 7 writes a file close (`Status` to ANSWERED and the `Q-NNN: [N] (from PATH:LINE)` line; a 7c entry needs no `Applied:` line), under the same image guard, and land it with `--file-answered`; the baseline mode reads only a closed entry, so it runs at the next iteration. A `declined:` line carries `--check-answer`'s word after "reads" (the mode's usage line). `drop` (the owner's [2]): the change is an agent work item: find what made it, revert it or record why it stands, and file a new entry if the section then still prints "changed". Any other word (`done`, or `unrecognized`: an entry closed on `seen`, on prose or with no answer line): revert nothing, quote the answer in the final message, and file a new entry under the same heading that asks again. `changed again:` (the state changed after the entry was filed): file a new entry under the heading the section now prints. A `refuse baseline:` line that names an answers file line (one that picks no option, or one that disagrees with the entry's recorded answer, such as a later `Q-NNN: [2]`) goes in the record and the final message with its file and line, as step 7 treats a skip; any other is one agent work item unless an entry already names it.
+Copy section 7c's `Git exec state hash:` line, or its NOT checked line, into the record below `Main at:`; NOT checked is an agent work item. If the digest says the repo has no
 `docs/working/questions.md`, step 1 creates it unless section 8 blocks the path. Then check the Window line, in this order:
 
 - It says "records, or a directory above them, were skipped", or names a newer record that
@@ -920,7 +923,7 @@ new tip still gets its own merge entry.
   `merge-gate-STEM-SHA12` when a `path` or `deny` line's PATH (without a trailing ` (symlink)` or
   ` (gitlink)`), lower-cased, matches the lib's
   GATE_CODE (a test holds this copy to it; `--approved` accepts no other heading):
-  `^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/`
+  `^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$`
   Its body, in the Rules' "One decision per entry" order (the lines named here above the
   table, the grammar's closing lines below it, then the TIP, `--check`'s lines and any marker body): the full TIP (row 673), `--check`'s lines as printed (its advisory `rubric`
   lines included: an `open` row is a red or amber the check could not count as closed), the `**How it was reviewed:**` line (below), and a note on each path
@@ -1298,7 +1301,8 @@ iteration appending its own block below the earlier ones and never editing them 
 them only for what steps 0.5, 1, 2, 4, 4b and 7 take from the last ones: `1.`, `4.` and `7.`
 lines, verdicts and `Model:` from the last full block, step 4's count from ten days' blocks,
 the last `Main at:`; the file grows
-all day):
+all day). So a day's file holds iterations past UTC midnight (before it, east of UTC), because the file takes the
+local date and the branch name UTC: look for an iteration in the file of its local date, not its branch's date:
 
 ```markdown
 # Cycle YYYY-MM-DD
@@ -1306,6 +1310,7 @@ all day):
 ## Iteration DATE-HHMM
 Branch: chore/dev-cycle-DATE-HHMM
 Main at: MAIN
+<section 7c's `Git exec state hash:` line or its NOT checked line, as printed, once the digest has the section>
 <the digest's Window line, as printed>
 Model: <the model id running this cycle>
 ### Steps

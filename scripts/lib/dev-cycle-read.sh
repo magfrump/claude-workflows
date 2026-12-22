@@ -1056,11 +1056,12 @@ ownfile() {
 # review entry, never a self-merge. The scripts because the image copy, built
 # from the host checkout's HEAD, runs every merge after the next release (plan D6, D5
 # item 3; Q-140 [1]); scripts/d6.sh because it runs the gate; skills/dev-cycle/ because its
-# SKILL.md states the call (U4c; plan D4, F52). All reach a session only from a release, so
+# SKILL.md states the call (U4c; plan D4, F52); devcontainer-config/cc-exit-scan.sh and
+# cc-gitdir.sh because the digest's section 7c sources them (lib/git-exec-state.sh). All reach a session only from a release, so
 # here the floor is stricter than D5.
 # One list for floor and build-loop.sh's --approved, which tests it on its
 # own (floor does not run there); build-loop.sh's header repeats it.
-GATE_CODE='^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/'
+GATE_CODE='^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$'
 # The self-merge floor (plan D5 items 1-4): a changed path that a self-merge never lands,
 # even when the brief's Paths: lists it, because it takes effect on merge with
 # no later review or later runs read it as truth. $1 is the path as the merge
@@ -1377,8 +1378,8 @@ answers_index() {
 # git objects, so it needs no ROOT_REAL and adds nothing to SKIPPED. For any
 # result but a skip it sets ANSWER_HEADING to the entry's heading text after
 # "### " (CR dropped; "Q-NNN · SLUG" by the questions grammar), else empties it;
-# a caller that reads it (build-loop.sh --approved) calls check_answer in its
-# own shell, its output to a file.
+# a caller that reads it (build-loop.sh --approved, lib/git-exec-state.sh's
+# ges_baseline) calls check_answer in its own shell, its output to a file.
 # Terms: F a questions file; W the one holding the entry; H the entry's own
 # reading (ANSWER_AWK: open unless marked ANSWERED, else keep, drop, done or
 # unrecognized by the option rule); O its Opened: date if realday takes it, else
@@ -1423,13 +1424,17 @@ answers_index() {
 # 18 | H keep, drop or done, a file line with R unrecognized and HINT an option other than H | skip ID: its entry in W reads H but P:L, a bare ID: line, has HINT on its next line | t7
 # 19 | H answered, R1 keep, drop or done and not H | skip ID: its entry in W reads H but SRC reads R1 | t5 t7 t21
 # 20 | H keep, drop or done, its first answer line an ID: line REC (an **Answer...** label line above it hides it) starting "ID: [N] (from docs/human-author/answers-" (N 1-3) and ending ")", and no file line P:L (not passed over) with R option N and REC "ID: [N] (from P:" then digits and ")" | skip ID: its entry in W records "REC", but no line of that answers file on the default branch reads that option for ID now (CAUSE) (CAUSE: deleted, changed, or the file gone; when REC's P:L is a refused range line for ID, P:L, a range line, WHY) | t19 t21
-# 21 | H open, SRC set | R1 ID from SRC | t5 t7
-# 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7
+# 21 | H open, SRC set | R1 ID from SRC | t5 t7 t20
+# 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7 t20
 # 23 | H open, a range line (not passed over) with R order, wide, noted, undated or unrecognized | skip ID: P:L, a range line, WHY, so it is not read for ID (WHY: ends below its start; spans more than 20 entries; is followed by a line of text (an exception would be written there); has no commit git blame can name as its last change; answers with something other than one plain option ([1], [2] or [3], nothing after it)) | t21 t22
 # 24 | H open, no SRC, and a range line (not passed over) that does not reach ID (R keep, drop or done, no entry for ID in a questions file of K), the first | skip ID: P:L, a range line, reaches ID, but its entry was not in a questions file when that line was last changed (commit K, its first 12 characters), so it is not read for ID (a line of its own, ID: [N], answers it) | t21
 # 25 | H open, O set, no file line read but range lines (or none), and a near line P:L, the first in a file not passed over (its D or C on or after O) | skip ID: P:L looks like a range line but is not one the reader takes (Q-A..B: [N], two dots, at most 6 digits per number), so nothing is read from it, and no line of ID's own (ID: [N]) is read | t22
 # Every result but a skip sets ANSWER_HEADING (t16, through --approved's heading
 # check); an answer only in a working tree or on a branch is not read (t17).
+# A bare "keep ID", "drop ID" or "done ID" is an entry marked ANSWERED (row 22), and a line ends
+# " from PATH:LINE" only when the entry is open (row 21; an open entry no file answers prints "open ID").
+# lib/git-exec-state.sh's ges_baseline relies on both to refuse an open entry
+# (t20, its cases "an open entry a file answers"): change them together.
 # Tests (test/scripts/; each prefix starts exactly one @test title, which the
 # contract-table case in dev-cycle.bats checks):
 #   t1  dev-cycle.bats  --check-answer reads keep-or-drop answers in the archive's real shapes
@@ -1451,6 +1456,7 @@ answers_index() {
 #   t17  dev-cycle.bats  --check-answer reads main's commit
 #   t18  dev-cycle.bats  a fence refusal in a questions file outranks a duplicate heading
 #   t19  dev-cycle.bats  --check-answer holds a closing line from an answers file to that file
+#   t20  git-exec-state.bats  the accept rule is a filter on --check-answer
 #   t21  dev-cycle.bats  --check-answer reads a range line in an owner's answers file
 #   t22  dev-cycle.bats  --check-answer refuses a range line it cannot take
 # Why: an old file's Q-NNN may name another question (the ID-collision

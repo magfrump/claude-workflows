@@ -47,6 +47,7 @@ shift
 # lib from their own directory, build-loop.sh also lib/rubric-check.sh;
 # dev-cycle.sh runs questions.sh beside it).
 # lib/migrations.sh is left out: both scripts check it themselves before use.
+# So is lib/git-exec-state.sh: dev-cycle.sh checks it before use (ges_ok), and it checks the scan it sources (ges_load).
 for f in build-loop.sh dev-cycle.sh questions.sh lib/dev-cycle-read.sh lib/rubric-check.sh; do
   x="$D6_OPT/scripts/$f"
   [[ -e "$x" || -L "$x" ]] || no "$x is missing"
