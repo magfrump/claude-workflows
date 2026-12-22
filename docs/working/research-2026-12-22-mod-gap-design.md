@@ -257,7 +257,7 @@ Tests, with a stub `claude` in the bats file's own `PATH`: every exit in the che
 What `probe_mods` does:
 
 - **It stays out of `probe_boundary`.** When that function fails, `main` runs `init-firewall.sh` again and re-probes. A mod refusal cannot be mended that way, and the re-run flushes the live firewall rules, which could interrupt another session in the same container.
-- **Any non-zero exit refuses.** The label is `PROBE FAIL (mods)`, followed by the script's own message. It says "a mod loaded" only when the script printed its `LOADED` line, because `devcontainer exec` can also return 1. A missing script (126 or 127) means the container is older than the image. The script's codes (1 opposite, 2 usage, 3 cannot tell) differ from `cc-verify.sh`'s, and its header should say so.
+- **Any non-zero exit refuses.** The label is `PROBE FAIL (mods)`, followed by the script's own message. It says "a mod loaded" only when the script printed its `LOADED` line, because `devcontainer exec` can also return 1. A missing script (126 or 127) means that the container was built before unit 1. The script's codes (1 opposite, 2 usage, 3 cannot tell) differ from `cc-verify.sh`'s, and its header should say so.
 - **It prints one line before it starts,** because a stalled check takes up to 65 seconds, and nothing more on success.
 
 `cc-isolated.sh` is over 1,000 lines, and S8 asks for no growth of such files. S3 (reuse) ranks higher where the two conflict, and a separate launcher step in another file would be worse than 15 lines.
