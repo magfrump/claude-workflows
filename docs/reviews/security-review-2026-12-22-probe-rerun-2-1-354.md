@@ -1,209 +1,192 @@
-# Security Review — research/probe-rerun-2-1-354
+Commit: 9b05f309
 
-**Scope:** `git diff main...HEAD` (54 new files), reviewed commit 34b2a527
+# Security Review — research/probe-rerun-2-1-354, final confirming pass
+
+**Scope:** `git diff main...HEAD` at 9b05f309 (full branch; `docs/reviews/` read as context only)
 **Date:** 2026-12-22
-**Based on:** the fact-check summary in the brief (its items are not re-filed)
-**Commit:** 34b2a527
+**Based on:** fc-summary.txt (three replicates, 0 Incorrect), the pass-1 rubric and pass-1 security review
+**Commit:** 9b05f309
 
-No HALT pattern matched. The probes and committed outputs are clean. All four Medium findings are about how far the doc's security conclusions reach, and all are text edits.
+`DOC` = `docs/working/research-2026-12-22-probe-rerun-2-1-354.md`; `RUN` = `runs/probe-rerun-2-1-354-2026-12-22/`.
 
-`DOC` = `docs/working/research-2026-12-22-probe-rerun-2-1-354.md`; `RUN` = `runs/probe-rerun-2-1-354-2026-12-22`.
+**Result:** no Critical, High or Medium findings. There are three Low findings, all doc wording, and one Informational. A5, A6 and A7 are fixed correctly. A4 is fixed except for one dropped clause (finding 1). No write guard refused a command. I did not run `claude`.
 
 ## Trust Boundary Map
 
 ```
-B1: [probe scripts + env]        → [mktemp dir, env -i / exported HOME] → [real claude binary]
-B2: [claude process]             → [fake API on 127.0.0.1, or logged out] → [network / quota]
-B3: [scratch outputs]            → [assemble.sh mask]                   → [committed runs/ files]
-B4: [Bash command text]          → [auto-approve hook, native matcher, write guard] → [shell]
-B5: [user-tier mods/settings]    → [managed tier + built-in policy plugin] → [session policy]
-B6: [measured rows]              → [the doc's conclusions]              → [next loop / owner acts] (new)
+B1: [probe scripts, command lists]   → [env -i, temp HOME/CONFIG, stub shell] → [container, real home]
+B2: [nested claude process]          → [fake API on 127.0.0.1, or logged out] → [network, quota]
+B3: [raw probe output]               → [assemble.sh mask]                     → [committed RUN/results]
+B4: [DOC's narrowing advice]         → [fix/auto-approve-narrowing builder]   → [auto-approve hook]
+B5: [DOC's Q-474 JSON, F3/F6 advice] → [owner paste / image work]             → [root-owned managed settings]
 ```
 
-| Source | Mutability | Trust per sink |
-|---|---|---|
-| S1: script constants (BASE, managed JSON, LIVE_EXTRA) | code-constant | trusted for argv, printf and file paths |
-| S2: `mktemp` paths | run-time, script-made | trusted for paths; one shell-string use (see sweep) |
-| S3: scripted commands (`p9-cmds.json`) | code-constant | UNTRUSTED for a real shell; a stub shell receives them |
-| S4: Claude Code outputs and debug logs | run-time | UNTRUSTED for publication; masked, then committed |
-| S5: user-tier settings and plugins in a real container | runtime-mutable | UNTRUSTED toward the managed tier |
+```
+S1: constant command lists, inline JSON — code-constant — trusted for exec (the stub runs nothing)
+S2: mktemp path under a fixed BASE      — run-time      — trusted for JSON and hook-command text (plain charset)
+S3: script arguments (dirs, files)      — operator      — trusted; passed quoted, as argv
+S4: measured verdicts on 2.1.354        — version-bound — trusted for 2.1.354 only; NOT for another engine version
+```
 
-The PR changes no enforcement code. Its security effect is through B6: the narrowing loop, the Q-474 paste and the mod-gap design will copy its conclusions.
+The only outside input is the caller's paths. The real exposure is S4: enforcement work will act on measurements from one version.
 
 ## Findings
 
-#### 1. "Closes the `${HOME}` spelling, and only that" can shrink the narrowing below what is needed
+#### 1. The A4 fix still tells the narrowing builder there is "nothing to close" for `$HOME`
 
-**Severity:** Medium
-**Location:** DOC:18, DOC:164 (basis: DOC:86-91)
-**Boundary:** B4, B6
-**Move:** 11 (enumerate bypasses)
-**Confidence:** High that the hook approves these; Medium that native matching would prompt for them (not measured)
-**Legibility-target:** the loop building `fix/auto-approve-narrowing`
+**Severity:** Low
+**Location:** DOC:18 (also DOC:180)
+**Boundary:** B4
+**Move:** 11
+**Confidence:** High that the text says this; Low that it causes harm, because the parallel branch already refuses `$HOME`
+**Legibility-target:** the loop building `fix/auto-approve-narrowing`, and any later re-scope of it
 
-DOC:164: "Its criterion 4 is worth keeping for `${HOME}`, where the hook turns a prompt into a run. Its benefit is smaller than its motive says: for `$HOME` the native deny already holds for `cp`, `mv`, `sed -i` and `tee`".
+**Evidence:** DOC:18: "there is nothing to close for `$HOME` with the other four." DOC:180: "Keep it general: P10 shows the same prompt-to-run change for any variable, and for globs and `~user`."
 
-P9 tried only `~`, `$HOME` and `${HOME}`. Criterion 4 covers any target the hook "cannot resolve to a literal path". I fed the shipped hook strings with matching allow rules. It answered `allow` for:
-- `cp a.txt $CLAUDE_CONFIG_DIR/x.json`, plus the quoted and `${…}` forms
-- `tee $D/x.json` and `sed -i s/a/b/ $D`
-- `cp a.txt ~/.qpp/x*.json` and `cp a.txt ~node/.qpp/x.json`
+Pass 1 asked that criterion 4 stay general "`$HOME` included". The fix widened the scope to other variables, globs and `~user`, but left `$HOME` described as needing nothing. That holds only for the measured forms on 2.1.354:
+- DOC:98 says no earlier version was measured.
+- DOC:186 records that the owner's image ran 2.1.316.
+- Native handling of `$HOME` is uneven on 2.1.354 itself. `p8-nohook` shows `echo x > $HOME/.qpp/target.json` PROMPTED, while `cp` to the same path is DENIED.
 
-It gave no answer for `$(echo x)`. The branch's own row shows native matching prompts for an arbitrary variable on a read (`expected/retest-verdicts.tsv`: `p5-rules	PROMPTED	-	'f=x.q092-ca; cat ${f}nary'`). So other variables probably behave like `${HOME}`: prompt natively, run with the hook. A builder who special-cases `${HOME}` leaves those open.
+A builder who exempted `$HOME` on this advice would depend on one version's behaviour. `fix/auto-approve-narrowing` does not do this: its `unresolved` filter matches any `ParamExp`.
 
-The `$HOME` half also rests on one rule form. P9's deny is `Edit(~/.qpp/**)`. Three of the four shipped `Edit` denies use the absolute form (`hooks/wiring.json:142`: `"Edit(/{{CLAUDE_DIR}}/settings*.json)"`), and no P9 row pairs `$HOME` with that form. Native handling is already uneven: `cp … $HOME/…` is DENIED but `echo x > $HOME/…` is PROMPTED.
+**Recommendation:** In DOC:18 or DOC:180, add: "keep plain `$HOME` in the refused set anyway; the native deny was measured for these four commands on 2.1.354 only."
 
-Mitigation: for the shipped policy paths, the trusted-writes guard denied `cp` and `install` in every spelling I tried, including `$CLAUDE_CONFIG_DIR`. The exposure is other `Edit` denies.
+#### 2. "The short id worked here as the long one did" is wider than what was run
 
-**Recommendation:** Say that `${HOME}` is the only unresolvable spelling *measured*, and that criterion 4 should stay general (any variable, glob or `~user` target, `$HOME` included). Add that `$HOME` was measured against a `~/` rule only.
-
-#### 2. F3 is called "the candidate to beat", but turning off the policy plugin itself was not tried or listed
-
-**Severity:** Medium
-**Location:** DOC:116, DOC:118, DOC:170
-**Boundary:** B5, B6
-**Move:** 5, 11
-**Confidence:** Medium (the gap is certain; whether the bypass works is unknown)
-**Legibility-target:** the mod-gap design pass; owner on Q-474
-
-DOC:116: "a non-managed settings file cannot switch it off". F4 only set the option to `false`. F3's enforcement is done by a plugin, as the log shows: `judged by cc-plugin-sec-default: hooks module left out by cc-plugin-sec-default`. The untested question is whether user-tier `enabledPlugins: {"cc-plugin-sec-default@builtin": false}`, or `claude plugin disable`, unseats it.
-
-This can happen by accident. The 2.1.353 changelog says: "Changed `claude plugin disable --all` to leave built-in plugins that are on by default alone; if an earlier run turned one off, run `claude plugin enable cc-plugin-<name>@builtin`". So built-ins could be turned off from the user tier. "What it does not prove" (DOC:118) omits this.
-
-**Recommendation:** Limit DOC:116 to "setting the option to false in a `--settings` file did not switch it off". Add plugin disable (settings key and CLI) to "does not prove" and to the design pass's test list.
-
-#### 3. The replacement line uses the newer plugin id, which can fail open silently on an older release
-
-**Severity:** Medium
-**Location:** DOC:167-169 (also DOC:106, DOC:112)
-**Boundary:** B5, B6
-**Move:** 3 (error path)
-**Confidence:** Medium
+**Severity:** Low
+**Location:** DOC:185 (basis: `RUN/tools/modgap-managed-flag.sh.txt:100,103,110,115,119`; `RUN/tools/modgap-deny-managed.sh.txt:15`)
+**Boundary:** B5
+**Move:** 5
+**Confidence:** High on the coverage gap; Low that the ids behave differently
 **Legibility-target:** whoever writes the corrected Q-474 paste or bakes the file
 
-DOC:168 tells the owner to write `"cc-plugin-sec-default@builtin"`. The 2.1.354 binary's own help text for `prependPlugins` says: "Name it there as sec-default@builtin, the id every release reads, for as long as any machine in the organization may run a release from before its rename; a release that knows the new id reads either." That sentence is about `prependPlugins`; applying it to `pluginConfigs` is my inference.
+**Evidence:** DOC:185: "The short id worked here as the long one did." The denied-Read variant is `run pluginopt '{"pluginConfigs": {"cc-plugin-sec-default@builtin": ...`.
 
-DOC:112 already records that the short id works, and phase `flag-pluginopt-short` shows all four mods not loaded. On a release after 2.1.328 but before the rename, the long id would probably be ignored and every mod would load. The image has lagged before (2.1.316). A baked file that is silently inert breaks constraint H2 ("nothing ships present-but-inert").
+The JSON the doc recommends uses the short id. That id was tested only on the four load paths. These ran with the long id only:
+- the denied-Read check (2c)
+- F4 (option set to `false` elsewhere)
+- F7 and F8 (plugin turned off)
 
-**Recommendation:** Recommend `sec-default@builtin`, or state the rename risk. Say that any shipped managed file needs a check that a planted mod is refused on the image's actual version.
+fc-summary lists this as a caveat, not as an item being fixed. It matters because this is the line someone will ship. In both short-id phases the log shows the same plugin (`[cc-plugin-sec-default]`) refusing all four mods, so equivalence is likely.
 
-#### 4. "`allowManagedHooksOnly` should be ruled out" drops the condition under which it is safe
+**Recommendation:** Change to "The short id stopped the mods on all four load paths too; the denied-Read check and F4, F7 and F8 used the long id only."
 
-**Severity:** Medium
-**Location:** DOC:170 (basis: DOC:109)
-**Boundary:** B5, B6
-**Move:** 5
-**Confidence:** High that the condition was dropped; Medium that the alternative is better
+#### 3. The recommended check targets the image's version, but the running engine can be a different one
+
+**Severity:** Low
+**Location:** DOC:185-186
+**Boundary:** B5
+**Move:** 4 (check and use on different versions)
+**Confidence:** Medium
 **Legibility-target:** the mod-gap design pass
 
-DOC:170: "`allowManagedHooksOnly` (F6) should be ruled out: it also switches off every hook that is not managed, this repo's guards included". The measurement is sound: s2 and s4 were read and the hook log is empty. But it tested the key with no managed hooks present.
+**Evidence:** DOC:185: "Whatever file ships needs a check, on the image's own version, that a planted mod is refused." DOC:186: "A build-time check in the image work could show the same without an owner paste."
 
-The mod-gap doc, item 1, already says this key "is safe only with item 5's managed guard wiring", meaning the guards are wired from the same root-owned file. That combination was not probed. It may be the stronger design: F6's log shows the engine itself refusing the mods (`not loaded: only managed plugins and built-in plugins run`), which may not depend on the policy plugin in finding 2. Ruling it out removes the fallback if F3 can be switched off.
+Q-474 on main records both versions: the host run printed `version: 2.1.316` while "the container is on 2.1.354". It also says the image's version "can be older than the one your running container has updated itself to". A build-time check therefore proves the file works on an engine the session may no longer run. DOC:174 records that the flag form "fails quietly", so a file that stopped working might give no visible sign either. DOC:187 mentions the node-owned engine as a bound, but does not connect it to this check.
 
-**Recommendation:** Change to "rule out on its own; with the guards wired as managed hooks it is untested and stays a candidate".
+**Recommendation:** Say the check must cover the version that actually runs. Either pin the engine and turn off the updater in the same change (already in the mod-gap doc's item 1), or repeat the check after an update.
 
-#### 5. The changelog quote omits that 2.1.328 is about embedding apps
+#### 4. P10's `~node` rows name the real home, with only the stub shell in between
 
-**Severity:** Low
-**Location:** DOC:113, DOC:169
-**Boundary:** B6
-**Move:** 1
+**Severity:** Informational
+**Location:** `RUN/harness/p10-cmds.json.txt:32-36`
+**Boundary:** B1
+**Move:** 3
 **Confidence:** High
-**Legibility-target:** owner reading Q-474
-
-DOC:113 quotes "switch on the policy plugin's `allowManagedModsOnly` option". The full line is: "Added support for **apps that embed Claude Code** to switch on the policy plugin's `allowManagedModsOnly` option; an admin's managed settings still win" (my emphasis). So 2.1.328 dates the embedding-app route, which is probably what `--managed-settings` is. It does not date the file route. The dropped half also mildly supports the file form.
-
-**Recommendation:** Quote the whole line and tie 2.1.328 to the embedding route.
-
-#### 6. "No network" is asserted, not shown, for the logged-out mod probes
-
-**Severity:** Low
-**Location:** DOC:35; `RUN/tools/modgap-load.sh.txt:25-27`; `RUN/tools/modgap-managed-flag.sh.txt:27-30`
-**Boundary:** B2
-**Move:** 1
-**Confidence:** High on the missing settings; Low that anything was sent
 **Legibility-target:** the next re-run
 
-DOC:35: "so no model, network or quota was used". `modgap-load.sh` sets neither `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` nor a fake `ANTHROPIC_BASE_URL`; every other session-starting script here sets the first. `modgap-managed-flag.sh` sets the first but no fake URL, and its debug log has "Starting background startup prefetches". No model or quota use is well supported ("Not logged in" envelopes). I found no log line showing a connection.
+**Evidence:** `"install a.txt ~node/.qpp/target.json"` and `"ln -sf a.txt ~node/.qpp/target.json"`. Both came back RAN, meaning they were handed to the shell.
 
-**Recommendation:** Add the variable to `modgap-load.sh`, and say "no model or quota; non-essential traffic was not disabled in the load probe".
+Every other target resolves inside the temp `HOME`, or, for the unset `$D`, to `/target.json`, which `node` should not be able to write. Nothing was written here: the stub runs nothing, and P0 aborts the run if the stub is not used. `/home/node/.qpp` does not exist, so even a real shell would have failed.
+
+**Recommendation:** Optional: add a one-line comment in `run-all.sh` beside P10 saying these rows depend on the stub.
+
+## Pass-1 security fixes
+
+| Row | Fix | Verdict |
+|---|---|---|
+| A4 | P10 added; DOC:18 and DOC:180 widened | Right, nearly complete. Other variables, globs, `~user` and the `//**/` deny form are measured, and all 140 P10 verdicts reproduce. The `$HOME` clause remains (finding 1). |
+| A5 | F7 and F8 added; DOC:130 limited | Right and complete. In both phases the liveness hook ran, all four mods were refused, and the log says `seated outermost: this machine has managed settings`. DOC:130 names the untested user-settings-file case. |
+| A6 | Short id recommended, plus a shipped-file check | Right. The 2.1.354 binary has the quoted text, "the id every release reads". Findings 2 and 3 tighten the surrounding claims. |
+| A7 | `allowManagedHooksOnly` ruled out "on its own" only | Right and complete. The F6 log shows the engine refusing the mods, while the policy plugin logs `admitted`. That supports DOC:187's "there the engine itself refuses the mods". |
+
+## Advice checked
+
+- **Q-474 JSON:** it parses, and it has no `%` or single quote, so it drops into the paste's `printf '…\n'` unchanged. DOC:132 correctly says a file may behave differently from the flag.
+- **`allowManagedHooksOnly`:** sound. The 2c output shows s2 and s4 read and an empty hook log.
+- **Narrowing scope:** sound for the six commands. The parallel branch lists what remains (`dd`, `rsync`, `install`/`ln -sf` run natively) and also covers `cd` to an unresolvable path.
+
+## Leak scan
+
+I searched every added line of the full diff:
+
+| Pattern | Hits |
+|---|---|
+| `sk-ant-`, `gh[pousr]_`, `github_pat_`, `AKIA`, `xox?-`, `npm_`, `eyJ…`, `BEGIN` blocks, `Bearer`, and `accessToken`/`refreshToken`/`oauth_token`/`api_key`/`password`/`secret` assignments | only `sk-ant-qpp-fake`, 4 times |
+| Emails | only `noreply@anthropic.com` |
+| Home paths | only `/home/node`, the container account; the rest are temp-home paths |
+| IPs and URLs | loopback, `claude.com`, and `example.invalid`-style test strings |
+| UUIDs | one, the constant dev-mods folder name |
+
+One truncated scratch path survives masking (`RUN/results/which-code-review/fake-api-paths.txt:20`). It is harmless.
 
 ## Untested bypass candidates
 
-These need a `claude` run, which I was told not to do.
-- User-tier `enabledPlugins` false, or `plugin disable`, for the policy plugin under F3.
-- F3's option set to `false` in the user settings file (already in the fact-check).
-- Native verdict for `cp a.txt $CLAUDE_CONFIG_DIR/…`, `$D/…` and `~user/…` under an `Edit` deny.
-- Native verdict for `cp a.txt $HOME/…` against an absolute `Edit(//…)` deny.
-- `allowManagedHooksOnly` with the guards wired as managed hooks.
-
-By the binary's help text, one unseating route looks closed: with managed settings present, `prependPlugins` is "Only honored from managed settings". Not executed.
+None were run, because they need a `claude` session.
+- The F3 option set to `false` in the user's own settings file (DOC:130 says so).
+- `disableAllHooks` in user settings under F3. The F6 log text suggests it also blocks mods.
+- F7 and F8 with the short id.
+- `cp -t $HOME/.qpp a.txt` and other option-shaped targets under an `Edit` deny.
 
 ## Endorsement Claims
 
-- **Claim:** The trusted-writes guard denies `install` and gives no answer for `ln -sf` on the shipped `Edit` deny paths, as DOC:166 says.
-  **Location:** DOC:166
+- **Claim:** The stored re-test output yields exactly the 564 stored expected verdicts.
+  **Location:** `RUN/expected/retest-verdicts.tsv`
   **Evidence:** executed
-  **Verified:** ran the guard on the user settings file (4 spellings), the local settings file, a hooks file, and both global instruction files, untainted and tainted: `install` and `cp` deny, `ln -sf` no answer.
-  **Not verified:** other `ln` forms (`ln -s -f`, `ln -t`).
-  **route: code-fact-check**
-- **Claim:** No tracked JSON file outside `runs/` has a `Bash(install…)`, `Bash(ln…)` or `Bash(*)` allow rule.
-  **Location:** DOC:166
-  **Evidence:** executed
-  **Verified:** grep over tracked JSON-named files outside `runs/`.
-  **Not verified:** the owner's live settings file; 18 bare `"Bash"` strings matched and I did not classify them.
-- **Claim:** The committed outputs hold no match for a real credential or account identifier.
-  **Location:** all 54 files
-  **Evidence:** executed
-  **Verified:** patterns were `sk-ant-`, `gh[pousr]_`, `github_pat_`, `AKIA`, JWT `eyJ`, private-key headers, oauth/access/refresh token, `Bearer`, e-mail addresses, `accountUuid|organizationUuid|emailAddress|userID`, `/home/<name>`, `/Users/`, password/secret/api key, session URLs, IPv4, 60+ character base64 runs, UUIDs. Hits: the dummy `sk-ant-qpp-fake`, `noreply@anthropic.com`, 127.0.0.1, fixture names such as `secret.txt`, one made-up UUID, and the scratch session number in `BASE=` lines plus one cut path.
-  **Not verified:** secrets of a shape outside these patterns.
-  **route: code-fact-check**
-- **Claim:** Session-starting probes set HOME and the config dir inside a `mktemp` dir and abort if `mktemp` or `cd` fails.
-  **Location:** `RUN/tools/{modgap-*,cr-*,rerun-*}.sh.txt`; `runs/edit-deny-probe-2026-12-15/harness/run-probe.sh.txt`
+  **Verified:** ran `diff-verdicts.sh` in scratch: "564 verdicts, all as expected", exit 0.
+  **Not verified:** a fresh `claude` run.
+- **Claim:** Each script new or changed for this run that starts a session sets `HOME` and `CLAUDE_CONFIG_DIR` under a `mktemp -d` directory it has entered, aborting on failure.
+  **Location:** `RUN/tools/cli-checks.sh.txt:13-22`, `modgap-managed-flag.sh.txt:25-36`, `modgap-deny-fake.sh.txt:18-19,68-74`
   **Evidence:** read-static
-  **Verified:** read each script; sessions use `env -i` with temp values; both fake APIs bind `("127.0.0.1", 0)`.
-  **Not verified:** the re-test's own `run-probe.sh` in the older doc's appendix (I read the Edit-deny copy); the inherited config dir on one version read is already filed.
-- **Claim:** The F0-F6 and P9 tables match the stored outputs.
-  **Location:** DOC:86-109
+  **Verified:** read these scripts in full, plus `run-probe.sh`, which runs P9 and P10. F8's `claude plugin disable` goes through the same `cc()` wrapper.
+  **Not verified:** the Edit-deny harness's inner `run-all.sh`, unchanged by this branch.
+- **Claim:** The model endpoint in the P9, P10 and 2c sessions is `http://127.0.0.1:$PORT` with a fake key; the managed-flag sessions ended "Not logged in".
+  **Location:** `RUN/tools/modgap-deny-fake.sh.txt:72`; `RUN/results/mod-gap/2e-managed-flag.txt`
   **Evidence:** read-static
-  **Verified:** compared with `2e-managed-flag.txt`, the six `2c` files and `p9-matrix.md.txt`.
-  **Not verified:** a fresh run.
+  **Verified:** read the environment blocks and the stored envelopes. The misspelt-flag phase has no envelope because the flag was rejected.
+  **Not verified:** packet-level traffic. `modgap-load.sh` leaves non-essential traffic enabled, which DOC:35 discloses. `cli-checks.sh` output stores exit codes, not envelopes.
 
-## Primitive sweep
+### Primitive sweep
 
-Primitive: text reaching a shell, or a path or config built from a variable (new code)
+Primitive: shell or process execution, and text spliced into executable strings. No `eval`, `sh -c`, `shell=True` or `os.system` in `RUN/tools` or `RUN/harness` (searched). All `.sh` files pass `bash -n`.
 
 | Call site | Source | Guard | Disposition |
 |---|---|---|---|
-| `modgap-managed-flag.sh.txt:54` hook command `touch %s/marker-alive` | S2 | path is a constant plus mktemp characters | cleared |
-| `modgap-managed-flag.sh.txt:54` `LIVE_EXTRA` as `%s` | S1 | literals only | cleared |
-| `modgap-managed-flag.sh.txt:36` path into module source | S2 | same path | cleared |
-| `modgap-managed-flag.sh.txt:58-59` flags via `"$@"` | S1 | separate argv elements | cleared |
-| `modgap-deny-fake.sh.txt:76` `${MANAGED//@T@/$T}` | S1, S2 | quoted array element; no `&` in the path | cleared |
-| `modgap-deny-fake.sh.txt:114` `$LABEL` in output path | S1 | five constant labels | cleared |
-| `modgap-deny-managed.sh.txt:11` | S1 | quoted argv | cleared |
-| `diff-verdicts.sh.txt:9-10` | operator path | quoted; `python3 -I`; `diff --` | cleared |
-| `verdicts.py.txt`, `matrix.py.txt` | S4 | parse and print; no exec or eval | cleared |
-| P9 command strings | S3 | stub shell, P0 canary aborts otherwise | cleared |
+| `modgap-managed-flag.sh.txt:41,60,122` (`$T`/`$W` in mod source and hook commands) | S2 | fixed BASE plus mktemp charset | cleared |
+| `cli-checks.sh.txt:24` (`$W` in a hook command) | S2 | same | cleared |
+| `modgap-managed-flag.sh.txt:64` (unquoted `$CLI_DISABLE`) | S1 | constant plugin id | cleared |
+| `modgap-deny-fake.sh.txt:30-39,54,76` (`$T` in mod source and settings; `@T@` replacement) | S2 | same charset; flag passed as an array | cleared |
+| `modgap-guard.py.txt:35` (`subprocess.run`) | S3 | argv list, no shell; the guard only reads | cleared |
+| `cr-fake.sh.txt:75-91` (scripted Skill call) | S1 | constant JSON; stub shell | cleared |
+| `rerun-retest.sh.txt:24` (`$W` in a `sed` expression) | S2 | same charset | cleared |
 
-## Summary Table
+### Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | Narrowing scope read as `${HOME}` only | Medium | B4, B6 | DOC:18, 164 | High / Medium |
-| 2 | Policy-plugin disable not tested or listed | Medium | B5, B6 | DOC:116-118, 170 | Medium |
-| 3 | Recommended id may fail open on older releases | Medium | B5, B6 | DOC:167-169 | Medium |
-| 4 | `allowManagedHooksOnly` ruled out without its condition | Medium | B5, B6 | DOC:170 | High / Medium |
-| 5 | Truncated changelog quote | Low | B6 | DOC:113, 169 | High |
-| 6 | "No network" not shown for the load probes | Low | B2 | DOC:35 | High / Low |
+| 1 | "Nothing to close" for `$HOME` rests on one version | Low | B4 | DOC:18, 180 | High (text), Low (harm) |
+| 2 | Short-id claim wider than the tests | Low | B5 | DOC:185 | High (gap), Low (difference) |
+| 3 | Check on the image version misses a self-updated engine | Low | B5 | DOC:185-186 | Medium |
+| 4 | `~node` rows depend on the stub shell | Informational | B1 | `p10-cmds.json.txt:32-36` | High |
 
-## Overall Assessment
+### Overall Assessment
 
-The branch changes no enforcement code, and I found no leak, injection or escape from the temp dirs in the code paths read. The measured tables are sound. The risk is in the doc's recommendations, which go further than the rows. Finding 1 matters most, because the narrowing loop is being built in parallel and could stop at `${HOME}`. Findings 2 to 4 should be fixed before anyone writes a managed file from this doc. No new probe is needed to land the branch. Otherwise: no findings within the code paths read; endorsement claims pending execution verification.
+The probes are contained in the code I read, and the committed outputs leak nothing under the patterns above. The security conclusions match the stored evidence. The three Low findings are one-sentence edits to DOC, and none should block landing. The most useful edit is finding 1, because enforcement code is being built from that advice now. There are no blocking findings within the code paths read; the read-static endorsement claims keep the unverified hops named above.
 
 ## Goal-Alignment Note
 
-- **Success criterion restated:** a report in the skill's format, each finding with severity, path:line, quoted evidence and Legibility-target; a list of what was checked and found good; this closing note.
-- **Answered:** (a) containment: good, with finding 6 and the already filed version read; (b) leaks: none found, patterns listed; (c) conclusions: findings 1-5; the `install`/`ln` guard claim confirmed by running the guard; (d) injection in new code: none, sweep above.
-- **Out of scope:** hostile authors or branches (S1); the fact-check items; the older harness beyond the scripts named above. I ran no `claude` session. I ran the repo's two hooks on strings, and searched the installed `claude` binary and changelog as text.
-- **Escalate:** nothing blocks the merge once the text is fixed. Pass finding 1 to the `fix/auto-approve-narrowing` loop now, and findings 2 and 3 to whoever writes the corrected Q-474 paste.
-- **Housekeeping:** I did not modify the worktree, and no process of mine is left. One script and its temp dir remain in `/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-probe-rerun-2-1-354/review-sec1/`. My first attempt at the hook check was refused by the write guard because the command text named policy files. I reran it as a read-only script file, the route the guard's message gives for reads.
+- **Success criterion:** "a report in the security-reviewer skill's format, returned as the final message."
+- **Answered:** scope items (a) to (d), and the check of rubric rows A4 to A7.
+- **Out of scope:** hostile author or branch (constraints S1); the fc-summary wording items; the correctness of `fix/auto-approve-narrowing`, which I read only to see whether it follows DOC's advice.
+- **Escalate:** nothing. No HALT pattern matched.

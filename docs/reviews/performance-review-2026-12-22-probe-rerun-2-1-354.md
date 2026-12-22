@@ -1,125 +1,69 @@
-Commit: 34b2a527
+Commit: 9b05f309
 
-# Performance Review — research/probe-rerun-2-1-354 @ 34b2a527
+# Performance Review — research/probe-rerun-2-1-354 @ 9b05f309 (final pass)
 
-**Scope:** `git diff main...HEAD` (54 new files). Focus: waits, orphaned processes, timeout reach, resource lifecycle, stored-output size.
+**Scope:** `git diff main...HEAD`. Focus: waits, timeouts, orphans and resource lifecycle in the new or changed scripts, plus stored-output size.
 **Date:** 2026-12-22
+**Based on:** `fc-summary.txt` (final fact-check: 0 Incorrect) and the pass 1 rubric. Rows C9 to C11 are treated as settled.
 
-> ⚠️ **No code fact-check report provided.** Performance claims in comments and documentation
-> have not been independently verified. For full verification, run the `code-fact-check` skill
-> first or use the code-review orchestrator.
+**Result: 0 Critical, 0 High, 0 Medium, 0 Low, 1 Informational. Nothing blocks landing.**
 
-(The brief mentions a fact-check, but its text was not given to me.)
-
-**Result: 0 Critical, 0 High, 0 Medium, 2 Low, 2 Informational. Nothing blocks landing.**
+Paths are under `runs/probe-rerun-2-1-354-2026-12-22/` unless they start with `docs/`.
 
 ### Data Flow and Hot Paths
-All scripts are cold: started by hand, about once per Claude Code version. Each starts a loopback fake API (or runs logged out), then runs `claude` sessions one after another under `timeout`, and writes text results.
-- **Sizes:** 39 `run-all.sh` sessions, 22 corpus groups, 17 managed-flag phases.
-- **Also read (outside the diff):** `run-probe.sh`, `driver.py`, `fakeapi.py` and the Edit-deny harness, because the new scripts' timeouts pass through them.
-
-Paths below are under `runs/probe-rerun-2-1-354-2026-12-22/` unless they start with `docs/`.
+Every script is cold: run by hand, about once per Claude Code version.
+- **`cli-checks.sh`:** 7 sequential logged-out `claude` calls, each capped at 60 s, so 7 minutes at worst.
+- **`modgap-managed-flag.sh`:** now 20 phases, one `plugin disable` call and 2 version checks, each capped at 180 s. The first and last debug timestamps in the stored run are 18 s apart.
+- **`run-all.sh`:** now 43 sessions. P10 adds 4 sessions of 35 commands each.
+- **`diff-verdicts.sh`, `compare-editdeny.sh`:** local text comparison with no `claude`, server or network. I ran both on the stored files: 0.04 s and 0.26 s, both exit 0.
 
 ### Findings
 
-#### 1. An expired outer timeout, or a kill by PID, leaves the running session alive while the script goes on
+#### 1. A `claude plugin disable` that hits its cap leaves no trace in the output
 
-**Severity:** Low
-**Location:** `tools/rerun-retest.sh.txt:20-21`; same pattern at `tools/rerun-editdeny.sh.txt:22`
-**Move:** Trace the resource lifecycle
-**Classification:** Macro (process lifetime) / Cold path (manual one-off)
-**Confidence:** High on the mechanism (reproduced with stand-in scripts); Low that it happens in normal use
-**Baseline:** no baseline available — flagged as speculative (no stored run hit the timeout; the logs show `run-all exit: 0`)
-**Legibility-target:** whoever re-runs these scripts on the next version
-
-Evidence:
-- `tools/rerun-retest.sh.txt:20-21`: `timeout 1500 ./run-all.sh > "$RES/run-all.txt" 2>&1` / `echo "run-all exit: $?"`
-- `harness/run-all.sh.txt:8` (excerpt): `timeout 250 ./run-probe.sh "$@" >/dev/null || {`
-
-GNU `timeout` puts itself in a new process group, so the outer signal reaches `run-all.sh` but not the nested `timeout 250` or anything under it.
-
-I reproduced this shape with `sleep` stand-ins:
-- After the outer timeout returned 124, the inner timeout, script, server stand-in and session stand-in were all still running. They ended only when their own inner limit expired.
-- Sending TERM to a script that was running a nested `timeout` ran its EXIT trap (the server died), but the `timeout`ed child lived on.
-
-In `rerun-retest.sh` the script does not stop on 124, so the corpus would start beside the leftover session. The overlap normally ends at the inner 120 s limit. Verdicts should not mix, because each session has its own temp dir, port and `out/` name. The practical risk is a leftover `claude` after someone stops a run by PID, as the doc says happened once.
-
-A related case in the unchanged `driver.py` (`docs/working/research-2026-12-15-permission-premises-retest.md:631`, `p.wait(timeout=60)`): from reading, if `claude` does not exit within 60 s of its result, the exception ends the driver without killing `claude`, and the wrapping `timeout` then returns normally. I did not run this case.
-
-**Recommendation:** No fix needed before landing. Next time the scripts are touched, exit when `run-all.sh` returns 124. Also add one line to "Re-running next time": after stopping a run, check `ps` for a leftover `claude` or `fakeapi.py`.
-
-#### 2. No `timeout` has a `-k`, so each cap holds only if the child obeys TERM
-
-**Severity:** Low
-**Location:** `tools/modgap-managed-flag.sh.txt:30` (new script); also `tools/modgap-deny-fake.sh.txt:80`, `tools/modgap-load.sh.txt:27`, `tools/cr-fake.sh.txt:81-89`, `tools/cr-registry.sh.txt:37`, `tools/rerun-retest.sh.txt:20,26,32`
-**Move:** Trace the resource lifecycle
-**Classification:** Macro (wait with no hard bound) / Cold path
-**Confidence:** High on `timeout` behaviour; Low that `claude` ever ignores TERM (not tested)
+**Severity:** Informational
+**Location:** `runs/probe-rerun-2-1-354-2026-12-22/tools/modgap-managed-flag.sh.txt:65`
+**Move:** Trace the resource lifecycle (what happens when a wait expires)
+**Classification:** Micro / Cold path (one call in a manual probe)
+**Confidence:** High on the mechanism (reproduced with `sleep`); it did not happen in the stored run
 **Baseline:** no baseline available — flagged as speculative
-**Legibility-target:** whoever re-runs these scripts on the next version
+**Legibility-target:** for-author (whoever re-runs the probe on the next version)
 
-Evidence, `tools/modgap-managed-flag.sh.txt:30`: `timeout 180 claude "$@"`
+Evidence: `echo "-- $L: claude plugin disable $k: $(cc "$T" plugin disable "$k" 2>&1 | head -3 | sed "s|$W|W|g")"`
 
-Without `-k`, `timeout` sends TERM once and then waits for the child to exit. In a stand-in test, `timeout 1` around a child that ignores TERM took 4 s, the child's full lifetime. A `claude` build that hangs in its shutdown handler would therefore hang the probe for good, and new builds are exactly what these probes run.
+The exit code is lost in the pipeline. In a stand-in with the same shape, an expired `timeout` printed an empty string and the exit code was 0. The main session does print its code (`:69-71`, "124 = timeout"). If the disable hung, the phase would go on with the plugin still enabled, and "the managed option held" would then be recorded without the disable having happened. The only clue would be blank text after the colon.
 
-**Recommendation:** Use `timeout -k 10 …` in the next copy of these scripts. Not worth re-running the probes for.
+The stored result is not affected: `results/mod-gap/2e-managed-flag.txt:310` reads "✔ Successfully disabled plugin: cc-plugin-sec-default…".
 
-#### 3. The new managed-flag probe has no overall cap
-
-**Severity:** Informational
-**Location:** `tools/modgap-managed-flag.sh.txt:77-107`
-**Move:** Count the hidden multiplications
-**Classification:** Macro (sequential sessions, fixed N) / Cold path
-**Confidence:** High
-**Baseline:** 10.5 s between the first and last debug timestamps in `results/mod-gap/2e-managed-flag.txt` (00:34:18.334 to 00:34:28.870)
-**Legibility-target:** whoever re-runs these scripts on the next version
-
-The script runs 17 phases plus 2 version checks, each capped at 180 s. If every call hung, that is 19 × 180 s = 57 minutes. A phase that times out prints `rc=124` and the script moves on, so a broken build would use up every cap. This resembles the corpus-loop cap already closed as won't-fix, but it is in a new script. The real run took seconds.
-
-**Recommendation:** None required. If wanted, lower the per-call cap to about 30 s, or stop when the `control` phase returns 124.
-
-#### 4. The mod-gap and `cr-*` probes keep their work dirs
-
-**Severity:** Informational
-**Location:** `tools/modgap-managed-flag.sh.txt:20,108`; `tools/modgap-deny-fake.sh.txt:18,115`; likewise the other `mktemp -d "$BASE/…"` scripts
-**Move:** Trace the resource lifecycle
-**Classification:** Micro / Cold path
-**Confidence:** High
-**Baseline:** 55 MB in this run's scratch `tmp/` (`du -sh`, 2026-12-22)
-**Legibility-target:** whoever re-runs these scripts on the next version
-
-Evidence: `W=$(mktemp -d "$BASE/mgflag.XXXXXX") || exit 1`, ending with `echo "workdir: $W"`.
-
-Keeping the dir looks deliberate, since the path is printed for inspection. Each managed-flag run keeps 4 to 8 MB, and five such dirs are there now. Everything is in the session scratchpad, not the repo.
-
-**Recommendation:** None required. Delete the scratch dir after the branch lands.
+**Recommendation:** None required before landing. In the next copy, capture the output and exit code first, then print both.
 
 ### Endorsements (evidence-gated)
-- The fake API server is killed by an EXIT trap set before it starts, in all three scripts that start one directly. `[read: tools/modgap-deny-fake.sh.txt:20-21,62-63; tools/cr-registry.sh.txt:15-21; tools/cr-fake.sh.txt:15-16,27-31]`
-- The wait for the server's port is bounded at 50 tries of 0.1 s, and a missing port file aborts the script. `[read: tools/modgap-deny-fake.sh.txt:64-65; tools/cr-registry.sh.txt:22-23; tools/cr-fake.sh.txt:32-33]`
-- `rerun-retest.sh` now takes stdin from `/dev/null` before starting anything, which addresses the recorder's `in=$(cat)` wait at its source. `[read: tools/rerun-retest.sh.txt:6-8; docs/working/research-2026-12-15-permission-premises-retest.md:817]`
-- Claim to check: raising the re-test cap from 600 s to 1500 s leaves ample room for the 7 added P9 sessions. The doc says each harness takes under two minutes. `[unverified — submitted as claim]`
+- `cli-checks.sh` takes stdin from `/dev/null`, stops if its temp dir cannot be made or entered, and runs every `claude` call through one wrapper with a 60 s cap. `[read: tools/cli-checks.sh.txt:9-22,29,36-43]`
+- `compare-editdeny.sh` and `diff-verdicts.sh` start only short local processes. `compare-editdeny.sh` overwrites the same six files in `tmp/` on each run, so they do not pile up. `[read: tools/compare-editdeny.sh.txt:12-35; tools/diff-verdicts.sh.txt:6-18; tools/verdicts.py.txt:9-27]`
+- The P10 block uses the same `r()` wrapper as every other probe, so each session has the same 250 s outer cap and the run stops on failure. `[read: harness/run-all.sh.txt:7-10,59-61]`
+- Claim to check: the 1500 s cap still fits with P10 added. The slower logged pass, including the corpus, took 194 s on a loaded machine (`results/retest/second-pass.txt`, 17:03:34 to 17:06:48), about 13% of the cap. `[unverified — submitted as claim]`
 
-### Repo-size cost (measured; no finding)
-- The 54 files total 412,045 bytes raw, and 60,960 bytes when each is gzipped alone, which approximates git's cost before deltas.
-- That is about 1.4% of the 29.6 MB already tracked under `runs/`.
-- `corpus-plan.json.txt` and `compare-all.out.txt` are byte-identical to the 2.1.348 copies, so git stores no new blob for them.
-- `expected/retest-verdicts.tsv` (24.5 KB) regenerates exactly from `results/retest/run-all.txt` with `verdicts.py`. It is still worth storing, as the baseline for the next diff.
+### Settled rows: is the fix adequate?
+The re-run note at `docs/working/research-2026-12-22-probe-rerun-2-1-354.md:196` covers C9 and C10. It says to check `ps` for a leftover `claude` or `fakeapi.py`, that the outer `timeout` does not reach the nested one, and that no cap has `-k`. This matches the mechanism pass 1 reproduced. The new scripts follow the same pattern and the same note covers them.
+
+### Stored-output size (measured; no finding)
+- The run directory holds 62 files, 442,345 bytes, or 58,633 bytes with each file gzipped alone.
+- That is about 1.5% of the 29.6 MB tracked under `runs/`.
+- The largest file is `results/edit-deny/run-all.txt` at 110,687 bytes. `expected/retest-verdicts.tsv` is 33,004 bytes for 564 verdicts.
+- Debug output in `2e-managed-flag.txt` is limited to 16 lines of 400 characters per phase (`tools/modgap-managed-flag.sh.txt:80`), so it grows only with the number of phases.
+- The session scratch `tmp/` is 77 MB, outside the repo (settled as C11).
 
 ### Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | Expired outer timeout or PID kill leaves the session running | Low | `tools/rerun-retest.sh.txt:20-21` | High (mechanism) |
-| 2 | No `-k` on any `timeout` | Low | `tools/modgap-managed-flag.sh.txt:30` | High (mechanism) |
-| 3 | No overall cap on the managed-flag probe | Informational | `tools/modgap-managed-flag.sh.txt:77-107` | High |
-| 4 | Work dirs kept | Informational | `tools/modgap-managed-flag.sh.txt:20,108` | High |
+| 1 | An expired `plugin disable` leaves no trace | Informational | `tools/modgap-managed-flag.sh.txt:65` | High (mechanism) |
 
 ### Overall Assessment
-The resource posture suits one-off probes, and storage cost is small. The two Low findings are failure-path gaps in how nested timeouts end, not problems seen in the stored runs. Both can wait for the next copy of the scripts, and no profiling is needed. A `ps` check during this review found no leftover `fakeapi`, `driver.py` or fake-model `claude` process.
+The resource posture suits one-off probes. Each new `claude` call has a cap, the comparison scripts are trivial, and the added storage is small. The one finding is a reporting gap on a path the stored run did not take. No profiling is needed. A `ps` check found no leftover `fakeapi`, `driver.py`, `run-probe` or managed-settings process.
 
 ## Goal-Alignment Note
-- **Success criterion restated:** a report in the skill's format on waits, orphans, timeout reach, resource lifecycle and stored-output size, each finding with severity, path:line, quoted evidence and Legibility-target.
-- **Answered:** all five focus areas. I read every new or changed script in full, plus the harness files they call. The timeout behaviour was tested with stand-ins, not with `claude`. The worktree was not modified, and my test processes have ended.
-- **Out of scope:** the edit-deny duplication and corpus-loop cap (already closed), doc wording, and whether the probe verdicts are correct.
+- **Success criterion restated:** "a report in the performance-reviewer skill's format, returned as the final message."
+- **Answered:** resource lifecycle, waits, timeouts and orphans in `cli-checks.sh`, `compare-editdeny.sh`, `diff-verdicts.sh`, `modgap-managed-flag.sh` and the P10 block, plus stored-output size. I read those scripts in full. I did not run `claude`. The worktree was not modified, and my scratch dirs are removed.
+- **Out of scope:** whether the probe verdicts are correct, the wording items already queued in the fact-check summary, and rows C9 to C11.
 - **Escalate:** nothing.
