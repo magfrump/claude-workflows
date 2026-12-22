@@ -5,11 +5,16 @@
 # difference only counts if neither line is a prefix of the other (summarize.py
 # cuts a result at 220 characters before it masks the temp dir, so the cut
 # point moves with the temp dir's length).
+# SCRATCH must hold tools/normalize.py and results/edit-deny/ (rerun-editdeny.sh's
+# RESULTS_DIR); its tmp/ is used for the masked copies.
+# Exit 1 if the line counts or any full-width line differ.
 # usage: compare-editdeny.sh SCRATCH OLD_RESULTS
 set -u
 S=$(realpath -- "$1") O=$(realpath -- "$2") || exit 1
 N=$S/results/edit-deny
 cd "$S" || exit 1
+mkdir -p tmp || exit 1
+bad=0
 for f in run-all check hook-logs; do
   python3 -I tools/normalize.py "$O/$f.txt" > "$S/tmp/old-$f" || exit 1
   python3 -I tools/normalize.py "$N/$f.txt" > "$S/tmp/new-$f" || exit 1
@@ -23,5 +28,8 @@ print("%s: lines old=%d new=%d; differ at 70 columns: %d; differ at full width: 
       % (name, len(a), len(b), cut, len(full), pref))
 for x, y in full[:20]:
     print("  < " + x[:200]); print("  > " + y[:200])
+sys.exit(1 if full or len(a) != len(b) else 0)
 EOF
+  [ $? -eq 0 ] || bad=1
 done
+exit "$bad"

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copies this unit's outputs and scripts into the branch's runs/ dir, every
 # file with a .txt suffix (drop it to run). In outputs the scratch prefix
-# becomes "S". Harness: run-all.sh (P9 added) and the p9 inputs only; the rest
+# becomes "S". Harness: run-all.sh (P9, P10 added) and their inputs only; the rest
 # comes from the re-test doc's appendix and runs/probe-rerun-2-1-348-2026-12-15/harness/.
 # usage: assemble.sh SCRATCH DEST
 set -u
@@ -15,7 +15,7 @@ for sub in retest edit-deny mod-gap which-code-review; do
     mask "$f" > "$D/results/$sub/${b%.txt}.txt" || exit 1
   done
 done
-for f in run-all.sh "$S"/retest/harness/p9-*.json; do
+for f in run-all.sh "$S"/retest/harness/p9-*.json "$S"/retest/harness/p10-*.json; do
   b=$(basename "$f"); cp -- "$S/retest/harness/$b" "$D/harness/$b.txt" || exit 1
 done
 for f in "$S"/tools/*; do cp -- "$f" "$D/tools/$(basename "$f").txt" || exit 1; done

@@ -52,4 +52,11 @@ for n in p8-nohook p8-ask p8-ask-nodeny p8-allow p8-realhook; do QPP_TIER=user Q
 for n in p9-nohook p9-silent p9-allow p9-realhook p9-nodeny p9-noallow p9-noallow-hookallow; do
   QPP_TIER=user QPP_FIXTURES=1 r "$n" "$n.json" p9-cmds.json
 done
+# P10 (added with P9, after review): targets no literal path can be read from
+# (other variables, globs, ~user) under the same deny, with no hook and with the
+# real hook; and P9's ~, $HOME and ${HOME} spellings against an absolute-form
+# deny, Edit(//**/.qpp/**), the form three of the four shipped denies use.
+for n in p10-nohook p10-realhook p10-absdeny p10-absdeny-realhook; do
+  QPP_TIER=user QPP_FIXTURES=1 r "$n" "$n.json" p10-cmds.json
+done
 claude --version

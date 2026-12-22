@@ -1,5 +1,5 @@
 #!/bin/bash
-# Re-runs the permission re-test (Appendix A plus P8) and its corpus
+# Re-runs the permission re-test (Appendix A plus P8 to P10) and its corpus
 # (Appendix B) from a fresh temp dir, with HOME and CLAUDE_CONFIG_DIR inside it.
 # usage: rerun-retest.sh SRC_HARNESS SRC_CORPUS CHECKOUT RESULTS_DIR
 set -u

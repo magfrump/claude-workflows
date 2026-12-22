@@ -4,6 +4,7 @@
 # (fakeapi-log.py), with the temp config's skills/ linked to the payload as in
 # the container. The fake API records which prompt reached it. No model, no
 # quota; API-key auth instead of the subscription login.
+# CRFAKE_DIR holds fakeapi-log.py (stored in runs/probe-rerun-2-1-348-2026-12-15/harness/).
 # usage: cr-fake.sh HARNESS_DIR CRFAKE_DIR RESULTS_FILE
 set -u
 exec < /dev/null

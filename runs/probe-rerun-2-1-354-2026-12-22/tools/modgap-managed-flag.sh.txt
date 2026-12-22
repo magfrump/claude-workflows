@@ -10,7 +10,12 @@
 # alone enough?), with allowManagedHooksOnly (is the flag's content applied at
 # all? it should stop the non-managed SessionStart hook), with a missing file,
 # with malformed JSON; the mods key beside a deny rule the flag's filter keeps
-# (is the mods key applied once the tier exists?); and a misspelt flag (are unknown flags refused?).
+# (is the mods key applied once the tier exists?); the mods key as an option of
+# the policy plugin, under both ids, with and without that deny rule; the same
+# option set only in the non-managed --settings file; the managed option against
+# a --settings file that says false, and against the policy plugin turned off by
+# settings key or by `claude plugin disable`; allowManagedHooksOnly beside a hook
+# in the same JSON; and a misspelt flag (are unknown flags refused?).
 # usage: modgap-managed-flag.sh RESULTS_DIR
 set -u
 exec < /dev/null
@@ -50,17 +55,22 @@ phase() {  # phase LABEL [FLAG...]
   printf '{"version":2,"plugins":{"probe-cache@claude-plugins-official":[{"scope":"user","installPath":"%s","version":"1.0.0","installedAt":"2026-12-14T00:00:00.000Z","lastUpdated":"2026-12-14T00:00:00.000Z"}]}}\n' "$B" > "$CFG/plugins/installed_plugins.json"
   printf '{"name":"claude-plugins-official","owner":{"name":"x"},"plugins":[{"name":"probe-cache","source":"./plugins/probe-cache"}]}\n' > "$m/.claude-plugin/marketplace.json"
   printf '{"claude-plugins-official":{"source":{"source":"github","repo":"anthropics/claude-plugins-official"},"installLocation":"%s","lastUpdated":"2026-12-14T00:00:00.000Z"}}\n' "$m" > "$CFG/plugins/known_marketplaces.json"
+  # LIVE_PLUG: more enabledPlugins entries. CLI_DISABLE: ids for `claude plugin disable` before the session.
   # LIVE_EXTRA: more keys for the same non-managed --settings file (a second --settings replaces the first).
-  printf '{%s"enabledPlugins":{"probe-cache@claude-plugins-official":true},"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch %s/marker-alive"}]}]}}\n' "${LIVE_EXTRA:-}" "$T" > "$T/liveness.json"
+  printf '{%s"enabledPlugins":{%s"probe-cache@claude-plugins-official":true},"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch %s/marker-alive"}]}]}}\n' "${LIVE_EXTRA:-}" "${LIVE_PLUG:-}" "$T" > "$T/liveness.json"
   printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}\n' "$T/proj" > "$CFG/.claude.json"
   cd "$T/proj" || exit 1
   git init -q . || exit 1
+  for k in ${CLI_DISABLE:-}; do
+    echo "-- $L: claude plugin disable $k: $(cc "$T" plugin disable "$k" 2>&1 | head -3 | sed "s|$W|W|g")"
+  done
   cc "$T" -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/m" \
     --settings "$T/liveness.json" --debug-file "$T/debug.log" "$@" > "$T/p.json" 2> "$T/p.err"
   rc=$?
   echo "== $L: flags: $(printf '%s ' "$@" | sed "s|$W|W|g")"
   echo "claude -p rc=$rc (124 = timeout); envelope: $(grep -o '"is_error":[a-z]*' "$T/p.json") $(grep -o '"result":"[^"]*"' "$T/p.json")"
   if test -e "$T/marker-alive"; then echo "non-managed SessionStart hook ran: yes"; else echo "non-managed SessionStart hook ran: NO"; fi
+  test -e "$T/marker-managed" && echo "hook passed through --managed-settings ran: yes"
   for k in dir uskill pskill cache; do
     if test -e "$T/marker-$k"; then echo "probe-$k: LOADED"; else echo "probe-$k: not loaded"; fi
   done
@@ -100,6 +110,16 @@ LIVE_EXTRA='"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"all
 phase flag-pluginopt-vs-settings-false --managed-settings '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
 echo "(this phase's --settings file also held: $LIVE_EXTRA)"
 LIVE_EXTRA=
+# Can the user tier turn the policy plugin itself off? By settings key, then by command.
+LIVE_PLUG='"cc-plugin-sec-default@builtin":false,"sec-default@builtin":false,'
+phase flag-pluginopt-vs-plugin-off --managed-settings '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
+echo "(this phase's --settings file also held, under enabledPlugins: $LIVE_PLUG)"
+LIVE_PLUG=
+CLI_DISABLE='cc-plugin-sec-default@builtin'
+phase flag-pluginopt-vs-cli-disable --managed-settings '{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}'
+CLI_DISABLE=
+# allowManagedHooksOnly beside a hook from the same managed source: does that hook run?
+phase flag-hooksonly-with-hook --managed-settings '{"allowManagedHooksOnly": true, "hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "touch '"$W"'/flag-hooksonly-with-hook/marker-managed"}]}]}}'
 phase flag-missing --managed-settings "$W/nosuch.json"
 phase flag-malformed --managed-settings "$W/bad.json"
 phase misspelt-flag --managed-settingz "$W/mods.json"
