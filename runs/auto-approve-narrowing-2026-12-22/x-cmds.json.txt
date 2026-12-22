@@ -1,0 +1,1 @@
+["touch","touch x","mkdir d","bats test","bats test x","bats test/foo.bats","python3 tools/skills/foo/bar.py","scripts/tools/x.sh","scripts/tools x","rm x","rm","chmod 644 f","chmod 644"]

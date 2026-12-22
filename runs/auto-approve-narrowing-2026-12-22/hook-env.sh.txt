@@ -1,0 +1,5 @@
+#!/bin/sh
+# Silent test hook: logs the hook's cwd, the input's cwd and CLAUDE_PROJECT_DIR.
+c=$(jq -r '"\(.tool_input.command)\tinput.cwd=\(.cwd)"')
+printf '%s\tPWD=%s\tCLAUDE_PROJECT_DIR=%s\n' "$c" "$(pwd -P)" "${CLAUDE_PROJECT_DIR-unset}" >> "$QPP_T/hook.log"
+exit 0

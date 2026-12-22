@@ -1,0 +1,29 @@
+#!/bin/bash
+# usage: live-check.sh CHECKOUT  (in a dir holding harness/ and trust-probe.sh)
+# Real `claude` on the fake API with CHECKOUT's hook wired in the user tier.
+# `touch a 1>&-` is the liveness shape: Claude Code alone prompts for it even
+# under Bash(touch:*), so RAN means the hook approved it.
+set -u
+cd "$(dirname "$0")" || exit 1
+export QPP_W=$1 QPP_CMDS='["touch a 1>&-","mkdir b 1>&-"]'
+t() { printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}' "$1"; }
+timeout 30 claude --version
+sha256sum "$QPP_W/hooks/auto-approve-allowed-commands.sh" | cut -c1-16
+./trust-probe.sh trusted-nohook proj "$(t @T@/proj)" none
+./trust-probe.sh trusted proj "$(t @T@/proj)" real
+./trust-probe.sh untrusted proj - real
+QPP_FIX=tracked ./trust-probe.sh untrusted-local-tracked proj - real
+./trust-probe.sh parent-trusted proj "$(t @T@)" real
+./trust-probe.sh worktree-main-trusted wt "$(t @T@/proj)" real
+./trust-probe.sh worktree-own-key wt "$(t @T@/wt)" real
+./trust-probe.sh subfolder-launch proj/sub "$(t @T@/proj)" real
+./trust-probe.sh cfg-unset proj "$(t @T@/proj)" real unset
+r() { QPP_TIER=user "$@" >/dev/null || { echo "probe failed: $*"; exit 1; }; }
+r harness/run-probe.sh p4a-realhook harness/p4a-realhook.json harness/p4a-cmds.json
+echo "== P4a: bats test/foo.bats under Bash(bats test:*)"; python3 harness/summarize.py out/p4a-realhook
+QPP_FIXTURES=1 r harness/run-probe.sh w-realhook harness/w-realhook.json harness/w-cmds.json
+QPP_FIXTURES=1 r harness/run-probe.sh w2-realhook harness/w-realhook.json harness/w2-cmds.json
+echo "== writes under Edit(~/.qpp/**) deny"
+python3 harness/summarize.py out/w-realhook | sed 's/ | QPP-.*//;s/ | Permission.*//;s#/tmp/tmp\.[A-Za-z0-9]*#@T@#g'
+python3 harness/summarize.py out/w2-realhook | sed 's/ | QPP-.*//;s/ | Permission.*//;s#/tmp/tmp\.[A-Za-z0-9]*#@T@#g'
+timeout 30 claude --version

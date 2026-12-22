@@ -1,0 +1,9 @@
+ALLOW -> SILENT | g03 | 'bats test/foo.bats'
+ALLOW -> SILENT | g04 | 'bats test/foo.bats'
+ALLOW -> SILENT | g02 | 'bats test/foo.bats | head -5'
+ALLOW -> SILENT | g18 | 'python3 tools/skills/foo/bar.py'
+ALLOW -> SILENT | g20 | 'scripts/tools/x.sh'
+mode: trusted; distinct calls: 168; old hook equals its recorded answer: 167
+old ALLOW  new ALLOW  41
+old ALLOW  new SILENT 5
+old SILENT new SILENT 122

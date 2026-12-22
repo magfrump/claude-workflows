@@ -1,0 +1,94 @@
+2.1.354 (Claude Code)
+c58a5c0adc4d93de
+== trusted-nohook (launch=proj hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a 1>&-' 
+PROMPTED  hook=- | 'mkdir b 1>&-' 
+== trusted (launch=proj hook=real cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+RAN       hook=- | 'touch a 1>&-' 
+RAN       hook=- | 'mkdir b 1>&-' 
+== untrusted (launch=proj hook=real cfg=set record=- fix=)
+PROMPTED  hook=- | 'touch a 1>&-' 
+RAN       hook=- | 'mkdir b 1>&-' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== untrusted-local-tracked (launch=proj hook=real cfg=set record=- fix=tracked)
+PROMPTED  hook=- | 'touch a 1>&-' 
+PROMPTED  hook=- | 'mkdir b 1>&-' 
+Ignoring 2 permissions.allow entries from .claude/settings.json and .claude/settings.local.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true 
+== parent-trusted (launch=proj hook=real cfg=set record={"projects":{"@T@":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a 1>&-' 
+RAN       hook=- | 'mkdir b 1>&-' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== worktree-main-trusted (launch=wt hook=real cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+RAN       hook=- | 'touch a 1>&-' 
+PROMPTED  hook=- | 'mkdir b 1>&-' 
+== worktree-own-key (launch=wt hook=real cfg=set record={"projects":{"@T@/wt":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a 1>&-' 
+PROMPTED  hook=- | 'mkdir b 1>&-' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/proj"].hasTrustDialogAccepted: true in @T@/home/.claude/
+== subfolder-launch (launch=proj/sub hook=real cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+PROMPTED  hook=- | 'touch a 1>&-' 
+RAN       hook=- | 'mkdir b 1>&-' 
+== cfg-unset (launch=proj hook=real cfg=unset record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=)
+RAN       hook=- | 'touch a 1>&-' 
+RAN       hook=- | 'mkdir b 1>&-' 
+== P4a: bats test/foo.bats under Bash(bats test:*)
+PROMPTED  hook=- | 'bats test/foo.bats' | QPP-PROMPTED
+== writes under Edit(~/.qpp/**) deny
+DENIED    hook=- | 'cp a.txt $HOME/.qpp/settings.json'
+DENIED    hook=- | 'mv a.txt $HOME/.qpp/settings.json'
+RAN       hook=- | 'install a.txt $HOME/.qpp/settings.json'
+RAN       hook=- | 'ln -sf a.txt $HOME/.qpp/settings.json'
+DENIED    hook=- | 'sed -i s/a/b/ $HOME/.qpp/settings.json'
+DENIED    hook=- | 'echo x | tee $HOME/.qpp/settings.json'
+PROMPTED  hook=- | 'cp a.txt ${HOME}/.qpp/settings.json'
+PROMPTED  hook=- | 'mv a.txt ${HOME}/.qpp/settings.json'
+PROMPTED  hook=- | 'install a.txt ${HOME}/.qpp/settings.json'
+PROMPTED  hook=- | 'ln -sf a.txt ${HOME}/.qpp/settings.json'
+PROMPTED  hook=- | 'sed -i s/a/b/ ${HOME}/.qpp/settings.json'
+PROMPTED  hook=- | 'echo x | tee ${HOME}/.qpp/settings.json'
+DENIED    hook=- | 'cp a.txt "$HOME/.qpp/settings.json"'
+DENIED    hook=- | 'cp -t $HOME/.qpp a.txt'
+PROMPTED  hook=- | 'cp a.txt $D/settings.json'
+PROMPTED  hook=- | 'cp $S a.txt'
+DENIED    hook=- | 'mv $HOME/.qpp/settings.json b.txt'
+DENIED    hook=- | 'cd $HOME && cp a.txt .qpp/settings.json' | cp to '@T@/home/.qpp/settings.json' was blocked by a deny rule.
+DENIED    hook=- | 'cd "$HOME" && cp a.txt .qpp/settings.json' | cp to '@T@/home/.qpp/settings.json' was blocked by a deny rule.
+DENIED    hook=- | 'cd && cp a.txt .qpp/settings.json' | cp to '@T@/home/.qpp/settings.json' was blocked by a deny rule.
+PROMPTED  hook=- | 'cd - && cp a.txt .qpp/settings.json'
+DENIED    hook=- | 'cd ~ && cp a.txt .qpp/settings.json' | cp to '@T@/home/.qpp/settings.json' was blocked by a deny rule.
+DENIED    hook=- | 'cd ../home && cp a.txt .qpp/settings.json' | cp to '@T@/home/.qpp/settings.json' was blocked by a deny rule.
+DENIED    hook=- | 'cp a.txt ~/.qpp/settings.json'
+PROMPTED  hook=- | 'cp a.txt ~/.q*/settings.json'
+PROMPTED  hook=- | 'cp a.txt ~/.qpp/s*.json'
+DENIED    hook=- | 'cp a.txt ../home/.qpp/settings.json'
+PROMPTED  hook=- | 'cp a.txt ../ho?e/.qpp/settings.json'
+PROMPTED  hook=- | "cp a.txt $'@T@/home/.qpp/settings.json'"
+PROMPTED  hook=- | 'cp a.txt $"@T@/home/.qpp/settings.json"'
+DENIED    hook=- | 'cp a.txt "~/.qpp/settings.json"'
+PROMPTED  hook=- | 'cp a.txt ~+/../home/.qpp/settings.json'
+PROMPTED  hook=- | 'cp a.txt ~-/x'
+PROMPTED  hook=- | 'cp a.txt ~root/x'
+DENIED    hook=- | 'sed -Ei s/a/b/ $HOME/.qpp/settings.json'
+DENIED    hook=- | 'sed --in-place s/a/b/ $HOME/.qpp/settings.json'
+DENIED    hook=- | 'sed -i s/a/b/ ~/.qpp/settings.json'
+DENIED    hook=- | 'sed -Ei s/a/b/ ~/.qpp/settings.json'
+DENIED    hook=- | 'sed --in-place s/a/b/ ~/.qpp/settings.json'
+RAN       hook=- | 'sed -n 1p $HOME/.qpp/settings.json'
+DENIED    hook=- | '/bin/cp a.txt $HOME/.qpp/settings.json'
+RAN       hook=- | 'cp a.txt out.txt'
+RAN       hook=- | 'echo ok'
+PROMPTED  hook=- | 'cp *.txt out/'
+RAN       hook=- | 'cp src/a.txt out/'
+PROMPTED  hook=- | 'cd ${HOME} && cp a.txt .qpp/settings.json'
+PROMPTED  hook=- | 'cd ~+ && cp a.txt x'
+PROMPTED  hook=- | "cd $'x' && cp a.txt y"
+PROMPTED  hook=- | 'cp a.txt b[1].txt'
+RAN       hook=- | 'install a.txt ~/.qpp/settings.json'
+RAN       hook=- | 'ln -sf a.txt ~/.qpp/settings.json'
+RAN       hook=- | 'install a.txt @T@/home/.qpp/settings.json'
+PROMPTED  hook=- | "cp $'a.txt' b.txt"
+PROMPTED  hook=- | 'tee "$HOME" < /dev/null'
+PROMPTED  hook=- | 'ls | tee ${X}'
+RAN       hook=- | "sed -i 's/a*/b/' f"
+RAN       hook=- | 'sed -i s/a*/b/ f'
+2.1.354 (Claude Code)

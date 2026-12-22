@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Replay the recorded corpus (calls.jsonl) through two copies of the hook.
+
+usage: replay.py OLD_HOOK NEW_HOOK trusted|untrusted
+
+Each call runs in a fresh temp dir with the settings files the test had, as a
+git repo at T/proj, with HOME=T/home. "trusted" also writes a trust record for
+T/proj. Counts distinct (rules in force, command) pairs exactly as plan.py
+does (its skip list and its groups), and prints every pair whose answer
+differs. Runs no command under test and never starts claude.
+"""
+import collections
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+S = os.path.dirname(os.path.abspath(__file__))
+OLD, NEW, MODE = sys.argv[1], sys.argv[2], sys.argv[3]
+assert MODE in ("trusted", "untrusted")
+plan = json.load(open(os.path.join(S, "plan.json")))["plan"]
+calls = [json.loads(l) for l in open(os.path.join(S, "calls.jsonl"))]
+
+
+def key_of(c):
+    """plan.py's group key for a call, or None when plan.py skips it."""
+    cmd = c["input"].get("tool_input", {}).get("command") if isinstance(c["input"], dict) else None
+    if not isinstance(cmd, str) or not cmd.strip() or c["args"][:1] == ["parse_commands"]:
+        return None
+
+    def rules(o, k):
+        if o is None:
+            return []
+        if not isinstance(o, dict) or "_unparsable" in o:
+            raise ValueError
+        p = o.get("permissions", {})
+        if not isinstance(p, dict):
+            raise ValueError
+        v = p.get(k, [])
+        if v is None or v is False:
+            return []
+        if not isinstance(v, list):
+            raise ValueError
+        return [x for x in v if isinstance(x, str)]
+    try:
+        if "--permissions" in c["args"]:
+            r = [json.loads(c["args"][c["args"].index("--permissions") + 1]), [], []]
+        else:
+            r = [sum((rules(c[f], k) for f in ("global", "project", "local")), [])
+                 for k in ("allow", "deny", "ask")]
+    except (ValueError, IndexError):
+        return None
+    return json.dumps([sorted(set(x)) for x in r]), cmd
+
+
+def run(hook, c):
+    with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as t:
+        home, proj = os.path.join(t, "home"), os.path.join(t, "proj")
+        cfg = os.path.join(home, ".claude")
+        os.makedirs(cfg)
+        os.makedirs(os.path.join(proj, ".claude"))
+        subprocess.run(["git", "init", "-q", proj], check=True)
+        for o, p in ((c["global"], os.path.join(cfg, "settings.json")),
+                     (c["project"], os.path.join(proj, ".claude", "settings.json")),
+                     (c["local"], os.path.join(proj, ".claude", "settings.local.json"))):
+            if o is not None:
+                with open(p, "w") as f:
+                    json.dump(o, f)
+        if MODE == "trusted":
+            with open(os.path.join(home, ".claude.json"), "w") as f:
+                json.dump({"projects": {os.path.realpath(proj): {"hasTrustDialogAccepted": True}}}, f)
+        env = {"PATH": os.environ["PATH"], "HOME": home, "CLAUDE_PROJECT_DIR": proj}
+        r = subprocess.run(["bash", hook] + c["args"], input=json.dumps(c["input"]),
+                           text=True, capture_output=True, cwd=proj, env=env, timeout=60)
+        return "ALLOW" if '"permissionDecision":"allow"' in r.stdout else "SILENT"
+
+
+group = {json.dumps([p["allow"], p["deny"], p["ask"]]): p["group"] for p in plan}
+seen, tally, same_as_recorded = set(), collections.Counter(), 0
+for c in calls:
+    k = key_of(c)
+    if k is None or k in seen:
+        continue
+    seen.add(k)
+    o, n = run(OLD, c), run(NEW, c)
+    rec = "ALLOW" if '"permissionDecision":"allow"' in c["output"] else "SILENT"
+    same_as_recorded += o == rec
+    tally[(o, n)] += 1
+    if o != n:
+        print("%s -> %s | %s | %r" % (o, n, group[k[0]], k[1]))
+print("mode: %s; distinct calls: %d; old hook equals its recorded answer: %d"
+      % (MODE, len(seen), same_as_recorded))
+for k, v in sorted(tally.items()):
+    print("old %-6s new %-6s %d" % (k + (v,)))
