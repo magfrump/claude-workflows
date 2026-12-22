@@ -5,6 +5,7 @@
 #   1. ${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json (global)
 #   2. <git root>/.claude/settings.json (project shared)
 #   3. <git root>/.claude/settings.local.json (project local)
+# (2 and 3 only when Claude Code would use them: PROJECT RULES NEED TRUST below)
 #
 # Dependencies: shfmt, jq
 #
@@ -51,9 +52,11 @@
 # "allow", or nothing (no output, so Claude Code's own rules and prompt
 # decide; exit 0 on any input Claude Code sends, 4 or 5 on stdin that is not a
 # JSON object, never 2). It never emits "ask", "deny" or "defer". That lets it
-# leave deny rules to Claude Code: a hook "ask" overrides permissions.deny
-# (Claude Code issue #39344), but a hook "allow" does not (host test Q-082,
-# 2026-09-28; decision log row 53). Q-082 did not record the Claude Code
+# leave deny rules to Claude Code: a hook "allow" does not override
+# permissions.deny (host test Q-082, 2026-09-28; decision log row 53; again
+# headless on 2.1.347, 2.1.348 and 2.1.354). A hook "ask" was reported to
+# override it (issue #39344); on those three versions it does not, but never
+# emitting "ask" stays safe if a release regresses. Q-082 did not record the Claude Code
 # version (Q-091 saw 2.1.284 on the host that day) and the image installs
 # @latest: re-run Q-082's test when a Claude Code release changes how a
 # PreToolUse permissionDecision combines with permission rules, or before
@@ -76,12 +79,25 @@
 # shipped rule has that shape). A spelling that never contains the
 # denied string (`~/.claude/.c*`, a variable set by an earlier command) got
 # past both matchers before and still does (Q-070 [1]; a sandbox is the fix).
+# Q-176 recorded no version: on 2.1.347, 2.1.348 and 2.1.354 Claude Code denies
+# all nine of its spellings, so the split-word refusal is now a second line. The
+# hook reads one deny rule, Edit, and only to approve less:
+#
+# WRITE TARGETS. Edit(PATH) deny rules also stop Bash writes to PATH where Claude
+# Code can tell the target. Where it cannot (`cp a ${HOME}/x`, a glob, `cd -`) it
+# prompts, and a hook "allow" made the write run (2.1.354). So when a settings
+# file below denies Edit, a line where cp, mv, install, ln, tee or sed -i, or a
+# cd beside one, has any non-literal argument gets no answer (any, because `$X`
+# can be `-t DIR` and a glob decides the name written). RESIDUALS: other writers
+# (dd, rsync, ...); a sed that gets -i from a variable; Edit denies in settings
+# not read here; and 2.1.354 itself runs an allow-listed `install` or `ln -sf`
+# onto an Edit-denied path, whatever this hook answers.
 #
 # FAILS CLOSED on its inputs: if any settings file below exists but cannot be
 # read, does not hold exactly one JSON object, or has a permissions that is not
 # an object, or a permissions.allow, .deny or .ask (present at all) that is not
 # an array or holds a string with a NUL, no command is approved on that call.
-# deny and ask are shape-checked, never read: Claude Code can ignore a whole
+# All are shape-checked, an untrusted project's too: Claude Code can ignore a whole
 # settings file for an invalid value, and a file it drops should not feed
 # allow rules here. Non-string entries are skipped, not refused: Claude Code
 # drops those with a warning and keeps the file. RESIDUAL: anything Claude Code
@@ -98,12 +114,25 @@
 # settings and --settings files are not read, so their allow rules approve
 # nothing here.
 #
+# PROJECT RULES NEED TRUST. Claude Code ignores a project's allow rules until
+# the user trusts the workspace, and so does the hook (measured on 2.1.354:
+# docs/working/research-2026-12-22-auto-approve-narrowing.md). Trusted means
+# projects[KEY].hasTrustDialogAccepted is true in Claude Code's own record, KEY
+# being the main checkout's root (for a linked worktree too), or the session's
+# folder outside a repository; a trusted parent does not count. settings.json
+# counts when trusted, and only from the folder the session started in
+# (CLAUDE_PROJECT_DIR); settings.local.json when trusted, or when git does not
+# track it (then the user wrote it). What the hook cannot tell is untrusted, so
+# it approves less than Claude Code would for a worktree of a bare repository
+# and for local rules in an untrusted folder outside a repository.
+#
 # RULE SYNTAX. parse_bash_rule reads `Bash(BODY)`, with a trailing legacy `:*`
 # stripped from BODY, or a bare `Bash`; anything else (another tool, no closing
 # paren) is not a Bash rule. An allow rule is a literal command prefix:
-#   Bash(ls)     prefix: `ls`, `ls -la` (not `ls/x`: a bare name never covers a
-#                path under it; `Bash(a/b)` and `Bash(python3 d)` do cover
-#                `a/b/x` and `python3 d/x`)
+#   Bash(ls)     prefix: `ls`, `ls -la`, never a path under it: not `ls/x`, and
+#                not `a b/x` for `Bash(a b:*)` (Claude Code prompts for that on
+#                2.1.347, 2.1.348 and 2.1.354). RESIDUAL: to Claude Code a rule
+#                with no `:*` is exact: `Bash(touch)` prompts for `touch x`
 #   Bash(rm:*)   word prefix: `rm x`, not `rmdir`
 #   Bash(ls *)   literal prefix, not a glob: `ls *` and `ls * -la` (bash then
 #                expands that `*`), never `ls -la` (use `Bash(ls:*)`)
@@ -131,35 +160,94 @@ debug() {
 # Allow prefixes, filled by load_rules. Left empty when a settings file could
 # not be read, so the hook then approves nothing (fail closed).
 ALLOW_PREFIXES=()
+# True when a settings file holds an Edit(...) deny rule (header: WRITE TARGETS).
+EDIT_DENY=false
 
-# The settings files the allow rules come from, in order (header: SETTINGS
-# SOURCES). The global path is resolved exactly as
-# devcontainer-config/link-claude-home.sh resolves DEST, so the file the linker
-# merges into is the one read here.
+# True if Claude Code's own record says the user trusted folder $1. Anything
+# else (no record, unreadable, not one JSON document, another shape or value)
+# is untrusted. An older .config.json, where one exists, is the record Claude
+# Code reads instead.
+workspace_trusted() {
+  local record="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.config.json"
+  [[ -e "$record" ]] || record="${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
+  jq -en --arg key "$1" \
+    '[inputs] | length == 1 and .[0].projects[$key].hasTrustDialogAccepted == true' \
+    "$record" >/dev/null 2>&1
+}
+
+# True if $1/.claude/settings.local.json is the user's own file: git says it is
+# not tracked, and no symlink leads to it. Any other git answer (no repository,
+# an error) counts as "cannot tell". -C .claude, so that a .claude that is its
+# own repository answers for itself; :(icase), because the file system may
+# ignore case.
+local_settings_untracked() {
+  local st=0
+  [[ -L "$1/.claude" || -L "$1/.claude/settings.local.json" ]] && return 1
+  git -c core.fsmonitor=false -C "$1/.claude" ls-files --error-unmatch \
+    -- ':(icase)settings.local.json' >/dev/null 2>&1 || st=$?
+  [[ $st -eq 1 ]]
+}
+
+# Emit the settings files in order (header: SETTINGS SOURCES), each as two
+# NUL-terminated fields: "allow" or "deny-only", then the path. The global path
+# is resolved exactly as devcontainer-config/link-claude-home.sh resolves DEST,
+# so the file the linker merges into is the one read here. A project file is
+# "allow" only when Claude Code would use its allow rules in this session.
 settings_files() {
-  local root
-  root=$(git rev-parse --show-toplevel 2>/dev/null) || root=""
-  printf '%s\0' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" \
-    "${root:-.}/.claude/settings.json" "${root:-.}/.claude/settings.local.json"
+  local root pdir key proot shared=deny-only user_local=deny-only
+  local -a info=()
+  root=$(git rev-parse --show-toplevel 2>/dev/null) || root=$(pwd -P)
+  if [[ ! -e "$root/.claude/settings.json" && ! -e "$root/.claude/settings.local.json" ]]; then
+    : # no project files, so nothing to decide
+  elif [[ "${CLAUDE_PROJECT_DIR:-}" == /* ]] \
+      && pdir=$(cd -- "$CLAUDE_PROJECT_DIR" 2>/dev/null && pwd -P); then
+    # The session's repository root, and the folder its trust is recorded
+    # under: the main checkout for a linked worktree (its git dir differs from
+    # the common one), else the repository root, else the folder itself.
+    mapfile -t info < <(git -C "$pdir" rev-parse --path-format=absolute \
+      --show-toplevel --git-dir --git-common-dir 2>/dev/null)
+    case ${#info[@]} in
+      0) proot=$pdir key=$pdir ;;
+      3) proot=${info[0]} key=${info[0]}
+         if [[ "${info[1]}" != "${info[2]}" ]]; then
+           key=""
+           [[ "${info[2]}" == /*/.git ]] && key=${info[2]%/.git}
+         fi ;;
+      *) proot="" key="" ;;
+    esac
+    if [[ -n "$key" ]] && workspace_trusted "$key"; then
+      [[ "$root" == "$pdir" ]] && shared=allow
+      [[ "$root" == "$proot" ]] && user_local=allow
+    elif [[ "$root" == "$proot" ]] && local_settings_untracked "$root"; then
+      user_local=allow
+    fi
+  fi
+  printf '%s\0' allow "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/settings.json" \
+    "$shared" "$root/.claude/settings.json" \
+    "$user_local" "$root/.claude/settings.local.json"
 }
 
 # One jq program over every existing settings file. The file names are passed
 # twice: as input files, and after --args as $ARGS.positional, so the program
 # can check that each file yielded exactly one document (an empty file yields
 # none, `{}{}` yields two). Any parse error, wrong shape or missing document is
-# a jq error, and the caller then approves nothing. Output records are
-# NUL-terminated allow rules, so a rule string containing a newline stays one
+# a jq error, and the caller then approves nothing. After the names comes one
+# "allow" or "deny-only" per file. Output records are NUL-terminated: "A" plus
+# an allow rule (of an "allow" file only), or "E" when any file denies Edit or
+# Edit(...), so a rule string containing a newline stays one
 # record. permissions.allow, .deny and .ask, when present (even as null or
 # false), must each be an array, and no string in them may hold a NUL;
 # non-string entries are skipped, as Claude Code drops them with a warning.
-# Only allow is emitted; deny rules are Claude Code's (header: DENY RULES ARE
+# Other deny rules are Claude Code's (header: DENY RULES ARE
 # CLAUDE CODE'S). test("\u0000"), not contains(): jq 1.6's contains() matches
 # a NUL needle against every string.
 read -r -d '' SETTINGS_RULES_JQ << 'JQEOF' || true
-[inputs | [input_filename, .]] as $docs
-| if ($docs | map(.[0])) != $ARGS.positional
+($ARGS.positional | length / 2) as $n
+| $ARGS.positional[$n:] as $uses
+| [inputs | [input_filename, .]] as $docs
+| if ($docs | map(.[0])) != $ARGS.positional[:$n]
   then error("each settings file must hold exactly one JSON document") else . end
-| $docs[] | .[1]
+| range($n) as $i | $docs[$i][1]
 | if type != "object" then error("settings file is not a JSON object") else . end
 | if has("permissions") then .permissions else empty end
 | if type != "object" then error("permissions is not an object")
@@ -169,16 +257,17 @@ read -r -d '' SETTINGS_RULES_JQ << 'JQEOF' || true
        elif any(.[]; type == "string" and test("\u0000"))
          then error("NUL inside a permissions.\($k) rule")
        else empty end),
-    ((.allow // [])[] | select(type == "string"))
+    (select($uses[$i] == "allow") | (.allow // [])[] | select(type == "string") | "A" + .),
+    (select(any((.deny // [])[]; type == "string" and test("^Edit(\\(|$)"))) | "E")
   end
 | . + "\u0000"
 JQEOF
 
-# Emit the allow rules of every settings file that exists. Exit non-zero on
+# Emit the records of every settings file that exists. Exit non-zero on
 # any read, parse or shape failure (the caller then approves nothing).
 read_settings_rules() {
-  local -a candidates files=()
-  local f
+  local -a candidates files=() uses=()
+  local f i
   # A relative CLAUDE_CONFIG_DIR resolves against this hook's cwd, not the
   # linker's, so it could name some other directory's settings.json and add
   # its allow rules: fail closed.
@@ -187,7 +276,8 @@ read_settings_rules() {
     return 1
   fi
   mapfile -d '' candidates < <(settings_files)
-  for f in "${candidates[@]}"; do
+  for ((i = 0; i < ${#candidates[@]}; i += 2)); do
+    f=${candidates[i + 1]}
     # A newline in a settings path would split it in `--args` bookkeeping
     # and in debug output; treat it as unreadable rather than missing.
     if [[ "$f" == *$'\n'* ]]; then
@@ -195,14 +285,14 @@ read_settings_rules() {
       return 1
     fi
     if [[ -e "$f" ]]; then
-      files+=("$f")
+      debug "Settings file (${candidates[i]}): $f"
+      files+=("$f") uses+=("${candidates[i]}")
     else
       debug "Settings file not found: $f"
     fi
   done
   [[ ${#files[@]} -eq 0 ]] && return 0
-  debug "Reading rules from: ${files[*]}"
-  jq -nj "$SETTINGS_RULES_JQ" "${files[@]}" --args "${files[@]}" 2>/dev/null
+  jq -nj "$SETTINGS_RULES_JQ" "${files[@]}" --args "${files[@]}" "${uses[@]}" 2>/dev/null
 }
 
 # The parser for `Bash(...)` rule strings. Sets RULE_BARE (the rule is a bare
@@ -230,7 +320,7 @@ add_allow_rule() {
   ALLOW_PREFIXES+=("$RULE_BODY")
 }
 
-# Fill ALLOW_PREFIXES. --permissions replaces the settings files (testing), and
+# Fill ALLOW_PREFIXES and EDIT_DENY. --permissions replaces the settings files (testing), and
 # then they are not read. The reader's status comes from `wait $!`, as for the
 # command parser in main (mapfile's own status is always 0); bash older than
 # 4.4 makes that `wait` fail, which also fails closed. On failure no rule is
@@ -242,7 +332,7 @@ load_rules() {
     debug "Using custom permissions: $CUSTOM_PERMISSIONS"
     # Unreadable --permissions fails safe: no allow rules.
     mapfile -d '' records < <(printf '%s' "$CUSTOM_PERMISSIONS" \
-      | jq -j '.[]? | select(type == "string" and (explode | any(. == 0) | not)) | . + "\u0000"' 2>/dev/null)
+      | jq -j '.[]? | select(type == "string" and (explode | any(. == 0) | not)) | "A" + . + "\u0000"' 2>/dev/null)
   else
     mapfile -d '' records < <(read_settings_rules)
     if ! wait $!; then
@@ -250,7 +340,12 @@ load_rules() {
       return 0
     fi
   fi
-  for rec in "${records[@]}"; do add_allow_rule "$rec"; done
+  for rec in "${records[@]}"; do
+    case $rec in
+      A*) add_allow_rule "${rec#A}" ;;
+      E) EDIT_DENY=true ;;
+    esac
+  done
 }
 
 # Check if a command matches any allowed prefix
@@ -264,14 +359,9 @@ is_command_allowed() {
     # Check if command starts with the allowed prefix
     # "git log --oneline" matches "git log" and "git"
     # "grep -E pattern" matches "grep"
-    # "python3 .claude/skills/foo/bar.py" matches "python3 .claude/skills:*"
-    # The "$allowed/" form is for path-prefix rules ("python3 .claude/skills",
-    # "scripts/tools"). It does not apply to a bare name like "ls": "ls/x" is
-    # a different program, which bash runs from a directory named ls
-    # (decision log row 64). A rule that has an argument or is itself a path
-    # keeps it.
-    if [[ "$full_command" == "$allowed" ]] || [[ "$full_command" == "$allowed "* ]] \
-       || { [[ "$allowed" == *[\ /]* ]] && [[ "$full_command" == "$allowed/"* ]]; }; then
+    # Never a path under the prefix ("bats test" does not cover
+    # "bats test/foo.bats"): Claude Code prompts for that (header: RULE SYNTAX).
+    if [[ "$full_command" == "$allowed" || "$full_command" == "$allowed "* ]]; then
       debug "ALLOWED: '$full_command' (matches '$allowed')"
       return 0
     fi
@@ -618,6 +708,24 @@ def builtins:
    "shopt","source","suspend","test","times","trap","true","type","typeset",
    "ulimit","umask","unalias","unset","wait"];
 def safe_builtins: ["cd","pwd","echo","true","false","type"];
+# A word bash expands to something this filter cannot read off the text: a
+# variable, a glob, $'...', $"...", or a tilde form other than ~ and ~/...
+def quoted: .Type == "SglQuoted" or .Type == "DblQuoted";
+def unresolved:
+  any(.Parts[]?;
+      .Type == "ParamExp"
+      or (quoted and (.Dollar // false))
+      or (.Type == "DblQuoted" and any(.Parts[]?; .Type == "ParamExp"))
+      or (.Type == "Lit" and (.Value | test("[*?\\[]"))))
+  or (.Parts[0] | .Type == "Lit" and (.Value | test("^~[^/]")));
+def cmd_name: (.Args[0] // {}) | lit_word | gsub("\\\\"; "") | sub(".*/"; "");
+def words: (.Args // [])[1:][];
+# The commands whose writes an Edit(...) deny rule is meant to stop (header:
+# WRITE TARGETS). sed only with -i, alone or in a cluster, or --in-place.
+def writer:
+  cmd_name as $n
+  | ($n | IN("cp","mv","install","ln","tee"))
+    or ($n == "sed" and any(words; lit_word | test("^-([nErsuz]*[iI]|-i)")));
 # A word whose quoting or escaping splits its text (Q-177 [3]): Claude Code's
 # deny matcher reads the raw string, so `.cred""entials.json`,
 # `.c\redentials.json` and `$'.c\x72edentials.json'` get past
@@ -627,7 +735,6 @@ def safe_builtins: ["cd","pwd","echo","true","false","type"];
 # printable character (\x72, \162, r, \\; \n, \t and the other control
 # escapes cannot rebuild a filename, so they pass). One shape passes:
 # `-opt=` followed by a single quoted value, as in --format="%h %s".
-def quoted: .Type == "SglQuoted" or .Type == "DblQuoted";
 def opt_value:
   (.Parts | length) == 2 and .Parts[0].Type == "Lit"
   and (.Parts[0].Value | test("^-[^\\\\]*=$")) and (.Parts[1] | quoted)
@@ -647,7 +754,7 @@ def split_word:
       elif .Type == "CallExpr" and ((.Assigns // []) | length) > 0
         then "assignment"
       elif .Type == "CallExpr" then
-        ((.Args[0] // {}) | lit_word | gsub("\\\\"; "") | sub(".*/"; "")) as $name
+        cmd_name as $name
         | if $name == "" or ($name | index("\u0001") != null) then "non-literal command name"
           elif ($name | IN(wrappers[])) then "interpreter or wrapper: \($name)"
           elif ($name | IN(builtins[])) and ($name | IN(safe_builtins[]) | not)
@@ -657,7 +764,14 @@ def split_word:
       else empty end
     elif (.Background // false) or (.Coprocess // false) then "background statement"
     else empty end ]
-| first) as $reason
+| first) as $shape_reason
+| [.. | objects | select(.Type == "CallExpr")] as $calls
+| (if $shape_reason != null then $shape_reason
+   elif $edit_deny and any($calls[]; writer)
+        and any($calls[]; (writer and any(words; unresolved))
+                or (cmd_name == "cd" and any(words; unresolved or lit_word == "-")))
+     then "write to a target that is not a literal path, under an Edit deny rule"
+   else null end) as $reason
 # One jq pass for both answers (performance review: each extra jq process is
 # ~20 ms on every approved call): "REFUSE <reason>", or else one line of byte
 # offsets per redirect for refuses_construct's operator check.
@@ -757,7 +871,7 @@ refuses_construct() {
     debug "Refusing: line continuation"
     return 0
   fi
-  if ! out=$(jq -r "$SHAPE_FILTER" <<<"$ast"); then
+  if ! out=$(jq -r --argjson edit_deny "$EDIT_DENY" "$SHAPE_FILTER" <<<"$ast"); then
     debug "Refusing: shape check failed"
     return 0
   fi
