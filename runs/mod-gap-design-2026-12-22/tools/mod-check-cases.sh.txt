@@ -24,11 +24,20 @@ one "file, malformed" "$S/etc/bad"
 ETCREDIR_NONET=1 one "file, both ids, connect() to any address fails" "$S/etc/both"
 echo "connections it tried in that case: $(grep -c "^connect" "$S/tmp/modcheck.log")"
 t0=$(date +%s%N); bash "$C" --control; echo "untraced, no file, --control: exit $? in $(( ($(date +%s%N) - t0) / 1000000 )) ms"
-echo "-- a claude that is missing, hangs up, or exits 0 doing nothing"
+echo "-- a claude that is missing, does nothing, or stalls or dies part way"
 D=$(mktemp -d "$S/tmp/stub.XXXXXX") || exit 1
 PATH=/usr/bin:/bin bash "$C"; echo "missing: exit $?"
 printf '#!/bin/sh\nexit 0\n' > "$D/claude"; chmod +x "$D/claude"
 PATH=$D:/usr/bin:/bin bash "$C"; echo "does nothing: exit $?"
+part() {  # part LABEL COMMANDS: a claude whose -p run does only COMMANDS
+  printf '#!/bin/sh\ncase "$1" in --version) echo stub;; plugin) exit 0;; -p) %s;; esac\n' "$2" > "$D/claude"
+  CC_MOD_CHECK_TIMEOUT=3 PATH=$D:/usr/bin:/bin bash "$C"; echo "$1: exit $?"
+}
+part "hangs before the hook" 'exec sleep 30'
+part "hangs after the hook" ': > "$TMPDIR/alive"; exec sleep 30'
+part "dies after the hook" ': > "$TMPDIR/alive"; kill -9 $$'
+part "hangs after one mod loaded" ': > "$TMPDIR/alive"; : > "$TMPDIR/loaded-m1"; exec sleep 30'
+part "finishes, no mod loaded" ': > "$TMPDIR/alive"; echo "{\"type\":\"result\"}"; exit 1'
 echo "-- does 'claude plugin validate' notice a dud mod?"
 for k in good syntax event nofile nomanifest; do
   M=$D/$k; mkdir -p "$M/.claude-plugin" "$M/hooks" "$D/cfg" || exit 1

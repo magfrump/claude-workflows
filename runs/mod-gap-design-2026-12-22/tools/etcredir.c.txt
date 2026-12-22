@@ -1,12 +1,12 @@
 /* Test only. Runs a command under ptrace, and when any of its threads or child
- * processes passes the kernel a path at or under /etc/claude-code, points that
- * one argument at the same path under TO instead. It stands in for a root-owned
+ * processes opens, stats, checks access to or reads a link at a path at or under
+ * /etc/claude-code, points that one argument at the same path under TO instead. It stands in for a root-owned
  * file the sandbox cannot create: it changes no file and no program, and every
- * other system call passes untouched. A libc-level shim (LD_PRELOAD) was tried
+ * other system call (chdir, for one) passes untouched. A libc-level shim (LD_PRELOAD) was tried
  * first and was not enough: claude makes some file calls without libc.
  * Each redirected call is appended to LOG, so a run can show that the program
  * asked for the path. x86-64 Linux only.
- * Build: gcc -O1 -Wall -o etcredir etcredir.c
+ * Build: gcc -O1 -Wall -o SCRATCH/etcredir etcredir.c (the scripts look for it there)
  * With ETCREDIR_NONET=1, every connect() to an IPv4 or IPv6 address fails with
  * ENETUNREACH and is logged, as in a container with no network.
  * usage (TO absolute): etcredir TO LOG COMMAND [ARG...] ; exits with COMMAND's status */

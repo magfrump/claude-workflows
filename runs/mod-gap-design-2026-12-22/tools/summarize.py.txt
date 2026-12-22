@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One line per phase of managed-file.txt.  usage: summarize.py RESULTS/managed-file.txt"""
+"""One line per phase of managed-file.txt, plus any stderr or connect lines.  usage: summarize.py RESULTS/managed-file.txt"""
 import re
 import sys
 

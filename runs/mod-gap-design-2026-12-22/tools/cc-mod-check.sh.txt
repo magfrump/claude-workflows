@@ -5,7 +5,8 @@
 #   no argument: the managed file must keep the mod out (image build, each launch)
 #   --control:   the mod must load (image build, before the managed file exists), so
 #                that a later "not loaded" means the file worked, not a dud mod
-# Exit: 0 as expected; 1 the opposite; 3 cannot tell (no session, dud mod, timeout).
+# Exit: 0 as expected; 1 the opposite; 3 cannot tell (no session, one that
+# did not finish, dud mod).
 # Logged out, in a temp HOME and config dir; makes no network request.
 set -u
 exec < /dev/null
@@ -22,16 +23,21 @@ done
 printf '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch %s/alive"}]}]}}\n' "$T" > live.json
 run() {
   env -i PATH="$PATH" HOME="$T/home" CLAUDE_CONFIG_DIR="$T/cfg" TMPDIR="$T" DISABLE_AUTOUPDATER=1 \
-    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout -k 5 60 claude "$@"
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout -k 5 "${CC_MOD_CHECK_TIMEOUT:-60}" claude "$@"
 }
 v=$(run --version 2>&1 | head -1)
 run plugin validate "$T/m1" > validate.out 2>&1 || {
   echo "cc-mod-check: 'claude plugin validate' failed on the probe mod (claude: $v), so this check cannot tell: $(head -c 300 validate.out)" >&2; exit 3; }
 run -p hi --output-format json --tools "" --strict-mcp-config --plugin-dir "$T/m1" --settings "$T/live.json" > out.json 2> err.txt
-if [ ! -e alive ]; then
-  echo "cc-mod-check: no session started on claude $v, so this check cannot tell: $(head -c 300 err.txt)" >&2; exit 3
-fi
 n=0; for m in m1 m2; do [ -e "loaded-$m" ] && n=$((n + 1)); done
+# A mod that loaded is proof by itself. "Not loaded" is proof only if the session ran
+# to its end: the mods load after the settings hook, so a session that stalls or dies
+# in between would otherwise read as refused. The logged-out run always exits 1, so
+# the end is judged by the result object it prints, not by its exit code.
+if [ "$n" -lt 2 ] && ! { [ "$want" = refused ] && [ "$n" -gt 0 ]; } &&
+   ! { [ -e alive ] && grep -q '"type":"result"' out.json; }; then
+  echo "cc-mod-check: the session did not run to its end on claude $v, so this check cannot tell: $(head -c 300 err.txt)" >&2; exit 3
+fi
 case $want$n in
   refused0) echo "cc-mod-check: claude $v refused both planted mods" ;;
   loaded2) echo "cc-mod-check: control: claude $v loaded both planted mods" ;;

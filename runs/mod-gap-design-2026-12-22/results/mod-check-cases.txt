@@ -1,20 +1,30 @@
-no file, --control: exit 0 in 2666 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) loaded both planted mods
-no file: exit 1 in 2423 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED 2 of 2 planted mods: a mod can answer calls the deny rules and hooks refuse
-file, both ids: exit 0 in 2268 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused both planted mods
-file, long id: exit 0 in 2543 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused both planted mods
-file, long id, --control: exit 1 in 2863 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) loaded only 0 of 2 planted mods with no managed file
-file, short id: exit 1 in 3984 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED 2 of 2 planted mods: a mod can answer calls the deny rules and hooks refuse
-file, top-level key: exit 1 in 2794 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED 2 of 2 planted mods: a mod can answer calls the deny rules and hooks refuse
-file, malformed: exit 3 in 598 ms: cc-mod-check: 'claude plugin validate' failed on the probe mod (claude: 2.1.354 (Claude Code)), so this check cannot tell: /etc/claude-code/managed-settings.json: Managed settings document could not be parsed as a JSON object; none of its settings are in effect. Fix or remove it.
-file, both ids, connect() to any address fails: exit 0 in 2307 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused both planted mods
+no file, --control: exit 0 in 2835 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) loaded both planted mods
+no file: exit 1 in 2662 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED 2 of 2 planted mods: a mod can answer calls the deny rules and hooks refuse
+file, both ids: exit 0 in 2781 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused both planted mods
+file, long id: exit 0 in 2247 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused both planted mods
+file, long id, --control: exit 1 in 2929 ms: cc-mod-check: control: claude 2.1.354 (Claude Code) loaded only 0 of 2 planted mods with no managed file
+file, short id: exit 1 in 2998 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED 2 of 2 planted mods: a mod can answer calls the deny rules and hooks refuse
+file, top-level key: exit 1 in 2972 ms: cc-mod-check: claude 2.1.354 (Claude Code) LOADED 2 of 2 planted mods: a mod can answer calls the deny rules and hooks refuse
+file, malformed: exit 3 in 512 ms: cc-mod-check: 'claude plugin validate' failed on the probe mod (claude: 2.1.354 (Claude Code)), so this check cannot tell: /etc/claude-code/managed-settings.json: Managed settings document could not be parsed as a JSON object; none of its settings are in effect. Fix or remove it.
+file, both ids, connect() to any address fails: exit 0 in 3009 ms: cc-mod-check: claude 2.1.354 (Claude Code) refused both planted mods
 connections it tried in that case: 0
 cc-mod-check: control: claude 2.1.354 (Claude Code) loaded both planted mods
-untraced, no file, --control: exit 0 in 1322 ms
--- a claude that is missing, hangs up, or exits 0 doing nothing
+untraced, no file, --control: exit 0 in 1463 ms
+-- a claude that is missing, does nothing, or stalls or dies part way
 cc-mod-check: 'claude plugin validate' failed on the probe mod (claude: timeout: failed to run command 'claude': No such file or directory), so this check cannot tell: timeout: failed to run command 'claude': No such file or directory
 missing: exit 3
-cc-mod-check: no session started on claude , so this check cannot tell: 
+cc-mod-check: the session did not run to its end on claude , so this check cannot tell: 
 does nothing: exit 3
+cc-mod-check: the session did not run to its end on claude stub, so this check cannot tell: 
+hangs before the hook: exit 3
+cc-mod-check: the session did not run to its end on claude stub, so this check cannot tell: 
+hangs after the hook: exit 3
+cc-mod-check: the session did not run to its end on claude stub, so this check cannot tell: S/tools/cc-mod-check.sh: line 24: 369350 Killed                  env -i PATH="$PATH" HOME="$T/home" CLAUDE_CONFIG_DIR="$T/cfg" TMPDIR="$T" DISABLE_AUTOUPDATER=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 timeout -k 5 "${CC_MOD_CHECK_
+dies after the hook: exit 3
+cc-mod-check: claude stub LOADED 1 of 2 planted mods: a mod can answer calls the deny rules and hooks refuse
+hangs after one mod loaded: exit 1
+cc-mod-check: claude stub refused both planted mods
+finishes, no mod loaded: exit 0
 -- does 'claude plugin validate' notice a dud mod?
 good: exit 0: Validating plugin manifest: D/good/.claude-plugin/plugin.json  ⚠ Found 1 warning:    ❯ author: No author information provided. Consider adding author details for plugin attr
 syntax: exit 1: Validating plugin manifest: D/syntax/.claude-plugin/plugin.json  ⚠ Found 1 warning:    ❯ author: No author information provided. Consider adding author details for plugin at
