@@ -506,3 +506,13 @@ Trigger: 14 ideas seeded since the last brainstorm (2026-12-10), 19 with this it
 - Find out why the Edit-deny and getcwd loops record no fix-drift run although `workflows/review-fix-loop.md:125-128` says to run one after each fix batch, and make the step either run or say why it was skipped; without it, decision 031's T4 cannot be told (signal: step 2 of iteration 2026-12-15-2044, T4 cannot tell)
 - Reword the comment at `test/scripts/dev-cycle.bats:962-963` ("no reader takes a range as an answer label"): since 24c3eef7 `--check-answer` takes a range line from an answers file, so it reads stale; the test (range text inside a questions-doc entry) still passes (signal: step 4 spot-check, iteration 2026-12-15-2156)
 - Say in `workflows/review-fix-loop.md` what a loop does when `scripts/lite-review.py` exits non-zero: fall through to the full review pass, as constraint H2 says of a cost-saving pre-step (signal: rubric row C10 of the lite-review list-envelope loop, `docs/working/research-2026-12-15-lite-review-list-envelope.md` "For the dev cycle", merged 79c1c1b8)
+- Require `is_error is False` in `scripts/lite-review.py:317`: a missing or null field reads as success (signal: step 4 spot-check of 79c1c1b8, iteration 2026-12-22-0014 UTC; folded into the roadmap's lite-review hardening Idea)
+
+## Brainstorm 2026-12-21 (iteration 2026-12-22-0014 UTC)
+
+Trigger: a week since the last brainstorm (2026-12-14). Signals read: the 10 seeds since then, this cycle's step 2, 3 and 4 reports, the last cycle record's queue line, the open entries, and Q-474's paste against the local Claude Code changelog. `docs/working/feature-ideas.md` (the listed idea source) has not changed since 2026-03-23 and added nothing. Four ideas, each on the roadmap; no new direction.
+
+- Host probes test the Claude Code that is running, not the image's (signal: Q-474's paste ran 2.1.316 from the image; the changelog first names the key it tests at 2.1.328)
+- Make a version re-probe a script with stored expected verdicts, not a build loop (signal: three re-runs in a week, 2.1.347, 2.1.348 and 2.1.354)
+- Have `--status` print how many briefs fill the queue (signal: iteration 2026-12-16-0008 counted six waiting briefs as filling three slots and wrote none)
+- Flag a review brief whose paths neither the floor nor a never glob refuses (signal: the guard and firewall briefs of 2026-12-15, held for review because of the kind of path)
