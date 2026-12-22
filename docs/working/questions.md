@@ -26,7 +26,7 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, the 917-line hook th... | 2026-12-14 |
+| [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, a 1,073-line hook th... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-486](#q-486--merge-2026-12-14-override-log-prefilter-55d31cfdece5) | you: judgment | Merge the override-log pre-filter at 55d31cfd, with its one known gap (rubric row A1) left for a follow-up ... | 2026-12-15 |
 | [Q-487](#q-487--merge-gate-2026-12-15-git-exec-state-answer-filter-b6bbb898166d) | you: judgment | Merge the git exec-state check's redesign at its new tip b6bbb898, the same design you approved at 235efefa... | 2026-12-15 |
@@ -119,7 +119,7 @@ What it does: it starts a throwaway container from the image your running cc-iso
 
 How to read it: a phase counts only if it prints `session started: yes`. If the key works, all four probes print `LOADED` under `== control` and `not loaded` under `== managed`. Answer with `works`, `does not stop it`, or the pasted output, after the entry's ID.
 
-- **You do not need to run this paste (2026-12-21, iteration 2026-12-22-0127 UTC):** it sets the key in the wrong place. The probe re-run (merged at 0298a02f) found that `allowManagedModsOnly`, the setting that should refuse every mod an administrator did not install, does nothing at the top level of the settings, which is where this paste puts it. It works as an option of Claude Code's built-in policy plugin: passed that way through a launch flag, it stopped the planted mod on all four load paths. The paste also runs the older Claude Code baked into the image. What is still unproven is only whether a root-owned file behaves like the flag. A design loop (brief `docs/working/briefs/2026-12-22-mod-gap-design.md`) is working out a check at image build time, so that you would run nothing, and it will say what becomes of this entry. The paste stays below as a record.
+- **Nothing for you to run (2026-12-21, iteration 2026-12-22-0252 UTC):** your own run of this paste, whose output is in an answers file you have not committed, did its job: on the image's Claude Code 2.1.316 the setting did not stop the mods. The design loop (merged at 46f97a8b) found out why, and what works: the setting has to sit under the built-in policy plugin's long name, `cc-plugin-sec-default@builtin`. In a trace that stands in for a root-owned file, that form kept planted mods out on all five load paths on 2.1.354. The image build and each launch will check it, so no second paste is needed; what is left to observe is in watch Q-494 (`docs/working/watching.md`). To close this entry, answer `Q-474: does not stop it`.
 - **Read:** `docs/working/research-2026-12-15-mod-gap-probe.md` (its Summary, and "For the dev cycle", which this paste is copied from unchanged).
 - **Blocks:** the managed-file part of roadmap Now "Agent: close the mod gap the probe confirmed".
 - **Interim:** nothing changes in the image or the hooks. It can share a sitting with Q-458 (the first-open check's host run) and Q-472 (the lite-review host calls), in any order.
@@ -177,30 +177,28 @@ EOF
 ### Q-475 · auto-approve-hook-keep-retire-or-narrow
 **Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
 
-What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, the 917-line hook that approves Bash commands matching your allow rules so they do not prompt), now that Claude Code's own matching does most of its job?
+What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, a 1,073-line hook that approves Bash commands matching your allow rules so they do not prompt), now that Claude Code's own matching does most of its job?
 
-**If you say no:** the hook stays wired as it is. Its two over-approvals are narrowed as agent work whatever you answer, and its header keeps citing a premise the re-test found obsolete until that unit corrects it.
+**If you say no:** the hook stays wired as it now is, and the three over-approvals listed below stay open.
 
-What the re-test found (merged at ba636a44 on your Q-466 [1]; Claude Code 2.1.347, headless runs only, the interactive screen was not exercised):
-- Of the 168 distinct calls in the hook's own test corpus, the hook approves 45. Claude Code alone runs 30 of those, prompts for 13 and refuses 2.
-- So retiring the hook costs prompts on those 13 shapes (compound one-liners, in the loop's words) and widens nothing.
-- The hook approves two things Claude Code would not: a command allowed only by a project's allow rules in a workspace you have not trusted, and a path under an allowed prefix (`bats test/foo.bats` under a rule for `bats test`).
+Rewritten 2026-12-21 (iteration 2026-12-22-0252 UTC), after the narrowing merged at 54f4eb4c. It landed without a merge entry; an earlier version of this entry said it would cost you one.
 
-The options are the loop's, in its numbers:
+- **What the hook is worth:** of the 168 distinct calls in its own test corpus, it now approves 41 in a project you trust. Measured on 2.1.347, before the narrowing, it approved 45: Claude Code alone ran 30 of those, prompted for 13 and refused 2. So without the hook about a dozen shapes, mostly compound one-liners, would prompt.
+- **Closed by the narrowing:** it no longer approves from a project's allow rules in a folder you have not trusted; a path under an allowed prefix (`bats test/foo.bats` under a rule for `bats test`); or a write whose target it cannot read, when a deny rule for edits exists.
+- **Still open:** it approves three things that Claude Code alone would ask about. (a) `touch x` under a rule for exactly `touch`. (b) A write to a path where you have an "ask" rule for edits. (c) A write outside the project, such as `cp a.txt ~/other.json` when `cp` is allowed.
+- **When it takes effect:** at your next install. Until then sessions run the older hook from the image.
 
 | Option | What it means | Cost to you | If it's wrong |
 |---|---|---|---|
-| **[1] Keep it; fix its comments and the two over-approvals** | The hook stays wired; one unit corrects the stale premise in its comments and narrows the two cases | None: the unit lands on its own review (corrected below) | A 917-line hook stays to maintain against a Claude Code that keeps changing |
-| **[2] Retire it** | After one more corpus run on the then-current version, the hook is unwired and deleted | One merge entry; the 13 shapes prompt again | Frequent compound one-liners prompt; one `git revert` restores the hook |
-| **[3] Keep it, but only for what Claude Code prompts for** | A design unit narrows the hook to the 13-shape class | A design pass, then a merge entry | More hook code, not less |
+| **[1] Keep it, and close the three** | One more unit narrows (a) to (c) | None: it lands on its own review | A long hook stays to maintain against a Claude Code that keeps changing |
+| **[2] Retire it** | After one more corpus run on the then-current version, the hook is unwired and deleted | About a dozen command shapes prompt again | Frequent one-liners prompt; one `git revert` restores the hook |
+| **[3] Keep it, but only for what Claude Code prompts for** | A design unit rebuilds the hook around those shapes | A design pass, then possibly a merge entry | More hook code, not less |
 
-- **Corrected 2026-12-21 (iteration 2026-12-22-0127 UTC):** the table used to say that [1] costs you one merge entry. It does not. A build loop is running the narrowing now (brief `docs/working/briefs/2026-12-22-auto-approve-narrowing.md`), and it lands without a merge entry, because no gate rule asks for one and it only takes approvals away. It also covers a third over-approval, found on 2026-12-15: a write whose target is spelled with a variable such as `${HOME}`, to a path that a deny rule protects. If you want to read it before it lands, say so.
-- **New fact 2026-12-21 (iteration 2026-12-22-0127 UTC):** the hook also approves a write outside the project that Claude Code alone would ask about, such as `cp a.txt ~/other.json` when `cp` is allowed (probe re-run merged at 0298a02f, Claude Code 2.1.354). The narrowing does not cover this one. It counts for [2] or [3]; under [1] it would be a further fix.
 - **Why it's yours:** the hook decides what runs without asking you, on your host and in every session.
-- **Read:** `docs/working/research-2026-12-15-permission-premises-retest.md` (its Summary; "The auto-approve corpus against native matching"; "For the dev cycle").
-- **Blocks:** nothing now. The narrowing does not wait for this (roadmap Now "Agent: narrow the auto-approve hook's two over-approvals").
-- **Interim:** the hook stays, and the two over-approvals are narrowed, which is [1]'s behaviour change and loses nothing under [3].
-- **If the answer differs:** [2] turns the narrowing unit into a removal, if it has not merged yet; [3] starts a design pass after it.
+- **Read:** `docs/working/research-2026-12-22-auto-approve-narrowing.md` ("For the dev cycle"); `docs/working/research-2026-12-15-permission-premises-retest.md` ("The auto-approve corpus against native matching").
+- **Blocks:** nothing now.
+- **Interim:** the narrowed hook stays. No unit for (a) to (c) starts before you answer, since [2] would throw it away.
+- **If the answer differs:** nothing to undo.
 
 ### Q-479 · blocked-2026-12-15-no-workflow-baseline-arm-1
 **Needs:** you: judgment · **Opened:** 2026-12-15 · **Status:** OPEN
@@ -586,7 +584,7 @@ Should the dev cycle ask you before it starts each build loop, as the unmerged p
 
 **If you say no:** the cycle goes back to starting up to three loops at a time without asking, as `docs/dev-cycle.md` on main says today.
 
-The branch `origin/proposal/dev-cycle-attention-for-tokens` (one commit, 6d147331, by a Claude session outside this container) was fetched into this checkout on 2026-12-16 and never merged. No cycle record mentions it. It opens with "Tokens are the constraint again, so the loop now asks before it spends". Not knowing of it, this session started five build loops on 2026-12-21. Four are research and one is a hook fix; the two whose use I have at hand spent about 187,000 and 327,000 tokens, not counting the review agents they started.
+The branch `origin/proposal/dev-cycle-attention-for-tokens` (one commit, 6d147331, by a Claude session outside this container) was fetched into this checkout on 2026-12-16 and never merged. No cycle record mentions it. It opens with "Tokens are the constraint again, so the loop now asks before it spends". Not knowing of it, this session started five build loops on 2026-12-21. Four are research and one is a hook fix; the four whose use was reported spent about 187,000, 288,000, 327,000 and 330,000 tokens, not counting the review agents they started.
 
 What the proposal changes: one loop at a time instead of three; a question to you for each new brief before its loop starts; loops run on the `opus` model; each loop's spend is logged; a brainstorm runs only when you ask. Its own message says that its tests were not run and that two cases are unchecked.
 
@@ -598,6 +596,6 @@ What the proposal changes: one loop at a time instead of three; a question to yo
 
 - **Why it's yours:** only you know how short your quota is, and whether you wrote or asked for the proposal.
 - **Read:** the proposal, with `git show 6d147331`; `docs/roadmap.md`, the Idea "Brainstorm only when Next is short, and gate meta-work dispatch", which records from you on 2026-12-09 that the binding budget is "attention, and now tokens too".
-- **Blocks:** every new build loop. First in line is roadmap Now "Agent: rerun the asks research on 2026-12-09 to 2026-12-20".
-- **Interim:** no new loop starts. The two already running (the auto-approve narrowing and the mod-gap design) finish and are collected.
+- **Blocks:** every new build loop. First in line are the two units that stop planted mods in cc-isolated (roadmap Now "Agent: build the managed settings file that refuses mods"), then roadmap Now "Agent: rerun the asks research on 2026-12-09 to 2026-12-20".
+- **Interim:** no new loop starts. The two that were running have finished and merged (the auto-approve narrowing 54f4eb4c, the mod-gap design 46f97a8b), so nothing is running.
 - **If the answer differs:** nothing to redo; the waiting briefs start when you say.
