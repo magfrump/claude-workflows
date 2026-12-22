@@ -109,11 +109,12 @@ Accept user overrides:
   loop-pass default below)
 
 **Loop-pass default range.** On a `--loop-pass` run with none of the flags above, review only
-what changed since this loop's last review. The loop's rubric is the file with the latest date in
-its name among those whose name is exactly `code-review-rubric-<YYYY-MM-DD>-<branch-slug>.md`
-in `docs/reviews/` (naming per [references/rubric.md](references/rubric.md#deliverable-2-code-review-rubric)).
-Several dated files for one slug are normal, since a new file starts on each new date. Ad-hoc
-suffixes (`-iter2`, `-final`) never count: rubrics must use the canonical name for this range and
+what changed since this loop's last review. The loop's rubric is `docs/reviews/code-review-rubric-<key>.md`,
+`<key>` this review's key per [Output Locations](#output-locations): in a build loop, the one file
+named after its brief's stem; otherwise the file with the latest date among those whose name is
+exactly this review's rubric name with another date in place of the key's date. Several dated files for one branch
+are normal outside a build loop, since a new file starts on each new date. Ad-hoc labels
+(`-iter2`, `-final`) never count: rubrics must use the canonical name for this range and
 the short-circuit marker to work. The rubric's stamp is its first line, `Commit: <sha>`. If that
 file exists, its stamp is an ancestor of HEAD (`git merge-base --is-ancestor <sha> HEAD`) and
 differs from HEAD, the scope is `<sha>..HEAD`, and the partial-scope label below applies. If there
@@ -121,7 +122,7 @@ is no such file, or its stamp is missing, is not an ancestor (including a git er
 or equals HEAD, use full-branch scope. If that file carries a `Loop closed at <sha>` line under
 its `Commit:` line, the previous loop has ended and this pass starts a new one: use full-branch
 scope, treat the file as having no short-circuit marker, and remove both marker lines (if this
-pass updates the same dated file) or leave them out (if it starts a new one). If the branch has no name (detached HEAD), do not guess:
+pass updates the same file) or leave them out (if it starts a new one). If the branch has no name (detached HEAD), do not guess:
 require an explicit `--range` or `--full`. State the scope used and where it came from in the plan
 summary (Step 7). Only the final confirming pass (the one run to declare the branch clean) runs
 without `--loop-pass`, and it keeps the full-branch default; when it is clean, it adds
@@ -449,7 +450,7 @@ Replication converts it into a measured distribution.
 (whose exit rule is [review-fix-loop.md's](../../workflows/review-fix-loop.md#exit-conditions-iterations-13)) runs **k=1**. Run a
 single fact-check agent with the same rich shared brief (step 3b below — brief quality, not k,
 governs systematic recall), saving its report directly as this review's canonical merged report
-`docs/reviews/code-fact-check-report-<date>-<branch-slug>.md` (named per [Output Locations](#output-locations)) with `**Replication:** k=1 (loop pass, decision 031)`
+`docs/reviews/code-fact-check-report-<key>.md` (named per [Output Locations](#output-locations)) with `**Replication:** k=1 (loop pass, decision 031)`
 in the header; skip the merge machinery and the Verdict-stability section. Decision 031 argued that
 resampling across a loop's passes supplies the redundancy k=3 supplies within a pass (1−(1−p)ᴺ ≥
 1−(1−p)³ for N≥3 draws), provided more than one clean pass is required, which the exit rule does not. The **k=3 protocol below applies to every run without `--loop-pass`**:
@@ -493,19 +494,19 @@ For each of the three replicate agents:
    two rich, one lean). k=3 of a weak brief is a weaker instrument than k=1 of a
    strong one; most-severe-wins cannot merge what no replicate found.
 4. Instruct the agent to save its report as
-   `docs/reviews/code-fact-check-report-<date>-<branch-slug>-r<N>.md` (N = 1, 2, 3; named per
+   `docs/reviews/code-fact-check-report-r<N>-<key>.md` (N = 1, 2, 3; named per
    [Output Locations](#output-locations)), with a `Commit: <current HEAD short SHA>` line at the top. This
    per-replicate path is the **only** permitted difference between the three prompts —
    anything else varying would confound the disagreement measurement. (The rich shared
    brief of step 3b is identical across replicates, so it does not violate this clause.)
 
    **Stale-replicate guard:** before dispatching, delete or overwrite any existing replicate
-   of this review, `docs/reviews/code-fact-check-report-<date>-<branch-slug>-r1.md`, `-r2.md`
-   or `-r3.md` (those three names exactly, never a `-r*` glob: another branch's slug can begin
-   with this one's followed by `-r`, as `fix-foo-retry` does `fix-foo`), whose
+   of this review, `docs/reviews/code-fact-check-report-r1-<key>.md`, `-r2-<key>.md`
+   or `-r3-<key>.md` (named per [Output Locations](#output-locations); those three names
+   exactly, never a glob: one over the replicate label matches every review's replicates), whose
    `Commit:` line does not match the current HEAD — these directories are git-tracked, so a
-   fresh worktree inherits earlier runs' replicates, and downstream steps that glob `r*.md`
-   would silently read another run's observations as this run's (the decision-25
+   fresh worktree inherits earlier runs' replicates, and downstream steps that glob over
+   the replicate label would silently read another run's observations as this run's (the decision-25
    rubric-selection failure class). Replicate files under any other name are not this pass's:
    never delete, overwrite or read them. Every later consumer of the replicate reports must match them by `Commit:`,
    never by glob alone. A replicate report with **no** `Commit:` line is treated as
@@ -551,7 +552,7 @@ the no-checkable-claims rationale — an empty or truncated file is not substant
 
 #### Merging replicate verdicts (most-severe-wins)
 
-Produce the canonical `docs/reviews/code-fact-check-report-<date>-<branch-slug>.md` yourself by merging the
+Produce the canonical `docs/reviews/code-fact-check-report-<key>.md` (named per [Output Locations](#output-locations)) yourself by merging the
 replicate reports. This is mechanical collation, not analysis — you are combining verdicts
 the replicates already produced, never adding claims or evidence of your own (Mandatory
 Execution Rule 1 still stands).
@@ -754,8 +755,8 @@ failure).
    full despite the red, with no critic-stage trigger (mechanic 3) and with amber collected.
    The run still implies `--no-gate` and k=1. If no canonical rubric exists yet, or the newest one is closed (`Loop closed at`; the first
    pass of a loop), there is no marker, so the short-circuit is allowed. If rubrics for this
-   branch exist but none has the canonical name, or HEAD is detached, the loop's history cannot
-   be read, so do not short-circuit. When the loop's rubric is a new day's file, the pass that
+   branch exist but none is named with this review's key, or HEAD is detached, the loop's history cannot
+   be read, so do not short-circuit. When the loop's rubric is a new day's file (outside a build loop), the pass that
    creates it copies any marker line, and the [`Fact-check runs:` line](references/rubric.md#deliverable-2-code-review-rubric), from the previous dated file, so both carry forward,
    unless that file is closed (`Loop closed at`), which starts a new loop per Step 1.
 7. **Security on enforcement files.** If the reviewed diff touches an enforcement file (a path
@@ -914,7 +915,9 @@ For each critic agent, you MUST:
 5. Include the fact-check results. If the fact-check report is longer than 200 lines, include
    only the findings rated Incorrect, Stale, or Mostly Accurate — skip Verified claims to
    save context budget.
-6. Instruct the agent to save its critique as `docs/reviews/{critic-name}-review-{date}.md`
+6. Instruct the agent to save its critique as `docs/reviews/<kind>-<key>.md`, its kind as the
+   [Output Locations](#output-locations) tree lists it (`security-review`, never
+   `security-reviewer-review`) and `<key>` this review's key
 7. Require the agent to tag every finding with a **Legibility-target** field
    (`for-author`, `for-orchestrator-synthesis`, or `for-automated-gate`) per
    the [legibility-target tagging](../../patterns/orchestrated-review.md#legibility-target-tagging)
@@ -1011,7 +1014,7 @@ Current task: Run security design review on the diff between the current branch 
   - Branch: feat/auth-token-storage
   - Position in initiative: Step 2 of 4 in the auth-compliance epic; sibling branch feat/session-cleanup waiting on this review.
   - Blocked on: nothing
-Success criterion: A markdown report saved to docs/reviews/security-review-<date>.md, structured per the security-reviewer skill.
+Success criterion: A markdown report saved to docs/reviews/security-review-<key>.md, structured per the security-reviewer skill.
 ```
 
 If any of those facts isn't on hand, omit the corresponding sub-bullet rather than guessing — the fields exist to anchor the critic in real project context, not to be filled for completeness. Do not add other content to the preamble; everything else (scope spec, PR intent, fact-check excerpt, output path, tagging requirements) goes in the role-specific content below it.
@@ -1056,12 +1059,12 @@ verdicts into synthesis.
    the canonical merged report's last claim number + 1 (pass that number in the prompt),
    so the step-4 append continues the report's sequential numbering instead of restarting
    at 1. Instruct it to save the report as
-   `docs/reviews/code-fact-check-submitted-claims-<date>-<branch-slug>.md` with a `Commit: <current HEAD short
+   `docs/reviews/code-fact-check-submitted-claims-<key>.md` (named per [Output Locations](#output-locations)) with a `Commit: <current HEAD short
    SHA>` line. k=1 is deliberate here, not a degradation: these claims were authored by a
    named critic rather than sampled from prose, so Stage 1's verdict-stability rationale
    (**Why three**) does not transfer, and no merge machinery applies.
 4. **Merge.** Append the returned `## Submitted Claims` section to the canonical merged
-   report (`docs/reviews/code-fact-check-report-<date>-<branch-slug>.md`), preserving each verdict's fields
+   report (`docs/reviews/code-fact-check-report-<key>.md`, named per [Output Locations](#output-locations)), preserving each verdict's fields
    (including `Verification mode` and `Scope`) and the submitting critic's name, so every
    downstream consumer — the Confirmed-Good cross-check, the Unified Severity Mapping —
    reads one artifact. This is mechanical collation like the Stage-1 merge; you add no
@@ -1252,7 +1255,7 @@ synthesis; it is the format contract, not background.
 
 ## Deliverable 2: Code Review Rubric
 
-Save as `docs/reviews/code-review-rubric-<YYYY-MM-DD>-<branch-slug>.md`. The template, the
+Save as `docs/reviews/code-review-rubric-<key>.md` (named per [Output Locations](#output-locations)). The template, the
 tier definitions, evidence grounding, the Unified Severity Mapping, the escalation rule, the
 soundness-contradiction and executable-defect channels, the rubric status line, the status
 words a Status cell may use and the carried-forward table are specified in **[references/rubric.md](references/rubric.md)**. Read it before producing the
@@ -1263,38 +1266,67 @@ severity, and Stage 3 cannot be completed correctly without it.
 
 ## Output Locations
 
-Save all review artifacts to `docs/reviews/` in the project root. Create the directory if it doesn't exist. Prior artifacts from an *earlier review* are never overwritten — date-stamping (below) keeps them. Within a single review-fix loop, iterations update the current run's files in place so status tracking works across iterations.
+Save all review artifacts to `docs/reviews/` in the project root. Create the directory if it doesn't exist. Prior artifacts from an *earlier review* are never overwritten — per-review names (below) keep them. Within a single review-fix loop, iterations update the current run's files in place so status tracking works across iterations.
 
 ```
 docs/reviews/
-├── code-review-rubric-<date>-<branch-slug>.md
-├── code-fact-check-report-<date>-<branch-slug>.md      (merged, most-severe-wins — the canonical report)
-├── code-fact-check-report-<date>-<branch-slug>-r1.md   (replicate — audit + Confirmed-Good observation scan)
-├── code-fact-check-report-<date>-<branch-slug>-r2.md   (replicate)
-├── code-fact-check-report-<date>-<branch-slug>-r3.md   (replicate)
-├── code-fact-check-submitted-claims-<date>-<branch-slug>.md  (Stage 2.5 — if critics routed endorsement claims)
-├── security-review-<date>.md
-├── performance-review-<date>.md
-├── api-consistency-review-<date>.md
-├── architecture-review-<date>.md         (if triggered)
-├── test-strategy-review-<date>.md        (if triggered)
-├── tech-debt-triage-review-<date>.md     (if triggered)
-├── dependency-upgrade-review-<date>.md   (if triggered)
-├── ui-visual-review-<date>.md            (if triggered)
+├── code-review-rubric-<key>.md
+├── code-fact-check-report-<key>.md      (merged, most-severe-wins — the canonical report)
+├── code-fact-check-report-r1-<key>.md   (replicate — audit + Confirmed-Good observation scan)
+├── code-fact-check-report-r2-<key>.md   (replicate)
+├── code-fact-check-report-r3-<key>.md   (replicate)
+├── code-fact-check-submitted-claims-<key>.md  (Stage 2.5 — if critics routed endorsement claims)
+├── security-review-<key>.md
+├── performance-review-<key>.md
+├── api-consistency-review-<key>.md
+├── architecture-review-<key>.md         (if triggered)
+├── test-strategy-review-<key>.md        (if triggered)
+├── tech-debt-triage-review-<key>.md     (if triggered)
+├── dependency-upgrade-review-<key>.md   (if triggered)
+├── ui-visual-review-<key>.md            (if triggered)
 ├── override-log.md                (append-only across runs — see "Capturing new overrides")
 ```
 
-When saving review artifacts, include a `Commit: <hash>` metadata line at the top of each file and use date-stamped filenames (e.g., `security-review-2025-01-15.md`) so that results persist across review cycles. **Exception:** `override-log.md` is **append-only** and persists across runs — never overwrite it, never date-stamp it, and never delete entries even when they become stale (mark them with a `~` strikethrough in the `Finding` cell if a reviewer judges them no longer applicable, but keep the row for audit purposes).
+When saving review artifacts, include a `Commit: <hash>` metadata line at the top of each file and use the per-review names below so that results persist across review cycles. **Exception:** `override-log.md` is **append-only** and persists across runs — never overwrite it, never date-stamp it, and never delete entries even when they become stale (mark them with a `~` strikethrough in the `Finding` cell if a reviewer judges them no longer applicable, but keep the row for audit purposes).
 
-**Fact-check reports are named per review, as the rubric is.** The merged report, its
-replicates and the submitted-claims report carry the same `<date>` and `<branch-slug>` as the
-rubric this review writes (the date, and the branch name with `/` replaced by `-`, per
-[references/rubric.md](references/rubric.md#deliverable-2-code-review-rubric)), as in the tree
-above; the stage steps that write and read these files use the same names. Fixed names let
-parallel reviews of different branches overwrite one another's reports; per-review names keep
-each review's record. Within one review-fix loop, each pass rewrites these files in place, as
-it updates the rubric; a new date or branch means new files, and a review never renames,
-moves or deletes another review's reports.
+**Per-review names.** This is the one statement of the rule; Step 1, the stage steps and
+[references/rubric.md](references/rubric.md#deliverable-2-code-review-rubric) use it by its
+`<key>`. Every file in the tree but `override-log.md` is named `<kind>[-r<N>]-<key>.md`: its
+kind as the tree lists it, then `-r<N>` for a fact-check replicate only (a label goes before
+the key, never after it), then this review's key:
+
+- **For a build-loop brief**: when a run with no `--pr` serves a brief,
+  `docs/working/briefs/<stem>.md` (the run's instructions name it, or its `Branch:` line
+  names the branch under review), the key is `<stem>`, the brief's file name without `.md`, e.g.
+  `security-review-2026-12-15-critic-report-names.md`. Every name then ends in `-<stem>.md`,
+  which is what the build-loop gate counts as the loop's own review file (`ownfile` in
+  `scripts/lib/dev-cycle-read.sh`), and the key stays the same for the loop's whole life,
+  across days and dispatches. "In a build loop", here, in Step 1, in the first-red
+  short-circuit and in `references/rubric.md`, means a review keyed this way, whether a loop
+  or a person runs it.
+- **Otherwise**: `<date>-_<branch>`, the review's date, then `-_`, then the branch under
+  review with each `/` written as `..` and every other character as it is: branch `feat/x`
+  gives `security-review-2026-12-15-_feat..x.md` and `feat-x` gives
+  `security-review-2026-12-15-_feat-x.md`. A `--pr <N>` review uses `.pr<N>` in place of the
+  branch (`2026-12-15-_.pr42`), since head branches repeat across forks, and a review with no
+  branch (detached HEAD) uses `.<short HEAD SHA>` (`2026-12-15-_.a1b2c3d`).
+
+Two different reviews never share a name; a later run with the same key continues the same
+review's files, as the loop rules below intend. The kinds are fixed and none is another's
+prefix, and every key starts with a date, which no label does, so `fix/foo-r1`'s merged
+report (`code-fact-check-report-<date>-_fix..foo-r1.md`) is not `fix/foo`'s first replicate
+(`code-fact-check-report-r1-<date>-_fix..foo.md`). A brief's stem holds only lowercase letters,
+digits and hyphens, so no stem key has the `_`. git refuses `..` in a branch name and a `.` at
+the start of any of its parts, so writing `/` as `..` keeps `feat/x` apart from `feat-x`, and
+the `.pr<N>` and detached forms are no branch's. Both key kinds keep the `-` after the date
+that the gate's rubric reader (`rubric_lines` in `scripts/lib/rubric-check.sh`) groups dated
+rubrics by.
+
+Within one review-fix loop, each pass rewrites these files in place, as it updates the rubric
+(git keeps each pass that was committed); a pass adds no label of its own (`-p1`, `-final`),
+since the stage steps and Step 1 read only these names. A new key means new files (outside a
+build loop, a new date or branch). A review never renames, moves or deletes another review's
+reports, and reports written before this rule keep the names they have.
 
 At the end of your chat synthesis, link to all documents.
 
@@ -1337,9 +1369,9 @@ capture format, the append procedure, and why the log is not write-only are in
   upstream critique into the downstream prompt for that pair only.
 - **Be honest about convergence.** Don't present a minority finding as consensus. Convergence
   detection is semantic (overlapping concern in the same code region), not mechanical.
-- **The rubric is designed for re-runs, and is date-stamped per review.** Within one
+- **The rubric is designed for re-runs, and is named per review.** Within one
   review-fix loop, re-runs update the statuses in the same
-  `code-review-rubric-<date>-<branch-slug>.md`. A new date or branch means a new file —
+  `code-review-rubric-<key>.md`. A new key means a new file —
   never overwrite a prior review's rubric, since it is the only durable record of what the
   pipeline surfaced and whether each finding was fixed or waived.
 - **Contextual critics are advisory.** Their findings go to Consider tier and never block merge — with evidence-gated exceptions: the Soundness-Contradiction Channel lifts a qualifying finding to 🟡, terminal there; and a finding confirmed by the Executable-Defect Channel maps through the contextual-critic row of the Unified Severity Mapping (ui-visual Critical→🔴, Major→🟡; test-strategy high→🟡; tech-debt-triage/dependency-upgrade→🟡).
