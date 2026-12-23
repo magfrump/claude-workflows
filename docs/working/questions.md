@@ -26,16 +26,120 @@ The index below is generated — edit entries, not the table.
 <!-- index:start -->
 | ID | Needs | Question | Opened |
 |---|---|---|---|
-| [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | Nothing to answer yet: the research behind this question had the wrong goal and is being redone. What shoul... | 2026-12-14 |
+| [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | Remove the auto-approve hook, now that everything it approved here in 30 days runs without it? | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-512](#q-512--merge-2026-12-15-no-workflow-baseline-arm-94e35b9a7a46) | you: judgment | Merge the no-workflow baseline, now that the lines you asked about are reviewed? | 2026-12-23 |
 | [Q-513](#q-513--merge-2026-12-23-sni-proxy-hold-relays-68845ebfd588) | you: judgment | Merge the network proxy fix, knowing that its one downside is larger than Q-507 told you? | 2026-12-23 |
+| [Q-514](#q-514--merge-2026-12-23-one-clean-pass-ends-loop-c8d937654395) | you: judgment | Merge the review rule you chose in Q-504: a build's review ends after one pass that finds nothing serious, ... | 2026-12-23 |
+| [Q-515](#q-515--write-guard-ask-on-scratch-files) | you: judgment | Let the write guard pass scratch files without asking you? | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the nine merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
 <!-- index:end -->
 
 ## Open
+
+### Q-515 · write-guard-ask-on-scratch-files
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Let the write guard pass scratch files without asking you?
+
+**If you say no:** after any web fetch, agents that write scratch files with certain names or places go on waiting for you.
+
+The write guard (`hooks/guard-trusted-writes.py`) asks before a write to a skill, memory or instruction file once a session has fetched a web page, so that a hostile page cannot plant instructions that later sessions trust.
+- **It is the source of every permission prompt on record here:** 67 in 30 days. None aimed at a file it protects.
+- **30 were shell commands,** two of them held for over an hour. The fix you sent back for a second try (Q-506, builds hanging on an approval nobody sees) turns those into a refusal the agent can work around.
+- **37 were scratch files,** and that fix leaves them. They sat in the session's scratch folder (6, none approved, held 18 to 28 minutes in two stalls) or in a job's own `tmp` folder under `~/.claude/jobs` (31, all approved, half within 34 seconds, the longest after 13 minutes). This question is about these.
+- Allow rules, the auto-approve hook and permission modes cannot lift this ask. A second hook that answers prompts could, but it would have to copy the guard's rules, so the change belongs in the guard.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] pass scratch files** (recommended) | The guard no longer asks about files the Write and Edit tools put in those two folders, unless a repository worktree is checked out there. An ordinary edit to skills, memories and instruction files elsewhere still asks | Reading one merge entry; it arrives with the next release | A planted settings or instruction file could steer, or run commands in, a session started in or below a scratch folder. As far as these records show, only this repo's own test probes start there. If the guard cannot tell one job's folder from another's, a script that another job runs could be replaced too; a shell command can do that today |
+| **[2] stop asking at all** | The guard keeps its outright refusals and drops every ask | The same | A web page could steer an agent into changing a memory, or most skills, with nothing to stop it first. A project's own settings and hooks, which run commands at once, would be left to the `auto` mode classifier, unless you say to keep the ask for those |
+| **[3] leave it** | No change | A prompt for each such write after a fetch | Agents can wait unseen, as two did: 28 minutes on 2026-12-04 and 18 on 2026-12-23. On 2026-12-09 you were asked 31 times |
+
+- **What the ask is worth:** some shell commands already change these files without it. It is a stop on the ordinary edit route, not a wall.
+- **What only [2] adds:** it frees builds that edit a skill, which the cycle now holds back in any session that has fetched a page. Typing `/clear` in that session ends the hold already.
+
+- **Read:** `docs/working/research-2026-12-23-auto-approve-widening.md`, sections 1 and 3.
+- **Interim:** no change to the guard beyond the fix from Q-506.
+- **If the answer differs:** nothing to undo.
+
+### Q-514 · merge-2026-12-23-one-clean-pass-ends-loop-c8d937654395
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Merge the review rule you chose in Q-504: a build's review ends after one pass that finds nothing serious, or at the limit of three passes?
+
+**If you say no:** the two workflow texts keep disagreeing, and each build picks one, as today.
+
+- **What it does:** `workflows/review-fix-loop.md` now states the rule, and it is the only place that does. `workflows/pr-prep.md`, `workflows/parallel-worktrees.md` and four guides point to it instead of giving their own version.
+- **When the third pass finds something and it is then fixed:** the build still stops there, as today. New: it must say in its merge text that no reviewer read those last fixes.
+- **What it costs:** more third passes. Of 11 past builds that stopped after a second pass with findings, 10 would now run one more.
+- **A side effect to know:** fixing a medium finding now costs another pass, while writing down why it can wait does not. That could tempt builds to put off small fixes. It follows from the rule itself, not from this wording.
+- **Also in it:** one sentence that keeps the final pass complete when its fact-check finds errors, and the removal of two stray scripts (`.apir5-probe.sh`, `.apir5-probe2.sh`) committed by accident in September.
+- **This build is its own first case:** its third pass found two medium and four small points. They were fixed, and no reviewer read those fixes. I read the whole wording change.
+- **Tests:** the 32 test files that read the changed texts passed. The build's full run was cut off by its time limit after 231 of 2,985 tests, with no failure. The cycle is running the full health check on this branch, and the next cycle writes the result here.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-one-clean-pass-ends-loop.md`, 0 red and 19 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | Builds follow the one rule once the next release is installed | None beyond the release | More review quota spent, or small fixes put off; one `git revert` undoes it |
+| **[2] drop** | The texts keep disagreeing | None | Builds keep choosing for themselves |
+| **[3] changes needed** | Your note goes back to the build | A later merge question, and your word for one review pass past the limit of three | The disagreement stays until then |
+
+- **Why it's yours:** `workflows/` holds your instruction texts, which never merge without you.
+- **Read:** `git diff refs/heads/main...c8d93765 -- workflows guides`, about 60 changed lines.
+- **Blocks:** roadmap In flight "one clean pass, or the cap, ends a review loop".
+- **Interim:** nothing merges; builds follow one text or the other.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+Self-merge would have refused the three `workflows/` files (instruction texts) and the two deleted dot files.
+
+TIP: c8d9376543958eb88441e0414145e162c7764107
+
+`--check`'s lines other than its 18 `path` lines (all listed by `git diff --name-status refs/heads/main...c8d93765`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-23-one-clean-pass-ends-loop.md c8d9376543958eb88441e0414145e162c7764107 476f1c9a96f4a27e4a0ae3ad6b0094ab2d67c134
+> rubric docs/working/briefs/2026-12-23-one-clean-pass-ends-loop.md: clean docs/reviews/code-review-rubric-2026-12-23-one-clean-pass-ends-loop.md: 0 red and 19 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-one-clean-pass-ends-loop.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-one-clean-pass-ends-loop.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+ok docs/working/briefs/2026-12-23-one-clean-pass-ends-loop.md c8d9376543958eb88441e0414145e162c7764107
+> The workflow texts now agree on when a review-fix loop may stop: after
+> one pass that raises no new Must Fix or Must Address finding and leaves
+> none open, or at the three-pass cap. This follows your answer to Q-504
+> (which of two contradicting texts wins). The rule is stated once, in
+> workflows/review-fix-loop.md under "Exit conditions"; the other texts
+> point there.
+>
+> At the cap: if the third pass had findings and all are now fixed, the
+> loop ends without a cap decision, as before. What is new is that its
+> outcome line must say no pass read those last fixes.
+>
+> This build is such a case. Review ended on its last allowed pass,
+> iteration 3. No pass read the fixes to 0 Must Fix, 2 Must Address and 4
+> Consider findings. They are small wording edits and test pins, commit
+> 1971192e; the tests and the automated check for drift in fixes passed.
+>
+> One known issue ships: the instructions that scripts/build-loop.sh gives
+> each build loop still say "once the review-fix loop is clean", which is
+> narrower than the new rule. That file is outside this brief. The
+> replacement wording is in
+> docs/working/research-2026-12-23-one-clean-pass-ends-loop.md, under
+> "For the dev cycle".
+>
+> Expect more third passes: of 11 past loops that stopped after a second
+> pass with findings, 10 would now run one more.
+>
+> Confidence: high
+> Notes: the full test suite did not finish in ten minutes (231 of 2,985
+> ran, none failing); the 32 suites that read the changed files passed,
+> 447 tests.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
 
 ### Q-513 · merge-2026-12-23-sni-proxy-hold-relays-68845ebfd588
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -210,9 +314,10 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout. Mods (plugin or skill modules that Claude Code loads at session start) still load, ahead of your deny rules, and builds still wait for the whole health check.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `693c714bc18bcab7502cdf1584f6a0b5a55cc0bb`
-- **Health-checked:** the full health check (every test and lint in the repo) passed at 38217994, which holds everything listed below except the newest, `693c714b`, a change to the health check itself. The next cycle checks it. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `215145a999cdbe54b7f67f51036b42c01f44a443`
+- **Health-checked:** the full health check (every test and lint in the repo) passed at d1d2ec8f, which holds everything listed below except the newest, `215145a9`, which adds documents only. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
 - **Merged without your review:**
+  - `215145a9 Merge branch 'research/auto-approve-widening' (build-loop self-merge)`: the research behind Q-475 (whether to remove the auto-approve hook). Documents only; nothing you run changes.
   - `693c714b Merge branch 'fix/health-check-silent-gaps' (build-loop self-merge)`: the health check and the test runner no longer stop, or skip a folder they cannot read, without saying so, and a run that ends early names the check it stopped in. Nothing on your machine runs them by itself.
   - `e28e4d97 Merge branch 'test/three-test-gaps' (build-loop self-merge)`: tests only. A test now lists the exact names each network profile allows, so a comment that turns into an allowed name fails it. Two other tests catch faults they used to miss.
   - `d720aa15 Merge branch 'fix/health-check-missing-tools' (build-loop self-merge)`: the health check now fails, and says what it left out, when `bats` or `shellcheck` is missing or a folder cannot be read. Before, it only warned or said nothing. Nothing on your machine runs it by itself.
@@ -237,9 +342,9 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
   - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` was skipped without a word) is fixed by `2105ca8b`, above.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 84 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..693c714bc18bcab7502cdf1584f6a0b5a55cc0bb`
-- Paths changed outside `docs/`: `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/subtraction-checklist.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 23 paths; under `docs/`: 474 paths.
+- Routine: 86 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..215145a999cdbe54b7f67f51036b42c01f44a443`
+- Paths changed outside `docs/`: `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `guides/subtraction-checklist.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/run-tests.sh`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 23 paths; under `docs/`: 484 paths.
 - **Another paste fits this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -248,7 +353,7 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
 - Ask: after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it (for watch Q-511, the first real run of the mod check at launch)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "693c714bc18bcab7502cdf1584f6a0b5a55cc0bb:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 693c714bc18bcab7502cdf1584f6a0b5a55cc0bb: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "215145a999cdbe54b7f67f51036b42c01f44a443:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 215145a999cdbe54b7f67f51036b42c01f44a443: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
@@ -326,35 +431,32 @@ It passes when the first line ends `"mcp_servers":[]` and the second lists at le
 ### Q-475 · auto-approve-hook-keep-retire-or-narrow
 **Needs:** you: judgment · **Opened:** 2026-12-14 · **Status:** OPEN
 
-Nothing to answer yet: the research behind this question had the wrong goal and is being redone. What should the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`) approve, so that fewer commands stop to ask you?
+Remove the auto-approve hook, now that everything it approved here in 30 days runs without it?
 
-**If you say no:** the hook stays as it is on main. No more narrowing starts.
+You asked (`docs/human-author/answers-12-23-26.txt`, lines 1 to 6) for the research to be redone from the hook's purpose, letting more run without asking. This is the result. How the earlier work drifted from that purpose is in `docs/working/cycles/cycle-2026-12-23.md`, iteration 2026-12-23-2234.
 
-You wrote (`docs/human-author/answers-12-23-26.txt`, lines 1 to 6) that the hook's purpose is to widen what runs without asking, asked what I thought the purpose was, and asked how it drifted.
+**If you say no:** the hook stays, narrowed as it is on main. You would not notice a difference.
 
-**What I thought it was:** a check that must never approve anything Claude Code would have asked about. So each approval beyond Claude Code's own was counted as a fault. That is backwards: a hook that approves only what Claude Code already approves does nothing.
+The hook (`hooks/auto-approve-allowed-commands.sh`) was added in July so that piped and compound commands made of allowed parts would run without asking. Claude Code has since learned to do that itself.
+- **In use:** in 30 days it approved 8 of 65,154 shell commands here. All 8 run without it.
+- **Why so few:** your sessions run in Claude Code's `auto` mode, where a classifier decides instead of asking you. What did stop to ask you came from a different hook, the write guard. Q-515 (let the write guard pass scratch files) asks about that one, and it is where more can run without asking.
+- **Outside `auto` mode:** of 400 real commands, 323 would ask. The hook saves none of those with this project's rules, and 10 if it is also given eight rules for `cd`, `ls`, `wc` and reading git.
 
-**How it drifted:**
+**What would change the recommendation:** if you work outside `auto` mode in any project, [2] is worth more there.
 
-| When | What happened | Effect |
-|---|---|---|
-| 2026-07-09, `6818d351` | The hook is added, to approve piped and compound commands made of allowed parts, because Claude Code could not match those | Widens, as you intended |
-| 2026-07-30, decision log row 23 | To justify turning it on by default, it is described as one that "widens nothing", since it only follows your allow rules | The purpose starts to read as a limit |
-| 2026-09-26, Q-070 (a review got the hook to approve sending out the login file) | You chose to add deny rules and a sandbox. You did not choose the other option, narrowing the hook | The hook is now treated as a security boundary |
-| 2026-09-28, decision log row 64, and watch Q-098 (the shelved list) | A review of a 778-rule global allow list, the real widening, found ways to leak through allowed commands. The records say you chose to harden the hook first and to shelve the list until there is a sandbox | Loops and `$(...)` ask again. On 2026-11-12 you decided to keep no sandbox (row 88), but the cycle went on waiting for one, so the widening had no way back |
-| 2026-12-14, Q-466 (the permission re-test you merged) | It listed two "problems", both places where the hook approves more than Claude Code does. Its follow-up was filed as fixing them | Widening is now called a defect |
-| 2026-12-21, `54f4eb4c` | The cycle briefed and merged that narrowing with no question to you. Its stated goal was to match what Claude Code would approve | Of 168 test commands the hook approves 41, down from 45 |
-| 2026-12-14 to 2026-12-21, this entry | It offered keep, retire or narrow | No option to widen |
+In the table, "the three leaks" come in with the `cd` and git rules, and there is no sandbox to stop them:
+- `git log --output=FILE` can overwrite a settings file.
+- `git diff --no-index` can read the login file.
+- Going into a folder and running git there runs programs that folder's own git settings name. A downloaded folder could name anything.
 
-The failure that mattered most: each step compared the hook with the step before, and none went back to why it exists.
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] remove it** (recommended) | The hook, its tests and its wiring go: about 1,800 lines | Reading one merge entry; it reaches you with the next release | Outside `auto` mode, in a project that allows `cd` and `git`, some one-liners ask again. A revert and a release bring it back |
+| **[2] keep it and widen it** | Ship the eight rules to every project | The same, and accepting the three leaks | In `auto` mode those commands skip the classifier. Undoing it means editing each project's settings by hand |
+| **[3] keep it as it is** | No change | None to you. About 0.1 to 0.2 s of hook time on each shell command | About 1,000 lines to keep matched to each Claude Code release, for no effect seen |
 
-**What happens next:** new research, briefed on 2026-12-23 (`docs/working/briefs/2026-12-23-auto-approve-widening.md`), from the two angles you gave:
-- which of the hook's approvals, and which other hooks, do nothing because Claude Code already approves the same commands, so they can be removed. The last measurement had 30 of its 45 approvals in that group;
-- the pros and cons of changing which are active, starting from commands that really stopped to ask you, and what each widening could let through without a sandbox.
-
-- **Read:** `docs/decisions/log.md` rows 23, 53, 64 and 88; `docs/working/research-2026-12-15-permission-premises-retest.md`, "The auto-approve corpus against native matching".
-- **Blocks:** nothing you need to act on.
-- **Interim:** the narrowed hook is on main and reaches you with the release in Q-495. The three further narrowings this entry used to offer are dropped. To undo the narrowing before you install, say "revert 54f4eb4c"; it would again approve from a project's rules in a folder you have not trusted.
+- **Read:** `docs/working/research-2026-12-23-auto-approve-widening.md`, sections 2 and 3.
+- **Interim:** the narrowed hook stays on main. Nothing more is changed in it.
 - **If the answer differs:** nothing to undo.
 
 ### Q-479 · blocked-2026-12-15-no-workflow-baseline-arm-1

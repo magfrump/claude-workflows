@@ -93,6 +93,7 @@ Ship a global `permissions.allow` in `hooks/wiring.json` once cc-isolated has a 
 - **2026-11-11, later:** the live check ran on the owner's host and failed (Q-273). The trigger's second half is not met: a sandboxed command still running when the credential is replaced by rename, as a token refresh does, read the new file (`X4-cred-across-rename FAIL`). Reads before a rename and writes to the user settings files were refused, by the verdict's count. No list ships until the roadmap item "a sandboxed command can read the credential after a token refresh" is closed and the check passes, whatever the owner answers to Q-277 (install with the gaps, or hold).
 - **2026-11-12, later:** the owner chose to keep no sandbox (decision-log row 88: "worktree usage is too important"). This watch is dormant: nothing is expected to meet it unless a sandbox is proposed again.
 - **2026-11-12:** Q-277 was answered [3] and main rolled the sandbox back (7caea26d), so no sandbox exists to meet the trigger. It now waits for the sandbox's return, which needs worktree creation under it as well as the two gaps closed (research brief `docs/working/briefs/2026-11-12-sandbox-return-research.md`).
+- **2026-12-23 (iteration 2026-12-23-2234 UTC):** the research merged at 215145a9 (`docs/working/research-2026-12-23-auto-approve-widening.md`, section 3) found that Claude Code runs `git status`, `git diff`, `git log -p` and `git show` with no rule at all, so the third leak above is not one a list would add. Of the list's 778 rules, 8 give nearly all the gain, and only with the auto-approve hook. If Q-475 (whether to remove that hook) is answered [1], this watch closes.
 
 ### Q-301 · test-confinement-fallback-reachable
 **Needs:** trigger · **Opened:** 2026-11-18 · **Status:** OPEN
@@ -238,6 +239,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-23 (iteration 2026-12-23-1947 UTC):** `scanned 89cc0beb1bcef8f37f95af6cee61fce0fdfb4778..df8001a801809b4e2ba72b7572f9351d9b5d2f85 commits=19 missing=0 next-cursor=df8001a801809b4e2ba72b7572f9351d9b5d2f85`. Not met.
 - **2026-12-23 (iteration 2026-12-23-2023 UTC):** `scanned df8001a801809b4e2ba72b7572f9351d9b5d2f85..ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef commits=14 missing=0 next-cursor=ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef`. Not met.
 - **2026-12-23 (iteration 2026-12-23-2055 UTC):** `scanned ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef..382179949c1a92a3faed1f92cc9646896fda99be commits=27 missing=0 next-cursor=382179949c1a92a3faed1f92cc9646896fda99be`. Not met.
+- **2026-12-23 (iteration 2026-12-23-2234 UTC):** `scanned 382179949c1a92a3faed1f92cc9646896fda99be..d1d2ec8fbd216b7b87fa8f634d0a2e18f722f89f commits=24 missing=0 next-cursor=d1d2ec8fbd216b7b87fa8f634d0a2e18f722f89f`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -292,6 +294,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-23 (iteration 2026-12-23-1038 UTC):** same counts as before (`would-carry=0`). Not met.
 - **2026-12-23 (iteration 2026-12-23-1655 UTC):** same counts as before (`would-carry=0`). Not met.
 - **2026-12-23 (iteration 2026-12-23-1752 UTC):** `counts: code-changed=4 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. The new pair is Q-503 and Q-510: the re-ask came from renumbering a failure-pattern entry, which changes the diff, so a carry would not have saved it. Not met.
+- **2026-12-23 (iteration 2026-12-23-2234 UTC):** `counts: code-changed=5 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. The new pair is Q-464 and Q-512: main moved between them, so the change against it differs, and a carry by exact change would not have saved the second question. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
