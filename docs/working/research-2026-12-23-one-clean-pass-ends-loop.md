@@ -3,7 +3,7 @@
 - **Goal**: Make every workflow text give the same answer to when a review-fix loop may stop: after a pass that raises no new Must Fix or Must Address finding, or at the three-pass cap.
 - **Problem framing**: `workflows/review-fix-loop.md` let a loop stop once a pass's findings were fixed, while a checklist line in `workflows/pr-prep.md` asked for a last pass with none. Considered and discarded: "loops need fewer passes"; the owner chose the stricter reading knowing it adds some.
 - **Project state**: this branch delivers the wording and its test pins · standalone, from the owner's answer to Q-504 (which of the two texts wins: `[2]`, the checklist) · not blocked (cite: docs/working/briefs/2026-12-23-one-clean-pass-ends-loop.md)
-- **Task status**: in-progress (built, in review)
+- **Task status**: complete
 
 ## What exists
 
