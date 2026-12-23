@@ -25,10 +25,10 @@ Exit 0: a `#` summary line (and `# no row reaches...` if none), the table
 header, the rows; --help also exits 0. Exit 2 (bad arguments or range, git
 failed, an empty diff, an unreadable log, no `## Entries` heading or no
 `| Date |` header below it, a `|` between the two, no |---| line right under
-the header, any later non-blank line that is not a dated row): a stderr line
-names the gap; the caller reads the log in full, as on exit 1 (a crash). Unread
-entries are never "no rows" (FP-070, FP-120). Only LF or CR LF ends a line of
-the log, so L<line> is the number `sed -n` counts.
+the header, any later non-blank line that is not one dated row): a stderr line
+names the gap; the caller reads the log in full, as on exit 1 (a crash). An
+unread table row below `## Entries` is never "no rows" (FP-070, FP-120). Only LF
+or CR LF ends a line of the log, so L<line> is the number `sed -n` counts.
 """
 
 import argparse
@@ -43,6 +43,7 @@ RECORD_DIRS = {"docs/working", "docs/working/briefs", "docs/reviews"}
 # Review output (rubrics, reports, this log) cites every path the log does.
 REVIEW_DIR = "docs/reviews/"
 ROW_RE = re.compile(r"^\| ?\d{4}-\d\d-\d\d ?\|")
+DATED_RE = re.compile(r"\|\s*\d{4}-\d\d-\d\d\s*(?=\|)")  # a date cell anywhere on a line
 # The table header and the line under it, with nothing else on either.
 HEADER_RE = re.compile(r"\| Date \|[A-Za-z |]*")
 RULE_RE = re.compile(r"\|---[-|: ]*")
@@ -151,6 +152,8 @@ def read_rows(log_path):
             if not ROW_RE.match(line):  # a row it cannot date, it might drop wrongly
                 raise PrefilterError(
                     f"{log_path}:{i + 1} is not a dated table row; read the log in full")
+            if len(DATED_RE.findall(line)) > 1:  # judged as one row, it would hide the second
+                raise PrefilterError(f"{log_path}:{i + 1} may hold two rows; read the log in full")
             rows.append((i + 1, line))
     if header is None:
         raise PrefilterError(f"no entries table header ('| Date |') in {log_path}")

@@ -45,7 +45,7 @@ A dominates: it meets H2 at the least cost and keeps the old behaviour.
 ### One-line notes
 
 - A header with no `|---|` line under it: refuse. The old script printed whatever line stood there as the separator, unlabelled. It is not the log's format, and a refusal only costs the full read.
-- A row holding an in-row separator: print it whole, not refuse. It is one line of the file and dated, so it is readable.
+- A row holding an in-row separator: print it whole, not refuse. It is one line of the file and dated, so it is readable. A line with a second date cell refuses: it would be judged as one row, by the first row's PR ref (review pass 2, A4). A row appended to a log with no final newline makes such a line, and the old script missed that one too.
 
 ## How the old code was shown to fail
 
@@ -59,7 +59,7 @@ The new bats cases were added first and run with `scripts/run-tests.sh test/scri
 
 That last case also holds two refusals of the line under the header, which the old run did not reach. The CR LF case passed on the old script too: it pins behaviour that is kept.
 
-To repeat: `git show cd7435d0:scripts/override-log-prefilter.py`, copied over the script in a scratch clone of this branch.
+To repeat: `git show cd7435d0:scripts/override-log-prefilter.py`, copied over the script in a scratch clone at a30c6f42, whose suite is the one described here. At the branch tip more cases fail with it: the review passes reworded one message and added refusals.
 
 ## Output on the real log
 

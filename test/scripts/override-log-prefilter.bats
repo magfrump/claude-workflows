@@ -212,6 +212,17 @@ prints_whole() {
     done
 }
 
+@test "refuses: a line holding two rows, joined by an in-line separator or by a missing newline" {
+    cd "$R" || exit 1
+    log=docs/reviews/override-log.md
+    cp "$log" "$BATS_TEST_TMPDIR/good.md"
+    for sep in $'\f' $'\r' $'\xe2\x80\xa8' ''; do
+        # Only the branch rule reaches the second row, and it reads the first row's PR ref.
+        sed "19s/\$/$sep| 2026-02-01 | \`feat\/x\` | \`elsewhere\/v.sh\` | x | y | r13 |/" "$BATS_TEST_TMPDIR/good.md" > "$log"
+        refuses "override-log.md:19 may hold two rows; read the log in full" --range main...HEAD
+    done
+}
+
 @test "a CR LF log prints the same rows as an LF one" {
     cd "$R" || exit 1
     log=docs/reviews/override-log.md
