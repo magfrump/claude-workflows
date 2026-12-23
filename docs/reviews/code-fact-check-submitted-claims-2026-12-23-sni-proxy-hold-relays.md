@@ -491,3 +491,37 @@ No verdict is a fabricated symbol or API, so the hallucination log needs no entr
 - **Answered:** all eight claims.
 - **Out of scope:** code quality, and unchanged sentences except where a changed one depends on them.
 - **Escalate:** 2a is a small behaviour difference from main that the branch's documents do not mention. Whether to document it or change the code is the author's call.
+
+---
+
+# Third pass: submitted claims at a38e9f77
+
+**Commit:** a38e9f77
+**Checked:** 2026-12-23
+**Scope:** every sentence commit a38e9f77 changed in the research doc and the pre-mortem (22a to 22r), and two critic endorsements (23, 24). Condensed from the checker's message; numbering follows the merged report's last claim.
+**Summary:** 16 verified, 3 mostly accurate, 0 stale, 0 incorrect, 1 unverifiable
+
+| Claim | Text | Verdict (mode) | Scope |
+|---|---|---|---|
+| 22a | "57 to 85 seconds after the last one closed in the runs made" | Verified (static) | the recorded bursts; no bound for other speeds |
+| 22b | The check fired 90 to 144 s, or about half a minute, after the close | Verified (static) | the runs made; a server that first sends later ends the relay at the next 30 s check |
+| 22c | Today's proxy also loses the bytes when the server sends several times first | Verified (static) | 0 to 3 sends, 0.2 s apart |
+| 22d | A client's reset costs upload bytes at once | Mostly accurate (executed) | only when the server then speaks before reading on; the checker's wording applied |
+| 22e | "in the cases described under 'How the check works'" | Verified (static) | both cases are described there |
+| 22f | The lost end of an answer "grows with the answer and with the time between sends" | Mostly accurate (static) | a trend, not uniform: at 5 MB with a send every 50 ms the pick did better; "tends to" applied |
+| 22g | Table row, 200,000 bytes | Verified (static) | the 8- and 16-run series |
+| 22h | Table row, 1,000,000 bytes | Verified (static) | 8 runs each at one client speed |
+| 22i | Table row, 3,000,000 bytes | Verified (static) | medians; the pick ranged from 128,000 to 1,479,680 |
+| 22j | "not always one that having no proxy would cause too" | Verified (static) | the table's rows |
+| 22k | A refused limit stops the start, loudly | Verified (executed) | a simulated refusal, foreground and `--daemon` |
+| 22l | What tells a client that its answer was cut | Verified (executed) | Python 3.11's `http.client` over TLS |
+| 22m | Pre-mortem story 4 | Verified (executed) | both routes, when the server speaks before reading on |
+| 22n | Story 6: "lost more ... about 64 KB ... several hundred KB" | Mostly accurate (static) | not every run shows a loss; "could lose ... up to about ... often" applied |
+| 22o | "The owner accepted this when only the 64 KB was known (Q-507)" | Verified (static) | what Q-507 said and the answer to it |
+| 22p | "so the merge question gives the larger figures" | Unverifiable (static) | no such question exists yet; "must give" applied |
+| 22q | Without a proxy: as much up to about 1 MB, often less of a larger answer | Verified (static) | 200 KB, 1, 3 and 5 MB |
+| 22r | Story 7: "No worse than today [observed]" | Verified (static) | both shapes, shortened timers |
+| 23 | security-reviewer: `/usr/bin/python3 -I` as root loads nothing from a place `node` can write | Verified (executed) | this container, walked as `node`; not `docker exec` itself |
+| 24 | performance-reviewer: the helper's `gc.collect()` costs about 10 ms, under 3% of the class | Verified (executed) | 18 calls in three runs, median 9 ms |
+
+The checker recomputed the medians and ranges from the run logs and ran the cheap probes again. The commit after a38e9f77 puts in its replacement wording for 22d, 22f, 22n and 22p, and nothing else in those two documents.

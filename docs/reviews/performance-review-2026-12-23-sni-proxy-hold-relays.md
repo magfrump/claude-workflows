@@ -118,3 +118,22 @@ Nothing here blocks the merge on performance grounds. The added cost per connect
 - **Answered:** the ways out of `handle()`; relays that are let go but still hold a descriptor; memory, timer, `select()` and lookup-thread cost of 8,192 descriptors; per-connection cost; test time and flakiness on a busy CPU.
 - **Out of scope or not done:** the full-proxy peak figures, which the fact-check left unverifiable; memory at 4,000 relays, extrapolated from 1,000 idle and 60 stalled; kernel buffer memory, not measured; behaviour through the real firewall.
 - **Escalate:** nothing. The two unverified endorsements can go to the fact-check intake.
+
+---
+
+# Confirming pass at 34007df3
+
+**Scope:** `git diff e347e3d3..HEAD`, the branch's own files; the shipped proxy is unchanged in it. Condensed from the critic's message.
+
+**Result:** nothing blocks the merge. Two Informational wording fixes, both also found by the fact-check and corrected in a38e9f77:
+
+1. `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:15`: > about 85 seconds after the last one closed. Recovery after a burst was 57 to 85 s, by how fast the burst came.
+2. `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:44`: > The check fired 98 to 144 seconds after the close when the server stayed silent. The range starts at 90 s, and the 33 s case needs bytes sent after the client closed.
+
+**Checked:** the helper's added collection costs 7.8 to 24.6 ms a call, about 81 ms of the class's 3.84 s; 58 MB and 3.6 GB recompute; 8,192 descriptors and "about 4,000" agree across the three documents.
+
+## Goal-Alignment Note
+
+- **Answered:** the test helper's cost; the statements on burst, memory, descriptors and hold times.
+- **Out of scope or not done:** per-relay memory was not measured again; the outage figure and the real firewall path were not tested.
+- **Escalate:** nothing new; supports correcting the size of the accepted loss.

@@ -199,3 +199,37 @@ No findings on the name check within the code paths read; endorsement claims pen
 - **Out of scope:** the unchanged ClientHello parser, log growth at the limit, and a deliberately hostile loop (S1).
 - **Escalate:** fix finding 1 before the host step is filed for the owner. It does not block the proxy code.
 - **Probe hygiene:** everything ran on loopback, on copies, under `timeout`. None of my processes remain, and the running proxy was only inspected through `/proc`. I changed nothing in the worktree. `git status` there shows modified and untracked files under `docs/reviews`; they are not mine. Scripts are in `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-23-sni-proxy-hold-relays/sec` (`fin1.py`, `fin2.py`, `lim.py`, `p1.py`).
+
+---
+
+# Confirming pass at 34007df3
+
+**Scope:** `git diff e347e3d3..HEAD`, the branch's own files (documents, test helper, root host step); `cc-sni-proxy.py` is unchanged in it. Condensed from the critic's message. No HALT pattern matched.
+
+#### 1. "TLS and HTTP lengths are what tell it" is untrue for an answer without a length
+
+**Severity:** Informational
+**Location:** `docs/working/research-2026-12-23-sni-proxy-hold-relays.md:100`
+**Evidence:** > TLS and HTTP lengths are what tell it the answer is incomplete.
+**Confidence:** High (executed, three runs per proxy)
+**Legibility-target:** for-author
+
+A TLS server sent 1,000 body bytes and then reset; the client was Python's `http.client`, on loopback:
+
+| Path | Answer without `Content-Length` | With `Content-Length: 100000` |
+|---|---|---|
+| No proxy | 1,000 bytes, no error | `IncompleteRead` |
+| Today's proxy (main) | `TimeoutError` (6 s client timeout) | `TimeoutError` |
+| This branch | 1,000 bytes, no error | `IncompleteRead` |
+
+An outside party gains nothing: the same reset without a proxy has the same effect. No code change; the sentence is corrected in a38e9f77.
+
+**Earlier findings:** finding 1 above (bare `python3` as root) is fixed; finding 2 is documented; finding 3 is unchanged, closed and loud.
+
+**Host step, tried:** a planted `python3` in `/home/node/.elan/bin` (no `PATH` lookup), a planted `struct.py` or `socket.py` (not on `sys.path` under `-I`), a planted module or `.pth` (no `node`-writable entry found), a replaced interpreter (root-owned). `docker exec` itself was not run.
+
+## Goal-Alignment Note
+
+- **Answered:** the host step, the test helper, the documents' security statements.
+- **Out of scope:** the unchanged proxy code, the accepted loss (A13), a deliberately hostile loop (constraint S1).
+- **Escalate:** nothing to the owner.

@@ -1,9 +1,9 @@
-Commit: e347e3d3
-Fact-check runs: 1, 3
+Commit: 34007df3
+Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** fix/sni-proxy-hold-relays, `main...HEAD` | **Reviewed:** 2026-12-23 | **Status: 🟡 CONDITIONAL PASS** — 1 amber item(s) awaiting resolution or justification
+**Scope:** fix/sni-proxy-hold-relays, `main...HEAD` in passes 1 and 2, `e347e3d3..HEAD` in pass 3 | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
 ---
 
@@ -15,7 +15,7 @@ unresolved.
 | # | Finding | Domain | Severity | Source | Location | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|---|---|
 
-No red items in either pass. A1 to A5 and C1 to C11 are from pass 1 (899c1ebc), the rest from the final pass (e347e3d3); its ambers were fixed in ed6d9827 and 56c625b6. The submitted-claims check then read those two commits and refuted three of their sentences and one critic's claim (A12, A13). The corrections, 3f2178a7 and 871135cc, change documents only; no reviewer has read them, only the lite drift check read the first. The loop is not stamped closed. The fact-check's two high-confidence Incorrect verdicts on the upload claim (A1) are about documents: the code does what a full close does with no proxy (127,973 of 2,000,000 bytes arrive, measured by the author and by the security review).
+No red items in any pass. A1 to A5 and C1 to C11 are from pass 1 (899c1ebc), the rest from the final pass (e347e3d3); its ambers were fixed in ed6d9827 and 56c625b6. The submitted-claims check then read those two commits and refuted three of their sentences and one critic's claim (A12, A13). The corrections are 3f2178a7 and 871135cc, documents only. Pass 3 (34007df3) is the short review of them that the owner chose in Q-507 [1]: everything since the last full-branch pass, with three fact-check runs, security and performance; the shipped proxy did not change in it. It raised A14 to A17, C19 and C20. Their fixes in a38e9f77 were then checked sentence by sentence (submitted-claims report, third pass), and the checker's own wording was put in for the four that needed a few words. The loop is not stamped closed, because pass 3 raised ambers and covered a range, not the full branch. The fact-check's two high-confidence Incorrect verdicts on the upload claim (A1) are about documents: the code does what a full close does with no proxy (127,973 of 2,000,000 bytes arrive, measured by the author and by the security review).
 
 ---
 
@@ -35,7 +35,11 @@ No red items in either pass. A1 to A5 and C1 to C11 are from pass 1 (899c1ebc), 
 | A10 | "Worse than today in one case" left out the live half-closed client whose server never answers | Fact-check | Mostly accurate | Fact-check claim 22 | for-author | — | ✅ Fixed | 56c625b6 |
 | A11 | Three imprecise sentences: "about 100 seconds later", the last table row's client count, how the digest counts `FAIL` lines | Fact-check | Mostly accurate | Fact-check claims 18, 25, 28 | for-author | — | ✅ Fixed | 56c625b6 |
 | A12 | Three sentences written in 56c625b6 were wrong (when the check fires, "two cases", how a reset arrives), five more imprecise | Fact-check | Incorrect | Submitted-claims check, claims 8b, 8c, 8d, 8f, 8g, 8k, 8l | for-author | — | ✅ Fixed | 3f2178a7, 871135cc; the wording is not re-reviewed |
-| A13 | When a server closes with client bytes unread while a slow client is still sending, the client gets up to about 64 KB less of the answer than on main (128,000 against 193,536 of 200,000 bytes) | Fact-check | Mostly accurate | Submitted-claims check, claims 2a and 2b (refutes a security endorsement) | for-orchestrator-synthesis | — | 🟡 Open | Ships open for the owner's merge decision: documented in 3f2178a7 under "Where the pick is worse than today", not fixed in code. In the security review's similar run with no proxy, 128,000 bytes arrived too. Revisit trigger: a truncated answer reported through the proxy |
+| A13 | When a server closes with client bytes unread while a client that has not read everything is still sending, the client can get less of the answer than on main: up to about 64 KB less of 200 KB, often several hundred KB less of larger answers (medians at 3 MB: about 337,000 and 718,000 bytes against 813,000 and 1,430,000) | Fact-check | Mostly accurate | Submitted-claims check, claims 2a and 2b (refutes a security endorsement) | for-orchestrator-synthesis | — | 🟡 Acknowledged | The owner's Q-507 [1] accepts it as documented, not fixed in code, but was told "up to about 64 KB"; the ready marker gives the larger figures for the merge decision. With no proxy the loss is as large up to about 1 MB, often smaller above. Revisit trigger: a truncated answer reported through the proxy |
+| A14 | Pre-mortem story 6 and A13 gave "up to about 64 KB" as the size of that loss, and said no proxy loses as much; neither holds above about 1 MB | Fact-check | Incorrect | Pass 3, claims 4, 5 and 13 (two of three runs) | for-author | — | ✅ Fixed | a38e9f77 gives the measured table |
+| A15 | Upload loss: a second route (a client's reset) and a case where main loses the bytes too were missing | Fact-check | Mostly accurate | Pass 3, claims 3 and 10 | for-author | — | ✅ Fixed | a38e9f77 |
+| A16 | Hold and recovery times too narrow (90 s and 57 s were measured), and the worse-than-today list left out a refused `setrlimit` | Fact-check | Mostly accurate | Pass 3, claims 7, 8 and 14; performance 1 and 2 | for-author | — | ✅ Fixed | a38e9f77 |
+| A17 | The message of commit 56c625b6 says "two cases, not one" and "passed on as an end of file" | Fact-check | Incorrect | Pass 3, claim 22 (all three runs) | for-author | — | ✅ Accepted-immutable | Commit 56c625b6; no commit can edit it, and 3f2178a7 corrects both in the documents |
 
 ---
 
@@ -61,12 +65,14 @@ No red items in either pass. A1 to A5 and C1 to C11 are from pass 1 (899c1ebc), 
 | C16 | If the kernel refuses `setrlimit`, the proxy does not start (closed and loud) | security 3 (final) | Informational | for-orchestrator-synthesis | — | Acknowledged: the critic says leave it. Revisit trigger: a start failure naming `maximum limit` |
 | C17 | The bats wrapper's header describes only the subprocess tests | api-consistency 1 (final) | Informational | for-author | — | Acknowledged: unchanged file, optional. Revisit trigger: the next edit to `test/cc-sni-proxy-unittest.bats` |
 | C18 | Peak figures of a full proxy (6.7 MB/s, a whole core, 53 ms) not reproduced: replicates reached 1.9 to 3.6 MB/s, still rising | Fact-check claims 19 and 20 | Unverifiable | for-author | — | Acknowledged: the doc attributes them to the performance review. Revisit trigger: anyone relies on the exact numbers |
+| C19 | "TLS and HTTP lengths are what tell it" is untrue for an answer without a length: Python's `http.client` takes a cut one as whole, as with no proxy | security 1 (pass 3) | Informational | for-author | — | Fixed: a38e9f77 |
+| C20 | The digest shows a full proxy's tracebacks as unknown lines, which the research doc does not say | Pass 3, claim 19, runs 1 and 2 | Informational | for-orchestrator-synthesis | — | Acknowledged: the doc's sentence is about `FAIL` lines and is right. Revisit trigger: the follow-up of C9 is taken up |
 
 ---
 
 ## ↩️ Considered Overrides
 
-Scan: pre-filter, 95 of 1099 rows
+Scan: pre-filter, 126 of 1124 rows (pass 3)
 
 No prior overrides matched this diff.
 
@@ -76,8 +82,8 @@ No prior overrides matched this diff.
 
 | Item | Verdict | Evidence | Source | Legibility-target |
 |---|---|---|---|---|
-| Gone clients are freed at the shipped timings with the old limit | ✅ Confirmed | `devcontainer-config/cc-sni-proxy.py` `upload()` — "if client_sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 1)[0] == TCP_CLOSE:"; FC claim 4 (executed), both passes | code-fact-check | for-orchestrator-synthesis |
-| No line between reading the hello and the ALLOW log line changed | ✅ Confirmed | `devcontainer-config/cc-sni-proxy.py` `handle()` — "if not allow.allows(sni):"; FC claim 23 of the final pass (static; scope covers row) | code-fact-check | for-orchestrator-synthesis |
+| Gone clients are freed at the shipped timings with the old limit | ✅ Confirmed | `devcontainer-config/cc-sni-proxy.py` `upload()` — "if client_sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 1)[0] == TCP_CLOSE:"; FC claim 4 of passes 1 and 2 (executed; the report at dd0a47c7) | code-fact-check | for-orchestrator-synthesis |
+| No line between reading the hello and the ALLOW log line changed | ✅ Confirmed | `devcontainer-config/cc-sni-proxy.py` `handle()` — "if not allow.allows(sni):"; FC claim 23 of pass 2 (static; scope covers row; the report at dd0a47c7); the proxy has not changed since | code-fact-check | for-orchestrator-synthesis |
 
 ---
 
@@ -89,7 +95,7 @@ All findings' evidence resolved.
 
 ## ⏭️ Skipped Core Critics
 
-All core critics ran; no skips applied.
+Passes 1 and 2 ran all core critics. Pass 3 skipped `api-consistency-reviewer`: its range changes documents, one test helper line and two entry numbers, and no fact-check finding touches a public surface.
 
 ---
 
@@ -97,6 +103,7 @@ All core critics ran; no skips applied.
 
 | Cluster | File / lines | Fragments | Disposition |
 |---|---|---|---|
+| 2 | `docs/working/research-2026-12-23-sni-proxy-hold-relays.md` "How the check works" and "Measured" (pass 3) | FC-7, FC-8, FC-10, performance 1, performance 2 | distinct defects: each names its own wrong figure and its fix |
 | 1 | `devcontainer-config/cc-sni-proxy.py` `upload()` | FC-7, security 2, security 3, performance 2 | not composed: an earlier check would fix C1 and worsen A1, so neither gets code |
 
 ---
