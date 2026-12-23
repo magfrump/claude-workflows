@@ -78,11 +78,11 @@ services.gradle.org
 # github.com on 2026-11-07 (questions-archive Q-255; no direct comparison; output in
 # docs/human-author/answers-11-7-26.txt), and registry.npmjs.org,
 # repo.maven.apache.org and www.cloudflare.com on 2026-12-15, each of which answered
-# 200 directly. A Host nobody tried is not covered. On 2026-11-20 the
-# proxy reached the name at the two addresses it also used for plugins.gradle.org
-# and services.gradle.org (104.16.72.101, 104.16.73.101; the output pasted for
-# Q-255), so the name added no address then; a shared address does not show a
-# shared Host policy. plugins.gradle.org got 403 in a similar test on 2026-09-23
-# (Q-045: five Hosts, each with a direct comparison).
+# 200 directly. A Host nobody tried, such as another Gradle site, is not covered.
+# On 2026-11-20 the proxy reached the name at the two addresses it also used for
+# plugins.gradle.org and services.gradle.org (104.16.72.101, 104.16.73.101; the
+# output pasted for Q-255), so the name added no address then; a shared address does
+# not show a shared Host policy. plugins.gradle.org got 403 in a similar test on
+# 2026-09-23 (Q-045: five Hosts, each with a direct comparison).
 plugins.gradle.org
 plugins-artifacts.gradle.org

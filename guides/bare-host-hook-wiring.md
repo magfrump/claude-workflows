@@ -220,11 +220,9 @@ The hook test suites cover the same ground offline: `bats test/hooks/` and
   sandbox runs (cc-isolated has none). That rule is a string match, so a spelling
   without the literal name (a glob such as `~/.claude/.c*`) gets past it.
   The hook does read whether an `Edit` deny rule exists, only to approve less: with
-  one, it gives no answer when a line writes with `cp`, `mv`, `install`, `ln`, `tee`
-  or `sed -i` and an argument of that command, or of a `cd` beside it, is not
-  literal, because it cannot tell the target. An `Edit` deny is not a full stop on
-  Bash writes: other writers get through, and so do an allow-listed `install` or
-  `ln -sf` onto a literal path (Claude Code 2.1.354). The hook also does not approve
-  from a project's allow rules in a workspace you have not trusted in Claude Code.
-  The hook header's DENY RULES ARE CLAUDE CODE'S, WRITE TARGETS, FAILS CLOSED and
-  PROJECT RULES NEED TRUST sections give the details and say what is left.
+  one, it does not approve a write by the commands it knows as writers (`cp`, `mv`,
+  `sed -i` and a few more) when it cannot be sure of the target. The WRITE TARGETS
+  section of the hook's header has the exact rule and the writes that an `Edit` deny
+  may still not stop. The hook also does not approve from a project's allow rules in
+  a workspace you have not trusted in Claude Code (PROJECT RULES NEED TRUST). What is
+  left on deny rules is in DENY RULES ARE CLAUDE CODE'S and FAILS CLOSED.

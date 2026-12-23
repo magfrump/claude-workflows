@@ -14,7 +14,7 @@ The hook, `hooks/auto-approve-allowed-commands.sh`:
 |---|---|
 | It checks whether an `Edit` deny rule exists | `SETTINGS_RULES_JQ` emits an `E` record for a deny string matching `^Edit(\(\|$)`; `load_rules` sets `EDIT_DENY`. `settings_files` also emits `assume-edit-deny` when the session's trust folder is unknown |
 | Only to approve less | `EDIT_DENY` reaches only `SHAPE_FILTER`, whose one use of it returns a refusal |
-| With one, no answer for a write by `cp`, `mv`, `install`, `ln`, `tee`, `sed -i` with a non-literal argument, or with a non-literal `cd` on the line | `SHAPE_FILTER` (`writer`, `unresolved`, the `cd` clause); header WRITE TARGETS, which also lists the writers it does not cover |
+| With one, no answer for a write by `cp`, `mv`, `install`, `ln`, `tee`, `sed -i` with a non-literal argument, or beside a `cd` that is non-literal or `cd -` (the guide names a few and points to the header) | `SHAPE_FILTER` (`writer`, `unresolved`, the `cd` clause); header WRITE TARGETS, which also lists the writers it does not cover |
 | No approval from a project's allow rules in an untrusted workspace | `settings_files` marks project files `deny-only` unless `workspace_trusted`; header PROJECT RULES NEED TRUST lists further cases where it approves less |
 | It does not apply Bash deny rules | `SETTINGS_RULES_JQ` only shape-checks the deny array; no Bash deny string becomes a record. "Apply", not "read", because of that shape check |
 
