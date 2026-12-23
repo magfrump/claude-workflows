@@ -42,3 +42,5 @@ Paths: docs/working/briefs/2026-12-23-auto-approve-widening.md docs/working/rese
 - Reverting 54f4eb4c. It is one of the options to weigh.
 - Bringing back a Bash sandbox (decision-log row 88: the owner chose none).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
