@@ -1,18 +1,16 @@
-Commit: 00e30e4f
+Commit: 16882788
 
-# Performance review, pass 1
+# Performance review, pass 3 (final)
 
-Condensed by the orchestrator from the subagent's returned report. Line numbers are the research doc's at 00e30e4f.
+Condensed by the orchestrator from the subagent's returned report. Line numbers are the research doc's at 16882788. Passes 1 and 2 are in the rubric (A2, A5, A6, A14, C3 to C5, C7, C8).
 
-**Verdict:** no Critical or High finding. Pick 3 over 4 holds on resource grounds.
+**Verdict:** the draft trades a silent loss for a bounded, documented risk of running out of descriptors, far off at the recorded traffic. Neither finding shows the patch or the tests to be wrong.
 
 | # | Finding | Severity | Location | Confidence |
 |---|---|---|---|---|
-| 1 | A reset does not end both sides when the surviving peer has stopped reading: either no pump raises, or `close()` waits to flush. Held 3 s later in all four stalled-then-reset cases, as today. | Medium | lines 19, 112, 197-201 | High |
-| 2 | Hold time understated; keepalive and a higher descriptor limit not considered. 508 held at the 1,024 limit. | Medium | lines 113, 123-124 | High, medium |
-| 3 | The doc's own warning rates are its best argument and go unused: about 19,000 connections, 16 days, at the worst cited rate. | Low | lines 100, 123 | Medium |
-| 4 | The trigger for fix 4 is the outage itself, omits the `FAIL` form, and its early half has no reader. Log growth 418 KB/s at the limit. | Low | lines 125, 270 | High, medium |
-| 5 | Memory not stated: 12.9 KB per quiet relay, 968 KB per relay stalled both ways. | Informational | line 123 | High |
-| 6 | Tests fast (0.25 s) and stable (50 of 50, 30 of them under load); one fixed sleep could be a bounded wait. | Informational | lines 251-252 | High |
+| 1 | The follow-up for piled-up relays needs a guessed time limit, but keepalive already gives an exact sign. The kernel marked the proxy's client socket closed 66.6 s after a full close, while a waiting half-closed client stayed in state 8 and got its answer after 100 s. | Medium | lines 113, 126, 131 | High on the signal, medium on priority |
+| 2 | Keepalive also ends ordinary idle connections after an outage of about 15 minutes, where today they could resume. | Low | lines 129, 315-319 | High on the mechanism, medium on frequency |
 
-**Endorsement claims** (routed to fact-check): descriptors released after a reset when the other side is quiet; the drafted tests fail on today's proxy and pass on the draft.
+Tests under load: 192 runs, 48 at a time, no failure, slowest 1.62 s.
+
+**Endorsement claims** (routed to fact-check): expiry reaches the proxy as an error, and 30-second probes keep the tracker's entries. Both need root or a dropped path; the doc tags both as inferred.
