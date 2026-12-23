@@ -54,3 +54,5 @@ Policy: review
 - What the loop prompt says to a loop that meets a known fast failure: a unit of its own.
 - Ending the iteration without waiting for the check at all.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1

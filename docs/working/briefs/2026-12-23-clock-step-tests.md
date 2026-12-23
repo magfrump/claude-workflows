@@ -47,3 +47,5 @@ Paths: docs/working/briefs/2026-12-23-clock-step-tests.md docs/working/research-
 - An entry in `docs/failure-patterns.md`: it is owed under another roadmap item, and that file would send this branch to the owner's review.
 - The two tests that can fail only at local midnight.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
