@@ -35,10 +35,11 @@ Steps: 1 launcher; 2 tests; 3 guides; 4 review. Order: `1 → [2, 3] → 4`. The
 None had three viable options, so divergent design was not run.
 
 - *A refusal for any reason prints the same way forward.* The brief asks for the rebuild command and the update edit on each refusal. Only a missing script gets an extra instruction, `install.sh` first.
-- *The script's lines are not indented.* They already start with `cc-mod-check:`.
-- *A receipt that cannot be written now stops a launch.* Before, the launch path called `probe_boundary` inside an `if`, where a failed write went unnoticed and "Recorded" was printed anyway. `finish_probe` returns the failure.
+- *The script's lines are not indented.* Its verdict lines already start with `cc-mod-check:`.
+- *A receipt that cannot be written now stops a launch.* Before, the launch path called `probe_boundary` inside an `if`, where a failed write went unnoticed and "Recorded" was printed anyway. `finish_probe` refuses and names the file.
+- *The receipt holds the hash that was probed,* not the manifest's hash at the time of writing. The check widened the time in which a re-bless in another terminal could mark an unprobed config as verified (review pass 1, tested).
 - *The guide's time-limit advice gains the launch.* `CC_MOD_CHECK_TIMEOUT` on the two `RUN` lines does not reach the launch check; `containerEnv` does.
-- *Size.* `cc-isolated.sh` grows by about 30 lines, against the 25 estimated: three of them are the printed edit that stops the updates.
+- *Size.* `cc-isolated.sh` grows by about 35 lines, against the 25 estimated: three are the printed edit that stops the updates, and review added the receipt error and the advice to try the script's own way forward before a recreate.
 
 ## Invariants
 
@@ -55,7 +56,7 @@ The other checks in `probe_boundary`: behavioural, refusing, with `rebuild_hint`
 - Failure-pattern grep: FP-117, FP-162, FP-201 (see Prior failures section)
 - Failure-pattern skip: any fix commits here mend this unit's own review findings before it merges; none is a shipped bug
 - bats `run` replaces `$output`, so an assert helper that uses `run ! grep` breaks its caller's later checks.
-- `scan_vis` turns `—` into `?`, so text that goes through it is ASCII.
+- `scan_vis` turns each byte of `—` into `?`, so text that goes through it is ASCII.
 
 ### Prior failures
 
@@ -74,16 +75,16 @@ The other checks in `probe_boundary`: behavioural, refusing, with `rebuild_hint`
   Expected near the end, in this order, with another version and hash:
 
   ```
-  Checking that Claude Code refuses mods (this can take about 65 seconds) …
+  Checking that Claude Code refuses mods (this can take about 65 seconds, or your CC_MOD_CHECK_TIMEOUT) …
   cc-mod-check: claude 2.1.356 refused all four planted mods (1 s)
-  Boundary self-probe passed (canary invisible · … · firewall complete · mods refused).
+  Boundary self-probe and mod check passed (canary invisible · … · firewall complete · mods refused).
   Recorded config 0123456789abcdef as verified live in /home/you/.config/claude-devcontainer/verified-live.sha256.
   exit 0
   ```
 
-  A `PROBE FAIL (mods)` line and `exit 1` mean that it refused; the lines after it say what to do. The seconds in the second line also test the design's guess that the check adds under 5 seconds to a launch.
+  A `PROBE FAIL (mods)` line and `exit 1` mean that it refused; the lines after it say what to do. The seconds in the second line are the script's own time, without what `devcontainer exec` adds: 5 or more would refute the design's guess that the check adds under 5 seconds to a launch.
 - **Until that release, nothing changes on the host.**
-- **Still wanted, and refused to this unit by the self-merge floor:** `scripts/cc-mod-check.sh` on the gate-code and enforcement lists (already a roadmap item).
+- **Still wanted, and out of this unit's reach:** `scripts/cc-mod-check.sh` on the gate-code and enforcement lists (already a roadmap item), and the "WHERE THIS RUNS" part of its header, which names only the image build and now needs the launcher too.
 
 ## Files read
 

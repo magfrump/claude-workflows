@@ -4,9 +4,8 @@
 # devcontainer-config/cc-isolated.sh + the egress-profile composition in
 # devcontainer-config/init-firewall.sh.
 #
-# probe_boundary and main's `devcontainer up` path need a live Docker daemon and are
-# exercised manually per guides/devcontainer-setup.md; the devcontainer CLI is stubbed
-# here so no test can ever reach a real container or the network.
+# The devcontainer CLI is stubbed here, so no test can ever reach a real container or the
+# network. What a real container does is checked by hand per guides/devcontainer-setup.md.
 #
 # Usage: bats test/cc-isolated-functions.bats
 
@@ -1467,7 +1466,7 @@ h6_probe() {
 
 @test "the receipt names the blessed hash and is void once the boundary changes" {
   bless_manifest >/dev/null
-  record_verified_live
+  CC_CONFIG_HASH="$(blessed_hash)" record_verified_live
   [ "$(cat "$(verified_path)")" = "$(blessed_hash)" ]
   run is_verified_live
   [ "$status" -eq 0 ]
@@ -1483,7 +1482,7 @@ h6_probe() {
   bless_manifest >/dev/null
   run list_projects
   [[ "$output" == *"Blessed config $(blessed_hash) — verified live: NO"* ]]
-  record_verified_live
+  CC_CONFIG_HASH="$(blessed_hash)" record_verified_live
   run list_projects
   [[ "$output" == *"verified live: yes"* ]]
 }
@@ -1622,7 +1621,7 @@ h6_probe() {
   [[ "$output" == *"Project settings: OFF for this session"* ]]
   grep -q '^devcontainer exec .* claude --setting-sources user$' "$DC_LOG"
   # The check runs before the container starts: its screen precedes the self-probe that follows `up`.
-  [[ "${output%%Project settings: OFF*}" != *"Boundary self-probe passed"* ]]
+  [[ "${output%%Project settings: OFF*}" != *"mod check passed"* ]]
 }
 
 @test "--trust-config parses its digest, records it with no container, and the next launch starts claude widened" {
@@ -3484,7 +3483,7 @@ mod_run() {
 assert_mods_passed() {
   [ "$status" -eq 0 ]
   # The wait is announced first; the script's own line, with its seconds, is passed on.
-  [[ "$output" == *"Checking that Claude Code refuses mods"*"refused all four planted mods (1 s)"*"Recorded config $(blessed_hash)"* ]]
+  [[ "$output" == *"Checking that Claude Code refuses mods"*"refused all four planted mods (1 s)"*"mod check passed ("*"Recorded config $(blessed_hash)"* ]]
   [ "$(cat "$(verified_path)")" = "$(blessed_hash)" ]
   # Once, by its full path, with no argument and no user switch (remoteUser is node).
   [ "$(grep -c cc-mod-check "$DC_LOG")" -eq 1 ]
@@ -3500,7 +3499,7 @@ assert_mods_refused() {
   [[ "$output" == *"cc-isolated --probe-only $ws && cc-isolated $ws"* ]]
   [[ "$output" == *'"DISABLE_AUTOUPDATER": "1"'*"devcontainer-config/devcontainer.json"*"devcontainer-config/install.sh"* ]]
   [[ "$output" == *"not starting Claude Code"* ]]
-  [[ "$output" != *"self-probe passed"* ]]
+  [[ "$output" != *"mod check passed"* ]]
   [[ "$output" != *"Recorded config"* ]]
   [ ! -e "$(verified_path)" ]
   [ "$(grep -c cc-mod-check "$DC_LOG")" -eq 1 ]
@@ -3522,17 +3521,17 @@ assert_mods_refused() {
 
 @test "mod check: a launch where a mod loaded refuses" {
   mod_run launch 3 "cc-mod-check: claude 9.9.9 LOADED planted mods: flag"
-  assert_mods_refused "a mod loaded (exit 3)"
+  assert_mods_refused "a mod loaded (cc-mod-check.sh exit 3)"
 }
 
 @test "mod check: --probe-only where a mod loaded refuses" {
   mod_run probe 3 "cc-mod-check: claude 9.9.9 LOADED planted mods: flag"
-  assert_mods_refused "a mod loaded (exit 3)"
+  assert_mods_refused "a mod loaded (cc-mod-check.sh exit 3)"
 }
 
 @test "mod check: a launch that cannot tell refuses, shows the script's lines, and says no more" {
   mod_run launch 4 $'cc-mod-check: cannot tell: user(admitted, did not run)\033[2J\ncc-mod-check: way forward: run it once more'
-  assert_mods_refused "could not tell whether mods are refused (exit 4)"
+  assert_mods_refused "could not tell whether mods are refused (cc-mod-check.sh exit 4)"
   [[ "$output" == *"admitted, did not run)?[2J"$'\n'"cc-mod-check: way forward: run it once more"* ]]
   [[ "$output" != *$'\033'* ]]
   [[ "$output" != *"a mod loaded"* ]]
@@ -3541,20 +3540,43 @@ assert_mods_refused() {
 
 @test "mod check: --probe-only that cannot tell refuses" {
   mod_run probe 4 "cc-mod-check: cannot tell"
-  assert_mods_refused "could not tell whether mods are refused (exit 4)"
+  assert_mods_refused "could not tell whether mods are refused (cc-mod-check.sh exit 4)"
 }
 
 @test "mod check: a launch judges the exit status, not the text (exit 1 with a passing line)" {
   mod_run launch 1 "cc-mod-check: claude 2.1.356 refused all four planted mods (1 s)"
-  assert_mods_refused "could not tell whether mods are refused (exit 1)"
+  assert_mods_refused "could not tell whether mods are refused (cc-mod-check.sh exit 1)"
 }
 
 @test "mod check: a launch whose image lacks the script refuses, naming install.sh" {
   mod_run launch 127 "no such file"
-  assert_mods_refused "the check script is missing or cannot run: run devcontainer-config/install.sh first (exit 127)"
+  assert_mods_refused "the check script is missing or cannot run: run devcontainer-config/install.sh first (cc-mod-check.sh exit 127)"
 }
 
 @test "mod check: --probe-only whose image lacks the script, or cannot run it, refuses" {
   mod_run probe 126 "permission denied"
-  assert_mods_refused "the check script is missing or cannot run: run devcontainer-config/install.sh first (exit 126)"
+  assert_mods_refused "the check script is missing or cannot run: run devcontainer-config/install.sh first (cc-mod-check.sh exit 126)"
+}
+
+@test "mod check: a re-bless during the check does not mark the new config verified" {
+  make_repo "$TEST_TMPDIR/proj"
+  bless_manifest >/dev/null
+  smart_devcontainer_stub
+  CC_CONFIG_HASH="$(blessed_hash)"
+  # As a --bless in another terminal would, between the probe and the receipt.
+  probe_mods() { echo 'more.example' >> "$CLAUDE_DEVC_CONFIG_DIR/egress/base.txt"; bless_manifest >/dev/null; }
+  run finish_probe "$TEST_TMPDIR/proj"
+  [ "$status" -eq 0 ]
+  [ "$(cat "$(verified_path)")" = "$CC_CONFIG_HASH" ]
+  run is_verified_live
+  [ "$status" -ne 0 ]
+}
+
+@test "mod check: a receipt that cannot be written refuses the launch and says so" {
+  mkdir -p "$(verified_path)"
+  mod_run launch
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"ERROR: could not write $(verified_path)"*"not starting Claude Code"* ]]
+  [[ "$output" != *"Recorded config"* ]]
+  run ! grep -q ' claude$' "$DC_LOG"
 }

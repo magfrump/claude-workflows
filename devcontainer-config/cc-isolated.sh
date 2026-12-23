@@ -109,14 +109,14 @@ blessed_hash() {
   sha256sum < "$m" | cut -c1-16
 }
 
-# The hash a passing self-probe recorded, or empty.
+# The hash a passing self-probe and mod check recorded, or empty.
 verified_hash() {
   local v
   v="$(verified_path)"
   [ -f "$v" ] && tr -d '[:space:]' < "$v" || true
 }
 
-# 0 iff the blessed config has passed a live self-probe.
+# 0 iff the blessed config has passed a live self-probe and mod check.
 is_verified_live() {
   local b v
   b="$(blessed_hash)" || return 1
@@ -127,8 +127,9 @@ is_verified_live() {
 # Called by finish_probe once probe_boundary and probe_mods have passed. The probe has
 # by then asserted that the container's baked hash equals the blessed one, so the receipt
 # names a config that a real container was built from and booted with the firewall complete.
+# It writes the hash that was probed: a re-bless during the run may have changed the manifest.
 record_verified_live() {
-  blessed_hash > "$(verified_path)"
+  printf '%s\n' "$CC_CONFIG_HASH" > "$(verified_path)"
 }
 
 # Files whose integrity gates a container (re)build. All of them execute host-side
@@ -329,7 +330,7 @@ bless_manifest() {
   echo
   echo "Blessed config: $(blessed_hash)"
   if is_verified_live; then
-    echo "Verified live:  yes (this exact config has passed a live self-probe before)"
+    echo "Verified live:  yes (this exact config has passed a live self-probe and mod check before)"
   else
     echo "Verified live:  NO — a bless is a review, not a test. Nothing has run this config."
     echo "  Next: cc-isolated --probe-only <repo>"
@@ -744,15 +745,16 @@ probe_boundary() {
 probe_mods() {
   local ws="$1" out rc=0 why="could not tell whether mods are refused"
   shift
-  echo "Checking that Claude Code refuses mods (this can take about 65 seconds) …"
+  echo "Checking that Claude Code refuses mods (this can take about 65 seconds, or your CC_MOD_CHECK_TIMEOUT) …"
   out="$(devcontainer exec "$@" /opt/claude-workflows/scripts/cc-mod-check.sh 2>&1)" || rc=$?
   if [ "$rc" -eq 0 ]; then printf '%s\n' "$out" | scan_vis; return 0; fi
   case "$rc" in
     3) why="a mod loaded" ;;
     126|127) why="the check script is missing or cannot run: run devcontainer-config/install.sh first" ;;
   esac
-  printf 'PROBE FAIL (mods): %s (exit %s)\n%s\n' "$why" "$rc" "$out" | scan_vis >&2
-  echo "  Recreate the container, which goes back to the image's own Claude Code:" >&2
+  printf 'PROBE FAIL (mods): %s (cc-mod-check.sh exit %s)\n%s\n' "$why" "$rc" "$out" | scan_vis >&2
+  echo "  First do what a 'way forward' line above says. If that does not clear it, recreate the container" >&2
+  echo "  (this ends any session running in it), which goes back to the image's own Claude Code:" >&2
   rebuild_hint "$ws" "$@"
   echo "  If it updates itself and is refused again, stop the updates: in the claude-workflows repo add" >&2
   echo "    \"DISABLE_AUTOUPDATER\": \"1\"  to containerEnv in devcontainer-config/devcontainer.json," >&2
@@ -764,8 +766,11 @@ probe_mods() {
 # After a passing probe_boundary, on a launch and on --probe-only. Same arguments as probe_mods.
 finish_probe() {
   probe_mods "$@" || return 1
-  record_verified_live || return 1
-  echo "Boundary self-probe passed (canary invisible · egress default-deny · workspace identity · volume not shared · image from central Dockerfile · config $CC_CONFIG_HASH · firewall complete · mods refused)."
+  if ! record_verified_live; then
+    echo "ERROR: could not write $(verified_path) — not starting Claude Code. Make it writable, then rerun." >&2
+    return 1
+  fi
+  echo "Boundary self-probe and mod check passed (canary invisible · egress default-deny · workspace identity · volume not shared · image from central Dockerfile · config $CC_CONFIG_HASH · firewall complete · mods refused)."
   echo "Recorded config $CC_CONFIG_HASH as verified live in $(verified_path)."
 }
 

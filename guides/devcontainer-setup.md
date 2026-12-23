@@ -403,12 +403,14 @@ makes the plain run, shows the status in its `PROBE FAIL (mods)` line, and itsel
 
 | Exit | The line says | What it means |
 |---|---|---|
-| 2 | a usage message | The script was called wrongly (a bug in the Dockerfile line), or `CC_MOD_CHECK_TIMEOUT` is not a number of seconds. |
+| 2 | a usage message | The script was called wrongly (a bug in the Dockerfile line or in the launcher), or `CC_MOD_CHECK_TIMEOUT` is not a number of seconds. |
 | 3, plain run | `LOADED planted mods` | This version does not honour the managed file, or the file is missing, misspelled or not readable by `node`. Do not work around the check: the deny rules and hooks can be bypassed. |
 | 3, `--control` | `refused planted mods` | The mods did not load even without the file. Either the file was already there, or this version refuses mods by itself. |
 | 4, plain run | `admitted, did not run` | Treat it as `LOADED`: Claude Code let the mod in, but the mod left no marker. |
 | 4, `--control` | `admitted, did not run` | Mods load, as they should here, but the planted ones no longer work on this version. The fix is in `plant()` in the script. |
 | 4, otherwise | `cannot tell` | No verdict: the script could not set up its temp dir, or Claude Code did not start, was stopped, ran out of time, or logs in words the script does not know. The control may still hold, but nothing shows it. |
+| 126 or 127, at launch only | the launcher's `missing or cannot run` | The image lacks the script. Run `./devcontainer-config/install.sh`, then launch again. |
+| any other, at launch only | whatever `devcontainer exec` printed | The check did not finish. Launch again. |
 
 What to do, in this order:
 
