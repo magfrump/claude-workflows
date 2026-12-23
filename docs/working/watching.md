@@ -232,6 +232,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-22 (iteration 2026-12-22-2140 UTC):** `scanned b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c..6977b1a4240e7f8f5c3ae26ec76f22940eb644b9 commits=72 missing=0 next-cursor=6977b1a4240e7f8f5c3ae26ec76f22940eb644b9`. Not met (the five approved merges change gated files and carry their trailers).
 - **2026-12-22 (iteration 2026-12-23-0141 UTC):** `scanned 6977b1a4240e7f8f5c3ae26ec76f22940eb644b9..4b76eb9d44353bbccb34fe451bb978d6ecf9d87e commits=24 missing=0 next-cursor=4b76eb9d44353bbccb34fe451bb978d6ecf9d87e`. Not met.
 - **2026-12-22 (iteration 2026-12-23-0311 UTC):** `scanned 4b76eb9d44353bbccb34fe451bb978d6ecf9d87e..10a6c6163330d3223f7ba9260e5b0cf312b3cddc commits=28 missing=0 next-cursor=10a6c6163330d3223f7ba9260e5b0cf312b3cddc`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0359 UTC):** `scanned 10a6c6163330d3223f7ba9260e5b0cf312b3cddc..11493706cea2974b858d6a62ba035eb5451d6259 commits=6 missing=0 next-cursor=11493706cea2974b858d6a62ba035eb5451d6259`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -277,6 +278,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-22 (iteration 2026-12-22-2140 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-22 (iteration 2026-12-23-0141 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-22 (iteration 2026-12-23-0311 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0359 UTC):** same counts as the line above (`would-carry=0`). Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -313,6 +315,7 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 - **2026-12-21 (iteration 2026-12-22-0127 UTC):** the re-run merged at 0298a02f and measured 2.1.354, so its results are the ones that stand; the container still prints 2.1.354. Its research doc, "Re-running next time", gives the steps. Not met.
 - **2026-12-21 (iteration 2026-12-22-0252 UTC):** when this fires, also re-run `trust-matrix.sh.txt` and `live-check.sh.txt` under `runs/auto-approve-narrowing-2026-12-22/`: the auto-approve hook now copies how Claude Code decides that a folder is trusted (54f4eb4c). The container still prints 2.1.354. Not met.
 - **2026-12-22 (iteration 2026-12-22-2140 UTC):** the container now prints 2.1.356, so the version has moved. The changelog, as fetched today, gives 2.1.355 only "Bug fixes and reliability improvements" and does not list 2.1.356, so it shows no permission, hook, plugin or mod change, and by this watch's rule no re-run is filed. That wording cannot rule one out. The 2.1.354 results stand; read again when the changelog lists 2.1.356, or when the version next moves.
+- **2026-12-22 (iteration 2026-12-23-0359 UTC):** the container now prints 2.1.357. The changelog on GitHub, read today, now lists 2.1.355, 2.1.356 and 2.1.357, each with the one line "Bug fixes and reliability improvements": no permission, hook, plugin or mod change is named, so by this watch's rule no re-run is filed. The 2.1.354 results stand; read again when the version next moves.
 
 ### Q-494 · managed-mods-file-seen-working
 **Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
