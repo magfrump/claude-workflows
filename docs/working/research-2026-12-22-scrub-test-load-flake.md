@@ -77,7 +77,7 @@ A scratch copy with the resume line changed to `$i = 0;` (restart each line per 
 | 45 to 53 (other loops only) | fails at the 1200-line run, status 137, after 29 s |
 | 35 to 80 (heavy), 3 runs | fails each time at the same line, status 137, after 62 to 85 s |
 
-On a quiet machine the slow scrub alone used 50.3 s of CPU, 4.2 times the limit, so the kernel ends it there too. The whole test with the present scrub took 7 s at the same moment and passed; the old test passed too, in 6 s.
+On a quiet machine (21:18) the slow scrub alone used 50.3 s of CPU, 4.2 times the limit, so the kernel ends it there too. At the second quiet moment (22:31), just after the slow copy's 14 s failure, the new test passed with the present scrub in 7 s, and so did the old test, in 6 s.
 
 Not measured: load outside the WSL2 guest. This kernel keeps no steal time, so load on the Windows side may count as the scrub's CPU time (the review's reading of the kernel config).
 

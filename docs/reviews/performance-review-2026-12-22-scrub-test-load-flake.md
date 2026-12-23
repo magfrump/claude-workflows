@@ -72,7 +72,7 @@ The limit covers every process of the run, not only the scrub. In a probe with t
 
 ### Declined items: no new evidence
 
-- **300 s against 120 s.** My probe shows a blocking hang ends at the outer limit and leaves no process, so the cost is one of the health check's 8 job slots for 300 s, once: the test returns at its first failed run. A full run is recorded at 140 s (171 s plus 154 s for the gate's two parts), so a hang would roughly double or triple the fast part. It happens only on a real defect.
+- **300 s against 120 s.** My probe shows a blocking hang ends at the outer limit and leaves no process, so the cost is one of the health check's 8 job slots for 300 s, once: the test returns at its first failed run. One full run is recorded at 140 s, and a separate gate run on a loaded host at 171 s for its fast part and 154 s for its slow part (wording corrected after the drift check), so a hang would roughly double or triple the fast part. It happens only on a real defect.
 - **The 80 KB run's limit, slowdowns under about 9 times on a quiet machine (12 / 1.24 = 9.7), and the earlier runs without a limit:** nothing new.
 
 ### Endorsements

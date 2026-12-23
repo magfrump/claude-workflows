@@ -6,7 +6,7 @@ Fact-check runs: 1, 3
 
 **Scope:** `main...HEAD`: pass 1 at 047b7c28 (`--loop-pass`, k=1), pass 2, the final confirming one, at 421bc4b7 (k=3), each over the full branch | **Reviewed:** 2026-12-22 | **Status: ✅ PASSES REVIEW** — single-sample review; absence of findings is not an attestation
 
-The final pass found no red. Its ambers (A8 to A13) are wording in the research doc and one test comment, fixed after the pass and checked by hand and by the drift check, not by a third pass. No code line has changed since 421bc4b7. In this file, "claim N" in rows A8 on is the merged fact-check report's number.
+The final pass found no red. Its ambers (A8 to A13) are wording in the research doc and one test comment, fixed after the pass and checked by hand and by the drift check, not by a third pass. No executable line has changed since 421bc4b7; the test's comment has (A11). In this file, "claim N" in rows A8 on is the merged fact-check report's number.
 
 ---
 
