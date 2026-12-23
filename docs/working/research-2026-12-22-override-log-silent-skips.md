@@ -1,7 +1,7 @@
 - **Goal**: Make `scripts/override-log-prefilter.py` refuse a log line it did not read, and write the two records earlier units could not (brief `docs/working/briefs/2026-12-22-override-log-silent-skips.md`).
 - **Problem framing**: The log reader drops input and still exits 0, which constraint H2 (`docs/constraints.md`: a cost-saving pre-step falls through to the full step) forbids. Considered and discarded: "clean the log's separators when a row is appended", because the log is append-only and its writers are agents and people, so the reader has to cope.
 - **Project state**: One script fix, one skill clause and two records · standalone follow-up to the owner's Q-484 [2] (merge the pre-filter now, fix its gap later) · not blocked (cite: docs/reviews/code-review-rubric-2026-12-15-feat-override-log-prefilter.md)
-- **Task status**: in-progress (implemented, in review)
+- **Task status**: complete (reviewed in three passes; rubric `docs/reviews/code-review-rubric-2026-12-22-fix-override-log-silent-skips.md`)
 
 ## What exists
 
@@ -83,6 +83,7 @@ The real log does not make the new script refuse.
 ## Verification
 
 - `scripts/confine-tests.sh --probe` exits 3; first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.` So the evidence is `scripts/run-tests.sh` plus the lint.
+- `scripts/health-check.sh` at the last review commit: exit 0, "All checks passed." (fast and slow suites). `scripts/hermeticity-lint --root .` exits 0.
 
 ## For the dev cycle
 
