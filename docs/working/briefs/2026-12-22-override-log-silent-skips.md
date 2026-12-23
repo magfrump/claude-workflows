@@ -37,3 +37,4 @@ Review is not a choice here: the self-merge floor refuses `skills/code-review/SK
 - Changing `hooks/guard-trusted-writes.py`, `devcontainer-config/cc-exit-scan.sh` or `devcontainer-config/cc-gitdir.sh`.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
 Dispatched: 1
+Applied: Q-500=merged

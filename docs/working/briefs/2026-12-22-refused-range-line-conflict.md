@@ -41,3 +41,4 @@ Review is not a choice here: `scripts/lib/` and `skills/dev-cycle/` are gate cod
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
 
 Dispatched: 1
+Applied: Q-503=redispatch

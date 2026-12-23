@@ -50,6 +50,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-494](#q-494--managed-mods-file-seen-working) | trigger | Has the root-owned settings file that refuses mods been seen working in a real image? | 2026-12-21 |
 | [Q-498](#q-498--asks-load-after-second-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-12-22 |
 | [Q-499](#q-499--merge-entries-nothing-forced) | trigger | Does the owner still get a merge entry for a branch that could have merged itself, with no reason that the ... | 2026-12-22 |
+| [Q-509](#q-509--dispatch-before-check-ends-works) | trigger | Does the dev cycle now start builds before its health check ends? | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
@@ -301,7 +302,7 @@ Ask again whether a gate-only build-loop change may land with the release paste 
 After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle still write a brief as review by choice for a reason the bound says is not one?
 
 - **Read:** `docs/working/research-2026-12-15-bound-review-by-choice.md` (section "For the dev cycle", the watch's full text, the brief's criterion 4) · `skills/dev-cycle/SKILL.md` step 8 (the bound) · roadmap Done "bound \"review by choice\" in the dev-cycle skill" once moved.
-- **Window:** the first ten cycle record files (`docs/working/cycles/cycle-*.md`) dated after the release that carries aea56a73 is installed (until then the image's old sentence steers every cycle). Count with `rg -n '^8\. briefs: .*review by choice' docs/working/cycles/`, reading each line; a line from a record outside the window does not count (the nine from `cycle-2026-12-14.md` predate the bound). A brief marked without the form `(review by choice: REASON)` counts as one whose reason names no choice.
+- **Window:** the first ten cycle record files (`docs/working/cycles/cycle-*.md`) dated after the release that carries aea56a73 is installed (until then the image's old sentence steers every cycle). Count with `rg -n '^(8\. briefs|10\. dispatch): .*review by choice' docs/working/cycles/` (widened 2026-12-23: since dba29313 a fix brief written after the health check gives its reason on the `10.` line), reading each line; a line from a record outside the window does not count (the nine from `cycle-2026-12-14.md` predate the bound). A brief marked without the form `(review by choice: REASON)` counts as one whose reason names no choice.
 - **Fires on:** the first by-choice brief in the window whose reason is one the bound names as not a reason (quota, a later change to what is the owner's, the kind of path or how widely it runs, a path the floor or a never glob refuses), or that names no choice and no option ([2] drop or [3] changes needed). Then file agent work, its own review unit, to replace the allowed set with "the owner's word only" (the research doc's candidate 6).
 - **Second look, no rule change by itself:** two by-choice briefs in the window whose merge entries the owner answered [1] with nothing changed.
 - **Interim:** the bound stands as merged. Closes itself after the tenth record in the window with no firing, the close line giving the count and each reason.
@@ -325,9 +326,9 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 Has the root-owned settings file that refuses mods been seen working in a real image?
 
 - **Read:** `docs/working/research-2026-12-22-mod-gap-design.md` ("The check, and the open question it settles"; "For the dev cycle") · Q-474 (the owner's host paste, which tested another form of the setting).
-- **Condition:** both observations, after the build unit of that design has merged and shipped in an image: (1) the image build prints "refused all four planted mods"; (2) a logged-in session in that image, started with a harmless planted mod and `--debug-file`, logs "left out" for it. A loop inside the container can make the second.
+- **Condition** (reworded 2026-12-23, when the build unit merged at f54d2405; reasons in `docs/working/research-2026-12-22-cc-mod-check-build.md`, "For the dev cycle"): both observations, in an image built from a release that holds f54d2405. (1) Inside the container `/etc/claude-code/managed-settings.json` is there, owned by root with mode 0444, and `/opt/claude-workflows/scripts/cc-mod-check.sh` prints "refused all four planted mods" and exits 0. (2) A logged-in session in that image, started with a harmless planted mod and `--debug-file`, logs `hooks module left out by` for it. An agent inside the container can make both.
 - **When it fires:** close this watch, and say in the guide that the check was seen to pass.
-- **Interim:** mods still load in cc-isolated, as before.
+- **Interim:** mods still load in cc-isolated until the image is rebuilt from such a release (Q-495, the release entry).
 
 ### Q-496 · git-exec-state-release-checks
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -351,6 +352,19 @@ Ask the owner again how many build loops the cycle may start, and whether it ask
 - **Condition:** the first cycle iteration on or after 2026-12-27.
 - **When it fires:** file one `you: judgment` entry with Q-493's three options (adopt the whole proposal; one loop at a time with no question; keep three loops), giving what the loops started from 2026-12-22 on cost, by each loop's reported tokens, and what they landed. Then close this watch.
 - **Interim:** up to three loops at a time, with no question before each, as `docs/dev-cycle.md` says.
+
+### Q-509 · dispatch-before-check-ends-works
+**Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Does the dev cycle now start builds before its health check ends?
+
+- **Read:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md` ("For the dev cycle") · `docs/working/research-2026-12-22-health-run-cost.md` (section 2, the numbers before) · the change merged at dba29313 on Q-508 [1].
+- **Counts from:** the first release whose image carries dba29313. The cycle runs the image's skill, so earlier iterations do not count.
+- **Sample:** the first ten iterations after that release that ran the check and dispatched a brief the check did not cause.
+- **The number:** in at least eight of the ten, the first dispatch's `lock UTC` time comes before the check's `ended UTC` time (both on the record's `10.` line), by a median of 5 minutes or more. It was none of five on 2026-12-22. Fewer or less: it did not work, and the change is reconsidered as agent work.
+- **The guard:** over the same ten, the median time from the iteration's start to its first dispatch is clearly below 20.5 minutes (the median of the last six iterations counted before the change), on days as busy. Record each check's length beside it.
+- **Also look at:** red checks with no change to blame. Two in the ten (3 in 48 before) is a reason to see what else was running, not a verdict.
+- **Interim:** until that release the cycle waits for the check, as before. A pass shows that the order works, not that 200 minutes were saved.
 
 ### Q-498 · asks-load-after-second-rerun
 **Needs:** trigger · **Opened:** 2026-12-22 · **Status:** OPEN
