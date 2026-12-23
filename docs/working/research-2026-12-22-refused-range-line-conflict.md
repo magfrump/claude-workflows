@@ -84,7 +84,7 @@ Path A: (a). The cost is written in the table's "Known limits".
 | `--file-answered` (`file_cleared`) | accepts only an open entry's `OPTION ID from PATH:LINE`; the new skip needs an answered entry, so nothing changes. Its existing tests pass |
 | `--git-exec-baseline` (`ges_baseline`) | `refuse baseline:` with the skip's text. The corpus case that held the old reading ("a refused range line with another option beside a recorded [1]") now expects a refusal |
 | the board's listing (`board-collect.sh`) | an answered entry not yet archived shows as `UNREADABLE ID (check_answer: ...)` instead of being hidden as done |
-| `board.sh answer` | refuses in the skip's words instead of "already ANSWERED". Its check after writing reads an entry that was open, where such a line had already refused |
+| `board.sh answer` | refuses in the skip's words instead of "already ANSWERED". Its check after writing reads an entry that was open, where a refused range line had already refused. A plain one of unknown reach had not, if a prose line of the entry's own was read; the check then refuses and main does not move |
 | the rubric gate (`rubric-check.sh`: a row closed by a question ID) | the row prints as `open` in the advisory `rubric` lines of `--check`, `--merge` and the digest's section 6b; no verdict changes |
 | `approval-reask-scan.sh` | prints `cannot-tell` with the reason |
 | the skill's step 7 (`dev-cycle.sh --check-answer`) | an answered blocked, stopped or merge entry is not acted on; the skip goes to the record and the final message |
@@ -99,7 +99,7 @@ Every ID in both questions files (458) through `--check-answer`, old code and ne
 
 ## Timing (criterion 10)
 
-`--check-answer` over the 7 live entries, five alternating runs each, load average about 36 on a shared machine: before 1.41 to 1.66 s wall (0.97 to 1.05 s user), after 1.40 to 1.52 s (0.93 to 1.05 s user). No measurable difference. Each contradicted entry and refused line costs one blame and one scan of the questions files, so several stale refused lines multiply. A review probe counted git processes instead: identical on old and new code for 10 open entries, with and without refused range lines. A git blame is added only for an answered entry that such a line contradicts.
+`--check-answer` over the 7 live entries, five alternating runs each, load average about 36 on a shared machine: before 1.41 to 1.66 s wall (0.97 to 1.05 s user), after 1.40 to 1.52 s (0.93 to 1.05 s user). No measurable difference. (Timed at a6df247a. Since review pass 2, `entry_at` also runs up to two `git ls-tree` for each entry a range line does not reach.) Each contradicted entry and refused line costs one blame and one scan of the questions files, so several stale refused lines multiply. A review probe counted git processes instead: identical on old and new code for 10 open entries, with and without refused range lines. A git blame is added only for an answered entry that such a line contradicts.
 
 ## Decision-log row 76 (criterion 9)
 

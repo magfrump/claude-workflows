@@ -1,13 +1,16 @@
-Commit: dc0a1cb9
-Fact-check runs: 4
+Commit: 9e19b98e
+Loop closed at 9e19b98e
+Fact-check runs: 7
 
 # Code Review Rubric
 
-**Scope:** fix/refused-range-line-conflict. Pass 2 (iteration 2 of 3): `git diff main...HEAD` at dc0a1cb9 (full branch, k=3; one shared context file) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — 0 red; every amber is Fixed or Acknowledged with a revisit trigger; the fixes of pass 2 still need the confirming pass
+**Scope:** fix/refused-range-line-conflict. Pass 3, the confirming pass (iteration 3 of 3): `git diff main...HEAD` at 9e19b98e (full branch, k=3; one shared context file) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — 0 red; every amber is Fixed or Acknowledged with a revisit trigger; the confirming pass found text to correct and no code to change
 
 Pass 1 (a6df247a, `--loop-pass`, k=1): 27 claims: 16 Verified, 9 Mostly accurate, 1 Stale, 0 Incorrect, 1 Unverifiable; security, performance, API-consistency and tech-debt, all in parallel. Its reports are the `-p1-` files.
 
-Pass 2 (dc0a1cb9, meant as the confirming pass): three fact-checks (35 merged claims: 21 Verified, 10 Mostly accurate, 1 Stale, 1 Incorrect, 2 Unverifiable; the Incorrect is a sentence in this loop's research doc, so amber), then the same four critics. It found a regression from pass 1's fix (A9), so it does not close the loop. The two claims its security critic routed go to the next pass as submitted claims. Architecture review was not selected in either pass: the change is inside one function and its helpers.
+Pass 2 (dc0a1cb9, meant as the confirming pass): three fact-checks (35 merged claims: 21 Verified, 10 Mostly accurate, 1 Stale, 1 Incorrect, 2 Unverifiable; the Incorrect is a sentence in this loop's research doc, so amber), then the same four critics. It found a regression from pass 1's fix (A9), so it does not close the loop. Its reports are the `-p2-` files. The two claims its security critic routed were checked in pass 3 as submitted claims (both Verified).
+
+Pass 3 (9e19b98e): three fact-checks (27 merged claims: 23 Verified, 2 Mostly accurate, 1 Stale, 0 Incorrect, 1 Unverifiable), then the same four critics: no Must Fix, no new amber from a critic. The commit after it changes comments, usage text, the skill, a guide and docs only (A16 to A18, C10, C17 to C19). Stage 2.5 ran no further agent: each claim the security critic routed already has an executed verdict in this pass (merged claims 5, 19, 20, 27, or its own run of tests t20, t23 and t24). Architecture review was not selected in any pass: the change is inside one function and its helpers.
 
 ---
 
@@ -29,13 +32,16 @@ None.
 | A6 | The contract's Terms gave K as `answers_index`'s COMMIT only | Docs | Mostly accurate | fact-check 13 | for-author | — | ✅ Fixed f9f80d5f | — |
 | A7 | The note in `docs/working/research-2026-12-15-answers-file-range-line.md` left out the reach condition | Docs | Mostly accurate | fact-check 5 | for-author | — | ✅ Fixed f9f80d5f | — |
 | A8 | The new case's title said the same option "changes nothing", against its own last assertion | Tests | Mostly accurate | fact-check 19 | for-author | — | ✅ Fixed f9f80d5f | "counts as prose" |
-| A9 | Pass 1's fix let a plain range line back a recorded answer when a questions file at the line's commit cannot be read: a cited close whose line the owner deleted went from main's `skip` to `keep` (`scripts/lib/dev-cycle-read.sh:1649`) | Security | Medium | security pass 2 #1 (executed); fact-check 9, 35; tech-debt pass 2 #1; api-consistency pass 2 F2 | for-author | — | ✅ Fixed (the commit that writes pass 2 here) | Such a line can now only refuse. Bats case for the cited close and for an answer in prose. f9f80d5f's message says both kinds of line refuse; that holds for another option only |
-| A10 | `entry_at` answered "known not to be there" for a questions file, or a directory above it, that was a symlink at the line's commit, so a `[2]` was dropped in silence (as on main) | Security | Medium | security pass 2 #2 (executed); fact-check 29; tech-debt pass 2 #4 | for-author | — | ✅ Fixed (the commit that writes pass 2 here) | Reuses `main_entry`. Both shapes are in the bats loop |
-| A11 | The research doc said an open rubric row refuses a self-merge; the check is advisory | Docs | Incorrect (doc-only) | fact-check 11 (three replicates); security pass 2 #3 | for-author | — | ✅ Fixed (the commit that writes pass 2 here) | — |
-| A12 | One cause, an unreadable questions file at the line's commit, was reported three ways, and row 24's reason was false | API | Inconsistent | api-consistency pass 2 F1; fact-check 24; security pass 2 #4; tech-debt pass 2 #3 | for-author | — | ✅ Fixed (the commit that writes pass 2 here) | Row 26's words for an answered entry, and row 24 names the unreadable file |
-| A13 | The range-line design doc's Presence row left out the plain-line case | Docs | Stale | fact-check 6 (one replicate); api-consistency pass 2 F4 | for-author | — | ✅ Fixed (the commit that writes pass 2 here) | In the dated note |
-| A14 | Imprecise contract text: Terms on row 26's condition, and what clears its skip | Docs | Mostly accurate | fact-check 21, 28; tech-debt pass 2 #2 | for-author | — | ✅ Fixed (the commit that writes pass 2 here) | Terms now points to the row instead of restating it |
-| A15 | The research doc: which skips are reworded, the digest's section 6b, which callers have a test; and the override log's pointer for C6 | Docs | Mostly accurate | fact-check 4, 8, 12, 13 | for-author | — | ✅ Fixed (the commit that writes pass 2 here) | — |
+| A9 | Pass 1's fix let a plain range line back a recorded answer when a questions file at the line's commit cannot be read: a cited close whose line the owner deleted went from main's `skip` to `keep` (`scripts/lib/dev-cycle-read.sh:1649`) | Security | Medium | security pass 2 #1 (executed); fact-check 9, 35; tech-debt pass 2 #1; api-consistency pass 2 F2 | for-author | — | ✅ Fixed 94db2729 | Such a line can now only refuse. Bats case for the cited close and for an answer in prose. f9f80d5f's message says both kinds of line refuse; that holds for another option only |
+| A10 | `entry_at` answered "known not to be there" for a questions file, or a directory above it, that was a symlink at the line's commit, so a `[2]` was dropped in silence (as on main) | Security | Medium | security pass 2 #2 (executed); fact-check 29; tech-debt pass 2 #4 | for-author | — | ✅ Fixed 94db2729 | Reuses `main_entry`. Both shapes are in the bats loop |
+| A11 | The research doc said an open rubric row refuses a self-merge; the check is advisory | Docs | Incorrect (doc-only) | fact-check 11 (three replicates); security pass 2 #3 | for-author | — | ✅ Fixed 94db2729 | — |
+| A12 | One cause, an unreadable questions file at the line's commit, was reported three ways, and row 24's reason was false | API | Inconsistent | api-consistency pass 2 F1; fact-check 24; security pass 2 #4; tech-debt pass 2 #3 | for-author | — | ✅ Fixed 94db2729 | Row 26's words for an answered entry, and row 24 names the unreadable file |
+| A13 | The range-line design doc's Presence row left out the plain-line case | Docs | Stale | fact-check 6 (one replicate); api-consistency pass 2 F4 | for-author | — | ✅ Fixed 94db2729 | In the dated note |
+| A14 | Imprecise contract text: Terms on row 26's condition, and what clears its skip | Docs | Mostly accurate | fact-check 21, 28; tech-debt pass 2 #2 | for-author | — | ✅ Fixed 94db2729 | Terms now points to the row instead of restating it |
+| A15 | The research doc: which skips are reworded, the digest's section 6b, which callers have a test; and the override log's pointer for C6 | Docs | Mostly accurate | fact-check 4, 8, 12, 13 | for-author | — | ✅ Fixed 94db2729 | — |
+| A16 | The override-log row on `git ls-tree` cost gave dc0a1cb9's count; 94db2729 made it up to two per entry a range line misses, in any repo | Docs | Stale | fact-check pass 3 #3 (three replicates); performance pass 3 #1 | for-author | — | ✅ Fixed (the commit that writes pass 3 here) | — |
+| A17 | Known limits of row 26: "unless it is the recorded option alone" is false for row 17 beside another file line | Docs | Mostly accurate | fact-check pass 3 #18 | for-author | — | ✅ Fixed (the commit that writes pass 3 here) | — |
+| A18 | The skill's "the owner clears it by correcting or removing that line" sends the owner to edits that can leave a skip | Docs | Mostly accurate | fact-check pass 3 #22 | for-author | — | ✅ Fixed (the commit that writes pass 3 here) | The sentence now says what ends the skip |
 
 ---
 
@@ -52,13 +58,18 @@ None.
 | C7 | An entry filed and answered in an unlanded worktree while the owner writes a range over its number on main keeps its answer | security 4 | Informational | for-orchestrator-synthesis | — | Won't-Fix (override log) |
 | C8 | `check_answer` grows by one special case per line shape (116 lines; its contract comment 187) | tech-debt 3 | advisory | for-orchestrator-synthesis | — | Deferred (override log) |
 | C9 | HINT has two meanings; nothing at the clearing line said why it is cleared | tech-debt 4 | advisory | for-author | — | ✅ Fixed f9f80d5f: a comment there |
-| C10 | One more `git ls-tree` per entry a range line does not reach, in a repo with no archive file | performance pass 2 #2 | Informational | for-orchestrator-synthesis | — | Won't-Fix (override log) |
+| C10 | Up to two more `git ls-tree` per entry a range line does not reach | performance pass 2 #2 | Informational | for-orchestrator-synthesis | — | Won't-Fix (override log) |
 | C11 | Old research docs restate the rules and are patched by notes | tech-debt pass 2 #5 | advisory | for-orchestrator-synthesis | — | Won't-Fix (override log) |
 | C12 | `Q-1..2: drop it`, `2 please` or an indented range line leaves a recorded `[1]` standing, as on main | security pass 2 #5 (executed) | Informational | for-orchestrator-synthesis | — | Won't-Fix (override log); in the research doc's roadmap candidate |
-| C13 | The skill's "such a refused range line" also covered a line that is no line for the entry | api-consistency pass 2 F3 | Minor | for-author | — | ✅ Fixed (the commit that writes pass 2 here) |
-| C14 | The skip names no remedy, and the one row 24 teaches does not clear it | api-consistency pass 2 F5 | Informational | for-author | — | ✅ Fixed (the commit that writes pass 2 here): the skill sentence says how the owner clears it |
+| C13 | The skill's "such a refused range line" also covered a line that is no line for the entry | api-consistency pass 2 F3 | Minor | for-author | — | ✅ Fixed 94db2729 |
+| C14 | The skip names no remedy, and the one row 24 teaches does not clear it | api-consistency pass 2 F5 | Informational | for-author | — | ✅ Fixed 94db2729: the skill sentence says how the owner clears it |
 | C15 | Several stale refused lines multiply with the entries they span | performance pass 2 #1 | Low | for-orchestrator-synthesis | — | Won't-Fix (override log, with C5); the research doc's timing section says it |
 | C16 | The timing figures: one replicate saw 0.05 s more user time, two saw none | fact-check 15, 16 | Unverifiable | for-orchestrator-synthesis | — | Won't-Fix: git process counts are identical on this repo's data (performance pass 2) |
+| C17 | The usage text and the skill left out the plain range line row 26 refuses | api-consistency pass 3 F1 | Minor | for-author | — | ✅ Fixed (the commit that writes pass 3 here) |
+| C18 | The board guide and the Callers table missed one way the board's check after writing refuses | api-consistency pass 3 F2 | Informational | for-author | — | ✅ Fixed (the commit that writes pass 3 here) |
+| C19 | A questions file missing from main at the line's commit counts as "not there", so a range `[2]` written then stays silent, as on main | security pass 3 #1 (executed) | Informational | for-orchestrator-synthesis | — | ✅ Fixed (the commit that writes pass 3 here): named in the known limits; the rule itself stays |
+| C20 | `entry_at` points `main_entry` at another commit by setting `MAIN_SHA` in a subshell | tech-debt pass 3 #1 | advisory | for-author | — | Won't-Fix (override log) |
+| C21 | One bats case holds every row 26 scenario | tech-debt pass 3 #2 | advisory | for-author | — | Deferred (override log) |
 
 ---
 
@@ -75,7 +86,11 @@ None.
 
 ## ✅ Confirmed Good
 
-Left for the final pass (terminal output).
+- No reading that the base refuses becomes an answer: over 2,000 random old-against-new readings in three separate harnesses (fact-check pass 3 #20).
+- A refused range line that starts with another option refuses in every shape tried: text after or under it (CRLF too), swapped ends, over 20 entries, bold, a list prefix, no blame date (fact-check pass 3 #26; security pass 3).
+- `--merge --approved` refuses on it and quotes the reason, and main does not move (fact-check pass 3 #27).
+- `entry_at` says "cannot be told" for a symlinked file or directory, a gitlink, an open fence, a heading there twice and failing git reads (fact-check pass 3 #19; security pass 3).
+- All 458 IDs of this repo read byte for byte as before (fact-check pass 3 #9).
 
 ---
 

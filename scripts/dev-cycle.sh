@@ -96,7 +96,8 @@
 #             (check_answer's rows 23 to 25 say when). A range line
 #             refused for its text, order, width or date can be a skip for an
 #             answered entry too, when it starts with an option other than the
-#             recorded keep, drop or done (row 26).
+#             recorded keep, drop or done, and so can a plain one when a questions
+#             file at the commit that last changed it cannot be read (row 26).
 #             The lib's check_answer comment lists every case.
 #   --git-exec-baseline  write section 7c's baseline (lib/git-exec-state.sh; its only write) when --check-answer's reading of Q-NNN is
 #             "keep Q-NNN" and the entry's heading is "Q-NNN · git-exec-state-" and the current hash's first 16 digits (section 7c prints it).

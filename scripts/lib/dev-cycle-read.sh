@@ -1510,9 +1510,11 @@ answers_index() {
 # [4] too. Known limits of row 26: like row 19 it asks nothing
 # about which came first, so a refused range line stands against an answer
 # recorded after it until the owner removes that line or edits it so that
-# it no longer starts with another option (rows 17 and 20 can then still refuse,
-# unless it is the recorded option alone), and a line of the entry's own does not clear it; a line that only looks
-# like a range is named for open entries alone (row 25), so "Q-1...2: [2]"
+# it no longer starts with another option (row 17 can then still refuse beside
+# another file line, and row 20 when the closing line cites that line, unless
+# it is the recorded option alone), and a line of the entry's own does not
+# clear it; a questions file missing at K and restored since counts as one
+# without ID; a line that only looks like a range is named for open entries alone (row 25), so "Q-1...2: [2]"
 # leaves a recorded [1] standing in silence; a range line
 # with nothing after its colon has no option, whatever its next line says
 # (a single bare line's next line is row 18's); prose, or an option not at
