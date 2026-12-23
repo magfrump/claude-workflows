@@ -550,3 +550,4 @@ Trigger: roadmap Now changed since the last brainstorm and holds no item ready f
 - Do nothing yet about hung review subagents beyond the re-dispatch Idea (signal: Q-427 and Q-502; the proxy brief may find a cause first)
 - A confirming review pass runs its critics even when its fact-check finds errors (signal: the fix-discipline-passes research, 4 of 50 loops)
 - Make the two review-exit texts agree (signal: the same research, item 3; Q-504)
+- Lint 8 files at a time in the health check (signal: the health-run-cost research, 16 s against 55 to 58 s)
