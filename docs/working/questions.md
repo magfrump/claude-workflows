@@ -36,12 +36,93 @@ The index below is generated — edit entries, not the table.
 | [Q-505](#q-505--stopped-2026-12-22-dev-cycle-skill-split-design-1) | you: judgment | Brief 2026-12-22-dev-cycle-skill-split-design's build loop stopped; re-dispatch or drop? | 2026-12-23 |
 | [Q-506](#q-506--stopped-2026-12-23-loops-stuck-on-approval-1) | you: judgment | Brief 2026-12-23-loops-stuck-on-approval's build loop stopped; re-dispatch or drop? | 2026-12-23 |
 | [Q-507](#q-507--blocked-2026-12-23-sni-proxy-hold-relays-1) | you: judgment | Brief 2026-12-23-sni-proxy-hold-relays's build loop asks: may the network proxy fix go on to a merge questi... | 2026-12-23 |
+| [Q-508](#q-508--merge-gate-2026-12-23-dispatch-before-health-ends-d7654a1070db) | you: judgment | Merge the change that lets the dev cycle start its next builds while the health check is still running? | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the five merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
 <!-- index:end -->
 
 ## Open
+
+### Q-508 · merge-gate-2026-12-23-dispatch-before-health-ends-d7654a1070db
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Merge the change that lets the dev cycle start its next builds while the health check is still running?
+
+**If you say no:** nothing merges. Each full cycle keeps waiting for the whole health check, up to about 18 minutes beside other builds, before it starts the next build.
+
+What this is: today a full cycle runs the health check (every test and lint in the repo), waits, and only then starts builds. No rule needs that order, because the code being checked is already on main. With this change the cycle starts the check, lands its records, starts the builds, and then waits for the check and records its result. The check itself is the same.
+
+- **What you gain:** by the research behind it (`docs/working/research-2026-12-22-health-run-cost.md`), 200 to 330 of the 485 minutes that 31 build starts waited over ten record days.
+- **What it costs:** when the check finds a real failure, the cycle has already merged and started up to three builds on top of it. The fix then takes the next free build slot. In those ten days that would have happened for three causes in 48 runs.
+- **What stays safe:** a later cycle skips its own check only when a pass is recorded for the same commit and nothing but cycle records has landed since. A missing or failed result makes it run.
+- **What no test can show:** the change is almost all instruction text, so the tests pin its wording and the gate's behaviour, not that a session follows it. When it merges, the cycle files a watch that counts whether builds do start sooner.
+- **What I checked at this tip:** the two affected test files pass, 90 of 90, and it merges cleanly with main. The loop reports a full health check passed on the commit below its marker. Its last fix changed three phrases after the last review; two are in the skill, and I read both.
+- **Size:** 3 files outside `docs/`, 161 lines added and 29 removed, 86 of the added ones tests. The dev-cycle skill grows by 4.5 KB, to 129 KB, and is read every cycle.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-feat-dispatch-before-health-ends.md`, 0 red and 11 amber rows, none open; fact-check runs per pass in that rubric: 1, 3 (the loop's own count, not checked).
+
+**What an attacker would want here:** nothing new for an outside party. No text from outside the repo reaches a new place, and the merge gate's rules do not change.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | The gate merges it; it takes effect at your next install | None beyond the release you already owe | A real failure is found after builds have started on it, and one `git revert` restores today's order |
+| **[2] drop** | The brief closes and nothing merges | None | Build starts keep waiting for the check |
+| **[3] changes needed** | Your note goes back to the loop, for example "do not merge anything while the check runs" | One more merge entry later | Another run spends quota |
+
+- **Why it's yours:** it changes the dev-cycle skill and `scripts/lib/migrations.sh` (the list of record-format changes), which count as the merge gate's own code and never merge without you.
+- **Read:** on branch `feat/dispatch-before-health-ends`, `docs/working/research-2026-12-23-dispatch-before-health-ends.md` and the rubric above; `git diff refs/heads/main...d7654a10 -- skills scripts`.
+- **Blocks:** roadmap In flight "dispatch build loops before the health check ends".
+- **Interim:** nothing merges; the cycle waits for the check as today.
+- **If the answer differs:** [2] closes the brief; [3] sends your note to the loop.
+
+TIP: d7654a1070db7743377a15aa9d8a396e7a9a763b
+
+`--check`'s lines other than its 16 `path` lines (all listed by `git diff --name-status refs/heads/main...d7654a10`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-23-dispatch-before-health-ends.md d7654a1070db7743377a15aa9d8a396e7a9a763b bce0f8b0695592bac9c9019f4a48731953b87d12
+> rubric docs/working/briefs/2026-12-23-dispatch-before-health-ends.md: clean docs/reviews/code-review-rubric-2026-12-23-feat-dispatch-before-health-ends.md: 0 red and 11 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-dispatch-before-health-ends.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-feat-dispatch-before-health-ends.md: 1, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+> ok docs/working/briefs/2026-12-23-dispatch-before-health-ends.md d7654a1070db7743377a15aa9d8a396e7a9a763b
+> The dev cycle now lands and dispatches its build loops while the health check
+> runs. It then waits for the check, triages it and lands the result. The check
+> itself is unchanged. The rules are in skills/dev-cycle/SKILL.md (steps 0.1,
+> 0.3, 1, 9, 10 and the final wait rule).
+>
+> - The next iteration skips its own check only on a recorded pass of the same
+>   commit with nothing but chore commits since. Anything missing runs it.
+> - The result goes at the head of the cycle record's `10.` line, because the
+>   gate refuses a change to the `1.` line once it has landed.
+> - The skill grew from 124,407 to 128,927 bytes.
+> - One line beyond the design: scripts/lib/migrations.sh registers the changed
+>   record template, as its own test demands.
+>
+> Checks: the full health check passed on the commit below this one. Review took
+> two passes and closed with nothing red and no open amber. Three phrases changed
+> after the last review have only the pinned tests behind them. Details:
+> docs/reviews/code-review-rubric-2026-12-23-feat-dispatch-before-health-ends.md
+> The skill's self-evaluation was not re-run.
+>
+> What stays true after the merge:
+> - The tests pin the words and the gate's behaviour. None can show that a
+>   session follows the words.
+> - With two orchestrator sessions at once, one session's failed check can stay
+>   off main when the other's full run of the same code passed.
+> - The wait for the check has no time limit, as before.
+>
+> For the cycle to file, all in the last section of
+> docs/working/research-2026-12-23-dispatch-before-health-ends.md:
+> - the watch on whether dispatches now start sooner;
+> - a wider count for the watch on briefs marked for review by choice (Q-482,
+>   docs/working/watching.md), which misses a reason given on a `10.` line;
+> - scripts/health-check.sh passes when bats or shellcheck is missing;
+> - a time limit for a check that hangs.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
 
 ### Q-507 · blocked-2026-12-23-sni-proxy-hold-relays-1
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -490,7 +571,7 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `bb4473d8d3f2e7d0bdd70ba68a61bc99b55ab33d`
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `082cda7a2f470ca7cf61e344eba6ba6129b08d4c`
 - **Merged without your review:**
   - `54f4eb4c Merge branch 'fix/auto-approve-narrowing' (build-loop self-merge)`: changes what runs without asking. The auto-approve hook no longer approves from a project's allow rules in a folder you have not trusted, a path under an allowed prefix, or a write whose target it cannot read when a deny rule for edits exists. It only narrows. What becomes of the hook is Q-475.
   - `79c1c1b8 Merge branch 'fix/lite-review-list-envelope' (build-loop self-merge)`: `scripts/lite-review.py` (the one-call check of a review's fixes) no longer crashes on a reply shaped as a list, the crash you hit running Q-472's paste.
@@ -505,9 +586,9 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
   - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` is skipped without a word) has a fix waiting for your answer, Q-500.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 57 cycle lands (records, roadmap, questions) and one commit of yours, 9354af78, which adds to an answers file. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..bb4473d8d3f2e7d0bdd70ba68a61bc99b55ab33d`
-- Paths changed outside `docs/`: `README.md`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 17 paths; under `docs/`: 345 paths.
+- Routine: 59 cycle lands (records, roadmap, questions) and one commit of yours, 9354af78, which adds to an answers file. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..082cda7a2f470ca7cf61e344eba6ba6129b08d4c`
+- Paths changed outside `docs/`: `README.md`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 17 paths; under `docs/`: 346 paths.
 - **Two other pastes fit this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's. Q-472's second line needs a host checkout at or past 79c1c1b8, which this release has.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -515,7 +596,7 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
 - Ask: after the install, and after the three lines above, start `cc-isolated` on this repository, exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected) (for watch Q-496, the host check of the script that scans a checkout when a session ends, which this release changes)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "bb4473d8d3f2e7d0bdd70ba68a61bc99b55ab33d:$p")"; then n=$((n+1)); else echo "release refused: $p changed after bb4473d8d3f2e7d0bdd70ba68a61bc99b55ab33d: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "082cda7a2f470ca7cf61e344eba6ba6129b08d4c:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 082cda7a2f470ca7cf61e344eba6ba6129b08d4c: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
