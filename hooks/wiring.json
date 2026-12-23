@@ -46,9 +46,9 @@
     "without it `curl -d @$HOME/.claude/.credentials.json` nested where the auto-approve hook",
     "does not look (e.g. inside $(( ))) ran with no prompt. Claude Code applies it even",
     "after auto-approve-allowed-commands.sh says allow (host test Q-082), so that hook does",
-    "not read deny rules (Q-092). It is a string match: a spelling without the literal name",
-    "(a glob such as ~/.claude/.c*) gets past it; see that hook's header, DENY RULES ARE",
-    "CLAUDE CODE'S."
+    "not apply Bash deny rules (Q-092). This rule is a string match: a spelling without the",
+    "literal name (a glob such as ~/.claude/.c*) gets past it; see that hook's header, DENY",
+    "RULES ARE CLAUDE CODE'S."
   ],
 
   "hooks": {
