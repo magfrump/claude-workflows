@@ -244,7 +244,7 @@ class Relay(unittest.TestCase):
 
     def relay(self, scenario):
         """Run scenario(loop, connect); connect() gives a (client, upstream) pair the
-        proxy has spliced. Fails if anything reached the loop's exception handler."""
+        proxy has spliced. Fails if an error escaped handle()."""
         async def main():
             loop, unhandled = asyncio.get_running_loop(), []
             loop.set_exception_handler(lambda _, context: unhandled.append(context))
@@ -269,6 +269,7 @@ class Relay(unittest.TestCase):
 
                 async with server:
                     await scenario(loop, connect)
+            gc.collect()        # the loop hears of an escaped error only once its task is collected
             self.assertEqual(unhandled, [])
         with mock.patch.object(proxy, "log"):
             asyncio.run(main())
