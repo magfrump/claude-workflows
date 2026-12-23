@@ -30,7 +30,7 @@ Two corrections to how those figures are read:
 
 The last row is an estimate: it depends on two lists in the script. `MOVES` names the tests and guides that would move with the sandbox. `LEDGER` names the shared records, and is wider than the two ledgers above (the roadmap and the override log are in it, for example). A commit counts when it touches a shared record, or anything outside both `MOVES` and `docs/`.
 
-**The ledger argument is weaker than the record says.** "Roughly half of all cc-isolated commits" is now 10% of those made since. The likely reasons, not measured: build loops may not write the questions files or decision records, so the dev cycle adds those rows in commits of its own; and review-fix rounds add many small commits, which swells the denominator. Counting landings (steps of main's first-parent line) instead of commits softens the drop: 25 of 40 landings touched a ledger up to the record (63%), 17 of 54 since (31%). Either way a split would still double a real share of the work, but no longer half of it.
+**The ledger argument is weaker than the record says.** "Roughly half of all cc-isolated commits" is now 10% of those made since. The likely reasons, not measured: build loops may not write the questions files, so the dev cycle adds those entries in commits of its own; and review-fix rounds add many small commits, which swells the denominator. Counting landings (steps of main's first-parent line) instead of commits softens the drop: 25 of 40 landings touched a ledger up to the record (63%), 17 of 54 since (31%). The ledgers are not the only shared files, though. Counting them all (the table's last row), a split would double 36% of the commits since the record, or 34 of 54 landings (63%), against 76% and 30 of 40 (75%) before it. The friction is lower, not gone.
 
 ## 2. The three commits that touch both sides
 
@@ -42,7 +42,7 @@ The last row is an estimate: it depends on two lists in the script. `MOVES` name
 
 So the trigger fired correctly on one commit and not two, if "has to" is asked of the landing. Asked of a single commit, none had to. "Had to" below means the landing. Merge 6977b1a4 brought in both and is not counted again.
 
-Two other landings show both sides in their combined diff, f8245afa (2026-09-21) and f265d7f2 (2026-10-15). Both are batch merges of unrelated units: no commit inside either touches both sides. They are not coupling.
+Two other landings show both sides in their combined diff, f8245afa (2026-09-21) and f265d7f2 (2026-10-15). No commit inside either touches both sides. f265d7f2 is a batch merge of unrelated units. f8245afa is one unit, whose only changes under `devcontainer-config/` are comments. Neither had to touch both.
 
 ## 3. Is the coupling growing?
 
@@ -59,13 +59,13 @@ Two other landings show both sides in their combined diff, f8245afa (2026-09-21)
 
 December's two are one unit of work. Four of the six months have fewer than 20 commits, so their shares mean little.
 
-**The link runs both ways, and did before a51fee8b.** The record calls the coupling "one-directional and narrow": the sandbox ships the workflows. Three ties run the other way:
+**The link runs both ways, and did before a51fee8b.** The record calls the coupling "one-directional and narrow": the sandbox ships the workflows. At least these run the other way:
 
-- `hooks/live-verify-gate.sh`, which refuses a commit of a sandbox file without a `Live-verified:` line, holds its own list of those files. It did at the record's date. Six commits since the record change it together with `devcontainer-config/`.
-- `scripts/lib/runtime-log.sh` reads the sandbox's logs, and a test pins the format strings in `cc-sni-proxy.py` and `init-firewall.sh` (since d4ffb3ff, 2026-12-02).
-- `scripts/lib/git-exec-state.sh` sources `devcontainer-config/cc-exit-scan.sh`. This is the first direct load, new in a51fee8b.
+- `hooks/live-verify-gate.sh`, which refuses a commit of a listed sandbox file without a line saying how it was checked live, holds its own list of those files. It did at the record's date. Six commits since the record change it together with `devcontainer-config/`.
+- `scripts/lib/runtime-log.sh` reads the sandbox's logs, and a test pins the format strings in `cc-sni-proxy.py` and `init-firewall.sh` (since 4cb6e0e1 and 17b960b7, both 2026-12-02).
+- `scripts/lib/git-exec-state.sh` sources `devcontainer-config/cc-exit-scan.sh`. New in a51fee8b, and the first load by a script rather than a test.
 
-The first two never show in the "both sides" counts, because the trigger leaves out `hooks/` and `scripts/`. So those counts understate the coupling, which again argues for one repository.
+None of the three shows by itself in the "both sides" counts, because the trigger leaves out `hooks/` and `scripts/`; a51fee8b shows only through the skill it also had to edit. So those counts understate the coupling, which again argues for one repository.
 
 ## 4. The record's other triggers
 
@@ -108,7 +108,7 @@ The five options that reached the working doc's scorecard, with its criteria. H1
 | `test/link-claude-home-wiring.bats` (sandbox side), without the workflows side's directories | 17 of 17 pass | all 17 fail |
 | The same suite at the record's commit, likewise | not run | all 13 fail |
 
-The last row means the working doc's ✓ on H4 was already wrong for the splits when it was given. The first row is new since a51fee8b. To repair H4, a split would need every shared file available on both sides: at least the scan, `hooks/wiring.json`, and the two sandbox files whose log formats the workflows side tests. That means second copies, or one side fetching from the other. Either would also have to meet `docs/constraints.md`: gate code runs from a copy the change under review cannot edit (H1 there), and each rule has one source (S3).
+The last row means the working doc's ✓ on H4 was already wrong for the splits when it was given. The first row is new since a51fee8b. To repair H4, a split would need every file one side's suites take from the other, kept as second copies or fetched. This doc does not list them all: the scan is only one of them, and the wiring suite alone needs several files from `hooks/` and `scripts/`. Either would also have to meet `docs/constraints.md`: gate code runs from a copy the change under review cannot edit (H1 there), and each rule has one source (S3).
 
 The same H4 failure applies to the splits the record had already pruned ([3], [8], [9], [10], [14]); [10] was already marked as failing it. For [1], [5], [6], [11], [13] and [15] nothing counted here changes a score. The ledger figures move no score either. They bear on S1 (less review and clone surface), which the working doc first gave the splits and then took back: a split cannot meet it, because review follows the branch, and the shared ledgers made it worse. The first reason still holds. The second is weaker now.
 
@@ -130,24 +130,27 @@ The grep was `payload|denominator|counts-written|repo-split` over `docs/failure-
 1. **Close the trigger's response.** Decision 036 was re-run and stands. The roadmap item "re-run decision 036's matrix" is done; no owner question comes from it.
 2. **Draft words for the trigger**, to put to the owner or leave (`docs/decisions/` is the owner's). As written it fires on any new commit of this kind, and the honest answer each time is "that argues for one repo". Replace the entry that begins "if any commit has to touch both" with:
 
-   > `if a third landing since 782b3b75 has to touch both devcontainer-config/ and skills|workflows|patterns for a non-doc reason → the two sides share an interface nobody has written down; consider [11]'s seam. This is not a reason to split: cross-side commits count against a split (re-run of 2026-12-22, docs/working/research-2026-12-22-decision-036-matrix-rerun.md).`
+   > `if a third landing since 782b3b75 has to touch both devcontainer-config/ and skills|workflows|patterns|scripts for a non-doc reason → the two sides share an interface nobody has written down; consider [11]'s seam. This is not a reason to split: cross-side commits count against a split (re-run of 2026-12-22, docs/working/research-2026-12-22-decision-036-matrix-rerun.md).`
 
-   Three is a judgment, not a measurement: the history so far holds one. `hooks/` and `scripts/` stay out of it, as in the record's wording, because the live-verify gate lists sandbox files by name and so a new one often needs an edit there; with them in, the trigger would fire on routine work. This lists the candidate landings (it works from any directory); read each to see whether it had to:
+   Three is a judgment, not a measurement: with this wording, two landings since the record would have counted. `scripts/` is new in the list, because the digest's use of the scan lives there; the record's wording saw a51fee8b only because a skill quotes the gate-code list. `hooks/` stays out: the live-verify gate lists sandbox files by name, so a new one often needs an edit there, and the trigger would fire on routine work. A change split across two landings is not seen, so silence is weak evidence. This lists the candidate landings (it works from any directory); read each to see whether it had to:
 
    ```bash
    git log --first-parent --format=%h 782b3b75..main | while read -r h; do
-     f="$(git diff --name-only --no-renames "$h^1" "$h")"
-     if grep -q '^devcontainer-config/' <<<"$f" && grep -qE '^(skills|workflows|patterns)/' <<<"$f"; then echo "$h"; fi
+     f="$(git diff --name-only --no-renames --no-relative "$h^1" "$h")"
+     if grep -q '^devcontainer-config/' <<<"$f" && grep -qE '^(skills|workflows|patterns|scripts)/' <<<"$f"; then echo "$h"; fi
    done
    ```
 
-   It prints nothing for main at 782b3b75, so today's facts do not fire it. Over `74a501b28..782b3b75` it prints 6977b1a4, the one real case, and the two batch merges of section 2.
+   It prints nothing for main at 782b3b75, so today's facts do not fire it (an error message is not a clear result). Over `74a501b28..782b3b75` it prints five. Two had to touch both: 6977b1a4, and 7ef4ebf6, where the config audit script had to skip the installer's new backup directory. The other three did not: the two in section 2, and e96912de, whose sandbox changes are comments.
 3. **Until the owner takes the draft**, record the trigger as "fired, answered by this doc" for a51fee8b and 7de62b97, and do not re-run the matrix for them.
-4. **Two statements in the record are out of date**, for whoever next edits it: the coupling is not "one-directional" (section 3), and "roughly half of all cc-isolated commits" touching the shared ledgers is now 10% of commits since, or 31% of landings (section 1).
+4. **Statements in the record that whoever next edits it should correct**:
+   - The coupling is not "one-directional", and was not when that was written (section 3).
+   - "Roughly half of all cc-isolated commits" touching the shared ledgers is now 10% of commits since, or 31% of landings (section 1).
+   - `install.sh` no longer copies the working tree with `cp -r`. It installs the committed files, with `git archive`.
 
 ## Appendix: the recount script
 
-Run from the repository root with `python3`. It prints every count in sections 1 and 3, except the "had to" rows, which come from reading the commits.
+Run from the repository root with `python3`. It prints every count in sections 1 and 3, except the "had to" rows, which come from reading the commits, and the live-verify gate's six commits, whose command is below it.
 
 ```python
 import re, subprocess, sys
@@ -161,14 +164,14 @@ MOVES = re.compile(r"^(devcontainer-config/|\.devcontainer/|test/(init-firewall-
 LEDGER = re.compile(r"^docs/(decisions/log|working/(questions[^/]*|watching|roadmap[^/]*|idea-log)|roadmap|constraints"
     r"|failure-patterns|dev-cycle|reviews/(override-log|code-fact-check-report))\.md$")
 def git(*a): return subprocess.run(["git", *a], capture_output=True, text=True, check=True).stdout
+def stays(x): return bool(LEDGER.search(x)) or not (MOVES.search(x) or x.startswith("docs/"))
 def row(label, rng, *opt):
     c = Counter()
     for h in git("log", "--since=2026-05-20", "--format=%H", *opt, *rng, "--", CC).split():
         f = [x for x in git("show", "--format=", "--name-only", h).splitlines() if x]
-        stay = [x for x in f if LEDGER.search(x) or not (MOVES.search(x) or x.startswith("docs/"))]
         c["n"] += 1; c["confined"] += all(x.startswith(CC) for x in f)
         c["log"] += LOG in f; c["questions"] += QS in f; c["log or q"] += LOG in f or QS in f
-        c["two repos"] += bool(stay)
+        c["two repos"] += any(map(stays, f))
         if any(x.startswith(SIDE) for x in f): c["both sides"] += 1; print("   both sides:", h[:8], label)
     print(label, {k: c[k] for k in ("n", "confined", "both sides", "log", "questions", "log or q", "two repos")})
 row("record, merges in", [REC]); row("record, no merges", [REC], "--no-merges")
@@ -183,7 +186,7 @@ for l in git("log", "--first-parent", "--since=2026-05-20", "--format=%H %P", NO
     h, p = l.split()[:2]; f = git("diff", "--name-only", "--no-renames", p, h).splitlines()
     if not any(x.startswith(CC) for x in f): continue
     w = "to the record" if h in old else "since"
-    c[w, "n"] += 1; c[w, "log or q"] += LOG in f or QS in f
+    c[w, "n"] += 1; c[w, "log or q"] += LOG in f or QS in f; c[w, "two repos"] += any(map(stays, f))
     if any(x.startswith(SIDE) for x in f): c[w, "both sides"] += 1; print("   both sides:", h[:8], "landing")
 print("landings", dict(c))
 ```
@@ -193,6 +196,9 @@ The other figures:
 ```bash
 git log --format=%ae | sort | uniq -c                     # authors
 git tag | wc -l                                           # releases by tag
+for h in $(git log --no-merges --format=%h 74a501b28..782b3b75 -- hooks/live-verify-gate.sh); do
+  git show --format= --name-only "$h" | grep -q '^devcontainer-config/' && echo "$h"   # the gate's six commits
+done
 git ls-tree -r -l 782b3b75 | awk '{t+=$4} $5 ~ /^devcontainer-config\// {d+=$4} END {print t, d}'
 for r in 74a501b28 782b3b75; do                           # files naming the directory
   git grep -l devcontainer-config "$r" -- ':!docs' ':!archive' ':!runs' ':!devcontainer-config' | wc -l
