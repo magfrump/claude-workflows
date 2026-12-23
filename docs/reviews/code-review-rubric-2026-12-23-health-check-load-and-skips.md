@@ -30,7 +30,7 @@ Iteration 3 of 3, the confirming pass (full branch, three fact-check replicates,
 | A7 | `_note_load`'s comment left out that a new log restarts the count; Doc: the last look follows only a red set, how a `[ab]` glob is read, the task status | Docs | Mostly accurate; Stale | fact-check r1 20b, 24; r2 3; r3 5, 16, 19 | for-author | — | ✅ Fixed | Reworded |
 | A8 | The message of d4e152b5 says "a path git never tracked" | Docs | Mostly accurate | fact-check 1, pass 3 | for-author | — | 🟡 Acknowledged | Commits are only added here, never rewritten; 63555aa3 corrects every file. Revisit if the messages are ever squashed |
 | A9 | Doc: the rollback line said nothing installed changes; an image built in between keeps the files | Docs | Mostly accurate | fact-check 23, pass 3 | for-author | — | ✅ Fixed | Reworded |
-| A10 | `_say_load`'s comment leaves out that it takes a reading itself when none was noted | Docs | Mostly accurate (1 of 3 replicates) | fact-check 16, pass 3 | for-author | — | 🟡 Acknowledged | The printed text is right, and the script stays as reviewed and tested. Revisit at the next edit of `_say_load` |
+| A10 | `_say_load`'s comment leaves out that it takes a reading itself when none was noted | Docs | Mostly accurate (1 of 3 replicates) | fact-check 16, pass 3 | for-author | — | 🟡 Acknowledged | The printed text is right, and the script stays as reviewed and tested. Revisit when `_say_load` is next edited |
 | A5 | The header of `scripts/lib/run-log.sh` names two scripts that source it; this branch adds a third | Docs | Stale | fact-check 26 | for-author | — | ✅ Fixed | By R1: it is no longer sourced |
 
 ---
