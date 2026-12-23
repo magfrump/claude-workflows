@@ -58,6 +58,11 @@ The other checks in `probe_boundary`: behavioural, refusing, with `rebuild_hint`
 - bats `run` replaces `$output`, so an assert helper that uses `run ! grep` breaks its caller's later checks.
 - `scan_vis` turns each byte of `—` into `?`, so text that goes through it is ASCII.
 
+### Checks run
+
+- `scripts/run-tests.sh` on the launcher's and the script's test files, and on the five other files that read the launcher: all pass. `scripts/hermeticity-lint --root .` passes.
+- `scripts/confine-tests.sh --probe` exits 3 here, with this first line: `confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run.`
+
 ### Prior failures
 
 - **FP-117** (three exit states collapsed, unchecked published as detected): only exit 3 is worded as "a mod loaded".

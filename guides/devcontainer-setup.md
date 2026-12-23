@@ -409,8 +409,8 @@ makes the plain run, shows the status in its `PROBE FAIL (mods)` line, and itsel
 | 4, plain run | `admitted, did not run` | Treat it as `LOADED`: Claude Code let the mod in, but the mod left no marker. |
 | 4, `--control` | `admitted, did not run` | Mods load, as they should here, but the planted ones no longer work on this version. The fix is in `plant()` in the script. |
 | 4, otherwise | `cannot tell` | No verdict: the script could not set up its temp dir, or Claude Code did not start, was stopped, ran out of time, or logs in words the script does not know. The control may still hold, but nothing shows it. |
-| 126 or 127, at launch only | the launcher's `missing or cannot run` | The image lacks the script. Run `./devcontainer-config/install.sh`, then launch again. |
-| any other, at launch only | whatever `devcontainer exec` printed | The check did not finish. Launch again. |
+| 126 or 127, from the launcher | the launcher's `missing or cannot run` | The image lacks the script. Run `./devcontainer-config/install.sh`, then launch again. |
+| any other, from the launcher | whatever `devcontainer exec` printed | The check did not finish. Launch again. |
 
 What to do, in this order:
 
