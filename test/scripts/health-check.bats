@@ -280,6 +280,15 @@ STUB
   printf '%s' "$stub"
 }
 
+# A PATH directory for running the gates with neither bats nor shellcheck: only
+# what health-check.sh needs to load and reach the two tool checks.
+_path_without_linters() {
+  local bin="$BATS_TEST_TMPDIR/no-linters"
+  mkdir -p "$bin"
+  ln -s "$(command -v dirname)" "$bin/dirname"
+  printf '%s' "$bin"
+}
+
 # Run check_bats with the stub; prints FAIL=<n> last. Gate-5 guard unset here,
 # and HEALTH_CHECK_JOBS too unless STUB_JOBS is set, so a value whoever ran
 # this suite exported never reaches the gate under test.
@@ -368,6 +377,21 @@ _run_check_bats() {
   [[ "$output" == *"BATS gate skipped"* ]]
   [[ "$output" != *"passed"* ]]
   [ ! -s "$STUB_LOG" ]
+}
+
+@test "gate 5: a missing bats fails the gate and names what was not run; under HEALTH_CHECK_SKIP_BATS=1 it only warns" {
+  local stub bin; stub="$(_stub_runner)"; bin="$(_path_without_linters)"
+  export STUB_LOG="$BATS_TEST_TMPDIR/stub.log"; : > "$STUB_LOG"
+  run env -u HEALTH_CHECK_SKIP_BATS PATH="$bin" HEALTH_CHECK_RUN_TESTS="$stub" \
+    "$BASH" -c 'source "$1"; check_bats; echo "FAIL=$FAIL"' _ "$SCRIPT"
+  echo "$output"
+  [[ "$output" == *"✗ bats is not installed, so no BATS suite was run — install it"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+  [ ! -s "$STUB_LOG" ]
+  run env HEALTH_CHECK_SKIP_BATS=1 PATH="$bin" \
+    "$BASH" -c 'source "$1"; check_bats; echo "FAIL=$FAIL"' _ "$SCRIPT"
+  echo "$output"
+  [[ "$output" == *"⚠ HEALTH_CHECK_SKIP_BATS=1"* && "$output" == *"FAIL=0"* ]]
 }
 
 # ── Negative tests: one gate at a time against a broken fixture repo ────────
@@ -558,6 +582,65 @@ case "$f" in *13.sh) echo "finding in 13"; exit 1 ;; esac'
   PATH="$bin:$PATH" TMPDIR="$BATS_TEST_TMPDIR/absent" _run_gate "$root" check_shellcheck
   [[ "$output" == *"FAIL=1"* ]]
   [[ "$output" == *"✗ no temporary directory for shellcheck's output, so nothing was linted"* ]]
+}
+
+@test "gate 6: a missing shellcheck fails the gate and says nothing was linted" {
+  local root bin; root="$(_fixture_repo)"; bin="$(_path_without_linters)"
+  echo 'echo ok' > "$root/good.sh"
+  run env PATH="$bin" "$BASH" -c 'source "$1"; REPO_ROOT="$2"; check_shellcheck; echo "FAIL=$FAIL"' _ "$SCRIPT" "$root"
+  echo "$output"
+  [[ "$output" == *"✗ shellcheck is not installed, so no shell file was linted — install it"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+}
+
+# The locked directories are empty, so rm -rf can remove them though nothing
+# unlocks them; find fails on an empty one all the same.
+@test "gate 6: a directory the listing cannot read fails the gate by name; one in a skipped directory does not" {
+  [ "$(id -u)" -ne 0 ] || skip "root reads every directory"
+  local root bin
+  _twenty_files ''
+  mkdir -p "$root/.worktrees/locked"; chmod 000 "$root/.worktrees/locked"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=0"* ]]
+  mkdir "$root/locked"; chmod 000 "$root/locked"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"✗ could not list every shell file in three tries, so some may not have been linted"* ]]
+  [[ "$output" == *"$root/locked"*": Permission denied"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+  [ "$(_verdicts | grep -c '✓ f ')" -eq 20 ]   # what could be listed is still linted
+}
+
+@test "gate 6: a directory deleted, or a file renamed, while the listing runs does not fail it, and the renamed file is linted" {
+  local root bin real; real="$(command -v find)"
+  _twenty_files ''
+  mkdir "$root/doomed"; echo 'echo ok' > "$root/doomed/z.sh"
+  # The real find. The first call deletes doomed/ after reading its name and before
+  # entering it; the second try's first call (the third) renames a file it has listed.
+  cat > "$bin/find" <<EOF
+#!/bin/bash
+"$real" "\$1" '(' -name doomed -exec rm -r {} ';' -false ')' -o '(' "\${@:2}" ')'
+rc=\$?; echo "\$rc" >> "$BATS_TEST_TMPDIR/find.log"
+[ "\$(wc -l < "$BATS_TEST_TMPDIR/find.log")" -ne 3 ] || mv "$root/f 13.sh" "$root/f 99.sh"
+exit "\$rc"
+EOF
+  chmod +x "$bin/find"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  # Three tries of two calls: the deletion failed the first, the rename the second.
+  [ "$(tr '\n' ' ' < "$BATS_TEST_TMPDIR/find.log")" = "1 0 0 0 0 0 " ]
+  [[ "$output" == *"FAIL=0"* ]]
+  [[ "$output" == *"✓ f 99.sh"* && "$output" != *"f 13.sh"* ]]
+  [ "$(_verdicts | grep -c '✓ f ')" -eq 20 ]
+}
+
+@test "gates 2, 4 and 8: finding nothing to check fails the gate" {
+  local root; root="$(_fixture_repo)"
+  echo 'no references' > "$root/AGENTS.md"
+  _run_gate "$root" check_workflow_crossrefs
+  [[ "$output" == *"✗ AGENTS.md: no workflow references found, so none were checked"* && "$output" == *"FAIL=1"* ]]
+  _run_gate "$root" check_fixture_verdicts
+  [[ "$output" == *"✗ No fixtures found under test/skills/, so none were checked"* && "$output" == *"FAIL=1"* ]]
+  _run_gate "$root" check_hook_permissions
+  [[ "$output" == *"✗ No hook scripts found in hooks/, so none were checked"* && "$output" == *"FAIL=1"* ]]
 }
 
 @test "gate 7: a workflow without value-justification warns (soft gate)" {
