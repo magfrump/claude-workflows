@@ -136,7 +136,7 @@ Tests in `test/cc-isolated-functions.bats` that run the installer were also at r
 
 ## Plan
 
-One commit: the helper, T92, and the two added `echo` lines. Failures to prevent: a T92 that passes for the wrong reason (the three changed installers above); a silent skip (it prints the error, and skips only on the three errors that mean Landlock is not offered); a process left behind (the interrupt runs above).
+One commit: the helper, T92, and the two added `echo` lines. Failures to prevent: a T92 that passes for the wrong reason (the changed installers in section 5); a silent skip (it prints the error, and skips only on the three errors that mean Landlock is not offered); a process left behind (the interrupt runs above).
 
 ## Gotchas
 
