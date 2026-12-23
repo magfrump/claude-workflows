@@ -12,7 +12,7 @@ When you add or edit a fenced block in a guide, tag it (`sh` or `bash` for comma
 
 - **[post-pr-retrospective.md](post-pr-retrospective.md)** — 2–5 minute reflection after opening a PR, receiving review feedback, or merging. Use at any PR checkpoint to capture plan accuracy, skipped steps, and process improvements.
 
-- **[pr-prep-quick-ref.md](pr-prep-quick-ref.md)** — Actionable checklist for the PR prep review-fix loop: generate reviews, triage by tier, fix, re-review, exit when clean. Quick-reference companion to `workflows/pr-prep.md`.
+- **[pr-prep-quick-ref.md](pr-prep-quick-ref.md)** — Actionable checklist for the PR prep review-fix loop: generate reviews, triage by tier, fix, re-review, exit. Quick-reference companion to `workflows/pr-prep.md`.
 
 - **[pr-review-doc-inclusion.md](pr-review-doc-inclusion.md)** — How and when to commit review artifacts (`docs/reviews/`) to the PR branch before marking ready. Ensures async reviewers see quality evidence alongside the code.
 

@@ -178,7 +178,7 @@ Run review skills and iterate until the loop ends (step e). This is required, no
 | Must Address | Fragility, inconsistency, misleading tests | Fix, or acknowledge with a discoverable TODO or a concrete revisit trigger ([qualifying author note](../skills/code-review/references/rubric.md#qualifying-author-note)) | **Override-log row required** |
 | Consider | Style, duplication, future-proofing | Fix if cheap, otherwise note for later | **Override-log row required** |
 
-For each finding: confirm it's real by reading the code, then fix it by the [fix discipline](review-fix-loop.md#fix-discipline). Commit in coherent batches referencing finding IDs (e.g., `fix: Address code review findings A2-A5`). The same commit sets each row it fixes to `Fixed` in the rubric's Status cell; a fix made without that edit, including one after the final pass, is marked by the next pass in step 3d.2, by ID. In another repo using these workflows (2026-11-14 audit), 26 rows were fixed by commits but left open in their rubric, so a red read "Unresolved" on `main` for two months.
+For each finding: confirm it's real by reading the code, then fix it by the [fix discipline](review-fix-loop.md#fix-discipline). Commit in coherent batches referencing finding IDs (e.g., `fix: Address code review findings A2-A5`). The same commit sets each row it fixes to `Fixed` in the rubric's Status cell; a fix made without that edit is marked by the next pass in step 3d.2, by ID. In another repo using these workflows (2026-11-14 audit), 26 rows were fixed by commits but left open in their rubric, so a red read "Unresolved" on `main` for two months.
 
 #### Capturing overrides — do it here, not later
 
@@ -257,14 +257,15 @@ and why recall is not at risk are owned by code-review's SKILL.md ("First-red sh
 **Tracking:** Record the loop's outcome in the PR description (the merge commit message on the local-merge path):
 
 - **Converged cleanly:** `Review converged in N iterations; M Must Fix resolved, K Must Address acknowledged.`
-- **Fixes after the last pass:** `Review ended on its last allowed pass, iteration N; no pass read the fixes to M Must Fix and K Must Address findings.`
-- **Known issues or the cap gate:** the known issues or the escalation summary, per review-fix-loop.md, beside the line above when both apply.
+- **Last pass's findings fixed:** `Review ended on its last allowed pass, iteration N.`
+- **Known issues or the cap gate:** the known issues or the escalation summary, per review-fix-loop.md.
+- **Beside any of these, when fixes followed the pass that ended the loop:** `No pass read the fixes to M Must Fix, K Must Address and C Consider findings.`
 
 **Completion criteria:**
 - [ ] Every declined finding has a matching row in `docs/reviews/override-log.md` (counts equal)
 - [ ] Review artifacts exist in `docs/reviews/` for each review skill run
-- [ ] Every Must Address finding that ships unfixed is listed in the PR description
-- [ ] The loop ended on one of the [exit conditions](review-fix-loop.md#exit-conditions-iterations-13), or on the cap gate's written decision
+- [ ] Every Must Address finding that ships unfixed is listed in the PR description, with the TODO, revisit trigger or reference its rubric status word calls for
+- [ ] The loop ended on one of the [exit conditions](review-fix-loop.md#exit-conditions-iterations-13), or on the cap gate's written decision (`escalate`: only once the owner has answered)
 - [ ] The size re-check ran after each iteration (the before-merge run is step 6c's): the unit is at most 800 changed code lines (step 1a's command, `BASE` as in step 1a), OR the user waived it, the unit is within the waiver's limit, and the PR description records the waiver with its `Q-NNN` entry, as step 1a describes
 - [ ] Diff's files-touched match the plan's declared scope; if not, drift is flagged to the human for explicit acknowledgment
 - [ ] Loop outcome noted in PR description, in the form **Tracking** above gives for how the loop ended

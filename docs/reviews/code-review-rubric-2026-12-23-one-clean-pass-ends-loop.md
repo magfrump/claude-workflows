@@ -1,11 +1,12 @@
-Commit: fbbb2a3d
-Fact-check runs: 1
+Commit: 290fac81
+Fact-check runs: 1, 3
 
 # Code Review Rubric
 
-**Scope:** docs/one-clean-pass-ends-loop, main...HEAD | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — no red, no open amber; pass 1's fixes await pass 2
+**Scope:** docs/one-clean-pass-ends-loop, main...HEAD | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — no red, no open amber; pass 2's fixes await pass 3
 
 - **Pass 1** (iteration 1 of 3, `--loop-pass`, full branch at fbbb2a3d): one fact-check run, then security and API consistency in parallel, self-read delivery from one shared block. Rows A1 to A10 and C1 to C7.
+- **Pass 2** (iteration 2 of 3, a confirming pass: full branch at 290fac81, no `--loop-pass`): three fact-check runs, then security and API consistency in parallel, self-read delivery from one shared block. No red. Rows A11 to A17 and C8 to C12. Its fixes send the loop to a third pass, which is the last. Security's four claims marked for a fact-check are checked in that pass, against the changed text.
 
 ---
 
@@ -21,16 +22,23 @@ None.
 
 | # | Finding | Domain | Severity | Source | Legibility-target | Considered overrides | Status | Author note |
 |---|---|---|---|---|---|---|---|---|
-| A1 | Loop doc: exits 2 and 3 can end a loop on a pass that is not the confirming one, so critics may never have read the branch; a clean third loop pass meets no exit | API consistency | Inconsistent, Medium | api-consistency F1, security 1, fact-check claim 5 | for-author | — | Fixed in this commit | — |
-| A2 | Loop doc: a loop can end on exit 2 with fixes no pass read and nothing saying so; exits overlap when a Consider item is left | API consistency | Inconsistent, Medium | api-consistency F2, security 2, fact-check claim 16 | for-author | — | Fixed in this commit | — |
-| A3 | Loop doc: a pass whose Must Address findings are all acknowledged, none fixed, has no clear exit | API consistency | Inconsistent | api-consistency F3 | for-author | — | Fixed in this commit | — |
+| A1 | Loop doc: exits 2 and 3 can end a loop on a pass that is not the confirming one, so critics may never have read the branch; a clean third loop pass meets no exit | API consistency | Inconsistent, Medium | api-consistency F1, security 1, fact-check claim 5 | for-author | — | Fixed in 05659553 | — |
+| A2 | Loop doc: a loop can end on exit 2 with fixes no pass read and nothing saying so; exits overlap when a Consider item is left | API consistency | Inconsistent, Medium | api-consistency F2, security 2, fact-check claim 16 | for-author | — | Fixed in 05659553 | — |
+| A3 | Loop doc: a pass whose Must Address findings are all acknowledged, none fixed, has no clear exit | API consistency | Inconsistent | api-consistency F3 | for-author | — | Fixed in 05659553 | — |
 | A4 | `scripts/build-loop.sh`, `loop_prompt`: the ready marker is allowed "once the review-fix loop is clean", which exits 2 and 3 are not | API consistency | Inconsistent | api-consistency F4 | for-orchestrator-synthesis | — | Acknowledged | Gate code outside the brief. Tracked in the research doc, "For the dev cycle" item 2, with the replacement wording |
-| A5 | Loop doc, "Flag only": "Accept and document … exit the loop" is an exit outside the exit conditions; `guides/completion-signals.md` leaves out the cap gate's decision | Docs | Mostly accurate | fact-check claim 1, security 3, api-consistency F7 | for-author | — | Fixed in this commit | — |
-| A6 | Research doc: the probes are said to test the installer's manifest; it is the launcher's, and only one reads the firewall listing | Docs | Incorrect | fact-check claim 14 | for-author | — | Fixed in this commit | — |
-| A7 | Research doc: the failure-pattern line lists 2 of the 16 entries its keywords return without saying so | Docs | Mostly accurate | fact-check claim 7 | for-author | — | Fixed in this commit | — |
-| A8 | Research doc and commit fbbb2a3d: "exit 2 no longer covers a pass whose findings were fixed" is true only before the third pass | Docs | Mostly accurate | fact-check claim 10 | for-author | — | Fixed in this commit (the doc; the message cannot be edited) | — |
-| A9 | `workflows/pr-prep.md`, step 3 checklist: two lines still restate the old rule | Docs | Mostly accurate | fact-check claim 12 | for-author | — | Fixed in this commit | — |
-| A10 | Research doc: "each would now run one more" is true of ten of the 11 loops, which are those that stopped at pass 2 | Docs | Mostly accurate | fact-check claim 21 | for-author | — | Fixed in this commit | — |
+| A5 | Loop doc, "Flag only": "Accept and document … exit the loop" is an exit outside the exit conditions; `guides/completion-signals.md` leaves out the cap gate's decision | Docs | Mostly accurate | fact-check claim 1, security 3, api-consistency F7 | for-author | — | Fixed in 05659553 | — |
+| A6 | Research doc: the probes are said to test the installer's manifest; it is the launcher's, and only one reads the firewall listing | Docs | Incorrect | fact-check claim 14 | for-author | — | Fixed in 05659553 | — |
+| A7 | Research doc: the failure-pattern line lists 2 of the 16 entries its keywords return without saying so | Docs | Mostly accurate | fact-check claim 7 | for-author | — | Fixed in 05659553 | — |
+| A8 | Research doc and commit fbbb2a3d: "exit 2 no longer covers a pass whose findings were fixed" is true only before the third pass | Docs | Mostly accurate | fact-check claim 10 | for-author | — | Fixed in 05659553 (the doc; the message cannot be edited) | — |
+| A9 | `workflows/pr-prep.md`, step 3 checklist: two lines still restate the old rule | Docs | Mostly accurate | fact-check claim 12 | for-author | — | Fixed in 05659553 | — |
+| A10 | Research doc: "each would now run one more" is true of ten of the 11 loops, which are those that stopped at pass 2 | Docs | Mostly accurate | fact-check claim 21 | for-author | — | Fixed in 05659553 | — |
+| A11 | Loop doc: a Must Fix closed by the owner's waiver or by a split meets no exit, so the loop reaches the cap gate, which main's text did not do | API consistency | Inconsistent | api-consistency F1, security 4, fact-check claim 11 (pass 2) | for-author | — | Fixed in this commit | — |
+| A12 | Loop doc: a finding that comes back on the last pass meets exits 1 and 3 | Docs | Mostly accurate | fact-check claim 12, api-consistency F2 (pass 2) | for-author | — | Fixed in this commit | — |
+| A13 | Loop doc: exit 2 calls itself a conditional pass, which the rubric says only while an amber is open | Docs | Mostly accurate | fact-check claim 13, api-consistency F3 (pass 2) | for-author | — | Fixed in this commit | — |
+| A14 | `test/skills/review-fix-discipline.bats`: a test name says the quick reference does not restate the rule, but only pr-prep is checked | Docs | Mostly accurate | fact-check claim 7 (pass 2) | for-author | — | Fixed in this commit | — |
+| A15 | `workflows/pr-prep.md`, step 3b: a fix after the final pass is left for a next pass that does not exist | Docs | Mostly accurate | fact-check claim 9, api-consistency F4 (pass 2) | for-author | — | Fixed in this commit | — |
+| A16 | `guides/README.md`: the quick reference is described as "exit when clean" | Docs | Mostly accurate | fact-check claim 1, api-consistency F5 (pass 2) | for-author | — | Fixed in this commit | — |
+| A17 | `guides/pr-review-doc-inclusion.md`: leaves out the cap gate's decision | Docs | Mostly accurate | fact-check claim 5, api-consistency F5 (pass 2) | for-author | — | Fixed in this commit | — |
 
 ---
 
@@ -38,13 +46,18 @@ None.
 
 | # | Finding | Source | Severity | Legibility-target | Considered overrides | Status |
 |---|---|---|---|---|---|---|
-| C1 | Loop doc: "new" is defined further down as excluding a finding a fix introduced | api-consistency F5 | Minor | for-author | — | Fixed in this commit |
-| C2 | Loop doc: only exit 3 allows for a granted bound | api-consistency F6, security 2 | Minor | for-author | — | Fixed in this commit |
-| C3 | Loop doc: after exit 3 no later pass marks a fixed row the fixing commit missed | api-consistency F8 | Minor | for-author | — | Fixed in this commit |
-| C4 | Loop doc: exit 3 asks that tests and drift check have run, not that they passed | security 4 | Low | for-author | — | Fixed in this commit |
-| C5 | `workflows/pr-prep.md`, "Tracking": no fixed outcome line for a loop that ends on unread fixes | api-consistency F10 | Informational | for-orchestrator-synthesis | — | Fixed in this commit |
+| C1 | Loop doc: "new" is defined further down as excluding a finding a fix introduced | api-consistency F5 | Minor | for-author | — | Fixed in 05659553 |
+| C2 | Loop doc: only exit 3 allows for a granted bound | api-consistency F6, security 2 | Minor | for-author | — | Fixed in 05659553 |
+| C3 | Loop doc: after exit 3 no later pass marks a fixed row the fixing commit missed | api-consistency F8 | Minor | for-author | — | Fixed in 05659553 |
+| C4 | Loop doc: exit 3 asks that tests and drift check have run, not that they passed | security 4 | Low | for-author | — | Fixed in 05659553 |
+| C5 | `workflows/pr-prep.md`, "Tracking": no fixed outcome line for a loop that ends on unread fixes | api-consistency F10 | Informational | for-orchestrator-synthesis | — | Fixed in 05659553 |
 | C6 | `skills/code-review/references/chat-synthesis.md`, next-action rule 5, can print "merge" where exit 1 asks for another pass | api-consistency F9 | Minor | for-orchestrator-synthesis | — | Deferred: `skills/` is outside the brief; research doc, "For the dev cycle" item 1 |
 | C7 | Before the last pass, acknowledging every amber ends the loop, while fixing one costs another pass | security 5 | Informational | for-orchestrator-synthesis | — | Won't-Fix: it follows from the owner's choice; research doc, "For the dev cycle" item 4 |
+| C8 | `workflows/pr-prep.md` checklist and `guides/completion-signals.md`: a bare `escalate` ticks the line that replaced "no Must Fix open" | security 1 (pass 2) | Low | for-author | — | Fixed in this commit |
+| C9 | Loop doc and pr-prep checklist: an amber can ship open with a note that names no TODO or trigger | security 2 (pass 2) | Low | for-author | — | Fixed in this commit for closed rows, which name what their status word calls for. An open amber with only a reason ships as it did on main, listed for the person who merges |
+| C10 | Loop doc: a Consider item fixed after a clean pass goes unread and unsaid | security 3 (pass 2) | Low | for-author | — | Fixed in this commit |
+| C11 | Research doc: the count of seven places is low, and the summary of exit 2 leaves out a case | fact-check claims 15, 19 (pass 2) | Mostly accurate, own records | for-author | — | Fixed in this commit |
+| C12 | Commit messages fbbb2a3d and 05659553 overstate three points (exit 2's reach, "each end state once", "every loop already did it") | fact-check claims 28, 27 (pass 2) | Mostly accurate, own records | for-author | — | Won't-Fix: no commit can edit a message; the files say it correctly |
 
 ---
 
@@ -52,13 +65,13 @@ None.
 
 | Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
 |---|---|---|---|---|
-| `feat/code-review-every-pass` / 2026-11-26 | `workflows/pr-prep.md` step 3d's first sentence does not mention a loop that a later session continues (rubric C16) | 🟢 Consider → Defer | "Revisit trigger: the next edit of step 3d" | The trigger fired: fixed in this commit. |
+| `feat/code-review-every-pass` / 2026-11-26 | `workflows/pr-prep.md` step 3d's first sentence does not mention a loop that a later session continues (rubric C16) | 🟢 Consider → Defer | "Revisit trigger: the next edit of step 3d" | The trigger fired: fixed in 05659553. |
 
 ---
 
 ## ✅ Confirmed Good
 
-None listed: this is a loop pass, and the final pass checks the critics' endorsement claims.
+None listed yet: the final pass checks the critics' endorsement claims.
 
 ---
 
@@ -81,6 +94,7 @@ All findings' evidence resolved.
 | File | Fragments | Disposition |
 |---|---|---|
 | `workflows/review-fix-loop.md`, "Exit conditions" | A1, A2, A3, C1 to C4 | distinct defects: api-consistency already states their shared cause (exit 1 was made exact, exits 2 and 3 were not) |
+| the same section, pass 2 | A11, A12, A13, C10 | one cause: the exits listed ways to close a finding that the rubric already defines. They now point to that list |
 
 ---
 

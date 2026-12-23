@@ -94,7 +94,7 @@ exits() {
   local x
   x=$(exits)
   [ -n "$x" ] || fail "review-fix-loop.md has no exit-conditions section"
-  echo "$x" | grep -qF 'raised no new Must Fix or Must Address finding (one that a fix introduced counts as new), and none is open' \
+  echo "$x" | grep -qF 'raised no new Must Fix or Must Address finding (one that a fix introduced, or that came back, counts as new), and none is open (the [status words]' \
     || fail "exit 1 does not ask for a pass that raised nothing new"
   echo "$x" | grep -qF 'One such pass is enough.' \
     || fail "exit 1 does not say one clean pass is enough (Q-397)"
@@ -102,8 +102,10 @@ exits() {
     || fail "a pass with fixed findings is not sent to another pass"
   echo "$x" | grep -qF 'Only a confirming pass ([pr-prep step 3d](pr-prep.md#3-review-fix-loop)) can end the loop, and the last pass (the third, or the last of a granted bound) is always run as one.' \
     || fail "a pass that is not the confirming one can end the loop"
-  echo "$x" | grep -qF "the loop's outcome line says they went unread" \
+  echo "$x" | grep -qF "the loop's outcome line says those fixes went unread" \
     || fail "a loop can end on fixes no pass read without saying so"
+  echo "$x" | grep -qF 'a finding ships unfixed: this pass raised it and its row was closed without a fix, or it is a Must Address still open.' \
+    || fail "exit 2 does not take a finding closed without a fix"
   echo "$x" | grep -qF 'The loop ends without a further pass or a cap decision' \
     || fail "exit 3 does not say what a loop does whose last pass's findings are fixed"
 }
@@ -118,8 +120,8 @@ exits() {
   f="$REPO_ROOT/guides/pr-prep-quick-ref.md"
   flat "$f" | grep -qF '(../workflows/review-fix-loop.md#exit-conditions-iterations-13)' \
     || fail "pr-prep-quick-ref.md does not link to the exit conditions"
-  if flat "$PRPREP" | grep -qE 'Exit when no Must Fix|Final review loop introduced no new|No Must Fix findings remain open|All Must Address findings are resolved'; then
-    fail "pr-prep.md restates the exit rule"
+  if { flat "$PRPREP"; flat "$f"; } | tr -d '*' | grep -qE 'Exit when no Must Fix|No Must Fix items remain|All Must Address items|Final review loop introduced no new|No Must Fix findings remain open|All Must Address findings are resolved'; then
+    fail "pr-prep.md or its quick reference restates the exit rule"
   fi
 }
 
