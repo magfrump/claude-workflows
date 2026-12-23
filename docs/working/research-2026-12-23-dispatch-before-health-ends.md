@@ -69,10 +69,10 @@ The tests pin the skill's words, and one runs the real gate. No test can show th
 
 ## Small choices (one line each; none had three viable options)
 
-- **A stop also ends what is left in the check's session.** `timeout`, which the suites use, puts its child in a process group of its own, so killing one group leaves it. A background Bash call leads its own session here, so `ps -s` finds the rest, except what a suite started with `setsid` (three suites do). Those hold no lock and end on their own. [observed]
+- **A stop also ends what is left in the check's session.** `timeout`, which the suites use, puts its child in a process group of its own, so killing one group leaves it. A background Bash call leads its own session here, so `ps -s` finds the rest, except what a suite started with `setsid` (three suites do). [observed]
 - **The failed check's `10.` line names the fix brief**, so a later iteration knows which brief goes first without a new brief field.
 - **The first land always says `running at`**, even when the check has already ended by then: one form to read.
-- **The slow set run apart takes the check's lock, for at most an hour.** Without it, `test/scripts/health-check.bats` inside that set waits for the lock with no limit, and the loops just dispatched are likely to hold it. The review found this.
+- **The slow set run apart takes the check's lock, waiting at most an hour for it.** Without it, `test/scripts/health-check.bats` inside that set waits for the lock with no limit, and the loops just dispatched are likely to hold it. The review found this.
 - **A fix brief's path goes on the `10.` line**, because the `8.` line has landed and the gate refuses a change to it.
 - **Left as it was:** the check has no time limit of its own beyond the hour's wait for the lock. A hung check held the iteration before and still does, though now after the dispatch.
 

@@ -38,7 +38,7 @@ None.
 | C1 | The wait has no time limit | performance 2 | Low | for-author | — | Deferred: as before this branch; listed for the cycle in the research doc. Revisit if a check hangs |
 | C2 | An iteration started for a fix brief runs the full check again on a red tree | performance 3 | Low | for-orchestrator-synthesis | — | Won't-Fix: H2 asks for the run, and the critic advises keeping it. Revisit if it shows in the watch's first ten iterations |
 | C3 | The check overlaps the iteration's own work | performance 4 | Informational | for-orchestrator-synthesis | — | Won't-Fix: the design's stated cost; the watch counts it |
-| C4 | A suite's `setsid` child can outlive a stop | performance 5 | Informational | for-author | — | Won't-Fix: it holds no lock; the research doc says so |
+| C4 | A suite's `setsid` child can outlive a stop | performance 5 | Informational | for-author | — | Won't-Fix: `flock -o` keeps the lock's descriptor from it; the research doc names the case |
 | C5 | The skill grows by about 4.3 KB, read every iteration | performance 6 | Informational | for-author | 2026-11-25 row on the skill's size | Won't-Fix: splitting the skill is its own work |
 | C6 | "Starts at once" had no test that the fix brief can be dispatched | api-consistency 5 | Minor | for-author | — | ✅ Fixed 51662a3f |
 | C7 | Two places still said one step 10 land | api-consistency 7 | Minor | for-author | — | ✅ Fixed 51662a3f |
