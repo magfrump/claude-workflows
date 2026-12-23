@@ -18,11 +18,11 @@
 | Step 10 | fix brief first; "The check's result": wait, triage, remove the health checkout, write the result, land; what to do when that land is refused |
 | Final wait rule | the next iteration starts at once for a build loop that finished during the wait, or for a fix brief with a free slot |
 
-Size of the skill: 124,407 bytes before, 128,712 after.
+Size of the skill: 124,407 bytes before, 128,847 after.
 
 Outside the skill:
 
-- `scripts/lib/migrations.sh`: one `none:` line. Its test refuses a changed record template without one, so this could not be left out, although section 5 names only two files. No existing record needs changing: step 1 still reads the older `passed at P`. (Two blocks of 2026-12-10 say `unchanged since P` of a commit that had failed; the rule reads only the newest block, so they have no effect.)
+- `scripts/lib/migrations.sh`: one `none:` line. Its test refuses a changed record template without one, so this could not be left out, although section 5 names only two files. No existing record needs changing: step 1 still reads the older `passed at P`. (Two blocks of 2026-12-10, in `cycle-2026-12-09.md`, say `unchanged since P` of a commit that had failed; the rule reads only the newest block, so they have no effect.)
 - `docs/working/plan-build-loop-handoff.md`: an amendment under D14 (loops and the orchestrator share the machine), because D12 there says an iteration ends after the dispatch.
 - Searched and left alone: nothing in `docs/dev-cycle.md`, `README.md`, `AGENTS.md`, `GEMINI.md`, `guides/`, `workflows/` or `global-instructions/` says when the cycle waits for the check. `docs/working/research-2026-11-19-loops-wait-foreground.md` quotes the old order; it is a dated record.
 
@@ -62,14 +62,14 @@ H2 is the hard line in `docs/constraints.md` that a gate fails closed. The next 
 | The red result lands but nobody acts, since the slots are full | The fix brief is written then, ahead of all others, and starts an iteration at once if a slot is free; pinned |
 | The slow suites hide a second failure behind a red fast set | The slow set runs apart before the checkout goes; pinned |
 | Another session's pass hides this session's red | Both ran the code; the red is in this session's final message, and its fix brief is carried to the next iteration. Its record line is not on main: accepted, since two orchestrators at once is rare |
-| A known red vanishes when the next iteration rewrites the release entry | The entry names the last recorded result when it was not a pass; pinned |
+| A known red vanishes when the next iteration rewrites the release entry | The entry names the last recorded result when it was not a pass, whether or not a new check started; pinned |
 | The owner releases a main that turns out red | The entry says the check had not ended and where the result will be; it is corrected unless the check passed. An owner who installs before the check ends still can: accepted by section 5 |
 
-The tests pin the skill's words, and one runs the real gate. No test can show that a session follows the words.
+The tests pin the skill's words, two run the real gate, and one runs the slow-set command. No test can show that a session follows the words.
 
 ## Small choices (one line each; none had three viable options)
 
-- **A stop also ends what is left in the check's session.** `timeout`, which the suites use, puts its child in a process group of its own, so killing one group leaves it. A background Bash call leads its own session here, so `ps -s` finds the rest, except what a suite started with `setsid` (three suites do). [observed]
+- **A stop also ends what is left in the check's session.** `timeout`, which the suites use, puts its child in a process group of its own, so killing one group leaves it. A background Bash call leads its own session here, so `ps -s` finds the rest, except what a suite started with `setsid` (three suites do; `test/guides-paste-check.py` does the same from Python). [observed]
 - **The failed check's `10.` line names the fix brief**, so a later iteration knows which brief goes first without a new brief field.
 - **The first land always says `running at`**, even when the check has already ended by then: one form to read.
 - **The slow set run apart takes the check's lock, waiting at most an hour for it.** Without it, `test/scripts/health-check.bats` inside that set waits for the lock with no limit, and the loops just dispatched are likely to hold it. The review found this.
