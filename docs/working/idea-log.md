@@ -569,3 +569,11 @@ Trigger: roadmap Now changed since the last brainstorm and holds no item ready f
 - Do nothing to fill the free slot: three finished units already wait for the owner's merge answer, and each review unit adds another (signal: Q-500, Q-501 and Q-503 open since 2026-12-22)
 - The gate's review line says how many ambers it closed only on a revisit note, instead of "none open" (signal: Q-507's rubric has row A13 marked Open, and `--check` printed "0 red and 13 amber rows, none open")
 - The runtime-log digest counts `Too many open files` lines on their own, not as a dead pinned address (signal: the held-relays research doc, "For the dev cycle" item 3; only worth it if that change merges)
+
+## Brainstorm 2026-12-23, third (iteration 2026-12-23-1611 UTC)
+
+Trigger: roadmap Now holds no item ready for a brief and has changed since the last brainstorm (its two ready items were briefed at iteration 2026-12-23-1536). Signals read: this session's agents and their session IDs, the two builds in progress, the open entries, the Ideas, the seeds below the last heading; the idea source in `docs/dev-cycle.md` was not re-read, since nothing has changed it today. Three ideas.
+
+- Fill the free slot with the parallel lint, already in Ideas (signal: it is measured, needs no owner answer and merges itself; ten finished or stopped units and choices already wait for the owner)
+- Say that `/clear` ends the write guard's web-fetch mark, and check it by the current session ID (signal: two builds held for "a new session" were released by the owner's `/clear`; the task folder still names the old, marked ID)
+- Do nothing to add review units while the owner's queue is this long (signal: ten open judgment entries, the oldest from 2026-12-14)
