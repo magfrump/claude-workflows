@@ -153,8 +153,8 @@ _isolated_skills_dir() {
 }
 
 # The two tests below look at gate 1 alone but run the whole script, so a stub
-# stands in for shellcheck there: the real one lints every shell file each time
-# (about 45 s a test), and the gate 6 tests cover it. The stub passes only the
+# stands in for shellcheck there: the real one lints every shell file each
+# time, and the gate 6 tests cover it. The stub passes only the
 # call check_shellcheck makes, on a file that exists. Anything else exits 2 and
 # says so on stdout (the script drops stderr), which _run_linted_by_stub refuses:
 # a failed lint would otherwise satisfy the tests' non-zero exit.
@@ -474,6 +474,90 @@ _run_gate() {
   _run_gate "$root" check_shellcheck
   [[ "$output" == *"FAIL=1"* ]]
   [[ "$output" == *"✗ No shell files found"* ]]
+}
+
+# The tests below run gate 6 on 20 files, more than it lints at once, with a stub
+# first on PATH. The stub takes only the gate's own call on one existing file (as
+# _run_linted_by_stub's does, but a refusal exits 99, which the gate reports), then
+# runs the given lines with the file's path in $f. File names and the root have a
+# space in them.
+_twenty_files() {   # <stub lines>: sets root and bin
+  local i
+  root="$BATS_TEST_TMPDIR/a repo"; bin="$BATS_TEST_TMPDIR/gate6-bin"
+  mkdir -p "$root" "$bin"
+  for i in {01..20}; do echo 'echo ok' > "$root/f $i.sh"; done
+  {
+    echo '#!/bin/bash'
+    echo '[ $# -eq 8 ] && [ "$1 $2 $3 $4 $5 $6 $7" = "-x -e SC1091 -s bash -S warning" ] && [ -f "$8" ] || exit 99'
+    echo 'f="$8"'
+    printf '%s\n' "$1"
+  } > "$bin/shellcheck"
+  chmod +x "$bin/shellcheck"
+}
+
+# The gate's verdict lines for the 20 files, in the order the gate lists them;
+# file 13's is $1.
+_expected_verdicts() {
+  local f
+  find "$root" -type f -name '*.sh' | while IFS= read -r f; do
+    f="${f##*/}"
+    if [[ "$f" == "f 13.sh" ]]; then printf '%s\n' "$1"; else echo "  ✓ $f"; fi
+  done
+}
+
+# Verdict lines as printed, without colour codes.
+_verdicts() { printf '%s\n' "$output" | sed $'s/\x1b\\[[0-9;]*m//g' | grep -E '^  [✓✗]'; }
+
+@test "gate 6: one failing file among many is named, in list order, under its own finding" {
+  local root bin
+  mkdir "$BATS_TEST_TMPDIR/running"
+  # Each call logs how many run beside it. Earlier-listed files are not always
+  # the first to end.
+  _twenty_files 'r="'"$BATS_TEST_TMPDIR"'/running"; : > "$r/$$"; ls "$r" | wc -l >> "$r.log"
+sleep "0.$(( RANDOM % 3 + 1 ))"; rm "$r/$$"
+case "$f" in *13.sh) echo "finding in 13"; exit 1 ;; esac'
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  diff <(_expected_verdicts "  ✗ f 13.sh") <(_verdicts)
+  printf '%s\n' "$output" | grep -A1 -F "finding in 13" | grep -qF "✗ f 13.sh"
+  local most; most="$(sort -n "$BATS_TEST_TMPDIR/running.log" | tail -1)"
+  echo "most at once: $most"
+  (( most > 1 && most <= 8 ))
+}
+
+@test "gate 6: a shellcheck that is killed fails the gate and says so" {
+  local root bin
+  _twenty_files 'case "$f" in *13.sh) kill -KILL $$ ;; esac'
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  diff <(_expected_verdicts "  ✗ f 13.sh: shellcheck could not start or did not finish (exit status: 137)") <(_verdicts)
+}
+
+@test "gate 6: a shellcheck that cannot start fails every file and says so" {
+  local root bin
+  _twenty_files ''
+  printf '#!/no/such/interpreter\n' > "$bin/shellcheck"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  [[ "$output" != *"✓"* ]]
+  [ "$(_verdicts | grep -cE '✗ f [0-9]{2}\.sh: shellcheck could not start or did not finish \(exit status: 12[67]\)$')" -eq 20 ]
+}
+
+@test "gate 6: a file whose lint gives no result fails the gate" {
+  local root bin
+  # Kills the process that would have recorded the status.
+  _twenty_files 'case "$f" in *13.sh) kill -KILL "$PPID" ;; esac'
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  diff <(_expected_verdicts "  ✗ f 13.sh: shellcheck could not start or did not finish (exit status: none)") <(_verdicts)
+}
+
+@test "gate 6: no temporary directory fails the gate" {
+  local root bin
+  _twenty_files ''
+  PATH="$bin:$PATH" TMPDIR="$BATS_TEST_TMPDIR/absent" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  [[ "$output" == *"✗ no temporary directory for shellcheck's output, so nothing was linted"* ]]
 }
 
 @test "gate 7: a workflow without value-justification warns (soft gate)" {
