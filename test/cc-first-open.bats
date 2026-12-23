@@ -52,8 +52,11 @@ widened() { [ "${#FO_CLAUDE[@]}" -eq 0 ]; }
 # hold_clock, slow: SECONDS as a plain variable that moves only when slow adds the 2 s a slow read would take. The
 # real one follows the wall clock, so 2 s of sleep reads as none when that clock steps back 2 s.
 # It starts at 100, so that a file or record read that sets it back to 0 misses the overrun and fails the test.
-hold_clock() { unset SECONDS; SECONDS=100; }
-slow() { SECONDS=$((SECONDS + 2)); }
+# stopped: slow ran once. Each loop has more to read, so a second call means it went on past the deadline, which the
+# message in $OUT cannot show: the final check after the loops prints the same one.
+hold_clock() { unset SECONDS; SECONDS=100; SLOW_READS=0; }
+slow() { SECONDS=$((SECONDS + 2)); SLOW_READS=$((SLOW_READS + 1)); }
+stopped() { [ "$SLOW_READS" -eq 1 ] || { echo "$1: $SLOW_READS slow reads, expected 1"; return 1; }; }
 digest() { sed -n 's/^Digest: //p' "$OUT"; }
 
 @test "a checkout with no project configuration keeps settings on; every find runs with LC_ALL=C exported" {
@@ -225,7 +228,7 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   }
   launch; [ -e "$TEST_TMPDIR/moved" ]
   hold_clock; fo_jq() { slow; }  # a slow read; the deadline is checked before the next file
-  FO_TIMEOUT=1 launch; narrowed
+  FO_TIMEOUT=1 launch; narrowed; stopped "the matched files"
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
   rm -r "$WS/b"; FO_TIMEOUT=1 launch; narrowed  # the only file: a final check sees the overrun
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
@@ -237,13 +240,13 @@ digest() { sed -n 's/^Digest: //p' "$OUT"; }
   jq -n '{hooks: {Stop: [{hooks: [{type: "command", command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/a.sh"},
                                   {type: "command", command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/a.sh"}]}]}}' > "$WS/.claude/settings.json"
   hold_clock; fo_cmd() { slow; }  # one slow record: the next one must not be modelled
-  FO_TIMEOUT=1 launch; narrowed
+  FO_TIMEOUT=1 launch; narrowed; stopped "one file's records"
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
   unset -f fo_cmd
   # shellcheck source=../devcontainer-config/cc-first-open.sh
   source "$CONFIG_SRC/cc-first-open.sh"
-  fo_rec() { [[ "$1" != *a.sh ]] || slow; FO_REC+=(x); }  # the named script slow to hash
-  FO_TIMEOUT=1 launch; narrowed
+  hold_clock; fo_rec() { [[ "$1" != *a.sh ]] || slow; FO_REC+=(x); }  # the script, named twice, slow to hash
+  FO_TIMEOUT=1 launch; narrowed; stopped "the named scripts"
   grep -q 'check incomplete: reading the matched files took longer than FO_TIMEOUT (1s)' "$OUT"
 }
 

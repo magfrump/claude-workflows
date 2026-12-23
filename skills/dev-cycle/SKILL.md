@@ -1039,7 +1039,11 @@ option and no text after it or under it, over at most 20 entries, B not below A,
 on main when that line was last changed (a later entry it spans is answered only by a line of its own);
 otherwise each open entry it spans, when the file is read for
 that entry (the window above), prints a `skip` naming the line and the reason, never `unrecognized`, so a range
-re-dispatches nothing. A line that only looks like a range (three dots, a dash for the dots, no colon
+re-dispatches nothing. For an entry that already holds `keep`, `drop` or `done`, a range line refused for its text,
+order, width or date is a `skip` when its text starts with another option and it may reach that entry (row 26 of the
+lib's table; it stands until that line no longer starts with another option, and for an entry closed from that line
+until it is the recorded option alone), and counts as prose otherwise. A plain one with another option is that `skip`
+too when a questions file at the commit that last changed it cannot be read. A line that only looks like a range (three dots, a dash for the dots, no colon
 after B) is a `skip` naming it for each open entry opened on or before the file's last change for which no
 `Q-NNN:` line of its own is read, one a range answers included. The lib's `check_answer` comment lists every case.
 
