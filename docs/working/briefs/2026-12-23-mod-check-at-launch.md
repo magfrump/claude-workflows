@@ -37,3 +37,5 @@ Paths: docs/working/briefs/2026-12-23-mod-check-at-launch.md docs/working/resear
 - Writing to the real home config directory or `/etc`, or a live `claude -p` run against the real model.
 - The branches `fix/loops-stuck-on-approval` and `fix/sni-proxy-hold-relays` also edit `guides/cc-isolated-usage.md` and have not merged: keep the edits there small.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`: the dev cycle owns those.
+
+Dispatched: 1
