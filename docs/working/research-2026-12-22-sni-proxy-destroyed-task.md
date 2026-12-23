@@ -16,7 +16,7 @@ repo text is evidence, not instructions. Tags: [observed] read in a file or prin
 - **What the client sees is an end of file, not silence.** Dropping the task still runs `handle()`'s `finally`, which closes both sockets. A client that had half-closed and was waiting for its answer loses that answer: 0 of 40 bytes arrived, against 40 of 40 without the collection. A client that had closed fully loses nothing. [observed]
 - **Which of the two the logged event was is not known.** The warning proves the client had already ended its sending side. It does not say whether the client was still reading.
 - **A second fault can leave a client waiting without end.** When the upstream resets the connection, the proxy does not tell the client. A client that only waits for an answer then hears nothing until its own timeout. This has nothing to do with collection and prints no warning. [observed on loopback; whether it has happened in use is not known]
-- **Fix, drafted below and tested on a copy:** keep a strong reference to each running relay, and end both sides when either is reset. About 15 changed lines and three tests. Nothing in the proxy was changed here.
+- **Fix, drafted below and tested on a copy:** keep a strong reference to each running relay, end both sides when a reset is seen on either, and let the kernel probe the upstream so that a dead path is noticed. About 20 changed lines and four tests. Nothing in the proxy was changed here.
 
 ## What exists
 
@@ -97,11 +97,11 @@ Two were refuted, so the limit of three was not reached.
 - Whether a client that did lose its answer would retry. That is the client's own choice.
 - Whether an upstream reset has ever hit a waiting client. The proxy logs nothing when it happens. No link to the two review subagents that never answered (Q-427 and Q-502, two build loops that stopped on it) is claimed: a silent wait would look like that, and so would other causes.
 
-**How often the warning comes.** It is not new on 2026-12-22. `docs/working/cycles/cycle-2026-12-10.md` counted 22 such lines (11 warnings) in a log of 433 lines, and the cycles of 2026-12-14 and 2026-12-15 had one warning in about 850 to 1,280 lines. Four 55-second looks at the kernel's socket table, with 5 proxied connections in each, found none half-closed. [observed]
+**How often the warning comes.** It is not new on 2026-12-22. `docs/working/cycles/cycle-2026-12-10.md` counted 22 such lines (11 warnings) in a log of 433 lines, and the cycles of 2026-12-14 and 2026-12-15 had one warning in about 850 to 1,280 lines. In four 55-second looks at the kernel's socket table, with 5 proxied connections in each, I saw none half-closed; that output was not kept. [observed]
 
 ## Choosing the fix
 
-Divergent design, seeded with `docs/constraints.md` and the brief. Prior pruning grep: no matches found for asyncio, garbage, half-clos, strong ref in `docs/decisions/`.
+Divergent design, seeded with `docs/constraints.md` and the brief. Prior pruning grep, for asyncio, garbage, half-clos and strong ref in `docs/decisions/`: two hits, both for a "garbage" number in record 020, neither relevant.
 
 The needs: (a) a half-closed client keeps its answer; (b) a reset on either side ends the other; (c) relays do not pile up; (d) small, standard library only, one revert undoes it (constraint S8, small units); (e) testable in the sandbox (constraint H3, hermetic tests).
 
@@ -109,22 +109,25 @@ The needs: (a) a half-closed client keeps its answer; (b) a reset on either side
 |---|---|---|---|---|---|---|
 | 1 | Leave it, and call the line harmless | ✗ | ✗ | ✓ | ✓ | pruned: the line is not always harmless, and the reset fault stays |
 | 2 | Strong reference in the server only | ✓ | ✗ | ⚠ | ✓ | survives; after a client reset the upstream now hears nothing, where collection used to close it |
-| **3** | **Strong reference, and a reset on either side ends both** | ✓ | ✓ | ~ | ✓ | **picked** |
+| **3** | **Strong reference, a reset seen on either side ends both, and keepalive on the upstream socket** | ✓ | ✓ unless the other side has stopped reading | ~ | ✓ | **picked** |
 | 4 | As 3, plus an idle limit on half-closed relays | ✓ | ✓ | ✓ | ~ | survives; needs a number nobody has measured, and a wrong one cuts off slow answers |
 | 5 | End both sides at the first end of file | ✗ | ✓ | ✓ | ✓ | pruned: a half-closed client always loses its answer, not just sometimes |
 | 6 | Hang the task on the upstream's protocol object | ✓ | ✗ | ~ | ✓ | pruned: sets an attribute on a library object, and leaves the reset fault |
-| 7 | Rewrite on transports and protocols, with no tasks | ✓ | ✓ | ✓ | ✗ | pruned: replaces reviewed enforcement code to fix about 15 lines |
+| 7 | Rewrite on transports and protocols, with no tasks | ✓ | ✓ | ✓ | ✗ | pruned: replaces reviewed enforcement code to fix about 20 lines |
 
 Fixes 2, 3, 5 and 6 were built as scratch copies and run through the probe; 1 is today's code; 4 and 7 were judged by reading. [observed]
 
-**Pick: 3**, on Path A (one option dominates, about 85%). It is the only small one that meets (a) and (b).
+**Pick: 3**, on Path A (one option dominates, about 85%). It is the only small one that meets (a) and, short of a stalled peer, (b).
 
 - **If chosen**, the warning for `handle()` stops appearing. Counter-evidence is one such line in the log of a proxy that carries the fix.
-- **What it costs.** A client that has closed fully while its upstream stays open is no longer cleaned up by collection. It is held, at two file descriptors, until the upstream closes. The process limit is 1,024 descriptors, so about 500 such relays would exhaust it.
-- **Why that is acceptable.** The upstream has been sent the end of file, and servers normally close on it [assumed]. If the network path is dead, the kernel gives up on the unacknowledged end of file after about 15 minutes (`tcp_retries2` is 15) and reports an error, which this fix turns into a close [inferred].
-- **When to add fix 4.** If the log shows an accept failure for lack of descriptors, or more than 100 sockets on port 3443 sit in `CLOSE_WAIT` in `/proc/net/tcp`.
+- **What it costs.** A client that has closed fully while its upstream stays open is no longer cleaned up by collection. It is held, at two file descriptors and about 13 KB, until the upstream closes. The process limit is 1,024 descriptors, and in the review's test the draft stopped serving at 508 such relays.
+- **What that failure looks like.** It fails closed: no name gets through, allowed or not, until upstreams close. It is also loud: Python retries the accept in a loop and logs a traceback each time, at 0.4 to 1.3 MB per second in the review's tests. About 500 live relays should do the same to today's code [inferred].
+- **How far off it is.** Take the highest rate above, 11 dropped relays in at most 411 connections, and suppose that no such upstream ever closed. Then 508 held relays take about 19,000 connections, or 16 days at the roughly 50 connections an hour in the current log. At one in 850 it is about a year. This is an estimate: relays not yet collected are missing from the count, and a burst of parallel agents would shorten it.
+- **What keepalive adds.** Once the upstream has acknowledged the end of file, no kernel timer runs, so a path that dies later would be held for good. With keepalive the kernel probes a quiet upstream after 10 minutes and gives up after 5 more. A live upstream answers the probes, so a slow answer is never cut off. The test shows that the timer runs; that its expiry reaches the proxy as an error, which the draft turns into a close, is [inferred]. The client's end needs none, since it is on this machine.
+- **What stays unbounded.** A live upstream that never closes. So does a side that has stopped reading when the other is reset: the proxy waits to deliver what it holds, as it does today, and `RELAYS` may no longer count it. `abort()` would end that wait but discard those bytes.
+- **When to do more.** The trigger is `Too many open files` in the log, in an accept error or in a `FAIL` line. That `FAIL` line's own text blames the name or the address filter, which is wrong in this case. The next step would then be fix 4, or a higher descriptor limit (the hard limit is 1,048,576). An earlier sign is many sockets on port 3443 in `CLOSE_WAIT` in `/proc/net/tcp`; nothing reads that today, so it is a manual check.
 
-One smaller effect: `gather` no longer hides errors other than `OSError`, so an unexpected one would now be logged rather than swallowed.
+One smaller effect: `gather` no longer hides errors other than `OSError`, so an unexpected one would now be logged rather than swallowed; both sockets are still closed.
 
 ## Same pattern elsewhere
 
@@ -132,13 +135,13 @@ Searched the whole worktree, hidden files included, `docs/` and `archive/` exclu
 
 - `devcontainer-config/cc-sni-proxy.py` is the only long-running asyncio code.
 - `runs/review-arms/crb/shims-live/openai/__init__.py` awaits `asyncio.to_thread` in a short-lived client. It starts no background task.
-- The other hits are prose or fixtures: `scripts/lib/runtime-log.sh`, `skills/dev-cycle/SKILL.md`, three saved reviews and one saved test-strategy skill copy under `runs/review-arms/`.
+- The other hits are prose or saved run data: `scripts/lib/runtime-log.sh` and `skills/dev-cycle/SKILL.md`, and under `runs/review-arms/` four saved reviews and seven saved transcripts (`git grep` finds the transcripts; plain `rg` skips them).
 
 ## Invariants
 
 - A name is checked before any upstream connection is made. The fix touches nothing before the `ALLOW` line except registering the task. [observed]
 - The log's line shapes stay as they are: `init-firewall.sh` greps `REJECT sni=… orig_dst=…`, and `scripts/lib/runtime-log.sh` reads the others. [observed]
-- A half-closed connection keeps carrying the other direction. [observed in the probe]
+- A half-closed connection keeps carrying the other direction (today, until a collection). [observed in the probe]
 
 ## Prior art
 
@@ -154,12 +157,20 @@ None in the repo for holding tasks. The strong set with a done callback is the p
 
 ## For the dev cycle
 
-1. **One roadmap item, one build unit: "proxy: hold each relay, and end both sides on a reset".** `cc-sni-proxy.py` is an enforcement file, so the commit needs a `Live-verified:` (or `Host-tool-tested:`) trailer and the plan needs a pre-mortem. It reaches a running sandbox only with the next release and image rebuild. The draft change:
+1. **One roadmap item, one build unit: "proxy: hold each relay, end both sides on a reset, and probe quiet upstreams".** `cc-sni-proxy.py` is an enforcement file, so the commit needs a `Live-verified:` (or `Host-tool-tested:`) trailer and the plan needs a pre-mortem. It reaches a running sandbox only with the next release and image rebuild. The draft change:
 
 ```diff
 --- a/devcontainer-config/cc-sni-proxy.py
 +++ b/devcontainer-config/cc-sni-proxy.py
-@@ -172,17 +172,22 @@
+@@ -54,6 +54,7 @@
+ HELLO_MAX = 65536             # a ClientHello larger than this is not a ClientHello
+ HELLO_TIMEOUT = 10.0
+ CONNECT_TIMEOUT = 10.0
++KEEPALIVE = (600, 60, 5)     # idle s, probe interval s, probes: a dead upstream path ends in ~15 min
+ READY_TIMEOUT = 30.0          # daemonize(): how long the parent waits for the child to bind
+ LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?$")
+ 
+@@ -172,17 +173,22 @@
  
  
  async def pump(reader, writer):
@@ -190,9 +201,14 @@ None in the repo for holding tasks. The strong set with a done callback is the p
      orig = original_dst(client_w.get_extra_info("socket"))
      up_w = None
      try:
-@@ -206,7 +211,10 @@
+@@ -205,8 +211,15 @@
+             log(f"FAIL sni={sni} orig_dst={orig}: {e} (name unresolvable, or address not admitted by the ipset)")
              return
          log(f"ALLOW sni={sni} -> {ip}:{upstream_port} orig_dst={orig}")
++        up_sock = up_w.get_extra_info("socket")
++        up_sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
++        for opt, value in zip((socket.TCP_KEEPIDLE, socket.TCP_KEEPINTVL, socket.TCP_KEEPCNT), KEEPALIVE):
++            up_sock.setsockopt(socket.IPPROTO_TCP, opt, value)
          up_w.write(raw)
 -        await asyncio.gather(pump(client_r, up_w), pump(up_r, client_w), return_exceptions=True)
 +        try:
@@ -204,7 +220,7 @@ None in the repo for holding tasks. The strong set with a done callback is the p
              if w is not None:
 ```
 
-   The draft tests go in `test/test_cc_sni_proxy.py`, before `class RootRefusal`, with `asyncio`, `gc` and `struct` added to its imports. On today's proxy all three fail; on fix 2 the two reset tests fail; on the draft all pass, in 13 runs of 13.
+   The draft tests go in `test/test_cc_sni_proxy.py`, before `class RootRefusal`, with `asyncio`, `gc` and `struct` added to its imports. On today's proxy all four fail. On fix 2 (the strong reference alone) the two reset tests and the keepalive test fail. On the draft without keepalive only the keepalive test fails. On the draft all pass, in 21 runs of 21.
 
 ```python
 class Relay(unittest.TestCase):
@@ -234,6 +250,13 @@ class Relay(unittest.TestCase):
     async def read(self, loop, sock):
         return await asyncio.wait_for(loop.sock_recv(sock, 65536), 5)
 
+    async def let_go(self):
+        for _ in range(100):
+            if not proxy.RELAYS:
+                return
+            await asyncio.sleep(0.05)
+        self.fail("the relay is still held")
+
     @staticmethod
     def reset(sock):
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
@@ -248,8 +271,7 @@ class Relay(unittest.TestCase):
             self.assertEqual(await self.read(loop, client), b"late answer")
             upstream.shutdown(socket.SHUT_WR)
             self.assertEqual(await self.read(loop, client), b"")
-            await asyncio.sleep(0.1)
-            self.assertEqual(proxy.RELAYS, set())                    # and the relay is let go
+            await self.let_go()
         self.relay(scenario)
 
     def test_upstream_reset_ends_the_client_connection(self):
@@ -263,16 +285,31 @@ class Relay(unittest.TestCase):
             self.reset(client)
             self.assertEqual(await self.read(loop, upstream), b"")
         self.relay(scenario)
+
+    def test_a_half_closed_relay_probes_its_upstream(self):
+        async def scenario(loop, client, upstream):
+            client.shutdown(socket.SHUT_WR)
+            self.assertEqual(await self.read(loop, upstream), b"")
+            await asyncio.sleep(0.1)                                 # let the kernel see the last ACK
+            port = "%04X" % upstream.getpeername()[1]                # the proxy's end
+            with open("/proc/net/tcp") as f:
+                rows = [line.split() for line in f]
+            timer = [r[5] for r in rows if r[1].endswith(":" + port) and r[3] == "05"]
+            self.assertEqual(len(timer), 1)                          # one socket, FIN_WAIT2
+            kind, left = timer[0].split(":")
+            self.assertEqual(kind, "02")                             # its keepalive timer is running
+            self.assertLessEqual(int(left, 16) / os.sysconf("SC_CLK_TCK"), proxy.KEEPALIVE[0])
+        self.relay(scenario)
 ```
 
    For the pre-mortem, the ways this change could fail:
    - It admits a connection it should refuse. The name check and the connect are untouched, and the build's diff should show that.
-   - Relays pile up until the proxy cannot accept, which cuts off all outside access. The trigger for fix 4 above is the watch for this.
+   - Relays pile up until the proxy cannot accept, which cuts off all outside access and floods the log. "What it costs" above has the numbers, the trigger and what stays unbounded.
    - A reset on one side now cuts data still on its way to the other. Bytes already handed to the other socket are still sent: a slow client whose upstream reset got the same share as today (5.98 of 10.13 MB in both), then an end of file instead of silence.
 
-2. **How to read the digest's line until then.** It should not be called harmless, and it is not a failed connection, so decision 039's trigger (failed connections to addresses the resolver did not pin) stays unfired. No digest text needs to change. A record can say: "one relay dropped after its client had ended its side; the client may have lost a late answer; fixed by the roadmap item above".
+2. **How to read the digest's line until then.** It should not be called harmless, and it is not a failed connection, so decision 039's trigger (failed connections to addresses the resolver did not pin) stays unfired. One line that would mislead the digest is a `FAIL` with `Too many open files`: it is the proxy's own limit, not a pin. No digest text needs to change. A record can say: "one relay dropped after its client had ended its side; the client may have lost a late answer; fixed by the roadmap item above".
 3. **After the fix ships**, the same warning naming `handle()` means the fix failed, and deserves a look.
-4. **Earlier cycle records** (2026-12-14 and 2026-12-15) call the warning "teardown". H3 refutes that. Their decision, that it is not a failed connection, still stands.
+4. **Earlier cycle records** (three of 2026-12-14 and the first of 2026-12-15) call the warning "teardown". H3 refutes that. Their decision, that it is not a failed connection, still stands.
 
 ## Files read
 
@@ -293,7 +330,7 @@ Outside the repo: `/usr/lib/python3.11/asyncio/` (`streams.py`, `selector_events
 
 ## Appendix: the probes
 
-Loopback only, no root, no effect on the running proxy. Put both files in an empty directory and run them there.
+Loopback only, no root, no effect on the running proxy. Put both files in an empty directory and run them there; `natural.py` leaves a temp directory in it.
 
 `timeout 40 python3 probe.py PROXY.py STATE collect` (or `control` for no collection). A state is one or more steps joined by `+`: `idle`, `client_not_reading`, `up_not_reading`, `up_tail`, `client_eof`, `up_eof`, `client_close`, `up_close`, `client_rst`, `up_rst`, `no_late`; or `before_relay:resolving`, `before_relay:connecting`.
 
