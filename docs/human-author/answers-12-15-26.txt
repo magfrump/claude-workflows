@@ -34,3 +34,25 @@ Q-484: [2]
 
 Q-485: [1]
 
+Q-474:
+```
+== control (no managed file)
+version: 2.1.316 (Claude Code)
+built-in plugins:
+claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
+session started: yes (settings SessionStart hook ran)
+probe-dir: LOADED
+probe-uskill: LOADED
+probe-pskill: LOADED
+probe-cache: LOADED
+== managed (allowManagedModsOnly)
+version: 2.1.316 (Claude Code)
+built-in plugins:
+claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
+session started: yes (settings SessionStart hook ran)
+probe-dir: LOADED
+probe-uskill: LOADED
+probe-pskill: LOADED
+probe-cache: LOADED
+== done
+```
