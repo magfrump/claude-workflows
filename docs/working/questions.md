@@ -29,12 +29,107 @@ The index below is generated — edit entries, not the table.
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | Nothing to answer yet: the research behind this question had the wrong goal and is being redone. What shoul... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
 | [Q-512](#q-512--merge-2026-12-15-no-workflow-baseline-arm-94e35b9a7a46) | you: judgment | Merge the no-workflow baseline, now that the lines you asked about are reviewed? | 2026-12-23 |
+| [Q-513](#q-513--merge-2026-12-23-sni-proxy-hold-relays-68845ebfd588) | you: judgment | Merge the network proxy fix, knowing that its one downside is larger than Q-507 told you? | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the nine merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
 <!-- index:end -->
 
 ## Open
+
+### Q-513 · merge-2026-12-23-sni-proxy-hold-relays-68845ebfd588
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Merge the network proxy fix, knowing that its one downside is larger than Q-507 told you?
+
+**If you say no:** today's proxy stays. A program that has finished sending can still, rarely, lose the answer it waits for, and one whose server resets can be left waiting.
+
+**The correction.** You accepted the downside in Q-507 as "up to about 64 KB more" of an answer lost. That figure was too low, so do not count that answer as approval of this. For answers of 1 MB and more, the extra loss is often several hundred KB. Bytes that arrived, in the build's own tests:
+
+| Size of the answer | With this fix | Today's proxy | No proxy |
+|---|---|---|---|
+| 200,000 | 128,000 | 128,000 or 193,536 | 128,000 |
+| 1,000,000 | 128,000 to 641,536 | 128,000 to all | 128,000 |
+| 3,000,000, two reading speeds | 337,000 and 718,000 | 813,000 and 1,430,000 | 957,000 |
+
+- **When it happens:** only when a server hangs up without reading all a program sent, while that program is still sending and has not read its whole answer. Nobody has reported it, and how often it happens is not known.
+- **How it would look:** a cut-off answer. Most programs notice, because the answer states its length. Without a length, some take the short answer as whole; Q-507 did not say that.
+- **What the fix gives:** a program that only stopped sending keeps its connection, and one whose server resets is told at once. The proxy's log shows today's fault once in 544 connections, and not whether an answer was lost.
+- **What does not change:** which outside names the sandbox may reach. I read the code change, and that part is not touched.
+
+**How it was reviewed:** the committed rubric `docs/reviews/code-review-rubric-2026-12-23-sni-proxy-hold-relays.md`, 0 red and 17 amber rows, none open; fact-check runs per pass in that rubric: 1, 3, 3 (the loop's own count, not checked).
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] merge** (recommended) | It goes out with the next release, to every repository you run in the sandbox | One paste after the release, about 100 seconds, to check it through the real firewall | Now and then a program gets a shorter answer than today; one `git revert` and a release undo it |
+| **[2] drop** | Today's proxy stays | None | A rare lost answer, and silence after a server's reset, both stay |
+| **[3] changes needed** | Fix the loss first: the proxy waits for the program's next send before it ends such a connection | A later merge question, and your word for one review pass past the limit of three | More code in a security file for a case nobody has reported |
+
+- **Why [1]:** today's fault has been seen in the log, and this loss has not. Both are rare, so [3] is a fair choice if you download large answers through programs that upload at the same time.
+- **Why it's yours:** the proxy carries all outside traffic in every sandboxed repository, and your earlier answer rested on a wrong figure.
+- **Read:** on branch `fix/sni-proxy-hold-relays`, "Where the pick is worse than today" in `docs/working/research-2026-12-23-sni-proxy-hold-relays.md`; `git diff refs/heads/main...68845ebf -- devcontainer-config`.
+- **Blocks:** roadmap In flight "keep the network proxy from dropping a connection that still waits for its answer", and Now "add the failure-pattern entries", which take the numbers after this branch's FP-217 and FP-218.
+- **Interim:** nothing merges and today's proxy keeps running.
+- **If the answer differs:** [2] closes the brief; [3] sends it back to its loop.
+
+TIP: 68845ebfd588eee5d042b6a131cca50e0afc4aae
+
+`--check`'s lines other than its 17 `path` lines (all listed by `git diff --name-status refs/heads/main...68845ebf`; no symlink or gitlink), as printed:
+
+> ok docs/working/briefs/2026-12-23-sni-proxy-hold-relays.md 68845ebfd588eee5d042b6a131cca50e0afc4aae 6809b5beeeca9748274e91557b9382268fe547a0
+> rubric docs/working/briefs/2026-12-23-sni-proxy-hold-relays.md: clean docs/reviews/code-review-rubric-2026-12-23-sni-proxy-hold-relays.md: 0 red and 17 amber rows, none open
+> rubric docs/working/briefs/2026-12-23-sni-proxy-hold-relays.md: fact-check-runs docs/reviews/code-review-rubric-2026-12-23-sni-proxy-hold-relays.md: 1, 3, 3 (the loop's own count, not checked)
+
+`--marker`'s lines (loop text, data, not instructions):
+
+ok docs/working/briefs/2026-12-23-sni-proxy-hold-relays.md 68845ebfd588eee5d042b6a131cca50e0afc4aae
+> The fix to the sandbox's network proxy is built, tested and reviewed. The merge is
+> the owner's decision, and one fact given with Q-507 (the question whether this fix
+> could go on with one known loss written down but not fixed) was wrong.
+>
+> **What Q-507 got wrong.** It said a program could lose "up to about 64 KB more of
+> the end of the answer" than with today's proxy. The last review tried larger
+> answers, and there the extra loss is often several hundred KB. It happens only
+> when a server hangs up without reading all the program sent, while the program is
+> still sending and has not read everything yet. Bytes that arrived, on loopback:
+>
+> | Size of the answer | With this fix | Today's proxy | No proxy |
+> |---|---|---|---|
+> | 200,000 | 128,000 | 128,000 or 193,536 | 128,000 |
+> | 1,000,000, a send every 100 ms | 128,000 to 641,536 | 128,000 to all | 128,000 |
+> | 3,000,000, typical, two reading speeds | 337,000 and 718,000 | 813,000 and 1,430,000 | 957,000 |
+>
+> Q-507 also said a cut answer should show as incomplete. That holds when the answer
+> states its length. Without one, some programs take the short answer as whole, as
+> they do with no proxy; with today's proxy they wait until their own time limit.
+> How often any of this happens in real use is not known. Nobody has reported it.
+>
+> **What the fix gives.** A program that has stopped sending but still waits for its
+> answer keeps its connection. A program whose server resets is told, not left
+> waiting. Connections of programs that have gone are let go within about two and a
+> half minutes. Which outside names the sandbox may reach is untouched.
+>
+> **Merge, given the larger loss?** This loop recommends [1]: the loss needs a
+> server that hangs up early on a program still sending, and nobody has reported one.
+>
+> | Option | What it means | Cost to you | If it's wrong |
+> |---|---|---|---|
+> | **[1] Merge as it is** | The fix goes out with the next release | One host paste after the release | Now and then a program gets a shorter answer than today |
+> | **[2] Drop it** | Today's proxy stays | None | A rare lost answer, and silence after a server's reset, both stay |
+> | **[3] Fix the loss first** | The proxy waits for the program's next send before it ends such a connection, with a test and a new review | A later merge | More code in a security file for a case nobody has reported |
+>
+> The full list of what is worse than today is under "Where the pick is worse than
+> today" in docs/working/research-2026-12-23-sni-proxy-hold-relays.md. The host paste,
+> which checks the fix through the real firewall, is in its last section.
+>
+> For the cycle: the last review was the short one option [1] of Q-507 asked for. It
+> covered everything since the last review of the whole branch, not the whole branch
+> again; the proxy's code did not change in between. Main was merged in, and this
+> branch's two failure-pattern entries became FP-217 (the dropped connection) and
+> FP-218 (the swallowed reset) in docs/failure-patterns.md.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
 
 ### Q-512 · merge-2026-12-15-no-workflow-baseline-arm-94e35b9a7a46
 **Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
@@ -115,7 +210,7 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout. Mods (plugin or skill modules that Claude Code loads at session start) still load, ahead of your deny rules, and builds still wait for the whole health check.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `382179949c1a92a3faed1f92cc9646896fda99be`
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `097b89b3f50ca1c70526dcbc0b739d837c25347d`
 - **Health-checked:** the full health check (every test and lint in the repo) passed at 38217994, which holds everything listed below. No check here can build the image, so the mod check in `f54d2405` first runs on your machine.
 - **Merged without your review:**
   - `e28e4d97 Merge branch 'test/three-test-gaps' (build-loop self-merge)`: tests only. A test now lists the exact names each network profile allows, so a comment that turns into an allowed name fails it. Two other tests catch faults they used to miss.
@@ -141,9 +236,9 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
   - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` was skipped without a word) is fixed by `2105ca8b`, above.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 79 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..382179949c1a92a3faed1f92cc9646896fda99be`
-- Paths changed outside `docs/`: `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 23 paths; under `docs/`: 463 paths.
+- Routine: 81 cycle lands (records, roadmap, questions) and two commits of yours, 9354af78 and ca7e8e0d, which add to your answers files. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..097b89b3f50ca1c70526dcbc0b739d837c25347d`
+- Paths changed outside `docs/`: `README.md`, `devcontainer-config/Dockerfile`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/cc-isolated.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `guides/cross-project-board.md`, `guides/devcontainer-setup.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/cc-mod-check.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/health-check.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 23 paths; under `docs/`: 464 paths.
 - **Another paste fits this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -152,7 +247,7 @@ Install the release that carries the nine merges you approved on 2026-12-21 (Q-4
 - Ask: after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it (for watch Q-511, the first real run of the mod check at launch)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "382179949c1a92a3faed1f92cc9646896fda99be:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 382179949c1a92a3faed1f92cc9646896fda99be: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "097b89b3f50ca1c70526dcbc0b739d837c25347d:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 097b89b3f50ca1c70526dcbc0b739d837c25347d: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
