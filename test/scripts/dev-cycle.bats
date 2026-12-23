@@ -176,9 +176,9 @@ make_repo() {
     run --separate-stderr bounded
     [ "$status" -eq 0 ] || { echo "status $status ($why)"; return 1; }
     [[ "$output" == *"if mn."* && "$output" == *"[line cut at 4096 bytes]"* ]] || { echo "$output" | sed -n '/## 2/,/## 3/p' | cut -c1-120; return 1; }
-    # Many nested lines stay fast. On these 1200 lines the scrub took 1.2 s of CPU on
-    # a quiet machine and up to 4.7 s on a busy one; restarting each line per layer
-    # took 50 s and 109 s.
+    # Many nested lines stay fast. On these 1200 lines the scrub took 1.2 to 1.4 s of
+    # CPU on a quiet machine and up to 4.7 s on a busy one; restarting each line per
+    # layer took 50 s and 109 s.
     perl -e 'print "# 004\n\n## Revisit triggers\n"; print "if ", "\xC2" x 1300, "\x9B" x 1300, ".\n" for 1 .. 1200' > docs/decisions/004-many.md
     run --separate-stderr bounded
     [ "$status" -eq 0 ] || { echo "status $status ($why)"; return 1; }

@@ -3,7 +3,7 @@
 - **Goal**: Make the digest scrub test give the same verdict on a busy machine as on an idle one, while it still fails if the scrub becomes slow again.
 - **Problem framing**: The test means to limit work, but it limits elapsed time, which also counts waiting for other processes. Considered and discarded: "the scrub got slower" (no code changed since the last green run, and its CPU time is still about 1/30 of the old algorithm's).
 - **Project state**: this branch changes one test in `test/scripts/dev-cycle.bats` · standalone, from the roadmap item "the digest scrub test times out on a loaded machine" · not blocked (cite: docs/working/briefs/2026-12-22-scrub-test-load-flake.md)
-- **Task status**: in-progress (change made and measured, review next)
+- **Task status**: complete
 
 ## What exists
 
@@ -31,15 +31,17 @@
 
 ## Measurements
 
-16 CPUs (i7-13620H, WSL2). Other build loops kept the machine busy throughout: the load average was 35 to 45 before any load of mine. "Heavy" adds 32 busy loops, each under `timeout`, stopped by PID, none left afterwards. All CPU figures are user + system.
+16 CPUs (i7-13620H, WSL2). Other build loops kept the machine busy, except for two quiet moments, at 21:17 to 21:19 and from 22:30: the load average was 35 to 45 before any load of mine. "Heavy" adds 32 busy loops, each under `timeout`, stopped by PID, none left afterwards. All CPU figures are user + system.
 
 ### What the two limits measured (criterion 1)
 
 | Command | Load average | Wall | CPU, all processes |
 |---|---|---|---|
-| 80 KB line (was `timeout 20`) | 36 | 1.26, 1.19, 1.06 s | 0.74, 0.77, 0.75 s |
+| 80 KB line (was `timeout 20`) | quiet, 3 runnable | 2.98 (first run), 0.23, 0.26 s | 0.31, 0.29, 0.33 s |
+| same | 36 | 1.26, 1.19, 1.06 s | 0.74, 0.77, 0.75 s |
 | same | 65, heavy | 2.41, 2.36, 2.39 s | 0.77, 0.73, 0.83 s |
-| 1200 nested lines (was `timeout 10`) | 36 to 40 | 7.63, 7.55, 6.48 s | 6.52, 6.65, 6.19 s |
+| 1200 nested lines (was `timeout 10`) | quiet, 3 to 4 runnable | 2.23, 2.13, 2.19 s | 2.55, 2.43, 2.51 s |
+| same | 36 to 40 | 7.63, 7.55, 6.48 s | 6.52, 6.65, 6.19 s |
 | same | 64, heavy | 13.5, 26.1, 28.5 s | 7.44, 7.01, 7.28 s |
 | 1200 nested lines, old algorithm | 40 | 127 s | 110 s |
 
@@ -48,17 +50,17 @@ The scrub process alone, on the same output:
 
 | Scrub | Load | CPU |
 |---|---|---|
-| present | 35 to 53 (17 runs) | 3.37 to 3.83 s |
-| present | heavy, up to 116 runnable (7 runs) | 3.84 to 4.72 s |
+| present | 35 to 53 (19 runs) | 3.37 to 3.83 s |
+| present | heavy, up to 116 runnable (6 runs) | 3.90 to 4.72 s |
 | old algorithm | 39 | 109 s |
 | present | quiet, 2 to 3 runnable (3 runs) | 1.24 to 1.38 s |
 | old algorithm | quiet, 3 runnable | 50.3 s |
 
-Load therefore costs the scrub up to 3.8 times the CPU (shared cores), far less than it costs in waiting. The 10 s limit measured mostly how long the run waited for a CPU. The same work took from 6.5 s to 28.5 s of wall time, and 6.2 s to 7.4 s of CPU.
+Load therefore costs the scrub up to 3.8 times the CPU (shared cores), far less than it costs in waiting. The 10 s limit measured mostly how long the run waited for a CPU. The same work took from 2.1 s (quiet) to 28.5 s of wall time, and 2.4 s to 7.4 s of CPU.
 
 ### The fix under load (criterion 4)
 
-Four rounds, each with 32 busy loops for 75 s: three with 4 copies of the new test and 4 of the old one at once (load average 50 to 86), and one after the review's fixes with 4 new and 2 old (35 to 58). The new runs took 80 to 92 s, so their last seconds ran without the busy loops:
+Four rounds, each with 32 busy loops for 75 s: three with 4 copies of the new test and 4 of the old one at once (load average 50 to 86), and one after the review's fixes with 4 new, 2 old and 1 new test on the slow scrub (35 to 58). The new runs took 80 to 92 s, so their last seconds ran without the busy loops:
 
 | Test | Passed | Failed |
 |---|---|---|
@@ -71,10 +73,13 @@ A scratch copy with the resume line changed to `$i = 0;` (restart each line per 
 
 | Load average | Result of the new test |
 |---|---|
+| quiet, 3 to 4 runnable | fails at the 1200-line run, status 137, after 14 s (a second run, by the review: 18 s) |
 | 45 to 53 (other loops only) | fails at the 1200-line run, status 137, after 29 s |
 | 35 to 80 (heavy), 3 runs | fails each time at the same line, status 137, after 62 to 85 s |
 
-On a quiet machine the slow scrub alone used 50.3 s of CPU, 4.2 times the limit, so the kernel ends it there too. The whole test was not run at such a moment: none came again while this was built.
+On a quiet machine the slow scrub alone used 50.3 s of CPU, 4.2 times the limit, so the kernel ends it there too. The whole test with the present scrub took 7 s at the same moment and passed; the old test passed too, in 6 s.
+
+Not measured: load outside the WSL2 guest. This kernel keeps no steal time, so load on the Windows side may count as the scrub's CPU time (the review's reading of the kernel config).
 
 ## Design choice: how the test tells fast from slow
 
@@ -127,12 +132,13 @@ Found by searching for `timeout N`, `--timeout`, `timeout=`, `SECONDS`, `deadlin
 |---|---|---|
 | `test/lite-review-grammar.bats`, `parse_timed` | 20 s | Unlikely: 0.2 to 0.4 s, so 50 times. Same kind as this test (guards against a slow regex), with a wide gap |
 | `test/hermeticity-lint.bats`, "does not backtrack exponentially" | 10 s | Unlikely: 0.2 s, 50 times |
-| `test/cross-model-review-parse.bats`, "parses fast" | 5 s | Unlikely but the closest of these: 0.3 s, about 18 times |
+| `test/cross-model-review-parse.bats`, "parses fast" | 5 s | Unlikely: 0.3 s, about 18 times, the least room of the three slow-regex guards |
 | `test/cc-first-open.bats`, "a link to a device is never read" | 20 s | Unlikely: 1.0 s for the whole test. Guards against a hang |
 | `test/cc-push.bats`, the FIFO `HEAD` case | 10 s | Unlikely: 0.5 s for the whole test. Guards against a hang |
 | `test/cc-isolated-functions.bats`, the FIFO `gitdir` back-pointer case | 20 s | Unlikely: one scan, about 1 s. Guards against a hang |
 | `test/cc-isolated-functions.bats`, two "exit scan size cap" cases (`SECONDS - t0 -lt 20`) | 20 s | Unlikely: 1.0 to 1.4 s for the whole test |
-| `test/guides-paste-check.bats`, `setup_file`'s `--timeout 3` | 3 s a block | Possible: each fixture block must start zsh and finish in 3 s, and the expected results are exact. The shortest limit found |
+| `test/guides-paste-check.bats`, `setup_file`'s `--timeout 3` | 3 s a block | Possible: each fixture block must start zsh and finish in 3 s, and the expected results are exact. |
+| `test/cc-first-open.bats`, two cases with `FO_TIMEOUT=1` | 1 s | Possible under extreme load: each `find` walk must also end within 1 s, or the check prints another message than the one the case expects |
 | `test/skills/arithmetic-eval/mode1-equiv.py`, `timeout=10` | 10 s | Unlikely: a python start and one expression |
 | `test/test_cc_sni_proxy.py`, proxy start (5 s), connection (5 s), `proc.wait(5)` | 5 s | Possible under extreme load: a python process must start and listen within 5 s |
 
@@ -147,14 +153,14 @@ Load fails these when a background process has not reached a state in time.
 | `test/init-firewall-rules.bats`, "SIGTERM mid-resolution" | 10 s | Unlikely: waits for a stubbed `dig` to start |
 | `test/guides-paste-check.bats`, "told to stop mid-run" | 10 s | Unlikely: waits for one zsh to start |
 | `test/install-host.bats`, the `seq 200` feeds (6 places) | 20 s, one 10 s | Possible: waits for the installer to stage its files |
-| `test/install-host.bats`, `tmpdir_writer` | 20 s | Possible: the writer stops after 20 s, so a slower install goes on untampered |
+| `test/install-host.bats`, `tmpdir_writer` | 20 s | No: the cases then pass, but without the tampering they are meant to test |
 | `test/install-host.bats`, fixed waits of 1.5 to 2 s before a tamper (4 places) | 2 s | Possible: the installer must have reached its next stage by then |
 | `test/scripts/run-tests.bats` and `test/init-firewall-rules.bats`, a stub's `sleep 20` | 20 s | Unlikely: the test must act on the parked process within 20 s |
 | `test/scripts/build-loop-dispatch.bats`, the held dispatch lock | 5 s to see the lock, held 20 s | Unlikely: the lock is taken at once, but `--start` must reach it within 20 s |
 
 ### Limits a test wants to be reached
 
-Load only makes these fire sooner, so it cannot fail them: `FO_TIMEOUT=1` in `test/cc-first-open.bats`; the 0.2 s socket timeouts that are retried in `test/test_cc_sni_proxy.py`. So does `CC_FIREWALL_LOCK_WAIT=1` in `test/init-firewall-rules.bats` (3 places).
+Load only makes these fire sooner, so it cannot fail them: the 0.2 s socket timeouts that are retried in `test/test_cc_sni_proxy.py`, and `CC_FIREWALL_LOCK_WAIT=1` in `test/init-firewall-rules.bats` (3 places).
 
 `test/scripts/health-check-lock.bats` is different. Its `HEALTH_CHECK_LOCK_WAIT` case sleeps 0.5 s for `flock` to start and holds the lock 4 s, so a start slower than either could fail it (possible). In its first case the second run must reach the lock while the first holds it (possible).
 
@@ -162,9 +168,10 @@ Not limits: `timeout 5` as text in `test/hermeticity-lint.bats`, `test/skills/mo
 
 ## For the dev cycle
 
-- **Limits to watch.** None of the others failed here. If one flakes under load, the likeliest are `--timeout 3` in `test/guides-paste-check.bats`, the 0.5 s and 4 s waits in `test/scripts/health-check-lock.bats`, and the 10 s waits in `test/scripts/run-tests.bats`. A longer limit is enough for each, because none has to tell fast code from slow. None needs work now.
-- **Drafted failure-pattern entry**, for `docs/failure-patterns.md` with the next free number (that file is outside this brief's Paths):
-  `symptom:test-with-a-10-s-timeout-fails-with-status-124-only-on-a-loaded-machine-wall-clock-limit-used-to-tell-a-fast-algorithm-from-a-slow-one cause:resource-cap-wrong fix:adjust-the-cap ref:docs/working/research-2026-12-22-scrub-test-load-flake.md`
+- **Limits to watch.** None of the others failed here. If one flakes under load, the likeliest are `FO_TIMEOUT=1` in `test/cc-first-open.bats`, `--timeout 3` in `test/guides-paste-check.bats`, the 0.5 s and 4 s waits in `test/scripts/health-check-lock.bats`, and the 10 s waits in `test/scripts/run-tests.bats`. A longer limit is enough for each, because none has to tell fast code from slow. None needs work now.
+- **A gap the review found, also in main.** The 1200-line run checks only the exit status. A scrub that gave up after 1201 deletions in a line would leave a control sequence in the output and pass. The present scrub leaves none. A follow-up could also assert that this run's output holds no `$'\xc2\x9b'`; this brief keeps the assertions as they are.
+- **Drafted failure-pattern entry**, for `docs/failure-patterns.md` with the next free number and the date (that file is outside this brief's Paths):
+  `- **FP-NNN** DATE symptom:test-with-a-10-s-timeout-fails-with-status-124-only-on-a-loaded-machine-wall-clock-limit-used-to-tell-a-fast-algorithm-from-a-slow-one cause:resource-cap-wrong fix:adjust-the-cap ref:docs/working/research-2026-12-22-scrub-test-load-flake.md`
 
 ## Files read
 
