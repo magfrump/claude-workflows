@@ -8,7 +8,7 @@
 **Total claims checked:** 41
 **Summary:** 31 verified, 6 mostly accurate, 0 stale, 0 incorrect, 4 unverifiable
 
-Merged from `-r1`, `-r2` and `-r3` beside this file: run 1's text, the most severe verdict of the three, and the scope notes of the other two. "E1" and the like, and the short path names, are run 1's (see its header) unless a claim was found by run 2 or run 3 alone. A claim number inside a claim's text is that run's own number.
+Merged from three runs, kept in git history at d0e40d88 as `-r1`, `-r2` and `-r3` of this file: run 1's text, the most severe verdict of the three, and the scope notes of the other two. "E1" and the like, and the short path names, are run 1's (see its header) unless a claim was found by run 2 or run 3 alone. A claim number inside a claim's text is that run's own number.
 
 ---
 

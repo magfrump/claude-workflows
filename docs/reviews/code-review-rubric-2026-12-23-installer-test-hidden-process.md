@@ -4,11 +4,11 @@ Fact-check runs: 1, 3, 3
 
 # Code Review Rubric
 
-**Scope:** main...HEAD (full branch) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — no red; every amber row is fixed or accepted
+**Scope:** main...HEAD (full branch) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — no red; every amber row is fixed
 
 Iteration 1 of 3 (`--loop-pass`): one fact-check run at 9eb17b46, then the security and performance critics, in parallel, at 9d0ab767, which already held the fact-check's fixes. All read one shared block.
 
-Iteration 2 of 3 (full branch): three fact-check runs at 628d7ae5, saved as `-r1`, `-r2` and `-r3`. One found A7, which was fixed before any critic ran. Those three reports are in git history at cbfac005; the files now hold iteration 3's.
+Iteration 2 of 3 (full branch): three fact-check runs at 628d7ae5, saved as `-r1`, `-r2` and `-r3`. One found A7, which was fixed before any critic ran. Those three reports are in git history at cbfac005; iteration 3's three are there at d0e40d88. Only the merged report is kept as a file.
 
 Iteration 3 of 3 (full branch, closing): the security and performance critics, then three fact-check runs, all at cbfac005. The critics ran first here, so they had iteration 2's fact-check, and the claims they wanted relied on went to iteration 3's. After it only the research doc's wording changed (A13 to A15).
 
@@ -35,7 +35,6 @@ None.
 | A9 | T92 also skips without python3's `ctypes`; the doc and db6ed989's message did not say so | Docs | Mostly accurate | Pass 2 fact-check, all runs | for-author | — | ✅ Fixed in the doc | The commit message stands |
 | A10 | The doc's 1.7 s was measured before T92 had its second process | Docs | Mostly accurate | Pass 2 fact-check, run 3, 24 | for-author | — | ✅ Fixed | |
 | A11 | The scan leaves out the installer's own ancestors and descendants; the doc said every process | Docs | Mostly accurate | Pass 2 fact-check, run 1, 17 | for-author | — | ✅ Fixed | |
-| A12 | 62197a5a's message says the skip prints the errno; it prints the error's text | Commit message | Mostly accurate | Pass 2 fact-check, run 3, 30b | for-author | — | Accepted | Commit messages are not rewritten here |
 | A13 | The doc said TERM to bats alone left the process before the helper; it only could | Docs | Mostly accurate | Pass 3 fact-check, claim 22 | for-author | — | ✅ Fixed | |
 | A14 | The doc said bats' orphaned test always runs to its end; it can stop at a step that needs the deleted directory | Docs | Mostly accurate | Pass 3 fact-check, claim 40 | for-author | — | ✅ Fixed | |
 | A15 | The doc's counter-evidence test forgot that T91 and T92 list T92's process on purpose | Docs | Mostly accurate | Pass 3 fact-check, claim 39 | for-author | — | ✅ Fixed | |
@@ -55,6 +54,7 @@ None.
 | C7 | T92 only checks that the ownership line is in the installer; a second, wrong filter added below it would pass | security 1, pass 3 | Low | for-author | — | Won't-Fix: showing it needs the hidden process this change removes. The test and the research doc say so |
 | C8 | T92 passes an installer that stops listing unreadable processes once its scan has read another | security 2, pass 3 | Informational | for-author | — | Won't-Fix: the critic asks for no change |
 | C9 | KILL to the test's shell in the first milliseconds, before `setpriv` has run, leaves its `sleep` for up to 300 s | performance 2, pass 3; fact-check claim 35 | Informational | for-author | — | Won't-Fix: its working directory is readable, so no other test is refused over it |
+| C10 | 62197a5a's message says T92's skip prints the errno; it prints the error's text | fact-check, passes 2 and 3 | Mostly accurate | for-author | — | Won't-Fix: loose wording in one of this loop's own commit messages, which are not rewritten |
 
 Declined rows stay here: a self-merge branch cannot edit `docs/reviews/override-log.md`.
 
