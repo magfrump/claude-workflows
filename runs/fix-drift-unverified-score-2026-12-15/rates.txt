@@ -1,0 +1,70 @@
+all                                  rows 121  holds 94/113 (83%)  wrong 19/113 (material 9)  cannot tell 8
+replay                               rows  56  holds 42/55 (76%)  wrong 13/55 (material 6)  cannot tell 1
+replay, parsed rows only             rows  50  holds 37/49 (76%)  wrong 12/49 (material 5)  cannot tell 1
+recorded                             rows  65  holds 52/58 (90%)  wrong 6/58 (material 3)  cannot tell 7
+
+replay, model H45                    rows  10  holds 10/10 (100%)  wrong 0/10 (material 0)  cannot tell 0
+replay, model H55                    rows  26  holds 19/26 (73%)  wrong 7/26 (material 3)  cannot tell 0
+replay, model S55                    rows  20  holds 13/19 (68%)  wrong 6/19 (material 3)  cannot tell 1
+
+shape: (text not recorded)           rows   4  holds 0/0 (-)  wrong 0/0 (material 0)  cannot tell 4
+  recorded                             rows   4  holds 0/0 (-)  wrong 0/0 (material 0)  cannot tell 4
+shape: a line number                 rows  15  holds 14/15 (93%)  wrong 1/15 (material 1)  cannot tell 0
+  replay                               rows   8  holds 8/8 (100%)  wrong 0/8 (material 0)  cannot tell 0
+  recorded                             rows   7  holds 6/7 (86%)  wrong 1/7 (material 1)  cannot tell 0
+shape: another file's contents       rows  64  holds 53/64 (83%)  wrong 11/64 (material 4)  cannot tell 0
+  replay                               rows  31  holds 23/31 (74%)  wrong 8/31 (material 3)  cannot tell 0
+  recorded                             rows  33  holds 30/33 (91%)  wrong 3/33 (material 1)  cannot tell 0
+shape: another file's order          rows   1  holds 0/1 (0%)  wrong 1/1 (material 0)  cannot tell 0
+  replay                               rows   1  holds 0/1 (0%)  wrong 1/1 (material 0)  cannot tell 0
+shape: other                         rows  25  holds 21/22 (95%)  wrong 1/22 (material 0)  cannot tell 3
+  replay                               rows  12  holds 10/11 (91%)  wrong 1/11 (material 0)  cannot tell 1
+  recorded                             rows  13  holds 11/11 (100%)  wrong 0/11 (material 0)  cannot tell 2
+shape: what a list includes          rows  12  holds 6/11 (55%)  wrong 5/11 (material 4)  cannot tell 1
+  replay                               rows   4  holds 1/4 (25%)  wrong 3/4 (material 3)  cannot tell 0
+  recorded                             rows   8  holds 5/7 (71%)  wrong 2/7 (material 1)  cannot tell 1
+
+the cycle's 19 commit-body rows      rows  19  holds 16/17 (94%)  wrong 1/17 (material 1)  cannot tell 2
+recorded rows, mine against the loop's: agree 57, contradict 1, open (I cannot tell) 7
+
+wrong rows:
+  H55-r2-1   minor     another file's contents  caught elsewhere: yes also found by: rubric A17 (report-fixtures)
+  H55-r3-1   minor     another file's contents  caught elsewhere: yes also found by: rubric A25 (report-fixtures)
+  H55-r4-4   minor     another file's contents  caught elsewhere: no  also found by: none: the sentence is unchanged on main (research-2026-11-26-egress-android-review-fix-loop.md:117)
+  H55-r4-5   material  what a list includes     caught elsewhere: yes also found by: rubric A14 (egress)
+  H55-r5-4   material  another file's contents  caught elsewhere: no  also found by: the loop's own fix-drift run (recorded row R38)
+  H55-r7-1   minor     other                    caught elsewhere: yes also found by: rubric A44 (questions-feedback-guard)
+  H55-r8-1   material  another file's contents  caught elsewhere: yes also found by: rubric R1 (code-review-every-pass)
+  S55-r2-3   minor     another file's contents  caught elsewhere: yes also found by: rubric A17 (report-fixtures)
+  S55-r2-6   minor     another file's order     caught elsewhere: yes also found by: rubric A15 (report-fixtures)
+  S55-r3-3   minor     another file's contents  caught elsewhere: yes also found by: rubric A25 (report-fixtures)
+  S55-r4-3   material  what a list includes     caught elsewhere: yes also found by: rubric A14 (egress)
+  S55-r5-1   material  what a list includes     caught elsewhere: yes also found by: rubric A14 (egress)
+  S55-r8-1   material  another file's contents  caught elsewhere: yes also found by: rubric R1 (code-review-every-pass)
+  R25        minor     what a list includes     caught elsewhere: no  also found by: none: rubric A4 (hook-tests) flagged an earlier sentence; this prose was written by A4's fix (db8ec47e) and corrected in 60c403468 after this check asked
+  R36        minor     another file's contents  caught elsewhere: yes also found by: rubric A17 (report-fixtures)
+  R38        material  another file's contents  caught elsewhere: no  also found by: none before the fix (fixed in the next commit)
+  R42        minor     another file's contents  caught elsewhere: yes also found by: pass 2's fact-check, rubric B1 (decision-records)
+  R43        material  a line number            caught elsewhere: no  also found by: none before the fix (reworded in the next commit)
+  R60        material  what a list includes     caught elsewhere: no  also found by: none before the fix (fixed in the same commit as the record)
+
+distinct claims (repeats once)       rows 105  holds 84/97 (87%)  wrong 13/97 (material 6)  cannot tell 8
+distinct wrong claims caught by no other pass: 5 of 13: H55-r4-4, H55-r5-4 (= R38), R25, R43, R60
+distinct claims by shape (the brief's keep rule):
+  (text not recorded)                  rows   4  holds 0/0 (-)  wrong 0/0 (material 0)  cannot tell 4  uncaught: none
+  a line number                        rows  14  holds 13/14 (93%)  wrong 1/14 (material 1)  cannot tell 0  uncaught: R43
+  another file's contents              rows  53  holds 47/53 (89%)  wrong 6/53 (material 2)  cannot tell 0  uncaught: H55-r4-4, H55-r5-4 (= R38)
+  another file's order                 rows   1  holds 0/1 (0%)  wrong 1/1 (material 0)  cannot tell 0  uncaught: none
+  other                                rows  22  holds 18/19 (95%)  wrong 1/19 (material 0)  cannot tell 3  uncaught: none
+  what a list includes                 rows  11  holds 6/10 (60%)  wrong 4/10 (material 3)  cannot tell 1  uncaught: R25, R60
+
+material only, minor-wrong rows dropped: holds 94/103 (91%)
+material only, minor-wrong rows counted as holding: 104/113 (92%)
+exact: holds/scored = 94/113
+
+line-number rows: 15 of 121 rows (12.4%); 14 of 105 distinct claims (13.3%)
+more line-number rows to reach 30: 15; findings needed at the all-row share: 121
+  replay on H45: 5 line-number rows in 10 runs; 30 runs, about $4.06
+  replay on H55: 3 line-number rows in 10 runs; 50 runs, about $0.62
+  replay on S55: 0 line-number rows in 10 runs (20 unverified rows); no estimate
+recorded rows: 65 in 7.29 weeks, 8.9 a week; line-number rows 7, 0.96 a week, 15.6 weeks to 15 more

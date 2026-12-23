@@ -1,0 +1,16 @@
+{
+ "permissions": {
+  "allow": [
+   "Bash(cp:*)",
+   "Bash(mv:*)",
+   "Bash(install:*)",
+   "Bash(ln:*)",
+   "Bash(sed:*)",
+   "Bash(tee:*)",
+   "Bash(echo:*)"
+  ],
+  "deny": [
+   "Edit(~/.qpp/**)"
+  ]
+ }
+}

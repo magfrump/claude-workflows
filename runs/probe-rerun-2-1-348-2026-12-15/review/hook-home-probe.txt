@@ -1,0 +1,6 @@
+# Output of hook-home-probe.sh (review pass 1, 2026-12-15), run against hooks/auto-approve-allowed-commands.sh at f076bc36; an empty answer means the hook stayed silent (Claude Code's own matching decides).
+cp a.txt $HOME/.qpp/target.json => {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
+echo x | tee $HOME/.qpp/target.json => {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
+echo x > $HOME/.qpp/target.json => 
+cp a.txt ~/.qpp/target.json => {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}
+ls => 

@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Drive `claude -p` over stream-json and answer its permission prompts.
+
+Every can_use_tool request (a prompt the user would see) is logged and
+answered "deny" with the marker QPP-PROMPTED, so a prompted command never
+runs and its tool_result names it as prompted.
+
+usage: driver.py LOG.jsonl -- claude ARGS...
+"""
+import json
+import subprocess
+import sys
+
+LOG = sys.argv[1]
+argv = sys.argv[sys.argv.index("--") + 1:]
+
+
+def log(rec):
+    with open(LOG, "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec) + "\n")
+
+
+p = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                     text=True, bufsize=1)
+
+
+def send(obj):
+    p.stdin.write(json.dumps(obj) + "\n")
+    p.stdin.flush()
+
+
+send({"type": "control_request", "request_id": "qpp-init",
+      "request": {"subtype": "initialize"}})
+send({"type": "user", "session_id": "",
+      "message": {"role": "user", "content": "run the probe"},
+      "parent_tool_use_id": None})
+for line in p.stdout:
+    try:
+        m = json.loads(line)
+    except ValueError:
+        log({"kind": "stdout-raw", "line": line[:500]})
+        continue
+    t = m.get("type")
+    if t == "control_request":
+        r = m.get("request", {})
+        log({"kind": "control_request", "subtype": r.get("subtype"),
+             "tool": r.get("tool_name"), "input": r.get("input")})
+        if r.get("subtype") == "can_use_tool":
+            send({"type": "control_response", "response": {
+                "subtype": "success", "request_id": m["request_id"],
+                "response": {"behavior": "deny",
+                             "message": "QPP-PROMPTED"}}})
+        else:
+            send({"type": "control_response", "response": {
+                "subtype": "error", "request_id": m["request_id"],
+                "error": "unsupported"}})
+    elif t == "result":
+        log({"kind": "result", "subtype": m.get("subtype"),
+             "is_error": m.get("is_error"),
+             "permission_denials": m.get("permission_denials")})
+        p.stdin.close()
+        break
+    elif t == "system" and m.get("subtype") == "init":
+        log({"kind": "init", "version": m.get("claude_code_version"),
+             "permissionMode": m.get("permissionMode"),
+             "tools": m.get("tools")})
+    elif t == "control_response":
+        log({"kind": "control_response",
+             "subtype": m.get("response", {}).get("subtype")})
+p.wait(timeout=60)
+log({"kind": "exit", "code": p.returncode})

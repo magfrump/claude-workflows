@@ -69,6 +69,10 @@ EOF
 }
 
 teardown() {
+  # Leave the dir before removing it: bats runs rm after teardown, and an rm
+  # that is a /bin/sh script (Claude Code's rm guard) prints 'sh: 0: getcwd()
+  # failed' from a deleted cwd (research-2026-12-15-health-check-getcwd-warning).
+  cd /
   rm -rf "$TEST_TMPDIR"
 }
 

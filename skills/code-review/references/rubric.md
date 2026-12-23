@@ -6,14 +6,16 @@ Extracted from the skill body 2026-09-11 (prompt audit F8). Edit here, not in th
 
 ## Deliverable 2: Code Review Rubric
 
-Save this as `docs/reviews/code-review-rubric-<YYYY-MM-DD>-<branch-slug>.md` (e.g.
-`code-review-rubric-2026-07-29-feat-auth-tokens.md`), where `<branch-slug>` is the branch
-name with `/` replaced by `-`. This is a structured, scannable document the author uses to
-track code review resolution.
+Save this as `docs/reviews/code-review-rubric-<key>.md`, `<key>` this review's key per
+[SKILL.md's Output Locations](../SKILL.md#output-locations) (e.g.
+`code-review-rubric-2026-07-29-_feat..auth-tokens.md` for branch `feat/auth-tokens`, or
+`code-review-rubric-2026-12-15-critic-report-names.md` in the build loop for that brief). This
+is a structured, scannable document the author uses to track code review resolution.
 
 **Within one review-fix loop, keep updating the same file** — iterations 2 and 3 update
 statuses in place, which is what the 🔴/🟡 `Status` columns are for. A *new* file is
-created only when the date or the branch changes. A new date mid-loop is a continuation, not
+created only when the key changes (outside a build loop, a new date or branch; a build loop's key
+never changes). Outside a build loop, a new date mid-loop is a continuation, not
 a new review: the new file copies the `Commit:` stamp and any marker line from the previous one. A new file for a branch whose previous file leaves 🔴/🟡 rows open opens with the [Carried forward table](#carried-forward-table) (the rule is [review-fix-loop.md's superseding loop](../../../workflows/review-fix-loop.md#hard-cap-3-iterations)). This preserves in-loop status tracking while stopping each loop from destroying the
 prior loop's findings.
 
@@ -23,7 +25,7 @@ range from it, and a loop-pass short-circuit adds a marker line directly under i
 dated file copies any marker line from the previous one. Keep the canonical name (no `-iter2` or
 `-final` suffixes), or neither rule can find the file. When the final confirming pass is
 clean it adds `Loop closed at <sha>` under the `Commit:` line; a later loop pass that finds it
-starts a new loop with full-branch scope and removes both marker lines (same dated file) or leaves them out (new file); this is the one case where a prior loop's rubric is updated in place. Both rules
+starts a new loop with full-branch scope and removes both marker lines (same file) or leaves them out (new file); this is the one case where a prior loop's rubric is updated in place, and in a build loop, whose key never changes, it is how every later loop on the same brief starts. Both rules
 are owned by SKILL.md: Step 1's loop-pass default range and the first-red short-circuit's
 once-per-loop bound.
 
@@ -50,11 +52,11 @@ one whose line the check takes for an attempt at it (the header of `rubric_parse
 that appears twice, is named. Nothing checks the count
 against the agents a pass started, and no merge waits on it.
 
-Why date-stamped rather than overwritten: the rubric is the only durable record of what a
+Why named per review rather than overwritten: the rubric is the only durable record of what a
 review actually surfaced. Overwriting it means the pipeline's own output history — the
 substrate for calibrating critic precision, and for noticing that a finding was waived
-rather than fixed — survives only in `git log -p`. Every other artifact this skill produces
-is already date-stamped; the rubric was the inconsistent one.
+rather than fixed — survives only in `git log -p`. Every other report this skill produces
+is named per review the same way.
 
 **Use this exact format.** A worked example of the format below, kept in sync with it, is
 `test/skills/code-review/rubric-current-format.md`; it is what
@@ -117,6 +119,8 @@ advisory band could never be estimated. Mark each row `🟢 Open`, `Fixed`, `Won
 
 ## ↩️ Considered Overrides
 
+Scan: pre-filter, 41 of 1052 rows
+
 Rows lifted from `docs/reviews/override-log.md` that matched the current diff per the
 Step 3.5 scan. Each row records how the current run treated the prior call.
 
@@ -126,6 +130,8 @@ Step 3.5 scan. Each row records how the current run treated the prior call.
 
 If no rows matched, replace the table with the single line: "No prior overrides
 matched this diff." The heading must still appear so absence is auditable across runs.
+The `Scan:` line stays either way and has exactly two forms: `Scan: pre-filter, <N> of <M> rows`
+from its summary line, or `Scan: full read (<its stderr line, or the scope>)` (SKILL.md Step 3.5).
 
 ---
 
@@ -243,7 +249,7 @@ file's rows then read `Carried`.
 ```markdown
 ## ⤴️ Carried forward
 
-From `docs/reviews/code-review-rubric-<date>-<branch-slug>.md`:
+From `docs/reviews/code-review-rubric-<key>.md`:
 
 | Prior ID | Tier | Now | Reason |
 |---|---|---|---|
@@ -317,7 +323,7 @@ either reword it as the specific instance that *was* checked, or drop it.
 
 **4. Cross-check every ✅ row against the fact-check reports (Stage 3, before publishing).**
 For each candidate ✅ row, re-read the merged fact-check report **and each current-run
-per-replicate report** (this review's `code-fact-check-report-<date>-<branch-slug>-r<N>.md`, N = 1, 2, 3,
+per-replicate report** (this review's `code-fact-check-report-r<N>-<key>.md`, N = 1, 2, 3,
 named per [SKILL.md's Output Locations](../SKILL.md#output-locations), filtered to files whose `Commit:`
 line matches the current HEAD — the directory is git-tracked, so unfiltered globs read
 earlier runs' replicates; an observation recorded by only one replicate may be absent

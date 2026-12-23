@@ -220,7 +220,7 @@ The cost of flagging a false positive is one short user prompt; the cost of miss
 
 The hard cap watches for *new* findings that keep accumulating across iterations. Divergence detection watches for the *same* finding re-firing after a fix attempt. A third pattern sits between them: a finding re-fires because it was already settled as **Won't-Fix** in the override log — either earlier in this PR's iteration history or in a prior PR. The critic does not read the log between iterations; you do.
 
-This section extends the override-log work that is live in the `code-review` skill (which reads `docs/reviews/override-log.md` in full before rendering findings on every run) to the iteration loop, which sees the same finding re-fire across rounds and would otherwise re-triage it each time.
+This section extends the override-log work that is live in the `code-review` skill (which reads `docs/reviews/override-log.md` before rendering findings on every run) to the iteration loop, which sees the same finding re-fire across rounds and would otherwise re-triage it each time.
 
 ### Signal
 

@@ -1,0 +1,22 @@
+#!/bin/bash
+# usage: timing.sh OLD_HOOK NEW_HOOK (absolute paths)
+# Mean ms of 20 approved `git status` calls each, twice, in a trusted git project.
+B=$(cd "$(dirname "$0")" && pwd) || exit 1
+mkdir -p "$B/tmp" || exit 1
+T=$(mktemp -d "$B/tmp/tm.XXXXXX") || exit 1
+trap 'cd / && rm -rf -- "$T"' EXIT
+cd "$T" || exit 1
+mkdir -p home/.claude proj/.claude && git init -q proj || exit 1
+printf '{"permissions":{"allow":["Bash(git status:*)"]}}' > proj/.claude/settings.json
+printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}' "$T/proj" > home/.claude.json
+cd proj || exit 1
+for _ in 1 2; do for h in "$1" "$2"; do
+  a=$(date +%s%N)
+  for _ in $(seq 20); do
+    echo '{"tool_input":{"command":"git status"}}' \
+      | env -u CLAUDE_CONFIG_DIR HOME="$T/home" CLAUDE_PROJECT_DIR="$T/proj" bash "$h" \
+      | grep -q allow || echo "not approved"
+  done
+  b=$(date +%s%N)
+  echo "$(basename "$h") $(( (b - a) / 20000000 )) ms"
+done; done

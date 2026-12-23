@@ -1,0 +1,53 @@
+== 2b load probe: untrusted (trusted=0)
+claude --version (in S/tmp/modgap.r18sz3/load-untrusted/proj): 2.1.354 (Claude Code)
+-- claude plugin list
+Installed plugins:
+
+  ❯ probe-b@claude-plugins-official
+    Version: 1.0.0
+    Scope: user
+    Status: ✘ failed to load
+    Error: Plugin directory not found at path: T/home/.claude/plugins/marketplaces/claude-plugins-official/plugins/probe-b. Check that the marketplace entry has the correct path.
+
+Skills-directory plugins (.claude/skills/*):
+
+  ⚠ 1 project-scope directory under ./.claude/skills/ that may load as a plugin was skipped because this workspace was not trusted when plugins were scanned. After accepting the trust dialog, run /reload-plugins (or relaunch) to load what qualifies.
+
+  ❯ probe-a@skills-dir
+    Version: 0.1.0
+    Scope: user
+    Path: ~/.claude/skills/probe-a
+    Status: ✔ loaded
+
+Built-in plugins:
+
+  ❯ cc-plugin-agents-md@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-flag-gate@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-flag@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-plugin-authoring@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-privacy@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-telemetry@builtin
+    Status: ✔ enabled
+
+  ❯ cc-plugin-verbs@builtin
+    Status: ✔ enabled
+
+-- claude -p rc=1 (124 = timeout); envelope: "is_error":true "result":"Not logged in · Please run /login"
+session started: yes
+dir: LOADED
+probe-a: LOADED
+probe-b: LOADED
+probe-c: not loaded
+probe-d: not loaded
+-- stderr (first 5 lines)
+claude --version at end (in S/tmp/modgap.r18sz3/load-untrusted/proj): 2.1.354 (Claude Code)

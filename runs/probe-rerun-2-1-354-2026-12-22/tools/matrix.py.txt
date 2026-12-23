@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Print one block (p9 or p10) of a verdicts.py file as a markdown table: one row per
+command, one column per variant of that block.
+
+usage: matrix.py VERDICTS.tsv BLOCK
+"""
+import sys
+
+cols, rows = [], {}
+for line in open(sys.argv[1], encoding="utf-8"):
+    probe, verdict, _hook, cmd = line.rstrip("\n").split("\t")
+    if probe.startswith(sys.argv[2] + "-"):
+        if probe not in cols:
+            cols.append(probe)
+        rows.setdefault(cmd, {})[probe] = verdict
+print("| Command | " + " | ".join(c.split("-", 1)[1] for c in cols) + " |")
+print("|---|" + "---|" * len(cols))
+for cmd, r in rows.items():
+    print("| `%s` | " % cmd.strip("'").replace("|", "\\|") + " | ".join(r.get(c, "?") for c in cols) + " |")

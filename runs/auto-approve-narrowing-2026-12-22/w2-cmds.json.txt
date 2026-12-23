@@ -1,0 +1,1 @@
+["cp *.txt out/","cp src/a.txt out/","cd ${HOME} && cp a.txt .qpp/settings.json","cd ~+ && cp a.txt x","cd $'x' && cp a.txt y","cp a.txt b[1].txt","install a.txt ~/.qpp/settings.json","ln -sf a.txt ~/.qpp/settings.json","install a.txt @T@/home/.qpp/settings.json","cp $'a.txt' b.txt","tee \"$HOME\" < /dev/null","ls | tee ${X}","sed -i 's/a*/b/' f","sed -i s/a*/b/ f"]

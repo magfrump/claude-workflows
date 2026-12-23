@@ -1,0 +1,15 @@
+claude --version at start: 2.1.354 (Claude Code)
+claude --help: 320 lines; lines naming --settings: 4; lines naming managed-settings: 0
+== only-a (rc=1)
+hook of a.json: ran
+hook of b.json: did not run
+== only-b (rc=1)
+hook of a.json: did not run
+hook of b.json: ran
+== a-then-b (rc=1)
+hook of a.json: did not run
+hook of b.json: ran
+== b-then-a (rc=1)
+hook of a.json: ran
+hook of b.json: did not run
+claude --version at end: 2.1.354 (Claude Code)

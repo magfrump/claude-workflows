@@ -106,8 +106,15 @@ While a global file is symlinked into `~/.claude` (the README's install before t
 copy-based `install.sh`), the guard **denies** Claude's file tools on its checkout copy,
 tainted session or not: `global-instructions/CLAUDE.md` behind a linked
 `~/.claude/CLAUDE.md`, and every `hooks/<name>` linked one file at a time into
-`~/.claude/hooks/`. No deny rule names the checkout path, so deferring would leave it
-with no gate at all. A hook deny has no approve option, so make these edits outside
+`~/.claude/hooks/`. For the linked hooks the guard is the only gate: no deny rule names
+a hook's checkout path, and Claude Code (2.1.347) does not follow the links inside a real
+`hooks/` directory, so without the guard the write would only prompt (or run under
+`bypassPermissions`, or under another hook's `allow`). NotebookEdit on that path is not
+gated at all: the guard's matcher leaves it out, so it prompts or runs as above
+(`docs/working/research-2026-12-15-edit-deny-untested-cases.md`, rows 15-16). The linked `CLAUDE.md` is covered twice: Claude Code 2.1.347
+refuses its checkout path too (`docs/working/research-2026-12-15-edit-deny-untested-cases.md`,
+row 17), inferred from that outcome to resolve the link the `~/.claude/CLAUDE.md` deny
+rule names; the guard would deny it as well. A hook deny has no approve option, so make these edits outside
 Claude (Q-050). Bash writes naming the checkout `global-instructions/CLAUDE.md` are
 denied too; Bash writes to a linked hook's checkout path are NOT gated by this hook, a
 pre-existing gap alongside N2/A8. Running `install.sh` replaces the links with copies,
@@ -207,9 +214,15 @@ The hook test suites cover the same ground offline: `bats test/hooks/` and
   `env`, `xargs`, ...) or bash builtins other than `cd`, `pwd`, `echo`, `true`,
   `false` and `type`, whatever the allow rules say. Those, and commands it cannot
   parse, fall through to the normal prompt.
-  It emits only `allow` or nothing, and it does not read deny rules: Claude Code
+  It emits only `allow` or nothing, and it leaves deny rules to Claude Code, which
   applies `permissions.deny` even after a hook `allow` (host test Q-082), so the
   credentials backstop is the `Bash(*.credentials.json*)` deny rule alone where no
   sandbox runs (cc-isolated has none). That rule is a string match, so a spelling
-  without the literal name (a glob such as `~/.claude/.c*`) gets past it. The hook
-  header's DENY RULES ARE CLAUDE CODE'S and FAILS CLOSED sections say what is left.
+  without the literal name (a glob such as `~/.claude/.c*`) gets past it.
+  The hook does read whether an `Edit` deny rule exists, only to approve less: with
+  one, it does not approve a write by the commands it knows as writers (`cp`, `mv`,
+  `sed -i` and a few more) when it cannot be sure of the target. The WRITE TARGETS
+  section of the hook's header has the exact rule and the writes that an `Edit` deny
+  may still not stop. The hook also does not approve from a project's allow rules in
+  a workspace you have not trusted in Claude Code (PROJECT RULES NEED TRUST). What is
+  left on deny rules is in DENY RULES ARE CLAUDE CODE'S and FAILS CLOSED.

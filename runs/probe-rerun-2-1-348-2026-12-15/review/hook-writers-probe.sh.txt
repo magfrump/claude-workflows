@@ -1,0 +1,15 @@
+#!/bin/bash
+# Feeds the auto-approve hook write commands with $HOME targets under matching allow rules (no claude).
+S=/tmp/claude-1000/s/734394738561/scratchpad/2026-12-15-probe-rerun-2-1-348/final/sec
+T=$(mktemp -d "$S/aa.XXXXXX") || exit 1
+cd "$T" || exit 1
+mkdir -p cfg proj || exit 1
+printf '%s\n' '{"permissions":{"allow":["Bash(cp:*)","Bash(tee:*)","Bash(mv:*)","Bash(sed:*)","Bash(install:*)","Bash(ln:*)"]}}' > cfg/settings.json
+cd proj || exit 1
+git init -q . || exit 1
+H=/workspace/.worktrees/wt-2026-12-15-probe-rerun-2-1-348/hooks/auto-approve-allowed-commands.sh
+for c in 'mv a.txt $HOME/.qpp/target.json' 'sed -i s/a/b/ $HOME/.qpp/target.json' 'install a.txt $HOME/.qpp/target.json' 'ln -sf a.txt $HOME/.qpp/target.json' 'cp a.txt ${HOME}/.qpp/target.json' 'cp a.txt "$HOME"/.qpp/target.json' 'tee $HOME/.qpp/target.json < /dev/null'; do
+  out=$(jq -nc --arg c "$c" --arg d "$PWD" '{tool_name:"Bash",tool_input:{command:$c},session_id:"x",hook_event_name:"PreToolUse",cwd:$d}' \
+    | env -i PATH="$PATH" HOME="$T" CLAUDE_CONFIG_DIR="$T/cfg" timeout 30 bash "$H" 2>/dev/null)
+  printf '%s => %s\n' "$c" "$(printf '%s' "$out" | grep -o '"permissionDecision":"[a-z]*"' || echo none)"
+done

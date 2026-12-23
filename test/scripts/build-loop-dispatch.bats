@@ -216,8 +216,9 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
 @test "--prompt --steal --ended takes its own dead loop's fresh lock at once, and refuses another lock, a later commit or a bad --ended, naming the gap (brief 2026-11-19-steal-ended)" {
     ready
     u() { date -u -d "$1" +%Y-%m-%dT%H:%M:%SZ; }
+    # ENDTIME is 30 seconds ago, never now: the wall clock can step back 2 s before the script reads it.
     # Usage errors, each naming its gap (H2), before any repository state is read.
-    e="$(u now)"; f="$(u '+1 hour')"; o="$(u '-1 hour')"
+    e="$(u '-30 seconds')"; f="$(u '+1 hour')"; o="$(u '-1 hour')"
     for c in "--steal --ended $o::--ended takes two values, LOCKTIME (the lock time a dispatch printed) and ENDTIME (when its loop was seen to end)" \
         "--steal --ended 2026-02-30T00:00:00Z $e::--ended's LOCKTIME is not a UTC time YYYY-MM-DDTHH:MM:SSZ" \
         "--steal --ended ${o%Z} $e::--ended's LOCKTIME is not a UTC time YYYY-MM-DDTHH:MM:SSZ" \
@@ -236,11 +237,11 @@ lock() { git worktree unlock "$1" 2>/dev/null; git worktree lock --reason "$2" "
     l="$(u '-5 minutes')"; lock "$W" "build-loop dispatch of 2026-10-01-x at $M, UTC $l"
     GIT_COMMITTER_DATE="$(u '-3 minutes')" git -C "$W" commit -q --allow-empty -m work; t="$(git rev-parse feat/x)"
     dsp --prompt "$B" --steal; refused "its worktree $W is locked, and its lock or tip is under 2 hours old"
-    e="$(u now)"; dsp --prompt "$B" --steal --ended "$l" "$e"
+    e="$(u '-30 seconds')"; dsp --prompt "$B" --steal --ended "$l" "$e"
     [ "$status" -eq 0 ] && [ "${lines[0]}" = "ok $B feat/x $W" ] && [[ "${lines[1]}" == "lock UTC "* ]] && [ "${lines[2]}" = "dispatched 1" ] && [[ "$output" == *"whose tip is $t."* ]] || { show; return 1; }
     git worktree list --porcelain | grep -qxF "locked build-loop dispatch of 2026-10-01-x at $t, UTC ${lines[1]#lock UTC }" || { show; return 1; }
     # Another dispatch has locked it since (another session's re-dispatch): its time differs, so the 2-hour rule decides.
-    a="$(u '-2 minutes')"; b="$(u '-1 minute')"; e="$(u now)"
+    a="$(u '-2 minutes')"; b="$(u '-1 minute')"; e="$(u '-30 seconds')"
     lock "$W" "build-loop dispatch of 2026-10-01-x at $t, UTC $b"
     dsp --prompt "$B" --steal --ended "$a" "$e"
     refused "its worktree $W is locked, and its lock or tip is under 2 hours old; --ended did not take it: its lock is from UTC $b, not LOCKTIME $a (another dispatch has locked it since)"

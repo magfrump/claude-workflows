@@ -20,21 +20,35 @@ Two tiers of policy path:
                        (under the config dir, or ~/CLAUDE.md) as the deny rules spell it. A deny rule
                        names that string, so the hook DEFERS to it. A spelling with
                        `..` whose folded form (normpath) is HARD, under the config
-                       dir as written or resolved, is DENIED by the
-                       hook instead (N13): the kernel follows a symlink before it
-                       applies `..`, so `~/.claude/skills/../CLAUDE.md` with a linked
-                       skills/ writes outside the config dir, and whether a deny rule
-                       matches the folded string is unverified (N3, Q-049).
+                       dir as written or resolved, is DENIED by the hook instead
+                       (N13). Measured on Claude Code 2.1.347 (the 2026-12-15
+                       Edit-deny probes, docs/working/research-2026-12-15-edit-deny-
+                       untested-cases.md): Claude Code folds `..` lexically before
+                       the hook sees the path and writes at the folded path, and a
+                       deny rule matches the folded string (N3, Q-049: now verified),
+                       so this hook never receives a `..` spelling from it. The deny
+                       stays for a caller or release that passes `..` through: the
+                       kernel follows a symlink before it applies `..`, so there
+                       `~/.claude/skills/../CLAUDE.md` with a linked skills/ would
+                       write outside the config dir.
             resolved = the path is HARD only after resolve() (or only under the config
                        dir's resolved form): e.g. the payload CLAUDE.md addressed by
                        its real /opt path (installed layout: hooks and CLAUDE.md link
                        into /opt/claude-workflows), a bare host's checkout
                        global-instructions/CLAUDE.md or a hook script linked one file at
                        a time into a real ~/.claude/hooks/ (N12), or a project .claude
-                       symlinked to ~/.claude. No deny rule names that string, so a defer
-                       would be no gate at all; the hook returns "deny" itself, and a
-                       deny cannot be approved (Q-050 [2]: such files are edited outside
-                       Claude). A regular-file COPY in ~/.claude leaves its source out of
+                       symlinked to ~/.claude. No deny rule names that string; the hook
+                       returns "deny" itself, and a deny cannot be approved (Q-050 [2]:
+                       such files are edited outside Claude). Measured on Claude Code
+                       2.1.347 (same probes): native deny refuses most of these too
+                       (the /opt payload paths, the linked checkout CLAUDE.md, a project
+                       link to the config dir), but not a Write to a hook linked one
+                       file at a time into a real hooks/ dir, so for that checkout path
+                       this deny is the only gate (Edit there was not probed). Inferred
+                       from those outcomes, not read from the binary: Claude Code
+                       resolves links in the call's path and in the path a rule names,
+                       but does not follow the per-file links inside a real hooks/ dir.
+                       A regular-file COPY in ~/.claude leaves its source out of
                        the HARD tier: a copied hook's source is ungated, a copied
                        CLAUDE.md's source is SOFT (ask when tainted).
           For Bash, which deny rules don't cover at all, HARD is "deny" outright.
@@ -42,7 +56,9 @@ Two tiers of policy path:
           a PROJECT's own .claude/ (settings*.json, hooks/**; Q-026), and
           managed-settings.json. No deny rule names these, so deferring would leave
           them with no gate at all; they are SOFT instead.
-          Legitimately edited. Gated to "ask" only when the session is web-tainted.
+          Legitimately edited. Gated to "ask" only when the session is web-tainted,
+          or when its taint marker cannot be read (taint_state(): e.g. an
+          unsearchable taint dir), and then the ask names the error.
           The ask lists the session's last few fetches from the marker's log
           (fetch_summary(); web-taint-mark.py writes it) and names the marker path.
           Worktrees (file tools only): a path inside a linked git worktree under a
@@ -109,6 +125,63 @@ from __future__ import annotations
 import sys, os, re, json, stat, unicodedata
 from pathlib import Path
 
+# Fail closed on any error this hook does not catch itself (constraint H2). A
+# PreToolUse hook that exits 1 is a non-blocking error to Claude Code: the call
+# goes ahead as if the hook had no opinion (FP-203, and the taint check that
+# raised before any tier was decided, 2026-12-15). sys.excepthook is what Python
+# calls with an uncaught exception just before it exits 1; it runs for errors at
+# module level (the config-dir and hooks-dir setup below) as well as in main(),
+# which a try/except around main() would miss. It prints a deny that names the
+# error and leaves with os._exit(0): Claude Code reads the JSON only on exit 0,
+# Python exits 1 once an excepthook returns, and os._exit does not depend on how
+# a SystemExit raised inside the hook is treated. SystemExit, which emit() and
+# defer() use, never reaches it. The line named is the last frame in this file
+# (the innermost frame is often a stdlib one, e.g. posixpath.py), and control
+# and format characters are dropped from the error text, as _clean() does below
+# (which may not be defined yet when a module-level error lands here). Frames
+# are matched on __file__ as given, not an abspath, which itself can raise. The
+# remedy depends on where the error came from: one in main() came while judging
+# this call (e.g. RecursionError on deeply nested stdin), so the next ordinary
+# call is normally judged as usual (a bug in main() itself would not be, and the
+# text says so); one in the module-level setup refuses every call until the
+# environment is fixed. traceback is imported here, on the error path only: it
+# costs ~2 ms per call at module level, and an import that fails here still
+# ends in the exit 2 below.
+def _deny_uncaught(exc_type, exc, tb):
+    try:
+        import traceback
+        frames = [f for f in traceback.extract_tb(tb) if f.filename == __file__]
+        where = frames[-1].lineno if frames else "?"
+        what = "".join(" " if unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") else c
+                       for c in f"{exc_type.__name__}: {exc}"[:2000])
+        what = " ".join(what.split())[:300]
+        if any(f.name == "main" for f in frames):
+            remedy = ("The error came while judging this call's input, so a call with "
+                      "ordinary input should be judged as usual; if every call is refused "
+                      "this way, the guard itself needs fixing, outside Claude.")
+        else:
+            remedy = ("It failed while setting up, so every call it gates (Bash, Edit, Write, "
+                      "MultiEdit) will be refused the same way until the cause is fixed "
+                      "outside Claude, in your own shell (for example the HOME or "
+                      "CLAUDE_CONFIG_DIR setting, or a working directory that no longer "
+                      "exists); retrying here will not help.")
+        print(json.dumps({"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason":
+                f"The trusted-policy write guard (guard-trusted-writes.py) hit an error at "
+                f"line {where} before it could judge this call ({what}), so it refuses the "
+                f"call rather than let it through unchecked. {remedy}"}}))
+        sys.stdout.flush()
+    except BaseException:
+        try:              # no deny could be printed: exit 2 still blocks the call
+            os.write(2, b"guard-trusted-writes.py: internal error, refusing this call\n")
+        finally:
+            os._exit(2)
+    os._exit(0)
+
+sys.excepthook = _deny_uncaught
+
 TAINT_DIR = Path(os.environ.get("CC_WEB_TAINT_DIR", "/tmp/cc-web-taint"))
 
 def emit(decision, reason):
@@ -171,6 +244,41 @@ def fetch_summary(marker: Path) -> str:
         return "\n".join(out)
     except Exception:
         return f"\n(sources not recorded; marker: {marker})"
+
+def taint_state(sid: str):
+    """(tainted, error) for session `sid`. A marker that is not there
+    (FileNotFoundError, which a missing taint dir also gives) is untainted, and so
+    is a call with no usable session id, for which no marker can exist. Any
+    other error (an unsearchable dir, a name too long, a dir path that is a file)
+    is unknown: tainted is None and error names it, and the caller asks (H2).
+    Called only once the call is known to be SOFT, so no HARD decision waits on
+    it. os.stat rather than Path.exists(), which also returns False on some
+    errors (ENOTDIR and ELOOP on Python 3.11), so it cannot tell a missing
+    marker from one it cannot read."""
+    if not sid:
+        return False, None
+    try:
+        os.stat(TAINT_DIR / sid)
+        return True, None
+    except FileNotFoundError:
+        return False, None
+    except (OSError, ValueError) as e:
+        return None, _clean(f"{type(e).__name__}: {e}", 300)
+
+def soft_gate(sid: str, what: str, review: str):
+    """Ask for a SOFT write when the session is web-tainted, or when its taint
+    state cannot be read; return (no opinion) otherwise. An ask is safe here: no
+    deny rule names a SOFT path, so there is no deny for it to override."""
+    tainted, err = taint_state(sid)
+    if err:
+        emit("ask", f"The trusted-policy write guard could not read whether this session "
+                    f"fetched web content ({err}), and {what}. Review it for {review} "
+                    f"before allowing. To stop these asks, fix what the error names, "
+                    f"outside Claude (for example a web-taint directory, {TAINT_DIR}, "
+                    f"you cannot search, or a session id too long for a file name).")
+    if tainted:
+        emit("ask", f"This session fetched web content and {what}. Review it for {review} "
+                    "before allowing." + fetch_summary(TAINT_DIR / sid))
 
 # ── path classification for the FILE tools ──────────────────────────────────
 HOME = Path.home()
@@ -386,8 +494,9 @@ def classify_path(fp: str) -> str:
     """"hard" (a deny rule names this string: defer), "hard-dotdot" (an absolute
     or `~` spelling with `..` that is HARD as given or once folded: under the
     config dir as written or resolved, or the home directory's CLAUDE.md,
-    whatever file it really names; no deny rule is known to name it: deny,
-    with the respelling text), "hard-resolved" (any other path that is HARD:
+    whatever file it really names; no deny rule names it as given (Claude
+    Code 2.1.347 folds it first, see the header): deny, with the respelling
+    text), "hard-resolved" (any other path that is HARD:
     as given under the config dir's resolved form, or only after resolve(),
     which is where every relative path that is HARD lands: deny), "soft", or
     "none"."""
@@ -401,8 +510,11 @@ def classify_path(fp: str) -> str:
     # (an ask overrides permissions.deny, #39344).
     # (a) As given, under the config dir as the deny rules spell it: covered. Never
     # defer on a `..` spelling (N13): the kernel applies `..` after following a
-    # symlink, so the folded string need not be the file written, and no deny rule
-    # is known to name it. Deny it here instead. This also denies a `..` spelling
+    # symlink, so for a caller that writes the path as given, the folded string
+    # need not be the file written. Deny it here instead. Claude Code 2.1.347
+    # never sends one: it folds `..` before the hook, writes at the folded path,
+    # and a deny rule matches that (2026-12-15 Edit-deny probes); this branch is
+    # for other callers and later releases. This also denies a `..` spelling
     # whose kernel target is SOFT or ordinary (e.g. `hooks/../skills/s/SKILL.md`);
     # the deny text tells the caller to respell it without `..`.
     dotdot = ".." in p.parts
@@ -514,9 +626,19 @@ def bash_targets(cmd: str):
 
 # ── main ────────────────────────────────────────────────────────────────────
 def main():
+    # Only a malformed document defers (JSONDecodeError and UnicodeDecodeError are
+    # both ValueError). Anything else, e.g. RecursionError on deeply nested but
+    # well-formed input, which could carry a HARD-tier write, or an unreadable
+    # stdin, goes to _deny_uncaught (H2). The bytes are decoded as UTF-8 here, as
+    # Claude Code sends them, not with the locale's codec: an ASCII codec
+    # (PYTHONIOENCODING=ascii) would raise UnicodeDecodeError on a valid HARD
+    # payload that holds one non-ASCII character, and that would defer.
+    # Not covered, all ValueError and so deferred: an integer literal past
+    # Python's 4300-digit limit, a byte that is not UTF-8, a UTF-8 BOM before the
+    # document. Claude Code's JSON.stringify output, written as UTF-8, has none.
     try:
-        data = json.load(sys.stdin)
-    except Exception:
+        data = json.loads(sys.stdin.buffer.read().decode("utf-8"))
+    except ValueError:
         defer()
     if not isinstance(data, dict):  # valid JSON but not an object ([] / "x"): no opinion
         defer()
@@ -525,7 +647,8 @@ def main():
     if not isinstance(ti, dict):    # e.g. tool_input as a bare string: no opinion
         defer()
     sid = re.sub(r"[^A-Za-z0-9_-]", "", str(data.get("session_id", "")))
-    tainted = bool(sid) and (TAINT_DIR / sid).exists()
+    # Taint is read only in the SOFT branches (soft_gate), after every HARD
+    # branch has decided: a taint check that raises cannot touch a HARD decision.
 
     if tool == "Bash":
         cmd = str(ti.get("command", ""))
@@ -551,10 +674,9 @@ def main():
                          "path only appears in prose, such as a commit message or PR body, put that "
                          "prose in a file with the Write tool and pass it with `git commit -F <file>` "
                          "or `--body-file <file>`.")
-        if tier == "soft" and tainted:
-            emit("ask", "This session fetched web content and this Bash command writes to a "
-                        "trusted-policy file. Review it for injected content before allowing."
-                        + fetch_summary(TAINT_DIR / sid))
+        if tier == "soft":
+            soft_gate(sid, "this Bash command writes to a trusted-policy file",
+                      "injected content")
         defer()
 
     if tool in ("Edit", "Write", "MultiEdit"):
@@ -570,9 +692,9 @@ def main():
             # DO NOT "ask": that would override your permissions.deny (#39344).
             # Defer and let the deny rule, which names this path, block it.
             defer()
-        # Both deny classes: no deny rule is known to name this spelling, so a
-        # defer could be no gate at all, and an ask is wrong for a HARD target.
-        # Deny outright.
+        # Both deny classes: no deny rule names this spelling, so a defer is a
+        # gate only where Claude Code itself folds or resolves it (measured on
+        # 2.1.347, header), and an ask is wrong for a HARD target. Deny outright.
         # N15: do not point at the config-dir spelling: permissions.deny blocks it.
         # Every reason names the file by its folded, absolute form: its own last
         # segment unless the path ends in `..` (any class can, relative or not),
@@ -602,10 +724,9 @@ def main():
                          "Claude's file tools cannot edit it. Don't use Bash for it "
                          "either: make the change outside Claude, in your own editor or shell, "
                          "and review it there.")
-        if tier == "soft" and tainted:
-            emit("ask", f"This session fetched web content and this write targets a trusted-policy "
-                        f"file ({name}). Review it for injected instructions before allowing."
-                        + fetch_summary(TAINT_DIR / sid))
+        if tier == "soft":
+            soft_gate(sid, f"this write targets a trusted-policy file ({name})",
+                      "injected instructions")
         defer()
 
     defer()

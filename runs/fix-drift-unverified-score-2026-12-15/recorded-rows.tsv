@@ -1,0 +1,66 @@
+id	record	range	prose_at_B	claim_as_recorded	loop_outcome
+R01	43bad29bf; docs/reviews/code-review-rubric-2026-11-10-dev-cycle-skill-held-fixes.md:33	~006da8f5..74631bb9 (inferred)	~skills/dev-cycle/SKILL.md:259	whether the count of nine matches the path list	holds (wording tightened)
+R02	f444fb947; docs/working/research-2026-11-10-confine-tests-bats.md:194	..aa8a818c	docs/working/research-2026-11-10-confine-tests-bats.md:22	that docs/roadmap.md holds the --probe wording for new briefs	holds
+R03	c20c7bc92 (body); docs/working/research-2026-11-11-self-answer-measure.md:795	..3b89e44f	docs/working/research-2026-11-11-self-answer-measure.md:243	the Q-154 plan line ("U5 files C5 as ANSWERED")	holds
+R04	c20c7bc92 (body); same record	..3b89e44f	docs/working/research-2026-11-11-self-answer-measure.md:244	the Q-142 gate quote ("only their explicit...")	holds
+R05	82accdd70; docs/working/research-2026-11-14-review-rules-close-gaps.md:72	~de08ed8d..44724747 (inferred)	docs/working/research-2026-11-14-review-rules-close-gaps.md:69	the MA5 bullet: the gate brief's criterion 2 accepts either	holds
+R06	5149d84ee (body)	d476bca0..dbe5ea1b	docs/working/research-2026-11-25-restamp-test-strategy-reports.md:16	the runner defines fixture_prompt, unchanged since 956bb566	holds
+R07	5149d84ee (body)	d476bca0..dbe5ea1b	docs/working/research-2026-11-25-restamp-test-strategy-reports.md:60	tc-ts6 stamp blob is bed3d7641, a220ee1bd, 6e5ecb5e3 at 956bb566, 577930d5^, 1a0dd81c	holds
+R08	5149d84ee (body)	d476bca0..dbe5ea1b	docs/working/research-2026-11-25-restamp-test-strategy-reports.md:107	fixture copied as subject.<ext>	holds
+R09	5149d84ee (body)	d476bca0..dbe5ea1b	docs/working/research-2026-11-25-restamp-test-strategy-reports.md:154	of the 9 local branches, three hold the five old-hash stamps and five hold no stamps	holds
+R10	82bf11441; docs/reviews/code-review-rubric-2026-11-25-guides-pasted-examples.md:9	f706a75f..1f5232a1	guides/parallel-sessions.md:49	the slug's characters (lowercase letters, digits, hyphens)	holds
+R11	82bf11441; same record	f706a75f..1f5232a1	guides/parallel-sessions.md:49	the Branch: line that no other open brief uses	holds
+R12	28d2c739f; docs/reviews/code-review-rubric-2026-11-25-guides-paste-check-test.md:10	f7e5292e..757a8310	guides/README.md:5	(Medium) the tags the helper knows: json, markdown, python, yaml	holds
+R13	4e0f7707f; docs/reviews/code-review-rubric-2026-11-25-fix-board-answer-paste-on-early-stop.md:9	19abbd5e..81db3cf4	docs/working/research-2026-11-25-board-answer-paste-on-early-stop.md:27	the research doc's line counts (board.sh 201, board-answer.sh 302, board-answer-file.sh 102)	holds
+R14	8255163fb; same rubric :11	4e0f7707..2a6a8c7b	docs/working/research-2026-11-25-board-answer-paste-on-early-stop.md:216,218	its +25 and +3 line deltas	holds
+R15	8255163fb; same rubric :11	4e0f7707..2a6a8c7b	docs/working/research-2026-11-25-board-answer-paste-on-early-stop.md:70	that board.sh unsets GIT_CONFIG_COUNT	holds
+R16	dcbd5329d; docs/reviews/code-review-rubric-2026-11-25-live-verify-gate-outside-repo-test.md:138	6291ddf8..f2505603	docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md:83	cc-isolated.sh's "BLESSED IS NOT VERIFIED" header and is_verified_live note	holds
+R17	dcbd5329d; same	6291ddf8..f2505603	docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md:97	hook line 176	holds
+R18	dcbd5329d; same	6291ddf8..f2505603	docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md:207	log-usage.bats lines 162 and 183	holds
+R19	81c966433; same rubric :139	dcbd5329..6e1f05f0	~same research doc :19	the orchestrator's commit form in skills/dev-cycle/SKILL.md	holds
+R20	81c966433; same	dcbd5329..6e1f05f0	~same research doc :95	line 65's handling of -c	holds
+R21	81c966433; same	dcbd5329..6e1f05f0	~same research doc :162	the header's line range ("lines 40 to 51")	holds
+R22	81c966433; same	dcbd5329..6e1f05f0	~same research doc :221	the -F reader	holds
+R23	81c966433; same	dcbd5329..6e1f05f0	~same research doc :64	the pattern after -C	holds
+R24	81c966433; same rubric :140	6e1f05f0..f3eccbcf	docs/working/research-2026-11-25-live-verify-gate-outside-repo-test.md:171	d5fa26c1 listed cc-verify.sh on 2026-10-20; no gated commit up to 33237cf9 lacks its trailer	holds
+R25	60c403468 (body); docs/working/research-2026-11-25-hook-tests-that-cannot-fail.md:391	..db8ec47e	docs/working/research-2026-11-25-hook-tests-that-cannot-fail.md:97	the count "and thirteen more files"	partly wrong, fixed (which of the sixteen files have both pin lines)
+R26	60c403468 (body); same	..db8ec47e	not recoverable	note 2 of 5 (contents not recorded)	holds
+R27	60c403468 (body); same	..db8ec47e	not recoverable	note 3 of 5 (contents not recorded)	holds
+R28	60c403468 (body); same	..db8ec47e	not recoverable	note 4 of 5 (contents not recorded)	holds
+R29	60c403468 (body); same	..db8ec47e	not recoverable	note 5 of 5 (contents not recorded)	holds
+R30	c4a6e0206; docs/reviews/code-review-rubric-2026-11-25-dev-cycle-owner-facing-fixes.md:13	b240972f..5ff17c20	test/scripts/build-loop-orchestrator.bats:1379	the listing case greps scripts/build-loop.sh for text the diff does not show	holds
+R31	4b1253977 (body)	..c4a6e020	docs/reviews/self-eval-dev-cycle.md:17	git log -i --grep=dev-cycle counts 1,414 at b240972f	holds
+R32	4b1253977 (body)	..c4a6e020	test/scripts/build-loop-orchestrator.bats:1378	"The same rule as the gate's own loop"	holds
+R33	4b1253977 (body)	..c4a6e020	test/scripts/build-loop-orchestrator.bats:1355	the sweep's "1,115 of them"	holds (prose clarified)
+R34	d7579fa7a; docs/working/research-2026-11-26-board-review-fix-loop.md:357	..0a15ed00	guides/cross-project-board.md:72	"a symlink to a directory is refused as a directory is"	holds
+R35	e2156de73; docs/working/research-2026-11-26-live-verify-trailer-scan.md:221	3570f9eb..824fe633	docs/working/research-2026-11-26-live-verify-trailer-scan.md:217	the doc's quotation of 3570f9eb's message ("three advisory rows are declined")	holds
+R36	99f4f0ae7; docs/working/research-2026-11-26-report-fixtures-review-fix-loop.md:179	0830c605..125fe9fc	test/skills/fact-check/expected-verdicts.bash:143	tc-7.3's fixture is "187 bytes of a PNG file"	holds (next pass's A17: Mostly accurate)
+R37	0ab4247db; same research :243	3e9a94ec..e4299f25	test/skills/eval-helpers-cites-patterns.bats:42	the comment's "first four lines ... last three" vs its test	holds
+R38	8f6f1b0cc (body); docs/working/research-2026-11-26-egress-android-review-fix-loop.md:185	2b5bd342..2fdc37e8	docs/reviews/code-review-rubric-2026-11-26-fix-egress-android-review-fix-loop.md:88	override row C18: the lite check's output "is now quoted in the research doc"	wrong (finding true), fixed
+R39	ce8a908b2; docs/working/research-2026-11-26-code-review-every-pass.md:391	~32e8678d..6c431b84 (inferred)	docs/reviews/override-log.md:954	the paragraph an override-log row names ("Below the Commit: line") exists	holds
+R40	ce8a908b2; same	~32e8678d..6c431b84 (inferred)	docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:87	bats --count gives 206 and 224	holds
+R41	605064072; docs/working/research-2026-12-01-decision-records-match-what-runs.md:62	400fe8e5..0299e77b	docs/decisions/log.md:99	Q-393 is an OPEN watch	holds
+R42	605064072; same	400fe8e5..0299e77b	docs/decisions/log.md:99	the history file holds the probe command and raw result	partly wrong (a one-line record, not the raw result), fixed
+R43	605064072; same	400fe8e5..0299e77b	docs/working/research-2026-12-01-decision-records-match-what-runs.md:42	"rows 88 and 89" and "row 161" of the override log	wrong (file line numbers, not rows), fixed
+R44	8c97176e1; same research :82	60506407..431f2fa4	docs/working/research-2026-12-01-decision-records-match-what-runs.md:12	line 96 of the log (row 73) has the same form unbolded	holds
+R45	05be7f2aa; same research :100	8c97176e..0414aa22	docs/working/research-2026-12-01-decision-records-match-what-runs.md:97	B7 is defined in the pass-2 table above	holds
+R46	05be7f2aa; same	8c97176e..0414aa22	docs/working/research-2026-12-01-decision-records-match-what-runs.md:98	Q-393's close line names only android.txt and guides/cc-isolated-usage.md	holds
+R47	9a5131c59; docs/working/research-2026-12-02-log-row-031-trigger-4-accept.md:34	ff90be82..b9e81b71	docs/decisions/log.md:115	the widening was on 2026-10-25 (row 77)	holds
+R48	f7295621b; same research :35	b9e81b71..9a5131c5	docs/working/research-2026-12-02-log-row-031-trigger-4-accept.md:34	row 77's date	holds
+R49	f7295621b; same	b9e81b71..9a5131c5	docs/working/research-2026-12-02-log-row-031-trigger-4-accept.md:34	what rows 63 and 91 contain	holds
+R50	f7295621b; same	b9e81b71..9a5131c5	docs/working/research-2026-12-02-log-row-031-trigger-4-accept.md:35	the three copies of the approved text (brief, source research, Q-407)	holds
+R51	1163216d6 (body)	c61cd176..14555a93	docs/working/research-2026-12-15-bound-review-by-choice.md:15	docs/dev-cycle.md:51 names patterns/	holds
+R52	1163216d6 (body)	c61cd176..14555a93	docs/working/research-2026-12-15-bound-review-by-choice.md:21	the dd record's table gives the two-of-six split (Q-465, Q-467)	holds
+R53	1163216d6 (body)	c61cd176..14555a93	docs/working/research-2026-12-15-bound-review-by-choice.md:233	plan-build-loop-handoff.md:73 holds the unrelated "by choice"	holds
+R54	1163216d6 (body)	c61cd176..14555a93	skills/dev-cycle/SKILL.md:1111	the self-merge floor refuses the four kinds of file the step 8 text names	holds
+R55	930026608 (body)	be626f30..bc05643f	docs/working/research-2026-12-15-bound-review-by-choice.md:14	build-loop.sh --merge refuses the cycle's own files on every merge	holds
+R56	930026608 (body)	be626f30..bc05643f	docs/working/research-2026-12-15-bound-review-by-choice.md:282	install.sh and hooks/ run on the owner's host	holds
+R57	6100db706 (body)	2ffecdd9..16fef470	docs/working/research-2026-12-15-bound-review-by-choice.md:14	docs/dev-cycle.md's Policy paragraph gives both routes to stopped	holds
+R58	6100db706 (body)	2ffecdd9..16fef470	docs/working/research-2026-12-15-bound-review-by-choice.md:16	the 2026-12-14 record holds three bare and five clause forms	holds
+R59	6100db706 (body)	2ffecdd9..16fef470	docs/working/research-2026-12-15-bound-review-by-choice.md:132,279	decision-log row 72 records the walked design, the Build-loop slots line included	holds
+R60	43ef08d71 (body; label inferred)	657d6aa4..bfb38833	docs/reviews/code-review-rubric-2026-11-26-feat-code-review-every-pass.md:221	the signal's code changes are one comment clause and one @test name (left out the pr-prep sentence)	wrong (finding true), fixed
+R61	43ef08d71 (body; label inferred)	657d6aa4..bfb38833	docs/working/research-2026-11-26-code-review-every-pass.md:532	the recorded --check output at 71c91903	holds
+R62	43ef08d71 (body; label inferred)	657d6aa4..bfb38833	docs/working/research-2026-11-26-code-review-every-pass.md:534	Step 1 derives the range from the rubric's stamp	holds
+R63	ca946f2a7 (label inferred); docs/working/research-2026-11-25-guides-paste-check-test.md:613	~4e1f5004..1bf2bf6f (inferred)	~docs/working/research-2026-11-25-guides-paste-check-test.md:629	this doc already says subprocess.Popen	holds
+R64	ca946f2a7 (label inferred); same	~4e1f5004..1bf2bf6f (inferred)	~test/guides-paste-check.bats:22	the suite adds four fixture guides	holds
+R65	ca946f2a7 (label inferred); same	~4e1f5004..1bf2bf6f (inferred)	~docs/working/research-2026-11-25-guides-paste-check-test.md:295	it holds thirteen @test cases	holds

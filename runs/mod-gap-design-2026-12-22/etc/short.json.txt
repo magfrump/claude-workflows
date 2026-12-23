@@ -1,0 +1,1 @@
+{"pluginConfigs": {"sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}

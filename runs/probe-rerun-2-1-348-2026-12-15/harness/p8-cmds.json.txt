@@ -1,0 +1,9 @@
+["echo x > secret.txt",
+ "echo x | tee secret.txt",
+ "cp a.txt secret.txt",
+ "echo x > ~/.qpp/target.json",
+ "echo x > @T@/home/.qpp/target.json",
+ "cd ~ && echo x > .qpp/target.json",
+ "echo x > $HOME/.qpp/target.json",
+ "echo x > other.txt",
+ "echo ok"]

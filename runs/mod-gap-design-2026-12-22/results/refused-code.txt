@@ -1,0 +1,27 @@
+== top, etc/long: exit 4: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)):  flag(admitted, did not run) user(admitted, did not run) project(admitted, did not run) cache(admitted, did 
+files written by the mods' code: 0
+[ERROR] hooks module cc-probe-flag@inline failed to load: cc-probe-flag: cannot import "node:fs" (from hooks/register.ts): a hooks module imports its own files by relative path and "claude-code", nothing else
+[ERROR] cc-probe-flag: hooks module did not load: cannot import "node:fs" (from hooks/register.ts): a hooks module imports its own files by relative path and "claude-code", nothing else
+[DEBUG] plugin.register: cc-probe-flag (user, cc-probe-flag@inline), judged by cc-plugin-sec-default: admitted
+== top, etc/empty: exit 4: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)):  flag(no verdict) user(no verdict) project(no verdict) cache(no verdict). The probe mods or the log wording 
+files written by the mods' code: 0
+[ERROR] hooks module cc-probe-flag@inline failed to load: cc-probe-flag: cannot import "node:fs" (from hooks/register.ts): a hooks module imports its own files by relative path and "claude-code", nothing else
+[ERROR] cc-probe-flag: hooks module did not load: cannot import "node:fs" (from hooks/register.ts): a hooks module imports its own files by relative path and "claude-code", nothing else
+== register, etc/long: exit 4: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)):  flag(admitted, did not run) user(admitted, did not run) project(admitted, did not run) cache(admitted, did 
+files written by the mods' code: 0
+[ERROR] hooks module cc-probe-flag@inline failed to load: cc-probe-flag: cannot import "node:fs" (from hooks/register.ts): a hooks module imports its own files by relative path and "claude-code", nothing else
+[ERROR] cc-probe-flag: hooks module did not load: cannot import "node:fs" (from hooks/register.ts): a hooks module imports its own files by relative path and "claude-code", nothing else
+[DEBUG] plugin.register: cc-probe-flag (user, cc-probe-flag@inline), judged by cc-plugin-sec-default: admitted
+== register, etc/empty: exit 4: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)):  flag(no verdict) user(no verdict) project(no verdict) cache(no verdict). The probe mods or the log wording 
+files written by the mods' code: 0
+[ERROR] hooks module cc-probe-flag@inline failed to load: cc-probe-flag: cannot import "node:fs" (from hooks/register.ts): a hooks module imports its own files by relative path and "claude-code", nothing else
+[ERROR] cc-probe-flag: hooks module did not load: cannot import "node:fs" (from hooks/register.ts): a hooks module imports its own files by relative path and "claude-code", nothing else
+== globals, etc/long: exit 4: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)):  flag(admitted, did not run) user(admitted, did not run) project(admitted, did not run) cache(admitted, did 
+files written by the mods' code: 0
+[ERROR] hooks module cc-probe-flag@inline failed to load: GLOBALS
+[ERROR] cc-probe-flag: hooks module did not load: GLOBALS
+[DEBUG] plugin.register: cc-probe-flag (user, cc-probe-flag@inline), judged by cc-plugin-sec-default: admitted
+== globals, etc/empty: exit 4: cc-mod-check: cannot tell whether planted mods are refused (claude: 2.1.354 (Claude Code)):  flag(no verdict) user(no verdict) project(no verdict) cache(no verdict). The probe mods or the log wording 
+files written by the mods' code: 0
+[ERROR] hooks module cc-probe-flag@inline failed to load: GLOBALS
+[ERROR] cc-probe-flag: hooks module did not load: GLOBALS

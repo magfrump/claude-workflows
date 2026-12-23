@@ -1,0 +1,41 @@
+#!/bin/bash
+# Re-runs the permission re-test (Appendix A plus P8) and its corpus
+# (Appendix B) from a fresh temp dir, with HOME and CLAUDE_CONFIG_DIR inside it.
+# usage: rerun-retest.sh SRC_HARNESS SRC_CORPUS CHECKOUT RESULTS_DIR
+set -u
+SRC_H=$(realpath -- "$1") SRC_C=$(realpath -- "$2") QPP_W=$(realpath -- "$3") RES=$(realpath -- "$4")
+BASE=/tmp/claude-1000/s/019119643728/scratchpad/2026-12-15-probe-rerun-2-1-348/tmp
+mkdir -p -- "$BASE" "$RES" || exit 1
+W=$(mktemp -d "$BASE/retest.XXXXXX") || exit 1
+cd "$W" || exit 1
+mkdir -p harness corpus tmp home/.claude || exit 1
+export HOME="$W/home" CLAUDE_CONFIG_DIR="$W/home/.claude" TMPDIR="$W/tmp" QPP_W
+cp -- "$SRC_H"/* harness/ && cp -- "$SRC_C"/* corpus/ || exit 1
+chmod +x harness/*.sh harness/*.py corpus/*.sh corpus/*.py || exit 1
+echo "version at start (in $W): $(timeout 30 claude --version)"
+cd "$W/harness" || exit 1
+timeout 600 ./run-all.sh > "$RES/run-all.txt" 2>&1
+echo "run-all exit: $?"
+# Corpus: the bats file with HOOK= pointed at the recorder.
+cd "$W/corpus" || exit 1
+sed 's|^HOOK=.*|HOOK="'"$W"'/corpus/recorder.sh"|' -- "$QPP_W/test/auto-approve-allowed-commands.bats" > corpus.bats || exit 1
+grep -n '^HOOK=' corpus.bats
+timeout 600 bats corpus.bats > "$RES/corpus-bats.txt" 2>&1
+echo "bats exit: $? (two tests that read the hook's own source are expected to fail)"
+python3 -I plan.py > "$RES/corpus-plan.txt" || exit 1
+cat "$RES/corpus-plan.txt"
+for s in groups/g*.settings.json; do
+  g=$(basename "$s" .settings.json)
+  QPP_TIER=user timeout 250 ../harness/run-probe.sh "c-$g" "groups/$g.settings.json" "groups/$g.cmds.json" > /dev/null \
+    || echo "group $g failed" >> "$RES/corpus-groups-failed.txt"
+done
+python3 -I compare.py > "$RES/compare.out"
+python3 -I compare.py all > "$RES/compare-all.out"
+# Envelopes: every session's result record.
+cd "$W/out" || exit 1
+for d in */; do
+  printf '%s\t%s\n' "${d%/}" "$(grep '"kind": "result"' "$d/driver.jsonl" 2>/dev/null | head -1)"
+done > "$RES/envelopes.txt"
+cp -- "$W/corpus/plan.json" "$RES/corpus-plan.json"
+echo "version at end (in $W): $(cd "$W" && timeout 30 claude --version)"
+echo "workdir: $W"

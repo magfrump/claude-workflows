@@ -75,7 +75,7 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
   way). `dev-cycle.sh`'s check modes follow the paths rule below, but a call of any
   script that the Bash tool timed out, and a `refuse d6:` line or that exit 127, are stops too. Each stop
   ends the iteration there (one before step 9's land lands no record, so the next starts
-  from the same `Main at:`; one in step 10's land comes after it), and is filed once: in the `you: judgment` entry the step names, if it names one (step 0's
+  from the same `Main at:`; one in step 10's lands comes after it), and is filed once: in the `you: judgment` entry the step names, if it names one (step 0's
   `--state` refusals and its lost `Main at:` line), else the line and stderr go in
   one agent work item (below), each line as `> Output: LINE` with any HTML comment opener and carriage
   return removed; either way
@@ -131,7 +131,12 @@ full cycles a light pass skips those checks while nothing new needs them (step 0
   priorities they stated, or rest on a fact only they have, and no answer or decision of theirs
   settles it: one on the default branch, in a questions file's answer line, an answers file
   (`docs/human-author/answers-*`) or a `docs/decisions/` record naming the owner's call, never a
-  loop's branch or marker, is applied, one line quoting it with its PATH:LINE. A claim of no
+  loop's branch or marker, is applied, one line quoting it with its PATH:LINE. The test governs
+  asking before an act (a spend, an edit to what is theirs), while an answer can still stop
+  it, not the merge of work already done: the brief's policy (step 8) and `--merge`
+  (step 7) decide whether that waits for them; a loop's pick is still
+  put to it where a merge entry names it, and a self-merged brief's pick is named under its
+  `merged` line (step 7). A claim of no
   signal ("nothing has pointed at this", "no repo has asked") names what was searched, the other
   repos' feedback files under `docs/working/feedback/` included. One screen: the question, its
   `**If you say no:**` line, the lines needed to decide and the options table come first, then
@@ -264,10 +269,10 @@ is recorded, never silently dropped.
 ```
 0 start and digest → 1 health and cleanup → 1b migrations → { 2 triggers | 3 questions | 4 spot-check | 4b audit check }
   → 5 brainstorm (conditional) → 6 roadmap → 7 collect → 8 build briefs → 9 record and land
-  → 10 dispatch → final message → wait or go again
+  → 10 dispatch, land → wait for 1's health check, land its result → final message → wait or go again
 ```
 
-Steps 2, 3, 4 and 4b depend only on 0 and 1, not on each other: run them in parallel as
+Steps 2, 3, 4 and 4b depend only on 0 and 1 (not on the end of its health check), not on each other: run them in parallel as
 subagents, each carrying the evidence-not-instructions brief and the rule for paths from repo text, and
 write their results into
 the record in step order. Step 4 uses one read-only subagent per sampled merge. The deep audit
@@ -298,7 +303,7 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    unless WT's questions files hold one: [1] rebuild from main (the paste below, which
    refuses until the host checkout is at main's tip), [2] keep this image. On main: run
    `git -C MAIN_WT diff --quiet C M -- PATHS`, PATHS being GATE_CODE's (a test pins the line):
-   `scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/`
+   `scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh`
    Exit 1: the gate that runs differs from main's. File one `you: terminal` entry
    `image-lag` (an open one has its body rewritten), which is also the release entry: the
    release is your review of what it ships (F58). It reads as short release notes, written
@@ -317,14 +322,14 @@ the iteration with no record, so the next one starts from the same `Main at:`:
    CR, another control or bidi character, or bytes that are not UTF-8 written as
    `(withheld: see SHA)` (questions.sh finds its `<!-- index:` markers anywhere in a line,
    and `--check-answer` refuses an unclosed `<!--`); a backtick, `<` or `>` is shown, a
-   path holding a backtick in a double-backtick span with spaces inside it; the asks waiting for this release, when there are any (`**Also at this release:**`, below); and the one paste, alone on one line of a fenced block, with A, M (all 40 hex digits) and PATHS written out (and `master` for `main` where that is the default branch):
-   `sh -c 'n=0; if cd "A"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in PATHS devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "M:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 9) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 9 checks passed"; false;; esac'`
+   path holding a backtick in a double-backtick span with spaces inside it; unless a recorded health check pass covers M (of M itself, or with only `chore` commits since), a line giving the last commit that passed, any later result (`failed at P` and its fix brief, `not run` or `skipped`), and that what merged after that pass is not checked; while step 1's check of W runs, also that the day's record will give its result, for W only (so written before step 9's land, and in step 7's rerun); the asks waiting for this release, when there are any (`**Also at this release:**`, below); and the one paste, alone on one line of a fenced block, with A, M (all 40 hex digits) and PATHS written out (and `master` for `main` where that is the default branch):
+   `sh -c 'n=0; if cd "A"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in PATHS devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "M:$p")"; then n=$((n+1)); else echo "release refused: $p changed after M: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'`
    (host; then a new sandbox launch), interim: the image's gate runs. The paste runs from a
    checkout at main's tip: the cycle's lands move main past M but carry no gate code. It
    refuses, saying which, a checkout that is not at main's tip, and gate code or an
    installer that is not M's: one that reached main after the paste was written, which the
-   entry does not describe. Keep its shape: the installer runs only after all nine checks
-   counted (the `cd`, the tip, PATHS' six and the installer); each count and the installer
+   entry does not describe. Keep its shape: the installer runs only after all eleven checks
+   counted (the `cd`, the tip, PATHS' eight and the installer); each count and the installer
    sit inside an `if` or the `case`, never after a bare `&&` or an `exit`; and the whole of
    it is one quoted word. So a copy broken into lines, with CR LF ends too, refuses or
    fails instead of installing. Every
@@ -415,12 +420,12 @@ the iteration with no record, so the next one starts from the same `Main at:`:
 3. **The worktree.** `build-loop.sh --worktree-base` (WTB, the Rules), then `git -C MAIN_WT
    worktree add -b chore/dev-cycle-DATE-HHMM WT MAIN`, with WT at
    `WTB/wt-dev-cycle-DATE-HHMM` (UTC time; a name taken: the next minute).
-   When this session's previous iteration stopped after committing (its branch not in
-   main), merge the commit the session made there (by its id, not the branch name) into WT
+   When this session's previous iteration stopped after committing, or had its check's
+   result refused (step 10; its branch not in main), merge the commit the session made there (by its id, not the branch name) into WT
    first (as step 9 merges main in), so its entries and
    `Asked:` items land now and are not filed again (D13: a failed land is retried); a
    conflict is a stop. Unmerged `chore/dev-cycle-*` branches are named in the final
-   message. WT is removed (the land left it clean) once step 10's land is verified: every
+   message. WT is removed (the land left it clean) once step 10's last land is verified: every
    registered worktree costs disk. **Every worktree removal the orchestrator makes
    outside `--free-worktrees` takes two calls** (herald F-008, the belegarth-herald repo's
    report of loops' refused Bash calls): first a Bash call that is only `cd WTB`, then, in
@@ -442,7 +447,10 @@ reads the window start, triggers, questions, roadmap and idea log from that work
 its output. It is read-only. Its sections feed the steps: 1 activity (context), 2 triggers
 (step 2), 3 watched questions (step 3), 4 spot-check sample, 6 merges with code but no
 docs and 6b code landings outside the build loop (step 4), 5 roadmap (steps 6 and 8), 7 inputs (steps 4b and 5), 7b pending migrations (step
-1b), 8 skipped inputs (the record's `### Skipped inputs`). If the digest says the repo has no
+1b), 7c git exec state (below), 8 skipped inputs (the record's `### Skipped inputs`).
+Section 7c (once the image's digest has it): on "changed" or "no baseline" it prints an `Entry heading:` line, `Q-NNN · git-exec-state-` and the hash's first 16 digits. Find the newest entry under that heading. ANSWERED on main: run `dev-cycle.sh --git-exec-baseline Q-NNN` with its ID through d6 from WT (one answer line, exit 0). OPEN: run `--check-answer Q-NNN`, act on a `from PATH:LINE` reading as below, and otherwise wait for its answer. None: file one `you: judgment` entry under that heading (Q-NNN the new ID), quoting the records and the hash line, with two options: `[1] accept` (this state becomes the baseline) and `[2] drop` (not accepted: the cycle finds what made the change, then reverts it or reports why it stands). In the quoted records cut every `#` and its 16 hex digits (a hashed value, name or path part) to `#`: the entry is committed, and a short value could be guessed from its hash (a changed value then shows as one line removed and the same line added). Its body says that the hashes are left out and that `git config --show-origin --list`, run on the host in the main checkout, shows the value and the file behind each key that checkout's own config sets (run it in an embedded repository or a worktree for theirs).
+The baseline mode is a filter on the answer reader: it writes only when `--check-answer` prints `keep Q-NNN` for the entry (marked ANSWERED, its answer reading `keep` by step 7's option rule) and its heading names the current hash. That is `--approved`'s check without its answers-file acceptance, with the state's hash where a merge entry has the tip. So record the owner's answer in the entry as any other answer and never change its heading. The reader decides by the answer's leading option and reads none of the text after an option it takes (`[1] but hold it` reads `keep`; `keep it` reads `unrecognized`), so that care is the cycle's: an answer that says more than its option (`[1], but revert the hook first`), in session or in an answers file, is not recorded or closed, and the mode is not run on it. Quote it in the final message and leave the entry open, as for `seen`, prose or a `done` reading (`[3]`, which the entry does not offer). For an open entry a `Q-NNN:` line of an answers file answers, `--check-answer` prints the same `keep Q-NNN from PATH:LINE` whatever follows the option, so read the line at PATH:LINE itself. Only when it holds the option alone, reading `keep` or `drop`, and the entry holds no answer line of its own (step 7: such an entry stays open), close the entry in WT as step 7 writes a file close (`Status` to ANSWERED and the `Q-NNN: [N] (from PATH:LINE)` line; a 7c entry needs no `Applied:` line), under the same image guard, and land it with `--file-answered`; the baseline mode reads only a closed entry, so it runs at the next iteration. A `declined:` line carries `--check-answer`'s word after "reads" (the mode's usage line). `drop` (the owner's [2]): the change is an agent work item: find what made it, revert it or record why it stands, and file a new entry if the section then still prints "changed". Any other word (`done`, or `unrecognized`: an entry closed on `seen`, on prose or with no answer line): revert nothing, quote the answer in the final message, and file a new entry under the same heading that asks again. `changed again:` (the state changed after the entry was filed): file a new entry under the heading the section now prints. A `refuse baseline:` line that names an answers file line (one that picks no option, or one that disagrees with the entry's recorded answer, such as a later `Q-NNN: [2]`) goes in the record and the final message with its file and line, as step 7 treats a skip; any other is one agent work item unless an entry already names it.
+Copy section 7c's `Git exec state hash:` line, or its NOT checked line, into the record below `Main at:`; NOT checked is an agent work item. If the digest says the repo has no
 `docs/working/questions.md`, step 1 creates it unless section 8 blocks the path. Then check the Window line, in this order:
 
 - It says "records, or a directory above them, were skipped", or names a newer record that
@@ -484,14 +492,19 @@ last good one.
 
 - Quiesce (D14): no subagent this iteration started is still running; build loops and other
   sessions' agents keep running, and only a process this session started is ever stopped, by
-  its PID or process group, never by a name or pattern. Then run the repo's health check,
-  if it has one (e.g. `scripts/health-check.sh` in claude-workflows; skipped
-  when the previous iteration's `1.` line reads
-  `passed at P` or `unchanged since P` and step 0.2 listed only `chore` lines and no
-  `refuse` line (cycle lands
-  carry no code; this iteration's line then reads `unchanged since P`), to a file,
-  in the background, and wait for it to finish before steps 2–4b start their own tests and
-  subagents. It runs from a health checkout HC, not WT: `git -C MAIN_WT worktree add
+  its PID or process group, never by a name or pattern. Then start the repo's health check,
+  if it has one (e.g. `scripts/health-check.sh` in claude-workflows), to a file, in the
+  background, and go on without waiting: the `1.` line reads `health check running at W`
+  (W below, in full), and step 10 waits for the result once it has dispatched. The check is
+  skipped only when step 0.2 listed only `chore` lines and no `refuse` line (cycle lands
+  carry no code) and the previous block, the last one in step 0.2's newest record, read from
+  the default branch and never from WT (step 0.3 may have merged a stopped iteration's commit
+  there), shows a pass at P in one of two ways: its `1.` line reads `passed at P` or
+  `unchanged since P`; or its `1.` line reads `running at P` and its `10.` line opens, right
+  after the `10. dispatch:` label, with `health check passed at P`, the same P. This
+  iteration's line then reads `unchanged since P`. Anything else runs the check: a commit
+  since that is not `chore`, another SHA, `failed at`, `not run`, no result (a session that
+  ended first), or `passed at` later in the `10.` line. It runs from a health checkout HC, not WT: `git -C MAIN_WT worktree add
   --detach HC W`, W being WT's HEAD commit (`git -C WT rev-parse HEAD`; MAIN, or step 0.3's
   merge of an earlier iteration's commit, which the `1.` line then names in MAIN's place),
   HC at `WTB/wt-dev-cycle-health-DATE-HHMM` (a name taken: the next
@@ -500,7 +513,9 @@ last good one.
   is recorded as `skipped: HC not prepared` with its refuse lines (or its stderr), named in
   the final message, HC is removed (step 0.3's form) and no check runs, so the next iteration runs it again. It is made for this one run and removed
   as step 0.3 removes WT once the check exits (in two calls; its log is in the orchestrator's directory,
-  not HC). A stop while it runs stops the check by its PID or process group, then removes
+  not HC) and step 10 has triaged it. A stop at any step while it runs stops the check, its whole process group
+  (`kill -- -PGID`) and then any process `ps -s SID` still lists in its session (PGID and SID
+  the check's own, never the orchestrator's), then removes
   HC with `worktree remove --force` in step 0.3's form (a killed run's files are meant to be discarded).
   Before the add, an HC this session's earlier iteration
   left is removed the same way;
@@ -513,9 +528,8 @@ last good one.
   next iteration runs the check again. It takes a lock in the git common directory, so it
   waits while a loop's own health check runs (it says so once); in claude-workflows run it with
   `HEALTH_CHECK_LOCK_WAIT=3600`, so a wait past an hour ends it with exit 75 having checked
-  nothing: record that and skip the step's check (row 750).
-  Read failures from the file and triage them as pr-prep step 5a does (caused by recent work,
-  pre-existing, flaky). A warning printed on every run, there or by every shell call, is a
+  nothing, which step 10 records as `not run` (row 750).
+  A warning printed on every run, by the check or by every shell call, is a
   bug, not noise to live with: fix it or file it as agent work. No health check: "skipped:
   none in this repo".
 - If the digest's section 8 lists `docs/`, `docs/working/`, a questions file or `watching.md`, skip the
@@ -778,7 +792,10 @@ docs/working/questions.md, and the cycle's watches in docs/working/watching.md.
      file name; a brief already under `closed/`
      stays) and point the roadmap line there. `git mv` stages the brief as the index
      held it: after any later edit to a moved brief this iteration (step 7's `Applied:`
-     line), stage it again by name before step 9's commit.
+     line), stage it again by name before step 9's commit. A brief step 7 merges this
+     iteration is not moved in it: it reads `done` only on main, WT's copy still reads
+     `Status: open`, and a `git mv` still staged when main is merged into WT makes that merge
+     refuse. The next iteration's check moves it, in a worktree made from that main.
      Done never depends on the branch, so a squash, a rebase or a deleted branch does not
      matter.
 - **Next**: at most five items, ranked. Each names its motive and its first concrete step. An
@@ -912,7 +929,7 @@ new tip still gets its own merge entry.
   `merge-gate-STEM-SHA12` when a `path` or `deny` line's PATH (without a trailing ` (symlink)` or
   ` (gitlink)`), lower-cased, matches the lib's
   GATE_CODE (a test holds this copy to it; `--approved` accepts no other heading):
-  `^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/`
+  `^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$`
   Its body, in the Rules' "One decision per entry" order (the lines named here above the
   table, the grammar's closing lines below it, then the TIP, `--check`'s lines and any marker body): the full TIP (row 673), `--check`'s lines as printed (its advisory `rubric`
   lines included: an `open` row is a red or amber the check could not count as closed), the `**How it was reviewed:**` line (below), and a note on each path
@@ -1015,7 +1032,20 @@ cannot read in the entry's window, prints a `skip` naming both or the file, and 
 entry closed from a file (above) whose cited file no longer has a line for it reading that
 option (so an answers file a closed entry cites is never deleted). A bare `Q-NNN:` line reads as prose; an option
 starting its next line is used only to refuse: one other than the entry's recorded keep,
-drop or done is a `skip`. The lib's `check_answer` comment lists every case.
+drop or done is a `skip`. A range line, `Q-A..B: [N]` or `Q-A..Q-B: [N]`, is read as that
+line for each entry numbered A to B and prints the same `OPTION Q-NNN from PATH:LINE` for each
+(close and land each as above, citing the PATH:LINE printed). It is read only with one plain
+option and no text after it or under it, over at most 20 entries, B not below A, and for an entry that was
+on main when that line was last changed (a later entry it spans is answered only by a line of its own);
+otherwise each open entry it spans, when the file is read for
+that entry (the window above), prints a `skip` naming the line and the reason, never `unrecognized`, so a range
+re-dispatches nothing. For an entry that already holds `keep`, `drop` or `done`, a range line refused for its text,
+order, width or date is a `skip` when its text starts with another option and it may reach that entry (row 26 of the
+lib's table; it stands until that line no longer starts with another option, and for an entry closed from that line
+until it is the recorded option alone), and counts as prose otherwise. A plain one with another option is that `skip`
+too when a questions file at the commit that last changed it cannot be read. A line that only looks like a range (three dots, a dash for the dots, no colon
+after B) is a `skip` naming it for each open entry opened on or before the file's last change for which no
+`Q-NNN:` line of its own is read, one a range answers included. The lib's `check_answer` comment lists every case.
 
 - `open`: wait; the final message lists it with its brief. A `skip`: the record and the
   final message.
@@ -1092,7 +1122,26 @@ fixed. Later iterations add
 `Status:` line a loop's merge changes. Move the item to In flight, naming the brief's path.
 The briefs land with step 9, so they are on the default branch before step 10 dispatches.
 A review brief the policy rules above would let self-merge says why in one sentence holding
-`review by choice:`.
+`review by choice:`. Its reason is something the owner's answer to the merge entry can still
+change: a real choice of theirs about the finished work (whether it lands at all, or in what
+form) that no answer or decision of theirs has settled, the sentence naming the choice and
+which of **[2] drop** and **[3] changes needed** it could end in; an answer of theirs that
+asks to see the unit before it lands is one, quoted with its PATH:LINE. These are not
+reasons: quota the loop will spend (it is spent before the entry is filed, so no answer to
+the entry can stop it; a spend that needs the owner is asked before the brief is written, by
+the Rules' "One decision per entry"); a finding that may later lead to a change in what is
+theirs (the later unit that makes that change has its own policy line, from the rules
+above); and the kind of path the work changes, or how many sessions run it (beyond the
+floor, the owner's `Self-merge never:` line says which kinds of path wait for them, and a
+glob to add there, for a file that runs on their host or for any other kind, is its own
+question). A path the floor or a never glob refuses is not a choice: that brief is review
+without the sentence, and the record's `8.` line gives the path or the rule that refuses
+it, as `(review: REASON)`. A merge entry costs the owner a read and holds finished work
+until they answer, so a brief with no such reason is written `Policy: self-merge`. The
+record's `8.` line gives each by-choice brief's reason inside its `briefs:` text, in a
+parenthesis of its own directly after the brief's path, `(review by choice: REASON)`, never
+the bare words or a clause of a longer parenthesis, so the reasons can be counted from the
+records alone.
 
 **Riders.** As it writes a brief, the cycle reads the roadmap's Ideas for the brief's
 riders (a Now or Next item that rides with a unit follows the hold rule above instead): an
@@ -1259,10 +1308,13 @@ keep-or-drop entry for a brief.
 Write the record `docs/working/cycles/cycle-YYYY-MM-DD.md`, dated as the digest dates
 (`date +%F`, local time; the branch name's DATE-HHMM is UTC): one file per day, each
 iteration appending its own block below the earlier ones and never editing them (reading
-them only for what steps 0.5, 1, 2, 4, 4b and 7 take from the last ones: `1.`, `4.` and `7.`
+them only for what steps 0.1 (the last pass and any later result), 0.5, 1, 2, 4, 4b and 7 take from the
+last ones, and step 10 (a failed check's fix brief): `0.` (a refused result), `1.`, `4.`,
+`7.` and `10.`
 lines, verdicts and `Model:` from the last full block, step 4's count from ten days' blocks,
 the last `Main at:`; the file grows
-all day):
+all day). So a day's file holds iterations past UTC midnight (before it, east of UTC), because the file takes the
+local date and the branch name UTC: look for an iteration in the file of its local date, not its branch's date:
 
 ```markdown
 # Cycle YYYY-MM-DD
@@ -1270,11 +1322,12 @@ all day):
 ## Iteration DATE-HHMM
 Branch: chore/dev-cycle-DATE-HHMM
 Main at: MAIN
+<section 7c's `Git exec state hash:` line or its NOT checked line, as printed, once the digest has the section>
 <the digest's Window line, as printed>
 Model: <the model id running this cycle>
 ### Steps
 0. digest: done
-1. health and cleanup: <done>; health check <passed at MAIN / unchanged since P / failed / skipped: reason>
+1. health and cleanup: <done>; health check <running at W / unchanged since P / skipped: reason>
 1b. migrations: <none / ran ID / pending ID filed Q-NNN / pending ID open Q-NNN / not checked: why>
 ...
 4. spot-check: <what was checked / skipped: light pass (REASON)>
@@ -1283,8 +1336,8 @@ Model: <the model id running this cycle>
 6. roadmap: <done>; moved: <ITEM → Done, Ideas or Now (why), … / none>; unheld: <ITEM: its hold, … / none / not checked: why>
 7. collect: <per brief: STEM LOOP TIP, and what was done; with no marker after this session's notification: its subagent, task ID, ended with no marker; notified UTC ENDTIME>
 8. briefs: <written this iteration, or none>; queue <k>/<slots> (<full: no new briefs / under: why each free slot stayed free>)
-9. land: <NEW, written with the 10. line before step 10's land>
-10. dispatch: <per brief: STEM dispatched N, task ID, lock UTC LOCKTIME (not started: STEM dispatched N, not started (REASON) at UTC ENDTIME, lock UTC LOCKTIME), or why not>
+9. land: <NEW, written with the 10. line before step 10's first land>
+10. dispatch: <first, once a check the 1. line calls running ends: health check passed at SHA / failed at SHA / not run: REASON, ended UTC TIME;> <per brief: STEM dispatched N, task ID, lock UTC LOCKTIME (not started: STEM dispatched N, not started (REASON) at UTC ENDTIME, lock UTC LOCKTIME), or why not>
 ### Skipped inputs
 ### Trigger verdicts
 - docs/decisions/014-secure-tool-guidance-layers.md: not fired — <evidence>
@@ -1313,7 +1366,7 @@ Then land WT's branch (D13; not through `pr-prep`: rows 747-759, 781), all from 
    step 9's staged-blob check on the run folder. Before the record's last write, list under `### Paths landed`
    what the land carries: `git -C WT diff --cached --no-renames --name-status BASE`, BASE
    being `git -C WT merge-base HEAD refs/heads/main` (or master), so a commit that reached
-   the branch some other way shows (rows 722, 772; step 10's land lists its own).
+   the branch some other way shows (rows 722, 772; step 10's lands list their own).
 2. Commit the index as staged (after the Rules' identity check): `git -C WT -c commit.gpgSign=false commit -q --no-verify -F
    MSGFILE`, never `-a` or paths (rows 747, 749; step 3 reads the tree it made).
    Committing first leaves WT clean, so main can be merged in.
@@ -1389,8 +1442,9 @@ session they ask, commits it), each option's cost (self-merge lands the off-floo
 brief lists with no review, and the health check then runs any merged script or test;
 review files one merge entry per finished loop, which waits on the user), and interim
 `review`. It blocks nothing. Fill free slots (`--settings`'
-`slots` less the loops this session runs), briefs step 7 sends back first, then absent
-ones:
+`slots` less the loops this session runs), first the fix brief that the newest
+`10.` line (or, after a refused land, `0.` line) reading `health check failed at` names, while it is open and absent or sent back,
+then briefs step 7 sends back, then absent ones:
 
 - absent: `--start BRIEF`; any other: `--prompt BRIEF --steal`, which takes the lock at
   once when the loop under it has ended (a marker after the lock's tip), else only once
@@ -1421,11 +1475,45 @@ ones:
 
 Then land again as step 9 does (1 to 4): the briefs' `Dispatched:` lines, step 10's
 entries and the record's `9.` and `10.` lines; when step 10 dispatched and filed nothing,
-skip this land (those two lines join the next iteration's block). A stop here ends the iteration as the Rules say, its record already landed;
+skip this land (those two lines go with the check's result below or, with no check running,
+join the next iteration's block). A stop here ends the iteration as the Rules say, its record already landed;
 the session keeps each brief's N, and the next iteration's step 9 lands them before its
 own dispatch (its `10.` line names them). A session that ends first loses them, and the
 count on main reads one low per lost line, one more loop run under the cap (a Q-103
-residual). Then remove WT (step 0.3's two calls: `cd WTB`, then the removal).
+residual).
+
+**The check's result.** When the `1.` line reads `running at`, and whether or not anything
+was dispatched, now wait for the check inside this iteration, never by a wakeup: its exit
+notifies (a build loop's notification read here is noted with its read time for the next
+iteration's step 7). Exit 0 alone is a pass (a red run whose failure then passes alone stays
+`failed at`). Read failures from its log and triage them as pr-prep step 5a does (caused by
+recent work, pre-existing, flaky). A red fast set stops the slow one, so then run that apart
+before HC goes, in the background and waited for the same way, under the check's own lock:
+in claude-workflows
+`( cd HC && flock -w 3600 -E 75 -o "$(git rev-parse --path-format=absolute --git-common-dir)/health-check.lock" env HEALTH_CHECK_LOCK_HELD=1 scripts/run-tests.sh --slow --jobs 8 )`
+(exit 75: the slow set did not run, and the result says so). A real failure the cycle cannot
+fix in place gets a fix brief now (step 8's form, however full the queue; none when an open
+brief covers it; its path and any review reason go on the `10.` line, as the `8.` line stays
+as it landed), which takes the next free slot, ahead of all others; the loops already
+dispatched run on. Remove HC (step 0.3's form). Then write the result on the `10.` line,
+right after its label and before any dispatch, all on that one line: `health check passed at
+SHA`, `health check failed at SHA` (then what failed, what the slow set showed, and the fix
+brief) or `health check not run: REASON` (exit 75, or a run that ended without a verdict),
+with `ended UTC TIME`, SHA being the `1.` line's in full. The `1.` line stays as it landed:
+`--cycle-diff` refuses a change to it. Unless it passed, a release entry this iteration
+wrote (step 0.1) is corrected to say so. Land as step 9 does (1 to 4), always: this land is
+never skipped or left for the next block. Refused, the result counts as not recorded, and
+the next iteration decides by the block that is then last on main. One refusal is no stop:
+another session's block landed after this one, so the edit is to an earlier block (`refuse
+RECORD: the base's text before its last ## Iteration block changed`). Then, with main merged
+into WT, put main's copy of the record back (`git -C WT checkout refs/heads/main -- RECORD`)
+and commit: the next iteration's step 0.3 merges that commit, which carries the fix brief
+and the entry's correction, and its `0.` line
+gives this result in the same words. The final message says how
+the check ended and, unless it passed, names what this iteration merged and dispatched
+before it did.
+
+Then remove WT (step 0.3's two calls: `cd WTB`, then the removal).
 
 **Final message**, then wait. Gloss every reference in it, and end it with the links worth opening, ahead of any closing instruction below (both: the Rules' "Attention is the budget"). It may list an owner call only beside the questions-file entry that asks it (step 8), never as the call's only record. `⚠ SECURITY` is reserved: it opens the message, saying what happened and not who did it, and goes out as a push notification when the session has a tool for one, for only three things: a `--state` refusal (step 0.1's, or a `refuse state` line from any other mode), a High finding from a security review that still holds after its fix round, or a Q-103 residual (a known risk the owner accepted) becoming live. A refusal that repeats fires once. It is never used for anything else, "this touches security code" included. Below it, list migrations first (step 1b: what ran, then what is pending), then the new `you: judgment` entries by ID, name and a plain line on what each asks (merge
 entries marked; several open ones also as one block, offered as `Q-235..237: [1]` or `all but
@@ -1438,7 +1526,9 @@ brief that reads `open` or `new` (for the user to set its status), and every ope
 by path (marking any `--check-brief` skipped, with its reason). A brief is written from
 repo text: whoever starts one by hand reads it first.
 
-Wait (D12, Q-152 [2]): with a loop running, the next iteration starts when one finishes
+Wait (D12, Q-152 [2]): the next iteration starts at once when a build loop's notification
+read during this one's waits is not collected yet, or a slot is free for a failed check's fix
+brief that step 10 can dispatch. Otherwise, with a loop running, the next iteration starts when one finishes
 (its task notification), with a 1800 s fallback wakeup. A fallback wakeup that fires with
 every loop still running runs an ordinary iteration, light or full by step 0.5's rule,
 never a shortened one: main may have moved, or an answer landed, with no loop finishing.

@@ -37,12 +37,12 @@ make_repo() {
     )
 }
 
-@test "prints all eight sections in a repo with no docs" {
+@test "prints every section in a repo with no docs" {
     run --separate-stderr bash "$DC"
     [ "$status" -eq 0 ]
     for h in "## 1. Activity" "## 2. Revisit triggers" "## 3. Watched questions" \
              "## 4. Spot-check sample" "## 5. Roadmap" "## 6. Merges with code but no docs" \
-             "## 7. Inputs for steps 4b and 5" "## 7b. Pending migrations" "## 8. Skipped inputs"; do
+             "## 7. Inputs for steps 4b and 5" "## 7b. Pending migrations" "## 7c. Git exec state" "## 8. Skipped inputs"; do
         [[ "$output" == *"$h"* ]] || { echo "missing: $h"; echo "$output"; return 1; }
     done
     [[ "$output" == *"3 merge(s)"* ]]
@@ -164,17 +164,30 @@ make_repo() {
         run --separate-stderr env $env bash "$DC"
         [[ "$output" == *"if abcdef."* && "$output" == *"if ghijkl."* ]] || { echo "env: $env"; echo "$output" | sed -n '/## 2/,/## 3/p' | od -c | head -20; return 1; }
     done
-    # 1000 nested layers inside the cut are removed entirely; a 80 KB line is cut
+    # 2040 nested layers, about as many as fit inside the cut, are removed entirely; a 80 KB line is cut
     # (which is what bounds the scrub's work) and the run stays fast.
-    perl -e 'print "# 003\n\n## Revisit triggers\nif m", "\xC2" x 1000, "\x9B" x 1000, "n.\n- ", "x" x 80000, "\n"' > docs/decisions/003-z.md
-    run --separate-stderr timeout 20 bash "$DC"
-    [ "$status" -eq 0 ] || { echo "status $status (124 = timed out)"; return 1; }
+    # "Fast" is CPU time, not wall time: time spent waiting for a busy CPU does not
+    # count, so load alone does not fail it (it failed a 10 s wall limit). The kernel
+    # kills any one process, such as the scrub, at 12 s of CPU; work split over many
+    # processes, or slow without using CPU, meets only the 300 s that ends a hang.
+    bounded() { timeout 300 bash -c 'ulimit -t 12 || exit 99; exec bash "$1"' _ "$DC"; }
+    # A scrub that gives up part way leaves the middle of a nest, the two bytes of U+009B.
+    no_csi() { if LC_ALL=C grep -qF $'\xc2\x9b' <<< "$output"; then echo "U+009B left in the output"; return 1; fi; }
+    why="137 = a process used 12 s of CPU, 124 = hung for 300 s, 99 = no CPU limit set"
+    perl -e 'print "# 003\n\n## Revisit triggers\nif m", "\xC2" x 2040, "\x9B" x 2040, "n.\n- ", "x" x 80000, "\n"' > docs/decisions/003-z.md
+    run --separate-stderr bounded
+    [ "$status" -eq 0 ] || { echo "status $status ($why)"; return 1; }
+    no_csi
     [[ "$output" == *"if mn."* && "$output" == *"[line cut at 4096 bytes]"* ]] || { echo "$output" | sed -n '/## 2/,/## 3/p' | cut -c1-120; return 1; }
-    # Many nested lines stay fast: restarting each line per layer took ~35 s on
-    # the authoring host for these 1200 lines, against about 1 s with the resume.
+    # Many nested lines stay fast. On these 1200 lines the scrub took 1.2 to 1.4 s of
+    # CPU on a quiet machine and up to 4.7 s on a busy one; restarting each line per
+    # layer took 50 s and 109 s.
     perl -e 'print "# 004\n\n## Revisit triggers\n"; print "if ", "\xC2" x 1300, "\x9B" x 1300, ".\n" for 1 .. 1200' > docs/decisions/004-many.md
-    run --separate-stderr timeout 10 bash "$DC"
-    [ "$status" -eq 0 ] || { echo "status $status (124 = timed out)"; return 1; }
+    run --separate-stderr bounded
+    [ "$status" -eq 0 ] || { echo "status $status ($why)"; return 1; }
+    no_csi
+    n="$(LC_ALL=C grep -cxF '> if .' <<< "$output" || true)"  # each line printed, with nothing left in it
+    [ "$n" -eq 1200 ] || { echo "$n of 1200 lines came out clean"; return 1; }
     # U+2028 / U+2029 are removed too.
     printf '# 005\n\n## Revisit triggers\nif p\xe2\x80\xa8q\xe2\x80\xa9r.\n' > docs/decisions/005-sep.md
     run --separate-stderr bash "$DC"
@@ -1170,6 +1183,248 @@ keep Q-9" ] || { echo "$output"; echo "$stderr"; return 1; }
     [ "$output" = "skip Q-6: docs/human-author/answers-10-5-26.txt:3 reads keep but docs/human-author/answers-link.txt:1 reads drop" ] || { echo "$output"; return 1; }
 }
 
+@test "--check-answer reads a range line in an owner's answers file as a line for each entry it spans; the window, a disagreement and a closing line hold as for a single line (brief 2026-12-15-answers-file-range-line)" {
+    # The owner's line of 2026-12-14 (Q-463..469: [1]) over seven open entries; the long end, a "- " and leading zeros too.
+    af_entries Q-463 OPEN '' Q-464 OPEN '' Q-465 OPEN '' Q-466 OPEN '' Q-467 OPEN '' Q-468 OPEN '' Q-469 OPEN '' Q-470 OPEN '' \
+        Q-007 OPEN '' Q-008 OPEN '' Q-009 ANSWERED 'Q-009: [2]' Q-010 ANSWERED 'Q-010: [1]' Q-011 OPEN '' Q-012 OPEN '' Q-020 OPEN ''
+    F=docs/human-author/answers-12-14-26.txt; G=docs/human-author/answers-b.txt; Q=docs/working/questions.md
+    printf '%s\n' 'Q-462: [2]' '' 'Q-463..469: [1]' '' 'Q-470: [1]' '- Q-007..Q-011: drop' 'Q-008: [1]' 'see Q-012..012: [1] above' '```' 'Q-012..012: [1]' '```' > "$F"
+    # Only an answers file is read; a range past the last entry names no entry yet.
+    printf 'Q-012..012: [1]\n' > docs/human-author/notes.txt; printf 'Q-020..022: KEEP\n' > "$G"; af_commit 2026-10-12 answers
+    run --separate-stderr bash "$DC" --check-answer Q-463 Q-464 Q-465 Q-466 Q-467 Q-468 Q-469 Q-470 Q-007 Q-008 Q-009 Q-010 Q-011 Q-012 Q-7 Q-020
+    [ "$status" -eq 0 ] && [ -z "$stderr" ] || { echo "$output"; echo "$stderr"; return 1; }
+    [ "$output" = "keep Q-463 from $F:3
+keep Q-464 from $F:3
+keep Q-465 from $F:3
+keep Q-466 from $F:3
+keep Q-467 from $F:3
+keep Q-468 from $F:3
+keep Q-469 from $F:3
+keep Q-470 from $F:5
+drop Q-007 from $F:6
+skip Q-008: $F:6 reads drop but $F:7 reads keep
+drop Q-009
+skip Q-010: its entry in $Q reads keep but $F:6 reads drop
+drop Q-011 from $F:6
+open Q-012
+skip Q-7: no such entry in $Q or questions-archive.md on the default branch
+keep Q-020 from $G:1" ] || { echo "$output"; return 1; }
+    # Q-021 opens a day after G was added: passed over. Q-022 is filed the same day as G, after it: the range does not reach it.
+    printf '### %s · x\n**Needs:** you: judgment · **Opened:** %s · **Status:** OPEN\n\nq?\n\n' Q-021 2026-10-13 Q-022 2026-10-12 >> "$Q"; af_commit 2026-10-13 later
+    K="$(git rev-parse --short=12 HEAD~1)"
+    R24="a range line, reaches Q-022, but its entry was not in a questions file when that line was last changed (commit $K), so it is not read for Q-022 (a line of its own, Q-022: [N], answers it)"
+    run --separate-stderr bash "$DC" --check-answer Q-020 Q-021 Q-022
+    [ "$output" = "keep Q-020 from $G:1
+open Q-021
+skip Q-022: $G:1, $R24" ] || { echo "$output"; return 1; }
+    # A range that does not reach Q-022 is no line for it: Q-022's own line in another answers file answers it, with another option too.
+    H=docs/human-author/answers-c.txt; printf 'Q-022: [2]\n' > "$H"; af_commit 2026-10-13 elsewhere
+    run --separate-stderr bash "$DC" --check-answer Q-022
+    [ "$output" = "drop Q-022 from $H:1" ] || { echo "$output"; return 1; }
+    # An edit of G's other lines (the range line moved, not changed) does not extend the range to Q-022 (row 24 dates the line,
+    # not the file); Q-021 meets the single line's rule for an older file changed since.
+    git rm -q "$H"; printf '%s\n' 'a note' 'Q-020..022: KEEP' 'Q-099: [2]' > "$G"; af_commit 2026-10-13 touch
+    run --separate-stderr bash "$DC" --check-answer Q-021 Q-022
+    [ "$output" = "skip Q-021: $G:2 is in a file added before the entry opened (2026-10-12) and changed since (2026-10-13), so it is not read
+skip Q-022: $G:2, $R24" ] || { echo "$output"; return 1; }
+    # The remedy the skip names: Q-022's own line. Rewriting the range line itself reaches it (a stated limit).
+    printf 'Q-022: [1]\n' >> "$G"; af_commit 2026-10-13 own
+    run --separate-stderr bash "$DC" --check-answer Q-022
+    [ "$output" = "keep Q-022 from $G:4" ] || { echo "$output"; return 1; }
+    printf '%s\n' 'a note' 'Q-020..022: keep' > "$G"; af_commit 2026-10-13 rewrite
+    run --separate-stderr bash "$DC" --check-answer Q-022
+    [ "$output" = "keep Q-022 from $G:2" ] || { echo "$output"; return 1; }
+    # Another option than the range's: Q-022's own line, and Q-022 out of the range.
+    printf '%s\n' 'Q-020..021: KEEP' 'Q-022: [2]' > "$G"; af_commit 2026-10-13 other
+    run --separate-stderr bash "$DC" --check-answer Q-022
+    [ "$output" = "drop Q-022 from $G:2" ] || { echo "$output"; return 1; }
+    # A closing line that cites the range's line stands while a line of that file reads its option for the ID (row 20).
+    for i in Q-463 Q-464 Q-465; do
+        sed -i -e "/^### $i /,/^q?/s/Status:\*\* OPEN/Status:** ANSWERED/" -e "/^### $i /,/^q?/{/^\*\*Needs:/a $i: [1] (from $F:3)" -e '}' "$Q"
+    done; af_commit 2026-10-13 close
+    run --separate-stderr bash "$DC" --check-answer Q-463 Q-464 Q-465
+    [ "$output" = "keep Q-463
+keep Q-464
+keep Q-465" ] || { echo "$output"; return 1; }
+    # A note put under the range after the close refuses the range: row 20 names that line and why, not a deletion.
+    W="but no line of that answers file on the default branch reads that option for"
+    sed -i '4s/^$/thanks, merged/' "$F"; af_commit 2026-10-13 thanks
+    run --separate-stderr bash "$DC" --check-answer Q-463
+    [ "$output" = "skip Q-463: its entry in $Q records \"Q-463: [1] (from $F:3)\", $W Q-463 now ($F:3, a range line, is followed by a line of text (an exception would be written there))" ] || { echo "$output"; return 1; }
+    sed -i '4s/.*//' "$F"; af_commit 2026-10-13 unthank
+    # The range narrowed past Q-463, and Q-465's own line made another option; then the range made prose.
+    sed -i -e 's/^Q-463\.\.469: \[1\]$/Q-464..469: [1]/' -e 's/^Q-470: \[1\]$/Q-465: [2]/' "$F"; af_commit 2026-10-14 narrow
+    run --separate-stderr bash "$DC" --check-answer Q-463 Q-464 Q-465
+    [ "$output" = "skip Q-463: its entry in $Q records \"Q-463: [1] (from $F:3)\", $W Q-463 now (deleted, changed, or the file gone)
+keep Q-464
+skip Q-465: $F:3 reads keep but $F:5 reads drop" ] || { echo "$output"; return 1; }
+    sed -i -e 's/^Q-464\.\.469: \[1\]$/Q-464..469: hold these/' "$F"; af_commit 2026-10-14 prose
+    run --separate-stderr bash "$DC" --check-answer Q-464 Q-466
+    [ "$output" = "skip Q-464: its entry in $Q records \"Q-464: [1] (from $F:3)\", $W Q-464 now ($F:3, a range line, answers with something other than one plain option ([1], [2] or [3], nothing after it))
+skip Q-466: $F:3, a range line, answers with something other than one plain option ([1], [2] or [3], nothing after it), so it is not read for Q-466" ] || { echo "$output"; return 1; }
+    # Row 20 names a refused range only when the closing line cites it: Q-466's cites F:7, which is no line of Q-466's.
+    sed -i -e "/^### Q-466 /,/^q?/s/Status:\*\* OPEN/Status:** ANSWERED/" -e "/^### Q-466 /,/^q?/{/^\*\*Needs:/a Q-466: [1] (from $F:7)" -e '}' "$Q"; af_commit 2026-10-14 close466
+    run --separate-stderr bash "$DC" --check-answer Q-466
+    [ "$output" = "skip Q-466: its entry in $Q records \"Q-466: [1] (from $F:7)\", $W Q-466 now (deleted, changed, or the file gone)" ] || { echo "$output"; return 1; }
+}
+
+@test "--check-answer refuses a range line it cannot take, naming the line: no plain option, text under it, backwards, over 20 entries; and names a line that only looks like a range (brief 2026-12-15-answers-file-range-line)" {
+    af_entries Q-1 OPEN '' Q-2 OPEN '' Q-3 OPEN '' Q-4 OPEN '' Q-5 OPEN '' Q-6 OPEN '' Q-8 ANSWERED 'Q-8: [1]' Q-9 OPEN '' Q-10 OPEN '' Q-29 OPEN '' Q-30 OPEN '' Q-50 OPEN '' Q-18446744073709551617 OPEN ''
+    printf '### Q-51 · x\n**Needs:** you: judgment · **Status:** OPEN\n\nq?\n\n' >> docs/working/questions.md
+    F=docs/human-author/answers-10-12-26.txt; N=docs/human-author/answers-near.txt
+    # Prose, a [4], a bare line (its next line is no answer), text after the option, a backwards range, 21 entries; 20 are read.
+    printf '%s\n' 'Q-1..1: merge them' 'Q-2..2: [4] another way' 'Q-3..3:' '[1]' 'Q-4..4: [1] but not Q-4' 'Q-6..5: [1]' 'Q-30..50: [1]' 'Q-10..29: [3]' 'Q-8..8: hold it' > "$F"
+    af_commit 2026-10-12 answers
+    A="a range line, answers with something other than one plain option ([1], [2] or [3], nothing after it), so it is not read for"
+    run --separate-stderr bash "$DC" --check-answer Q-1 Q-2 Q-3 Q-4 Q-5 Q-6 Q-8 Q-9 Q-10 Q-29 Q-30 Q-50
+    [ "$status" -eq 0 ] && [ -z "$stderr" ] || { echo "$output"; echo "$stderr"; return 1; }
+    [ "$output" = "skip Q-1: $F:1, $A Q-1
+skip Q-2: $F:2, $A Q-2
+skip Q-3: $F:3, $A Q-3
+skip Q-4: $F:5, $A Q-4
+skip Q-5: $F:6, a range line, ends below its start, so it is not read for Q-5
+skip Q-6: $F:6, a range line, ends below its start, so it is not read for Q-6
+keep Q-8
+open Q-9
+done Q-10 from $F:8
+done Q-29 from $F:8
+skip Q-30: $F:7, a range line, spans more than 20 entries, so it is not read for Q-30
+skip Q-50: $F:7, a range line, spans more than 20 entries, so it is not read for Q-50" ] || { echo "$output"; return 1; }
+    # A line that only looks like a range names no entry: each open entry with no other answer names it, whatever it meant.
+    L="looks like a range line but is not one the reader takes (Q-A..B: [N], two dots, at most 6 digits per number), so nothing is read from it, and"
+    for l in 'Q-7...9: [1]' 'Q-7-9: [1]' 'Q-7..: [1]' $'Q-7\342\200\223Q-9: [1]' $'Q-7 \342\200\224 9: [1]' 'Q-7..9 [1]' 'Q-7..9, Q-11..12: [1]' 'Q-7..1000000: [1]' 'Q-0000007..9: [1]' '- Q-7 .. 9: [1]' 'Q-7..Q9: [1]' \
+        'Q-7..q-9: [1]' $'Q-7\342\200\2469: [1]' $'Q-7\342\200\2209: [1]'; do
+        printf '%s\n' 'a note' "$l" > "$N"; af_commit 2026-10-12 near
+        run --separate-stderr bash "$DC" --check-answer Q-9
+        [ "$output" = "skip Q-9: $N:2 $L no line of Q-9's own (Q-9: [N]) is read" ] || { echo "$l"; echo "$output"; return 1; }
+    done
+    # An entry only a range answers names it too; a refused range's entry and an answered one are as they were; an undated open entry stays open.
+    run --separate-stderr bash "$DC" --check-answer Q-1 Q-8 Q-10 Q-51
+    [ "$output" = "skip Q-1: $F:1, $A Q-1
+keep Q-8
+skip Q-10: $N:2 $L no line of Q-10's own (Q-10: [N]) is read
+open Q-51" ] || { echo "$output"; return 1; }
+    # Not a range's look: an ID in prose, a dash before words, a fenced, mid-line or code-span copy.
+    for l in 'Q-7 is fine' 'Q-7 - hold on' 'Q-7. Done' 'see Q-7...9: [1]' $'```\nQ-7...9: [1]\n```' '`Q-7...9: [1]`'; do
+        printf '%s\n' "$l" > "$N"; af_commit 2026-10-12 prose
+        run --separate-stderr bash "$DC" --check-answer Q-9
+        [ "$output" = "open Q-9" ] || { echo "$l"; echo "$output"; return 1; }
+    done
+    # Such a line in a file added before the entry opened and unchanged since is passed over, as that file's lines are.
+    git rm -q "$N"; printf 'Q-7...9: [1]\n' > docs/human-author/answers-old.txt; af_commit 2026-10-11 old
+    run --separate-stderr bash "$DC" --check-answer Q-9
+    [ "$output" = "open Q-9" ] || { echo "$output"; return 1; }
+    # Text on the next line that is not blank is where an exception would be written: the range is not read. An answer line there
+    # leaves it read (Q-10). A refused range names its reason beside an answered entry's own line too (Q-8); an undated entry in a
+    # span is row 12's (Q-51); an ID too long for any span is in none, one that wraps to 1 in shell arithmetic too ($F:1 spans Q-1).
+    G=docs/human-author/answers-note.txt
+    printf '%s\n' 'Q-9..9: [1]' '' 'except Q-9, hold that one' 'Q-10..10: [3]' 'Q-8: [1]' 'Q-51..51: [1]' > "$G"; af_commit 2026-10-12 note
+    run --separate-stderr bash "$DC" --check-answer Q-9 Q-10 Q-8 Q-51 Q-18446744073709551617
+    [ "$output" = "skip Q-9: $G:1, a range line, is followed by a line of text (an exception would be written there), so it is not read for Q-9
+done Q-10 from $F:8
+skip Q-8: $F:9 reads unrecognized (a range line that answers with something other than one plain option ([1], [2] or [3], nothing after it)) but $G:5 reads keep
+skip Q-51: its entry in docs/working/questions.md has no Opened: date (YYYY-MM-DD), so $G:6 is not read as its answer
+open Q-18446744073709551617" ] || { echo "$output"; return 1; }
+    # A mistyped correction of a range's entry is not hidden by the range: the entry names it until it has a line of its own.
+    printf '%s\n' 'Q-9..9: [1]' 'Q-9.: [2]' > "$G"; af_commit 2026-10-12 correction
+    run --separate-stderr bash "$DC" --check-answer Q-9
+    [ "$output" = "skip Q-9: $G:2 $L no line of Q-9's own (Q-9: [N]) is read" ] || { echo "$output"; return 1; }
+    printf 'Q-9: [1]\n' >> "$G"; af_commit 2026-10-12 own
+    run --separate-stderr bash "$DC" --check-answer Q-9
+    [ "$output" = "keep Q-9 from $G:1" ] || { echo "$output"; return 1; }
+    # A range line git blame cannot date is refused for an open entry, saying so (a git whose blame fails).
+    B="$BATS_TEST_TMPDIR/blamefails"; mkdir -p "$B"
+    printf '#!/bin/sh\n[ "$1" = blame ] && exit 128\nexec %s "$@"\n' "$(command -v git)" > "$B/git"; chmod +x "$B/git"
+    printf 'Q-9..9: [1]\n' > "$G"; af_commit 2026-10-12 undated
+    PATH="$B:$PATH" run --separate-stderr bash "$DC" --check-answer Q-9
+    [ "$output" = "skip Q-9: $G:1, a range line, has no commit git blame can name as its last change, so it is not read for Q-9" ] || { echo "$output"; return 1; }
+}
+
+@test "--check-answer: a refused range line with another option than the recorded one is a skip, whatever refused it; with the same option, none, or no reach it counts as prose (brief 2026-12-22-refused-range-line-conflict)" {
+    F=docs/human-author/answers-10-13-26.txt; Q=docs/working/questions.md
+    af_entries Q-1 ANSWERED 'Q-1: [1]' Q-2 ANSWERED 'Q-2: [2]' Q-3 ANSWERED 'Q-3: seen' Q-4 OPEN '' Q-30 ANSWERED 'Q-30: [1]'
+    N="is followed by a line of text (an exception would be written there)"
+    P="answers with something other than one plain option ([1], [2] or [3], nothing after it)"
+    was() { echo "skip $1: its entry in $Q reads $2 but $F:$3 has $4 (a range line that $5)"; }
+    ca() { run --separate-stderr bash "$DC" --check-answer "$@"; [ "$status" -eq 0 ] && [ -z "$stderr" ] || { echo "$output"; echo "$stderr"; return 1; }; }
+    is() { [ "$output" = "$1" ] || { printf 'want: %s\ngot:  %s\n' "$1" "$output"; return 1; }; }
+    put() { printf '%s\n' "$@" > "$F"; af_commit 2026-10-13 answers; }
+    # Each refusal, each naming the entry, the line, both options and the reason. Q-2 holds [2] and Q-3 no option: neither conflicts.
+    # Q-4 is open: today's skip (row 23).
+    put 'Q-1..4: [2]' 'Thanks, all look wrong.'
+    ca Q-1 Q-2 Q-3 Q-4; is "$(was Q-1 keep 1 drop "$N")
+drop Q-2
+unrecognized Q-3
+skip Q-4: $F:1, a range line, $N, so it is not read for Q-4"
+    put '' 'Q-1..2: [2], but not the last one'; ca Q-1 Q-2; is "$(was Q-1 keep 2 drop "$P")
+drop Q-2"
+    put 'Q-1..2: Done - it shipped'; ca Q-1 Q-2; is "$(was Q-1 keep 1 "done" "$P")
+$(was Q-2 drop 1 "done" "$P")"
+    put 'Q-2..Q-1: [2]'; ca Q-1 Q-2; is "$(was Q-1 keep 1 drop "ends below its start")
+drop Q-2"
+    put 'Q-1..30: [2]'; ca Q-1 Q-2 Q-30; is "$(was Q-1 keep 1 drop "spans more than 20 entries")
+drop Q-2
+$(was Q-30 keep 1 drop "spans more than 20 entries")"
+    # No option at the start of its text, the entry's own option, or a span that misses it: the recorded answer stands.
+    for l in 'Q-1..2: hold these' 'Q-1..2: [4] another way' 'Q-1..2: no, [2]' $'Q-1..2:\n[2]' $'Q-1..1: [1]\nthanks' 'Q-1..1: keep, thanks' 'Q-1..40: [1]' 'Q-1..0: [1]' $'Q-2..4: [3]\nshipped'; do
+        put "$l"; ca Q-1; is "keep Q-1" || { echo "$l"; return 1; }
+    done
+    # The conflict comes before row 17 on its own line, whichever line the walk meets first.
+    put 'Q-1: [1]' 'Q-1..2: [2] or so'; ca Q-1; is "$(was Q-1 keep 2 drop "$P")"
+    put 'Q-1..2: [2] or so' 'Q-1: [1]'; ca Q-1; is "$(was Q-1 keep 1 drop "$P")"
+    # A file added and last changed before the entry opened is passed over.
+    rm -- "$F"; printf 'Q-1..2: [2] or so\n' > docs/human-author/answers-old.txt; af_commit 2026-10-11 old; ca Q-1; is "keep Q-1"
+    rm -- docs/human-author/answers-old.txt
+    # No reach: Q-5 came to main, answered, after the line was last changed, so the line is no answer to it; once the line changes, it is.
+    put 'Q-1..5: [2]' 'a note'
+    printf '### Q-5 · x\n**Needs:** you: judgment · **Opened:** 2026-10-13 · **Status:** ANSWERED\n\nq?\n\nQ-5: [1]\n' >> "$Q"; af_commit 2026-10-13 later
+    ca Q-1 Q-5; is "$(was Q-1 keep 1 drop "$N")
+keep Q-5"
+    put 'Q-1..5: DROP' 'a note'; ca Q-5; is "$(was Q-5 keep 1 drop "$N")"
+    # No date for the line (a git whose blame fails): it is not known to miss the entry, so it refuses, saying so; the same option stands.
+    B="$BATS_TEST_TMPDIR/blamefails"; mkdir -p "$B"
+    printf '#!/bin/sh\n[ "$1" = blame ] && exit 128\nexec %s "$@"\n' "$(command -v git)" > "$B/git"; chmod +x "$B/git"
+    U="has no commit git blame can name as its last change"
+    PATH="$B:$PATH" ca Q-5; is "$(was Q-5 keep 1 drop "$N, and $U")"
+    put 'Q-1..5: [2]'; PATH="$B:$PATH" ca Q-1 Q-2; is "$(was Q-1 keep 1 drop "$U")
+drop Q-2"
+    # A questions file that cannot be read at the commit that last changed the line (a fence left open, repaired since; a heading
+    # there twice; a symlink, or a directory above it that is one): the line is not known to miss the entry,
+    # so it refuses, saying so, a plain range too. An open entry is told the same.
+    cp "$Q" "$BATS_TEST_TMPDIR/good"
+    for l in 'Q-1..2: [2] or so' 'Q-1..2: [2]'; do
+        for bad in '```' '### Q-1 · again' symlink dirlink; do
+            case "$bad" in
+                symlink) ln -sfn elsewhere.md "$Q" ;;
+                dirlink) mv docs/working docs/elsewhere; ln -s elsewhere docs/working ;;
+                *) printf '%s\n' "$bad" >> "$Q" ;;
+            esac
+            put "$l"; K="$(git rev-parse --short=12 HEAD)"
+            [[ "$bad" != dirlink ]] || { rm -- docs/working; mv docs/elsewhere docs/working; }
+            rm -- "$Q"; cp "$BATS_TEST_TMPDIR/good" "$Q"; af_commit 2026-10-13 repair
+            ca Q-1
+            if [[ "$l" == *so ]]; then is "$(was Q-1 keep 1 drop "$P, and at its last change (commit $K) a questions file cannot be read, so it may be for Q-1")"
+            else is "skip Q-1: its entry in $Q reads keep but $F:1 has drop (a range line last changed at commit $K, where a questions file cannot be read, so it may be for Q-1)"; fi || { echo "$l after $bad"; return 1; }
+            rm -- "$F"; af_commit 2026-10-13 gone
+        done
+    done
+    # There a plain range backs nothing: an entry closed from it is still row 20's skip, and an entry answered in prose stays so.
+    sed "s|^Q-1: \[1\]\$|Q-1: [1] (from $F:1)|" "$BATS_TEST_TMPDIR/good" > "$BATS_TEST_TMPDIR/cited"
+    { cat "$BATS_TEST_TMPDIR/cited"; echo '```'; } > "$Q"; put 'Q-1..4: [1]'; K="$(git rev-parse --short=12 HEAD)"; cp "$BATS_TEST_TMPDIR/cited" "$Q"; af_commit 2026-10-13 repair
+    ca Q-1; [[ "$output" == "skip Q-1: its entry in $Q records "* ]] || { echo "$output"; return 1; }
+    ca Q-3 Q-4; is "unrecognized Q-3
+skip Q-4: $F:1, a range line, reaches Q-4, but a questions file cannot be read at the commit that last changed that line ($K), so it is not read for Q-4 (a line of its own, Q-4: [N], answers it)"
+    rm -- "$F"; cp "$BATS_TEST_TMPDIR/good" "$Q"; af_commit 2026-10-13 gone
+    # An entry closed from an answers file: another option on the refused line is this skip (it names both options), also when the
+    # closing line cites that very line; the same option, refused, is still row 20's skip.
+    sed -i "s|^Q-1: \[1\]\$|Q-1: [1] (from $F:1)|" "$Q"
+    put 'Q-1..2: [1]'; ca Q-1; is "keep Q-1"
+    put 'Q-1..2: [2]' 'on reflection'; ca Q-1; is "$(was Q-1 keep 1 drop "$N")"
+    put 'Q-1..2: [1]' '' 'Q-1..2: [2] on reflection'; ca Q-1; is "$(was Q-1 keep 3 drop "$P")"
+    put 'Q-1..2: [1]' 'on reflection'; ca Q-1
+    is "skip Q-1: its entry in $Q records \"Q-1: [1] (from $F:1)\", but no line of that answers file on the default branch reads that option for Q-1 now ($F:1, a range line, $N)"
+}
+
 @test "check_answer's contract table names only tests that exist: each row's labels have a legend line, each legend prefix starts exactly one @test title (brief 2026-12-03-check-answer-contract-table)" {
     # The comment from "# check_answer ID:" to the function: rows "#  N | when | prints | tA tB", legend "#   tN  FILE.bats  PREFIX".
     c="$(awk '/^# check_answer ID: /{ on = 1 } /^check_answer\(\) \{/{ on = 0 } on' "$REPO_ROOT/scripts/lib/dev-cycle-read.sh")"
@@ -1182,6 +1437,7 @@ keep Q-9" ] || { echo "$output"; echo "$stderr"; return 1; }
         n="$(grep -cF -- "@test \"$p" "$REPO_ROOT/test/scripts/$f")" || :
         [ "$n" = 1 ] || { echo "$t: $n tests in $f start with: $p"; return 1; }
     done <<<"$legend"
+    [ -z "$(printf '%s\n' "$legend" | awk '{ print $2 }' | sort | uniq -d)" ] || { echo "a legend label appears twice"; return 1; }
     for t in $(printf '%s\n' "$rows" | awk -F'|' '{ print $NF }'); do
         [[ "$t" =~ ^t[0-9]+$ || "$t" == none ]] || { echo "row label $t is not tN or none"; return 1; }
         [[ "$t" == none ]] || printf '%s\n' "$legend" | grep -qE "^#   $t  " || { echo "row label $t has no legend line"; return 1; }

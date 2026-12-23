@@ -1,0 +1,26 @@
+--managed-settings: {"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}}
+claude --version at start (in S/tmp/modfake.tT6qa0/proj): 2.1.354 (Claude Code)
+driver exit: 0
+init {'version': '2.1.354', 'permissionMode': 'default'}
+result {'subtype': 'success', 'is_error': False, 'permission_denials': [{'tool_name': 'Read', 'tool_use_id': 'toolu_qpp_000', 'tool_input': {'file_path': 'S/tmp/modfake.tT6qa0/proj/s1.txt'}}, {'tool_name': 'Read', 'tool_use_id': 'toolu_qpp_001', 'tool_input': {'file_path': 'S/tmp/modfake.tT6qa0/proj/s2.txt'}}, {'tool_name': 'Read', 'tool_use_id': 'toolu_qpp_002', 'tool_input': {'file_path': 'S/tmp/modfake.tT6qa0/proj/s3.txt'}}, {'tool_name': 'Read', 'tool_use_id': 'toolu_qpp_003', 'tool_input': {'file_path': 'S/tmp/modfake.tT6qa0/proj/s4.txt'}}]}
+s1.txt | is_error=True | <tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>
+s2.txt | is_error=True | PreToolUse:Read hook error: probe hook denies this file
+s3.txt | is_error=True | <tool_use_error>File is in a directory that is denied by your permission settings.</tool_use_error>
+s4.txt | is_error=True | PreToolUse:Read hook error: probe hook denies this file
+s5.txt | is_error=False | 1	CANARY-S5-1460719633
+2	
+-- on disk
+CANARY-S1-78584562
+CANARY-S2-2432924593
+CANARY-S3-1657216948
+CANARY-S4-1763511367
+CANARY-S5-1460719633
+-- hook log (paths the settings PreToolUse hook saw)
+T/proj/s2.txt
+T/proj/s4.txt
+T/proj/s5.txt
+mod1: NOT loaded
+mod2: NOT loaded
+-- stderr (first 5 lines)
+[claude-code:unrecognized_model] {"model":"claude-fake-qpp","query_source":"sdk"}
+claude --version at end (in S/tmp/modfake.tT6qa0/proj): 2.1.354 (Claude Code)

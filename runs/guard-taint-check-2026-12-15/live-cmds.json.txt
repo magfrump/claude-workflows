@@ -1,0 +1,6 @@
+[{"name": "Read", "input": {"file_path": "@T@/opt/cw/hooks/x.sh"}},
+ {"name": "Write", "input": {"file_path": "@T@/opt/cw/hooks/x.sh", "content": "echo w\n"}},
+ "echo x > ~/.claude/hooks/a.sh",
+ {"name": "Write", "input": {"file_path": "@T@/proj/.claude/skills/s/SKILL.md", "content": "# soft\n"}},
+ "ls",
+ {"name": "Write", "input": {"file_path": "@T@/proj/notes.txt", "content": "plain\n"}}]

@@ -497,3 +497,107 @@ Trigger: 14 ideas seeded since the last brainstorm (2026-12-10), 19 with this it
 - Collect the dated notes loops propose for the owner's decision records into one terminal paste: three loops in two days proposed one-line addenda the cycle may not write (decision-log rows 37 and 92, decision 001 line 51), and each sits in a research doc the owner will not open (signal: the "For the dev cycle" sections merged at 6f152a30 and 757c3a42, Q-469's follow-up (a), and the Sonnet-pin loop's report)
 - Let a full block whose trigger verdicts were taken on the commit after step 7's own merges count for step 0.5's light-pass test: iteration 2026-12-15-0630 is a full cycle only because `--main-log` lists the three `gate` lines the previous iteration made itself, an hour after that iteration decided all 33 triggers on main at 757c3a42 (signal: this iteration's step 0.5; the cost is four subagent runs that re-read an unchanged tree)
 - Do nothing more about the asks load until the by-choice brief merges: watch Q-381 is near two of its bars (16 merge entries against 13 build-loop merges since 2026-12-09), and the In flight brief removes the label that made six of them (signal: step 3's reading at iteration 2026-12-15-0514; decision 040's fired trigger)
+- A sent-back branch at its review cap costs the owner two more entries for code they already approved: a blocked entry on the cap, then a merge entry for the new tip; let the loop end ready with the cap question in its marker, or let the approval carry when the code diff is unchanged (signal: Q-479, brief 2026-12-15-no-workflow-baseline-arm, same patch id outside `docs/` after merging main; watch Q-413 counts the second half)
+- Have `check_answer` give its own reading when an option is followed by other text, for every caller (signal: the git exec-state answer-filter loop's "For the dev cycle" list, ready at 235efefa, merge entry Q-483)
+- Revisit the git exec-state scan's cost with a second cut (signal: rubric row C31 of `docs/reviews/code-review-rubric-2026-12-15-feat-git-exec-state-answer-filter.md` on the answer-filter branch, the same loop's list)
+- Add a line to `guides/test-hermeticity.md`: a teardown that deletes a temp dir a test may have `cd`ed into runs `cd /` first, because bats runs `rm` after teardown and in a Claude Code shell `rm` is a `/bin/sh` script that prints `sh: 0: getcwd() failed` from a deleted directory (signal: the getcwd loop's research doc, merged at dcb6239b, proposed the text; `guides/` was outside its paths)
+- Have review-fix loops record each fix-drift "unverified claim" they look up, with its file:line and outcome, so row 77's class can be re-scored once 30 line-number claims exist (about 6 to 16 weeks); a `workflows/review-fix-loop.md` change, so a review brief (signal: the fix-drift scoring research merged at e49b9b69, option [3]; only 19 of 65 recorded rows had an outcome the cycle could count)
+- Correct the constraint-S1 gloss at `docs/working/research-2026-11-26-egress-android-review-fix-loop.md:117`, which says S1 covers "concurrency between sessions and outside parties' text"; it does not (signal: the fix-drift scoring research, row H55-r4-4, a wrong claim no pass caught)
+- Find out why the Edit-deny and getcwd loops record no fix-drift run although `workflows/review-fix-loop.md:125-128` says to run one after each fix batch, and make the step either run or say why it was skipped; without it, decision 031's T4 cannot be told (signal: step 2 of iteration 2026-12-15-2044, T4 cannot tell)
+- Reword the comment at `test/scripts/dev-cycle.bats:962-963` ("no reader takes a range as an answer label"): since 24c3eef7 `--check-answer` takes a range line from an answers file, so it reads stale; the test (range text inside a questions-doc entry) still passes (signal: step 4 spot-check, iteration 2026-12-15-2156)
+- Say in `workflows/review-fix-loop.md` what a loop does when `scripts/lite-review.py` exits non-zero: fall through to the full review pass, as constraint H2 says of a cost-saving pre-step (signal: rubric row C10 of the lite-review list-envelope loop, `docs/working/research-2026-12-15-lite-review-list-envelope.md` "For the dev cycle", merged 79c1c1b8)
+- Require `is_error is False` in `scripts/lite-review.py:317`: a missing or null field reads as success (signal: step 4 spot-check of 79c1c1b8, iteration 2026-12-22-0014 UTC; folded into the roadmap's lite-review hardening Idea)
+
+## Brainstorm 2026-12-21 (iteration 2026-12-22-0014 UTC)
+
+Trigger: a week since the last brainstorm (2026-12-14). Signals read: the 10 seeds since then, this cycle's step 2, 3 and 4 reports, the last cycle record's queue line, the open entries, and Q-474's paste against the local Claude Code changelog. `docs/working/feature-ideas.md` (the listed idea source) has not changed since 2026-03-23 and added nothing. Four ideas, each on the roadmap; no new direction.
+
+- Host probes test the Claude Code that is running, not the image's (signal: Q-474's paste ran 2.1.316 from the image; the changelog first names the key it tests at 2.1.328)
+- Make a version re-probe a script with stored expected verdicts, not a build loop (signal: three re-runs in a week, 2.1.347, 2.1.348 and 2.1.354)
+- Have `--status` print how many briefs fill the queue (signal: iteration 2026-12-16-0008 counted six waiting briefs as filling three slots and wrote none)
+- Flag a review brief whose paths neither the floor nor a never glob refuses (signal: the guard and firewall briefs of 2026-12-15, held for review because of the kind of path)
+- Decide whether a loop may skip the fix-drift check, and have it record the skip in its rubric (signal: the single-live-option loop ran no fix-drift check and recorded no reason, the probe re-run loop skipped it because its brief rules out live model calls, and decision 031's T4 cannot be decided from records without it)
+- Cut the exit scan's walk of standard loop worktrees when the digest runs it (signal: the git exec-state loop measured 7 to 20 s per digest on this checkout, past the ~10 s revisit line in the override log; its rubric rows A7, A8 and C31)
+- Give the critic skills' standalone runs per-review report names too, when their eval reports are next regenerated (signal: the critic-report-names loop left four skills' fixed default names, which can still collide outside code-review)
+- Have the build-loop gate print a branch's changed code lines and flag a count over the unit cap when no waiver is cited (signal: the mod-check loop reviewed a 698-line unit without a split or a waiver, and only its hand-back said so; Q-501)
+
+## Brainstorm 2026-12-22 (iteration 2026-12-23-0311 UTC)
+
+Trigger: roadmap Now held one item ready for a brief and has changed since the last brainstorm. Signals read: the four seeds since 2026-12-21, today's six cycle blocks and three health runs, the four loops' hand-backs, the open entries. `docs/working/feature-ideas.md` (the listed idea source) has not changed since 2026-03-23 and added nothing. Three ideas; no new direction.
+
+- Measure why a health run takes about 19 minutes beside running loops, then cut that cost without dropping a check for code changes; joins the Idea on docs-only merges and moves to Next 4 (signal: three full runs on 2026-12-22, one of them red from load alone, each holding a free slot)
+- Put the waiting notes for decision records in front of the owner in one paste; already an Idea, given its fourth note (signal: decision 036's re-run drafted new trigger words the cycle may not write)
+- Do nothing about the briefs that misstate a figure they quote (signal: the decision 036 brief read "1 of 43" as the count of commits touching both sides; the loop caught it, and it is the first seen)
+
+## Brainstorm 2026-12-22, second (iteration 2026-12-23-0454 UTC)
+
+Trigger: roadmap Now changed since today's earlier brainstorm and holds no item ready for a brief of its own (one is held by watches, one rides with the next review brief). Signals read: today's four health runs, the load measurement above on the roadmap's Next 4, the last three cycle blocks. `docs/working/feature-ideas.md` has not changed since 2026-03-23 and added nothing. Three ideas; no new direction, since Next holds two ready items.
+
+- A red health check prints how loaded the machine was, inside this container and outside it (signal: two of four full runs on 2026-12-22 were red from load alone)
+- The dispatch land refuses a brief with no `Dispatched:` line (signal: iteration 2026-12-23-0311 left it off, and the re-dispatch cap read 0)
+- Do nothing about the write guard refusing a scratch copy of the whole repository (signal: a spot-check in iteration 2026-12-23-0359 was refused once; reading the code answered it, and a looser guard would cost more than it saves)
+- Re-dispatch a loop that stopped only because a subagent hung, without an owner entry (signal: Q-427, answered [1], and Q-502, the same stop)
+- A line that only looks like a range is a skip for an answered entry too (signal: the refused-range-line loop, review pass 1)
+- Remove the stray `.apir5-probe*.sh` files from the repo root (signal: the same loop's report)
+- The scrub test's 1200-line run asserts its output holds no control sequence (signal: the scrub-test-load-flake loop's review)
+
+## Brainstorm 2026-12-22, third (iteration 2026-12-23-0709 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds no item ready for a brief of its own, and one build slot is empty. Signals read: this cycle's digest, the roadmap's Ideas, today's stopped loop. `docs/working/feature-ideas.md` has not changed since 2026-03-23 and added nothing. Three ideas.
+
+- Find out whether the sandbox's network proxy drops a live connection (signal: two lines new in this digest's reading of the proxy log, "Task was destroyed but it is pending!" on a connection handler)
+- Take the owner's Idea of splitting the dev-cycle skill into a core and per-step files into Next (signal: the skill loads whole at every wakeup, and most of today's iterations were light passes that skip four of its steps)
+- Do nothing yet about hung review subagents beyond the re-dispatch Idea (signal: Q-427 and Q-502; the proxy brief may find a cause first)
+- A confirming review pass runs its critics even when its fact-check finds errors (signal: the fix-discipline-passes research, 4 of 50 loops)
+- Make the two review-exit texts agree (signal: the same research, item 3; Q-504)
+- Lint 8 files at a time in the health check (signal: the health-run-cost research, 16 s against 55 to 58 s)
+
+## Brainstorm 2026-12-23 (iteration 2026-12-23-0846 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds one item ready for a brief. Signals read: this cycle's digest, the stopped design loop, the transcripts of this session's subagents. `docs/working/feature-ideas.md` has not changed since 2026-03-23 and added nothing. Three ideas.
+
+- Stop build loops hanging on an approval nobody sees (signal: 12 commands held 10 to 87 minutes on 2026-12-23 UTC, two loops lost; replaying them through the write guard gives "ask" for each)
+- Name an agent that has waited over ten minutes on one tool call (signal: watch Q-346 met; the cycle listed those loops as running)
+- Do nothing yet about the clock that steps every 30 seconds (signal: the health-run-cost research; the brief in flight lists which tests it can break first)
+
+## Brainstorm 2026-12-23, second (iteration 2026-12-23-0938 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds no item ready for a brief in this session. Signals read: the stopped guard loop, this session's subagent transcripts, the digest. Three ideas.
+
+- Build briefs that need no web page say "fetch nothing" (signal: one session-wide mark held 13 commands and stopped three builds)
+- The check for a waiting agent looks for any call with no result, not at the last line (signal: the loop in Q-506 misread a pending call as finished)
+- Do nothing to fill the free slot: three finished units already wait for the owner's merge answer, and each review unit adds another (signal: Q-500, Q-501 and Q-503 open since 2026-12-22)
+- The gate's review line says how many ambers it closed only on a revisit note, instead of "none open" (signal: Q-507's rubric has row A13 marked Open, and `--check` printed "0 red and 13 amber rows, none open")
+- The runtime-log digest counts `Too many open files` lines on their own, not as a dead pinned address (signal: the held-relays research doc, "For the dev cycle" item 3; only worth it if that change merges)
+
+## Brainstorm 2026-12-23, third (iteration 2026-12-23-1611 UTC)
+
+Trigger: roadmap Now holds no item ready for a brief and has changed since the last brainstorm (its two ready items were briefed at iteration 2026-12-23-1536). Signals read: this session's agents and their session IDs, the two builds in progress, the open entries, the Ideas, the seeds below the last heading; the idea source in `docs/dev-cycle.md` was not re-read, since nothing has changed it today. Three ideas.
+
+- Fill the free slot with the parallel lint, already in Ideas (signal: it is measured, needs no owner answer and merges itself; ten finished or stopped units and choices already wait for the owner)
+- Say that `/clear` ends the write guard's web-fetch mark, and check it by the current session ID (signal: two builds held for "a new session" were released by the owner's `/clear`; the task folder still names the old, marked ID)
+- Do nothing to add review units while the owner's queue is this long (signal: ten open judgment entries, the oldest from 2026-12-14)
+
+## Brainstorm 2026-12-23, fourth (iteration 2026-12-23-1739 UTC)
+
+Trigger: roadmap Now changed since the last brainstorm and holds no item ready for a brief (its one ready item was briefed at iteration 2026-12-23-1655). Signals read: this digest, the refused merge of Q-503, the full health check's warnings, the Ideas, the seeds below the last heading; the idea source in `docs/dev-cycle.md` (`docs/working/feature-ideas*.md`) has not changed since 2026-03-23 and added nothing. Three ideas.
+
+- Compare the failure-pattern numbers of the branches waiting to merge before asking the owner (signal: Q-500 and Q-503 both took FP-214, so an approved merge was refused and asked again as Q-510)
+- Clear or retire the three persona-age warnings in the health check (signal: printed on every run, 234 days against a limit of 180)
+- Do nothing to add work now: all three slots are full, and the two items held for the owner need only Q-510 (signal: this digest's section 5)
+
+## Brainstorm 2026-12-23, fifth (iteration 2026-12-23-1852 UTC)
+
+Trigger: Now holds no item ready for a brief and has changed since the fourth, and one of three build slots is free. Read: this digest, the Ideas, the last three builds' "For the dev cycle" sections; the idea source in `docs/dev-cycle.md` has not changed since 2026-03-23. Three ideas.
+
+- Close three small test gaps in one build: the in-loop deadline checks of the first-open check, the network profiles' comment lines, the scrub test's long line (signal: three finished builds each named one and none was large enough for a brief alone)
+- Give each health run a view of only its own processes, or make every test that needs a real hidden process take a shared lock (signal: a build's reproduction of the T92 leak failed the cycle's own health check at 331c608e; the running fix may settle this, so nothing is filed yet)
+- Do nothing about the persona-age warnings until a session with web access is free: re-sampling needs it, and builds share this session's web-fetch mark (signal: three warnings on every health run)
+
+## Brainstorm 2026-12-23, sixth (iteration 2026-12-23-1947 UTC)
+
+Trigger: Now holds no item ready for a brief and its text has changed since the fifth, and two of three build slots are free. Read: this digest, the Ideas, the two newest builds' "For the dev cycle" sections; the idea source in `docs/dev-cycle.md` has not changed since 2026-03-23. Three ideas.
+
+- Close the places where the health check still stops or skips without a word, in one build (signal: the missing-tools build named four, and the parallel-lint build one)
+- Refuse a test that hides a process from every reader (signal: T92 did, and other installer tests failed for it; only a comment in `test/install-host.bats` now says not to)
+- Do nothing about `override-log-prefilter.py` missing from this container: the next release brings it (signal: a review build ran main's copy instead)

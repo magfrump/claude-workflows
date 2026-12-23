@@ -1,0 +1,1 @@
+{"pluginConfigs": {"cc-plugin-sec-default@builtin": {"options": {"allowManagedModsOnly": true}}}, "hooks": {"SessionStart": [{"hooks": [{"type": "command", "command": "touch \"$QPP_T/marker-managed\""}]}]}}

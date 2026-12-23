@@ -539,6 +539,32 @@ shim() {
     want "$(sect '### 6. Roadmap')" "one whose own text calls its friction closed (fixed another way, nothing open), the ${q}6.${q} line giving that reason and the commit or entry that closed it" || return 1
 }
 
+@test "SKILL.md bounds review by choice to a reason the merge entry's answer can still change, puts the needs-the-owner test before the act, and leaves a brief merged in step 7 for the next iteration to move (brief 2026-12-15-bound-review-by-choice)" {
+    K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    # Step 8: what a by-choice reason is, the one example, what is not a reason (each with why), review without the
+    # sentence for a refused path, self-merge without a reason, and the two forms on the record.
+    a="$(sect '### 8. Build briefs')"
+    for f in "says why in one sentence holding ${q}review by choice:${q}. Its reason is something the owner's answer to the merge entry can still change: a real choice of theirs about the finished work (whether it lands at all, or in what form) that no answer or decision of theirs has settled, the sentence naming the choice and which of **[2] drop** and **[3] changes needed** it could end in" \
+        "an answer of theirs that asks to see the unit before it lands is one, quoted with its PATH:LINE" \
+        "These are not reasons: quota the loop will spend (it is spent before the entry is filed, so no answer to the entry can stop it; a spend that needs the owner is asked before the brief is written, by the Rules' \"One decision per entry\")" \
+        "a finding that may later lead to a change in what is theirs (the later unit that makes that change has its own policy line, from the rules above)" \
+        "and the kind of path the work changes, or how many sessions run it (beyond the floor, the owner's ${q}Self-merge never:${q} line says which kinds of path wait for them, and a glob to add there, for a file that runs on their host or for any other kind, is its own question)" \
+        "A path the floor or a never glob refuses is not a choice: that brief is review without the sentence, and the record's ${q}8.${q} line gives the path or the rule that refuses it, as ${q}(review: REASON)${q}." \
+        "A merge entry costs the owner a read and holds finished work until they answer, so a brief with no such reason is written ${q}Policy: self-merge${q}." \
+        "The record's ${q}8.${q} line gives each by-choice brief's reason inside its ${q}briefs:${q} text, in a parenthesis of its own directly after the brief's path, ${q}(review by choice: REASON)${q}, never the bare words or a clause of a longer parenthesis, so the reasons can be counted from the records alone."; do
+        want "$a" "$f" || return 1; done
+    # The paragraph sits below the block the brief convention is fingerprinted from, which ends at this line.
+    e="$(grep -n "line a loop's merge changes\." "$K" | cut -d: -f1)"; c="$(grep -n 'review by choice:' "$K" | head -1 | cut -d: -f1)"
+    [ -n "$e" ] && [ -n "$c" ] && [ "$c" -gt "$e" ] || { echo "by-choice text at line ${c:-none}, block end at ${e:-none}"; return 1; }
+    # The Rules: the test is for asking before an act; the brief's policy and --merge decide whether a merge
+    # waits; a pick is tested where a merge entry names it, and only named for a self-merged brief.
+    r="$(awk '/^- \*\*One decision per entry\*\*/ { on = 1; print; next } on && /^(- \*\*|## |\*\*)/ { exit } on' "$K" | tr '\n' ' ' | tr -s ' ')"
+    want "$r" "is applied, one line quoting it with its PATH:LINE. The test governs asking before an act (a spend, an edit to what is theirs), while an answer can still stop it, not the merge of work already done: the brief's policy (step 8) and ${q}--merge${q} (step 7) decide whether that waits for them; a loop's pick is still put to it where a merge entry names it, and a self-merged brief's pick is named under its ${q}merged${q} line (step 7)." || return 1
+    # Step 6 (the rider): a brief step 7 merged is moved by the next iteration, whose worktree holds main's copy of it.
+    want "$(sect '### 6. Roadmap')" "A brief step 7 merges this iteration is not moved in it: it reads ${q}done${q} only on main, WT's copy still reads ${q}Status: open${q}, and a ${q}git mv${q} still staged when main is merged into WT makes that merge refuse. The next iteration's check moves it, in a worktree made from that main." || return 1
+}
+
 @test "SKILL.md reader-tests a high-stakes owner entry before it lands, by two stated tests, once per iteration, never holds the entry, never renumbers options or edits loop text, and lands its run folder (brief 2026-12-03-reader-test-high-stakes-entries)" {
     K="$REPO_ROOT/skills/dev-cycle/SKILL.md"; q=$'\x60'
     want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
@@ -610,8 +636,8 @@ shim() {
 
 @test "SKILL.md step 0.1's image-lag paths are GATE_CODE's, on one line of their own: a GATE_CODE change fails here until this test's literal is updated, and a listed path that is not gate code fails (U4c i2 architecture 1)" {
     g="$(bash -c 'source "$1"; printf %s "$GATE_CODE"' _ "$REPO_ROOT/scripts/lib/dev-cycle-read.sh")"
-    P="scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/"
-    [ "$g" = '^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/' ] || { echo "GATE_CODE changed: update step 0.1's PATHS line and this test: $g"; return 1; }
+    P="scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh"
+    [ "$g" = '^scripts/(build-loop|d6|dev-cycle|questions)\.sh$|^scripts/lib/|^skills/dev-cycle/|^devcontainer-config/cc-(exit-scan|gitdir)\.sh$' ] || { echo "GATE_CODE changed: update step 0.1's PATHS line and this test: $g"; return 1; }
     q=$'\x60'
     [ "$(grep -cxF "   $q$P$q" "$REPO_ROOT/skills/dev-cycle/SKILL.md")" -eq 1 ] || { grep -n 'scripts/build-loop.sh scripts/' "$REPO_ROOT/skills/dev-cycle/SKILL.md"; return 1; }
     for p in $P; do [[ "$p" =~ $g || "${p}x" =~ $g ]] || { echo "not GATE_CODE: $p"; return 1; }; done
@@ -695,7 +721,7 @@ shim() {
     # Main's tip with gate code, or an installer, the entry did not describe: each entry in turn, so a path the loop does not compare shows.
     git checkout -q main; T="$(git rev-parse HEAD)"
     for p in $L; do
-        if [[ "$p" == */ ]]; then echo b > "${p}x"; else echo b >> "$p"; fi
+        if [[ "$p" == */ ]]; then echo bb > "${p}x"; else echo b >> "$p"; fi
         commit_all "after M"; both "$R" "$M" nope "$(stale "$p" "$M")"; git reset -q --hard "$T"
     done
     # Reads that fail refuse: a gate file gone (from HEAD, then from both sides), an M this clone lacks (every path),
@@ -740,7 +766,7 @@ shim() {
             "$1" "$v"; [ ! -e "$I" ] || { echo "$st: installed with a break before word $i, ${ws[i]}, and $1"; return 1; }
         done
     }
-    echo b > scripts/lib/x; commit_all "after M"; broken "gate code after M" piped typed; git reset -q --hard "$T"
+    echo bb > scripts/lib/x; commit_all "after M"; broken "gate code after M" piped typed; git reset -q --hard "$T"
     git checkout -q feat; broken "off main's tip" typed piped; git checkout -q main
     # Planted state, as a sandbox session could leave in the host checkout's .git: the paste runs none of it. The same
     # state is live: git status starts the fsmonitor, and a checkout (what the pinned paste asked for) runs the hooks.
@@ -757,7 +783,7 @@ shim() {
     a="$(sect '### 0. Start and digest')"
     for f in "which refuses until the host checkout is at main's tip" "and the one paste, alone on one line of a fenced block," "The paste runs from a checkout at main's tip" \
         "It refuses, saying which, a checkout that is not at main's tip, and gate code or an installer that is not M's" \
-        "with A, M (all 40 hex digits) and PATHS written out" "Keep its shape: the installer runs only after all nine checks counted" \
+        "with A, M (all 40 hex digits) and PATHS written out" "Keep its shape: the installer runs only after all eleven checks counted" \
         "each count and the installer sit inside an ${q}if$q or the ${q}case$q, never after a bare ${q}&&$q or an ${q}exit$q" "the whole of it is one quoted word" \
         "Every iteration writes the paste again from its M, in the ${q}image-lag$q entry and in an open ${q}image-off-main$q entry (a stop repeats it in its final message)" "step 7 runs this image check again after a merge" \
         "is installed without being listed in the entry" "is ${q}rev-parse$q inside ${q}\$( )$q, which runs no hook, fsmonitor or pager" "a checkout to reach main's tip included"; do
@@ -846,6 +872,41 @@ shim() {
         [[ "$s" == *"$f"* ]] || { echo "missing: $f"; echo "$s"; return 1; }
     done
     [[ "$s" != *"health check from WT"* ]] || { echo "$s"; return 1; }
+}
+
+@test "SKILL.md starts the health check in step 1 without waiting, and skips it only on a recorded pass at the same SHA with nothing but chore commits since (brief 2026-12-23-dispatch-before-health-ends)" {
+    q=$'\x60'; s="$(sect '### 1. Health and cleanup')"
+    want() { [[ "$1" == *"$2"* ]] || { echo "missing: $2"; return 1; }; }
+    for f in "in the background, and go on without waiting: the ${q}1.${q} line reads ${q}health check running at W${q}" "step 10 waits for the result once it has dispatched" \
+        "The check is skipped only when step 0.2 listed only ${q}chore${q} lines and no ${q}refuse${q} line (cycle lands carry no code) and the previous block" \
+        "read from the default branch and never from WT" "its ${q}1.${q} line reads ${q}passed at P${q} or ${q}unchanged since P${q}; or its ${q}1.${q} line reads ${q}running at P${q} and its ${q}10.${q} line opens, right after the ${q}10. dispatch:${q} label, with ${q}health check passed at P${q}, the same P" \
+        "Anything else runs the check: a commit since that is not ${q}chore${q}, another SHA, ${q}failed at${q}, ${q}not run${q}, no result (a session that ended first), or ${q}passed at${q} later in the ${q}10.${q} line." \
+        "A stop at any step while it runs stops the check, its whole process group (${q}kill -- -PGID${q})" "then removes HC with ${q}worktree remove --force${q}" "which step 10 records as ${q}not run${q}"; do want "$s" "$f" || return 1; done
+    # Nothing in the skill still waits for the check before step 10, or records its result on the 1. line.
+    a="$(tr '\n' ' ' < "$REPO_ROOT/skills/dev-cycle/SKILL.md" | tr -s ' ')"
+    for f in "wait for it to finish before steps" "health check <passed at MAIN" "record that and skip the step's check"; do [[ "$a" != *"$f"* ]] || { echo "stale: $f"; return 1; }; done
+    grep -qxF '1. health and cleanup: <done>; health check <running at W / unchanged since P / skipped: reason>' "$REPO_ROOT/skills/dev-cycle/SKILL.md"
+    grep -q '^10\. dispatch: <first, once a check the 1\. line calls running ends: health check passed at SHA / failed at SHA / not run: REASON, ended UTC TIME;> <per brief: ' "$REPO_ROOT/skills/dev-cycle/SKILL.md"
+    for f in "→ 10 dispatch, land → wait for 1's health check, land its result → final message" "(not on the end of its health check)" "unless a recorded health check pass covers M (of M itself, or with only ${q}chore${q} commits since), a line giving the last commit that passed, any later result" "and that what merged after that pass is not checked; while step 1's check of W runs, also that the day's record will give its result, for W only" "or had its check's result refused (step 10; its branch not in main), merge the commit" "only for what steps 0.1 (the last pass and any later result), 0.5, 1," "and step 10 (a failed check's fix brief): ${q}0.${q} (a refused result), ${q}1.${q}, ${q}4.${q}, ${q}7.${q} and ${q}10.${q} lines" "the next iteration starts at once when a build loop's notification read during this one's waits is not collected yet, or a slot is free for a failed check's fix brief that step 10 can dispatch. Otherwise, with a loop running"; do want "$a" "$f" || return 1; done
+}
+
+@test "SKILL.md step 10 dispatches, lands, waits for the health check, then always lands its result at the head of the 10. line (brief 2026-12-23-dispatch-before-health-ends)" {
+    q=$'\x60'; s="$(sect '### 10. Dispatch')"; rest="$s"
+    # The order: each of these is found after the one before it.
+    for f in "start one background subagent" "Then land again as step 9 does (1 to 4): the briefs' ${q}Dispatched:${q} lines" "now wait for the check inside this iteration, never by a wakeup" \
+        "Remove HC (step 0.3's form)." "Then write the result on the ${q}10.${q} line" "Land as step 9 does (1 to 4), always" "Then remove WT" "**Final message**"; do
+        [[ "$rest" == *"$f"* ]] || { echo "missing, or out of order: $f"; return 1; }
+        rest="${rest#*"$f"}"
+    done
+    for f in "When the ${q}1.${q} line reads ${q}running at${q}, and whether or not anything was dispatched" "Exit 0 alone is a pass (a red run whose failure then passes alone stays ${q}failed at${q})" \
+        "right after its label and before any dispatch, all on that one line: ${q}health check passed at SHA${q}, ${q}health check failed at SHA${q}" "or ${q}health check not run: REASON${q} (exit 75, or a run that ended without a verdict), with ${q}ended UTC TIME${q}, SHA being the ${q}1.${q} line's in full" \
+        "The ${q}1.${q} line stays as it landed: ${q}--cycle-diff${q} refuses a change to it." "this land is never skipped or left for the next block. Refused, the result counts as not recorded, and the next iteration decides by the block that is then last on main." "put main's copy of the record back (${q}git -C WT checkout refs/heads/main -- RECORD${q}) and commit" "its ${q}0.${q} line gives this result in the same words" \
+        "A red fast set stops the slow one, so then run that apart before HC goes" "under the check's own lock" "env HEALTH_CHECK_LOCK_HELD=1 scripts/run-tests.sh --slow --jobs 8 )${q} (exit 75: the slow set did not run, and the result says so)" \
+        "gets a fix brief now" "which takes the next free slot, ahead of all others" "its path and any review reason go on the ${q}10.${q} line, as the ${q}8.${q} line stays as it landed" "first the fix brief that the newest ${q}10.${q} line (or, after a refused land, ${q}0.${q} line) reading ${q}health check failed at${q} names, while it is open and absent or sent back, then briefs step 7 sends back, then absent ones" \
+        "Unless it passed, a release entry this iteration wrote (step 0.1) is corrected to say so." "names what this iteration merged and dispatched before it did" \
+        "(those two lines go with the check's result below or, with no check running, join the next iteration's block)"; do
+        [[ "$s" == *"$f"* ]] || { echo "missing: $f"; return 1; }
+    done
 }
 
 @test "SKILL.md puts WT, HC and GT under WTB from --worktree-base, never under .claude/, and keeps a file write apart from what depends on it (brief 2026-11-19-worktrees-outside-dot-claude)" {
@@ -1045,6 +1106,57 @@ blk() { printf '%s\n' "## Iteration 2026-10-11-$1" "Branch: chore/dev-cycle-2026
     [ "$status" -eq 0 ] && [[ "$output" == "landed $B "* ]] || { show; return 1; }
 }
 
+@test "a cycle record's landed 10. line takes the health check's result, its 1. line never does, and the iteration's three lands all read chore (brief 2026-12-23-dispatch-before-health-ends)" {
+    R=docs/working/cycles/cycle-2026-10-12.md; B=chore/dev-cycle-2026-10-12; S="$(git rev-parse main)"
+    git checkout -q -b "$B"
+    # land_ok: commit the record and land it; the output line names B.
+    land_ok() { git add -A; cd_is ok; commit_all "$1"; bl --land-cycle --main "$(git rev-parse main)"; [ "$status" -eq 0 ] && [[ "$output" == "landed $B "* ]] || { show; return 1; }; }
+    # Step 9's land, then step 10's: the check still running.
+    mkdir -p "${R%/*}"; { echo '# Cycle 2026-10-12'; echo; printf '%s\n' '## Iteration 2026-10-12-0100' "Branch: $B" "Main at: $S" '### Steps' "1. health and cleanup: done; health check running at $S" '9. land: this commit.' '10. dispatch: (after the land)' '### Paths landed' '### Roadmap diff'; } > "$R"
+    land_ok first
+    sed -i 's/^10\. dispatch: .*/10. dispatch: x dispatched 1, task a1, lock UTC 2026-10-12T01:05:00Z/' "$R"; land_ok dispatch
+    L="refuse $R: the base's last block (## Iteration 2026-10-12-0100) changed other than its 9. land: and 10. dispatch: lines and lines added under its ### Paths landed; an iteration only appends its own block"
+    # The result on the 1. line, or on a line of its own, refuses: with the 10. line right or not.
+    sed -i "s/health check running at/health check passed at/" "$R"; git add -A; cd_is "$L"
+    sed -i "s/^10\. dispatch: /&health check passed at $S, ended UTC 2026-10-12T01:20:00Z; /" "$R"; git add -A; cd_is "$L"; git reset -q --hard
+    sed -i "/^10\. dispatch: /a health check passed at $S" "$R"; git add -A; cd_is "$L"; git reset -q --hard
+    # At the head of the 10. line it lands, a failure and a run that checked nothing as well as a pass.
+    for r in "failed at $S (x.bats; fix brief y)" "not run: exit 75" "passed at $S"; do
+        sed -i "s/^10\. dispatch: /&health check $r, ended UTC 2026-10-12T01:20:00Z; /" "$R"; git add -A; cd_is ok
+        [[ "$r" == passed* ]] || git reset -q --hard
+    done
+    land_ok result
+    git show "main:$R" | grep -qxF "10. dispatch: health check passed at $S, ended UTC 2026-10-12T01:20:00Z; x dispatched 1, task a1, lock UTC 2026-10-12T01:05:00Z"
+    git show "main:$R" | grep -qxF "1. health and cleanup: done; health check running at $S"
+    # So the next iteration sees chore commits alone.
+    bl --main-log "$S"; [ "$status" -eq 0 ] && [ "${lines[0]}" = "main $(git rev-parse main) 3" ] && [ "$(grep -c '^chore ' <<<"$output")" -eq 3 ] || { show; return 1; }
+}
+
+@test "a result refused because another session's block landed meanwhile: with main's copy of the record put back, the commit merges into the next iteration, which lands with what else it carried (brief 2026-12-23-dispatch-before-health-ends)" {
+    R=docs/working/cycles/cycle-2026-10-12.md; B=chore/dev-cycle-2026-10-12-0100; N2=chore/dev-cycle-2026-10-12-0300
+    block() { printf '%s\n' "## Iteration ${1#chore/dev-cycle-}" "Branch: $1" 'Main at: x' '### Steps' "1. health and cleanup: done; health check running at x" '9. land: this commit.' '10. dispatch: none' '### Paths landed'; }
+    git checkout -q main; mkdir -p "${R%/*}"; { echo '# Cycle 2026-10-12'; echo; block "$B"; } > "$R"; commit_all first
+    git checkout -q -b "$B"; sed -i 's/^10\. dispatch: /&health check failed at x; /' "$R"; echo fix > docs/working/fix.md; commit_all result
+    git checkout -q main; { echo; block chore/dev-cycle-2026-10-12-0200; } >> "$R"; commit_all other
+    git checkout -q "$B"; git merge -q --no-edit main
+    cd_is "refuse $R: the base's text before its last ## Iteration block changed (an earlier block dropped or edited); an iteration only appends its own block"
+    git checkout refs/heads/main -- "$R"; commit_all restore; C="$(git rev-parse HEAD)"
+    git checkout -q -b "$N2" main; git merge -q --no-edit "$C"; { echo; block "$N2"; } >> "$R"; git add -A; cd_is ok; commit_all next
+    bl --land-cycle --main "$(git rev-parse main)"; [ "$status" -eq 0 ] && [[ "$output" == "landed $N2 "* ]] && [ "$(git show main:docs/working/fix.md)" = fix ] || { show; return 1; }
+}
+
+@test "SKILL.md's command for the slow set run apart takes the health check's own lock, waits a bounded time for a holder, and tells the suites it is held (brief 2026-12-23-dispatch-before-health-ends)" {
+    c="$(grep -oE '\( cd HC && flock [^`]*\)' "$REPO_ROOT/skills/dev-cycle/SKILL.md")"; [ "$(wc -l <<<"$c")" -eq 1 ]
+    # The lock file is the one health-check.sh takes.
+    grep -qF 'health-check.lock' "$REPO_ROOT/scripts/health-check.sh" && [[ "$c" == *'/health-check.lock"'* && "$c" == *'flock -w 3600 -E 75 -o '* ]]
+    git worktree add -q --detach HC main; mkdir -p HC/scripts
+    printf '%s\n' '#!/bin/sh' 'echo "ran $* held=$HEALTH_CHECK_LOCK_HELD"' > HC/scripts/run-tests.sh; chmod +x HC/scripts/run-tests.sh
+    # The skill's own fixed line, run as written but for a one-second wait.
+    printf '%s\n' "${c/-w 3600/-w 1}" > apart.sh
+    run bash apart.sh; [ "$status" -eq 0 ] && [ "$output" = "ran --slow --jobs 8 held=1" ] || { echo "$status $output"; return 1; }
+    run flock -o "$(git rev-parse --absolute-git-dir)/health-check.lock" bash apart.sh; [ "$status" -eq 75 ] && [ -z "$output" ] || { echo "$status $output"; return 1; }
+}
+
 # legacy: the questions files questions.sh init writes, plus an owner entry (Q-001) and three legacy
 # routes registry line questions-owner-routes-040 matches (Q-002 an open watch, Q-003 a closed one with
 # its answer, Q-004 agent work), on main; then a chore branch. GONE ID: the gone refusal for ID.
@@ -1237,6 +1349,15 @@ $(UF Q-002 questions-archive.md)" --main "$M"
     run --separate-stderr bash "$REPO_ROOT/scripts/dev-cycle.sh" --check-answer Q-001 Q-002
     [ "$output" = "keep Q-001
 drop Q-002" ] || { show; return 1; }
+}
+
+@test "--cycle-diff takes a --file-answered close of an entry a range line answers, citing the range's line; a refused range closes nothing (brief 2026-12-15-answers-file-range-line)" {
+    fa; git checkout -q main; printf '%s\n' '# answers' 'Q-001..002: [1]' 'Q-007..7: [1] or so' > "$A"; commit_all range
+    git checkout -q chore/dev-cycle-2026-10-12; git reset -q --hard main
+    close Q-001 "$(FL Q-001 1 2)"; cd_is "$(UF Q-001)"; cd_is ok --file-answered Q-001
+    close Q-002 "$(FL Q-002 1 2)"; cd_is ok --file-answered Q-001 --file-answered Q-002; git reset -q --hard
+    close Q-002 "$(FL Q-002 2 2)"; cd_is "refuse docs/working/questions.md: Q-002's closing line \"$(FL Q-002 2 2)\" is not \"$(FL Q-002 1 2)\", which --check-answer's \"keep Q-002 from $A:2\" on the default branch gives" --file-answered Q-002; git reset -q --hard
+    close Q-007 "$(FL Q-007 1 3)"; cd_is "refuse docs/working/questions.md: Q-007 is in --file-answered, but --check-answer reads \"skip Q-007: $A:3, a range line, answers with something other than one plain option ([1], [2] or [3], nothing after it), so it is not read for Q-007\" on the default branch, not keep, drop or done from an answers file" --file-answered Q-007
 }
 
 @test "--cycle-diff refuses a --file-answered close of any other shape, naming the gap (brief 2026-12-09-answers-file-close-line)" {

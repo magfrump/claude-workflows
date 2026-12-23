@@ -23,7 +23,10 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-322](#q-322--quarterly-threat-model-walkthrough-due) | deferred | Q-322: met — the owner's T12 verdict came first (Q-327 [2], `docs/human-author/answers-11-20-26.txt` line... | 2026-11-19 |
 | [Q-351](#q-351--threat-model-walkthrough-2027-q1-due) | deferred | Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` entry when it falls due (Q-3... | 2026-11-20 |
 | [Q-382](#q-382--self-merge-briefs-after-review-answer) | deferred | Q-382: met — `docs/working/questions-archive.md` on main (8532febe) holds the heading for Q-377, and the ... | 2026-11-25 |
-| [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the Android egress profile allows... | 2026-12-01 |
+| [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, ... | 2026-12-01 |
+| [Q-496](#q-496--git-exec-state-release-checks) | deferred | Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the... | 2026-12-22 |
+| [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's e... | 2026-12-22 |
+| [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, ... | 2026-12-23 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -33,15 +36,22 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-331](#q-331--write-guard-claude-worktree-live-check) | trigger | Record the live check of the write-guard fix in 61122f34 (Q-326 [1]: `hooks/guard-trusted-writes.py` judges... | 2026-11-20 |
 | [Q-334](#q-334--constraint-cited-routing-revisit) | trigger | Reopen "a judgment entry's 'Why it's yours' quotes the constraint it relies on" if a second case appears of... | 2026-11-20 |
 | [Q-338](#q-338--parked-shell-removal-observable) | trigger | Q-338: met — all six build loops this session dispatched on 2026-11-26 were each refused one Bash call wi... | 2026-11-20 |
-| [Q-346](#q-346--loop-idle-on-unanswered-tool-call) | trigger | Reopen philosophy-research's harness feedback F-020 (a background subagent blocks silently on a write that ... | 2026-11-20 |
+| [Q-346](#q-346--loop-idle-on-unanswered-tool-call) | trigger | Q-346: met — the last transcript lines of two review subagents are Bash `tool_use` calls with no result u... | 2026-11-20 |
 | [Q-347](#q-347--second-toolchain-cache-loss) | trigger | Bring back a per-project cache volume (belegarth-herald's harness feedback F-013: toolchain caches wiped on... | 2026-11-20 |
 | [Q-355](#q-355--decision-040-asks-per-day) | trigger | Q-355: met — its third condition: among the 32 merge entries opened from 2026-11-20 to 2026-11-25 (counte... | 2026-11-20 |
-| [Q-381](#q-381--asks-load-after-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-11-25 |
+| [Q-381](#q-381--asks-load-after-rerun) | trigger | Q-381: met — `docs/working/weekly/2026-12-21.md` read at d738557c: 26 merge entries for 26 landings, and ... | 2026-11-25 |
 | [Q-387](#q-387--live-verify-trailer-gap) | trigger | Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit lands on main that changes ... | 2026-11-26 |
 | [Q-413](#q-413--approval-carry-build-trigger) | trigger | Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-carries-to-unchanged-tip.md`... | 2026-12-02 |
 | [Q-446](#q-446--merge-approval-revisit-3) | trigger | Ask again whether a gate-only build-loop change may land with the release paste as your approval, if merge ... | 2026-12-09 |
 | [Q-457](#q-457--linux-sandbox-new-repositories) | trigger | Has Claude Code shipped a Linux way for sandboxed sessions to create and commit in new or foreign git workt... | 2026-12-14 |
-| [Q-476](#q-476--claude-code-version-moves-past-2-1-347) | trigger | Has the container's Claude Code moved past 2.1.347? Three probes merged on 2026-12-14 hold for that version... | 2026-12-14 |
+| [Q-476](#q-476--claude-code-version-moves-past-2-1-347) | trigger | Q-476: met — the container's Claude Code is 2.1.348 (`/usr/local/share/npm-global/lib/node_modules/@anthr... | 2026-12-14 |
+| [Q-482](#q-482--by-choice-briefs-after-the-bound) | trigger | After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle... | 2026-12-15 |
+| [Q-489](#q-489--claude-code-version-moves-past-2-1-348) | trigger | Q-489: met — `claude --version` in the container printed `2.1.354 (Claude Code)` on 2026-12-21 (iteration... | 2026-12-15 |
+| [Q-492](#q-492--claude-code-version-moves-past-2-1-354) | trigger | Has the container's Claude Code moved past the version the 2026-12-22 probe re-run measured (2.1.354 when i... | 2026-12-21 |
+| [Q-494](#q-494--managed-mods-file-seen-working) | trigger | Has the root-owned settings file that refuses mods been seen working in a real image? | 2026-12-21 |
+| [Q-498](#q-498--asks-load-after-second-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-12-22 |
+| [Q-499](#q-499--merge-entries-nothing-forced) | trigger | Does the owner still get a merge entry for a branch that could have merged itself, with no reason that the ... | 2026-12-22 |
+| [Q-509](#q-509--dispatch-before-check-ends-works) | trigger | Does the dev cycle now start builds before its health check ends? | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
@@ -140,16 +150,6 @@ Reopen "a judgment entry's 'Why it's yours' quotes the constraint it relies on" 
 - **When it fires:** brief the doc's runner-up as a review brief: one clause added to the global instructions' "Gloss every reference" rule (`global-instructions/CLAUDE.md`), so an entry that relies on a constraint quotes its line. Then close this watch.
 - **Interim:** no rule; entries follow the existing gloss rule. Held here, not as a decision-log row, because `docs/decisions/` is the owner's file and the cycle does not write it.
 
-### Q-346 · loop-idle-on-unanswered-tool-call
-**Needs:** trigger · **Opened:** 2026-11-20 · **Status:** OPEN
-
-Reopen philosophy-research's harness feedback F-020 (a background subagent blocks silently on a write that needs approval) if a build loop is seen idle on an unanswered tool call again.
-
-- **Read:** `docs/working/research-2026-11-20-harness-feedback-triage.md`, section "philosophy F-020": its trigger (worktrees under `.claude/` plus web taint) is fixed by 61122f34 and b3e25cf1, both in the installed image; what remains is that the orchestrator cannot see a pending approval, with step 7's two-hour stall rule as the backstop.
-- **Condition:** a cycle record, a loop's hand-back or a harness-feedback entry reports a subagent whose last transcript line is a `tool_use` with no result while the loop shows as running.
-- **When it fires:** a brief for the transcript-tail check the triage names as the fix.
-- **Interim:** the stall rule stops such a loop after two hours with no new tip.
-
 ### Q-347 · second-toolchain-cache-loss
 **Needs:** trigger · **Opened:** 2026-11-20 · **Status:** OPEN
 
@@ -165,29 +165,11 @@ Bring back a per-project cache volume (belegarth-herald's harness feedback F-013
 
 Bring the next quarterly threat-model walkthrough back as a `you: walkthrough` entry when it falls due (Q-340 [1]: one each quarter).
 
-- **Read:** `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md` (the first one's table, checks and script); Q-350 (the first walkthrough).
+- **Read:** `docs/working/research-2026-11-20-threat-model-walkthrough-prep.md` (the first one's table, checks and script); `docs/working/research-2026-12-22-threat-model-checks-refresh.md` (replaces checks C2, C3 and C8, row R2, row R8's trigger and the "4-7 | R2" script line; the entry filed in February names it too, and its Time line says that a session runs C2 and C3 beforehand); Q-350 (the first walkthrough).
 - **Condition:** the first cycle iteration on or after 2027-02-20.
 - **When it fires:** refresh the table from the decision records and questions files since the last walkthrough (a research brief like the first), file the entry, and open the next quarter's watch. Then close this one.
 - **Also revisit:** R12 (constraints-builder trusts the repo's git config), since the owner expects multi-author repos in 2027Q1 (Q-350 R12 [1]); see roadmap Next 4, multi-author repo setups.
 - **Interim:** nothing is scheduled; Q-350 is the current walkthrough.
-
-### Q-381 · asks-load-after-rerun
-**Needs:** trigger · **Opened:** 2026-11-25 · **Status:** OPEN
-
-Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was answered "no change" twice: `docs/working/research-2026-11-20-reopen-040-asks-per-day.md`, then `docs/working/research-2026-11-25-rerun-040-asks-research.md` (below, "the second doc").
-
-- **Read:** the second doc, section 3 (each number and its command) and section 7 (the decision).
-- **When condition 1 is read:** at every step 3 (watched questions) that runs.
-- **When conditions 2 to 4 are read:** at the first step 3 that runs and finds, on main, a weekly digest file `docs/working/weekly/DATE.md` with DATE later than 2026-11-20 that no dated line in this entry names. The files dated 2026-11-20 and earlier are never read. With more than one such file, each is read in that step, oldest DATE first. Each reading adds one dated line to this entry, met or not: the file, C, T, D1, D2, M, L, R, B and the entry IDs counted in B. If a command below fails, no line is added, the cycle record says why, and the reading is tried again at the next step 3 that runs.
-- **C, T, D1 and D2:** C is the commit that added the digest file: `git log --first-parent --diff-filter=A --format=%H -1 main -- docs/working/weekly/DATE.md`. T is `git rev-parse main` at the reading. D1 and D2 are the two dates in the parentheses `(D1 to D2)` of the digest file's first line. In two cases the dated line says `cannot tell` and nothing is counted for that digest, then or later: that line holds no such pair; D2 is fewer than 6 days after D1. The cycle record says so in one clause, so a dropped week is visible. A longer window is counted whole, against the same bars. If T's author date (`git show -s --format=%as T`) is not later than D2, the window is not over: no line is added, and the reading is tried again at the next step 3 that runs.
-- **Condition 1, the owner's word:** a sentence the owner wrote on or after this entry's Opened date says the asks, the merge entries or reading them are too many, too long or a burden. It counts only when quoted in the closing line with its file and line, from one of: an answer line, or the owner's note under it, in `docs/working/questions.md` or `docs/working/questions-archive.md` on main; a file under `docs/human-author/` in the main checkout, tracked or not, whose name holds a date on or after the Opened date (names there carry month, day and year, as in `answers-11-24-26.txt`); a cycle record under `docs/working/cycles/` that quotes the owner. A sentence in a questions file is dated by the author date of the commit that added its line to main. An option number alone is not such a sentence. Nor is a remark about one named entry (its length, its wording) that does not also speak of asks or merge entries in general.
-- **Condition 2, merge entries per landing:** L is 20 or more and M divided by L is over 0.75. M is the number in the `merge` row, `Opened` column, of `scripts/questions.sh counts --since D1 --until D2`, run in the reading's checkout. L is the number of lines of `git log --first-parent --format='%as %s' T` whose first field is a date from D1 to D2, both included, as git prints it, and whose subject ends with `(build-loop approved merge)` or `(build-loop self-merge)`. A branch asked twice counts twice in M, and an entry still open counts in M. A merge made by hand under another subject is not in L. With L under 20 the condition is not met. By these commands the four digest windows from 2026-10-23 to 2026-11-19 give 14 for 16, 15 for 16, 8 for 24 and 20 for 32.
-- **Condition 3, blocking entries left open:** B is 2 or more. B counts the entries of `docs/working/questions.md` at C (`git show C:docs/working/questions.md`; an entry runs from its `### Q-381 ·` heading to the next `### ` heading) that have both of these. First, a `**Needs:**` line that holds `you: judgment`, `**Status:** OPEN` and an `**Opened:**` date on or before the date five days before D2. Second, at least one line starting `- **Blocks:**` whose text after that label, lower-cased, starts with neither `nothing` nor `none`. An answer the owner gave that is not on main at C leaves the entry open, and it counts. So far: B is 0 at each of the four digests.
-- **Condition 4, choices outnumber merges:** R is 8 or more and R is over M. R is the number in the `real choice` row, `Opened` column, of the same `counts` run that gave M. So far: 3 against 14, 2 against 15, 6 against 8, 12 against 20.
-- **When it fires:** file one agent work item on the roadmap: rerun the second doc's sections 3, 4 and 6, with the same commands, on the window of the digest whose reading met the condition. For condition 1 the window is that of the latest weekly digest on main together with the days after it up to the sentence's date, and the item quotes the owner's sentence. The item carries this entry's Interim until the rerun lands.
-- **Interim:** while this watch is open, its four conditions stand in for decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" (decision 040: the questions doc holds only what waits on the owner). The cycle's pass over revisit triggers (its step 2) records that trigger as answered by the two research docs and this watch, even on days with more than five asks, and does not reopen the decision on it. Watch Q-262 (merge entries per weekly digest) is separate and stays as it is.
-- **2026-12-01 (iteration 2026-12-02-0003 UTC), reading of `docs/working/weekly/2026-12-01.md`:** C 639ad062c866792b5baae7d5ca6c79e24b43b3ab, T c6afa8bad87383ef1da3f0df1827a012e3df5905 (author date 2026-12-01, after D2), D1 2026-11-20, D2 2026-11-30. M 36, L 56 (36/56 = 0.64, not over 0.75): condition 2 not met. R 10, not over M: condition 4 not met. B 0 (Q-388 has a Blocks line but opened 2026-11-26, after 2026-11-25; Q-389 has none): condition 3 not met. Condition 1: no answers file under `docs/human-author/` dated on or after 2026-11-25, and no owner sentence on main since: not met. Not met.
-- **2026-12-09 (iteration 2026-12-09-1920 UTC), reading of `docs/working/weekly/2026-12-09.md`:** C 92e1dc6c04258ae6a0fac288d65b595b5346af55, T e72e38b40c0aa2d8c830ee6eef4253832a7b69f3 (author date 2026-12-09, after D2), D1 2026-12-01, D2 2026-12-08. The digest itself could not print its ask counter (`counts` refused on Q-416, fixed at f32e3bff), so M and R come from `questions.sh counts --since 2026-12-01 --until 2026-12-08` run today. M 27, L 40 (27/40 = 0.675, not over 0.75): condition 2 not met. R 9, not over M: condition 4 not met. B 1 (Q-424): condition 3 not met. Condition 1: not met. Not met.
 
 ### Q-387 · live-verify-trailer-gap
 **Needs:** trigger · **Opened:** 2026-11-26 · **Status:** OPEN
@@ -233,17 +215,28 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-09 (iteration 2026-12-10-0543 UTC):** `scanned 1e385d914a3423a230230dfee7b155ba8d404267..cb4f25454af7c45f9721e3456b833f31822ce660 commits=15 missing=0 next-cursor=cb4f25454af7c45f9721e3456b833f31822ce660`. Not met.
 - **2026-12-10 (iteration 2026-12-10-0820 UTC):** `scanned cb4f25454af7c45f9721e3456b833f31822ce660..86b61f6e2c7e6494c12a0b2a97330bb4fd447cce commits=32 missing=0 next-cursor=86b61f6e2c7e6494c12a0b2a97330bb4fd447cce`. Not met.
 - **2026-12-10 (iteration 2026-12-10-2059 UTC):** `scanned 86b61f6e2c7e6494c12a0b2a97330bb4fd447cce..a405d0f7e4208447c0cae70ec41a1ddd95debfba commits=13 missing=0 next-cursor=a405d0f7e4208447c0cae70ec41a1ddd95debfba`. Not met.
-
-### Q-393 · gradle-fronting-host-probe
-**Needs:** deferred · **Opened:** 2026-12-01 · **Status:** OPEN
-
-Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the Android egress profile allows) routes by Host header to another site it serves, which a sandbox session cannot test.
-
-- **Read:** the egress loop's research doc, `docs/working/research-2026-11-26-egress-android-review-fix-loop.md`, section "For the dev cycle", item 1 (merged with Q-388 at b0570f92); the profile's comment in `devcontainer-config/egress/android.txt`.
-- **At the next release:** on the host, outside any container, run `b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }; for tgt in plugins-artifacts.gradle.org plugins.gradle.org registry.npmjs.org repo.maven.apache.org www.cloudflare.com; do printf '%-30s fronted=[%s] direct=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)" "$(probe "https://$tgt/")"; done; rm -f "$b"` and send back its five lines.
-- **Reading it:** the first line is the control (the name's own Host). On the other four, a `fronted=` that matches that line's `direct=` means the name fronts, and the profile and guide must say so; a refusal on all four means refused for these too. That the last three share a provider's edge with the name is the loop's belief, unverified in the sandbox; the `direct=` column makes the result readable either way.
-- **Closes:** when the five lines are on record here, sent back at a release. If the name fronts, file agent work to correct the profile's comment, `guides/cc-isolated-usage.md` and the RESIDUAL comment in `devcontainer-config/init-firewall.sh` (enforcement files: a review brief with a `Live-verified:` trailer). Either way, that RESIDUAL comment ("…front ends refused (403)", with no limit and no 2026-11-07 result) gets the same agent work, so it says what the probe showed. (Added 2026-12-01, iteration 2026-12-02-0626, from the decision-records loop's "For the dev cycle", `docs/working/research-2026-12-01-decision-records-match-what-runs.md` on its branch.)
-- **Interim:** the profile says the 403s are a refusal for the Hosts tried and that the test does not rule out routing among the front end's own tenants.
+- **2026-12-15 (iteration 2026-12-15-2156 UTC):** `scanned a405d0f7e4208447c0cae70ec41a1ddd95debfba..554c19a732bc1df40ca39f3ce338fd16f35bccb3 commits=295 missing=0 next-cursor=554c19a732bc1df40ca39f3ce338fd16f35bccb3`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0014 UTC):** `scanned 554c19a732bc1df40ca39f3ce338fd16f35bccb3..794e9ce9869581bdd595bb93b50a51c77e4f5029 commits=39 missing=0 next-cursor=794e9ce9869581bdd595bb93b50a51c77e4f5029`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0127 UTC):** `scanned 794e9ce9869581bdd595bb93b50a51c77e4f5029..d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1 commits=17 missing=0 next-cursor=d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0208 UTC):** `scanned d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1..7aae10f7809c19aa71d5beceed42e0e4f43fa7bb commits=13 missing=0 next-cursor=7aae10f7809c19aa71d5beceed42e0e4f43fa7bb`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0252 UTC):** `scanned 7aae10f7809c19aa71d5beceed42e0e4f43fa7bb..54f4eb4cb6615624271a10f1704ada1b7237c52d commits=17 missing=0 next-cursor=54f4eb4cb6615624271a10f1704ada1b7237c52d`. Not met (the auto-approve narrowing, 54f4eb4c, changed a gated hook and carries its trailers).
+- **2026-12-21 (iteration 2026-12-22-0350 UTC):** `scanned 54f4eb4cb6615624271a10f1704ada1b7237c52d..b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c commits=13 missing=0 next-cursor=b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c`. Not met.
+- **2026-12-22 (iteration 2026-12-22-2140 UTC):** `scanned b5cb1e90b8cfe2bb9b02810b939dc752ccfdb51c..6977b1a4240e7f8f5c3ae26ec76f22940eb644b9 commits=72 missing=0 next-cursor=6977b1a4240e7f8f5c3ae26ec76f22940eb644b9`. Not met (the five approved merges change gated files and carry their trailers).
+- **2026-12-22 (iteration 2026-12-23-0141 UTC):** `scanned 6977b1a4240e7f8f5c3ae26ec76f22940eb644b9..4b76eb9d44353bbccb34fe451bb978d6ecf9d87e commits=24 missing=0 next-cursor=4b76eb9d44353bbccb34fe451bb978d6ecf9d87e`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0311 UTC):** `scanned 4b76eb9d44353bbccb34fe451bb978d6ecf9d87e..10a6c6163330d3223f7ba9260e5b0cf312b3cddc commits=28 missing=0 next-cursor=10a6c6163330d3223f7ba9260e5b0cf312b3cddc`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0359 UTC):** `scanned 10a6c6163330d3223f7ba9260e5b0cf312b3cddc..11493706cea2974b858d6a62ba035eb5451d6259 commits=6 missing=0 next-cursor=11493706cea2974b858d6a62ba035eb5451d6259`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0454 UTC):** `scanned 11493706cea2974b858d6a62ba035eb5451d6259..31cd488e45a94c00e23e434ed5ff99da648236cc commits=14 missing=0 next-cursor=31cd488e45a94c00e23e434ed5ff99da648236cc`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0709 UTC):** `scanned 31cd488e45a94c00e23e434ed5ff99da648236cc..952b14ac1036d993d2dbc0aa2b9929ce99f396fa commits=23 missing=0 next-cursor=952b14ac1036d993d2dbc0aa2b9929ce99f396fa`. Not met.
+- **2026-12-23 (iteration 2026-12-23-0815 UTC):** `scanned 952b14ac1036d993d2dbc0aa2b9929ce99f396fa..06bbffe0d469af8e63a94a984974f57958374810 commits=18 missing=0 next-cursor=06bbffe0d469af8e63a94a984974f57958374810`. Not met.
+- **2026-12-23 (iteration 2026-12-23-0846 UTC):** `scanned 06bbffe0d469af8e63a94a984974f57958374810..6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e commits=16 missing=0 next-cursor=6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e`. Not met.
+- **2026-12-23 (iteration 2026-12-23-0938 UTC):** `scanned 6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e..bc794782bd4a0c5f42ed99a9799318cdca5399ce commits=21 missing=0 next-cursor=bc794782bd4a0c5f42ed99a9799318cdca5399ce`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1038 UTC):** `scanned bc794782bd4a0c5f42ed99a9799318cdca5399ce..199f0c7d94b0ade2c6d6347682ceb42df9635846 commits=12 missing=0 next-cursor=199f0c7d94b0ade2c6d6347682ceb42df9635846`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1655 UTC):** `scanned 199f0c7d94b0ade2c6d6347682ceb42df9635846..3355c928bb707d1ecf46313f11b3f0aad280698a commits=56 missing=0 next-cursor=3355c928bb707d1ecf46313f11b3f0aad280698a`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1752 UTC):** `scanned 3355c928bb707d1ecf46313f11b3f0aad280698a..0068f9772952f12d68e8ac4072bd06f7c61dfb36 commits=29 missing=0 next-cursor=0068f9772952f12d68e8ac4072bd06f7c61dfb36`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1807 UTC):** `scanned 0068f9772952f12d68e8ac4072bd06f7c61dfb36..7a67210ecbf06f6244b06ef2615c92dd3e815ccc commits=11 missing=0 next-cursor=7a67210ecbf06f6244b06ef2615c92dd3e815ccc`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1852 UTC):** `scanned 7a67210ecbf06f6244b06ef2615c92dd3e815ccc..89cc0beb1bcef8f37f95af6cee61fce0fdfb4778 commits=5 missing=0 next-cursor=89cc0beb1bcef8f37f95af6cee61fce0fdfb4778`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1947 UTC):** `scanned 89cc0beb1bcef8f37f95af6cee61fce0fdfb4778..df8001a801809b4e2ba72b7572f9351d9b5d2f85 commits=19 missing=0 next-cursor=df8001a801809b4e2ba72b7572f9351d9b5d2f85`. Not met.
+- **2026-12-23 (iteration 2026-12-23-2023 UTC):** `scanned df8001a801809b4e2ba72b7572f9351d9b5d2f85..ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef commits=14 missing=0 next-cursor=ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -279,6 +272,25 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-09 (iteration 2026-12-10-0543 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
 - **2026-12-10 (iteration 2026-12-10-0820 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met (Q-452 merged on its first entry, no re-ask).
 - **2026-12-10 (iteration 2026-12-10-2059 UTC):** `--since 2026-12-02`: `counts: code-changed=1 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-15 (iteration 2026-12-15-0809 UTC):** scan not run in this session's cycles (the skill names no such command; steps 3 of 2026-12-15-0630 and 0743 read the count by hand as 0). Two approved merges were refused for a conflict with main on 2026-12-14 and sent back: Q-464 (the no-workflow baseline arm) and Q-468 (the remembered go-ahead probe). Neither has a second merge entry yet, so the count stays 0. Each will get one at its new tip; the baseline arm's loop reports the same patch id outside `docs/`, which would make its entry a re-ask the carry covers. Read again at the step 3 after those entries land.
+- **2026-12-15 (iteration 2026-12-15-0817 UTC):** by hand, scan not run: Q-480 re-asks Q-468 (the remembered go-ahead probe) at a new tip after a merge of main; the branch's research doc is unchanged and its two conflicting reports moved byte-identical, so this is a re-ask the carry would have covered: 1 of 2, dated 2026-12-15, inside the window. Not met. The no-workflow baseline arm (Q-464) is next: its second merge entry follows Q-479's answer.
+- **2026-12-21 (iteration 2026-12-22-0014 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met. The scan reads Q-480 (which re-asks Q-468) as `code-changed`, so the hand count of 1 on 2026-12-15 does not stand: this watch counts only the scan's `would-carry`, which is 0 of 2.
+- **2026-12-21 (iteration 2026-12-22-0127 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0208 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0252 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-21 (iteration 2026-12-22-0350 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-22 (iteration 2026-12-22-2140 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0141 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0311 UTC):** `--since 2026-12-02`: `counts: code-changed=3 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. Not met.
+- **2026-12-22 (iteration 2026-12-23-0359 UTC):** same counts as the line above (`would-carry=0`). Not met.
+- **2026-12-22 (iteration 2026-12-23-0454 UTC):** same counts as the line above (`would-carry=0`). Not met.
+- **2026-12-22 (iteration 2026-12-23-0709 UTC):** same counts as the line above (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-0815 UTC):** same counts as the line above (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-0846 UTC):** same counts as the line above (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-0938 UTC):** same counts as before (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-1038 UTC):** same counts as before (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-1655 UTC):** same counts as before (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-1752 UTC):** `counts: code-changed=4 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. The new pair is Q-503 and Q-510: the re-ask came from renumbering a failure-pattern entry, which changes the diff, so a carry would not have saved it. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -291,16 +303,186 @@ Ask again whether a gate-only build-loop change may land with the release paste 
 - **When it fires:** file one `you: judgment` entry that reopens Q-444's question with the four counts, and close this watch.
 - **Closes:** also when 2 of those 4 digests are at or under 11, so the bar can no longer be met; record the counts and file nothing.
 - **Interim:** every gate change keeps its own `merge-gate-` entry and then waits for a release paste.
+- **2026-12-21 (iteration 2026-12-22-0127 UTC), reading of `docs/working/weekly/2026-12-21.md`:** 26 merge entries opened from 2026-12-09 to 2026-12-20, 12 days, which is 15.2 a week (26 × 7 / 12): over 11. Digest 1 of 4; 1 over, 0 at or under. Not met.
+
+### Q-482 · by-choice-briefs-after-the-bound
+**Needs:** trigger · **Opened:** 2026-12-15 · **Status:** OPEN
+
+After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle still write a brief as review by choice for a reason the bound says is not one?
+
+- **Read:** `docs/working/research-2026-12-15-bound-review-by-choice.md` (section "For the dev cycle", the watch's full text, the brief's criterion 4) · `skills/dev-cycle/SKILL.md` step 8 (the bound) · roadmap Done "bound \"review by choice\" in the dev-cycle skill" once moved.
+- **Window:** the first ten cycle record files (`docs/working/cycles/cycle-*.md`) dated after the release that carries aea56a73 is installed (until then the image's old sentence steers every cycle). Count with `rg -n '^(8\. briefs|10\. dispatch): .*review by choice' docs/working/cycles/` (widened 2026-12-23: since dba29313 a fix brief written after the health check gives its reason on the `10.` line), reading each line; a line from a record outside the window does not count (the nine from `cycle-2026-12-14.md` predate the bound). A brief marked without the form `(review by choice: REASON)` counts as one whose reason names no choice.
+- **Fires on:** the first by-choice brief in the window whose reason is one the bound names as not a reason (quota, a later change to what is the owner's, the kind of path or how widely it runs, a path the floor or a never glob refuses), or that names no choice and no option ([2] drop or [3] changes needed). Then file agent work, its own review unit, to replace the allowed set with "the owner's word only" (the research doc's candidate 6).
+- **Second look, no rule change by itself:** two by-choice briefs in the window whose merge entries the owner answered [1] with nothing changed.
+- **Interim:** the bound stands as merged. Closes itself after the tenth record in the window with no firing, the close line giving the count and each reason.
+
+### Q-492 · claude-code-version-moves-past-2-1-354
+**Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
+
+Has the container's Claude Code moved past the version the 2026-12-22 probe re-run measured (2.1.354 when its brief was written)?
+
+- **Read:** `docs/working/briefs/2026-12-22-probe-rerun-2-1-354.md` and, once merged, its research doc (the version it measured, and how to re-run) · closed watch Q-489, which this succeeds.
+- **Condition:** once that re-run has merged, a cycle record, a loop's research doc or an owner line names a container version other than the one it measured. The container installs `latest` (owner, Q-455 [3]). When it fires, read Claude Code's changelog between the two versions for permission, hook, plugin or mod changes first, and file a re-run only if there is one, or if a script makes the re-run cheap (the Idea "Make a version re-probe a script, not a loop").
+- **Interim:** the 2.1.348 results stand until the re-run merges, and its own results after that.
+- **2026-12-21 (iteration 2026-12-22-0127 UTC):** the re-run merged at 0298a02f and measured 2.1.354, so its results are the ones that stand; the container still prints 2.1.354. Its research doc, "Re-running next time", gives the steps. Not met.
+- **2026-12-21 (iteration 2026-12-22-0252 UTC):** when this fires, also re-run `trust-matrix.sh.txt` and `live-check.sh.txt` under `runs/auto-approve-narrowing-2026-12-22/`: the auto-approve hook now copies how Claude Code decides that a folder is trusted (54f4eb4c). The container still prints 2.1.354. Not met.
+- **2026-12-22 (iteration 2026-12-22-2140 UTC):** the container now prints 2.1.356, so the version has moved. The changelog, as fetched today, gives 2.1.355 only "Bug fixes and reliability improvements" and does not list 2.1.356, so it shows no permission, hook, plugin or mod change, and by this watch's rule no re-run is filed. That wording cannot rule one out. The 2.1.354 results stand; read again when the changelog lists 2.1.356, or when the version next moves.
+- **2026-12-22 (iteration 2026-12-23-0359 UTC):** the container now prints 2.1.357. The changelog on GitHub, read today, now lists 2.1.355, 2.1.356 and 2.1.357, each with the one line "Bug fixes and reliability improvements": no permission, hook, plugin or mod change is named, so by this watch's rule no re-run is filed. The 2.1.354 results stand; read again when the version next moves.
+
+### Q-494 · managed-mods-file-seen-working
+**Needs:** trigger · **Opened:** 2026-12-21 · **Status:** OPEN
+
+Has the root-owned settings file that refuses mods been seen working in a real image?
+
+- **Read:** `docs/working/research-2026-12-22-mod-gap-design.md` ("The check, and the open question it settles"; "For the dev cycle") · Q-474 (the owner's host paste, which tested another form of the setting).
+- **Condition** (reworded 2026-12-23, when the build unit merged at f54d2405; reasons in `docs/working/research-2026-12-22-cc-mod-check-build.md`, "For the dev cycle"): both observations, in an image built from a release that holds f54d2405. (1) Inside the container `/etc/claude-code/managed-settings.json` is there, owned by root with mode 0444, and `/opt/claude-workflows/scripts/cc-mod-check.sh` prints "refused all four planted mods" and exits 0. (2) A logged-in session in that image, started with a harmless planted mod and `--debug-file`, logs `hooks module left out by` for it. An agent inside the container can make both.
+- **When it fires:** close this watch, and say in the guide that the check was seen to pass.
+- **Interim:** mods still load in cc-isolated until the image is rebuilt from such a release (Q-495, the release entry).
+
+### Q-496 · git-exec-state-release-checks
+**Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
+
+Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the digest section that flags a new git hook or code-running git setting).
+
+- **Read:** `docs/working/research-2026-12-07-git-exec-state-c2.md` and `docs/working/research-2026-12-15-git-exec-state-answer-filter.md`, each at "For the dev cycle".
+- **Condition:** an image whose `commit=` is at or past 6977b1a4 is running (release entry Q-495).
+- **Check 1, the cycle's own, in the released container:** `stat -c '%U:%G %a %n' /opt/claude-workflows/devcontainer-config/cc-exit-scan.sh /opt/claude-workflows/devcontainer-config/cc-gitdir.sh` prints two lines, each `root:root 555`. Anything else means the staged copy did not land as reviewed: file agent work.
+- **Check 2, the owner's:** the ask below. It pays the `Host-tool-tested: no` trailers of that merge.
+- **At the next release:** after the install, start `cc-isolated` on a repository with a linked worktree (this one has several), exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected).
+- **Interim:** the running image has no such section; nothing reads the new scan yet.
+- **Closes:** when both results are on record here.
+
+### Q-511 · mod-check-at-launch-host-run
+**Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, because a build loop has no Docker.
+
+- **Read:** `docs/working/research-2026-12-23-mod-check-at-launch.md` ("For the dev cycle", with the expected lines in full).
+- **Condition:** an image and launcher at or past df82044d are installed (release entry Q-495).
+- **At the next release:** after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it.
+- **Also read then:** the seconds in the check's own line. Five or more refutes the design's guess that it adds under 5 seconds to a launch.
+- **Interim:** nothing changes on the host until that release.
+- **Closes:** when the owner's lines show the pass. A `PROBE FAIL (mods)` line is a finding: file agent work with the lines quoted. A pass does not show how the real `devcontainer exec` hands back a failing status.
+
+### Q-497 · loop-spend-revisit-2026-12-27
+**Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
+
+Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's extra quota is over.
+
+- **Read:** Q-493 (the owner's answer of 2026-12-22: "[3] for now; this week is double usage with a free reset, we can revisit on 12/27") · `git show 6d147331` (the unmerged proposal of 2026-12-16: one loop at a time, and the owner's go before each).
+- **Condition:** the first cycle iteration on or after 2026-12-27.
+- **When it fires:** file one `you: judgment` entry with Q-493's three options (adopt the whole proposal; one loop at a time with no question; keep three loops), giving what the loops started from 2026-12-22 on cost, by each loop's reported tokens, and what they landed. Then close this watch.
+- **Interim:** up to three loops at a time, with no question before each, as `docs/dev-cycle.md` says.
+
+### Q-509 · dispatch-before-check-ends-works
+**Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Does the dev cycle now start builds before its health check ends?
+
+- **Read:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md` ("For the dev cycle") · `docs/working/research-2026-12-22-health-run-cost.md` (section 2, the numbers before) · the change merged at dba29313 on Q-508 [1].
+- **Counts from:** the first release whose image carries dba29313. The cycle runs the image's skill, so earlier iterations do not count.
+- **Sample:** the first ten iterations after that release that ran the check and dispatched a brief the check did not cause.
+- **The number:** in at least eight of the ten, the first dispatch's `lock UTC` time comes before the check's `ended UTC` time (both on the record's `10.` line), by a median of 5 minutes or more. It was none of five on 2026-12-22. Fewer or less: it did not work, and the change is reconsidered as agent work.
+- **The guard:** over the same ten, the median time from the iteration's start to its first dispatch is clearly below 20.5 minutes (the median of the last six iterations counted before the change), on days as busy. Record each check's length beside it.
+- **Also look at:** red checks with no change to blame. Two in the ten (3 in 48 before) is a reason to see what else was running, not a verdict.
+- **Interim:** until that release the cycle waits for the check, as before. A pass shows that the order works, not that 200 minutes were saved.
+
+### Q-498 · asks-load-after-second-rerun
+**Needs:** trigger · **Opened:** 2026-12-22 · **Status:** OPEN
+
+Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was answered "no change" three times, last in `docs/working/research-2026-12-22-asks-rerun-2026-12.md` ("the doc").
+
+- **Read:** the doc, sections 3, 7 and 8. The two before it: `docs/working/research-2026-11-20-reopen-040-asks-per-day.md` and `docs/working/research-2026-11-25-rerun-040-asks-research.md`.
+- **When it is read:** condition 1 at every step 3 (watched questions) that runs. Conditions 2 to 4 at the first step 3 that finds on main a weekly digest `docs/working/weekly/DATE.md`, DATE later than 2026-12-21, that no dated line here names; oldest first when there are several. Each reading adds one dated line, met or not: the digest file, C, T, D1, D2, L, P, M, N, the entry IDs left out of N, and the IDs counted in condition 3. If a command fails, no line is added, the cycle record says why, and it is tried again at the next step 3.
+- **D1, D2, C and T:** D1 and D2 are the two dates in the parentheses of the digest's first line. C is the commit that added the digest: `git log --first-parent --diff-filter=A --format=%H -1 main -- docs/working/weekly/DATE.md`. T is `git rev-parse main` at the reading. If `git show -s --format=%as T` is not later than D2, wait for the next step 3. If the first line holds no such pair, or D2 is fewer than 6 days after D1, the dated line names the digest and says `cannot tell`, and nothing is counted for it. A longer window is counted whole, against the same bars.
+- **Condition 1, the owner's word:** the owner wrote, on or after the Opened date, that the asks, the merge entries or reading them are too many, too long or a burden. It counts only when the closing line quotes it with its file and line, from one of three places: an answer line, or the owner's note under it, in `docs/working/questions.md` or `docs/working/questions-archive.md` on main (dated by the first commit that added it to either file: the last line of `git log -S'PIECE' --format=%as main -- docs/working/questions.md docs/working/questions-archive.md`, PIECE being a part of the sentence with no apostrophe); a file under `docs/human-author/` in the main checkout, tracked or not, whose name holds a date on or after the Opened date (list them with `ls` there, not in a worktree); a cycle record that quotes the owner. An option number alone is not such a sentence, nor is a remark about one named entry that does not also speak of asks or merge entries in general.
+- **Condition 2, the share of landings that needed the owner:** L is 20 or more and P divided by L is over 0.75. L counts the lines of `git log --first-parent --format='%as %s' T` dated D1 to D2 whose subject ends `(build-loop approved merge)` or `(build-loop self-merge)`; P counts those ending `(build-loop approved merge)`. The seven windows so far: 0.75 and 0.88 (16 landings each), 0.38, 0.56, 0.55, 0.63, 0.65.
+- **Condition 3, entries left open while cycles ran:** two or more entries of `git show C:docs/working/questions.md` are `you: judgment`, OPEN, and opened before at least four cycle days: count the files `docs/working/cycles/cycle-DAY.md` with DAY later than the entry's Opened date and no later than D2. An answer that is not on main at C leaves the entry open. So far: none at any digest; the longest is three days.
+- **Condition 4, decisions outnumber merges:** N is 12 or more and N is over M, both from `scripts/questions.sh counts --since D1 --until D2`, column `Opened`: N is `re-dispatch` plus `real choice`, M is `merge`. Leave out of N only entries filed because the owner chose, after 2026-12-22, to be asked before each build loop starts (watch Q-497 asks them on 2026-12-27). None exists so far, so nothing is left out of these, N against M: 3/14, 5/15, 6/8, 15/20, 10/36, 16/27, 13/26.
+- **When it fires:** file one research item on the roadmap that reruns the doc's sections 3, 4 and 6 on that digest's window (for condition 1, the latest digest's window and the days after it up to the sentence's date, and the item quotes the sentence). The item carries this entry's Interim until it lands.
+- **Interim:** while this watch is open it stands in for decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" (decision 040: the questions doc holds only what waits on the owner). Step 2 records that trigger as answered by the three research docs and this watch, even on days with more than five asks, and does not reopen the decision on it. Watch Q-446 (merge entries over 11 a week) is separate and stays.
+- **Closes:** when it fires, or when decision 040's trigger is changed or retired. It has no end date, because it stands in for that trigger.
+
+### Q-499 · merge-entries-nothing-forced
+**Needs:** trigger · **Opened:** 2026-12-22 · **Status:** OPEN
+
+Does the owner still get a merge entry for a branch that could have merged itself, with no reason that the "review by choice" rule (step 8 of `skills/dev-cycle/SKILL.md`) accepts?
+
+- **Read:** `docs/working/research-2026-12-22-asks-rerun-2026-12.md` ("the doc"), section 3.5 and appendix B.
+- **When it is read:** at every step 3 (watched questions), for each merge entry (`merge-STEM-TIP`, not `merge-gate-`) opened on or after the Opened date, whose brief says `Policy: review`, that no dated line here names. A brief that says `Policy: self-merge` fell through at the gate, and is not read. Each entry gets one dated line: its ID and one of `forced` (with the path), `by choice` (with the reason), `left to Q-482`, `nothing forced` or `cannot tell`. A `cannot tell` is tried once more at the next step 3.
+- **The check:** run the doc's appendix B on STEM and TIP. The entry is `forced` if a line says `refused:`, with a word other than `walk` or `case`, for a path that counts, or if a path matches a `Self-merge never:` glob of `docs/dev-cycle.md`. Two kinds of refused path count only when the brief's goal or criteria ask for that change: anything under `docs/reviews/`, and `docs/failure-patterns.md`. A self-merge loop avoids both: it names its records after the brief, leaves the shared override log alone, and writes a `Failure-pattern skip:` line instead of an entry (none of the 89 self-merges on main to 2026-12-22 changed either shared file). The entry is also `forced` if `scripts/build-loop.sh --settings` prints `policy review set`. It is `cannot tell` if that command fails or prints `policy review unset`, or if nothing forces the entry and the output of appendix B is empty or holds `check failed`, `refused: walk` or `refused: case`.
+- **By choice:** if nothing forces it and the brief says `review by choice:`, the entry is `by choice` when the owner's answer to it can still change what the reason names. When the reason is one the rule excludes, it is `left to Q-482` while watch Q-482 is open, and `nothing forced` once Q-482 has closed.
+- **Fires on:** the first `nothing forced`. Then move the roadmap Idea "Flag a review brief that nothing forces to review" to Now.
+- **Before this watch:** nine such entries from 2026-12-09 to 12-15, two of them after the rule merged (Q-490, Q-491).
+- **2026-12-22 (iteration 2026-12-23-0311 UTC):** Q-500: `forced` (`skills/code-review/SKILL.md`, a skill file, and `docs/decisions/log.md`, both asked for by its brief). Q-501 is a self-merge brief, so it is not read. Not met.
+- **Closes unmet:** when ten cycle record files (`docs/working/cycles/cycle-*.md`) are dated after the Opened date, every entry opened so far is read, and none has fired it. A `Policy: review` brief written before the tenth record whose loop has not ended keeps it open until its entry is read or it is dropped. The closing line gives the count of each kind. If no entry was read as `forced`, `by choice` or `nothing forced`, it says `not shown`, which is no evidence that the rule works.
+- **Interim:** the rule stands as merged; no script checks it.
+
+## Closed
+
+### Q-346 · loop-idle-on-unanswered-tool-call
+**Needs:** trigger · **Opened:** 2026-11-20 · **Status:** ANSWERED
+Q-346: met — the last transcript lines of two review subagents are Bash `tool_use` calls with no result until they were stopped (04:21:30 to 04:49:31 UTC and 08:35:20 to 08:45:42 UTC on 2026-12-23), while their loops showed as running; the loops stopped as Q-502 and Q-505; the brief is `docs/working/briefs/2026-12-23-loops-stuck-on-approval.md`
+
+Reopen philosophy-research's harness feedback F-020 (a background subagent blocks silently on a write that needs approval) if a build loop is seen idle on an unanswered tool call again.
+
+- **Read:** `docs/working/research-2026-11-20-harness-feedback-triage.md`, section "philosophy F-020": its trigger (worktrees under `.claude/` plus web taint) is fixed by 61122f34 and b3e25cf1, both in the installed image; what remains is that the orchestrator cannot see a pending approval, with step 7's two-hour stall rule as the backstop.
+- **Condition:** a cycle record, a loop's hand-back or a harness-feedback entry reports a subagent whose last transcript line is a `tool_use` with no result while the loop shows as running.
+- **When it fires:** a brief for the transcript-tail check the triage names as the fix.
+- **Interim:** the stall rule stops such a loop after two hours with no new tip.
+
+### Q-381 · asks-load-after-rerun
+**Needs:** trigger · **Opened:** 2026-11-25 · **Status:** ANSWERED
+Q-381: met — `docs/working/weekly/2026-12-21.md` read at d738557c: 26 merge entries for 26 landings, and 6 blocking entries left open; the rerun is roadmap Now "Agent: rerun the asks research on 2026-12-09 to 2026-12-20"
+
+Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was answered "no change" twice: `docs/working/research-2026-11-20-reopen-040-asks-per-day.md`, then `docs/working/research-2026-11-25-rerun-040-asks-research.md` (below, "the second doc").
+
+- **Read:** the second doc, section 3 (each number and its command) and section 7 (the decision).
+- **When condition 1 is read:** at every step 3 (watched questions) that runs.
+- **When conditions 2 to 4 are read:** at the first step 3 that runs and finds, on main, a weekly digest file `docs/working/weekly/DATE.md` with DATE later than 2026-11-20 that no dated line in this entry names. The files dated 2026-11-20 and earlier are never read. With more than one such file, each is read in that step, oldest DATE first. Each reading adds one dated line to this entry, met or not: the file, C, T, D1, D2, M, L, R, B and the entry IDs counted in B. If a command below fails, no line is added, the cycle record says why, and the reading is tried again at the next step 3 that runs.
+- **C, T, D1 and D2:** C is the commit that added the digest file: `git log --first-parent --diff-filter=A --format=%H -1 main -- docs/working/weekly/DATE.md`. T is `git rev-parse main` at the reading. D1 and D2 are the two dates in the parentheses `(D1 to D2)` of the digest file's first line. In two cases the dated line says `cannot tell` and nothing is counted for that digest, then or later: that line holds no such pair; D2 is fewer than 6 days after D1. The cycle record says so in one clause, so a dropped week is visible. A longer window is counted whole, against the same bars. If T's author date (`git show -s --format=%as T`) is not later than D2, the window is not over: no line is added, and the reading is tried again at the next step 3 that runs.
+- **Condition 1, the owner's word:** a sentence the owner wrote on or after this entry's Opened date says the asks, the merge entries or reading them are too many, too long or a burden. It counts only when quoted in the closing line with its file and line, from one of: an answer line, or the owner's note under it, in `docs/working/questions.md` or `docs/working/questions-archive.md` on main; a file under `docs/human-author/` in the main checkout, tracked or not, whose name holds a date on or after the Opened date (names there carry month, day and year, as in `answers-11-24-26.txt`); a cycle record under `docs/working/cycles/` that quotes the owner. A sentence in a questions file is dated by the author date of the commit that added its line to main. An option number alone is not such a sentence. Nor is a remark about one named entry (its length, its wording) that does not also speak of asks or merge entries in general.
+- **Condition 2, merge entries per landing:** L is 20 or more and M divided by L is over 0.75. M is the number in the `merge` row, `Opened` column, of `scripts/questions.sh counts --since D1 --until D2`, run in the reading's checkout. L is the number of lines of `git log --first-parent --format='%as %s' T` whose first field is a date from D1 to D2, both included, as git prints it, and whose subject ends with `(build-loop approved merge)` or `(build-loop self-merge)`. A branch asked twice counts twice in M, and an entry still open counts in M. A merge made by hand under another subject is not in L. With L under 20 the condition is not met. By these commands the four digest windows from 2026-10-23 to 2026-11-19 give 14 for 16, 15 for 16, 8 for 24 and 20 for 32.
+- **Condition 3, blocking entries left open:** B is 2 or more. B counts the entries of `docs/working/questions.md` at C (`git show C:docs/working/questions.md`; an entry runs from its `### Q-381 ·` heading to the next `### ` heading) that have both of these. First, a `**Needs:**` line that holds `you: judgment`, `**Status:** OPEN` and an `**Opened:**` date on or before the date five days before D2. Second, at least one line starting `- **Blocks:**` whose text after that label, lower-cased, starts with neither `nothing` nor `none`. An answer the owner gave that is not on main at C leaves the entry open, and it counts. So far: B is 0 at each of the four digests.
+- **Condition 4, choices outnumber merges:** R is 8 or more and R is over M. R is the number in the `real choice` row, `Opened` column, of the same `counts` run that gave M. So far: 3 against 14, 2 against 15, 6 against 8, 12 against 20.
+- **When it fires:** file one agent work item on the roadmap: rerun the second doc's sections 3, 4 and 6, with the same commands, on the window of the digest whose reading met the condition. For condition 1 the window is that of the latest weekly digest on main together with the days after it up to the sentence's date, and the item quotes the owner's sentence. The item carries this entry's Interim until the rerun lands.
+- **Interim:** while this watch is open, its four conditions stand in for decision 040's revisit trigger "`you:` asks exceed ~5 per cycle for 3 cycles" (decision 040: the questions doc holds only what waits on the owner). The cycle's pass over revisit triggers (its step 2) records that trigger as answered by the two research docs and this watch, even on days with more than five asks, and does not reopen the decision on it. Watch Q-262 (merge entries per weekly digest) is separate and stays as it is.
+- **2026-12-01 (iteration 2026-12-02-0003 UTC), reading of `docs/working/weekly/2026-12-01.md`:** C 639ad062c866792b5baae7d5ca6c79e24b43b3ab, T c6afa8bad87383ef1da3f0df1827a012e3df5905 (author date 2026-12-01, after D2), D1 2026-11-20, D2 2026-11-30. M 36, L 56 (36/56 = 0.64, not over 0.75): condition 2 not met. R 10, not over M: condition 4 not met. B 0 (Q-388 has a Blocks line but opened 2026-11-26, after 2026-11-25; Q-389 has none): condition 3 not met. Condition 1: no answers file under `docs/human-author/` dated on or after 2026-11-25, and no owner sentence on main since: not met. Not met.
+- **2026-12-09 (iteration 2026-12-09-1920 UTC), reading of `docs/working/weekly/2026-12-09.md`:** C 92e1dc6c04258ae6a0fac288d65b595b5346af55, T e72e38b40c0aa2d8c830ee6eef4253832a7b69f3 (author date 2026-12-09, after D2), D1 2026-12-01, D2 2026-12-08. The digest itself could not print its ask counter (`counts` refused on Q-416, fixed at f32e3bff), so M and R come from `questions.sh counts --since 2026-12-01 --until 2026-12-08` run today. M 27, L 40 (27/40 = 0.675, not over 0.75): condition 2 not met. R 9, not over M: condition 4 not met. B 1 (Q-424): condition 3 not met. Condition 1: not met. Not met.
+- **2026-12-21 (iteration 2026-12-22-0127 UTC), reading of `docs/working/weekly/2026-12-21.md`:** C 48f27327598f09fa5276597b81c8d05cb49e0fb0, T d738557ca94fdf894f6ce2ec7ae9cebc5408b4d1 (author date 2026-12-21, after D2), D1 2026-12-09, D2 2026-12-20. M 26, L 26 (26/26 = 1.00, over 0.75, and L is 20 or more): condition 2 met. R 5, under 8 and not over M: condition 4 not met. B 6 (Q-479, Q-486, Q-487, Q-488, Q-490, Q-491, all opened 2026-12-15, the last day that counts; Q-475's Blocks line starts "nothing"): condition 3 met. Condition 1: no owner sentence about the load of asks: not met. Met, on conditions 2 and 3.
+
+### Q-489 · claude-code-version-moves-past-2-1-348
+**Needs:** trigger · **Opened:** 2026-12-15 · **Status:** ANSWERED
+Q-489: met — `claude --version` in the container printed `2.1.354 (Claude Code)` on 2026-12-21 (iteration 2026-12-22-0014 UTC; the installed package's metadata says the same). The re-run is roadmap In flight, brief `docs/working/briefs/2026-12-22-probe-rerun-2-1-354.md`, with the `$HOME` row this entry asked for. Successor watch: Q-492.
+
+Has the container's Claude Code moved past 2.1.348? The probe re-run merged at ed166cb5 found every no-quota probe that held on 2.1.347 still holds on 2.1.348, and four roadmap items rest on those results (the mod gap, the auto-approve hook narrowing, the guard brief, the `ask` Idea).
+
+- **Read:** `docs/working/research-2026-12-15-probe-rerun-2-1-348.md` (its re-run steps: the harness files, the `BASE=` line to edit, the version mask to widen) · closed watch Q-476 (the 2.1.347 watch this succeeds).
+- **Condition:** a cycle record, a loop's research doc or an owner line names a Claude Code version in the container other than 2.1.348 (the container installs `latest`: owner, Q-455 [3]). When it fires, the re-run becomes one agent item, adding the row the 2.1.348 review asked for: whether Claude Code alone, with no hook, runs a `$HOME/...` write under a `Bash(cp:*)` allow rule while an `Edit(...)` deny covers the path.
+- **Interim:** the results stand for 2.1.348.
+
+### Q-393 · gradle-fronting-host-probe
+**Needs:** deferred · **Opened:** 2026-12-01 · **Status:** ANSWERED
+Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, committed 343660d0) and the release they waited for is installed (image commit 554c19a7, main's tip, iteration 2026-12-15-2156 UTC). The name does not front (reversed by the correction of 2026-12-15 below: it does, to Gradle's own portal): registry.npmjs.org, repo.maven.apache.org and www.cloudflare.com each read fronted=[403 Forbidden] against a direct=[200]; the control plugins-artifacts.gradle.org read 200 both ways. Released: the RESIDUAL comment correction in `devcontainer-config/init-firewall.sh`, which roadmap Now "correct the records that still call the 2026-11-07 Android probe pending" carries (a review brief); no profile or guide change.
+
+Learn whether the front end behind `plugins-artifacts.gradle.org` (a host the Android egress profile allows) routes by Host header to another site it serves, which a sandbox session cannot test.
+
+- **Read:** the egress loop's research doc, `docs/working/research-2026-11-26-egress-android-review-fix-loop.md`, section "For the dev cycle", item 1 (merged with Q-388 at b0570f92); the profile's comment in `devcontainer-config/egress/android.txt`.
+- **Asked for the next release (answered 2026-12-15, below):** on the host, outside any container, run `b=$(mktemp); probe() { r=$(curl -sS -m 10 -o "$b" -w '%{http_code}' "$@" 2>&1); t=$(grep -o -i -m1 '<title>[^<]*' "$b" | head -c 50); echo "$r $t"; }; for tgt in plugins-artifacts.gradle.org plugins.gradle.org registry.npmjs.org repo.maven.apache.org www.cloudflare.com; do printf '%-30s fronted=[%s] direct=[%s]\n' "$tgt" "$(probe -H "Host: $tgt" https://plugins-artifacts.gradle.org/)" "$(probe "https://$tgt/")"; done; rm -f "$b"` and send back its five lines.
+- **2026-12-15, sent back before the release (`docs/human-author/answers-12-15-26.txt`, under Q-458):** plugins-artifacts.gradle.org fronted=[200] direct=[200] / plugins.gradle.org fronted=[200 Gradle - Plugins] direct=[200 Gradle - Plugins] / registry.npmjs.org fronted=[403 Forbidden] direct=[200] / repo.maven.apache.org fronted=[403 Forbidden] direct=[200 Index of /] / www.cloudflare.com fronted=[403 Forbidden] direct=[200 Cloudflare]. The ask above is answered; step 3 closes the watch by its own criterion.
+- **Reading it:** the first line is the control (the name's own Host). On the other four, a `fronted=` that matches that line's `direct=` means the name fronts, and the profile and guide must say so; a refusal on all four means refused for these too. That the last three share a provider's edge with the name is the loop's belief, unverified in the sandbox; the `direct=` column makes the result readable either way.
+- **Correction 2026-12-15 (iteration 2026-12-16-0008 UTC):** the close line above misread the result. By this entry's own reading rule ("a `fronted=` that matches that line's `direct=` means the name fronts"), `plugins.gradle.org` (fronted=[200 Gradle - Plugins], direct=[200 Gradle - Plugins]) shows the name does front, to Gradle's own plugin portal, a host already on the Android profile, so it adds no reach; the three outside Hosts were refused. Caught by the firewall-comment loop's review (`docs/working/research-2026-12-15-firewall-residual-gradle-front-end.md` on branch `docs/firewall-residual-gradle-front-end`, "For the dev cycle"). What this entry's Closes rule then asks (correct the profile's comment and `guides/cc-isolated-usage.md`, which lists the name under "Refuses (403) or ignores Host") is filed as roadmap Now agent work.
+- **Closes:** when the five lines are on record here, sent back at a release. If the name fronts, file agent work to correct the profile's comment, `guides/cc-isolated-usage.md` and the RESIDUAL comment in `devcontainer-config/init-firewall.sh` (enforcement files: a review brief with a `Live-verified:` trailer). Either way, that RESIDUAL comment ("…front ends refused (403)", with no limit and no 2026-11-07 result) gets the same agent work, so it says what the probe showed. (Added 2026-12-01, iteration 2026-12-02-0626, from the decision-records loop's "For the dev cycle", `docs/working/research-2026-12-01-decision-records-match-what-runs.md` on its branch.)
+- **Interim:** the profile says the 403s are a refusal for the Hosts tried and that the test does not rule out routing among the front end's own tenants.
 
 ### Q-476 · claude-code-version-moves-past-2-1-347
-**Needs:** trigger · **Opened:** 2026-12-14 · **Status:** OPEN
+**Needs:** trigger · **Opened:** 2026-12-14 · **Status:** ANSWERED
+Q-476: met — the container's Claude Code is 2.1.348 (`/usr/local/share/npm-global/lib/node_modules/@anthropic-ai/claude-code/package.json`, `"version": "2.1.348"`, installed 2026-12-15 12:44 -0800; the image is still bd89ce42, so an in-container update), read at iteration 2026-12-15-2044; the re-runs became one roadmap Now item that day.
 
 Has the container's Claude Code moved past 2.1.347? Three probes merged on 2026-12-14 hold for that version only, and each is re-run before anything more is built on it.
 
-- **Read:** `docs/working/research-2026-12-15-permission-premises-retest.md` ("For the dev cycle": re-run `run-all.sh` and the corpus, adding the case no probe covered, an `Edit(...)` deny on a Bash write while a hook answers `ask`) · `docs/working/research-2026-12-15-which-code-review-runs.md` ("For the dev cycle": the `skilltool` probe, about $0.5 of quota) · `docs/working/research-2026-12-15-mod-gap-probe.md` (its findings name 2.1.347) · roadmap Idea "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt", which the re-test answers for headless runs on this version only.
+- **Read:** `docs/working/research-2026-12-15-edit-deny-untested-cases.md` (its harness, `runs/edit-deny-probe-2026-12-15/harness/`, is extended in place for the re-run; added 2026-12-15) · `docs/working/research-2026-12-15-permission-premises-retest.md` ("For the dev cycle": re-run `run-all.sh` and the corpus, adding the case no probe covered, an `Edit(...)` deny on a Bash write while a hook answers `ask`) · `docs/working/research-2026-12-15-which-code-review-runs.md` ("For the dev cycle": the `skilltool` probe, about $0.5 of quota) · `docs/working/research-2026-12-15-mod-gap-probe.md` (its findings name 2.1.347) · roadmap Idea "`guard-trusted-writes.py`'s `ask` can turn a Bash deny into a prompt", which the re-test answers for headless runs on this version only.
 - **Interim:** the three results stand for 2.1.347. The condition: a cycle record, a loop's research doc or an owner line names a Claude Code version in the container other than 2.1.347 (the container installs `latest`: owner, Q-455 [3]). When it fires, the re-runs become one agent item: the permission probes cost no quota, and the item names the which-code-review probe's cost.
-
-## Closed
 
 ### Q-262 · merge-approval-revisit
 **Needs:** trigger · **Opened:** 2026-11-06 · **Status:** ANSWERED

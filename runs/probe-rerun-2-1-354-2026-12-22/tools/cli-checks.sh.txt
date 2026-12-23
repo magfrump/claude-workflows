@@ -1,0 +1,45 @@
+#!/bin/bash
+# Two small facts about the command line that the research doc states:
+#   1  does `claude --help` list --managed-settings?
+#   2  does a second --settings file replace the first, or merge with it?
+#      Each file has one SessionStart hook that touches its own marker.
+# Logged out (no key, no login in the temp config), so no request reaches a model.
+# usage: cli-checks.sh RESULTS_DIR
+set -u
+exec < /dev/null
+RES=$(realpath -- "$1") || exit 1
+BASE=/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-probe-rerun-2-1-354/tmp
+mkdir -p -- "$BASE" "$RES" || exit 1
+W=$(mktemp -d "$BASE/cli.XXXXXX") || exit 1
+cd "$W" || exit 1
+mkdir -p "$W/home/.claude" "$W/proj" || exit 1
+
+cc() {  # cc ARGS...: claude with HOME/CONFIG in W, logged out, under timeout
+  env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
+    HOME="$W/home" CLAUDE_CONFIG_DIR="$W/home/.claude" TMPDIR="$W" \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 \
+    timeout 60 claude "$@"
+}
+for k in a b; do
+  printf '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"touch %s/marker-%s"}]}]}}\n' "$W" "$k" > "$W/$k.json"
+done
+run() {  # run LABEL ARGS...
+  local l=$1 k; shift
+  rm -f -- "$W/marker-a" "$W/marker-b"
+  (cd "$W/proj" && cc -p hi --output-format json --tools "" --strict-mcp-config "$@") > "$W/$l.json" 2> "$W/$l.err"
+  echo "== $l (rc=$?)"
+  for k in a b; do
+    if test -e "$W/marker-$k"; then echo "hook of $k.json: ran"; else echo "hook of $k.json: did not run"; fi
+  done
+}
+{
+echo "claude --version at start: $(cc --version)"
+cc --help > "$W/help.txt" 2>&1
+echo "claude --help: $(wc -l < "$W/help.txt") lines; lines naming --settings: $(grep -c -e '--settings' "$W/help.txt"); lines naming managed-settings: $(grep -c 'managed-settings' "$W/help.txt")"
+run only-a --settings "$W/a.json"
+run only-b --settings "$W/b.json"
+run a-then-b --settings "$W/a.json" --settings "$W/b.json"
+run b-then-a --settings "$W/b.json" --settings "$W/a.json"
+echo "claude --version at end: $(cc --version)"
+} > "$RES/2f-cli-checks.txt" 2>&1
+echo "workdir: $W"

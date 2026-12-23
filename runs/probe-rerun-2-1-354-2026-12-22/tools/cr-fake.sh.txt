@@ -1,0 +1,99 @@
+#!/bin/bash
+# Quota-free stand-in for the which-code-review probe's typed, skilltool and
+# safemode-typed paths: the same calls against a logging fake Messages API
+# (fakeapi-log.py), with the temp config's skills/ linked to the payload as in
+# the container. The fake API records which prompt reached it. No model, no
+# quota; API-key auth instead of the subscription login.
+# CRFAKE_DIR holds fakeapi-log.py (stored in runs/probe-rerun-2-1-348-2026-12-15/harness/).
+# usage: cr-fake.sh HARNESS_DIR CRFAKE_DIR RESULTS_FILE
+set -u
+exec < /dev/null
+H=$(realpath -- "$1") F=$(realpath -- "$2") || exit 1
+OUTF=$3
+BASE=/tmp/claude-1000/s/710998377279/scratchpad/2026-12-22-probe-rerun-2-1-354/tmp
+T=$(mktemp -d "$BASE/crfake.XXXXXX") || exit 1
+cd "$T" || exit 1
+SRV=
+trap '[ -n "$SRV" ] && kill "$SRV" 2>/dev/null' EXIT
+mkdir -p home/.claude proj stubbin || exit 1
+ln -s /opt/claude-workflows/skills "$T/home/.claude/skills" || exit 1
+cat > stubbin/bash <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "$QPP_T/shell.log"
+echo QPP-RAN
+EOF
+chmod +x stubbin/bash
+cd "$T/proj" || exit 1
+git init -q .
+start_api() {  # start_api CMDS LOG
+  [ -n "$SRV" ] && kill "$SRV" 2>/dev/null
+  rm -f "$T/port"
+  python3 "$F/fakeapi-log.py" "$T/port" "$1" "$2" &
+  SRV=$!
+  for _ in $(seq 50); do test -s "$T/port" && break; sleep 0.1; done
+  PORT=$(cat "$T/port") || exit 1
+}
+run_env() {
+  env -i PATH="/usr/local/share/npm-global/bin:/usr/local/bin:/usr/bin:/bin" \
+    HOME="$T/home" CLAUDE_CONFIG_DIR="$T/home/.claude" TMPDIR="$T" QPP_T="$T" \
+    CLAUDE_CODE_SHELL="$T/stubbin/bash" SHELL="$T/stubbin/bash" \
+    ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY=sk-ant-qpp-fake \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 "$@"
+}
+report() {  # report LABEL APILOG STREAM
+  python3 -I - "$1" "$2" "$3" <<'EOF'
+import json, sys
+label, apilog, stream = sys.argv[1:4]
+seen = {}
+for line in open(apilog):
+    r = json.loads(line)
+    if r.get("kind") == "user-msg":
+        seen[r["index"]] = r          # the last request holds every message
+    elif r.get("kind") == "issued":
+        print("  issued:", json.dumps(r["command"])[:120])
+for k in sorted(seen):
+    r = seen[k]
+    print("  user msg %d: %d chars; harness skill path=%s orchestrator=%s REVIEW.md=%s launching=%s built-in markers=%s"
+          % (k, r["chars"], r["harness_base_dir"], r["orchestrator"], r["review_md"],
+             r["launching"], ",".join(r["builtin_markers"]) or "none"))
+    print("    head: %r" % r["head"][:100])
+    print("    tail: %r" % r["tail"][-160:])
+for line in open(stream):
+    try:
+        m = json.loads(line)
+    except ValueError:
+        continue
+    if m.get("type") == "system" and m.get("subtype") == "init":
+        print("  init: version=%s code-review in slash_commands x%d"
+              % (m.get("claude_code_version"), (m.get("slash_commands") or []).count("code-review")))
+    if m.get("type") == "result":
+        print("  result: subtype=%s is_error=%s num_turns=%s"
+              % (m.get("subtype"), m.get("is_error"), m.get("num_turns")))
+EOF
+}
+echo '[]' > "$T/none.json"
+echo '[{"name": "Skill", "input": {"skill": "code-review", "args": "--loop-pass"}}]' > "$T/skill.json"
+{
+start_api "$T/none.json" "$T/api-v.jsonl"
+echo "claude --version at start (in $T/proj): $(run_env timeout 30 claude --version)"
+for mode in typed safemode-typed skilltool; do
+  case $mode in
+    typed) start_api "$T/none.json" "$T/api-$mode.jsonl"
+      run_env timeout 120 claude -p "/code-review" --output-format stream-json --verbose --tools "" \
+        --strict-mcp-config --no-session-persistence --model claude-fake-qpp > "$T/$mode.out" 2> "$T/$mode.err" ;;
+    safemode-typed) start_api "$T/none.json" "$T/api-$mode.jsonl"
+      run_env timeout 120 claude -p "/code-review" --output-format stream-json --verbose --tools "" \
+        --strict-mcp-config --no-session-persistence --model claude-fake-qpp --safe-mode > "$T/$mode.out" 2> "$T/$mode.err" ;;
+    skilltool) start_api "$T/skill.json" "$T/api-$mode.jsonl"
+      # Bash is in the tool list only because the fake API issues a scripted call
+      # only when it sees Bash; the stub shell runs nothing, and no Bash call is scripted.
+      run_env timeout 120 claude -p "run the probe" --output-format stream-json --verbose --tools "Skill,Bash" \
+        --allowedTools Skill --strict-mcp-config --no-session-persistence --model claude-fake-qpp > "$T/$mode.out" 2> "$T/$mode.err" ;;
+  esac
+  echo "== $mode (rc=$?)"
+  report "$mode" "$T/api-$mode.jsonl" "$T/$mode.out"
+done
+echo "-- stub shell log: $(cat "$T/shell.log" 2>/dev/null || echo empty)"
+echo "claude --version at end (in $T/proj): $(run_env timeout 30 claude --version)"
+} > "$OUTF" 2>&1
+echo "workdir: $T"

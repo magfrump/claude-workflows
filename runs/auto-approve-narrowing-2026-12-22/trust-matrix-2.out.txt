@@ -1,0 +1,30 @@
+# trust-probe.sh, Claude Code 2.1.354, 2026-12-21: worktrees of a bare repository named .git and of a repository with a separate git dir. Lines cut at 420 characters.
+== bare-dotgit-key-b (launch=b/w2 hook=none cfg=set record={"projects":{"@T@/b":{"hasTrustDialogAccepted":true}}} fix=bare-dotgit)
+RAN       hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+== bare-dotgit-key-b/.git (launch=b/w2 hook=none cfg=set record={"projects":{"@T@/b/.git":{"hasTrustDialogAccepted":true}}} fix=bare-dotgit)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/b"].hasTrustDialogAccepted: true in @T@/home/.claude/.cl
+== bare-dotgit-key-b/w2 (launch=b/w2 hook=none cfg=set record={"projects":{"@T@/b/w2":{"hasTrustDialogAccepted":true}}} fix=bare-dotgit)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["@T@/b"].hasTrustDialogAccepted: true in @T@/home/.claude/.cl
+== sep-worktree-key-proj (launch=wt hook=none cfg=set record={"projects":{"@T@/proj":{"hasTrustDialogAccepted":true}}} fix=sep-wt)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["worktrees:@T@/sep"].hasTrustDialogAccepted: true in @T@/home
+== sep-worktree-key-sep (launch=wt hook=none cfg=set record={"projects":{"@T@/sep":{"hasTrustDialogAccepted":true}}} fix=sep-wt)
+PROMPTED  hook=- | 'touch a' 
+PROMPTED  hook=- | 'mkdir b' 
+PROMPTED  hook=- | 'rmdir c' 
+PROMPTED  hook=- | 'chmod 644 d' 
+Ignoring 1 permissions.allow entry from .claude/settings.json: this workspace has not been trusted. Run Claude Code interactively here once and accept the trust dialog, or set projects["worktrees:@T@/sep"].hasTrustDialogAccepted: true in @T@/home

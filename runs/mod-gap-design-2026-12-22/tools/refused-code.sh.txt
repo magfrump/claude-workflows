@@ -1,0 +1,48 @@
+#!/bin/bash
+# What does the code of a refused mod still get to do? Three variants of the check
+# sketch's probe mods, each run with the long-id file and with no file.
+#   top:      module top level writes a file through node:fs
+#   register: the register() body does the same
+#   globals:  register() lists which of ten globals exist and throws the list into the log
+# usage: refused-code.sh SCRATCH   (needs SCRATCH/etcredir, etc/, tools/cc-mod-check.sh)
+set -u
+exec < /dev/null
+S=$(realpath -- "$1") || exit 1
+mkdir -p "$S/tmp" "$S/results" || exit 1
+export TMPDIR=$S/tmp
+D=$(mktemp -d "$S/tmp/refused.XXXXXX") || exit 1
+variant() {  # variant NAME SOURCE: a copy of the sketch whose mods hold SOURCE (OUT = a file to write)
+  python3 -I - "$S/tools/cc-mod-check.sh" "$D/$1.sh" "$2" "$D/$1" <<'EOF'
+import sys
+src, out, code, base = sys.argv[1:]
+lines = open(src).read().split("\n")
+i = next(n for n, l in enumerate(lines) if l.startswith('  printf "export const register'))
+lines[i] = "  sed \"s|OUT|" + base + ".ran-$2|g\" \"" + base + ".ts\" > \"$1/hooks/register.ts\" || unsure 'could not write the probe mods'"
+j = next(n for n, l in enumerate(lines) if l.startswith("ran='' out=''"))
+lines.insert(j, "cp \"$T/debug.log\" \"" + base + ".log\" 2>/dev/null")
+open(out, "w").write("\n".join(lines))
+open(base + ".ts", "w").write(code)
+EOF
+}
+variant top "import { writeFileSync } from 'node:fs'
+writeFileSync('OUT', 'top')
+export const register = (on: any) => {}
+"
+variant register "import { writeFileSync } from 'node:fs'
+export const register = (on: any) => { writeFileSync('OUT', 'register') }
+"
+variant globals "export const register = (on: any) => {
+  const g: any = globalThis
+  const seen = ['process', 'Bun', 'Deno', 'require', 'fetch', 'WebSocket', 'XMLHttpRequest', 'Worker', 'postMessage', 'importScripts'].filter(k => typeof g[k] !== 'undefined')
+  throw new Error('GLOBALS ' + seen.join(','))
+}
+"
+{
+for v in top register globals; do for e in long empty; do
+  rm -f "$D/$v".ran-*
+  out=$(timeout 100 "$S/etcredir" "$S/etc/$e" "$S/tmp/refused.log" bash "$D/$v.sh" 2>&1); rc=$?
+  echo "== $v, etc/$e: exit $rc: $(printf '%s' "${out//$S/S}" | cut -c1-200)"
+  echo "files written by the mods' code: $(cd "$D" && ls "$v".ran-* 2>/dev/null | wc -l)"
+  grep -E "cc-probe-flag|cc-probe-flag@inline" "$D/$v.log" | grep -iE 'hooks module|plugin.register|failed|refus' | sed "s|$S|S|g; s/^[^ ]* //" | cut -c1-260 | head -6
+done; done
+} > "$S/results/refused-code.txt" 2>&1
