@@ -28,15 +28,15 @@ The index below is generated — edit entries, not the table.
 |---|---|---|---|
 | [Q-475](#q-475--auto-approve-hook-keep-retire-or-narrow) | you: judgment | What should become of the auto-approve hook (`hooks/auto-approve-allowed-commands.sh`, a 1,073-line hook th... | 2026-12-14 |
 | [Q-479](#q-479--blocked-2026-12-15-no-workflow-baseline-arm-1) | you: judgment | Brief 2026-12-15-no-workflow-baseline-arm's build loop asks: should the no-workflow baseline arm go ahead a... | 2026-12-15 |
-| [Q-500](#q-500--merge-2026-12-22-override-log-silent-skips-f1ff9b7e8fb7) | you: judgment | Merge the fix that stops the past-rulings script from skipping lines without saying so? | 2026-12-22 |
-| [Q-501](#q-501--merge-2026-12-22-cc-mod-check-build-6f47bd1b2e77) | you: judgment | Merge the build that makes the sandbox image refuse planted mods, although it is over your 400-line limit f... | 2026-12-22 |
+| [Q-500](#q-500--merge-2026-12-22-override-log-silent-skips-f1ff9b7e8fb7) | you: judgment | Q-500: [1] | 2026-12-22 |
+| [Q-501](#q-501--merge-2026-12-22-cc-mod-check-build-6f47bd1b2e77) | you: judgment | Q-501: [1] | 2026-12-22 |
 | [Q-502](#q-502--stopped-2026-12-22-merge-entry-open-points-1) | you: judgment | Brief 2026-12-22-merge-entry-open-points's build loop stopped; re-dispatch or drop? | 2026-12-22 |
-| [Q-503](#q-503--merge-gate-2026-12-22-refused-range-line-conflict-d3c2fda603fd) | you: judgment | Merge the fix that stops an old approval from standing after you change your mind in a range line? | 2026-12-22 |
+| [Q-503](#q-503--merge-gate-2026-12-22-refused-range-line-conflict-d3c2fda603fd) | you: judgment | Q-503: [1] | 2026-12-22 |
 | [Q-504](#q-504--review-loop-exit-rule) | you: judgment | When a build's final review pass finds only fixable problems and they get fixed, may the build stop, or doe... | 2026-12-22 |
 | [Q-505](#q-505--stopped-2026-12-22-dev-cycle-skill-split-design-1) | you: judgment | Brief 2026-12-22-dev-cycle-skill-split-design's build loop stopped; re-dispatch or drop? | 2026-12-23 |
 | [Q-506](#q-506--stopped-2026-12-23-loops-stuck-on-approval-1) | you: judgment | Brief 2026-12-23-loops-stuck-on-approval's build loop stopped; re-dispatch or drop? | 2026-12-23 |
 | [Q-507](#q-507--blocked-2026-12-23-sni-proxy-hold-relays-1) | you: judgment | Brief 2026-12-23-sni-proxy-hold-relays's build loop asks: may the network proxy fix go on to a merge questi... | 2026-12-23 |
-| [Q-508](#q-508--merge-gate-2026-12-23-dispatch-before-health-ends-d7654a1070db) | you: judgment | Merge the change that lets the dev cycle start its next builds while the health check is still running? | 2026-12-23 |
+| [Q-508](#q-508--merge-gate-2026-12-23-dispatch-before-health-ends-d7654a1070db) | you: judgment | Q-508: [1] | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the five merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
@@ -45,7 +45,8 @@ The index below is generated — edit entries, not the table.
 ## Open
 
 ### Q-508 · merge-gate-2026-12-23-dispatch-before-health-ends-d7654a1070db
-**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** ANSWERED
+Q-508: [1]
 
 Merge the change that lets the dev cycle start its next builds while the health check is still running?
 
@@ -313,7 +314,8 @@ Either way a build stops at three passes unless you allow more. You settled a ne
 - **If the answer differs:** nothing is redone; [1] or [2] becomes a small brief.
 
 ### Q-503 · merge-gate-2026-12-22-refused-range-line-conflict-d3c2fda603fd
-**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** ANSWERED
+Q-503: [1]
 
 Merge the fix that stops an old approval from standing after you change your mind in a range line?
 
@@ -427,7 +429,8 @@ What the loop wrote in its marker:
 > Nothing here needs a decision from the owner.
 
 ### Q-501 · merge-2026-12-22-cc-mod-check-build-6f47bd1b2e77
-**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** ANSWERED
+Q-501: [1]
 
 Merge the build that makes the sandbox image refuse planted mods, although it is over your 400-line limit for one review unit?
 
@@ -499,7 +502,8 @@ TIP: 6f47bd1b2e77a345ba6ccef04cf83f1a721a74e7
 > Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
 
 ### Q-500 · merge-2026-12-22-override-log-silent-skips-f1ff9b7e8fb7
-**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** OPEN
+**Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** ANSWERED
+Q-500: [1]
 
 Merge the fix that stops the past-rulings script from skipping lines without saying so?
 
@@ -571,7 +575,7 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `082cda7a2f470ca7cf61e344eba6ba6129b08d4c`
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `894ee738eba481b3aeed9565d313bb83868b85a6`
 - **Merged without your review:**
   - `54f4eb4c Merge branch 'fix/auto-approve-narrowing' (build-loop self-merge)`: changes what runs without asking. The auto-approve hook no longer approves from a project's allow rules in a folder you have not trusted, a path under an allowed prefix, or a write whose target it cannot read when a deny rule for edits exists. It only narrows. What becomes of the hook is Q-475.
   - `79c1c1b8 Merge branch 'fix/lite-review-list-envelope' (build-loop self-merge)`: `scripts/lite-review.py` (the one-call check of a review's fixes) no longer crashes on a reply shaped as a list, the crash you hit running Q-472's paste.
@@ -586,8 +590,8 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
   - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` is skipped without a word) has a fix waiting for your answer, Q-500.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 59 cycle lands (records, roadmap, questions) and one commit of yours, 9354af78, which adds to an answers file. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..082cda7a2f470ca7cf61e344eba6ba6129b08d4c`
+- Routine: 60 cycle lands (records, roadmap, questions) and one commit of yours, 9354af78, which adds to an answers file. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..894ee738eba481b3aeed9565d313bb83868b85a6`
 - Paths changed outside `docs/`: `README.md`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 17 paths; under `docs/`: 346 paths.
 - **Two other pastes fit this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's. Q-472's second line needs a host checkout at or past 79c1c1b8, which this release has.
 
@@ -596,7 +600,7 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
 - Ask: after the install, and after the three lines above, start `cc-isolated` on this repository, exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected) (for watch Q-496, the host check of the script that scans a checkout when a session ends, which this release changes)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "082cda7a2f470ca7cf61e344eba6ba6129b08d4c:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 082cda7a2f470ca7cf61e344eba6ba6129b08d4c: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "894ee738eba481b3aeed9565d313bb83868b85a6:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 894ee738eba481b3aeed9565d313bb83868b85a6: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.
