@@ -124,6 +124,8 @@ Ten altered copies of the script, one change each, all failed at least one of th
 
 What changes for someone watching: the verdict lines now appear together once all files are linted, not one by one. Ctrl-C still stops the running lints at once, but leaves the temporary directory (lint output only) behind, as `check_bats` does with its own. A SIGTERM to the script leaves the directory too, and up to 8 running lints, which end by themselves within seconds.
 
+One full `scripts/health-check.sh` run on d8d7b232, the last commit that changed code, ended "All checks passed.", exit 0, in 6 min 13 s. It includes all of `test/scripts/health-check.bats`. `scripts/hermeticity-lint --root .` is clean.
+
 - Failure-pattern skip: no bug was fixed here; the branch makes a check faster
 
 ## Files read
