@@ -39,3 +39,5 @@ Paths: docs/working/briefs/2026-12-23-health-suite-cost-and-clock.md docs/workin
 - The cause of the clock steps, which lies outside this container.
 - Two other open branches change nearby suites (`feat/merge-entry-open-points`: `build-loop-orchestrator.bats`; `fix/refused-range-line-conflict`: `build-loop-merge.bats`, `dev-cycle.bats`, `git-exec-state.bats`). Neither changes the two suites named here.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
