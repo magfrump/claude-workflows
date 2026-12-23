@@ -18,7 +18,7 @@ Reproduction: `slowfile.sh` below (the real bats file, with each nested run's ou
 
 ## Counts
 
-One script for before and after, about 55 s a run, two busy loops on one CPU, all ended by PID. It ran the six tests matching `killed|removed since the run|results are gone`. One of the six, the resumed-log test whose earlier results are gone, matches by its last words; all six kill a run.
+One script for before and after, about 55 s a run, two busy loops on one CPU, all ended by PID. It ran the six tests matching `killed|removed since the run|results are gone`. All six kill a run.
 
 | | Results | Failed |
 |---|---|---|
