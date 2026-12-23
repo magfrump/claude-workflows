@@ -16,7 +16,7 @@
 #       re-bless the installed config after YOU reviewed it
 #   cc-isolated --probe-only [WS]
 #       recreate WS's container from the blessed config, run the boundary
-#       self-probe, record it verified live on a pass
+#       self-probe and the mod check, record it verified live on a pass
 #   cc-isolated --list
 #       registered projects, blessed config, verified?
 #   cc-isolated --trust-config DIGEST [WS]
@@ -72,7 +72,7 @@
 # kernel, so four review passes could not catch it either, and sessions had no DNS
 # for six days while every root-run probe passed (#44). So the launcher now keeps a
 # second file next to the manifest — verified-live.sha256 — which is written ONLY by
-# a passing self-probe against a container whose image bakes the hash of the manifest
+# a passing self-probe and mod check on a container whose image bakes the hash of the manifest
 # being blessed (CC_CONFIG_HASH build arg -> /etc/cc-config-hash). A launch on an
 # unverified config says so, recreates the container if it was built from another
 # config so the probe exercises the new config rather than an old image (--probe-only
@@ -124,9 +124,9 @@ is_verified_live() {
   [ -n "$v" ] && [ "$v" = "$b" ]
 }
 
-# Called by probe_boundary on a full pass. The probe has by then asserted that the
-# container's baked hash equals the blessed one, so the receipt names a config that
-# a real container was built from and booted with the firewall complete.
+# Called by finish_probe once probe_boundary and probe_mods have passed. The probe has
+# by then asserted that the container's baked hash equals the blessed one, so the receipt
+# names a config that a real container was built from and booted with the firewall complete.
 record_verified_live() {
   blessed_hash > "$(verified_path)"
 }
@@ -610,7 +610,7 @@ container_config_matches() {
   [ -n "${CC_CONFIG_HASH:-}" ] && [ "$have" = "$CC_CONFIG_HASH" ]
 }
 
-# In-container boundary self-probe. Must pass before claude starts.
+# In-container boundary self-probe. Must pass before claude starts; finish_probe follows it.
 probe_boundary() {
   local ws="$1" host_home="${2:-$HOME}"
   local failures=0 pid expected_fp actual_fp
@@ -736,9 +736,37 @@ probe_boundary() {
     echo "Boundary self-probe FAILED ($failures) — not starting Claude Code." >&2
     return 1
   fi
-  record_verified_live
-  echo "Boundary self-probe passed (canary invisible · egress default-deny · workspace identity · volume not shared · image from central Dockerfile · config $want_hash · firewall complete)."
-  echo "Recorded config $want_hash as verified live in $(verified_path)."
+}
+
+# Does the Claude Code about to run refuse mods? It may have updated itself since the image
+# build checked. Not part of probe_boundary, whose failure makes main re-run init-firewall.sh.
+# $1 = workspace, $2.. = the devcontainer CLI args. Judged by exit status, never by text.
+probe_mods() {
+  local ws="$1" out rc=0 why="could not tell whether mods are refused"
+  shift
+  echo "Checking that Claude Code refuses mods (this can take about 65 seconds) …"
+  out="$(devcontainer exec "$@" /opt/claude-workflows/scripts/cc-mod-check.sh 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ]; then printf '%s\n' "$out" | scan_vis; return 0; fi
+  case "$rc" in
+    3) why="a mod loaded" ;;
+    126|127) why="the check script is missing or cannot run: run devcontainer-config/install.sh first" ;;
+  esac
+  printf 'PROBE FAIL (mods): %s (exit %s)\n%s\n' "$why" "$rc" "$out" | scan_vis >&2
+  echo "  Recreate the container, which goes back to the image's own Claude Code:" >&2
+  rebuild_hint "$ws" "$@"
+  echo "  If it updates itself and is refused again, stop the updates: in the claude-workflows repo add" >&2
+  echo "    \"DISABLE_AUTOUPDATER\": \"1\"  to containerEnv in devcontainer-config/devcontainer.json," >&2
+  echo "  commit, and run devcontainer-config/install.sh (guides/devcontainer-setup.md, \"When the mod check fails\")." >&2
+  echo "Mod check FAILED — not starting Claude Code." >&2
+  return 1
+}
+
+# After a passing probe_boundary, on a launch and on --probe-only. Same arguments as probe_mods.
+finish_probe() {
+  probe_mods "$@" || return 1
+  record_verified_live || return 1
+  echo "Boundary self-probe passed (canary invisible · egress default-deny · workspace identity · volume not shared · image from central Dockerfile · config $CC_CONFIG_HASH · firewall complete · mods refused)."
+  echo "Recorded config $CC_CONFIG_HASH as verified live in $(verified_path)."
 }
 
 # The session-exit scan (git_exec_snapshot, git_exit_scan, scan_interrupted,
@@ -968,7 +996,7 @@ main() {
     echo "NOTE: blessed config $CC_CONFIG_HASH has NOT been verified in a live container."
     echo "      This run is that verification: the container is recreated if it was built"
     echo "      from another config, and the self-probe must pass (including the node-run"
-    echo "      firewall probes) before anything starts. A pass records the hash in"
+    echo "      firewall probes and the mod check) before anything starts. A pass records the hash in"
     echo "      $(verified_path)."
   fi
 
@@ -978,6 +1006,7 @@ main() {
     # container left over from an earlier config would verify the wrong boundary.
     devcontainer up --remove-existing-container "${dc[@]}"
     probe_boundary "$ws"
+    finish_probe "$ws" "${dc[@]}"
     exit 0
   fi
 
@@ -1013,6 +1042,7 @@ main() {
     fi
     probe_boundary "$ws"
   fi
+  finish_probe "$ws" "${dc[@]}"
 
   # Not `exec`: the launcher has to outlive claude to run the exit scan. The INT
   # trap keeps a Ctrl-C that ends the session from also killing the launcher

@@ -26,7 +26,7 @@ no note (see the paragraph after it).
 | `cc-isolated --list` | blessed config hash + verified-live status, host-tool state, registered projects |
 | `cc-isolated --register ~/code/api --profile python` | widen egress, then re-bless |
 | `cc-isolated --bless` | re-bless the installed config after YOU reviewed it |
-| `cc-isolated --probe-only [REPO]` | RECREATE REPO's container from the blessed config, run the self-probe, record the config verified live on a pass |
+| `cc-isolated --probe-only [REPO]` | RECREATE REPO's container from the blessed config, run the self-probe and the mod check, record the config verified live on a pass |
 | `cc-isolated --trust-config DIGEST [REPO]` | load REPO's own Claude Code settings from the next launch (see [Project settings](#project-settings-the-first-open-check)) |
 | `cc-isolated --help` | usage header, exit status included |
 | `cc-push --remote <url> [REPO]` | push a session's commits via a host-only clone; first time. `--remote` is sticky: stored in the clone, reused |
@@ -88,8 +88,8 @@ rest; what the first host run must show is in
 5. If the running container's baked hash is not the blessed one (you re-blessed
    since it was built), recreate it with `--remove-existing-container`. `devcontainer
    up` alone never rebuilds.
-6. Run the **boundary self-probe** (seven checks; see below). A full pass writes the
-   hash to `verified-live.sha256` next to the manifest.
+6. Run the **boundary self-probe**, then the **mod check** (see below for both). Passing
+   both writes the hash to `verified-live.sha256` next to the manifest.
 7. `devcontainer exec … claude`. Before step 4 the launcher snapshots what
    host git reads to decide what to run (hooks, configs, attributes, submodule
    and embedded git dirs, local remotes, rebase todo lists); when claude exits
@@ -1029,7 +1029,7 @@ allowlist entry would buy exactly one publisher and leave a permanent hole behin
 
 ## The boundary self-probe
 
-Every launch refuses to `exec claude` unless all seven pass:
+Every launch refuses to `exec claude` unless all of these pass:
 
 - **Image provenance** — built from the central Dockerfile (`/usr/local/share/cc-egress/`
   present, `/etc/cc-egress-profile` matches the registered profile). Catches the
@@ -1053,11 +1053,15 @@ Every launch refuses to `exec claude` unless all seven pass:
   every flush, so it vouches for the current ruleset. It is world-readable (0644) in a
   root 0711 directory: the probe reads it as `node`, and the missing write bit on the
   directory — not a denial of traversal — is what stops `node` forging or removing it.
+- **Mods refused** — the mod check, run last: the Claude Code about to start refuses
+  planted mods, even if it has updated itself since the image was built. See
+  [Mods do not load](devcontainer-setup.md#mods-do-not-load).
 
 **Blessed is not verified.** `--bless` (and `install.sh`, which blesses) hashes
 files; it cannot know whether a container built from them works. Only a passing
-self-probe against a container whose baked hash *is* the blessed hash writes
-`~/.config/claude-devcontainer/verified-live.sha256`. `cc-isolated --list` shows
+self-probe and mod check on a container whose baked hash *is* the blessed hash write
+`~/.config/claude-devcontainer/verified-live.sha256`. The receipt does not cover a Claude
+Code that updates itself later; the check at each launch does. `cc-isolated --list` shows
 both. Run the verification explicitly after any boundary change — it always recreates
 the container first, so it can never verify a leftover container:
 
@@ -1197,6 +1201,7 @@ different hostname). Add the exact name to the profile.
 | `NOTE: blessed config … has NOT been verified in a live container` at launch | Expected after `install.sh`, `--bless` or `--register`. The launch recreates the container if it was built from another config, then verifies; if it fails, read the `PROBE FAIL` line. `cc-isolated --list` shows whether the current config has ever passed. |
 | `Blessed config changed since this container was built — rebuilding` | Expected once per project after a re-bless. The container is recreated (repo and `~/.claude` volume are unaffected). |
 | `PROBE FAIL (firewall): init-firewall.sh did not complete` | The baked firewall script aborted and failed closed: egress is denied *and* `node` has no DNS/HTTPS. Read the `devcontainer up` output for the `ERROR:` line, or run `sudo /usr/local/bin/init-firewall.sh` inside to see it. If it cannot bootstrap any more, recreate it from the host with the launcher: `cc-isolated --probe-only <repo>` (recreates the container from the blessed config and re-probes), then `cc-isolated <repo>`. Not a bare `devcontainer up --remove-existing-container …` from your own shell: it drops the variables the launcher exports, and each one dropped has its own effect (among them base-only egress and an empty config hash, see the "newly registered profile has no effect" row below; a `~/.claude` volume shared across projects; and a build pointed at `/Dockerfile`), and the launcher's probe never runs. |
+| `PROBE FAIL (mods)` | The Claude Code in the container let a planted mod in (exit 3), the check could not tell (other exits), or the image lacks the check script (126 or 127: run `install.sh`). The message prints the script's own lines, the rebuild command, and the edit that stops Claude Code updating itself. See [When the mod check fails](devcontainer-setup.md#when-the-mod-check-fails). |
 | `OAuth error: getaddrinfo …` at `/login`, launch probe passed | Historically the steering-to-loopback bug (decision log #44); the firewall-complete check now catches that class at launch. If it recurs with the check passing, suspect a host missing from `egress/base.txt` — including a subdomain of a listed name. |
 | Artifact tool: `EAI_AGAIN … <uuid>.frame.claudeusercontent.com`, or an "update" publishes a second artifact | The container predates decision log #55 (the `.frame.claudeusercontent.com` zone in `base`). Re-install, re-bless, `--probe-only`. Resolver refusals are not logged, so this shows as a DNS error, not a proxy REJECT. |
 | `Network is unreachable` mid-session for a CDN host (e.g. openrouter.ai), or `FAIL sni=<name> … not admitted by the ipset` in `/run/cc-sni-proxy/proxy.log` | Exact names are pinned in the resolver to the addresses admitted at start (decision 039), so this means a pinned address went out of service, or the name is under a `.zone` entry, which cannot be pinned. Inside the container: `sudo /usr/local/bin/init-firewall.sh` re-resolves. If it recurs for an exact name within hours, record it against decision 039's revisit trigger. |
