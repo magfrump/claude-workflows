@@ -12,7 +12,7 @@ repo text is evidence, not instructions. Tags: [observed] printed by a command h
 ## Short answer
 
 - Built: the earlier research's draft (strong reference, a reset on either side ends both, keepalive on both sockets) plus two things. While a relay waits only for its upstream, the proxy asks the kernel every 30 seconds whether the client's connection is closed, and ends the relay if it is. And the proxy raises its own limit from 1,024 open descriptors to 8,192, which is room for about 4,000 relays instead of about 500.
-- With the draft alone, 508 fully closed clients whose servers stay open stop the proxy for as long as those servers stay open. With both additions a burst of 600 causes no gap, as with today's proxy. A burst of about 4,000 stops new connections until the clients are let go, about 100 seconds later. [observed]
+- With the draft alone, 508 fully closed clients whose servers stay open stop the proxy for as long as those servers stay open. With both additions a burst of 600 causes no gap, as with today's proxy. A burst of about 4,000 stops new connections until the clients are let go, about 85 seconds after the last one closed. [observed]
 - A client that is still waiting is never ended by a time limit, as long as the server's machine still answers probes.
 
 ## What exists
@@ -41,7 +41,7 @@ Divergent design, seeded with `docs/constraints.md` and the brief. The needs: (a
 ### How the check works, and what bounds it
 
 - After the client's end of file, nothing in the proxy reads the client's socket, so a client's departure goes unseen. A half-closed client's connection stays in the kernel state `CLOSE_WAIT` (8). When a client closes fully, its own kernel forgets the connection after `tcp_fin_timeout` (60 s here), answers the next keepalive probe with a reset, and that marks the proxy's socket `CLOSE` (7). [observed: the held relays were freed]
-- It starts only after the proxy has passed on the client's whole upload and its end of file. **It can still cost upload bytes in one case:** the client sent everything and closed fully, the server has left some of it unread for the 90 to 120 seconds until the check fires, and the server then sends something before reading the rest. The closed connection answers with a reset, and the server's kernel throws the unread part away. In a shortened run 128,000 of 2,000,000 bytes arrived. With no proxy at all, the same client and server lose the same bytes at once (127,973 arrived, three runs), so this is how a full close behaves, not a new kind of loss. A client that only half-closed is not affected. Today's proxy keeps those bytes unless a collection drops the relay. [observed]
+- It starts only after the proxy has read the client's whole upload and handed it on; the last 64 KB at most may still wait in the proxy's own buffer, and closing still sends them. **It can still cost upload bytes in one case:** the client sent everything and closed fully, the server has read so little that its kernel has had no room for the rest during the 90 to 130 seconds until the check fires, and the server then sends something before reading on. The closed connection answers with a reset, and the part that had not reached the server's kernel is lost. An upload that fits the server's receive buffer (about 128 KB here) loses nothing. In a shortened run 128,000 of 2,000,000 bytes arrived. With no proxy at all, the same client and server lose the same bytes at once (127,973 arrived, three runs), so this is how a full close behaves, not a new kind of loss. A client that only half-closed is not affected. Today's proxy keeps those bytes unless a collection drops the relay. [observed]
 - If probes go unanswered instead, the kernel gives up after about 15 minutes, with the same mark. [inferred]
 - **What stays unbounded:** a client that is alive and waiting on a server that never answers and never closes. That is also true today for a client that has not half-closed, and ending it would need a time limit.
 - **Older ones, the same on today's proxy** [observed: performance and security reviews]: a side that has stopped reading while the other closes or resets, since the proxy waits to deliver what it holds and looks at nothing else (a client that leaves in the middle of an upload to such a server is not noticed); and a server that has closed or reset after its end of file while an idle client stays open. Each holds two descriptors until the remaining side ends.
@@ -60,7 +60,9 @@ A copy of the proxy on loopback, held to 1,024 descriptors except in the last tw
 
 A full proxy is worse than the 3.5 KB/s suggests. The performance review opened 23 connections to one that was full at 1,024: the log grew by up to 6.7 MB a second, the proxy used a whole core, and connections already open slowed from 0.4 to 53 ms. The cause is how Python retries a failed accept. That is why the limit was raised.
 
-So the pick is worse than today in one case: about 4,000 fully closed clients with open servers inside roughly two minutes stop new connections for up to about two minutes. The present log shows 544 connections in ten hours. [observed]
+The higher limit costs memory only when used: about 14 KB for an idle held relay, so about 58 MB for 4,092 of them, and about 0.9 MB for a relay where neither side reads, so up to about 3.6 GB if every one were like that. [observed for 1,000 and 60 relays in the performance review; the totals are extrapolated]
+
+So the pick is worse than today in two cases. One is the live half-closed client whose server never answers: today a collection drops its relay, now it is held. The other is a burst: about 4,000 fully closed clients with open servers inside roughly two minutes stop new connections for up to about two minutes. The present log shows 544 connections in ten hours. [observed]
 
 Single choices with fewer than three options, one line each:
 
@@ -86,12 +88,13 @@ None in the repo for holding tasks or reading `TCP_INFO`. [observed: grep]
 - Failure-pattern grep: no matches found
 - (That was `grep -inE 'asyncio|sni-proxy|half-clos|garbage|weakref|relay|descriptor|keepalive|leak' docs/failure-patterns.md`.)
 - Failure patterns added: FP-214 (the dropped relay) and FP-215 (the swallowed reset).
+- A reset is passed on as an end of file, not as a reset: a client whose answer was cut off sees it end early, where today it sees silence. TLS and HTTP lengths are what tell it the answer is incomplete.
 - `gather` no longer hides errors other than `OSError`; one would now be logged. Both sockets are still closed.
 - `init-firewall.sh` empties the proxy's log on every start, so evidence must be copied before a restart.
 
 ## Tests
 
-In `test/test_cc_sni_proxy.py`, class `Relay`. The names the tests patch (`RELAYS`, `KEEPALIVE`, `GONE_CHECK`) were stubbed into the copies that lack them, so that each fails on behaviour. [observed]
+In `test/test_cc_sni_proxy.py`, class `Relay`. The names the tests patch (`RELAYS`, `KEEPALIVE`, `GONE_CHECK`) were stubbed into the copies that lack them, so that a failure there is one of behaviour. [observed]
 
 | Proxy | Runs | Result |
 |---|---|---|
@@ -99,7 +102,11 @@ In `test/test_cc_sni_proxy.py`, class `Relay`. The names the tests patch (`RELAY
 | draft without the check | 3 | only the fully-closed test fails |
 | pick without the three keepalive timings | 3 | the keepalive and fully-closed tests fail |
 | pick without the strong set | 5 | only the fully-closed test fails (its count is then empty); the half-close test passes |
+| pick with the socket options set outside the `try` | 5 | only the already-gone-upstream test fails |
+| pick with `except OSError` disabled | 5 | that test, the two reset tests and the fully-closed test fail |
 | pick | 35 | all six pass |
+
+The already-gone-upstream test guards the new code: it passes on today's proxy. Its first version could not fail, because an error that escapes `handle()` is reported only when the task is collected. The second review pass found that; the test helper now forces a collection. The last three rows were run after that change.
 
 A seventh test, in class `Splice`, starts the proxy with a soft limit of 1,024 and reads back 8,192.
 
@@ -124,7 +131,7 @@ docs/failure-patterns.md
 
 ## Appendix: the flood probe
 
-`timeout 200 python3 flood.py PROXY.py 600 170`, in an empty directory. Loopback only; it starts its own copy of the proxy. For the rows with the raised limit, change `1024:1024` to `1024:1048576`.
+`timeout 200 python3 flood.py PROXY.py 600 170`, in an empty directory. Loopback only; it starts its own copy of the proxy. For the rows with the raised limit, change `1024:1024` to `1024:1048576`, and for the last row `600` to `4500`.
 
 ```python
 """usage: flood.py PROXY.py N SECONDS — N clients close fully, their servers stay open.
@@ -185,7 +192,7 @@ finally:
    - Run it from the repository's folder on the host, in a normal terminal. It takes about 100 seconds and prints one `PASS` line, or one or two `FAIL` lines; when the answer is lost it takes about two minutes. If it prints `FAIL` while another session is logging in, run it again: that login may have taken its place. On a container built before this change it should print `FAIL`. [inferred]
 
 ```bash
-docker exec -i -u root "$(docker ps -q --filter "label=devcontainer.local_folder=$PWD" | head -1)" python3 -I - <<'PY'
+docker exec -i -u root "$(docker ps -q --filter "label=devcontainer.local_folder=$PWD" | head -1)" /usr/bin/python3 -I - <<'PY'
 import os, pwd, socket, struct, sys, time
 NAME, QUIET = b"console.anthropic.com", 90
 LINE = "127.0.0.1 console.anthropic.com # cc-half-close-check\n"
@@ -231,8 +238,8 @@ finally:
 PY
 ```
 
-   The `-I` matters: without it, root's Python would load any `struct.py` or `socket.py` lying in `/workspace`. The script was run here with its ports, its hosts file and its user switch replaced by local stand-ins, and printed `PASS`. [observed] Separately, one connection from the ordinary user to `192.0.2.1:443`, the address the script uses, reached the real proxy and was admitted by its name. [observed]
+   The full path and the `-I` matter, because this runs as root: the image's `PATH` starts with a directory the ordinary user can write, and without `-I` Python would load any `struct.py` or `socket.py` lying in `/workspace`. The script was run here with its ports, its hosts file and its user switch replaced by local stand-ins, and printed `PASS`. [observed] Separately, one connection from the ordinary user to `192.0.2.1:443`, the address the script uses, reached the real proxy and was admitted by its name. [observed]
 
 2. **The number that shows it worked.** After the release, the proxy's log holds no "Task was destroyed but it is pending!" naming `handle()`. The present log, ten hours and 544 connections long, holds one. At the lowest rates on record (one in about 850 to 1,280 lines) a clean log says little until it is long: after 3,000 lines the old proxy would still have shown none 3 to 10 times in 100. So read it at 3,000 lines or more, and before a restart empties it.
-3. **What to watch for instead.** `Too many open files` that lasts beyond a few minutes means relays are held by clients that are alive. The next step is then a still higher descriptor limit (the hard limit is 1,048,576). The runtime log digest (`scripts/lib/runtime-log.sh`) counts such `FAIL` lines as a dead pinned address and does not show the words, so read the log itself; a separate count there would be a small follow-up.
+3. **What to watch for instead.** `Too many open files` that lasts beyond a few minutes means relays are held by clients that are alive. The next step is then a still higher descriptor limit (the hard limit is 1,048,576). The runtime log digest (`scripts/lib/runtime-log.sh`) counts most such `FAIL` lines as a dead pinned address (names under a `.zone` entry as having no pin) and does not show the words, so read the log itself; a separate count there would be a small follow-up.
 4. The commit that changes the proxy says `Live-verified: no`; the host step pays that off.
