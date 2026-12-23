@@ -26,12 +26,12 @@ None.
 | A4 | `test/cc-isolated-functions.bats:7`: the header said probe_boundary and main are only exercised by hand | Tests | Stale (before this branch) | Fact-check claim 26 | for-author | — | ✅ Fixed | c0831b45 |
 | A5 | `devcontainer-config/cc-isolated.sh:112,119,332`: "self-probe" where the receipt also needs the mod check | Docs | Mostly accurate; API Minor | Fact-check claim 3, API 2 | for-author | — | ✅ Fixed | c0831b45, and the success line names both |
 | A6 | Research doc: three statements slightly too broad | Docs | Mostly accurate, loop record | Fact-check claims 33, 34b, 35 | for-author | — | ✅ Fixed | c0831b45 |
-| A7 | `test/cc-isolated-functions.bats:1345`: the section comment said a passing self-probe alone writes the receipt | Tests | Stale | Fact-check claim 25 | for-author | — | ✅ Fixed | 0c64cc84 |
+| A7 | `test/cc-isolated-functions.bats:1345`: the section comment said a passing self-probe alone writes the receipt | Tests | Stale | Fact-check claim 30 | for-author | — | ✅ Fixed | 0c64cc84 |
 | A8 | `devcontainer-config/cc-isolated.sh:756`: "a 'way forward' line above" exists only for exits 3 and 4 | Docs | Mostly accurate | Fact-check claim 8 | for-author | — | ✅ Fixed | 0c64cc84: conditional wording. On `admitted, did not run` the script's own line still suggests one retry, which is refused again |
 | A9 | `devcontainer-config/cc-isolated.sh:119,748,1003`: "iff" too strong; a raised limit takes 5 s more; the NOTE put the mod check inside the self-probe | Docs | Mostly accurate | Fact-check claims 3, 6, 16 | for-author | — | ✅ Fixed | 0c64cc84 |
 | A10 | `guides/devcontainer-setup.md:412`, `guides/cc-isolated-usage.md:1204`: 126 means "cannot run", not "lacks"; "let a mod in" also fits one exit 4 | Docs | Mostly accurate | Fact-check claims 13, 20 | for-author | — | ✅ Fixed | 0c64cc84 |
 | A11 | `guides/cc-isolated-usage.md:1064`: "`--list` shows both" pointed at the wrong pair | Docs | Mostly accurate | Fact-check claim 19 | for-author | — | ✅ Fixed | 0c64cc84 |
-| A12 | `test/cc-isolated-functions.bats:3556`: the name gave two cases, the body runs one | Tests | Mostly accurate | Fact-check claim 27 | for-author | — | ✅ Fixed | 0c64cc84: renamed; 127 is tested on a launch and shares the branch |
+| A12 | `test/cc-isolated-functions.bats:3556`: the name gave two cases, the body runs one | Tests | Mostly accurate | Fact-check claim 32 | for-author | — | ✅ Fixed | 0c64cc84: renamed; 127 is tested on a launch and shares the branch |
 | A13 | `devcontainer-config/Dockerfile:496`, `devcontainer-config/cc-verify.sh:322`: comments leave out the mod check | Docs | Mostly accurate | Fact-check claim 43 | for-orchestrator-synthesis | — | Deferred | Outside this unit's paths; neither misleads. The Dockerfile one is listed for the dev cycle. Revisit when either file is next edited |
 
 ---
