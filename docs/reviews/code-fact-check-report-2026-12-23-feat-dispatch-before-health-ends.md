@@ -1,532 +1,552 @@
-Commit: 88904037
-**Commit:** 88904037
-**Replication:** k=1 (loop pass, decision 031)
-
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-23-dispatch-before-health-ends (claude-workflows)
-**Scope:** `git diff main...HEAD` (one commit, 88904037, 5 files); enclosing units read whole: skill steps 0.1 to 0.5, 1, 9 and 10
+**Commit:** 3b78ec0e
+**Replication:** k=3
+**Repository:** /workspace/.worktrees/wt-2026-12-23-dispatch-before-health-ends
+**Scope:** `git diff main...HEAD`, without docs/reviews/
 **Checked:** 2026-12-23
-**Total claims checked:** 27
-**Summary:** 21 verified, 6 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
+**Total claims checked:** 28
+**Summary:** 19 verified, 7 mostly accurate, 1 stale, 0 incorrect, 1 unverifiable
 
-`docs/reviews/hallucination-patterns.md` was read; no claim matches a logged pattern.
-
-**Execution logs.** All are under `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-23-dispatch-before-health-ends/fc/`. WT is the checkout above. CLONE is a scratch clone of 88904037, since removed.
-
-| Run | Command | cwd | Exit | UTC | Log |
-|---|---|---|---|---|---|
-| R1 | `bats -f 'brief 2026-12-23-dispatch\|record\|block' test/scripts/build-loop-orchestrator.bats` (18/18), then `bats test/scripts/convention-migrations.bats` (15/15) | WT | 0, 0 | 15:48:47, 15:49:01 | `bats.log` |
-| R2a | Registry line removed, then `bats -f 'every covered convention' test/scripts/convention-migrations.bats` | CLONE | 1 (expected) | from 15:50:13 | `clone.log` |
-| R2b | `scripts/run-tests.sh --slow --jobs 8 FILE...` (output cut by `head`) | CLONE | 141 (my pipe) | same run | `clone.log` |
-| R2c | `bats -f '[Ff]ast' test/scripts/health-check.bats` (3/3) | CLONE | 0 | same run | `clone.log` |
-| R2d | `bats test/scripts/health-check-lock.bats` (3/3) | CLONE | 0 | same run, ended 15:55:03 | `clone.log` |
-| R3 | Background Bash call running `flock` → `bats --jobs 2`, one test under `timeout`; then `kill -- -PGID`, then kill of what `ps -s SID` lists | `fc/` | the job died of the signal | 15:53:21 | `pg.log` |
-| R4 | Health lock held by another process, then `timeout 25 scripts/run-tests.sh --slow --jobs 8 test/scripts/health-check.bats`; also a `setsid` child against `ps -s` | CLONE | 124 (still waiting) | 15:55:19 | `lock.log` |
-| R5 | Temporary bats case: another session's block lands between the first land and the result | CLONE | 0 | 15:55:53 | `probe.log` |
-| R6 | The source doc's `count.py WT 45b5dff4` | `fc/` | not captured (piped; output complete) | 15:53:14 | `count.txt` |
-| R7 | `git merge-tree --write-tree HEAD BRANCH`, twice, plus byte counts | WT | 0, 0 | 15:56:35 | `misc.log` |
+Merged from the three runs beside this file (`-r1`, `-r2`, `-r3`), most severe verdict first. Everything but claims 24 and 27 that is not Verified was fixed in bbd41a48. That commit, the next one and the critics' routed claims were then checked in the `-submitted` report. Logs named in a claim are its run's own scratch files and are not kept.
 
 ---
 
-## Claim 1: "the orchestrator no longer waits for its health check before it goes on ... So the iteration ends after the check, not after the dispatch as D12 says."
+## Claim 1: D14 amendment: the check no longer blocks; "the iteration ends after the check, not after the dispatch as D12 says"
 
 **Location:** `docs/working/plan-build-loop-handoff.md:119`
 **Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers what D12 says and what steps 1 and 10 now say; does not establish that the plan's older flow diagram (`:261-265`, `→ 10 dispatch (after the land is verified) → wait or go again (D12)`) was updated. It was not.
+**Scope:** Covers agreement with D12 and with skill steps 1 and 10; does not establish that sessions follow it.
 **Legibility-target:** for-orchestrator-synthesis
 
-D12 reads "After dispatch the iteration ends:" (`docs/working/plan-build-loop-handoff.md:102`). Step 1 reads "in the background, and go on without waiting" (`skills/dev-cycle/SKILL.md:496-497`). Step 10 reads "now wait for the check inside this iteration, never by a wakeup" (`:1478`). (Excerpts end inside their steps; the rest of each was read.)
+D12 reads "After dispatch the iteration ends:" (`plan-build-loop-handoff.md:102`). Step 10 says "now wait for the check inside this iteration".
+**Evidence:** `docs/working/plan-build-loop-handoff.md:102`, `skills/dev-cycle/SKILL.md:1479-1509`
 
-**Evidence:** `docs/working/plan-build-loop-handoff.md:102-119`, `skills/dev-cycle/SKILL.md:493-534`, `skills/dev-cycle/SKILL.md:1477-1498`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
 
 ---
 
-## Claim 2: "Size of the skill: 124,407 bytes before, 127,436 after."
+## Claim 2: "124,407 bytes before, 128,712 after"
 
 **Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:21`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers main's copy and HEAD's copy; does not establish that the growth is the least possible.
+**Scope:** Covers the size at HEAD and on main; any further skill edit makes it stale.
 **Legibility-target:** for-automated-gate
 
-R7 printed `124407` and `127436`.
+`wc -c` gives exactly 128712 and 124407.
+**Evidence:** `misc.txt`
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1`, `misc.log`
-
----
-
-## Claim 3: The "What changed" table (Rules, 0.3, flow diagram, 1, 9, 10, final wait rule)
-
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:14-19`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers every row but step 0.1's, which is Claim 20; does not establish that a session follows the text.
-**Legibility-target:** for-orchestrator-synthesis
-
-Quotes that match the rows:
-- "one in step 10's lands comes after it" (Rules)
-- "once step 10's last land is verified" (0.3)
-- "(not on the end of its health check)" (`skills/dev-cycle/SKILL.md:275`)
-- "`1.`, `4.`, `7.` and `10.` lines" (`:1306-1307`)
-- "the next iteration starts at once instead" (final wait rule)
-
-**Evidence:** `skills/dev-cycle/SKILL.md:270-275`, `skills/dev-cycle/SKILL.md:1303-1333`, `skills/dev-cycle/SKILL.md:1435-1521`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
 
 ---
 
-## Claim 4: "Its test refuses a changed record template without one, so this could not be left out, although section 5 names only two files."
+## Claim 3: One `none:` line; its test refuses a changed template without one; "Two blocks of 2026-12-10 say `unchanged since P` of a commit that had failed", with no effect
 
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:25` (also the commit message's Notes)
-**Type:** Behavioral
+**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:25`
+**Type:** Reference / Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the refusal and section 5's file list; does not establish the truth of the registry line's reason (Claim 5).
-**Legibility-target:** for-automated-gate
+**Scope:** Covers the registry test and the two blocks. Does not establish anything about other wordings in old records.
+**Legibility-target:** for-orchestrator-synthesis
 
-With the line removed, R2a printed "refuse record: its source's fingerprint is 0a1c495271d8e91b, its newest registry line's 81cc4749eb504322: the convention changed, so add ...". With it, R1 passes. Section 5's "**Files:**" bullet names only the skill and the orchestrator test file.
+The blocks are iterations 2026-12-10-0427 ("unchanged since 1e385d91… (failed there: SC2120, briefed)") and -0445. Iteration -0415 reads "health check failed at 1e385d91…". All three sit in `cycle-2026-12-09.md`, not in the 2026-12-10 file. The dates are right, but a reader opening the 2026-12-10 file will not find them. The newest block on main, 2026-12-23-1536, reads `unchanged since 199f0c7d…`, a commit recorded as passed at 1038.
+**Evidence:** `docs/working/cycles/cycle-2026-12-09.md`, `docs/working/cycles/cycle-2026-12-23.md:393`, `bats.txt`
 
-**Evidence:** `scripts/lib/migrations.sh:169`, `clone.log`, `bats.log`
-
----
-
-## Claim 5: "No existing record needs changing: step 1 still reads the older `passed at P`" / "step 1 still reads the older passed at and unchanged since forms, so every record written before stays valid"
-
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:25`, `scripts/lib/migrations.sh:169`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the `1.` lines of all records on main as text; does not establish how a session treats free text after the SHA.
-**Legibility-target:** for-author
-
-The rule accepts "its `1.` line reads `passed at P` or `unchanged since P`" (`skills/dev-cycle/SKILL.md:502-503`), and nearly all old lines use those forms with a real pass behind them.
-
-Two old blocks use `unchanged since P` where P had **failed**:
-- Iteration 2026-12-10-0427: "health check unchanged since 1e385d914a3423a230230dfee7b155ba8d404267 (failed there: SC2120, briefed)"
-- Iteration 2026-12-10-0445: "unchanged since 1e385d91... (failed there on SC2120, fixed by step 7's merge; ..."
-
-Read literally, the new text calls that "a pass at P".
-
-There is no live effect. Only the newest record's last block is read, and that block (2026-12-23-1536) reads `unchanged since 199f0c7d...`, which passed in block 1038. The old rule accepted the same form, so this is not a regression. Precise version: "every record the rule will still read stays valid; `unchanged since P` counts as a pass only because the rule now writes it after one."
-
-**Evidence:** `docs/working/cycles/cycle-2026-12-23.md:268`, `docs/working/cycles/cycle-2026-12-23.md:393`, `skills/dev-cycle/SKILL.md:498-507`; the two 2026-12-10 blocks under `docs/working/cycles/`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
 
 ---
 
-## Claim 6: "`docs/dev-cycle.md`, `README.md`, `AGENTS.md`, `GEMINI.md`, `guides/`, `workflows/` and `global-instructions/` mention the check but not when the cycle waits for it."
+## Claim 4: Nothing in dev-cycle.md, README, AGENTS, GEMINI, guides, workflows or global-instructions says when the cycle waits; the 2026-11-19 doc quotes the old order
 
 **Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:27`
 **Type:** Reference
-**Verdict:** Mostly accurate
+**Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers a case-insensitive search of the named paths, plus a wider search of `docs/`, `scripts/`, `skills/` and `test/`; does not establish anything about `docs/reviews/` or `archive/`.
-**Legibility-target:** for-author
-
-The conclusion holds: none of the named files says when the cycle waits. "Mention the check" is loose:
-- `README.md` has no occurrence of "health" (R7: `0`).
-- `AGENTS.md:36` and `GEMINI.md:36` say only "health and cleanup".
-
-Outside the named list, two places still describe the old order:
-- `docs/working/research-2026-11-19-loops-wait-foreground.md:35`: "health check "to a file, in the background, and wait for it to finish"". This is a dated research record.
-- The plan's old flow diagram (Claim 1).
-
-(Paraphrased — no quote available because the rest is absence of matches.)
-
-**Evidence:** `AGENTS.md:36`, `GEMINI.md:36`, `docs/dev-cycle.md:51`, `docs/working/research-2026-11-19-loops-wait-foreground.md:35`, `misc.log`
-
----
-
-## Claim 7: "`record_kept` ... compares the last landed block line for line, leaving out lines that start `9. land:` or `10. dispatch:`, and allows added lines only under `### Paths landed`. So a changed `1.` line refuses, a result on a line of its own refuses, and a changed `10.` line passes."
-
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:31`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers `record_kept` and `RECORD_AWK` through `--cycle-diff` and `--land-cycle`; does not establish any check of the `10.` line's content. The gate leaves every line with that prefix out, so a wrong or missing result lands too.
+**Scope:** Covers the listed locations, searched for "health check"; other wordings were not searched.
 **Legibility-target:** for-orchestrator-synthesis
 
-```awk
-# scripts/build-loop.sh:2792
-function kept(l) { return l !~ /^(9\. land|10\. dispatch):/ }
-```
-(excerpt ends :2792; `RECORD_AWK` and `record_kept()` continue to about :2833 — read.) The comparison is "if (i <= no && o[i] == n[j]) i++; else same = (ps && j > ps && j < pe)". Test 17 in R1 shows the `1.` line refused with the `10.` line right or not, a separate line refused, and the head of the `10.` line accepted for passed, failed and not run.
+The only orchestrator mention is `docs/dev-cycle.md:51`, "the health check the orchestrator runs every iteration", which gives no order. The dated doc's row W12 quotes "in the background, and wait for it to finish".
+**Evidence:** `docs/dev-cycle.md:51-52`, `docs/working/research-2026-11-19-loops-wait-foreground.md:35`
 
-**Evidence:** `scripts/build-loop.sh:2791-2833`, `test/scripts/build-loop-orchestrator.bats:1109-1133`, `bats.log`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
 
 ---
 
-## Claim 8: "`--land-cycle` lands the same branch three times, and `--main-log` reads all three as `chore`"
+## Claim 5: What `record_kept` compares; three lands of one branch all read `chore`
 
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:32`
+**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:31-32`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers three lands with nothing else moving main; does not establish the class of a land made after main was merged in.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers a changed `1.` line, a result on its own line, and a changed `10.` line. Does not establish anything about what the `10.` line may hold: the gate does not check it.
+**Legibility-target:** for-orchestrator-synthesis
 
-Test 17 asserts `"main $(git rev-parse main) 3"` and `[ "$(grep -c '^chore ' <<<"$output")" -eq 3 ]`, and passes. `log_class` needs a clean merge, the chore subject and a record holding "Branch: B" (`scripts/build-loop.sh:2552-2598`; paraphrased — no quote available because the condition spans three helpers).
+`function kept(l) { return l !~ /^(9\. land|10\. dispatch):/ }` (RECORD_AWK), and additions pass only between `### Paths landed` and the next `### `. The gate test passes.
+**Evidence:** `scripts/build-loop.sh:2780-2834`, `bats.txt`
 
-**Evidence:** `scripts/build-loop.sh:2530-2598`, `bats.log`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1+r2: "the gate does not check what the `10.` line may hold"
 
 ---
 
-## Claim 9: "If another session's block lands in between, our edit is to an earlier block and is refused. ... the existing test covers an edit to an earlier block"
+## Claim 6: Another session's later block makes our edit refuse; merged as it is, that commit would refuse the next land too; restoring main's copy fixes it
 
 **Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:33`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers another block landing in the same day's file; does not cover one landing in a different day's file. There our block stays last and the edit would pass, but the skip rule would read the newer record.
+**Scope:** Covers both blocks in the same day's file. "Would refuse the next land too" follows from the `cmp -n` prefix rule and the test's refusal on the first branch; no test runs that exact next land.
 **Legibility-target:** for-orchestrator-synthesis
 
-The doc tags this "[inferred]"; R5 now observes it. After merging main in, `--cycle-diff` and `--land-cycle` both exit 2 with "the base's text before its last ## Iteration block changed (an earlier block dropped or edited)". The existing test covers an earlier block's `9.` line ("only the last block's are free").
+The code compares the text before the base's last block with `cmp -s -n "$k" "$2" "$3"` and refuses on a difference.
+**Evidence:** `scripts/build-loop.sh:2815-2822`, `bats.txt`, `probe.txt`
 
-**Evidence:** `scripts/build-loop.sh:2815-2833`, `test/scripts/build-loop-orchestrator.bats:1070-1107`, `probe.log`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r3: "does not cover a git conflict when main is merged into WT"
 
 ---
 
-## Claim 10: The H2 case table (seven rows)
+## Claim 7: The H2 table: a session that dies at any point causes a run, never an unearned skip
 
 **Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:39-47`
-**Type:** Behavioral / Invariant
+**Type:** Invariant
 **Verdict:** Verified
-**Confidence:** Medium
+**Confidence:** High
 **Verification mode:** static
-**Scope:** Covers each row against steps 0.2, 0.3, 1, 7, 9 and 10 and the gate; does not establish that an agent reads the prose this way.
+**Scope:** Covers all seven rows against skill steps 0.2, 0.3, 1, 7, 9 and 10, for an agent that follows the text. Does not establish compliance.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **Row 1 (before the first land):** the skip decision reads only the default branch, so the same inputs give the same decision to run.
-- **Row 2 (after a step 7 merge):** a gate merge classes `gate`, so "step 0.2 listed only `chore` lines" fails.
-- **Rows 3 and 4 (no result on main):** "no result (a session that ended first)" runs the check (`skills/dev-cycle/SKILL.md:506-507`).
-- **Row 5 (result not landed):** "read from the default branch and never from WT (step 0.3 may have merged a stopped iteration's commit there)". Step 0.2 also reads by `ls-tree` and `show`, "never from a working tree".
-- **Row 6 (land refused):** "Refused, the result counts as not recorded and the next iteration runs the check".
-- **Row 7 (result landed):** matches the rule's second way.
+- "A skip rests on a real pass" holds with two sessions. The next iteration's SINCE is the last block's own `Main at:`, so any code merged after that block's commit shows as a `gate` or `other` line and forces a run.
+- A chained `unchanged since P` carries only `chore` commits since P.
+- Step 7 merges come after `Main at:`, so the next iteration lists them.
 
-In the same session, a refused result may land with the next iteration's step 9 through step 0.3's merge. That is after that iteration's skip decision, so it stays closed.
+(Paraphrased, no quote available because the invariant comes from several steps read together.)
+**Evidence:** `skills/dev-cycle/SKILL.md:383-420`, `:493-507`, `:1320-1355`, `scripts/build-loop.sh:2543-2618`
 
-Confidence is medium because the subject is prose.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:385-427`, `skills/dev-cycle/SKILL.md:493-534`, `skills/dev-cycle/SKILL.md:1466-1498`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2+r3: "does not establish that a recorded pass is correct if the orchestrator writes it wrongly"
 
 ---
 
-## Claim 11: The pre-mortem table, and what it calls "pinned"
+## Claim 8: The pre-mortem table: each row marked "pinned" is pinned by a test
 
 **Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:51-66`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers that each "pinned" row has a matching string in the two text tests and that they pass; does not establish behaviour. The near misses are pinned as words only, as line 66 says.
-**Legibility-target:** for-orchestrator-synthesis
-
-| Row | String asserted in the tests |
-|---|---|
-| Result's land skipped | "Land as step 9 does (1 to 4), always", "this land is never skipped" |
-| `running at` taken for a pass; later in line; other SHA | "opens, right after the `10. dispatch:` label, with `health check passed at P`, the same P"; "another SHA"; "`passed at` later in the `10.` line" |
-| Merged code counts as tested | "a commit since that is not `chore`" |
-| Flaky pass | "Exit 0 alone is a pass (a red run whose failure then passes alone stays `failed at`)" |
-| Lock or killed | "(exit 75, or a run that ended without a verdict)" |
-| Read from an unlanded commit | "read from the default branch and never from WT" |
-| Slots full | "which takes the next free slot, ahead of all others"; "the next iteration starts at once instead" |
-| Slow set hidden | "so then run that apart before HC goes" |
-
-Row 1's quotation drops "(1 to 4)" from the skill's text. The "refused `1.` line" row's "the gate test shows both refusals" is true (Claim 7).
-
-**Evidence:** `test/scripts/build-loop-orchestrator.bats:877-910`, `bats.log`
-
----
-
-## Claim 12a: "`timeout`, which the suites use, puts its child in a process group of its own, so killing one group leaves it. A background Bash call leads its own session here"
-
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:70`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers this container's coreutils `timeout`, bats with GNU parallel, and this harness's Bash tool; does not establish the same elsewhere.
-**Legibility-target:** for-orchestrator-synthesis
-
-In R3 the background shell was pid = pgid = sid (282684), and `timeout 60 sleep 47` had its own pgid (282939) in the same session. After `kill -- -PGID`, only `timeout` and its `sleep` were left. GNU parallel also gave each test file its own group, but those died with parallel. 20 `.bats` files call `timeout`.
-
-**Evidence:** `pg.log`, `skills/dev-cycle/SKILL.md:516-518`
-
----
-
-## Claim 12b: "so `ps -s` finds the rest"
-
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:70`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers processes that stay in the call's session; does not cover ones a suite starts in a new session, which both kills miss.
-**Legibility-target:** for-author
-
-`ps -s SID` finds what stays in the session. Some suites use `setsid`:
-- `SLOW_DIG=1 setsid bash "$FW"` (`test/init-firewall-rules.bats:908`)
-- `setsid env --default-signal=INT bash "$CONFIG_SRC/cc-isolated.sh"` (`test/cc-isolated-functions.bats:2966`)
-- `setsid -w` in `test/scripts/build-loop-orchestrator.bats:748`
-
-In R4 a `setsid` child had its own sid and was missing from the `ps -s` list. Precise version: "finds the rest, except what a suite started with `setsid`". The skill's own wording ("any process `ps -s SID` still lists") is accurate.
-
-**Evidence:** `test/init-firewall-rules.bats:904-908`, `test/cc-isolated-functions.bats:2966`, `lock.log`
-
----
-
-## Claim 13: "the check has no time limit of its own beyond the hour's wait for the lock. A hung check held the iteration before and still does"
-
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:73`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the main check and the slow set run apart; does not establish how often a loop holds the lock at that moment.
-**Legibility-target:** for-author
-
-It is true of the main check: a grep of `scripts/health-check.sh` finds no `timeout`, and the only bound is `HEALTH_CHECK_LOCK_WAIT`.
-
-It omits a second, **unbounded** wait that this change makes likelier. After a red fast set, step 10 runs `( cd HC && scripts/run-tests.sh --slow --jobs 8 )`. That slow set includes `test/scripts/health-check.bats`, whose `setup_file` runs the whole script (`run bash "$SCRIPT"`, `:29`). It exports `HEALTH_CHECK_SKIP_BATS=1` but not `HEALTH_CHECK_LOCK_HELD`.
-
-Inside a health check that variable is inherited, so no lock is taken. Run apart it is not, so `take_lock` waits for any other holder. The skill's command sets no `HEALTH_CHECK_LOCK_WAIT`, so `flock "${w[@]}" -E 75 ...` has no `-w`.
-
-In R4, with the lock held elsewhere, the apart run printed `1..40` and no result until its 25 s limit (exit 124). The loops just dispatched run health checks of their own, so they are the likely holders. The wait ends when the holder does; it is not a deadlock.
-
-**Evidence:** `scripts/health-check.sh:1072-1094`, `test/scripts/health-check.bats:19-35`, `skills/dev-cycle/SKILL.md:1483-1484`, `lock.log`
-
----
-
-## Claim 14: The Gotchas section (FP-070, FP-111, and no conflict with two open branches)
-
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:77-80`
 **Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the two entries and a textual merge at tips 97b402c0 and d3c2fda6; does not establish that the merged skill reads consistently or that its pins pass. True as of 15:56 UTC.
+**Scope:** Covers the presence of a passing assertion on each rule's words. The pins are string matches on the skill, not behavior.
 **Legibility-target:** for-orchestrator-synthesis
 
-FP-070 is "gate-failed-open-missing-sentinel-recorded-skip" and FP-111 is "provenance-write-after-loop-skipped-by-in-loop-exit"; the quoted grep lists both. Both `merge-tree` runs exit 0.
+I matched every "pinned" row to a string in the tests at `:877` or `:893`. "The gate test shows both refusals" is also right: the test makes the `1.` line and own-line cases refuse.
+**Evidence:** `test/scripts/build-loop-orchestrator.bats:877-910`, `:1109-1133`, `bats.txt`
 
-**Evidence:** `docs/failure-patterns.md:212`, `docs/failure-patterns.md:253`, `misc.log`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
 
 ---
 
-## Claim 15: "Kept: ... one full run at a time per repository; a red fast set stops the slow one; an iteration changes only the `9.` and `10.` lines of its landed block."
+## Claim 9: "The tests pin the skill's words, and one runs the real gate."
 
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:84`
-**Type:** Invariant
-**Verdict:** Mostly accurate
+**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:68`
+**Type:** Staleness
+**Verdict:** Stale
 **Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the lock, the fast-then-slow order and the record rule; "full run" leaves out the slow set run apart, whose suites do not wait for the lock, except `health-check.bats` (Claim 13).
+**Verification mode:** static
+**Scope:** Covers the count only; does not question that no test shows a session following the words.
 **Legibility-target:** for-author
 
-The last item leaves out what the same doc says at line 31 and the source doc says in full: lines may also be added under `### Paths landed`. Step 10's lands do that. The other parts hold (R2c, R2d).
+- **Severity:** Low
 
-**Evidence:** `scripts/build-loop.sh:2804-2814`, `scripts/health-check.sh:434-437`, `clone.log`
+This was true at 88904037. Since 51662a3f two tests run the real gate: `:1109`, and `:1135`, which calls `cd_is …` and `bl --land-cycle --main …`. A third (`:1148`) runs the skill's lock command. The doc itself says "[observed: a second new test]" at `:33`. Precise version: "two run the real gate, and one runs the slow-set command".
+**Evidence:** `test/scripts/build-loop-orchestrator.bats:1109`, `:1135-1146`, `:1148-1157`
+
+**Replicate verdicts:** r1=Stale · r2=Stale · r3=Mostly accurate
+**Replicate annotations:** none
 
 ---
 
-## Claim 16: "step 9's reader test already waits inside an iteration for a notification, and notes a build loop's notification for the next iteration"
+## Claim 10: "except what a suite started with `setsid` (three suites do)"
 
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:85`
-**Type:** Reference
+**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:72`
+**Type:** Configuration
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers suites that start a new session by the `setsid` command or Python's equivalent; does not cover indirect ways through other tools.
+**Legibility-target:** for-author
+
+Three suites call the `setsid` command: `init-firewall-rules.bats:908`, `cc-isolated-functions.bats:2966` and `build-loop-orchestrator.bats:748`. A fourth leaves the session by another route: `guides-paste-check.bats` uses `test/guides-paste-check.py`, whose `:170` passes `start_new_session=True`. Precise version: "three use `setsid`, and one starts a session from Python". The practical effect is small.
+
+**Evidence:** `test/guides-paste-check.py:170`, `test/init-firewall-rules.bats:908`, `test/cc-isolated-functions.bats:2966`, `test/scripts/build-loop-orchestrator.bats:748`
+
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r3: session leadership seen on a foreground call; r2 saw it on a background one
+
+---
+
+## Claim 11: Without the lock, health-check.bats waits with no limit; the check has no time limit beyond the hour's wait
+
+**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:75-77`
+**Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers the wording; the reader test also has a 540 s poll and a 2700 s cut-off, which step 10's wait does not.
+**Scope:** Covers `take_lock` and the suite's calls; does not measure how likely contention is.
 **Legibility-target:** for-orchestrator-synthesis
 
-"Wait inside this iteration, never by a wakeup ... A build loop's notification read here is noted with its read time for the next iteration's step 7." (excerpt of `skills/dev-cycle/SKILL.md:1229-1232`; the paragraph continues — read)
+The suite runs `run bash "$SCRIPT"` and sets no `HEALTH_CHECK_LOCK_*` variable. `take_lock` adds `-w` only when `HEALTH_CHECK_LOCK_WAIT` is set, and `main` has no other timeout.
+**Evidence:** `test/scripts/health-check.bats:29`, `scripts/health-check.sh:1073-1094`
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1222-1240`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
 
 ---
 
-## Claim 17: The "For the dev cycle" numbers (eight of ten, 5 minutes, none of five on 2026-12-22, 20.5 minutes, 3 in 48, 200 minutes)
+## Claim 12: Gotchas: FP-070 and FP-111; no conflict with the two open branches; the reader-test prior art
 
-**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:112-117`
-**Type:** Configuration / Reference
+**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:81-91`
+**Type:** Reference
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers agreement with section 5 and a rerun of the source's script; "none of five" and "3 with no change to blame" come from the source's hand reading and were not re-derived.
+**Scope:** Covers the branches' tips at check time; later commits on them are not covered.
 **Legibility-target:** for-orchestrator-synthesis
 
-Every number matches section 5. R6 gives "runs 48, red 9 ... dispatch after the check 31". The last six dispatching iterations took 19, 37, 21, 17, 24 and 20 minutes, median 20.5.
+Both `merge-tree` runs exit 0 with no conflict lines. The entries are at `docs/failure-patterns.md:212` and `:253`. The reader-test wait is at `SKILL.md:1231-1233`.
+**Evidence:** `misc.txt`, `docs/failure-patterns.md:212,253`, `skills/dev-cycle/SKILL.md:1231-1233`
 
-**Evidence:** `docs/working/research-2026-12-22-health-run-cost.md:119-140`, `count.txt`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
 
 ---
 
-## Claim 18: Registry line `record-1-10-health-running record 0a1c495271d8e91b`: "a new record's 1. line says the health check is running and its 10. line opens with the result"
+## Claim 13: The watch's numbers against section 5 (8 of 10, 5 minutes, none of five, 20.5, 3 in 48)
 
-**Location:** `scripts/lib/migrations.sh:169`
+**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:119-123`
 **Type:** Configuration
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the fingerprint and the description of the new template; the "stays valid" half is Claim 5.
-**Legibility-target:** for-automated-gate
+**Scope:** Covers 3 in 48, 20.5, and agreement with section 5. "None of five" was compared with the source text only.
+**Legibility-target:** for-orchestrator-synthesis
 
-The merge check passes with this line and names this fingerprint without it. The template reads "health check <running at MAIN / unchanged since P / skipped: reason>" and "10. dispatch: <first, once a check the 1. line calls running ends: ...".
+The source's script prints 48 runs and 9 red. Its last six waits are 19, 37, 21, 17, 24 and 20, median 20.5. The 3 comes from the source's hand reading.
+**Evidence:** `misc.txt`, `docs/working/research-2026-12-22-health-run-cost.md:134-136`
 
-**Evidence:** `skills/dev-cycle/SKILL.md:1323`, `skills/dev-cycle/SKILL.md:1333`, `bats.log`, `clone.log`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
 
 ---
 
-## Claim 19: The skip rule in step 1 is consistent with steps 0.2, 0.3 and 9
+## Claim 14: health-check.sh warns and can still exit 0 when `bats` or `shellcheck` is missing
+
+**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:128`
+**Type:** Error-handling
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the script; "the image has both" was not checked beyond `bats` running here.
+**Legibility-target:** for-orchestrator-synthesis
+
+`warn "bats not installed, skipping"` (`:412`, the function continues, read) and `warn "shellcheck not installed, skipping"` (`:478`). `warn` never sets FAIL.
+**Evidence:** `scripts/health-check.sh:412`, `:478`, `:1122`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1+r2: exit 0 can hide a missing `bats`
+
+---
+
+## Claim 15: Registry line `record-1-10-health-running`: "step 1 still reads the older passed at and unchanged since forms"
+
+**Location:** `scripts/lib/migrations.sh:169`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the fingerprint, append-only order and the step 1 text.
+**Legibility-target:** for-automated-gate
+
+Step 1 reads: "its `1.` line reads `passed at P` or `unchanged since P`". The registry suite passes.
+**Evidence:** `skills/dev-cycle/SKILL.md:502-503`, `bats.txt`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
+
+---
+
+## Claim 16: "A known red vanishes when the next iteration rewrites the release entry | The entry names the last recorded result when it was not a pass"
+**Location:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md:65`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** Medium
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers when step 0.1 requires the line; does not cover how often the exception occurs.
+
+The skill makes the whole line conditional: "once step 1 has started a check of W (…), a line saying … with the last recorded result named too when that was not a pass" (`skills/dev-cycle/SKILL.md:325`; the rest of step 0.1 read). After a red, the next iteration normally runs the check, so the line appears. If that iteration records `skipped: HC not prepared` or `skipped: HC not made`, no check starts, and nothing requires the rewritten entry to name the red.
+
+Precise version: "…whenever this iteration started a check".
+**Evidence:** `skills/dev-cycle/SKILL.md:325`, `skills/dev-cycle/SKILL.md:507-531`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Mostly accurate
+**Replicate annotations:** none
+
+---
+
+## Claim 17: Step 1's skip rule
 
 **Location:** `skills/dev-cycle/SKILL.md:498-507`
 **Type:** Behavioral
 **Verdict:** Verified
-**Confidence:** Medium
+**Confidence:** High
 **Verification mode:** static
-**Scope:** Covers each listed case against steps 0.2, 0.3, 9 and 10's formats, the record template and the records on main; two old `unchanged since P (failed there ...)` lines are in Claim 5.
+**Scope:** Covers agreement with steps 0.2, 0.3, 9 and 10 and with the ten newest real blocks. No real record in the new form exists yet.
 **Legibility-target:** for-orchestrator-synthesis
 
-- **0.2:** it takes SINCE from the newest record's last `Main at:`, which belongs to the same last block the rule reads, so "only `chore` since" covers the right range.
-- **0.3:** a stopped iteration's merged commit is excluded by name.
-- **9 and 10:** the result's place and forms match the rule. The forms are `health check passed at SHA`, `failed at SHA` and `not run: REASON`, "right after its label", with the SHA "the `1.` line's in full".
-- **`skipped:` lines** (HC not made or not prepared) fall under "Anything else".
+- All ten 2026-12-23 blocks from 0815 on read `health check passed at SHA` or `health check unchanged since SHA`, so the old branch of the rule matches them.
+- Step 0.2 reads the record with `ls-tree` and `show`, "never from a working tree", which agrees with "never from WT".
+- Step 0.5 leaves step 1's check to its own rule in a light pass.
 
-Step 9's reader list ends "...`10.` lines, verdicts and `Model:` from the last full block", which could be read as sending the `1.` and `10.` lines to the last *full* block. Step 1 says "the previous block, the last one in step 0.2's newest record", and that is the operative text.
+**Evidence:** `docs/working/cycles/cycle-2026-12-23.md:10-393`, `skills/dev-cycle/SKILL.md:383-388`, `:483-484`
 
-**Evidence:** `skills/dev-cycle/SKILL.md:385-427`, `skills/dev-cycle/SKILL.md:1303-1312`, `skills/dev-cycle/SKILL.md:1487-1492`, `docs/working/cycles/cycle-2026-12-23.md:393`
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
 
 ---
 
-## Claim 20: "when the `1.` line reads `running at W`, a line saying that check of W had not ended when this was written" (doc: "a release entry written while the check runs says so")
+## Claim 18: Exit 75 after an hour's wait means nothing was checked; step 10 records `not run`
 
-**Location:** `skills/dev-cycle/SKILL.md:325`, `docs/working/research-2026-12-23-dispatch-before-health-ends.md:15`
+**Location:** `skills/dev-cycle/SKILL.md:528-531`
 **Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the code path. `health-check-lock.bats` test 3 also passed, but its log was not kept.
+**Legibility-target:** for-orchestrator-synthesis
+
+`flock "${w[@]}" -E 75 -o "$lk" …` then `gave up waiting for health-check.lock after …: nothing was checked`, then `exit "$rc"`. The script's own exits are 0 or 1.
+**Evidence:** `scripts/health-check.sh:1086-1093`, `:1122`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
+
+---
+
+## Claim 19: The template's `1.` line, "health check <running at MAIN / …>"
+
+**Location:** `skills/dev-cycle/SKILL.md:1324`
+**Type:** Configuration
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the placeholder name; the skip rule is unaffected as long as both lines carry the same SHA.
+**Legibility-target:** for-author
+
+- **Severity:** Low
+
+Step 1 says the line reads `health check running at W`, and that W is "MAIN, or step 0.3's merge of an earlier iteration's commit, which the `1.` line then names in MAIN's place". The template names only MAIN. The refused-land recovery makes the W ≠ MAIN case a planned one. The old template had the same gap (`passed at MAIN`). Precise version: `running at W`. That changes the template's fingerprint, so the registry line must change with it.
+**Evidence:** `skills/dev-cycle/SKILL.md:496-497`, `:508-509`, `:1324`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=— · r3=Verified
+**Replicate annotations:** none
+
+---
+
+## Claim 20: Step 9's list of who reads earlier blocks
+
+**Location:** `skills/dev-cycle/SKILL.md:1306-1308`
+**Type:** Architectural
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the reader list; does not establish that an agent would skip step 0.1's read because of it.
+**Legibility-target:** for-author
+
+- **Severity:** Low
+
+The text is "reading them **only** for what steps 0.5, 1, 2, 4, 4b and 7 take from the last ones, and step 10 (a failed check's fix brief)". This branch gave step 0.1 a read of earlier blocks too: "with the last recorded result named too when that was not a pass (`failed at P` and its fix brief, or `not run`)". That result is on an earlier block's `10.` line, so the "only" list should name step 0.1.
+**Evidence:** `skills/dev-cycle/SKILL.md:1306-1308`, `:334`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=—
+**Replicate annotations:** none
+
+---
+
+## Claim 21: The fix brief "takes the next free slot, ahead of all others", found by "the newest `10.` line reading `health check failed at`"
+
+**Location:** `skills/dev-cycle/SKILL.md:1439-1441`, `:1487-1490`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers how step 10 finds the brief. The normal path works, including when later passes sit on newer `10.` lines.
+**Legibility-target:** for-author
+
+- **Severity:** Low
+
+It holds when the result lands. After the refused-land recovery it does not. Main's copy of the record is restored, so the `10.` line naming the brief is gone. The next iteration's "`0.` line names this result", and step 10 looks only at `10.` lines. The brief still lands and is dispatched as an ordinary absent one, without its priority. The same gap touches the Wait rule and step 0.1's "last recorded result", which rest on the same line. Precise version: the lookup also covers a `0.` line that names a failed result, or the recovery has the next iteration's `10.` line name the brief.
+**Evidence:** `skills/dev-cycle/SKILL.md:1439-1441`, `:1504-1507`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=Verified · r3=Mostly accurate
+**Replicate annotations:** none
+
+---
+
+## Claim 22: The slow-set command takes the check's own lock, exits 75 when it gives up, and sets HEALTH_CHECK_LOCK_HELD
+
+**Location:** `skills/dev-cycle/SKILL.md:1486-1488`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the lock path, exit 75 and the variable, with a stub runner and a one-second wait. The real slow set was not run.
+**Legibility-target:** for-automated-gate
+
+Both sides use `git rev-parse --path-format=absolute --git-common-dir` plus `/health-check.lock`. `HEALTH_CHECK_LOCK_HELD=1` returns early from `take_lock`. `--slow --jobs 8` is valid for `run-tests.sh`.
+**Evidence:** `scripts/health-check.sh:1073-1086`, `scripts/run-tests.sh` (flag parsing), `bats.txt` (test 5)
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1+r3: the real slow set was not run
+
+---
+
+## Claim 23: "The check's result", the rest: exit 0 alone is a pass, a red fast set stops the slow one, `1.` and `8.` stay as landed, and the refused-land recovery
+
+**Location:** `skills/dev-cycle/SKILL.md:1479-1509`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers the recovery with and without other changes in the commit, both blocks in one day's file. Does not cover a merge conflict (step 9's stop applies), and the brief's priority after recovery is Claim 21.
+**Legibility-target:** for-orchestrator-synthesis
+
+- `fail "Fast BATS suites failed — slow suites not run (fix fast first)"` then `return` (`scripts/health-check.sh`, `check_bats`, read to its end).
+- **Record-only recovery works.** In my probe:
+  1. `--cycle-diff` said `ok` before main was merged in.
+  2. `--land-cycle` refused with the exact text the skill quotes.
+  3. After the merge and `git checkout refs/heads/main -- RECORD`, a plain `git commit` succeeded, because the index still differed from HEAD.
+  4. The resulting tree equalled main's.
+  5. The next iteration merged that commit with `--no-ff`, passed `--cycle-diff` and landed, and `--main-log` read the land as `chore`.
+- The quoted refusal leaves out the gate line's tail ("(an earlier block dropped or edited); …"), which is harmless.
+
+**Evidence:** `probe.txt`, `bats.txt` (tests 3 and 4), `scripts/build-loop.sh:2815-2834`, `:3134-3166`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
+
+---
+
+## Claim 24: "its exit notifies" (waiting inside the iteration, never by a wakeup)
+
+**Location:** `skills/dev-cycle/SKILL.md:1480-1482`
+**Type:** Behavioral
+**Verdict:** Unverifiable
+**Confidence:** Medium
+**Verification mode:** static
+**Scope:** Covers the harness's notification for a background Bash call in the orchestrator's session; the rest of the paragraph is Claim 23.
+**Legibility-target:** for-orchestrator-synthesis
+
+- **Severity:** Informational
+
+This is Claude Code behavior, not repo code. The Bash tool's own text says a background command "re-invokes you when it exits", and earlier iterations relied on it. Checking it needs a top-level session.
+**Evidence:** `skills/dev-cycle/SKILL.md:1480-1482`
+
+**Replicate verdicts:** r1=Unverifiable · r2=— · r3=— · single-replicate detection
+**Replicate annotations:** none
+
+---
+
+## Claim 25: The Wait rule's new first sentence
+
+**Location:** `skills/dev-cycle/SKILL.md:1522-1525`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers whether it can be followed, and agreement with steps 7, 8 and 10 and the end-of-loop rule.
+**Legibility-target:** for-orchestrator-synthesis
+
+"Otherwise" now guards the later cases, so the loop no longer ends over an uncollected notification. "That step 10 can dispatch" stops a restart loop on a brief that would be refused.
+**Evidence:** `skills/dev-cycle/SKILL.md:1522-1537`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
+
+---
+
+## Claim 26: The names and comments of the five new tests
+
+**Location:** `test/scripts/build-loop-orchestrator.bats:877-1157`
+**Type:** Behavioral
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers what each test asserts. "Nothing in the skill still waits for the check before step 10" is tested only as three absent phrases; my own reading of steps 0 to 10 found no other such sentence.
+**Legibility-target:** for-automated-gate
+
+All five pass, and each body does what its name says.
+**Evidence:** `bats.txt`
+
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** none
+
+---
+
+## Claim 27: The branch's commit messages
+
+**Location:** `git log main..HEAD` (88904037, 51662a3f, d2703c52, 3b78ec0e)
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers all four messages against their diffs; one phrase carries the verdict.
+**Legibility-target:** for-author
+
+- **Severity:** Informational
+
+51662a3f says the slow set "takes the check's lock **for at most an hour**". The hour bounds the wait (`flock -w 3600`), not how long the lock is held. 3b78ec0e already fixed the same wording in the research doc. The rest of the messages match. No history rewrite is worth it.
+**Evidence:** `skills/dev-cycle/SKILL.md:1487`, `docs/working/research-2026-12-23-dispatch-before-health-ends.md:75`
+
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** none
+
+---
+
+## Claim 28: "the next iteration's step 0.3 merges that commit"
+
+**Location:** `skills/dev-cycle/SKILL.md:1504`
+**Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** Medium
 **Verification mode:** static
-**Scope:** Covers the order of steps 0.1, 0.3 and 1; does not establish when a session really writes the entry.
+**Scope:** Covers whether step 0.3's trigger, read literally, takes this case; the git mechanics are claim 7.
 **Legibility-target:** for-author
 
-The condition reads a `1.` line that does not exist when step 0.1 runs. The entry is written "in WT, so once it exists" (step 0.3), and the check starts in step 1, after that.
+Step 10 says this refusal "is no stop" (`:1500`). Step 0.3's trigger at `:423` is worded for a stop:
 
-It works if the entry is written or finished after step 1, or in step 7's rerun of the image check. A session that writes it straight after step 0.3 finds no `running at W` and could leave the line out. Precise version: the line is added once step 1 has started the check, before step 9's land. Step 10's correction after a failure does not depend on this line.
+> When this session's previous iteration stopped after committing (its branch not in main), merge the commit the session made there
 
-**Evidence:** `skills/dev-cycle/SKILL.md:325`, `skills/dev-cycle/SKILL.md:353-356`, `skills/dev-cycle/SKILL.md:493-498`
+The parenthesis fits and the intent is clear, but the verb "stopped" does not. Precise version: step 0.3 also names a commit left by a refused result land. If a reader skips the merge, the fix brief and the entry's correction stay off main. The check still runs again.
 
----
+**Evidence:** `skills/dev-cycle/SKILL.md:423-427`, `:1499-1506`
 
-## Claim 21: "Nothing in the skill still waits for the check before step 10, or records its result on the 1. line."
-
-**Location:** `test/scripts/build-loop-orchestrator.bats:877-891` (comment in the test)
-**Type:** Invariant
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers every line of the skill that matches health, "the check", step 1, red or green; the test itself greps only three old phrases, so it does not guard against a reworded one.
-**Legibility-target:** for-orchestrator-synthesis
-
-No leftover sentence was found. (Paraphrased — no quote available because the claim is an absence of matches.) The nearest lines are all consistent:
-- `:483`: a light pass still runs "step 1's health check".
-- `:514-516`: HC is removed "once the check exits ... and step 10 has triaged it".
-- `:523`: "the commit its `passed at` names". That phrase now sits on the `10.` line.
-- `:1435`: "the health check then runs any merged script".
-
-History: the removed wait was itself a review fix (`docs/reviews/code-review-rubric-2026-09-29-feat-dev-cycle.md:29`, A7, "Nothing makes the skill wait for the background health check before step 4", from the performance critic). The source doc's section 4 accepts the added load knowingly.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:270-275`, `skills/dev-cycle/SKILL.md:483`, `skills/dev-cycle/SKILL.md:493-534`, `skills/dev-cycle/SKILL.md:1435`
-
----
-
-## Claim 22: "The `1.` line stays as it landed: `--cycle-diff` refuses a change to it."
-
-**Location:** `skills/dev-cycle/SKILL.md:1491-1492`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the last landed block; before the first land the line is free.
-**Legibility-target:** for-automated-gate
-
-Test 17 expects "changed other than its 9. land: and 10. dispatch: lines and lines added under its ### Paths landed" for a changed `1.` line, and passes. `--land-cycle` applies the same `cycle_rules`.
-
-**Evidence:** `scripts/build-loop.sh:2791-2833`, `bats.log`
-
----
-
-## Claim 23: "A red fast set stops the slow one ... `( cd HC && scripts/run-tests.sh --slow --jobs 8 )`"
-
-**Location:** `skills/dev-cycle/SKILL.md:1482-1484`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the stop, the flags and that the category selects slow files; the whole slow set was not run, and the command's unbounded wait on the health lock is in Claim 13.
-**Legibility-target:** for-orchestrator-synthesis
-
-`fail "Fast BATS suites failed — slow suites not run (fix fast first)"` is followed by `return` (`scripts/health-check.sh:434-437`). "gate 5: red fast blocks slow and fails the gate" passes. The runner accepted `--slow --jobs 8` and printed "=== Running slow tests ===", dropping the fast files it was given.
-
-**Evidence:** `scripts/health-check.sh:434-437`, `scripts/run-tests.sh:150-190`, `clone.log`
-
----
-
-## Claim 24: "a wait past an hour ends it with exit 75 having checked nothing, which step 10 records as `not run`"
-
-**Location:** `skills/dev-cycle/SKILL.md:528-530`, `skills/dev-cycle/SKILL.md:1490`
-**Type:** Configuration
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers exit 75 with a short wait; the 3600 s value was not waited out.
-**Legibility-target:** for-automated-gate
-
-"HEALTH_CHECK_LOCK_WAIT bounds the wait: past it the run exits 75 having run nothing" passes. The script's own exits are 0 or 1 (`exit "$FAIL"`), so 75 is unambiguous.
-
-**Evidence:** `scripts/health-check.sh:1072-1094`, `scripts/health-check.sh:1122`, `clone.log`
-
----
-
-## Claim 25: "stops the check, its whole process group (`kill -- -PGID`) and then any process `ps -s SID` still lists in its session"
-
-**Location:** `skills/dev-cycle/SKILL.md:516-518`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers a `flock` → bats → parallel tree like the check's; does not cover `setsid` children (Claim 12b).
-**Legibility-target:** for-orchestrator-synthesis
-
-In R3 the group kill left only the `timeout` pair, and the second kill left nothing.
-
-**Evidence:** `pg.log`
-
----
-
-## Claim 26: The commit message ("The next iteration skips the check only on a pass recorded for the same commit with nothing but chore commits since; anything missing runs it.")
-
-**Location:** commit 88904037
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers agreement with the skill's text; the registry note is Claim 4.
-**Legibility-target:** for-orchestrator-synthesis
-
-The skill reads "Anything else runs the check: a commit since that is not `chore`, another SHA, `failed at`, `not run`, no result ..." (`skills/dev-cycle/SKILL.md:505-507`; the bullet continues — read).
-
-**Evidence:** `skills/dev-cycle/SKILL.md:498-507`
+**Replicate verdicts:** r1=— · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** none
 
 ---
 
@@ -536,22 +556,30 @@ The skill reads "Anything else runs the check: a commit since that is not `chore
 None.
 
 ### Stale
-None.
+- Claim 9: "The tests pin the skill's words, and one runs the real gate."
 
 ### Mostly Accurate
-- **Claim 13** (`docs/working/research-2026-12-23-dispatch-before-health-ends.md:73`, `skills/dev-cycle/SKILL.md:1484`): the slow set run apart has an unbounded wait of its own. `health-check.bats` takes the shared health lock when it is not run inside a check, and loops just dispatched may hold it. Name it, or bound it in the command.
-- **Claim 20** (`skills/dev-cycle/SKILL.md:325`): the release entry's condition reads the `1.` line before step 1 has written it. Say when the line is added.
-- **Claim 12b** (`docs/working/research-2026-12-23-dispatch-before-health-ends.md:70`): "finds the rest" misses children that suites start with `setsid`.
-- **Claim 5** (`docs/working/research-2026-12-23-dispatch-before-health-ends.md:25`, `scripts/lib/migrations.sh:169`): two 2026-12-10 blocks read `unchanged since P (failed there ...)`. No live effect.
-- **Claim 6** (`docs/working/research-2026-12-23-dispatch-before-health-ends.md:27`): `README.md` does not mention the check at all. The conclusion holds.
-- **Claim 15** (`docs/working/research-2026-12-23-dispatch-before-health-ends.md:84`): add "and lines added under its `### Paths landed`".
+- Claim 10: "except what a suite started with `setsid` (three suites do)"
+- Claim 16: "A known red vanishes when the next iteration rewrites the release entry | The entry names the last recorded result when it was not a pass"
+- Claim 19: The template's `1.` line, "health check <running at MAIN / …>"
+- Claim 20: Step 9's list of who reads earlier blocks
+- Claim 21: The fix brief "takes the next free slot, ahead of all others", found by "the newest `10.` line reading `health check failed at`"
+- Claim 27: The branch's commit messages
+- Claim 28: "the next iteration's step 0.3 merges that commit"
 
 ### Unverifiable
-None.
+- Claim 24: "its exit notifies" (waiting inside the iteration, never by a wakeup)
 
-## Goal-Alignment Note
+## Escalations
 
-- **Success criterion:** "a code-fact-check report with a verdict for every checkable claim in the diff."
-- **Answered:** every item in the brief's list has a verdict. The gate, lock, process-group, byte-count, merge and count-script claims were executed.
-- **Out of scope:** the whole suite and the full slow set were not run. Whether a session follows the prose cannot be tested here. Nothing in the checkout was edited, and no hallucination-log entry is due, since no verdict is Incorrect.
-- **Escalate:** Claim 13 is the one with a behavioural consequence: an unbounded wait inside step 10, in the case where the fast set was red. Claim 20 is a step-order gap in the skill text.
+None: no run named a critic. Runs 1 and 3 asked for a decision on claim 21 and it was fixed.
+
+## Verdict stability
+
+28 clusters; all reporting runs agreed on 23 (82%). Disagreements:
+
+- Claim 9: r1=Stale · r2=Stale · r3=Mostly accurate
+- Claim 10: r1=Verified · r2=Mostly accurate · r3=Verified
+- Claim 16: r1=Verified · r2=Verified · r3=Mostly accurate
+- Claim 19: r1=Mostly accurate · r2=— · r3=Verified
+- Claim 21: r1=Mostly accurate · r2=Verified · r3=Mostly accurate
