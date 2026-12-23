@@ -735,13 +735,18 @@ JSON
   [[ "$output" != *"all targets present"* ]]
 }
 
-@test "gate 8b: a wiring file no command is read from is not a pass" {
+@test "gate 8b: a wiring file that cannot be read to its end is not a pass" {
   command -v jq >/dev/null 2>&1 || skip "jq not installed"
   local root cfg; root="$(_fixture_repo)"; cfg="$BATS_TEST_TMPDIR/cfg"
   mkdir -p "$root/hooks" "$cfg"
   echo '{}' > "$root/hooks/wiring.json"; echo '{}' > "$cfg/settings.json"
   CLAUDE_CONFIG_DIR="$cfg" _run_gate "$root" check_hook_wiring
-  [[ "$output" == *"⚠ no hook command read from hooks/wiring.json"* && "$output" != *"all targets present"* ]]
+  [[ "$output" == *"⚠ could not read every hook command in hooks/wiring.json"* && "$output" != *"all targets present"* ]]
+  # jq stops at the entry without hooks, after one command that is wired.
+  echo '{"hooks":{"A":[{"hooks":[{"command":"bash /dev/null"}]},{},{"hooks":[{"command":"bash /x"}]}]}}' > "$root/hooks/wiring.json"
+  echo '{"hooks":{"A":[{"hooks":[{"command":"bash /dev/null"}]}]}}' > "$cfg/settings.json"
+  CLAUDE_CONFIG_DIR="$cfg" _run_gate "$root" check_hook_wiring
+  [[ "$output" == *"⚠ could not read every hook command in hooks/wiring.json"* && "$output" != *"all targets present"* ]]
 }
 
 @test "gate 12: a persona last sampled long ago is reported stale" {
@@ -886,7 +891,8 @@ STUB
   [[ "$output" == *"FAIL=0"* ]]
 }
 
-# The next three inputs once ended the whole run at a grep that found nothing.
+# A frontmatter without a key, a file without references and a verdicts file without
+# an entry each once ended the whole run at a grep that found nothing.
 @test "gate 1: a frontmatter with no key at all fails the gate, and the run goes on" {
   local root; root="$(_fixture_repo)"
   mkdir -p "$root/skills/keyless"
@@ -916,6 +922,12 @@ STUB
   HEALTH_CHECK_SKILLS_DIR="$root/skills" _run_gate "$root" check_skill_frontmatter
   [[ "$output" == *"⚠ empty: no SKILL.md in this directory"* && "$output" == *"⚠ dangling: no SKILL.md in this directory"* ]]
   [[ "$output" != *"good: no SKILL.md"* && "$output" != *"skills: no SKILL.md"* && "$output" == *"FAIL=0"* ]]
+
+  # No directory at all: the flat layout.
+  rm -r "$root/skills"/*
+  printf -- '---\nname: flat\ndescription: a flat one\n---\n' > "$root/skills/flat.md"
+  HEALTH_CHECK_SKILLS_DIR="$root/skills" _run_gate "$root" check_skill_frontmatter
+  [[ "$output" == *"✓ flat"* && "$output" != *"no SKILL.md"* && "$output" == *"FAIL=0"* ]]
 }
 
 @test "gate 4: a verdicts file with no fixtures/ beside it fails the gate" {
@@ -950,10 +962,14 @@ STUB
   _run_gate "$root" check_doc_freshness
   [[ "$output" == *"⚠ docs/spikes/s.md: cannot be read"* && "$output" == *"⚠ docs/thoughts/t.md: cannot be read"* ]]
   [[ "$output" == *"Freshness: 0 checked"* && "$output" == *"FAIL=0"* ]]
-  chmod 000 "$root/docs/spikes"
-  _run_gate "$root" check_doc_freshness
-  chmod 755 "$root/docs/spikes"
-  [[ "$output" == *"✗ cannot read the directory docs/spikes"* && "$output" == *"FAIL=1"* ]]
+  rm -r "$root/docs/thoughts"
+  local d
+  for d in docs/spikes docs; do
+    chmod 000 "$root/$d"
+    _run_gate "$root" check_doc_freshness
+    chmod 755 "$root/$d"
+    [[ "$output" == *"✗ cannot read the directory $d,"* && "$output" == *"FAIL=1"* && "$output" != *"nothing to check"* ]]
+  done
 }
 
 @test "a run killed outright is reported by the process that holds its lock" {
@@ -964,7 +980,7 @@ STUB
   run env -u HEALTH_CHECK_LOCK_HELD bash -c 'source "$1"; REPO_ROOT="$2"; take_lock' _ "$SCRIPT" "$root"
   echo "$output"
   [ "$status" -eq 137 ]
-  [[ "$output" == *"The health check was killed before it finished (exit status 137): not every check ran"* ]]
+  [[ "$output" == *"The health check, or a command in it, was killed (exit status 137): not every check ran"* ]]
 }
 
 @test "a run that stops partway names the check it stopped in; one that ends normally does not" {

@@ -9,10 +9,11 @@
 # No arguments or options. Exits 0 if all checks pass, non-zero otherwise.
 #
 # Missing tools: without bats (check 5) or shellcheck (check 6) the run fails
-# and says what went unchecked; so does a directory that check 1, 4 or 6 (or the
-# test runner of check 5) cannot read. HEALTH_CHECK_SKIP_BATS=1 (below) only
+# and says what went unchecked; so does a directory that check 1, 4, 6 or 11 (or
+# the test runner of check 5) cannot read. HEALTH_CHECK_SKIP_BATS=1 (below) only
 # warns, as does a missing jq (check 8's wiring half). A run that an unexpected
-# error or a signal ends partway exits non-zero and names the check it stopped in.
+# error or a signal ends partway exits non-zero and names the check it stopped
+# in; after a SIGKILL it can only say that it was killed.
 #
 # Environment:
 #   HEALTH_CHECK_SKILLS_DIR  Directory scanned for skill files (checks 1, 9, 12, 13).
@@ -64,7 +65,8 @@
 #      settings.json with their targets present (decision 023)
 #   9. Skill test-fixture coverage report (soft warning, not a gate)
 #  10. (Retired with the self-improvement loop; later checks keep their numbers.)
-#  11. Document freshness: flag stale spikes, onboarding and thoughts docs (soft warning)
+#  11. Document freshness: flag stale spikes, onboarding and thoughts docs (soft warning;
+#      only a directory it cannot read fails)
 #  12. Persona freshness: flag persona critique skills last sampled >~6 months ago
 #  13. MD file semantic divergence: diff CLAUDE.md/AGENTS.md/GEMINI.md (soft warning)
 #  14. Running-questions doc: entry grammar, unique ids, index freshness (gate)
@@ -95,7 +97,8 @@ section() { SECTION="$*"; echo; bold "── $* ──"; }
 
 # _readable_dir <dir>: fails the running check, names the directory and returns 1
 # when it exists but cannot be listed or entered: a glob skips one without a
-# word, or finds only part of it. One that is not there (any more) is no error.
+# word, or finds only part of it. One that is not there (any more) is no error; nor is
+# one below a directory that cannot be entered, so check the parent too.
 _readable_dir() {
     if [[ ( ! -r "$1" || ! -x "$1" ) && -d "$1" ]]; then
         local d="${1%/}"
@@ -140,7 +143,7 @@ check_skill_frontmatter() {
     local skill dir
     for dir in "$SKILLS_DIR" "$SKILLS_DIR"/*/; do
         _readable_dir "$dir" || continue
-        [[ "$dir" == "$SKILLS_DIR" || -f "$dir/SKILL.md" ]] || warn "$(basename "$dir"): no SKILL.md in this directory, so no skill was checked there"
+        [[ "$dir" == "$SKILLS_DIR" || ! -d "$dir" || -f "$dir/SKILL.md" ]] || warn "$(basename "$dir"): no SKILL.md in this directory, so no skill was checked there"
     done
     while IFS= read -r skill; do
         count=$((count + 1))
@@ -720,7 +723,13 @@ check_hook_wiring() {
         return
     fi
 
-    local missing=0 inert=0 total=0 cmd resolved
+    local missing=0 inert=0 total=0 unread="" commands cmd resolved
+    commands="$(jq -r '.hooks[][].hooks[].command' "$wiring" \
+                | sed "s#{{CLAUDE_DIR}}#${CLAUDE_CONFIG_DIR:-$HOME/.claude}#g")" || unread=1
+    if [[ -n "$unread" || -z "$commands" ]]; then
+        unread=1
+        warn "could not read every hook command in hooks/wiring.json, so not all were compared"
+    fi
     while IFS= read -r cmd; do
         [[ -n "$cmd" ]] || continue
         total=$((total + 1))
@@ -737,12 +746,9 @@ check_hook_wiring() {
             warn "wired but target missing: $resolved"
             inert=$((inert + 1))
         fi
-    done < <(jq -r '.hooks[][].hooks[].command' "$wiring" \
-             | sed "s#{{CLAUDE_DIR}}#${CLAUDE_CONFIG_DIR:-$HOME/.claude}#g")
+    done <<< "$commands"
 
-    if [[ $total -eq 0 ]]; then
-        warn "no hook command read from hooks/wiring.json, so none was compared"
-    elif [[ $missing -eq 0 && $inert -eq 0 ]]; then
+    if [[ -z "$unread" && $missing -eq 0 && $inert -eq 0 ]]; then
         pass "$total wired hook command(s), all targets present"
     fi
 
@@ -834,9 +840,9 @@ check_doc_freshness() {
     local missing_fields=0
 
     # Collect candidate docs: docs/spikes/*.md and docs/working/onboarding-*.md
-    local docs=() dir
-    for dir in docs/spikes docs/working docs/thoughts; do
-        _readable_dir "$REPO_ROOT/$dir" || true
+    local docs=() dir unread=""
+    for dir in docs docs/spikes docs/working docs/thoughts; do
+        _readable_dir "$REPO_ROOT/$dir" || unread=1
     done
     for f in "$REPO_ROOT"/docs/spikes/*.md; do
         [[ -f "$f" ]] && docs+=("$f")
@@ -853,7 +859,7 @@ check_doc_freshness() {
     done
 
     if [[ ${#docs[@]} -eq 0 ]]; then
-        pass "No spike or onboarding docs found — nothing to check"
+        [[ -n "$unread" ]] || pass "No spike or onboarding docs found — nothing to check"
         return
     fi
 
@@ -1159,10 +1165,10 @@ check_questions_doc() {
 # and each build loop's gates share the machine): flock on health-check.lock in
 # the common git dir, waiting for a holder. flock(1) holds it and re-runs this
 # script as its child with the descriptor closed (-o), so nothing a suite leaves
-# running keeps it; -E 75 marks "held elsewhere" (its own exits are 0 or 1). The
-# child, and a run inside it (check 5 runs health-check.bats), get
-# HEALTH_CHECK_LOCK_HELD=1 and take no lock. Only a plain file is locked (a FIFO
-# would block); outside a git repository there is nothing to share.
+# running keeps it; -E 75 marks "held elsewhere" (a finished run exits 0 or 1,
+# one that stops early with the failing command's status). The child, and a run inside
+# it (check 5 runs health-check.bats), get HEALTH_CHECK_LOCK_HELD=1 and take no
+# lock. Only a plain file is locked (a FIFO would block); outside a git repository there is nothing to share.
 take_lock() {
     local d lk rc=0
     [[ "${HEALTH_CHECK_LOCK_HELD:-}" != 1 ]] || return 0
@@ -1184,8 +1190,8 @@ take_lock() {
         rc=0; flock "${w[@]}" -E 75 -o "$lk" bash "$REPO_ROOT/scripts/health-check.sh" "$@" || rc=$?
         [[ "$rc" -ne 75 ]] || red "gave up waiting for health-check.lock after ${HEALTH_CHECK_LOCK_WAIT}s: nothing was checked"
     fi
-    # Above 128 a signal ended the run or a command in it; after SIGKILL nothing else says so.
-    [[ "$rc" -le 128 ]] || red "The health check was killed before it finished (exit status $rc): not every check ran"
+    # A status above 128 means a signal; after a SIGKILL nothing else says so.
+    [[ "$rc" -le 128 ]] || red "The health check, or a command in it, was killed (exit status $rc): not every check ran"
     exit "$rc"
 }
 

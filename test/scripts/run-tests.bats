@@ -266,11 +266,12 @@ EOF
 @test "a sort that fails partway through the listing stops the run" {
   local bin="$BATS_TEST_TMPDIR/sort-bin" real; real="$(command -v sort)"
   mkdir "$bin"
-  # Fails only the listing's call, after keeping one file of the list.
+  # Fails only the listing's call (sort -z), after keeping one file of the list.
   cat > "$bin/sort" <<EOF
 #!/bin/bash
-[ "\$1 \$2" = "-z -o" ] || exec "$real" "\$@"
-head -z -n 1 -- "\$3" > "\$3.cut"; mv "\$3.cut" "\$3"; exit 2
+[ "\$1" = -z ] || exec "$real" "\$@"
+if [ "\$2" = -o ]; then head -z -n 1 -- "\$3" > "\$3.cut"; mv "\$3.cut" "\$3"; else head -z -n 1; fi
+exit 2
 EOF
   chmod +x "$bin/sort"
   PATH="$bin:$PATH" runner
