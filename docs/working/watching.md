@@ -26,6 +26,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-393](#q-393--gradle-fronting-host-probe) | deferred | Q-393: met — the five lines are on record in this entry, sent back 2026-12-15 (answers file under Q-458, ... | 2026-12-01 |
 | [Q-496](#q-496--git-exec-state-release-checks) | deferred | Make the two checks owed once an image holds the git exec-state check (merged at 6977b1a4 on Q-487 [1]: the... | 2026-12-22 |
 | [Q-497](#q-497--loop-spend-revisit-2026-12-27) | deferred | Ask the owner again how many build loops the cycle may start, and whether it asks first, once this week's e... | 2026-12-22 |
+| [Q-511](#q-511--mod-check-at-launch-host-run) | deferred | Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, ... | 2026-12-23 |
 | [Q-161](#q-161--revive-hermeticity-layer2-after-q125) | trigger | When Q-125's sandbox merges (bwrap in the cc-isolated image), decision 017's T2 fires: revive hermeticity l... | 2026-10-14 |
 | [Q-262](#q-262--merge-approval-revisit) | trigger | Q-262: met — merge entries exceeded 11 a week in 3 of the 4 weekly digests after 2026-11-06: 8 (2026-11-1... | 2026-11-06 |
 | [Q-264](#q-264--gloss-rule-falsifier) | trigger | Q-264: met — counted on 2026-11-11 at five entries opened since the install (Q-269 to Q-273): the falsifi... | 2026-11-06 |
@@ -50,6 +51,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-494](#q-494--managed-mods-file-seen-working) | trigger | Has the root-owned settings file that refuses mods been seen working in a real image? | 2026-12-21 |
 | [Q-498](#q-498--asks-load-after-second-rerun) | trigger | Reopen the question of how many asks reach the owner if one of the four conditions below is met. It was ans... | 2026-12-22 |
 | [Q-499](#q-499--merge-entries-nothing-forced) | trigger | Does the owner still get a merge entry for a branch that could have merged itself, with no reason that the ... | 2026-12-22 |
+| [Q-509](#q-509--dispatch-before-check-ends-works) | trigger | Does the dev cycle now start builds before its health check ends? | 2026-12-23 |
 <!-- index:end -->
 
 ## Open
@@ -227,6 +229,14 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-22 (iteration 2026-12-23-0709 UTC):** `scanned 31cd488e45a94c00e23e434ed5ff99da648236cc..952b14ac1036d993d2dbc0aa2b9929ce99f396fa commits=23 missing=0 next-cursor=952b14ac1036d993d2dbc0aa2b9929ce99f396fa`. Not met.
 - **2026-12-23 (iteration 2026-12-23-0815 UTC):** `scanned 952b14ac1036d993d2dbc0aa2b9929ce99f396fa..06bbffe0d469af8e63a94a984974f57958374810 commits=18 missing=0 next-cursor=06bbffe0d469af8e63a94a984974f57958374810`. Not met.
 - **2026-12-23 (iteration 2026-12-23-0846 UTC):** `scanned 06bbffe0d469af8e63a94a984974f57958374810..6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e commits=16 missing=0 next-cursor=6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e`. Not met.
+- **2026-12-23 (iteration 2026-12-23-0938 UTC):** `scanned 6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e..bc794782bd4a0c5f42ed99a9799318cdca5399ce commits=21 missing=0 next-cursor=bc794782bd4a0c5f42ed99a9799318cdca5399ce`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1038 UTC):** `scanned bc794782bd4a0c5f42ed99a9799318cdca5399ce..199f0c7d94b0ade2c6d6347682ceb42df9635846 commits=12 missing=0 next-cursor=199f0c7d94b0ade2c6d6347682ceb42df9635846`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1655 UTC):** `scanned 199f0c7d94b0ade2c6d6347682ceb42df9635846..3355c928bb707d1ecf46313f11b3f0aad280698a commits=56 missing=0 next-cursor=3355c928bb707d1ecf46313f11b3f0aad280698a`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1752 UTC):** `scanned 3355c928bb707d1ecf46313f11b3f0aad280698a..0068f9772952f12d68e8ac4072bd06f7c61dfb36 commits=29 missing=0 next-cursor=0068f9772952f12d68e8ac4072bd06f7c61dfb36`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1807 UTC):** `scanned 0068f9772952f12d68e8ac4072bd06f7c61dfb36..7a67210ecbf06f6244b06ef2615c92dd3e815ccc commits=11 missing=0 next-cursor=7a67210ecbf06f6244b06ef2615c92dd3e815ccc`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1852 UTC):** `scanned 7a67210ecbf06f6244b06ef2615c92dd3e815ccc..89cc0beb1bcef8f37f95af6cee61fce0fdfb4778 commits=5 missing=0 next-cursor=89cc0beb1bcef8f37f95af6cee61fce0fdfb4778`. Not met.
+- **2026-12-23 (iteration 2026-12-23-1947 UTC):** `scanned 89cc0beb1bcef8f37f95af6cee61fce0fdfb4778..df8001a801809b4e2ba72b7572f9351d9b5d2f85 commits=19 missing=0 next-cursor=df8001a801809b4e2ba72b7572f9351d9b5d2f85`. Not met.
+- **2026-12-23 (iteration 2026-12-23-2023 UTC):** `scanned df8001a801809b4e2ba72b7572f9351d9b5d2f85..ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef commits=14 missing=0 next-cursor=ca7e8e0d0129490d8f90ff2edcd2cc1e152e4fef`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -277,6 +287,10 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-22 (iteration 2026-12-23-0709 UTC):** same counts as the line above (`would-carry=0`). Not met.
 - **2026-12-23 (iteration 2026-12-23-0815 UTC):** same counts as the line above (`would-carry=0`). Not met.
 - **2026-12-23 (iteration 2026-12-23-0846 UTC):** same counts as the line above (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-0938 UTC):** same counts as before (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-1038 UTC):** same counts as before (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-1655 UTC):** same counts as before (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-1752 UTC):** `counts: code-changed=4 union-log=0 union-able=0 floor-path=0 would-carry=0 cannot-tell=0`. The new pair is Q-503 and Q-510: the re-ask came from renumbering a failure-pattern entry, which changes the diff, so a carry would not have saved it. Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -297,7 +311,7 @@ Ask again whether a gate-only build-loop change may land with the release paste 
 After the release that carries the "review by choice" bound (merged at aea56a73 on Q-477 [1]), does a cycle still write a brief as review by choice for a reason the bound says is not one?
 
 - **Read:** `docs/working/research-2026-12-15-bound-review-by-choice.md` (section "For the dev cycle", the watch's full text, the brief's criterion 4) · `skills/dev-cycle/SKILL.md` step 8 (the bound) · roadmap Done "bound \"review by choice\" in the dev-cycle skill" once moved.
-- **Window:** the first ten cycle record files (`docs/working/cycles/cycle-*.md`) dated after the release that carries aea56a73 is installed (until then the image's old sentence steers every cycle). Count with `rg -n '^8\. briefs: .*review by choice' docs/working/cycles/`, reading each line; a line from a record outside the window does not count (the nine from `cycle-2026-12-14.md` predate the bound). A brief marked without the form `(review by choice: REASON)` counts as one whose reason names no choice.
+- **Window:** the first ten cycle record files (`docs/working/cycles/cycle-*.md`) dated after the release that carries aea56a73 is installed (until then the image's old sentence steers every cycle). Count with `rg -n '^(8\. briefs|10\. dispatch): .*review by choice' docs/working/cycles/` (widened 2026-12-23: since dba29313 a fix brief written after the health check gives its reason on the `10.` line), reading each line; a line from a record outside the window does not count (the nine from `cycle-2026-12-14.md` predate the bound). A brief marked without the form `(review by choice: REASON)` counts as one whose reason names no choice.
 - **Fires on:** the first by-choice brief in the window whose reason is one the bound names as not a reason (quota, a later change to what is the owner's, the kind of path or how widely it runs, a path the floor or a never glob refuses), or that names no choice and no option ([2] drop or [3] changes needed). Then file agent work, its own review unit, to replace the allowed set with "the owner's word only" (the research doc's candidate 6).
 - **Second look, no rule change by itself:** two by-choice briefs in the window whose merge entries the owner answered [1] with nothing changed.
 - **Interim:** the bound stands as merged. Closes itself after the tenth record in the window with no firing, the close line giving the count and each reason.
@@ -321,9 +335,9 @@ Has the container's Claude Code moved past the version the 2026-12-22 probe re-r
 Has the root-owned settings file that refuses mods been seen working in a real image?
 
 - **Read:** `docs/working/research-2026-12-22-mod-gap-design.md` ("The check, and the open question it settles"; "For the dev cycle") · Q-474 (the owner's host paste, which tested another form of the setting).
-- **Condition:** both observations, after the build unit of that design has merged and shipped in an image: (1) the image build prints "refused all four planted mods"; (2) a logged-in session in that image, started with a harmless planted mod and `--debug-file`, logs "left out" for it. A loop inside the container can make the second.
+- **Condition** (reworded 2026-12-23, when the build unit merged at f54d2405; reasons in `docs/working/research-2026-12-22-cc-mod-check-build.md`, "For the dev cycle"): both observations, in an image built from a release that holds f54d2405. (1) Inside the container `/etc/claude-code/managed-settings.json` is there, owned by root with mode 0444, and `/opt/claude-workflows/scripts/cc-mod-check.sh` prints "refused all four planted mods" and exits 0. (2) A logged-in session in that image, started with a harmless planted mod and `--debug-file`, logs `hooks module left out by` for it. An agent inside the container can make both.
 - **When it fires:** close this watch, and say in the guide that the check was seen to pass.
-- **Interim:** mods still load in cc-isolated, as before.
+- **Interim:** mods still load in cc-isolated until the image is rebuilt from such a release (Q-495, the release entry).
 
 ### Q-496 · git-exec-state-release-checks
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -338,6 +352,18 @@ Make the two checks owed once an image holds the git exec-state check (merged at
 - **Interim:** the running image has no such section; nothing reads the new scan yet.
 - **Closes:** when both results are on record here.
 
+### Q-511 · mod-check-at-launch-host-run
+**Needs:** deferred · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Has the mod check at launch passed on the owner's machine? It merged at df82044d with `Live-verified: no`, because a build loop has no Docker.
+
+- **Read:** `docs/working/research-2026-12-23-mod-check-at-launch.md` ("For the dev cycle", with the expected lines in full).
+- **Condition:** an image and launcher at or past df82044d are installed (release entry Q-495).
+- **At the next release:** after the three lines above, and before the launch asked for above, run `cc-isolated --probe-only ~/claude-workflows; echo "exit $?"` and send back its last five lines. Expected: a line ending `refused all four planted mods (N s)`, then `Boundary self-probe and mod check passed`, `Recorded config`, and `exit 0`. It recreates this repository's container, which ends any session running in it.
+- **Also read then:** the seconds in the check's own line. Five or more refutes the design's guess that it adds under 5 seconds to a launch.
+- **Interim:** nothing changes on the host until that release.
+- **Closes:** when the owner's lines show the pass. A `PROBE FAIL (mods)` line is a finding: file agent work with the lines quoted. A pass does not show how the real `devcontainer exec` hands back a failing status.
+
 ### Q-497 · loop-spend-revisit-2026-12-27
 **Needs:** deferred · **Opened:** 2026-12-22 · **Status:** OPEN
 
@@ -347,6 +373,19 @@ Ask the owner again how many build loops the cycle may start, and whether it ask
 - **Condition:** the first cycle iteration on or after 2026-12-27.
 - **When it fires:** file one `you: judgment` entry with Q-493's three options (adopt the whole proposal; one loop at a time with no question; keep three loops), giving what the loops started from 2026-12-22 on cost, by each loop's reported tokens, and what they landed. Then close this watch.
 - **Interim:** up to three loops at a time, with no question before each, as `docs/dev-cycle.md` says.
+
+### Q-509 · dispatch-before-check-ends-works
+**Needs:** trigger · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Does the dev cycle now start builds before its health check ends?
+
+- **Read:** `docs/working/research-2026-12-23-dispatch-before-health-ends.md` ("For the dev cycle") · `docs/working/research-2026-12-22-health-run-cost.md` (section 2, the numbers before) · the change merged at dba29313 on Q-508 [1].
+- **Counts from:** the first release whose image carries dba29313. The cycle runs the image's skill, so earlier iterations do not count.
+- **Sample:** the first ten iterations after that release that ran the check and dispatched a brief the check did not cause.
+- **The number:** in at least eight of the ten, the first dispatch's `lock UTC` time comes before the check's `ended UTC` time (both on the record's `10.` line), by a median of 5 minutes or more. It was none of five on 2026-12-22. Fewer or less: it did not work, and the change is reconsidered as agent work.
+- **The guard:** over the same ten, the median time from the iteration's start to its first dispatch is clearly below 20.5 minutes (the median of the last six iterations counted before the change), on days as busy. Record each check's length beside it.
+- **Also look at:** red checks with no change to blame. Two in the ten (3 in 48 before) is a reason to see what else was running, not a verdict.
+- **Interim:** until that release the cycle waits for the check, as before. A pass shows that the order works, not that 200 minutes were saved.
 
 ### Q-498 · asks-load-after-second-rerun
 **Needs:** trigger · **Opened:** 2026-12-22 · **Status:** OPEN

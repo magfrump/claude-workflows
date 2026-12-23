@@ -49,7 +49,7 @@ No red items in either pass. A1 to A5 and C1 to C11 are from pass 1 (899c1ebc), 
 | C4 | Pre-mortem's "cut off" list missed two cases | security 5 | Informational | for-author | — | Fixed: 6adfd0d1 |
 | C5 | An older guide row matches the full-proxy `FAIL` line and sends the reader to the restart that empties the log | api-consistency 1 | Minor | for-author | — | Fixed: 6adfd0d1 |
 | C6 | Restart advice did not say "inside the container" | api-consistency 2 | Minor | for-author | — | Fixed: 6adfd0d1 |
-| C7 | FP-214 joined two root causes | api-consistency 3 | Minor | for-author | — | Fixed: 6adfd0d1 adds FP-215 |
+| C7 | FP-217 (FP-214 before the renumbering in the merge of main) joined two root causes | api-consistency 3 | Minor | for-author | — | Fixed: 6adfd0d1 adds the second entry, now FP-218 |
 | C8 | Test file header out of date | api-consistency 4 | Minor | for-author | — | Fixed: 261fe453 |
 | C9 | `scripts/lib/runtime-log.sh` counts a full proxy's `FAIL` lines as a dead pin | api-consistency 5 | Informational | for-orchestrator-synthesis | — | Acknowledged: unchanged file, and the raised limit makes it rarer; the research doc's "For the dev cycle" item 3 names the follow-up. Revisit trigger: the first `Too many open files` in a runtime log |
 | C10 | `RELAYS` is the module's first mutable global | api-consistency 6 | Informational | for-author | — | Acknowledged: the critic asks for nothing. Revisit trigger: a second one is added |

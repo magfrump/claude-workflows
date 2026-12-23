@@ -1,7 +1,7 @@
 # Devcontainer setup — isolated Claude Code sessions (decisions 015, 016)
 
 Last verified: 2026-09-09
-Relevant paths: `devcontainer-config/`, `test/cc-isolated-functions.bats`, `.devcontainer/` (legacy), `scripts/devcontainer-session.sh` (legacy)
+Relevant paths: `devcontainer-config/`, `test/cc-isolated-functions.bats`, `scripts/cc-mod-check.sh`, `.devcontainer/` (legacy), `scripts/devcontainer-session.sh` (legacy)
 
 Every CC project on this host runs inside a devcontainer, launched by one
 host-side command: `cc-isolated`.
@@ -54,7 +54,7 @@ The launcher, in order: resolves the target to a git toplevel (refusing outright
 if you're not in a repo) → checks the installed config against the blessed
 manifest → `devcontainer up --override-config … --id-label cc-project=<id>`
 (bind-mounts that repo at /workspace; first run builds the image, ~minutes) →
-boundary self-probe → `devcontainer exec claude`.
+boundary self-probe → mod check → `devcontainer exec claude`.
 
 Target repos get **zero** new files. Nothing is committed into them, and nothing
 needs to be.
@@ -193,9 +193,36 @@ a build wanting a different SDK or a workload fails loudly (root-owned
 (`DOTNET_SDK_VERSION` + both SHA-512 args in `devcontainer.json`), not a wider
 allowlist. Full workflow and troubleshooting: `guides/cc-isolated-usage.md`.
 
+## Mods do not load
+
+A mod is a hooks module inside a plugin or a skill: code that Claude Code loads at
+session start and that can answer a tool call before the deny rules and this repo's
+hooks see it. A session can write one, so cc-isolated keeps them all out. The image
+holds a root-owned `/etc/claude-code/managed-settings.json` that turns on Claude Code's
+own refusal (`allowManagedModsOnly`).
+
+- **What stops working:** any mod you install or write, inside cc-isolated. To try one
+  out, use Claude Code on the host.
+- **What keeps working:** skills, plugins without a hooks module, and ordinary command
+  hooks. A plugin that holds both a module and a skill loses only the module.
+- **How it is checked:** the image build runs `scripts/cc-mod-check.sh` twice. It plants
+  four harmless mods and reads what Claude Code did with each. They must load before the
+  file exists and be refused after it, or the build stops. The launcher runs the second
+  check again before each session, because Claude Code can update itself after the build.
+- **What the check does not cover:** a logged-in session, where the server can send
+  feature flags, and a Claude Code that updates itself during a session, until the next
+  launch.
+- **If your account's organization sends managed settings,** those replace this file by
+  default, without a warning, and the check still passes. The option must then be set there
+  too. `/status` in a session names the source in use.
+
+If the build or a launch stops there, see [When the mod check fails](#when-the-mod-check-fails). The
+reasoning and the measurements are in
+`docs/working/research-2026-12-22-mod-gap-design.md`.
+
 ## Verifying the boundary
 
-The launcher probes seven things at every start and refuses to exec `claude` if any
+The launcher checks these things at every start and refuses to exec `claude` if any
 fail:
 
 - **Image provenance:** the running image was built from the central Dockerfile —
@@ -222,6 +249,7 @@ fail:
   cannot forge or remove it (no write bit on the directory) nor open the 0600 lock
   beside it. Under the 0700 this replaced, every healthy container failed this check
   (2026-09-12).
+- **Mods refused:** run last, the check in [Mods do not load](#mods-do-not-load).
 
 A full pass records the blessed hash in `~/.config/claude-devcontainer/verified-live.sha256`.
 That file, not the manifest, is what "verified" means here — see the next section.
@@ -249,8 +277,8 @@ for six days while every root-run probe reported a healthy boundary (#43 refuted
 
 - **Runtime half — the receipt.** A bless hashes files. It is a *review*, not a
   test. The launcher bakes the blessed hash into the image and writes
-  `verified-live.sha256` only when a self-probe passes against a container that
-  carries that hash and whose `init-firewall.sh` reached its completion marker.
+  `verified-live.sha256` only when the self-probe and the mod check pass on a container
+  that carries that hash and whose `init-firewall.sh` reached its completion marker.
   `cc-isolated --list` shows the blessed hash and whether it has ever passed.
 - **Repo half — the trailer.** `hooks/live-verify-gate.sh` (PreToolUse on Bash)
   blocks a `git commit` that includes any manifest-hashed file under
@@ -281,7 +309,7 @@ says what it lists and what it leaves out.
 |---|---|---|
 | `bats test/init-firewall-rules.bats`, `test/cc-isolated-functions.bats`, `shellcheck` | The **command sequence**: which `iptables`/`ipset`/`dnsmasq` calls are issued, in what order, with which literals; that malformed input aborts before the flush; that the trap forces DROP. The `iptables` stub rejects repeated single-value selectors, nothing more. | **Any kernel behaviour.** Whether a rule matches a packet, whether a DNAT delivers, which device the filter chain sees, whether a daemon is reachable from the bridge. The 2026-09-09 bug shipped with 68 green tests. |
 | `init-firewall.sh`'s own end-of-run probes (inside the container, at every start) | That the assembled ruleset lets `node` — not root — resolve and reach `api.anthropic.com` through the steering, and that a forged SNI against an admitted address is refused *through the DNAT* (the `orig_dst` grep). Fails closed otherwise. | Properties the design *claims* beyond the boot path: off-box unreachability, hardcoded-resolver bypass, address recomputation after a restart. |
-| The launcher's self-probe + receipt | That a container built from the config blessed *now* booted with the firewall complete, and which hash that was. | Anything the firewall probes did not exercise. |
+| The launcher's self-probe + receipt | That a container built from the config blessed *now* booted with the firewall complete and refused planted mods, and which hash that was. | Anything the probes did not exercise, and a Claude Code that updated itself later (each launch checks that again). |
 | The DD's manual probe set (`docs/working/dd-cc-isolated-loopback-redirect.md` §6, probes 3–5) | The claimed properties above, from the host and a second container. | — (this is the last layer) |
 
 ### The sequence, every time an enforcement file changes
@@ -363,6 +391,66 @@ accepting it. Their commits carry
   entries), so a subdomain of a listed host resolves and is then rejected
   (`/run/cc-sni-proxy/proxy.log`). A name under no listed domain is refused by the
   resolver instead, which does not log — it surfaces as `EAI_AGAIN`/`getaddrinfo`.
+- `PROBE FAIL (mods)` — a planted mod loaded in the container, or the check could not
+  tell. Nothing is recorded and no session starts. See the next section.
+- The image build stops with a `cc-mod-check:` line — the Claude Code being installed did
+  not treat planted mods as expected. No session starts. See the next section.
+
+### When the mod check fails
+
+`scripts/cc-mod-check.sh` prints what it saw and exits with one of these. The launcher
+makes the plain run, shows the status in its `PROBE FAIL (mods)` line, and itself exits 1:
+
+| Exit | The line says | What it means |
+|---|---|---|
+| 2 | a usage message | The script was called wrongly (a bug in the Dockerfile line or in the launcher), or `CC_MOD_CHECK_TIMEOUT` is not a number of seconds. |
+| 3, plain run | `LOADED planted mods` | This version does not honour the managed file, or the file is missing, misspelled or not readable by `node`. Do not work around the check: the deny rules and hooks can be bypassed. |
+| 3, `--control` | `refused planted mods` | The mods did not load even without the file. Either the file was already there, or this version refuses mods by itself. |
+| 4, plain run | `admitted, did not run` | Treat it as `LOADED`: Claude Code let the mod in, but the mod left no marker. |
+| 4, `--control` | `admitted, did not run` | Mods load, as they should here, but the planted ones no longer work on this version. The fix is in `plant()` in the script. |
+| 4, otherwise | `cannot tell` | No verdict: the script could not set up its temp dir, or Claude Code did not start, was stopped, ran out of time, or logs in words the script does not know. The control may still hold, but nothing shows it. |
+| 126 or 127, from the launcher | the launcher's `missing or cannot run` | The image lacks the script (127) or cannot run it (126). Run `./devcontainer-config/install.sh`, then launch again. |
+| any other, from the launcher | whatever `devcontainer exec` printed | The check did not finish. Launch again. |
+
+What to do, in this order:
+
+1. **On exit 4, launch again,** unless the line says `admitted, did not run`. A slow
+   machine can run out of the 60 seconds. If it always does, set `CC_MOD_CHECK_TIMEOUT`
+   (seconds) in front of the script on both `RUN` lines, and in `containerEnv` in
+   `devcontainer-config/devcontainer.json` for the check at launch.
+2. **Fetch the current version** if the image's Claude Code is old: see
+   [Refreshing the image's Claude Code](#refreshing-the-images-claude-code). Versions
+   before 2.1.328 probably lack the option (2.1.316 did not list its plugin).
+3. **If the newest version is the bad one, hold the image at one that works.** In
+   `devcontainer-config/devcontainer.json` set the build arg `CLAUDE_CODE_VERSION` to a
+   version known to work (2.1.354 and 2.1.356 were measured), and add
+   `"DISABLE_AUTOUPDATER": "1"` to `containerEnv`, or the container updates itself to
+   the bad version again. This build is slow: the version is an input to every layer, so
+   the Android, Rust and .NET ones are built again too.
+4. **If the image builds but the container's own update brings in a bad version,** recreate
+   the container with the command the launcher printed. If it updates itself and is refused
+   again, add only the `DISABLE_AUTOUPDATER` line. The install layer stays cached, so the
+   image keeps the version that passed.
+5. **On exit 3 from `--control`,** check that no earlier Dockerfile step writes the managed
+   file. If none does, this version refuses mods by itself: hold the image as in 3 until
+   the control step is changed to suit.
+
+Commit every edit made in 1, 3, 4 or 5 (the file needs a `Live-verified:` trailer) and run
+`./devcontainer-config/install.sh`, which installs and blesses it. `cc-isolated --bless`
+alone would bless the unchanged installed copy. **Undo a hold later:** the container stays
+off `latest` without saying so. Set `CLAUDE_CODE_VERSION` back to `latest` with a new
+refresh date, and once that build passes both check steps, drop `DISABLE_AUTOUPDATER`.
+
+If exit 4 persists, no mod was admitted, and the log wording has changed, the fix is in
+`judge()` in the script, and in the stub in `test/scripts/cc-mod-check.bats`.
+
+### Refreshing the image's Claude Code
+
+Put a new date in `ARG CLAUDE_CODE_REFRESH=` in `devcontainer-config/Dockerfile`,
+commit it with a `Live-verified:` trailer, and run `./devcontainer-config/install.sh`. The
+next launch reinstalls Claude Code at the current `latest`, rebuilds the Lean layer below
+it (small while `LEAN_TOOLCHAINS` is empty), and runs the mod check on the new version.
+The layers above stay cached.
 
 ## Migrating from the 015 per-repo launcher
 
@@ -413,12 +501,14 @@ Do not maintain both. Two copies of `init-firewall.sh` is exactly the drift deci
   is built, and Docker reuses that cached layer on later rebuilds until an input to a
   layer above it changes (the base image, the apt list, `TZ`, or the version of a
   toolchain installed above it, such as uv, Rust, Android or .NET; elan and Lean sit
-  below it) or the build cache is pruned: nothing in the launcher passes
-  `--build-no-cache`, and the egress profile and the config hash are the *last* layer
-  in the Dockerfile, so projects on different profiles still share every heavy layer.
+  below it), `CLAUDE_CODE_REFRESH` gets a new date
+  ([how](#refreshing-the-images-claude-code)), or the build cache is pruned: nothing in the launcher passes
+  `--build-no-cache`, and the egress profile and the config hash come *below* every heavy
+  layer in the Dockerfile (only the mod check follows them), so projects on different
+  profiles still share every heavy layer.
   A re-bless changes the baked config hash, so the next launch of each project
   recreates its container automatically; that reinstalls CC only when the re-blessed
-  change sits above the install layer. Newer CC versions arrive through Claude Code's
+  change is the refresh date or sits above the install layer. Newer CC versions arrive through Claude Code's
   own auto-update inside the container, or `claude update` there (see the auto-update
   row in `cc-isolated-usage.md`'s troubleshooting table); a recreated container starts
   again from the image's version. To recreate a container by hand, use the launcher:

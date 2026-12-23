@@ -356,6 +356,17 @@ path $B A work-feat-x.txt" ] && [ "$(git rev-parse "$n^1")" = "$M" ] || { show; 
     done
 }
 
+@test "--merge --approved refuses an entry answered [1] that a refused range line in a later answers file gives another option, and merges beside one with the same option (check_answer row 26)" {
+    rv; A=docs/human-author/answers-10-2-26.txt; W="a range line that is followed by a line of text (an exception would be written there)"
+    later() { git checkout -q main && mkdir -p docs/human-author && printf '%s\n' "$@" > "$A" && commit_all answers && git checkout -q --detach main && M="$(git rev-parse main)"; }
+    later 'Q-001..002: [2]' 'Hold this one, please.'
+    mrg "$B" --expect "$T" --approved Q-001; refused "Q-001 does not approve this merge: its entry in docs/working/questions.md reads keep but $A:1 has drop ($W)"
+    # The same line with the recorded option takes nothing back: the approval stands.
+    later 'Q-001..002: [1]' 'Thanks.'
+    mrg "$B" --expect "$T" --approved Q-001
+    [ "$status" -eq 0 ] && [[ "${lines[0]}" == "merged $B $T "* ]] || { show; return 1; }
+}
+
 @test "--merge --approved needs merge-gate-STEM-SHA12 when a changed path is the gate's own code, the dev-cycle skill included, compared lower-cased (T35, F52, U3a3)" {
     for g in scripts/build-loop.sh Scripts/Lib/x.sh skills/dev-cycle/references/x.md; do
         rv "$g"; G="merge-gate-2026-10-01-x-${T:0:12}"

@@ -152,13 +152,33 @@ _isolated_skills_dir() {
   printf '%s' "$dir"
 }
 
+# The two tests below look at gate 1 alone but run the whole script, so a stub
+# stands in for shellcheck there: the real one lints every shell file each
+# time, and the gate 6 tests cover it. The stub passes only the
+# call check_shellcheck makes, on a file that exists. Anything else exits 2 and
+# says so on stdout (the script drops stderr), which _run_linted_by_stub refuses:
+# a failed lint would otherwise satisfy the tests' non-zero exit.
+_run_linted_by_stub() {
+  local bin="$BATS_TEST_TMPDIR/shellcheck-bin"
+  mkdir -p "$bin"
+  cat > "$bin/shellcheck" <<'STUB'
+#!/bin/sh
+[ $# -eq 8 ] && [ "$1 $2 $3 $4 $5 $6 $7" = "-x -e SC1091 -s bash -S warning" ] && [ -f "$8" ] && exit 0
+echo "shellcheck stub: unexpected call: $*"
+exit 2
+STUB
+  chmod +x "$bin/shellcheck"
+  PATH="$bin:$PATH" HEALTH_CHECK_SKILLS_DIR="$1" run bash "$SCRIPT"
+  [[ "$output" != *"shellcheck stub: unexpected call"* ]] || { echo "$output"; return 1; }
+}
+
 @test "detects skill file with no YAML frontmatter" {
   local skills_dir
   skills_dir="$(_isolated_skills_dir)"
   printf '# A skill file with no YAML frontmatter\n\nJust plain markdown.\n' \
     > "$skills_dir/_test_no_frontmatter.md"
 
-  HEALTH_CHECK_SKILLS_DIR="$skills_dir" run bash "$SCRIPT"
+  _run_linted_by_stub "$skills_dir"
 
   echo "$output"
   [ "$status" -ne 0 ]
@@ -171,7 +191,7 @@ _isolated_skills_dir() {
   printf -- '---\nname: test-broken-skill\n---\n\nBody text.\n' \
     > "$skills_dir/_test_missing_desc.md"
 
-  HEALTH_CHECK_SKILLS_DIR="$skills_dir" run bash "$SCRIPT"
+  _run_linted_by_stub "$skills_dir"
 
   echo "$output"
   [ "$status" -ne 0 ]
@@ -258,6 +278,15 @@ exit 99
 STUB
   chmod +x "$stub"
   printf '%s' "$stub"
+}
+
+# A PATH directory for running the gates with neither bats nor shellcheck: only
+# what health-check.sh needs to load and reach the two tool checks.
+_path_without_linters() {
+  local bin="$BATS_TEST_TMPDIR/no-linters"
+  mkdir -p "$bin"
+  ln -s "$(command -v dirname)" "$bin/dirname"
+  printf '%s' "$bin"
 }
 
 # Run check_bats with the stub; prints FAIL=<n> last. Gate-5 guard unset here,
@@ -348,6 +377,21 @@ _run_check_bats() {
   [[ "$output" == *"BATS gate skipped"* ]]
   [[ "$output" != *"passed"* ]]
   [ ! -s "$STUB_LOG" ]
+}
+
+@test "gate 5: a missing bats fails the gate and names what was not run; under HEALTH_CHECK_SKIP_BATS=1 it only warns" {
+  local stub bin; stub="$(_stub_runner)"; bin="$(_path_without_linters)"
+  export STUB_LOG="$BATS_TEST_TMPDIR/stub.log"; : > "$STUB_LOG"
+  run env -u HEALTH_CHECK_SKIP_BATS PATH="$bin" HEALTH_CHECK_RUN_TESTS="$stub" \
+    "$BASH" -c 'source "$1"; check_bats; echo "FAIL=$FAIL"' _ "$SCRIPT"
+  echo "$output"
+  [[ "$output" == *"✗ bats is not installed, so no BATS suite was run — install it"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+  [ ! -s "$STUB_LOG" ]
+  run env HEALTH_CHECK_SKIP_BATS=1 PATH="$bin" \
+    "$BASH" -c 'source "$1"; check_bats; echo "FAIL=$FAIL"' _ "$SCRIPT"
+  echo "$output"
+  [[ "$output" == *"⚠ HEALTH_CHECK_SKIP_BATS=1"* && "$output" == *"FAIL=0"* ]]
 }
 
 # ── Negative tests: one gate at a time against a broken fixture repo ────────
@@ -454,6 +498,149 @@ _run_gate() {
   _run_gate "$root" check_shellcheck
   [[ "$output" == *"FAIL=1"* ]]
   [[ "$output" == *"✗ No shell files found"* ]]
+}
+
+# The tests below run gate 6 on 20 files, more than it lints at once, with a stub
+# first on PATH. The stub takes only the gate's own call on one existing file (as
+# _run_linted_by_stub's does, but a refusal exits 99, which the gate reports), then
+# runs the given lines with the file's path in $f. File names and the root have a
+# space in them.
+_twenty_files() {   # <stub lines>: sets root and bin
+  local i
+  root="$BATS_TEST_TMPDIR/a repo"; bin="$BATS_TEST_TMPDIR/gate6-bin"
+  mkdir -p "$root" "$bin"
+  for i in {01..20}; do echo 'echo ok' > "$root/f $i.sh"; done
+  {
+    echo '#!/bin/bash'
+    echo '[ $# -eq 8 ] && [ "$1 $2 $3 $4 $5 $6 $7" = "-x -e SC1091 -s bash -S warning" ] && [ -f "$8" ] || exit 99'
+    echo 'f="$8"'
+    printf '%s\n' "$1"
+  } > "$bin/shellcheck"
+  chmod +x "$bin/shellcheck"
+}
+
+# The gate's verdict lines for the 20 files, in the order the gate lists them;
+# file 13's is $1.
+_expected_verdicts() {
+  local f
+  find "$root" -type f -name '*.sh' | while IFS= read -r f; do
+    f="${f##*/}"
+    if [[ "$f" == "f 13.sh" ]]; then printf '%s\n' "$1"; else echo "  ✓ $f"; fi
+  done
+}
+
+# Verdict lines as printed, without colour codes.
+_verdicts() { printf '%s\n' "$output" | sed $'s/\x1b\\[[0-9;]*m//g' | grep -E '^  [✓✗]'; }
+
+@test "gate 6: one failing file among many is named, in list order, under its own finding" {
+  local root bin
+  mkdir "$BATS_TEST_TMPDIR/running"
+  # Each call logs how many run beside it. Earlier-listed files are not always
+  # the first to end.
+  _twenty_files 'r="'"$BATS_TEST_TMPDIR"'/running"; : > "$r/$$"; ls "$r" | wc -l >> "$r.log"
+sleep "0.$(( RANDOM % 3 + 1 ))"; rm "$r/$$"
+case "$f" in *13.sh) echo "finding in 13"; exit 1 ;; esac'
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  diff <(_expected_verdicts "  ✗ f 13.sh") <(_verdicts)
+  printf '%s\n' "$output" | grep -A1 -F "finding in 13" | grep -qF "✗ f 13.sh"
+  local most; most="$(sort -n "$BATS_TEST_TMPDIR/running.log" | tail -1)"
+  echo "most at once: $most"
+  (( most > 1 && most <= 8 ))
+}
+
+@test "gate 6: a shellcheck that is killed fails the gate and says so" {
+  local root bin
+  _twenty_files 'case "$f" in *13.sh) kill -KILL $$ ;; esac'
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  diff <(_expected_verdicts "  ✗ f 13.sh: shellcheck could not start or did not finish (exit status: 137)") <(_verdicts)
+}
+
+@test "gate 6: a shellcheck that cannot start fails every file and says so" {
+  local root bin
+  _twenty_files ''
+  printf '#!/no/such/interpreter\n' > "$bin/shellcheck"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  [[ "$output" != *"✓"* ]]
+  [ "$(_verdicts | grep -cE '✗ f [0-9]{2}\.sh: shellcheck could not start or did not finish \(exit status: 12[67]\)$')" -eq 20 ]
+}
+
+@test "gate 6: a file whose lint gives no result fails the gate" {
+  local root bin
+  # Kills the process that would have recorded the status.
+  _twenty_files 'case "$f" in *13.sh) kill -KILL "$PPID" ;; esac'
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  diff <(_expected_verdicts "  ✗ f 13.sh: shellcheck could not start or did not finish (exit status: none)") <(_verdicts)
+}
+
+@test "gate 6: no temporary directory fails the gate" {
+  local root bin
+  _twenty_files ''
+  PATH="$bin:$PATH" TMPDIR="$BATS_TEST_TMPDIR/absent" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=1"* ]]
+  [[ "$output" == *"✗ no temporary directory for shellcheck's output, so nothing was linted"* ]]
+}
+
+@test "gate 6: a missing shellcheck fails the gate and says nothing was linted" {
+  local root bin; root="$(_fixture_repo)"; bin="$(_path_without_linters)"
+  echo 'echo ok' > "$root/good.sh"
+  run env PATH="$bin" "$BASH" -c 'source "$1"; REPO_ROOT="$2"; check_shellcheck; echo "FAIL=$FAIL"' _ "$SCRIPT" "$root"
+  echo "$output"
+  [[ "$output" == *"✗ shellcheck is not installed, so no shell file was linted — install it"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+}
+
+# The locked directories are empty, so rm -rf can remove them though nothing
+# unlocks them; find fails on an empty one all the same.
+@test "gate 6: a directory the listing cannot read fails the gate by name; one in a skipped directory does not" {
+  [ "$(id -u)" -ne 0 ] || skip "root reads every directory"
+  local root bin
+  _twenty_files ''
+  mkdir -p "$root/.worktrees/locked"; chmod 000 "$root/.worktrees/locked"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"FAIL=0"* ]]
+  mkdir "$root/locked"; chmod 000 "$root/locked"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  [[ "$output" == *"✗ could not list every shell file in three tries, so some may not have been linted"* ]]
+  [[ "$output" == *"$root/locked"*": Permission denied"* ]]
+  [[ "$output" == *"FAIL=1"* ]]
+  [ "$(_verdicts | grep -c '✓ f ')" -eq 20 ]   # what could be listed is still linted
+}
+
+@test "gate 6: a directory deleted, or a file renamed, while the listing runs does not fail it, and the renamed file is linted" {
+  local root bin real; real="$(command -v find)"
+  _twenty_files ''
+  mkdir "$root/doomed"; echo 'echo ok' > "$root/doomed/z.sh"
+  # The real find. The first call deletes doomed/ after reading its name and before
+  # entering it; the second try's first call (the third) renames a file it has listed.
+  cat > "$bin/find" <<EOF
+#!/bin/bash
+"$real" "\$1" '(' -name doomed -exec rm -r {} ';' -false ')' -o '(' "\${@:2}" ')'
+rc=\$?; echo "\$rc" >> "$BATS_TEST_TMPDIR/find.log"
+[ "\$(wc -l < "$BATS_TEST_TMPDIR/find.log")" -ne 3 ] || mv "$root/f 13.sh" "$root/f 99.sh"
+exit "\$rc"
+EOF
+  chmod +x "$bin/find"
+  PATH="$bin:$PATH" _run_gate "$root" check_shellcheck
+  # Three tries of two calls: the deletion failed the first, the rename the second.
+  [ "$(tr '\n' ' ' < "$BATS_TEST_TMPDIR/find.log")" = "1 0 0 0 0 0 " ]
+  [[ "$output" == *"FAIL=0"* ]]
+  [[ "$output" == *"✓ f 99.sh"* && "$output" != *"f 13.sh"* ]]
+  [ "$(_verdicts | grep -c '✓ f ')" -eq 20 ]
+}
+
+@test "gates 2, 4 and 8: finding nothing to check fails the gate" {
+  local root; root="$(_fixture_repo)"
+  echo 'no references' > "$root/AGENTS.md"
+  _run_gate "$root" check_workflow_crossrefs
+  [[ "$output" == *"✗ AGENTS.md: no workflow references found, so none were checked"* && "$output" == *"FAIL=1"* ]]
+  _run_gate "$root" check_fixture_verdicts
+  [[ "$output" == *"✗ No fixtures found under test/skills/, so none were checked"* && "$output" == *"FAIL=1"* ]]
+  _run_gate "$root" check_hook_permissions
+  [[ "$output" == *"✗ No hook scripts found in hooks/, so none were checked"* && "$output" == *"FAIL=1"* ]]
 }
 
 @test "gate 7: a workflow without value-justification warns (soft gate)" {

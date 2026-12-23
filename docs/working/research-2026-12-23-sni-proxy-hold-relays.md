@@ -96,7 +96,7 @@ None in the repo for holding tasks or reading `TCP_INFO`. [observed: grep]
 
 - Failure-pattern grep: no matches found
 - (That was `grep -inE 'asyncio|sni-proxy|half-clos|garbage|weakref|relay|descriptor|keepalive|leak' docs/failure-patterns.md`.)
-- Failure patterns added: FP-214 (the dropped relay) and FP-215 (the swallowed reset).
+- Failure patterns added: FP-217 (the dropped relay) and FP-218 (the swallowed reset).
 - An upstream reset usually reaches the client as an end of file, not as a reset; a client that is still sending may see a reset. So a client whose answer was cut off sees it end early, where today one that has not half-closed sees silence. TLS and HTTP lengths are what tell it the answer is incomplete.
 - `gather` no longer hides errors other than `OSError`; one would now be logged. Both sockets are still closed.
 - `init-firewall.sh` empties the proxy's log on every start, so evidence must be copied before a restart.
