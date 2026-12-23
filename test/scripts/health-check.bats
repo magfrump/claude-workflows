@@ -670,14 +670,14 @@ EOF
       chmod "$mode" "$root/$d"
       _run_gate "$root" check_skill_frontmatter
       chmod 755 "$root/$d"
-      [[ "$output" == *"✗ cannot read the directory $d, so what it holds was not checked"* && "$output" == *"FAIL=1"* ]]
+      [[ "$output" == *"✗ cannot read the directory $d, so what it holds may not have been checked"* && "$output" == *"FAIL=1"* ]]
       [[ "$d" == skills || "$output" == *"✓ good"* ]]
     done
     for d in test/skills/locked test/skills/shut/fixtures test/skills; do
       chmod "$mode" "$root/$d"
       _run_gate "$root" check_fixture_verdicts
       chmod 755 "$root/$d"
-      [[ "$output" == *"✗ cannot read the directory $d, so what it holds was not checked"* && "$output" == *"FAIL=1"* ]]
+      [[ "$output" == *"✗ cannot read the directory $d, so what it holds may not have been checked"* && "$output" == *"FAIL=1"* ]]
       [[ "$d" == test/skills || "$output" == *"✓ ok: all fixtures have verdicts"* ]]
     done
   done
@@ -733,6 +733,15 @@ JSON
   [[ "$output" == *"⚠ wired but target missing: $cfg/hooks/absent.sh"* ]]
   [[ "$output" == *"⚠ permissions.deny is empty"* ]]
   [[ "$output" != *"all targets present"* ]]
+}
+
+@test "gate 8b: a wiring file no command is read from is not a pass" {
+  command -v jq >/dev/null 2>&1 || skip "jq not installed"
+  local root cfg; root="$(_fixture_repo)"; cfg="$BATS_TEST_TMPDIR/cfg"
+  mkdir -p "$root/hooks" "$cfg"
+  echo '{}' > "$root/hooks/wiring.json"; echo '{}' > "$cfg/settings.json"
+  CLAUDE_CONFIG_DIR="$cfg" _run_gate "$root" check_hook_wiring
+  [[ "$output" == *"⚠ no hook command read from hooks/wiring.json"* && "$output" != *"all targets present"* ]]
 }
 
 @test "gate 12: a persona last sampled long ago is reported stale" {
@@ -899,6 +908,24 @@ STUB
   [[ "$output" == *"✗ In GEMINI.md but not global-instructions/CLAUDE.md: rpi.md"* && "$output" == *"FAIL=1"* ]]
 }
 
+@test "gate 1: a skill directory without a SKILL.md is named" {
+  local root; root="$(_fixture_repo)"
+  mkdir -p "$root/skills/good" "$root/skills/empty" "$root/skills/dangling"
+  printf -- '---\nname: good\ndescription: a good one\n---\n' > "$root/skills/good/SKILL.md"
+  ln -s nowhere "$root/skills/dangling/SKILL.md"
+  HEALTH_CHECK_SKILLS_DIR="$root/skills" _run_gate "$root" check_skill_frontmatter
+  [[ "$output" == *"⚠ empty: no SKILL.md in this directory"* && "$output" == *"⚠ dangling: no SKILL.md in this directory"* ]]
+  [[ "$output" != *"good: no SKILL.md"* && "$output" != *"skills: no SKILL.md"* && "$output" == *"FAIL=0"* ]]
+}
+
+@test "gate 4: a verdicts file with no fixtures/ beside it fails the gate" {
+  local root; root="$(_fixture_repo)"
+  mkdir -p "$root/test/skills/orphan"
+  echo 'EXPECTED_VERDICT["gone.md"]="pass"' > "$root/test/skills/orphan/expected-verdicts.bash"
+  _run_gate "$root" check_fixture_verdicts
+  [[ "$output" == *"✗ orphan: has expected-verdicts.bash but no fixtures/"* && "$output" == *"FAIL=1"* ]]
+}
+
 @test "gate 4: a verdicts file with no entry fails the gate, and the run goes on" {
   local root; root="$(_fixture_repo)"
   mkdir -p "$root/test/skills/foo/fixtures"
@@ -908,13 +935,45 @@ STUB
   [[ "$output" != *"✓ foo"* && "$output" == *"FAIL=1"* ]]
 }
 
+@test "gate 11: what it cannot read or compare is warned about, never fresh" {
+  local root; root="$(_fixture_repo)"
+  mkdir -p "$root/docs/spikes" "$root/docs/thoughts" "$root/bin"
+  printf 'Last verified: 2021-01-01\nRelevant paths: src/a.sh\n' > "$root/docs/spikes/s.md"
+  printf '#!/bin/sh\nexit 128\n' > "$root/bin/git"; chmod +x "$root/bin/git"
+  PATH="$root/bin:$PATH" _run_gate "$root" check_doc_freshness
+  [[ "$output" == *"⚠ docs/spikes/s.md: git log failed for its tracked paths"* ]]
+  [[ "$output" == *"Freshness: 0 checked, 0 fresh"* && "$output" == *"FAIL=0"* ]]
+
+  [ "$(id -u)" -ne 0 ] || return 0   # root reads everything
+  cp "$root/docs/spikes/s.md" "$root/docs/thoughts/t.md"
+  chmod 000 "$root/docs/spikes/s.md" "$root/docs/thoughts/t.md"
+  _run_gate "$root" check_doc_freshness
+  [[ "$output" == *"⚠ docs/spikes/s.md: cannot be read"* && "$output" == *"⚠ docs/thoughts/t.md: cannot be read"* ]]
+  [[ "$output" == *"Freshness: 0 checked"* && "$output" == *"FAIL=0"* ]]
+  chmod 000 "$root/docs/spikes"
+  _run_gate "$root" check_doc_freshness
+  chmod 755 "$root/docs/spikes"
+  [[ "$output" == *"✗ cannot read the directory docs/spikes"* && "$output" == *"FAIL=1"* ]]
+}
+
+@test "a run killed outright is reported by the process that holds its lock" {
+  local root="$BATS_TEST_TMPDIR/killed"
+  mkdir -p "$root/scripts"
+  GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -C "$root" init -q
+  echo 'kill -9 $$' > "$root/scripts/health-check.sh"
+  run env -u HEALTH_CHECK_LOCK_HELD bash -c 'source "$1"; REPO_ROOT="$2"; take_lock' _ "$SCRIPT" "$root"
+  echo "$output"
+  [ "$status" -eq 137 ]
+  [[ "$output" == *"The health check was killed before it finished (exit status 137): not every check ran"* ]]
+}
+
 @test "a run that stops partway names the check it stopped in; one that ends normally does not" {
   run bash -c 'source "$1"; export HEALTH_CHECK_LOCK_HELD=1
     check_skill_frontmatter() { section "First thing"; false; }
     main' _ "$SCRIPT"
   echo "$output"
   [ "$status" -eq 1 ]
-  [[ "$output" == *'✗ The run stopped early, in "First thing" (exit status 1): the rest of that check and every later one did not run'* ]]
+  [[ "$output" == *'✗ The run stopped early, in "First thing": the rest of that check and every later one did not run'* ]]
   [[ "$output" != *"checks passed"* && "$output" != *"checks failed"* ]]
   [[ "$HC_OUTPUT" == *"All checks passed."* && "$HC_OUTPUT" != *"stopped early"* ]]
 }

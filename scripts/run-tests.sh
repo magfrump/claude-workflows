@@ -259,19 +259,23 @@ else
   # As check 6 of health-check.sh does (_list_shell_files): another session can
   # delete things during the walk, so a listing counts only when find reported no
   # error and every listed file is still there; otherwise wait and list again. A
-  # directory find cannot read fails all three tries.
+  # directory find cannot read fails all three tries. A file moved during the walk
+  # to where find has already looked is missed, there and here.
   listing="$(mktemp)"
+  trap 'rm -f -- "$listing"' EXIT
   for try in 1 2 3; do
     (( try == 1 )) || sleep 1
     listed=true
     errors="$(find "$TEST_DIR" -name '*.bats' -print0 2>&1 > "$listing")" || listed=false
-    mapfile -d '' -t candidates < <(sort -z -- "$listing")
+    sort -z -o "$listing" -- "$listing" || { errors+=$'\n'"sort failed"; listed=false; }
+    mapfile -d '' -t candidates < "$listing"
     for file in "${candidates[@]}"; do
       [[ -e "$file" ]] || { errors+=$'\n'"listed, but gone or out of reach: $file"; listed=false; }
     done
     [[ "$listed" == false ]] || break
   done
   rm -f -- "$listing"
+  trap - EXIT
   if [[ "$listed" == false ]]; then
     echo "ERROR: could not list every test file under test/ in three tries, so no test was run. Make each path below, and the directory it is in, readable, or remove it (if it is gone by now, just rerun):" >&2
     printf '%s\n' "${errors#$'\n'}" >&2

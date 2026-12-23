@@ -263,6 +263,22 @@ EOF
   [[ "$output" == *"1..4"* && "$output" != *"doomed"* && "$output" != *"gone"* ]]
 }
 
+@test "a sort that fails partway through the listing stops the run" {
+  local bin="$BATS_TEST_TMPDIR/sort-bin" real; real="$(command -v sort)"
+  mkdir "$bin"
+  # Fails only the listing's call, after keeping one file of the list.
+  cat > "$bin/sort" <<EOF
+#!/bin/bash
+[ "\$1 \$2" = "-z -o" ] || exec "$real" "\$@"
+head -z -n 1 -- "\$3" > "\$3.cut"; mv "\$3.cut" "\$3"; exit 2
+EOF
+  chmod +x "$bin/sort"
+  PATH="$bin:$PATH" runner
+  echo "$output"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"ERROR: could not list every test file"*"sort failed"* && "$output" != *"1.."* ]]
+}
+
 @test "a run whose first file is in a subdirectory still records its log under .bats/" {
   runner test/sub/beta.bats
   [ "$status" -eq 0 ]

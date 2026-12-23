@@ -16,7 +16,7 @@
 ## Invariants
 
 - The files linted, their order and the verdict lines stay the same when started in the repo root. [observed, `cmp`]
-- FILE arguments, `--failed` and `--resume` of `run-tests.sh` behave as before. [tested]
+- FILE arguments and `--resume` of `run-tests.sh` behave as before. `--failed` lists the files too, so it now also refuses when that fails. [tested]
 - H2 in `docs/constraints.md` (a gate fails closed and names what it could not check).
 
 ## Prior art
@@ -37,30 +37,38 @@
 - FP-147: an exit status read through a process substitution was lost. The shape of item 3.
 - FP-174: a `find` failed when another process deleted an entry during the walk. The reason for the retry.
 
-## Every place in `health-check.sh` where an error could end the run
+## Where an error could end the health check, or be skipped
 
-Fixed, each with a case:
+Ended the run at a `grep` that found nothing. Fixed, each with a case:
 
-| Check | Input that ended the run | Now |
+| Check | Input | Now |
 |---|---|---|
 | 11 | A doc with no date in `Last verified`, or no path in `Relevant paths` | The warning the code already had |
 | 1 | Frontmatter without any `key:` line | The missing-field failures, then the next skill |
 | 3 | A file with no workflow references beside one that has some | The difference is listed as a failure |
 | 4 | An `expected-verdicts.bash` with no `EXPECTED_VERDICT["..."]` entry | A failure naming it. Not just "carry on": with an empty `fixtures/` it would have printed a pass |
 
+Skipped or passed without a word. Found in review, same on main, fixed here because each is one or two lines and is the brief's goal; each has a case:
+
+| Check | Input | Now |
+|---|---|---|
+| 4 | An `expected-verdicts.bash` with no `fixtures/` beside it | Fails |
+| 1 | A directory in `skills/` with no `SKILL.md`, or a dangling one | Warns. Not a failure, because leftovers of a deleted skill can look like this |
+| 8 | A `hooks/wiring.json` no command is read from | Warns, where it printed a pass for "0 wired hook command(s)" |
+| 11 | An unreadable doc or directory; a failing `git log`, which read as "fresh" | Warns; the directory fails, as in checks 1 and 4 |
+
 Judged safe:
 
 | Place | Why |
 |---|---|
 | Check 1, `desc_text`, `req_block` | `sed` and `tr` exit 0 on no match |
-| Check 1, `bare_entries`, `name_entries`; check 2, `extract_workflows`; every `grep` in check 13 | Already end in `\|\| true` |
-| Checks 1, 4, 7, 13, `grep` in an `if` | A condition does not end the script |
-| Check 3, `comm`; check 5, `nproc` and the counts; check 6, statuses and `wait -n` | Exit 0 on no match, or guarded |
-| Check 11, `git log`; check 12, `date`; check 14 | Guarded |
+| Check 1, `bare_entries`, `name_entries`; check 2, `extract_workflows`; every `grep` in check 13 | In an `if`, or end in `\|\| true` |
+| Checks 1, 4, 7, `grep` in an `if` | A condition does not end the script |
+| Check 3, `comm`; check 5, `nproc` and the counts; check 6, statuses and `wait -n`; check 12, the date read from a skill; check 14 | Exit 0 on no match, or guarded |
 
-Still end the run, but not silently, because the tool prints its own error and the new trap names the check: a skill or doc file that cannot be read (`awk`, checks 1, 11 and 12), a `hooks/wiring.json` that is not JSON (`jq`, check 8), no temporary directory (`mktemp`, check 5).
+Can still end the run, but not silently, because the trap names the check, and in all but one case the tool prints its own error: a skill file (checks 1 and 12) or an instruction file (check 13) that cannot be read, a `hooks/wiring.json` that is not JSON, no temporary directory in check 5, a failing `date` in check 12, a failing `rm`, `cat` or `sort` in checks 5 and 6. The one without its own message: a frontmatter field repeated so often that `head -1` stops reading before `sed` has finished (checks 7 and 12; it took about 400 KB). This list was made by reading; the trap is what the goal rests on.
 
-**The trap.** `main` sets an `EXIT` trap that prints `✗ The run stopped early, in "<check>" (exit status N)` unless the summary was reached. The brief did not list it. It is there because its goal is that the run never stops without saying so, and a list of known places cannot promise that.
+**The trap.** `main` sets an `EXIT` trap that prints `✗ The run stopped early, in "<check>"` unless the summary was reached, for an error or a signal. Nothing can print after a SIGKILL (an out-of-memory kill, say), so the process that holds the lock reports any exit status above 128. The brief did not list it. It is there because its goal is that the run never stops without saying so, and a list of known places cannot promise that.
 
 ## Choices
 
@@ -86,7 +94,7 @@ No choice had three or more viable options.
 
 ## Tests
 
-All nine new cases fail on the old scripts (b63f3ec1) and pass on the new:
+All fifteen new cases fail on the old scripts (b63f3ec1) and pass on the new:
 
 | Criterion | Case | On the old code |
 |---|---|---|
@@ -95,9 +103,12 @@ All nine new cases fail on the old scripts (b63f3ec1) and pass on the new:
 | 1 | gate 3: a file with no references beside ones that have some | Stops silently |
 | 1 | gate 4: a verdicts file with no entry | Stops silently |
 | 1 | a run that stops partway names the check it stopped in | Exit 1, nothing said |
+| 1 | a run killed outright is reported by the process that holds its lock | Exit 137, nothing said |
+| 1 | gate 11: what it cannot read or compare; gate 1: no SKILL.md; gate 4: no fixtures/; gate 8b: no command read | No message, or a pass |
 | 2 | gates 1 and 4: a directory that cannot be read (modes 000 and 444) | Passes, directory not named |
 | 3 | a directory under test/ the listing cannot read | Only `find`'s error; the tests run |
-| 3 | a directory or a file deleted while the listing runs | One listing only, so the deleted file fails the tag check |
+| 3 | a directory or a file deleted while the listing runs | One listing only: `bats` is handed the deleted file and refuses |
+| 3 | a sort that fails partway through the listing | The files `sort` kept run, and pass |
 | 5 | gate 6: the lint gives the same result from any starting directory | `✗ user.sh` outside the repo root |
 
 - Lint of this repo started from `/`: the old script fails `docs/reviews/execution-logs/sec-5bdee46-iter4-probes.sh`; the new one passes, and its output is byte for byte that of a start in the repo root.
@@ -125,4 +136,5 @@ Last verified: 2026-12-23
 
 - All five items of the brief are done. The ideas "checks 1 and 4 skip an unreadable directory", "`run-tests.sh` does not read its `find`'s exit status", "the subtraction guide greps for a check that is gone" and "check 6 depends on its starting directory" can be closed.
 - Idea, small: the three-tries listing now exists twice, in `health-check.sh` and `run-tests.sh`. Sharing it means a helper in `scripts/lib/`, which is gate code and goes to the owner's review.
-- Idea, small: with a `hooks/wiring.json` that is not JSON, check 8 first prints a pass for "0 wired hook command(s)" and then ends the run with `jq`'s error. It exits non-zero and is now named, but the pass line is wrong.
+- Small doc fix outside this brief's paths: `guides/README.md` line 23 still says the subtraction checklist uses "complexity warnings"; it now counts workflow size.
+- Idea, small: a symlink in `skills/` whose target cannot be reached, and a symlinked directory of tests under `test/`, are still skipped without a word (checks 1 and 9, `run-tests.sh`). Neither exists in the repo today.

@@ -12,7 +12,7 @@
 # and says what went unchecked; so does a directory that check 1, 4 or 6 (or the
 # test runner of check 5) cannot read. HEALTH_CHECK_SKIP_BATS=1 (below) only
 # warns, as does a missing jq (check 8's wiring half). A run that an unexpected
-# error ends partway exits non-zero and names the check it stopped in.
+# error or a signal ends partway exits non-zero and names the check it stopped in.
 #
 # Environment:
 #   HEALTH_CHECK_SKILLS_DIR  Directory scanned for skill files (checks 1, 9, 12, 13).
@@ -94,12 +94,12 @@ warn() { yellow "  ⚠ $*"; }
 section() { SECTION="$*"; echo; bold "── $* ──"; }
 
 # _readable_dir <dir>: fails the running check, names the directory and returns 1
-# when it exists but cannot be listed or entered. A glob just skips such a
-# directory. One that is not there (any more) is no error here.
+# when it exists but cannot be listed or entered: a glob skips one without a
+# word, or finds only part of it. One that is not there (any more) is no error.
 _readable_dir() {
     if [[ ( ! -r "$1" || ! -x "$1" ) && -d "$1" ]]; then
         local d="${1%/}"
-        fail "cannot read the directory ${d#"$REPO_ROOT"/}, so what it holds was not checked"
+        fail "cannot read the directory ${d#"$REPO_ROOT"/}, so what it holds may not have been checked"
         return 1
     fi
 }
@@ -139,7 +139,8 @@ check_skill_frontmatter() {
     local drift_count=0
     local skill dir
     for dir in "$SKILLS_DIR" "$SKILLS_DIR"/*/; do
-        _readable_dir "$dir" || true
+        _readable_dir "$dir" || continue
+        [[ "$dir" == "$SKILLS_DIR" || -f "$dir/SKILL.md" ]] || warn "$(basename "$dir"): no SKILL.md in this directory, so no skill was checked there"
     done
     while IFS= read -r skill; do
         count=$((count + 1))
@@ -347,7 +348,10 @@ check_fixture_verdicts() {
     for skill_dir in "$REPO_ROOT"/test/skills/*/; do
         skill_dir="${skill_dir%/}"
         _readable_dir "$skill_dir" || continue
-        [[ -d "$skill_dir/fixtures" ]] || continue
+        if [[ ! -d "$skill_dir/fixtures" ]]; then
+            [[ ! -f "$skill_dir/expected-verdicts.bash" ]] || fail "$(basename "$skill_dir"): has expected-verdicts.bash but no fixtures/"
+            continue
+        fi
         count=$((count + 1))
         _readable_dir "$skill_dir/fixtures" || continue
         local skill_name
@@ -736,7 +740,9 @@ check_hook_wiring() {
     done < <(jq -r '.hooks[][].hooks[].command' "$wiring" \
              | sed "s#{{CLAUDE_DIR}}#${CLAUDE_CONFIG_DIR:-$HOME/.claude}#g")
 
-    if [[ $missing -eq 0 && $inert -eq 0 ]]; then
+    if [[ $total -eq 0 ]]; then
+        warn "no hook command read from hooks/wiring.json, so none was compared"
+    elif [[ $missing -eq 0 && $inert -eq 0 ]]; then
         pass "$total wired hook command(s), all targets present"
     fi
 
@@ -828,7 +834,10 @@ check_doc_freshness() {
     local missing_fields=0
 
     # Collect candidate docs: docs/spikes/*.md and docs/working/onboarding-*.md
-    local docs=()
+    local docs=() dir
+    for dir in docs/spikes docs/working docs/thoughts; do
+        _readable_dir "$REPO_ROOT/$dir" || true
+    done
     for f in "$REPO_ROOT"/docs/spikes/*.md; do
         [[ -f "$f" ]] && docs+=("$f")
     done
@@ -837,10 +846,10 @@ check_doc_freshness() {
     done
     # docs/thoughts/ opts in: the global instructions list shared thoughts as
     # freshness-tracked, but only the ones that carry the fields are checked,
-    # so a note without them is not a warning.
+    # so a note without them is not a warning. One that cannot be read is, below.
     for f in "$REPO_ROOT"/docs/thoughts/*.md; do
         [[ -f "$f" ]] || continue
-        [[ -n "$(_freshness_field "Last verified" "$f")" ]] && docs+=("$f")
+        [[ ! -r "$f" || -n "$(_freshness_field "Last verified" "$f")" ]] && docs+=("$f")
     done
 
     if [[ ${#docs[@]} -eq 0 ]]; then
@@ -850,6 +859,10 @@ check_doc_freshness() {
 
     for doc in "${docs[@]}"; do
         local relpath="${doc#"$REPO_ROOT"/}"
+        if [[ ! -r "$doc" ]]; then
+            warn "$relpath: cannot be read, so its freshness was not checked"
+            continue
+        fi
 
         # First YYYY-MM-DD in the field; anything after it is commentary.
         local last_verified raw_verified
@@ -876,16 +889,18 @@ check_doc_freshness() {
             continue
         fi
 
-        checked=$((checked + 1))
-
         # Split relevant_paths on commas and/or spaces into an array
         local -a paths=()
         IFS=', ' read -ra paths <<< "$relevant_paths"
 
         # Run git log --since against tracked paths
         local git_output
-        git_output="$(git -C "$REPO_ROOT" log --oneline --since="$last_verified" -- "${paths[@]}" 2>/dev/null || true)"
+        if ! git_output="$(git -C "$REPO_ROOT" log --oneline --since="$last_verified" -- "${paths[@]}" 2>/dev/null)"; then
+            warn "$relpath: git log failed for its tracked paths, so its freshness was not checked"
+            continue
+        fi
 
+        checked=$((checked + 1))
         if [[ -n "$git_output" ]]; then
             stale=$((stale + 1))
             local commit_count
@@ -1169,13 +1184,14 @@ take_lock() {
         rc=0; flock "${w[@]}" -E 75 -o "$lk" bash "$REPO_ROOT/scripts/health-check.sh" "$@" || rc=$?
         [[ "$rc" -ne 75 ]] || red "gave up waiting for health-check.lock after ${HEALTH_CHECK_LOCK_WAIT}s: nothing was checked"
     fi
+    # Above 128 a signal ended the run or a command in it; after SIGKILL nothing else says so.
+    [[ "$rc" -le 128 ]] || red "The health check was killed before it finished (exit status $rc): not every check ran"
     exit "$rc"
 }
 
-# The EXIT trap of a run: names the check in which an error ended it early.
+# The EXIT trap of a run: names the check in which an error or a signal ended it.
 _stopped_early() {
-    local rc=$?
-    [[ -n "$FINISHED" ]] || red "  ✗ The run stopped early, in \"$SECTION\" (exit status $rc): the rest of that check and every later one did not run"
+    [[ -n "$FINISHED" ]] || red "  ✗ The run stopped early, in \"$SECTION\": the rest of that check and every later one did not run"
 }
 
 main() {
