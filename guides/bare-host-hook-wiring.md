@@ -222,7 +222,9 @@ The hook test suites cover the same ground offline: `bats test/hooks/` and
   The hook does read whether an `Edit` deny rule exists, only to approve less: with
   one, it gives no answer when a line writes with `cp`, `mv`, `install`, `ln`, `tee`
   or `sed -i` and an argument of that command, or of a `cd` beside it, is not
-  literal, because it cannot tell the target. It also does not approve from a
-  project's allow rules in a workspace you have not trusted in Claude Code. The hook
-  header's DENY RULES ARE CLAUDE CODE'S, WRITE TARGETS, FAILS CLOSED and PROJECT
-  RULES NEED TRUST sections give the details and say what is left.
+  literal, because it cannot tell the target. An `Edit` deny is not a full stop on
+  Bash writes: other writers get through, and so do an allow-listed `install` or
+  `ln -sf` onto a literal path (Claude Code 2.1.354). The hook also does not approve
+  from a project's allow rules in a workspace you have not trusted in Claude Code.
+  The hook header's DENY RULES ARE CLAUDE CODE'S, WRITE TARGETS, FAILS CLOSED and
+  PROJECT RULES NEED TRUST sections give the details and say what is left.

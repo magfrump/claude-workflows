@@ -1130,11 +1130,11 @@ happens to share an address with an allowlisted one (a Cloudflare neighbour of
     portal's redirect target). On 2026-12-15 (watch Q-393 in
     `docs/working/watching.md`) it served `plugins.gradle.org`, Gradle's own plugin
     portal, which is already on the `android` profile, so this adds no reach. It
-    answered 403 to each outside Host tried: `www.google.com`, `www.python.org`,
-    `www.cloudflare.com` and `github.com` on 2026-11-07, with no direct comparison
-    (questions-archive Q-255), and `registry.npmjs.org`, `repo.maven.apache.org`
-    and `www.cloudflare.com` on 2026-12-15, each of which answered 200 directly. A
-    Host nobody tried is not covered.
+    answered 403 to each outside Host tried (`GET /` only): `www.google.com`,
+    `www.python.org`, `www.cloudflare.com` and `github.com` on 2026-11-07, with no
+    direct comparison (questions-archive Q-255), and `registry.npmjs.org`,
+    `repo.maven.apache.org` and `www.cloudflare.com` on 2026-12-15, each of which
+    answered 200 directly. A Host nobody tried is not covered.
   - **Refuses (403) or ignores Host:** `repo.maven.apache.org`,
     `repo1.maven.org`, `services.gradle.org`, `plugins.gradle.org`,
     `release.lean-lang.org`; `releases.lean-lang.org` serves its default page
