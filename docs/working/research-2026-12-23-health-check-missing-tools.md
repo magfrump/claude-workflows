@@ -102,6 +102,10 @@ Check 6 of the old script (0e6c7173) and of this branch ran with a `shellcheck` 
 
 Five new cases; all five fail on the old script.
 
+- Full `scripts/health-check.sh` at 7a852026: exit 0, "All checks passed.", with every `test/install-host.bats` test passing, so none needed a rerun.
+- `scripts/hermeticity-lint --root .`: exit 0.
+- `scripts/confine-tests.sh --probe`: exit 3, "confine-tests: NO CONFINEMENT PRIMITIVE AVAILABLE — refusing to run." So hermeticity rests on the lint and the runner here.
+
 - Failure-pattern skip: no new shape; the lost `find` status is FP-147's and the race is FP-174's
 
 ## Files read
@@ -123,3 +127,4 @@ Last verified: 2026-12-23
 - **Follow-up, small, older than this branch:** check 11 is meant to warn about a doc with no `Last verified` date or no `Relevant paths`, but its `grep` finds nothing, `set -e` ends the script there with exit 1, and no message, later check or summary is printed. It fails closed but does not say why. Reproduced three times in review; no doc triggers it today.
 - Idea, small: checks 1 and 4 find their directories with shell globs, which skip an unreadable one without a word, and `scripts/run-tests.sh` does not read its `find`'s exit status. In a full health run check 6 now fails for nearly all such directories; `run-tests.sh` alone has no such backstop. Not seen in practice.
 - Idea, small: `guides/subtraction-checklist.md` greps the health check for "Workflow complexity" warnings, which the script no longer prints.
+- Installed copy out of date: `~/.claude/scripts/override-log-prefilter.py`, which the code-review skill on main tells reviewers to run, is missing in this container; the review ran main's copy. The next install should bring it.
