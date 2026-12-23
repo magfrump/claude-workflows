@@ -33,12 +33,66 @@ The index below is generated — edit entries, not the table.
 | [Q-502](#q-502--stopped-2026-12-22-merge-entry-open-points-1) | you: judgment | Brief 2026-12-22-merge-entry-open-points's build loop stopped; re-dispatch or drop? | 2026-12-22 |
 | [Q-503](#q-503--merge-gate-2026-12-22-refused-range-line-conflict-d3c2fda603fd) | you: judgment | Merge the fix that stops an old approval from standing after you change your mind in a range line? | 2026-12-22 |
 | [Q-504](#q-504--review-loop-exit-rule) | you: judgment | When a build's final review pass finds only fixable problems and they get fixed, may the build stop, or doe... | 2026-12-22 |
+| [Q-505](#q-505--stopped-2026-12-22-dev-cycle-skill-split-design-1) | you: judgment | Brief 2026-12-22-dev-cycle-skill-split-design's build loop stopped; re-dispatch or drop? | 2026-12-23 |
 | [Q-458](#q-458--first-open-wiring-host-check) | you: terminal | Run the first-open check's one host check, now that its wiring has merged (Q-453 [1], merge 29eb7c4b)? | 2026-12-14 |
 | [Q-472](#q-472--lite-review-strict-mcp-host-check) | you: terminal | Run one command to confirm that `--strict-mcp-config` keeps your account's MCP connectors out of a headless... | 2026-12-14 |
 | [Q-495](#q-495--image-lag) | you: terminal | Install the release that carries the five merges you approved on 2026-12-21 (Q-486, Q-487, Q-488, Q-490, Q-... | 2026-12-22 |
 <!-- index:end -->
 
 ## Open
+
+### Q-505 · stopped-2026-12-22-dev-cycle-skill-split-design-1
+**Needs:** you: judgment · **Opened:** 2026-12-23 · **Status:** OPEN
+
+Brief 2026-12-22-dev-cycle-skill-split-design's build loop stopped; re-dispatch or drop?
+
+**If you say no:** the design stays unmerged on `research/dev-cycle-skill-split` at ad6e2348, and the fault it reports stays: after a long conversation is summarized, the dev cycle often runs without the second half of its own instructions.
+
+> Reason: one fact-check agent of review pass 2 did not report within 30 minutes
+
+This is the design for your idea of splitting the dev-cycle skill. As the loop reports it (no full review has read its final form):
+- Claude Code puts back only the first 60,000 characters of the skill after a summary. In the last ten record days 33 of 112 iterations started on a cut copy, and in 21 of them the missing part was never read back.
+- It proposes a short rule to notice the cut and read the rest first, then moving two rarely used blocks out. The token saving is small, under 3%.
+- Review pass 1 finished and its findings are fixed. Pass 2 did not finish.
+
+**Why it hung**, checked by the cycle: once a session has fetched a web page, the write guard (`hooks/guard-trusted-writes.py`) asks before a shell command that writes any file and names a skill file. The reviewer did both in one command, and the prompt went unanswered. The same happened to the reviewer in Q-502, the stopped build of the "open points" line. The fix is briefed as `docs/working/briefs/2026-12-23-loops-stuck-on-approval.md`.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] re-dispatch** (recommended) | One more full review pass, then it merges itself (dispatch 2 of 4) | None | One more loop run, about an hour, or another hang if it runs before the fix is released |
+| **[2] drop** | The brief closes; the branch is kept but not merged | None | The cut-off instructions stay as they are until someone starts over |
+
+- **Read:** `docs/working/research-2026-12-22-dev-cycle-skill-split-design.md` on branch `research/dev-cycle-skill-split`, "Short answer".
+- **Blocks:** roadmap In flight "split `skills/dev-cycle/SKILL.md` into a core and per-step references".
+- **Interim:** nothing is dispatched; the branch waits. A cycle whose copy of the skill ends in a truncation note reads the rest from the image's copy.
+
+What the loop wrote in its marker:
+
+> The design doc is written and committed. What is missing is a complete
+> second review pass, so this branch is not ready to merge.
+>
+> Done:
+> - docs/working/research-2026-12-22-dev-cycle-skill-split-design.md holds
+>   the map, the measurements, ten options, the pick and two build units.
+> - Review pass 1 of 3 is complete: one fact-check and the security,
+>   performance and tech-debt critics. Every finding is fixed.
+> - Review pass 2 of 3 is unfinished. Two of its three fact-checks
+>   reported, and their findings are fixed in f431db7d. The other was
+>   stopped at the limit. No critic has read the reworked design.
+>
+> For the next dispatch:
+> 1. Run /code-review without --loop-pass over the whole branch (three
+>    fact-checks, then the critics). The rubric,
+>    docs/reviews/code-review-rubric-2026-12-22-dev-cycle-skill-split-design.md,
+>    says what pass 2 covered. One pass is left before the cap of three if
+>    the unfinished one counts.
+> 2. Fix what it finds, add the "Loop closed at" line if it is clean, set
+>    the brief's Status line to done, and end with the ready marker.
+>
+> No question for the owner. The brief's Status line is still open.
+>
+> Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+> Claude-Session: https://claude.ai/code/session_01LnnDaEZBp57tQZW4apYbmH
 
 ### Q-504 · review-loop-exit-rule
 **Needs:** you: judgment · **Opened:** 2026-12-22 · **Status:** OPEN
@@ -171,6 +225,7 @@ The stop is mechanical: one reviewer never reported back, and a loop may wait 30
 
 - **Read:** the loop's research doc `docs/working/research-2026-12-22-merge-entry-open-points.md`, on branch `feat/merge-entry-open-points`; the brief `docs/working/briefs/2026-12-22-merge-entry-open-points.md`.
 - **Blocks:** roadmap In flight "add the `Open points` line to merge entries", and the rest of "small text corrections left by the 2026-12-21 loops", which rides with it.
+- **Why it hung (found 2026-12-23):** the reviewer was waiting on an approval prompt that went unanswered. The entry for the dev-cycle skill split, Q-505, has the cause; its fix is being built. A restart before that fix is released could meet it again.
 - **Interim:** nothing is dispatched; the branch waits.
 
 What the loop wrote in its marker:
@@ -329,7 +384,7 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
 
 **If you say no:** sessions and the cycle keep running the image built on 2026-12-15. The write guard in it still lets a protected write through when its web-taint check fails, each code review still reads the whole override log (the 469 KB record of past review rulings), and the cycle still does not notice a new git hook or code-running git setting in a checkout.
 
-- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `f4b7168de8a445393b9f1487545198dcf5fc1cd4`
+- C (the image): `554c19a732bc1df40ca39f3ce338fd16f35bccb3`; M (main): `6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e`
 - **Merged without your review:**
   - `54f4eb4c Merge branch 'fix/auto-approve-narrowing' (build-loop self-merge)`: changes what runs without asking. The auto-approve hook no longer approves from a project's allow rules in a folder you have not trusted, a path under an allowed prefix, or a write whose target it cannot read when a deny rule for edits exists. It only narrows. What becomes of the hook is Q-475.
   - `79c1c1b8 Merge branch 'fix/lite-review-list-envelope' (build-loop self-merge)`: `scripts/lite-review.py` (the one-call check of a review's fixes) no longer crashes on a reply shaped as a list, the crash you hit running Q-472's paste.
@@ -343,9 +398,9 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
   - `20ad388c` (Q-486 [1]): code reviews read only the override-log rows that bear on the change. Its known gap (a log line starting `|---` is skipped without a word) has a fix waiting for your answer, Q-500.
   - `411fa72c` (Q-488 [1]): each review names its critic reports for itself, so two reviews on one day no longer overwrite each other's files.
   - `d565e86d` (Q-491 [1]): comments only, in the firewall script.
-- Routine: 44 cycle lands (records, roadmap, questions) and one commit of yours, 9354af78, which adds to an answers file. No other hand commits.
-- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..f4b7168de8a445393b9f1487545198dcf5fc1cd4`
-- Paths changed outside `docs/`: `README.md`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 15 paths; under `docs/`: 325 paths.
+- Routine: 46 cycle lands (records, roadmap, questions) and one commit of yours, 9354af78, which adds to an answers file. No other hand commits.
+- Full list: `git -c log.showSignature=false log --first-parent --format='%h %s' 554c19a732bc..6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e`
+- Paths changed outside `docs/`: `README.md`, `devcontainer-config/cc-exit-scan.sh`, `devcontainer-config/egress/android.txt`, `devcontainer-config/init-firewall.sh`, `devcontainer-config/install.sh`, `guides/bare-host-hook-wiring.md`, `guides/cc-isolated-usage.md`, `hooks/auto-approve-allowed-commands.sh`, `hooks/guard-trusted-writes.py`, `hooks/wiring.json`, `scripts/build-loop.sh`, `scripts/d6.sh`, `scripts/dev-cycle.sh`, `scripts/lib/dev-cycle-read.sh`, `scripts/lib/git-exec-state.sh`, `scripts/lib/migrations.sh`, `scripts/lite-review.py`, `scripts/override-log-prefilter.py`, `scripts/test-run-report.sh`, `skills/code-review/SKILL.md`, `skills/code-review/references/rubric.md`, `skills/dev-cycle/SKILL.md`, `workflows/review-fix-loop.md`; under `runs/`: 165 paths; under `test/`: 15 paths; under `docs/`: 327 paths.
 - **Two other pastes fit this sitting:** Q-458 (the first-open check) starts with a bare `install.sh` line: run the paste below in its place, then the rest of Q-458's. Q-472's second line needs a host checkout at or past 79c1c1b8, which this release has.
 
 **Also at this release:** these are the watches' own asks, not checked as the paste is.
@@ -353,7 +408,7 @@ Install the release that carries the five merges you approved on 2026-12-21 (Q-4
 - Ask: after the install, and after the three lines above, start `cc-isolated` on this repository, exit the session without doing anything, and say whether the exit printed a line starting `WARNING:` (none is expected) (for watch Q-496, the host check of the script that scans a checkout when a session ends, which this release changes)
 
 ```
-sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "f4b7168de8a445393b9f1487545198dcf5fc1cd4:$p")"; then n=$((n+1)); else echo "release refused: $p changed after f4b7168de8a445393b9f1487545198dcf5fc1cd4: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
+sh -c 'n=0; if cd "/home/magfrump/claude-workflows"; then n=1; fi; if h="$(git rev-parse HEAD)" && test "$h" = "$(git rev-parse refs/heads/main)"; then n=$((n+1)); else echo "release refused: this checkout is not at the tip of main"; fi; for p in scripts/build-loop.sh scripts/d6.sh scripts/dev-cycle.sh scripts/questions.sh scripts/lib/ skills/dev-cycle/ devcontainer-config/cc-exit-scan.sh devcontainer-config/cc-gitdir.sh devcontainer-config/install.sh; do if g="$(git rev-parse "HEAD:$p")" && test "$g" = "$(git rev-parse "6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e:$p")"; then n=$((n+1)); else echo "release refused: $p changed after 6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e: run the dev cycle for a new paste"; fi; done; case "$n" in 11) ./devcontainer-config/install.sh;; *) echo "release refused: $n of 11 checks passed"; false;; esac'
 ```
 
 Run it on the host, then start a new sandbox. Interim: the image's gate runs.

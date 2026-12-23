@@ -35,7 +35,7 @@ Maintained by `~/.claude/scripts/questions.sh` (`check` · `index` · `migrate`)
 | [Q-331](#q-331--write-guard-claude-worktree-live-check) | trigger | Record the live check of the write-guard fix in 61122f34 (Q-326 [1]: `hooks/guard-trusted-writes.py` judges... | 2026-11-20 |
 | [Q-334](#q-334--constraint-cited-routing-revisit) | trigger | Reopen "a judgment entry's 'Why it's yours' quotes the constraint it relies on" if a second case appears of... | 2026-11-20 |
 | [Q-338](#q-338--parked-shell-removal-observable) | trigger | Q-338: met — all six build loops this session dispatched on 2026-11-26 were each refused one Bash call wi... | 2026-11-20 |
-| [Q-346](#q-346--loop-idle-on-unanswered-tool-call) | trigger | Reopen philosophy-research's harness feedback F-020 (a background subagent blocks silently on a write that ... | 2026-11-20 |
+| [Q-346](#q-346--loop-idle-on-unanswered-tool-call) | trigger | Q-346: met — the last transcript lines of two review subagents are Bash `tool_use` calls with no result u... | 2026-11-20 |
 | [Q-347](#q-347--second-toolchain-cache-loss) | trigger | Bring back a per-project cache volume (belegarth-herald's harness feedback F-013: toolchain caches wiped on... | 2026-11-20 |
 | [Q-355](#q-355--decision-040-asks-per-day) | trigger | Q-355: met — its third condition: among the 32 merge entries opened from 2026-11-20 to 2026-11-25 (counte... | 2026-11-20 |
 | [Q-381](#q-381--asks-load-after-rerun) | trigger | Q-381: met — `docs/working/weekly/2026-12-21.md` read at d738557c: 26 merge entries for 26 landings, and ... | 2026-11-25 |
@@ -148,16 +148,6 @@ Reopen "a judgment entry's 'Why it's yours' quotes the constraint it relies on" 
 - **When it fires:** brief the doc's runner-up as a review brief: one clause added to the global instructions' "Gloss every reference" rule (`global-instructions/CLAUDE.md`), so an entry that relies on a constraint quotes its line. Then close this watch.
 - **Interim:** no rule; entries follow the existing gloss rule. Held here, not as a decision-log row, because `docs/decisions/` is the owner's file and the cycle does not write it.
 
-### Q-346 · loop-idle-on-unanswered-tool-call
-**Needs:** trigger · **Opened:** 2026-11-20 · **Status:** OPEN
-
-Reopen philosophy-research's harness feedback F-020 (a background subagent blocks silently on a write that needs approval) if a build loop is seen idle on an unanswered tool call again.
-
-- **Read:** `docs/working/research-2026-11-20-harness-feedback-triage.md`, section "philosophy F-020": its trigger (worktrees under `.claude/` plus web taint) is fixed by 61122f34 and b3e25cf1, both in the installed image; what remains is that the orchestrator cannot see a pending approval, with step 7's two-hour stall rule as the backstop.
-- **Condition:** a cycle record, a loop's hand-back or a harness-feedback entry reports a subagent whose last transcript line is a `tool_use` with no result while the loop shows as running.
-- **When it fires:** a brief for the transcript-tail check the triage names as the fix.
-- **Interim:** the stall rule stops such a loop after two hours with no new tip.
-
 ### Q-347 · second-toolchain-cache-loss
 **Needs:** trigger · **Opened:** 2026-11-20 · **Status:** OPEN
 
@@ -236,6 +226,7 @@ Reopen the roadmap Idea "live-verify-gate: commits it does not see" if a commit 
 - **2026-12-22 (iteration 2026-12-23-0454 UTC):** `scanned 11493706cea2974b858d6a62ba035eb5451d6259..31cd488e45a94c00e23e434ed5ff99da648236cc commits=14 missing=0 next-cursor=31cd488e45a94c00e23e434ed5ff99da648236cc`. Not met.
 - **2026-12-22 (iteration 2026-12-23-0709 UTC):** `scanned 31cd488e45a94c00e23e434ed5ff99da648236cc..952b14ac1036d993d2dbc0aa2b9929ce99f396fa commits=23 missing=0 next-cursor=952b14ac1036d993d2dbc0aa2b9929ce99f396fa`. Not met.
 - **2026-12-23 (iteration 2026-12-23-0815 UTC):** `scanned 952b14ac1036d993d2dbc0aa2b9929ce99f396fa..06bbffe0d469af8e63a94a984974f57958374810 commits=18 missing=0 next-cursor=06bbffe0d469af8e63a94a984974f57958374810`. Not met.
+- **2026-12-23 (iteration 2026-12-23-0846 UTC):** `scanned 06bbffe0d469af8e63a94a984974f57958374810..6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e commits=16 missing=0 next-cursor=6abe58a33f370bbf9b3ffeeea6ec8d55fe5f2f3e`. Not met.
 
 ### Q-413 · approval-carry-build-trigger
 **Needs:** trigger · **Opened:** 2026-12-02 · **Status:** OPEN
@@ -285,6 +276,7 @@ Build the approval carry (unit B of `docs/working/research-2026-12-02-approval-c
 - **2026-12-22 (iteration 2026-12-23-0454 UTC):** same counts as the line above (`would-carry=0`). Not met.
 - **2026-12-22 (iteration 2026-12-23-0709 UTC):** same counts as the line above (`would-carry=0`). Not met.
 - **2026-12-23 (iteration 2026-12-23-0815 UTC):** same counts as the line above (`would-carry=0`). Not met.
+- **2026-12-23 (iteration 2026-12-23-0846 UTC):** same counts as the line above (`would-carry=0`). Not met.
 
 ### Q-446 · merge-approval-revisit-3
 **Needs:** trigger · **Opened:** 2026-12-09 · **Status:** OPEN
@@ -388,6 +380,17 @@ Does the owner still get a merge entry for a branch that could have merged itsel
 - **Interim:** the rule stands as merged; no script checks it.
 
 ## Closed
+
+### Q-346 · loop-idle-on-unanswered-tool-call
+**Needs:** trigger · **Opened:** 2026-11-20 · **Status:** ANSWERED
+Q-346: met — the last transcript lines of two review subagents are Bash `tool_use` calls with no result until they were stopped (04:21:30 to 04:49:31 UTC and 08:35:20 to 08:45:42 UTC on 2026-12-23), while their loops showed as running; the loops stopped as Q-502 and Q-505; the brief is `docs/working/briefs/2026-12-23-loops-stuck-on-approval.md`
+
+Reopen philosophy-research's harness feedback F-020 (a background subagent blocks silently on a write that needs approval) if a build loop is seen idle on an unanswered tool call again.
+
+- **Read:** `docs/working/research-2026-11-20-harness-feedback-triage.md`, section "philosophy F-020": its trigger (worktrees under `.claude/` plus web taint) is fixed by 61122f34 and b3e25cf1, both in the installed image; what remains is that the orchestrator cannot see a pending approval, with step 7's two-hour stall rule as the backstop.
+- **Condition:** a cycle record, a loop's hand-back or a harness-feedback entry reports a subagent whose last transcript line is a `tool_use` with no result while the loop shows as running.
+- **When it fires:** a brief for the transcript-tail check the triage names as the fix.
+- **Interim:** the stall rule stops such a loop after two hours with no new tip.
 
 ### Q-381 · asks-load-after-rerun
 **Needs:** trigger · **Opened:** 2026-11-25 · **Status:** ANSWERED
