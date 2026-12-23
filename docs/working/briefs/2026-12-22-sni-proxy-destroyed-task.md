@@ -43,3 +43,5 @@ Paths: docs/working/briefs/2026-12-22-sni-proxy-destroyed-task.md docs/working/r
 - What the proxy allows or refuses, and decision 039's trigger (failed connections to unpinned addresses).
 - Proving why a past subagent hung.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
