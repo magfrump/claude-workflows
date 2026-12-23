@@ -1376,17 +1376,32 @@ keep Q-5"
     put 'Q-1..5: [2]'; PATH="$B:$PATH" ca Q-1 Q-2; is "$(was Q-1 keep 1 drop "$U")
 drop Q-2"
     # A questions file that cannot be read at the commit that last changed the line (a fence left open, repaired since; a heading
-    # there twice): the line is not known to miss the entry, so it refuses, saying so. A plain range is then row 19's skip.
+    # there twice; a symlink, or a directory above it that is one): the line is not known to miss the entry,
+    # so it refuses, saying so, a plain range too. An open entry is told the same.
     cp "$Q" "$BATS_TEST_TMPDIR/good"
     for l in 'Q-1..2: [2] or so' 'Q-1..2: [2]'; do
-        for bad in '```' '### Q-1 · again'; do
-            printf '%s\n' "$bad" >> "$Q"; put "$l"; K="$(git rev-parse --short=12 HEAD)"; cp "$BATS_TEST_TMPDIR/good" "$Q"; af_commit 2026-10-13 repair
+        for bad in '```' '### Q-1 · again' symlink dirlink; do
+            case "$bad" in
+                symlink) ln -sfn elsewhere.md "$Q" ;;
+                dirlink) mv docs/working docs/elsewhere; ln -s elsewhere docs/working ;;
+                *) printf '%s\n' "$bad" >> "$Q" ;;
+            esac
+            put "$l"; K="$(git rev-parse --short=12 HEAD)"
+            [[ "$bad" != dirlink ]] || { rm -- docs/working; mv docs/elsewhere docs/working; }
+            rm -- "$Q"; cp "$BATS_TEST_TMPDIR/good" "$Q"; af_commit 2026-10-13 repair
             ca Q-1
             if [[ "$l" == *so ]]; then is "$(was Q-1 keep 1 drop "$P, and at its last change (commit $K) a questions file cannot be read, so it may be for Q-1")"
-            else is "skip Q-1: its entry in $Q reads keep but $F:1 reads drop"; fi || { echo "$l after $bad"; return 1; }
+            else is "skip Q-1: its entry in $Q reads keep but $F:1 has drop (a range line last changed at commit $K, where a questions file cannot be read, so it may be for Q-1)"; fi || { echo "$l after $bad"; return 1; }
             rm -- "$F"; af_commit 2026-10-13 gone
         done
     done
+    # There a plain range backs nothing: an entry closed from it is still row 20's skip, and an entry answered in prose stays so.
+    sed "s|^Q-1: \[1\]\$|Q-1: [1] (from $F:1)|" "$BATS_TEST_TMPDIR/good" > "$BATS_TEST_TMPDIR/cited"
+    { cat "$BATS_TEST_TMPDIR/cited"; echo '```'; } > "$Q"; put 'Q-1..4: [1]'; K="$(git rev-parse --short=12 HEAD)"; cp "$BATS_TEST_TMPDIR/cited" "$Q"; af_commit 2026-10-13 repair
+    ca Q-1; [[ "$output" == "skip Q-1: its entry in $Q records "* ]] || { echo "$output"; return 1; }
+    ca Q-3 Q-4; is "unrecognized Q-3
+skip Q-4: $F:1, a range line, reaches Q-4, but a questions file cannot be read at the commit that last changed that line ($K), so it is not read for Q-4 (a line of its own, Q-4: [N], answers it)"
+    rm -- "$F"; cp "$BATS_TEST_TMPDIR/good" "$Q"; af_commit 2026-10-13 gone
     # An entry closed from an answers file: another option on the refused line is this skip (it names both options), also when the
     # closing line cites that very line; the same option, refused, is still row 20's skip.
     sed -i "s|^Q-1: \[1\]\$|Q-1: [1] (from $F:1)|" "$Q"

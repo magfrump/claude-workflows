@@ -1,199 +1,215 @@
-Commit: a6df247a
+Commit: dc0a1cb9
 
-# Security Review — fix/refused-range-line-conflict
+# Security Review: fix/refused-range-line-conflict (full branch, final pass)
 
-**Scope:** `git diff main...HEAD` at a6df247a, plus the whole of `ANSWERS_FILE_AWK`, `OPTION_AWK`, `ANSWER_AWK`, `line_commit`, `answers_index`, `ans_names`, `entry_at`, `check_answer`, `approval()` and `ges_baseline`
+**Scope:** `git diff main...HEAD` at dc0a1cb9 (docs/reviews/ excluded as pass-1 records), plus `check_answer`, `answers_index`, `line_commit`, `entry_at`, `main_entry`, `ANSWER_AWK`, `ANSWERS_FILE_AWK` and `approval()`, each read whole
 **Date:** 2026-12-22
-**Based on:** the code fact-check (k=1) summarised in shared2.md. Its open items are not re-filed.
+**Based on:** the Stage 1 fact-check summary (three replicates at dc0a1cb9), including its two escalations
+**Threat model:** S1 (honest author); H2 (a gate fails closed and loudly)
 
-No HALT pattern matched.
+**Verdict on the two escalations**
+- **The skip-to-keep change is a real regression.** An owner's retraction that main refuses reads `keep` on this branch (Finding 1).
+- **The symlink-at-K case is a real leftover of the hole this branch set out to close, and main has it too.** It also applies to a symlinked parent directory, which the fact-check did not name (Finding 2).
+- Small fixes for both, tried together on a scratch copy, gave the right result in every case I re-ran.
 
 ## Trust Boundary Map
 
 ```
-B1: [owner's answers-* line on main]           → [ANSWERS_FILE_AWK: RESULT + HINT]      → [ANS_ROWS]
-B2: [ANS_ROWS row vs recorded answer]          → [check_answer rows 17-20, 26 (changed)] → [keep / skip word]
-B3: [git history: blame, questions file at K]  → [line_commit, entry_at (new use)]       → [does the line reach the entry?]
-B4: [keep / skip word]                         → [approval(), ges_baseline, rubric gate] → [merge to main, baseline write]
+B1: [owner's answers file on main]       → [ANSWERS_FILE_AWK → check_answer rows 16-26] → [keep/drop/done/skip line]
+B2: [questions files at historical K]    → [entry_at: 0 / 1 / 2] (new third result)     → [does the line count for this entry?]
+B3: [git blame of the line]              → [line_commit]                                → [K, or "undated"]
+B4: [check_answer's printed line]        → [approval(), ges_baseline, board, rubric]    → [merge / baseline write / listing]
 ```
 
-| Source | Mutability | Trust per sink |
-|---|---|---|
-| S1: answers-file text on main | runtime-mutable | UNTRUSTED for shell and awk code. It is authoritative for refusing. It answers an open entry only when whole and plain. |
-| S2: recorded answer in the questions files on main | runtime-mutable | Authoritative for approval, unless S1 contradicts it. |
-| S3: questions file at commit K, and git blame | history | Trusted for content. A read failure must not count as "absent" at a refusal sink. |
-| S4: the reader's own patterns | code-constant | trusted |
+| Label | Source | Mutability | Trust per sink class |
+|---|---|---|---|
+| S1 | Range line text in `docs/human-author/answers-*` | runtime-mutable (owner edits) | Trusted as the owner's words. UNTRUSTED for shape: it may be malformed or ambiguous. |
+| S2 | Questions files at commit K | historical, runtime-mutable | Honest, but may be unreadable or not a regular file. UNTRUSTED as proof that an entry was absent. |
+| S3 | `git blame` output | runtime | Format-checked as a full object ID. Failure is handled as "unknown". |
+| S4 | Questions files at MAIN_SHA | runtime-mutable | Checked by `main_entry` (modes and parent directories) before being read. |
 
-The diff moves one decision from "prose, ignored" to "conflict, refuse". That decision now depends on S3. An undatable line fails closed. A questions file that cannot be read at K fails open (Finding 1).
+The branch adds a decision on B2: whether an old commit shows that a range line reached an entry. The safe rule is that "cannot be told" may only refuse. Finding 1 is where it approves. Finding 2 is where "cannot be told" is reported as "known not to be there".
 
 ## Findings
 
-#### 1. Row 26 treats an unreadable questions file at K as "the entry was not there", so the retraction is dropped and the entry reads `keep`
+#### 1. A range line whose reach cannot be told now confirms a recorded approval, so a retraction main refuses reads `keep`
 
-**Severity:** Medium (the floor rule applies: a concrete fail-open mechanism; its rarity is in Confidence)
-**Location:** `scripts/lib/dev-cycle-read.sh:1646`, with `:1553-1561`
-**Boundary:** B3 → B2 → B4
-**Move:** 3 (error path)
-**Confidence:** High that it happens (executed). Low that it occurs often.
+**Severity:** Medium
+**Location:** `scripts/lib/dev-cycle-read.sh:1649` (effect at the row 20 match, where `cl=1` is set, later in the same loop)
+**Boundary:** B2, then B4
+**Move:** #3 (error path), #5 (invert the access model)
+**Confidence:** High on the mechanism (executed); low likelihood (needs an unreadable questions file at K)
 **Legibility-target:** for-author
 
-**Evidence:**
+For an answered entry, `entry_at`'s result 2 now lets a plain range line through to every later row. The comment there gives only the refusing purpose ("so a conflict refuses (row 19)"). But when the line holds the same option as the record, it also satisfies row 20's check that a line in the cited file still supports the close. An unknown is then used as evidence for an approval.
+
+Executed scenario, with honest slips only:
+1. The answers file holds `Q-1..2: [1]`. Q-1 is not filed yet, and the questions file at that commit has an unclosed fence.
+2. The fence is repaired. Q-1 is filed, answered by its own line `Q-1: [1]`, and closed citing that file.
+3. The owner takes the approval back by deleting `Q-1: [1]`.
+
+| Code | `--check-answer Q-1` after step 3 |
+|---|---|
+| main | `skip Q-1: its entry … records "Q-1: [1] (from …:3)", but no line of that answers file … reads that option for Q-1 now (deleted, changed, or the file gone)` |
+| this branch | `keep Q-1` |
+| this branch, same end state but the questions file readable at K | the same `skip` as main |
+
+The third row shows the `keep` is wrong: the range line never reached Q-1, and only the unreadable file hides that. `approval()` accepts exactly `keep ID` with the right heading, so for a merge entry this is an approval standing after its retraction.
+
+It also contradicts the research doc's invariant that the new reading "only turns `keep`, `drop` or `done` into `skip`, or rewords a skip". No test covers it.
+
+**Recommendation:** Let result 2 through only when the options differ. At :1649:
 ```
-          if [[ -z "$k" ]] || entry_at "$k" "$a"; then
+entry_at "$k" "$a" || [[ $? == 2 && "$hit" != open && "$res" != "$hit" ]] || { … continue; }
 ```
-```
-    r="$(git cat-file blob "$1:$f" 2>/dev/null | env LC_ALL=C awk -v id="$2" "$FENCE_AWK$ANSWER_AWK")" || continue
-    case "$r" in open$'\n'*|keep$'\n'*|drop$'\n'*|done$'\n'*|unrecognized$'\n'*) return 0 ;; esac
-```
+- Row 19's conflict still refuses, and a same-option line is again no line for the entry, as on main.
+- Add the scenario above as a bats case, with the readable-K control.
+- Say in the Terms paragraph (:1400) and the comment at :1647-1648 that such a line can only refuse.
 
-`entry_at` returns 1 for four different things: the entry is absent, the read failed, the file is refused for a fence, or the heading is duplicated. In the last case the entry is there twice.
+On a scratch copy this restored main's `skip`.
 
-I ran two cases, each with `Q-1` recorded `[1]`:
-- **Unclosed fence:** the owner's `Q-1..2: [2]` plus a note lands in a commit where `questions.md` has an unclosed fence.
-- **Duplicate heading:** `Q-1..2: [2], hold both` lands in a commit where `Q-1`'s heading appears twice.
+#### 2. `entry_at` reports "known not to be there" when a questions file at K is behind a symlink, so an owner's `[2]` is still dropped in silence
 
-While the questions file is broken, the reader skips loudly. Once someone repairs only the questions file, the output is `keep Q-1`. The conflict disappears for good, because K stays the broken commit. `approval()` accepts exactly that word.
-
-The code comment and the research doc's "Seen, not changed" both disclose this. But the disclosure describes a shared helper. For the plain-range use on an open entry (row 24), "holds no entry" ends in a loud skip. Row 26 is the first use on a refused line, and there the same answer ends in silence. The line above it already takes the opposite view for a missing date: "a line with no date is not known to miss the entry, so it refuses (H2)".
-
-A plain `Q-1..2: [2]` against an answered entry has the same hole at line 1637. That was there before this diff.
-
-**Recommendation:** Give `entry_at` a third result, "could not tell", for a failed read of a file that exists at K and for `odd`, `unbalanced`, `quoted` and `dup`. Row 26 should then refuse unless the entry is known to be absent. Add the unclosed-fence case to t23. Line 1637 can take the same change here, or go to the roadmap. If it is not fixed now, the owner should see it as an accepted H2 residual, not only a code comment.
-
-#### 2. A mistyped range still takes back an answer in silence when the entry is answered (already on main)
-
-**Severity:** Medium (floor rule)
-**Location:** `scripts/lib/dev-cycle-read.sh:1611-1615`; contract text at `:1406-1407`
-**Boundary:** B1 → B2 → B4
-**Move:** 11 (bypass enumeration)
-**Confidence:** High (executed). It is unchanged by this diff, and new range shapes are out of the brief's scope.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:**
-```
-      [[ "$hit" != open || -n "$near" || ( "$d" < "$opened" && "$c" < "$opened" ) ]] || near="$p:$l"
-      continue
-```
-
-With `Q-1` recorded `[1]`, each of these lines printed `keep Q-1`: `Q-1...2: [2]`, `Q-1–2: [2]` (en dash), `Q-1-2: [2]` and `Q-1..2 : [2]`. The reader already recognises all four as "looks like a range". It reports them only for open entries (row 25). The owner's slip is one character away from the case this branch fixes, and the result is the same: an approved merge can land after a typed retraction.
-
-Row 26's "Known limits" do not mention it, nor does the research doc's "Seen, not changed".
-
-**Recommendation:** Do not block this branch on it. Add one sentence to row 26's known limits and file a roadmap item. A cheap later rule is to skip an answered entry when a near line's two numbers parse, span the entry, and lead with another option.
-
-#### 3. A leading option equal to the recorded one hides an exception, and a move to `[4]` is not a conflict
-
-**Severity:** Informational (stated design: brief criterion 3 and row 26's known limits; the same rule holds for single lines)
-**Location:** `scripts/lib/dev-cycle-read.sh:1641`
+**Severity:** Medium
+**Location:** `scripts/lib/dev-cycle-read.sh:1561-1571` (contract at :1556-1560)
 **Boundary:** B2
-**Move:** 5 (enumerate what the check does not cover)
+**Move:** #2 (implicit sanitization assumption), #11 (guardrail bypass)
+**Confidence:** High on the mechanism (executed); low likelihood
+**Legibility-target:** for-author
+
+`check_answer` reads the current questions files only after `main_entry` confirms a regular file under plain directories. `entry_at` reads the same paths at K without that check. Two shapes then return 1 ("known not to be") when the truth is "cannot be told":
+
+| Shape at K | Why it returns 1 | Refused `[2]` vs recorded `[1]` | Plain `[2]` vs recorded `[1]` |
+|---|---|---|---|
+| `questions.md` is a symlink | `git cat-file blob` returns the link's target text, which holds no entry | `keep Q-1` | `keep Q-1` |
+| `docs/working` is a symlink | `cat-file` fails, and `ls-tree` on the path below it prints nothing, read as "missing" | `keep Q-1` | `keep Q-1` |
+| `questions.md` is a directory | `ls-tree` prints a row, so the result is 2 | `skip` (right) | not run |
+
+Main prints `keep` in all four executed symlink cases, so this is not a regression. It is the silent loss this branch says it closes, left open for two kinds of unreadable file. In the main-branch history I listed, neither questions file was ever stored as a symlink (every mode is 100644 or 100755).
+
+**Recommendation:** Reuse the existing check (S3) at the top of the loop in `entry_at`:
+```
+case "$(MAIN_SHA="$1"; main_entry "$f")" in absent) continue ;; blob) ;; *) no=2; continue ;; esac
+```
+- On a scratch copy, both cases I re-ran then printed a `skip`: file symlink with a refused `[2]`, and directory symlink with a plain `[2]`.
+- The later `ls-tree` fallback can then become a plain `no=2`.
+- It adds one `ls-tree` per file per call.
+- Add the two symlink shapes to the test's `bad` loop.
+- If you would rather not fix it here, correct the "known not to be" comment and list it under the known limits.
+
+#### 3. The research doc says an open rubric row refuses a self-merge; that check is advisory
+
+**Severity:** Low
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:88`
+**Boundary:** B4
+**Move:** #5
+**Confidence:** High (fact-check, all three replicates; `scripts/build-loop.sh:1962` and :604 also call it advisory)
+**Legibility-target:** for-author
+
+The Callers table credits the new skip with stopping a self-merge through the rubric gate. The rubric lines are printed and the merge still lands. A later change could rely on a stop that does not exist. The code itself is unaffected.
+
+**Recommendation:** Reword to "the row is printed as open; the check is advisory, so a self-merge still lands".
+
+#### 4. Row 24's printed reason can be false for an open entry
+
+**Severity:** Informational
+**Location:** `scripts/lib/dev-cycle-read.sh:1649`
+**Boundary:** B2
+**Move:** #3
+**Confidence:** High (fact-check; confirmed by reading)
+**Legibility-target:** for-author
+
+When `entry_at` returns 2 for an open entry, the skip says the entry "was not in a questions file". The truth is that the file could not be read. The result is still a refusal and it names a working remedy, so it fails closed. The text is the same on main.
+
+**Recommendation:** Optional: when the result is 2, print row 26's "a questions file cannot be read" wording.
+
+#### 5. Other retraction shapes that stay silent
+
+**Severity:** Informational
+**Location:** `scripts/lib/dev-cycle-read.sh:1506-1525` (known limits)
+**Boundary:** B1
+**Move:** #11
 **Confidence:** High (executed)
 **Legibility-target:** for-orchestrator-synthesis
 
-**Evidence:**
-```
-        if [[ "$hit" =~ ^(keep|drop|done)$ && "$t" =~ ^(keep|drop|done)$ && "$t" != "$hit" ]]; then
-```
+Each of these left a recorded `[1]` as `keep` on both main and this branch:
+- **No option at the start of the text, by the reader's rule:** `Q-1..2: drop it`, `2 please`, `(2) hold`, `option 2`, `_[2]_ x`, and `Q-1..2:: [2]`.
+- **Not read as a range line:** two leading spaces, a `* ` bullet, `Q-1..2 : [2]`, and a number over 6 digits.
 
-With `Q-1` recorded `[1]`, these all print `keep Q-1`:
-- `Q-1..2: [1], except Q-1: [2]`
-- `Q-1..2: [4]`
-- `Q-1..2: (2) hold`
-- `Q-1..2: option 2, hold`
-- `Q-1..2:` followed by a no-break space and `[2]`
-- the same refused line with a leading space
+These are the option rule's existing grammar and the look-alike shapes already acknowledged in the override log (rubric A2). The brief puts new range shapes out of scope, so I do not count them against this branch. `drop it` and `2 please` are the likeliest for an owner to type.
 
-The first two are the ones an owner would plausibly write. For an open entry, the `except` form refuses because "an exception would be written there". For an answered entry the same exception is silent.
-
-**Recommendation:** No change needed here. If the owner wants this closed, `[4]` is the better candidate: it is an unambiguous option other than the recorded one. That change belongs in the option rule, for single lines too.
-
-#### 4. An entry that reaches main after the retraction line stays `keep`, with no notice
-
-**Severity:** Informational (deliberate: "about another question", as in row 24)
-**Location:** `scripts/lib/dev-cycle-read.sh:1646-1650`
-**Boundary:** B3
-**Move:** 4 (check and use at different times)
-**Confidence:** High on behaviour (executed). Low that an owner meets it.
-**Legibility-target:** for-orchestrator-synthesis
-
-**Evidence:**
-```
-        res=unrecognized; t=""; rw=" (a range line that $why)"
-```
-
-I put `Q-1..5: [2]` plus a note on main, then landed `Q-4` already ANSWERED `[1]` and `Q-5` open. `Q-5` printed a loud skip and `Q-4` printed `keep Q-4`. This needs an entry filed and answered in an unlanded worktree while the owner writes a range over it on main. Guarding against ID collisions is a fair reason for the choice.
-
-**Recommendation:** None required.
-
-## Wrongly blocking everything
-
-I found no new way for one line to block every entry.
-
-- **Widest case run:** `Q-1..999999: [2] x` turned the three answered `[1]` entries I queried into skips. Each skip named the file, the line and the reason.
-- **Bounds:** a skip needs a recorded option that differs, an entry on main at K, and a file inside the entry's date window. Editing or removing the line clears it.
-- **Failing blame:** this refuses only entries whose recorded option differs from the line's.
-- **Prose starting with an option word:** `2 of these need a look` and `Done reading these, thanks` did not trigger false skips.
-- **S1:** nothing here stops all self-merges. The rubric gate asks only about the question IDs its rows cite.
+**Recommendation:** None here. If the roadmap item for look-alike ranges is taken up, include `drop it` and `2 please`.
 
 ## Untested bypass candidates
 
-- A transient `git cat-file` failure at K, with the file present. By reading, it takes Finding 1's `|| continue` path. I did not simulate it.
-- A range line whose K predates a move of the questions file to its current path. `entry_at` looks only at today's two paths. Not run.
-- A shallow clone, where blame may stop at the boundary commit. Not run. The merge gate refuses shallow clones by its own rule (decision-log row 79), but `--check-answer` alone was not checked.
+- The questions file at K is a gitlink (submodule). Expected to return 2 through `ls-tree`; not run.
+- `git cat-file` fails partway through a blob at K. `pipefail` should turn this into 2; not run.
+- Finding 1 end to end through `build-loop.sh --merge --approved`. I ran `--check-answer` and read `approval()`; I did not run the merge.
+
+One tested case is by design. If the questions file did not exist at K at all (deleted, later restored), a refused `[2]` reads `keep`. Row 24's rule treats that as "not there", which is literally true.
 
 ## Endorsement Claims
 
-The row 26 guard has untested bypass candidates, so it is not endorsed as a whole. These are narrower properties.
-
-- **Claim:** A refused range line inside a merged side branch, with another option, prints a skip for an answered entry that was on main.
-  **Location:** `scripts/lib/dev-cycle-read.sh:1641-1649`
+- **Claim:** With the entry on main at K, a refused range line starting with `[2]` or `[3]` turns a recorded `[1]` into a `skip` for the shapes run: text after the option, text under it (CRLF included), swapped ends, a bold option, and a `- ` prefix with `Q-A..Q-B`.
+  **Location:** `scripts/lib/dev-cycle-read.sh:1653-1664`
   **Evidence:** executed
-  **Verified:** a `--no-ff` merge that brought in `Q-1..2: [2]` plus a note gave the row 26 skip for `Q-1`.
-  **Not verified:** an octopus merge, or a merge that resolved a conflict on that line.
+  **Verified:** `--check-answer` on old and new code in throwaway repos.
+  **Not verified:** the over-20 and undated causes in my own probes. The branch's `dev-cycle.bats` case covers both; I ran it only against my patched copy, where it passed.
   **route: code-fact-check**
-- **Claim:** The new branch prints a `skip` or falls through to the previous prose handling. It adds no path that prints an option.
-  **Location:** `scripts/lib/dev-cycle-read.sh:1640-1652`
+- **Claim:** An open entry spanned by a refused range line returns `skip` before the row 26 code is reached.
+  **Location:** `scripts/lib/dev-cycle-read.sh:1650-1651`
   **Evidence:** read-static
-  **Verified:** I read the whole of `check_answer`. The fall-through sets `res=unrecognized` and clears `t`, so row 18 does not see a range's HINT.
-  **Not verified:** the board callers' handling of the new text (`board-collect.sh`, `board-answer.sh`).
+  **Verified:** the branch order in the whole of `check_answer`.
+  **Not verified:** `--file-answered` run on such a line.
+- **Claim:** `approval()` maps any `skip ID: …` line to a refusal that quotes it.
+  **Location:** `scripts/build-loop.sh:1989-2010`
+  **Evidence:** read-static
+  **Verified:** the whole function read. I did not run it, and I rest Finding 1's merge impact on this reading.
+  **Not verified:** the `--merge --approved` caller. The branch's new `build-loop-merge.bats` case targets it; I did not run that case.
   **route: code-fact-check**
-- **Claim:** `approval()` and `ges_baseline` each send a `skip ID: ...` line to a refusal.
-  **Location:** `scripts/build-loop.sh` (`approval()`), `scripts/lib/git-exec-state.sh` (`ges_baseline`)
+- **Claim:** The board listing shows a `skip` for an answered entry as `UNREADABLE ID (…)`.
+  **Location:** `scripts/lib/board-collect.sh:212-219`
   **Evidence:** read-static
-  **Verified:** both `case` statements have a `"skip $1: "*` arm that refuses.
-  **Not verified:** I did not run the suites. t24 and the git-exec-state corpus cover these arms.
+  **Verified:** the case statement.
+  **Not verified:** the rendered board page.
+
+`entry_at` as a reach guard is left out on purpose: Finding 2 bypasses it.
 
 ## Primitive sweep
 
-Primitive: git and awk subprocesses fed by row data
+Primitive: reading a repo path at a commit (a symlink or a missing parent can pass as content or as absence)
 
-| Call site | Source | Guard | Disposition |
+| Call site (`scripts/lib/dev-cycle-read.sh`) | Source | Guard | Disposition |
 |---|---|---|---|
-| `dev-cycle-read.sh:1645` `line_commit "$p" "$l"` (new) | S1 path; line number from awk's NR | separate argv elements, `--` before the path, path form checked in `main_file` | cleared |
-| `dev-cycle-read.sh:1646` `entry_at "$k" "$a"` (new) | S3 | K matches a 40- or 64-digit hex pattern; ID matches `^Q-[0-9]+$` | no injection; Finding 1 for its error result |
-| `dev-cycle-read.sh:1637` `entry_at "$k" "$a"` (unchanged) | S3 | same | the same error result, noted in Finding 1 |
-| `dev-cycle-read.sh:1370` `line_commit` (unchanged) | S1 | same as 1645 | cleared; a failure becomes `undated` |
+| :1564 `entry_at`, `cat-file blob "$1:$f"` | S2 | none on mode or parent directory | Finding 2 |
+| :1565 `entry_at`, `ls-tree … "$f"` | S2 | none: empty output is read as "missing" | Finding 2 (directory symlink) |
+| :1587 `check_answer`, `cat-file blob "$MAIN_SHA:$f"` | S4 | `main_entry` first; a failed read is a skip | cleared |
+| :1328 `line_commit`, `git blame` | S1, S3 | `--` before the path, ID format check, failure returned | cleared: failure leads to `skip` in row 26 |
+| :1366 `answers_index`, through `main_file` (:611) | S1 | `isanswers` mode check first | cleared; `main_file`'s own body not read in full |
 
-There is no `eval`, `sh -c` or interpolated awk source in the diff.
+The diff adds no `eval`, `sh -c` or unquoted expansion of repo text. The diff changes no dependency manifest.
 
 ## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---|---|---|---|---|
-| 1 | Unreadable questions file at K reads as "no entry", so row 26 is silent | Medium | B3 | `scripts/lib/dev-cycle-read.sh:1646`, `:1553` | High (mechanism), Low (frequency) |
-| 2 | Mistyped range is silent for an answered entry (already on main) | Medium | B1, B2 | `scripts/lib/dev-cycle-read.sh:1611` | High |
-| 3 | Same leading option with an exception, or `[4]`, stands | Informational | B2 | `scripts/lib/dev-cycle-read.sh:1641` | High |
-| 4 | Entry landed after the line stays `keep` | Informational | B3 | `scripts/lib/dev-cycle-read.sh:1646` | High (behaviour), Low (frequency) |
+| 1 | Unknown reach confirms a recorded approval (skip becomes keep) | Medium | B2, B4 | `scripts/lib/dev-cycle-read.sh:1649` | High |
+| 2 | Symlink at K read as "entry not there"; `[2]` dropped in silence | Medium | B2 | `scripts/lib/dev-cycle-read.sh:1561-1571` | High |
+| 3 | Doc says the advisory rubric check refuses a self-merge | Low | B4 | `docs/working/research-2026-12-22-refused-range-line-conflict.md:88` | High |
+| 4 | Row 24's reason can be false (still refuses) | Informational | B2 | `scripts/lib/dev-cycle-read.sh:1649` | High |
+| 5 | Other silent retraction shapes, same on main | Informational | B1 | `scripts/lib/dev-cycle-read.sh:1506-1525` | High |
 
 ## Overall Assessment
 
-The change moves the gate in the right direction: the reported slip now refuses, and it names both options. Both Medium findings can be fixed in place, and neither points to an architectural problem. The most important one is Finding 1. The new code refuses when it cannot date the line, but stays silent when it cannot read the questions file at that date. That is an H2 gap inside the lines this diff adds. Finding 2 was there before and belongs on the roadmap, with a sentence in the known limits now. Apart from these findings, there are no others within the code paths read; endorsement claims are pending execution verification.
+The branch's main change works: a refused range line with another option is now a loud `skip` in the refused shapes I ran. Finding 1 should be fixed before landing. It is new on this branch, it goes from refusing to approving, and it is the exact failure the threat model names. The cause is that one new result was wired to serve both refusal and confirmation, and one extra condition separates them. Finding 2 completes the "cannot be told" result and reuses an existing helper. If it is deferred, it needs an override-log row and a corrected comment.
 
-The probes ran in throwaway repositories under the `sec` scratch directory. The script is `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-refused-range-line-conflict/sec/probe.sh`. No probe process is still running, and the checkout is unmodified.
+Both fixes are local and do not point to an architectural problem. With both applied to a scratch copy, the four existing range-line and closing-line cases in `dev-cycle.bats` that I selected passed; I did not run the full suites. This is not a categorical all-clear: endorsement claims marked read-static are pending execution verification.
+
+Probes ran only under the `c2` scratch directory, nothing was written to the checkout, and no probe process is left running. The patched copy is `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-refused-range-line-conflict/c2/JNmtc9/fx/scripts/lib/dev-cycle-read.sh`; the scenario script is `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-refused-range-line-conflict/c2/JNmtc9/p2.sh`.
 
 ## Goal-Alignment Note
-
-- **Success criterion:** a critique structured per the security-reviewer skill, returned whole in your final message, with a line `Commit: a6df247a` at the top.
-- **Answered:** yes. Owner lines that take back an answer and still read `keep` are in Findings 1 to 4. New ways to block everything were checked and none was found.
-- **Out of scope:** hostile authors (S1), new range shapes and an entry's own prose line (the brief), the fact-check items already being fixed, performance, and running the full test suites.
-- **Escalate:** whether Finding 1 is fixed on this branch or recorded as an accepted H2 residual. I recommend fixing it here. File Finding 2 on the roadmap.
+- Success criterion (restated verbatim): a security review in the skill's format, returned whole in your final message, with `Commit: dc0a1cb9` as its first line, every finding with severity, file:line, evidence and a fix.
+- Answered: yes; both escalations assessed by execution and confirmed. Findings 4 and 5 are Informational; 5 needs no fix here.
+- Out of scope: hostile authors (S1); new range shapes and prose retractions (the brief); pass-1 review records.
+- Escalate: Finding 1 is a regression against main and should block landing until fixed; the research doc's "only turns … into `skip`" invariant is false until then.
+- Decisions I made: put the `Commit:` line above the title, as you asked, where the skill puts the title first; rated Findings 1 and 2 Medium under the skill's floor rule, with their low likelihood stated under Confidence.

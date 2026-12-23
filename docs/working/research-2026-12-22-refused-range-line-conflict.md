@@ -11,9 +11,9 @@
 
 ## Invariants
 
-- A refused range line never answers an open entry (row 23) and never answers anything: the new reading only turns `keep`, `drop` or `done` into `skip`, or rewords a skip (row 17's, on the refused line). [observed: the new branch only prints a skip]
+- A refused range line never answers an open entry (row 23) and never answers anything: the new reading only turns `keep`, `drop` or `done` into `skip`, or rewords a skip (one that row 17, 18 or 20 printed). [observed: the new branch only prints a skip]
 - `keep ID` whole is what `approval()`, `ges_baseline` and the rest compare; no printed shape was added, only a new `skip ID: ...` text. [observed]
-- A plain range that does not reach an entry is no line for it (row 24, unchanged).
+- A plain range that does not reach an entry is no line for it (row 24). The review changed one edge of that: a questions file that cannot be read at that commit, below.
 
 ## Prior art
 
@@ -42,7 +42,7 @@ All three pass on the new code.
 | ends swapped (`order`) | yes, when its text starts with one | same, over the entries between the two numbers | skip |
 | git blame cannot date the line (`undated`) | yes, the option is plain | unknown | skip, since it is not known to miss the entry (H2, a gate fails closed) |
 
-If blame fails on a line refused for another cause, reach is unknown too: a skip that adds the missing date to the reason. The same holds when a questions file cannot be read at the commit that last changed the line (a fence left open there and repaired since, a heading there twice). The first version read that as "the entry was not there" and kept the old answer in silence (review pass 1, security finding 1, executed). `entry_at` now answers "cannot be told" as its own result. A plain range line had the same hole against an answered entry; it now meets row 19. For an open entry such a line is still row 24's skip.
+If blame fails on a line refused for another cause, reach is unknown too: a skip that adds the missing date to the reason. The same holds when a questions file cannot be read at the commit that last changed the line (a fence left open there and repaired since, a heading there twice). The first version read that as "the entry was not there" and kept the old answer in silence (review pass 1, security finding 1, executed). `entry_at` now answers "cannot be told" as its own result. The same goes for a questions file, or a directory above it, that was a symlink there (review pass 2). A plain range line had the same hole against an answered entry; with another option than the recorded one it is now row 26's skip too. With the same option, or against an answer in prose, it stays no line for the entry, so it cannot back an entry closed from it (row 20): an unknown reach only ever refuses. The first fix let the same option back such a close, turning a skip on main into `keep` (review pass 2, security finding 1). An open entry still gets row 24's skip, which now names the unreadable file instead of a missing entry.
 
 A refused range that does not reach the entry is treated as prose, as before, not as "no line at all": it can still disagree with another file line (row 17). Making it no line would have turned a skip into a `keep`, which this brief does not ask for.
 
@@ -85,11 +85,11 @@ Path A: (a). The cost is written in the table's "Known limits".
 | `--git-exec-baseline` (`ges_baseline`) | `refuse baseline:` with the skip's text. The corpus case that held the old reading ("a refused range line with another option beside a recorded [1]") now expects a refusal |
 | the board's listing (`board-collect.sh`) | an answered entry not yet archived shows as `UNREADABLE ID (check_answer: ...)` instead of being hidden as done |
 | `board.sh answer` | refuses in the skip's words instead of "already ANSWERED". Its check after writing reads an entry that was open, where such a line had already refused |
-| the rubric gate (`rubric-check.sh`: a row closed by a question ID) | the row counts as open, so a self-merge is refused |
+| the rubric gate (`rubric-check.sh`: a row closed by a question ID) | the row prints as `open` in the advisory `rubric` lines of `--check`, `--merge` and the digest's section 6b; no verdict changes |
 | `approval-reask-scan.sh` | prints `cannot-tell` with the reason |
 | the skill's step 7 (`dev-cycle.sh --check-answer`) | an answered blocked, stopped or merge entry is not acted on; the skip goes to the record and the final message |
 
-Only the first and third have a new or changed test; the others already branch on `skip` and were checked by reading [observed].
+The first, the third and the script half of the last have a new or changed test; the others already branch on `skip` and were checked by reading [observed].
 
 Docs that recorded the old reading as right, changed: `docs/working/research-2026-12-07-git-exec-state-c2.md` (two places), `docs/working/research-2026-12-15-answers-file-range-line.md` and `docs/working/research-2026-12-15-git-exec-state-answer-filter.md` (one note each). Rubric row A32 and its override-log row are records of that review and stay as they are.
 
@@ -99,7 +99,7 @@ Every ID in both questions files (458) through `--check-answer`, old code and ne
 
 ## Timing (criterion 10)
 
-`--check-answer` over the 7 live entries, five alternating runs each, load average about 36 on a shared machine: before 1.41 to 1.66 s wall (0.97 to 1.05 s user), after 1.40 to 1.52 s (0.93 to 1.05 s user). No measurable difference. A review probe counted git processes instead: identical on old and new code for 10 open entries, with and without refused range lines. A git blame is added only for an answered entry that such a line contradicts.
+`--check-answer` over the 7 live entries, five alternating runs each, load average about 36 on a shared machine: before 1.41 to 1.66 s wall (0.97 to 1.05 s user), after 1.40 to 1.52 s (0.93 to 1.05 s user). No measurable difference. Each contradicted entry and refused line costs one blame and one scan of the questions files, so several stale refused lines multiply. A review probe counted git processes instead: identical on old and new code for 10 open entries, with and without refused range lines. A git blame is added only for an answered entry that such a line contradicts.
 
 ## Decision-log row 76 (criterion 9)
 
@@ -122,7 +122,7 @@ Failure-pattern grep: FP-197, FP-200, FP-207, FP-208
 
 - The roadmap item "a refused range line must not leave an old answer standing" is done by this branch, row 76 included. Watch Q-393 needs nothing more.
 - Seen, not changed: a range line with nothing after its colon and the option on the next line (`Q-1..2:` then `[2]`) still leaves a recorded `[1]` standing, because the line itself holds no option (criterion 3). A single bare `Q-1:` line does refuse there (row 18). A roadmap candidate if the owner ever writes one; none exists today.
-- A roadmap candidate, from review pass 1 (security finding 2, executed; the same on main): a line that only looks like a range (`Q-1...2: [2]`, `Q-1-2: [2]`, `Q-1..2 : [2]`) still leaves a recorded `[1]` standing in silence, because row 25 names it for open entries alone. A likely rule: skip an answered entry when the line's two numbers can be read, span it, and another option leads the text. The brief puts new range shapes out of scope. The table's known limits say it.
+- A roadmap candidate, from review pass 1 (security finding 2, executed; the same on main): a line that only looks like a range (`Q-1...2: [2]`, `Q-1-2: [2]`, `Q-1..2 : [2]`) still leaves a recorded `[1]` standing in silence, because row 25 names it for open entries alone. A likely rule: skip an answered entry when the line's two numbers can be read, span it, and another option leads the text. The brief puts new range shapes out of scope. The table's known limits say it. If it is taken up, `Q-1..2: drop it` and `2 please` are the likeliest prose an owner would type (review pass 2, security finding 5).
 - A range line's `[4]`, or `[1], except Q-2`, against a recorded `[1]` counts as prose, as criterion 3 asks; a single line reads the same way.
 - It takes effect at the next image release, with the scripts and the skill.
 

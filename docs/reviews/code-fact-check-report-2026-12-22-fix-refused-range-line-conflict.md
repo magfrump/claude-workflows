@@ -1,549 +1,753 @@
-Commit: a6df247a
+Commit: dc0a1cb9
 
 # Code Fact-Check Report
 
-**Repository:** /workspace/.worktrees/wt-2026-12-22-refused-range-line-conflict (claude-workflows)
-**Scope:** `git diff main...HEAD` at a6df247a (merge base 0826f604), full branch, k=1 loop pass
+**Repository:** claude-workflows (branch fix/refused-range-line-conflict)
+**Scope:** `git diff main...HEAD` at dc0a1cb9, full branch; three replicates merged most severe first
 **Checked:** 2026-12-22
-**Commit:** a6df247a
-**Replication:** k=1 (loop pass, decision 031)
-**Total claims checked:** 27
-**Summary:** 16 verified, 9 mostly accurate, 1 stale, 0 incorrect, 1 unverifiable
+**Commit:** dc0a1cb9
+**Replication:** k=3
+**Total claims checked:** 35
+**Summary:** 21 verified, 10 mostly accurate, 1 stale, 1 incorrect, 2 unverifiable
 
-No code comment, table row or doc sentence describes the new branch in a way the code refutes outright. Row 26 held in every combination I ran. The notable imprecisions are in the two user-facing summaries, the usage text (Claim 11) and the skill (Claim 18). Each leaves out a case where the reader does the opposite of what the sentence says.
-
-No claim matches a logged entry in `docs/reviews/hallucination-patterns.md`, and none qualifies as a new one.
-
-**Execution provenance.** FC = `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-refused-range-line-conflict/fc`. `FC/new` and `FC/oldt` are `git archive` extractions of HEAD and 0826f604. `FC/oldt` has HEAD's three changed bats files copied in, and its `scripts/` is identical to the supplied `old/scripts`.
-
-| Run | Command | cwd | Exit | Time (2026-12-22, -08:00) | Output |
-|---|---|---|---|---|---|
-| E1 | `bash FC/ids.sh FC`: `--check-answer` on all 458 IDs, old and new code | the checkout (read only) | 0 / 0 | 19:41:19 | `FC/logs/ids.log`, `ids-oldt.txt`, `ids-new.txt` |
-| E2 | `bash FC/probe.sh FC/{oldt,new}/scripts FC`: matrix in a throwaway repo | fresh temp repo under FC | 0 / 0 | ended 19:43:31 (old), 19:43:36 (new) | `FC/logs/probe-oldt.txt`, `probe-new.txt` |
-| E3 | `bash FC/t.sh FC`: `bats -f` on the three changed cases plus the contract-table case | `FC/oldt`, then `FC/new` | old 1, 1, 1, 0; new 0, 0, 0, 0 | 19:43:36 to about 19:47 | `FC/logs/tests.txt` |
-| E4 | `bats -f 'the accept rule is a filter' test/scripts/ges-count.bats`: copy with one line logging each outcome | `FC/new` | 0 | 19:47:10 | `FC/logs/corpus-count.txt` |
+Each section is carried from the replicate that gave the winning verdict; "claim N" inside a section is that replicate's own number, and its run letters are defined in its report (`code-fact-check-report-r1-…`, `-r2-…`, `-r3-…`). Pass 1's report (k=1, at a6df247a) is `code-fact-check-report-p1-2026-12-22-fix-refused-range-line-conflict.md`.
 
 ---
 
-## Claim 1: decision-log row 76, "**Amended 2026-12-22 (Q-393):** the watch named above as open was answered on 2026-12-15 by a host probe with a direct comparison … These limits stand in … android.txt as reworded at 34e17cbb, which replaced the b0570f92 wording"
+## Claim 1: Row 76's 2026-12-22 amendment (watch Q-393 answered 2026-12-15; routes by Host to Gradle's portal; three outside Hosts got 403 and 200 directly; limits as reworded at 34e17cbb, replacing the b0570f92 wording)
 
 **Location:** `docs/decisions/log.md:99`
-**Type:** Reference
+**Type:** Reference / Configuration
 **Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 1): "Covers every sentence against the four named sources; does not establish today's behaviour of the Gradle front end." · r3 (claim 1): "Covers every sentence of the amendment against the files it cites; does not establish how the hosts behave today, since the probe was not re-run."
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers agreement of every sentence with the four named sources; does not establish how the live host behaves today.
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers agreement with the pasted probe output, the watch entry, the profile and git history; does not establish how the live hosts behave today.
 
-- **Probe output:** the five lines are in the answers file, for example `plugins.gradle.org             fronted=[200 <title>Gradle - Plugins] direct=[200 <title>Gradle - Plugins]`. The three outside Hosts read `fronted=[403 …] direct=[200 …]`. They are filed there under the heading `Q-458:`, not Q-393; the watch entry says so.
-- **Watch:** Q-393 is `**Status:** ANSWERED`. Its correction says the name "does front, to Gradle's own plugin portal, a host already on the Android profile, so it adds no reach".
-- **Profile:** it lists `plugins.gradle.org` and says "A Host nobody tried, such as another Gradle site, is not covered."
-- **Rewording:** `git diff 34e17cbb^1 34e17cbb` shows the older wording replaced (paraphrased — no quote available because it is a 30-line diff). No other commit touched the file between the b0570f92 loop's commits and that one.
+- The answers file reads `plugins.gradle.org fronted=[200 <title>Gradle - Plugins] direct=[200 <title>Gradle - Plugins]`. The three outside Hosts each read `fronted=[403 <title>403 Forbidden]` with `direct=[200 ...]`.
+- Q-393 is `**Status:** ANSWERED`. Its correction says the name fronts "to Gradle's own plugin portal, a host already on the Android profile, so it adds no reach".
+- `android.txt` lists `plugins.gradle.org` and says "A Host nobody tried, such as another Gradle site, is not covered."
+- The profile did not change between b0570f92 and 34e17cbb^1 (paraphrased — no quote available because the evidence is an empty `git diff --stat`).
 
-**Evidence:** `docs/human-author/answers-12-15-26.txt` (block under `Q-458:`), `docs/working/watching.md:413-425`, `devcontainer-config/egress/android.txt` (DOMAIN FRONTING block)
+**Evidence:** `docs/human-author/answers-12-15-26.txt:19`, `docs/working/watching.md:413-425`, `devcontainer-config/egress/android.txt:73-88`
 
 ---
 
-## Claim 2: FP-214, "left-the-recorded-answer-standing-so-an-approved-merge-could-land-after-the-owner-took-it-back"
+## Claim 2: FP-214 (symptom, `cause:fail-open`, `fix:make-it-loud`, ref)
 
 **Location:** `docs/failure-patterns.md:356`
 **Type:** Behavioral / Reference
 **Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 2): "Covers the old gate landing a merge past a `[2]` range line with text under it; does not establish that this ever happened in a real repo." · r3 (claim 2): "Covers the symptom, the cause class and the ref path; does not list the other refusal kinds (width, order, date), which had the same fault."
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers text under the option at the merge gate (E3) and text after it at `--check-answer` (E2); does not establish that it ever happened to a real merge.
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the "text under or after" symptom and the landed merge on old code; does not establish that the entry names every refusal kind (it omits swapped ends, width and date).
 
-On the old code the new `--approved` case printed `# merged docs/working/briefs/2026-10-01-x.md bd2b4c8d…` and moved main on top of the `answers` commit. The ID is unique, and the referenced research doc exists.
+On old code the new merge case printed `merged docs/working/briefs/2026-10-01-x.md ...` with `status 0` after the owner's `[2]` (E2). The number is the next in sequence, and the ref exists.
 
-**Evidence:** `FC/logs/tests.txt`, `FC/logs/probe-oldt.txt`, `docs/failure-patterns.md:356`
+**Evidence:** `D/tests.out`, `docs/failure-patterns.md:356`
 
 ---
 
-## Claim 3: "(Changed 2026-12-22 …: the reader now prints a skip for such a line, `check_answer`'s row 26, so the mode refuses; a refused range line with no option at the start of its text is still prose.)"
+## Claim 3: The five new override-log rows
+
+**Location:** `docs/reviews/override-log.md:1179-1183`
+**Type:** Behavioral / Reference
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 3): "Covers the behaviours and the figure's source; does not re-measure "about 60 ms a pair"." · r3 (claim 3): "Covers the behaviours stated, the rubric and critic references and "No such line exists"; does not endorse the dispositions, and the 60 ms figure is the performance critic's, not re-measured."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the behaviour each row describes and "no such line exists"; does not establish the "about 60 ms a pair" cost (taken from the pass 1 performance report, not re-measured) or the "about a day" estimate.
+
+- `Q-1...2: [2]`, `Q-1-2: [2]`, `Q-1..2 : [2]` and `Q-1..2: [1], except Q-1: [2]` each print `keep Q-1` on old and new code (E1, cases L). The `[4]` form is asserted in the new bats case.
+- The late-filed entry keeping its answer is the new case's Q-5 step (E2).
+- The only range line in the answers files is `Q-463..469: [1]` at `docs/human-author/answers-12-14-26.txt:9`.
+
+**Evidence:** `D/p.out`, `D/tests.out`, `docs/human-author/answers-12-14-26.txt:9`
+
+---
+
+## Claim 4: override-log row 3, "Named in the known limits."
+
+**Location:** `docs/reviews/override-log.md:1181`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r1 (claim 3): "Covers the behaviour each row describes and "no such line exists"; does not establish the "about 60 ms a pair" cost (taken from the pass 1 performance report, not re-measured) or the "about a day" estimate." · r3 (claim 3): "Covers the behaviours stated, the rubric and critic references and "No such line exists"; does not endorse the dispositions, and the 60 ms figure is the performance critic's, not re-measured."
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers where the contract names the two cases; does not dispute the behaviour, which is correct.
+**Legibility-target:** for-author
+
+Both cases are named, but in the sentence before the limits begin: "it stays prose, as does one with H's own option (an exception after it included: "[1], except Q-2") or none, a [4] too. Known limits of row 26: …" (`scripts/lib/dev-cycle-read.sh:1508-1511`). Precise version: "Named in the contract's Why text for row 26."
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1508-1511`
+
+---
+
+## Claim 5: The dated notes in the three older research docs, including "65 write and 17 refuse"
 
 **Location:** `docs/working/research-2026-12-07-git-exec-state-c2.md:305`
 **Type:** Behavioral
 **Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 5): "Covers the changed reading, the counts and the corpus case; does not re-check the older counts (114 and 116 cases)." · r3 (claim 4): "Covers the notes and the corpus counts "65 write and 17 refuse"; the 39 declines were not counted separately, so 17 is 121 less 65 less the doc's 39."
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the noted form through `--git-exec-baseline` and both forms through `--check-answer`; does not restate the reach condition.
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers both notes in that doc and the one each in `research-2026-12-15-answers-file-range-line.md:70` and `research-2026-12-15-git-exec-state-answer-filter.md:117`; does not establish that the 2026-12-15 docs cover the plain-range change in Claim 7, which none of the notes mentions.
 
-The corpus case expecting `r` passes on new code. On old code it fails with `want r, got: baseline written: 74acfe65…(--check-answer: keep Q-001)`. `Q-1..2: hold these` still reads `keep Q-1`.
+The instrumented corpus printed `COUNT NT=121 NW=65`, with 65 written, 39 declined and 17 refused (E5). This matches the note's 121 cases.
 
-**Evidence:** `FC/logs/tests.txt`, `scripts/lib/git-exec-state.sh:132-150`
+**Evidence:** `D/corpus.out`, `docs/working/research-2026-12-07-git-exec-state-c2.md:313`
 
 ---
 
-## Claim 4: "(since 2026-12-22 the last of those five refuses, by row 26: 65 write and 17 refuse)"
+## Claim 6: "a range line is a line for an entry only if the entry's heading was in a questions file at the commit that last changed that line (git blame); for any other entry it is no line at all"
 
-**Location:** `docs/working/research-2026-12-07-git-exec-state-c2.md:313`
-**Type:** Configuration
-**Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the corpus totals at HEAD; does not re-check the older totals quoted before it.
-
-The instrumented run counted `65 baseline`, `39 declined:`, `17 refuse`, which is 121 in all.
-
-**Evidence:** `FC/logs/corpus-count.txt`, `test/scripts/git-exec-state.bats:221`
-
----
-
-## Claim 5: "a refused range line whose text starts with an option other than the recorded one is now a skip, `check_answer`'s row 26. The next paragraph holds for every other refused range line."
-
-**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:70`
+**Location:** `docs/working/research-2026-12-15-answers-file-range-line.md:67`
 **Type:** Behavioral
-**Verdict:** Mostly accurate
-**Legibility-target:** for-author
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the split between this note and the paragraph after it; does not establish anything about the rest of that doc.
-
-The note omits the reach condition. A refused line with another option that was last changed before the entry reached main is not a skip:
-
-```bash
-# scripts/lib/dev-cycle-read.sh, check_answer's row 26 branch
-if [[ -z "$k" ]] || entry_at "$k" "$a"; then
-```
-(excerpt ends inside the branch; enclosing check_answer() continues to its closing brace — read)
-
-The new bats case pins this: `keep Q-5` for `Q-1..5: [2]` with a note, when Q-5 came to main later. Precise version: add "and that reaches the entry (or cannot be dated)".
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1641-1650`, `test/scripts/dev-cycle.bats:1330-1386`, `FC/logs/tests.txt`
-
----
-
-## Claim 6: "Since main's range-line reader, the second also covers a later range line `Q-A..B: [2]` … the reader takes a range line it refuses as prose, so beside a recorded `[1]` it reads `keep` and the baseline is written … a corpus case holds it"
-
-**Location:** `docs/working/research-2026-12-15-git-exec-state-answer-filter.md:117`
-**Type:** Staleness
 **Verdict:** Stale
-**Legibility-target:** for-author
+**Replicate verdicts:** r1=— · r2=Stale · r3=— · single-replicate detection
+**Replicate annotations:** none
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers this one bullet, in a file the branch does not change; does not establish whether that loop's doc is meant to be kept current or left as a record.
+**Scope:** Covers a plain range line, an answered entry and a questions file unreadable at that commit; the row still holds in every other case.
+**Legibility-target:** for-author
 
-True at 6977b1a4, false at HEAD. `check_answer` now prints a `skip`, the mode refuses, and the corpus case expects `r`. The bullet's last sentence, "a refused range line whose leading option differs from the recorded one would be a conflict skip", is what this branch built.
+The branch changed this for answered entries. The condition is now `entry_at "$k" "$a" || [[ $? == 2 && "$hit" != open ]] || {…continue; }` (`scripts/lib/dev-cycle-read.sh:1649`), so a line whose reach cannot be told counts. The note three lines below covers refused lines only.
 
-**Evidence:** `docs/working/research-2026-12-15-git-exec-state-answer-filter.md:117`, `test/scripts/git-exec-state.bats:220-221`, `FC/logs/tests.txt`
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1646-1649`, `S/fc2/9ET58w/probe.out` (case G), `S/fc2/zjdbhC/new1.out`
 
 ---
 
-## Claim 7a: root cause, "For an answered one it was set to `unrecognized` with no option kept, so only … (row 17) or … (row 20) could make it loud. … the option was thrown away in the awk before the bash could compare it"
+## Claim 7: "What exists", root cause and prior art (the option was thrown away in the awk, or in `answers_index` for an undated line; rows 18 and 19 are the existing rules; HINT is reused)
 
-**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:9`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Legibility-target:** for-author
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:8-10`
+**Type:** Behavioral / Architectural
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 8): "Covers the old and new awk, `answers_index` and `check_answer`; does not address other causes of a dropped answer." · r3 (claim 5): "Covers the mechanism and the three old-code failures; does not cover whether every copied document was needed for the old run."
 **Confidence:** High
 **Verification mode:** static
-**Scope:** Covers where the option was lost for each refusal kind in the old code; does not affect the fix, which handles all five.
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers where old code lost the option and which rows could still refuse; does not establish the design rationale.
 
-True for `order`, `wide`, `noted` and `unrecognized`. For `undated` the awk passed the option on, and the bash dropped it:
+The branch changes `hint[nrows + 1] = ""` to `hint[nrows + 1] = option(r)`. The undated loss is `|| { k=-; res=undated; }` in `answers_index`, which replaces a plain option. `note()` likewise overwrites RESULT with `noted`.
 
-```bash
-# scripts/lib/dev-cycle-read.sh, answers_index (unchanged by the branch)
-k="$(line_commit "$p" "$l")" || { k=-; res=undated; }
-```
-(excerpt ends inside the row loop; enclosing answers_index() continues to its closing brace — read)
-
-Precise version: "in the awk (for an undated line, in `answers_index`)".
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1259-1291`, `scripts/lib/dev-cycle-read.sh` (`answers_index`)
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1265-1297`, `scripts/lib/dev-cycle-read.sh:1345-1374`
 
 ---
 
-## Claim 7b: "the new reading only turns `keep`, `drop` or `done` into `skip`" and "no printed shape was added"
+## Claim 8: "the new reading only turns `keep`, `drop` or `done` into `skip`, or rewords a skip (row 17's, on the refused line)"
 
-**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:14-15`
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:14`
 **Type:** Invariant
 **Verdict:** Mostly accurate
-**Legibility-target:** for-author
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2 (claim 9): "Covers refused range lines; does not cover plain range lines, where the branch can also turn a skip into `keep` (Claim 11)." · r3 (claim 6): "Holds for refused range lines, apart from the reworded row it names; does not hold for the branch's other change, how a plain range line is read when `entry_at` returns 2."
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers which outputs changed between old and new code over the E2 matrix; does not prove it for all inputs.
+**Legibility-target:** for-author
+**Scope:** Covers what a refused range line can do to an answered entry; does not cover plain range lines, where the branch also turns a skip into a `keep` (Claim 7).
 
-The safety property holds. No old skip became a non-skip, and no open-entry line changed. The new branch also changes the text of some existing skips. With `Q-1: [2]` then `Q-1..2: [2] x` against `[1]`, the old code printed row 17's skip and the new code prints row 26's. The doc's own "Order against row 17" bullet describes this. Precise version: "only turns `keep`, `drop` or `done` into `skip`, or rewords a skip".
+The invariant holds for refused lines, but the parenthetical is too narrow. The branch also rewords two other rows' skips:
 
-**Evidence:** `FC/logs/probe-oldt.txt`, `FC/logs/probe-new.txt`
+- **Row 20's skip:** a cited line changed to `[2]` with a note went from `records "Q-1: [1] (from ...)"` to `reads keep but ...:1 has drop` (E1, case C). The doc's own one-line choice on row 20 says so.
+- **Row 18's skip:** a refused range placed before a bare line went from naming the bare line to naming the range (E1, case F3).
+
+Precise version: "or rewords a skip that row 17, 18 or 20 printed".
+
+**Evidence:** `D/p.out`, `scripts/lib/dev-cycle-read.sh:1652-1668`
 
 ---
 
-## Claim 7c: the Reproduction section (three cases, how each fails on 0826f604, "All three pass on the new code")
+## Claim 9: "A plain range line had the same hole against an answered entry; it now meets row 19", with "(row 24, unchanged)"
+
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:45`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r2 (claim 11): "Covers plain range lines with reach unknown (`entry_at` 2); whether the new `keep` is acceptable is not judged here." · r3 (claim 7): "Covers each table row, the behaviour each option describes and the order against rows 17 and 20; does not judge which option is best."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers a plain range line whose questions file cannot be read at the commit that last changed it; does not judge whether the new `keep` is wanted.
+
+Row 19 does refuse when the option differs (new bats case, E2). But the line now counts as a file line for every later check on an answered entry, not only row 19. When the options agree and the entry cites that line, main's skip becomes a `keep` (E1, case A):
+
+```
+OLD: skip Q-1: its entry in docs/working/questions.md records "Q-1: [1] (from ...:1)", but no line of that answers file ... reads that option for Q-1 now (deleted, changed, or the file gone)
+NEW: keep Q-1
+```
+
+- **Cause:** the call site now falls through to row 20's match when `[[ $? == 2 && "$hit" != open ]]` holds.
+- **"Unchanged" at line 16:** this holds only for a range known to miss the entry. What counts as not reaching did change for answered entries.
+- **Coverage:** the doc does not state this skip-to-keep case, and I saw no bats case for it.
+
+**Evidence:** `D/p.out`, `scripts/lib/dev-cycle-read.sh:1645-1650`, `docs/working/research-2026-12-22-refused-range-line-conflict.md:16`
+
+---
+
+## Claim 10: The refusal-kind table, both design tables' statements about code, the one-line choices and the Gotchas
+
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:37-77`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 10): "Covers the three failures on old code, the three passes on new code and each table row; "recorded answer stands" does not mean rows 17 and 20 can never fire." · r3 (claim 7): "Covers each table row, the behaviour each option describes and the order against rows 17 and 20; does not judge which option is best."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers each refusal kind, reach, order against rows 17 and 20, and the HINT clearing; does not establish that every wording of an option is readable (`Q-1..2: drop it` is prose under `option()` and stays silent).
+
+- Each kind, the row 17 order in both directions, and both row 20 cases are asserted in the new case, which passes (E2).
+- A refused line that misses the entry still meets row 17 (E1, case G).
+- Without `t=""`, a range that misses the entry prints row 18's text, `a bare Q-1: line, has drop on its next line`. The branch prints `keep Q-1` (E6).
+- The failure-pattern grep returns the four listed IDs plus FP-214 itself.
+
+**Evidence:** `D/tests.out`, `D/p.out`, `D/mut.out`, `scripts/lib/dev-cycle-read.sh:1626-1684`
+
+---
+
+## Claim 11: "the rubric gate (`rubric-check.sh`: a row closed by a question ID) | the row counts as open, so a self-merge is refused"
+
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:88`
+**Type:** Behavioral / Architectural
+**Verdict:** Incorrect
+**Replicate verdicts:** r1=Incorrect · r2=Incorrect · r3=Incorrect
+**Replicate annotations:** r2 (claim 13): "Covers the effect of an open rubric row on `--check` and `--merge`; the first half ("the row counts as open") is right." · r3 (claim 8): "Covers the consequence "a self-merge is refused", which is false; the first half (the row counts as open) is right."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers what an open rubric row does to `--check` and `--merge`; does not dispute the first half (a skip does leave the row open).
+
+An open rubric row refuses nothing. The library's header says:
+
+> Advisory: its "rubric BRIEF: ..." lines never change a verdict or an exit code.
+
+`check_line` in `build-loop.sh` prints the verdict first, then calls `rubric_lines` under the comment `its lines come last and change no verdict`. The existing test "--merge lands a self-merge brief past an open red while the rubric check is advisory" passes at this commit (E4, exit 0).
+
+Correct effect: the row prints as `open`, in `--check`'s and `--merge`'s advisory lines. It also prints in the digest's out-of-loop landings section, a second consumer the table does not name (`dev-cycle.sh` sources `lib/rubric-check.sh` for `landings_section`).
+
+**Evidence:** `scripts/lib/rubric-check.sh:2-5`, `scripts/build-loop.sh:1960-1964`, `scripts/build-loop.sh:602-605`, `scripts/dev-cycle.sh:677-692`, `test/scripts/build-loop-merge.bats:425`, `D/merge.out`
+
+---
+
+## Claim 12: the rest of the Callers table, and "Only the first and third have a new or changed test"
+
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:92`
+**Type:** Architectural
+**Verdict:** Mostly accurate
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r1 (claim 10): "Covers every call of `check_answer` under `scripts/`; does not cover the rubric row (Claim 9), and only the `--approved` and baseline effects were executed." · r3 (claim 9): "Covers completeness by grep and each row's effect; `--approved`, the baseline and `--check-answer` were executed, while the board, the re-ask scan and `--file-answered` were only read."
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers every `check_answer` call found by grep in scripts/, hooks/ and skills/; board, re-ask-scan and `--file-answered` effects were read, not run.
+**Legibility-target:** for-author
+
+The other seven rows match their callers. Two gaps:
+
+- **A route is missing.** The digest's section 6b also reaches `check_answer`: `l="$(rubric_lines "$k" "$k" "$c" ps ss "$p1")" || l=""` (`scripts/lib/landings.sh:91`, run by `scripts/dev-cycle.sh`). It is advisory as well.
+- **The test sentence undercounts.** The eighth row's caller, `dev-cycle.sh --check-answer`, is what the new 70-line dev-cycle.bats case runs: `run --separate-stderr bash "$DC" --check-answer "$@"`.
+
+**Evidence:** `scripts/build-loop.sh:1995`, `:3056`; `scripts/lib/board-collect.sh:212-219`; `scripts/lib/board-answer.sh:233-243`, `:281`; `scripts/approval-reask-scan.sh:297-303`; `scripts/lib/git-exec-state.sh:133-143`; `scripts/lib/rubric-check.sh:333`; `scripts/lib/landings.sh:91`
+
+---
+
+## Claim 13: "Only the first and third have a new or changed test; the others already branch on `skip` and were checked by reading"
+
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:92`
+**Type:** Reference
+**Verdict:** Mostly accurate
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2 (claim 14): "Covers every `check_answer` call found by grep in scripts/, hooks/ and skills/; board, re-ask-scan and `--file-answered` effects were read, not run." · r3 (claim 10): "Covers which table rows have a changed test; does not assess whether more tests are needed."
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-author
+**Scope:** Covers which table rows have a changed test; does not assess whether the untested rows need one.
+
+The last row, `dev-cycle.sh --check-answer`, also has a new test. The new `dev-cycle.bats` case runs exactly that mode: `run --separate-stderr bash "$DC" --check-answer "$@"`. Precise version: the first, third and last rows do.
+
+**Evidence:** `test/scripts/dev-cycle.bats:1330-1398`
+
+---
+
+## Claim 14: Reproduction on old code, before and after on this repository, and the line counts
 
 **Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:22-30`
 **Type:** Behavioral
 **Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 15): "Covers today's main (11493706) and the diff's line counts; the unchanged output says nothing about future answers files." · r3 (claim 11): "Covers all 458 IDs at main 11493706; true as of that commit only."
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers all three named cases on both versions; does not cover the full suites.
-
-I reproduced it independently by the described method. Each old-code failure matches the description: `keep Q-1` at the first assertion, `merged …`, and `baseline written: …`. All three pass on HEAD.
-
-**Evidence:** `FC/logs/tests.txt`
-
----
-
-## Claim 7d: the "Which refusals conflict" table and the paragraphs under it
-
-**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:32-49`
-**Type:** Behavioral
-**Verdict:** Verified
 **Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers every table row, the blame-failure sentence, the no-reach sentence and the prose-answered entry; "recorded answer stands" holds when no other file line disagrees and the entry was not closed from that line (rows 17 and 20, which the doc states elsewhere).
+**Scope:** Covers the three failures on old code, their passes on new code, the 458 IDs on main 11493706, and "about 125 added and 17 removed ... about 40"; does not establish readings on later commits of main.
 
-E2 ran each refusal kind with `[1]`, `[2]` and `[3]` against recorded keep, drop and done. A skip appeared exactly when the options differed. `Q-4: seen` stayed `unrecognized Q-4` for a noted line with each of the three options. With blame failing, a plain range skipped with the undated reason. A noted or inverted one skipped with `, and has no commit git blame can name as its last change` added.
+- All three cases fail on old code with the described output, and pass on the branch (E2).
+- `458 ids`, both outputs 458 lines, `identical` (E3).
+- Outside `docs/`, a6df247a has 125 added and 17 removed. The whole branch has 164 added, so the review's fixes add 39 net.
 
-**Evidence:** `FC/logs/probe-new.txt`, `FC/logs/tests.txt`
-
----
-
-## Claim 7e: factual claims in both divergent-design sections and the one-line choices
-
-**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:51-79`
-**Type:** Behavioral
-**Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers what the tables say the reader does; does not judge the choices or the "common case" and "few/some" estimates.
-
-- **Row 23's span:** it names every entry between swapped ends, because the awk writes the lower number first: `if (b < a) rows[++nrows] = b ".." a "\t" NR "\torder"`.
-- **Standing cost:** a range refused while an entry was open still made it a skip after `[1]` was recorded later (E2).
-- **Order:** row 26 fired on its own line whichever of the two lines came first, and it won over row 20.
-- **Dating:** the line is dated only when the options differ, because the `line_commit` call sits inside `"$t" != "$hit"`.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1277`, `scripts/lib/dev-cycle-read.sh:1641-1650`, `FC/logs/probe-new.txt`, `FC/logs/tests.txt`
+**Evidence:** `D/tests.out`, `D/ba.out`, `docs/working/research-2026-12-22-refused-range-line-conflict.md:98`, `docs/working/research-2026-12-22-refused-range-line-conflict.md:119`
 
 ---
 
-## Claim 7f: the "Callers" table, and "Only the first and third have a new or changed test; the others already branch on `skip`"
+## Claim 15: The timing figures ("before 1.41 to 1.66 s wall ... after 1.40 to 1.52 s ... No measurable difference")
 
-**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:81-91`
-**Type:** Architectural
-**Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers every call site of `check_answer` in `scripts/`; only `--approved` and `--git-exec-baseline` were executed. "Its existing tests pass" for `--file-answered` was not re-run.
-
-| Caller | What the code does on the new skip |
-|---|---|
-| `approval()` | `"skip $1: "*) MERGE_WHY="$1 does not approve this merge: ${r#"skip $1: "}"; return 1` |
-| `file_cleared` | needs an answers-file suffix: `if [[ -z "$n" \|\| "$raw" == "$r" ]]` refuses. An answered entry never prints that suffix, before or after |
-| `ges_baseline` | `"skip $1: "*) … ges_refuse` |
-| `board-collect.sh` | `keep\ *\|drop\ *\|done\ *\|unrecognized\ *) continue`; anything else but `open` gives `UNREADABLE $id (check_answer: $r)` |
-| `board-answer.sh` | `*) nope "${r#skip }"`, where an answered entry gave `already ANSWERED`. Its check after writing concerns an open entry, which a refused range already stopped by row 23 |
-| `rubric-check.sh` | only `keep`, `drop`, `done` and `unrecognized` set `qdone=y`, so a skip leaves the row open |
-| `approval-reask-scan.sh` | `cannot-tell: $pid's answer cannot be read (…)` |
-
-No script that calls the function is missing. The table leaves out one consumer: `scripts/dev-cycle.sh:259`'s own `--check-answer`, read by the skill's step 7. There a `skip` goes to "the record and the final message", so an answered blocked, stopped or merge entry hit by row 26 is no longer acted on.
-
-**Evidence:** `scripts/build-loop.sh:1990-2008`, `scripts/build-loop.sh:3053-3064`, `scripts/lib/git-exec-state.sh:130-150`, `scripts/lib/board-collect.sh:211-220`, `scripts/lib/board-answer.sh:233-246`, `scripts/lib/board-answer.sh:281-283`, `scripts/lib/rubric-check.sh:323-338`, `scripts/approval-reask-scan.sh:297-304`
-
----
-
-## Claim 7g: "Docs that recorded the old reading as right, changed: [c2 doc] (two places) and [range-line doc] (one note). Rubric row A32 and its override-log row are records … and stay as they are."
-
-**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:93`
-**Type:** Reference
-**Verdict:** Mostly accurate
-**Legibility-target:** for-author
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers completeness of the list, by grep for "range line" and "refused range" over docs, skills, scripts, guides, workflows, tests and hooks; `docs/reviews/` files other than A32 and the override log were taken as records and not each read.
-
-The three edits are as described. The list misses `docs/working/research-2026-12-15-git-exec-state-answer-filter.md:117`, which still states the old reading in the present tense (Claim 6). Either note it there or name it here as a record left alone.
-
-**Evidence:** `docs/working/research-2026-12-15-git-exec-state-answer-filter.md:117`, `docs/reviews/override-log.md:1177`
-
----
-
-## Claim 7h: "Every ID in both questions files (458) … old code and new … byte-identical (`cmp`). The only range line in the answers files is `Q-463..469: [1]` … No answers file was edited."
-
-**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:97`
-**Type:** Behavioral
-**Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers main at 11493706; does not cover answers files added later.
-
-My rerun gave 458 IDs, 458 lines each, and `cmp` identical. My output also equals the author's `after.txt`. The single range line is `docs/human-author/answers-12-14-26.txt:9`. The diff touches no answers file.
-
-**Evidence:** `FC/logs/ids.log`, `docs/human-author/answers-12-14-26.txt:9`
-
----
-
-## Claim 7i: the timing figures ("before 1.41 to 1.66 s wall … after 1.40 to 1.52 s")
-
-**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:101`
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:102`
 **Type:** Performance
 **Verdict:** Unverifiable
-**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Unverifiable
+**Replicate annotations:** r1 (claim 13a): "Covers the 7 live entries on today's data, plus the sentence that a blame is added only for a contradicted answered entry; does not cover answers files that hold refused range lines." · r2 (claim 16b): "Covers the 7 live entries over 3 alternating pairs; the process counts are the pass-1 performance review's, not re-run, and answered entries contradicted by a refused range do cost more."
 **Confidence:** Medium
-**Verification mode:** static
-**Scope:** Covers the numbers only; the mechanism beside them ("A git blame is added only for an answered entry that such a line contradicts") is confirmed by code.
-
-I did not re-run the timing: the brief asked for light load, and the load average was about 26. No captured output from the author's run was found; the script `time.sh` exists and matches the description. The live-entry count of 7 is right. To verify, run `time.sh` on a quiet machine and keep its output.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1641-1645`
-
----
-
-## Claim 7j: the row 76 check, the Gotchas and the "For the dev cycle" items
-
-**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:103-125`
-**Type:** Reference / Behavioral
-**Verdict:** Verified
+**Verification mode:** executed
 **Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
+**Scope:** Covers the recorded figures, a past measurement on a shared, loaded machine; does not dispute the mechanism, which adds no git process for an open entry.
+
+My five alternating runs over the same 7 entries, load about 26 to 40:
+
+| | User time | Wall time |
+|---|---|---|
+| Old | 0.87 to 1.01 s (mean 0.92) | 1.45 to 1.65 s |
+| New | 0.94 to 1.02 s (mean 0.97) | 1.46 to 1.89 s, plus one outlier at 4.27 s |
+
+New user time was higher in all five pairs, by about 0.05 s on average. Old always ran first and the load was moving, so I do not read that as a real cost. Settling it would need a quiet machine and a randomised order.
+
+By reading, the only added git calls sit behind the test that the entry is answered and the options differ (`scripts/lib/dev-cycle-read.sh:1653-1658`). The doc's sentence on process counts matches the performance critic's table.
+
+**Evidence:** `D/logs/ba2.txt`, `docs/reviews/performance-review-2026-12-22-fix-refused-range-line-conflict.md:23-35`
+
+---
+
+## Claim 16: The timing figures (before 1.41 to 1.66 s, after 1.40 to 1.52 s; user 0.97 to 1.05 and 0.93 to 1.05 s)
+
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:102`
+**Type:** Performance
+**Verdict:** Unverifiable
+**Replicate verdicts:** r1=Unverifiable · r2=Unverifiable · r3=Unverifiable
+**Replicate annotations:** r2 (claim 16a): "Covers the author's past figures only; the conclusion is Claim 16b." · r3 (claim 12): "Covers the recorded figures, a past measurement on a shared, loaded machine; does not dispute the mechanism, which adds no git process for an open entry."
+**Confidence:** Medium
 **Verification mode:** executed
-**Scope:** Covers the FP grep result, the four FP glosses, the HINT-clearing note, the `Q-1..2:` then `[2]` limit and `entry_at`'s unreadable-file rule; does not establish when the next image release happens.
-
-- The grep finds FP-197, 200, 207 and 208, plus the new 214.
-- `Q-1..2:` followed by `[2]` reads `keep Q-1` in the new bats case, which passes.
-- Clearing matters because row 18's test reads `$t`, and the code does `res=unrecognized; t=""`.
-- `entry_at` skips an unreadable file with `|| continue`.
-- Row 76: see Claim 1.
-
-**Evidence:** `docs/failure-patterns.md:339-356`, `scripts/lib/dev-cycle-read.sh:1549-1561`, `scripts/lib/dev-cycle-read.sh:1651`, `FC/logs/tests.txt`
-
----
-
-## Claim 7k: "About 120 changed lines outside `docs/`."
-
-**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:118`
-**Type:** Configuration
-**Verdict:** Mostly accurate
-**Legibility-target:** for-author
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the line count at a6df247a; has no behavioural consequence.
-
-`git diff --numstat main...HEAD -- . ':!docs'` sums to 125 added and 17 removed, 142 changed (paraphrased — no quote available because the figures are a sum over six numstat rows). "About 125 added, 17 removed" is precise.
-
-**Evidence:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:118`
-
----
-
-## Claim 11: "against a recorded keep, drop or done, a range line outside them is a skip when its text starts with another option (row 26), else as a prose line."
-
-**Location:** `scripts/dev-cycle.sh:96-98`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Legibility-target:** for-author
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the sentence against all four limits that "them" refers to; does not affect the open-entry half of the paragraph.
-
-"Them" is the list just above, and it includes "only for an entry on main when that line last changed" (`scripts/dev-cycle.sh:92-94`). The sentence holds for the other limits and is reversed for that one:
-
-- With `Q-1..9: [2]` on main and Q-8 filed later as `[1]`, HEAD prints `keep Q-8`, not a skip.
-- That plain line is also no line at all for Q-8, not "a prose line" (row 24's rule).
-- A refused line that does not reach the entry also prints `keep` (new bats case).
-
-The pointer to row 26 leads to the right rule. Precise version: "a range line outside the first three limits is a skip when its text starts with another option and the entry was on main when it last changed, or it cannot be dated (row 26)".
-
-**Evidence:** `scripts/dev-cycle.sh:89-99`, `FC/logs/probe-new.txt` ("plain range, entry filed later"), `scripts/lib/dev-cycle-read.sh:1624-1655`
-
----
-
-## Claim 12: ANSWERS_FILE_AWK's and answers_index's comments (range row format, HINT's meaning, "a range's next line is never a HINT", "check_answer dates a refused range line itself, only when row 26 needs it")
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1238-1252`, `scripts/lib/dev-cycle-read.sh:1305-1312`
-**Type:** Behavioral
-**Verdict:** Verified
 **Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the changed sentences and the older ones around them; found none stale.
+**Scope:** Covers only the exact recorded numbers; does not affect the conclusion in 13a.
 
-`hint[nrows + 1] = option(r)` runs for every range row whatever its RESULT, and nothing later writes a range row's hint. HINT on a plain range row has no effect, since row 18 needs `res == unrecognized`. `line_commit` is called in `answers_index` only for a plain option, and in `check_answer` only inside the row 26 test.
+The figures are of the same size as mine but depend on the machine's load at that moment. The author's raw output would be needed to confirm them.
 
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1262-1292`, `scripts/lib/dev-cycle-read.sh:1637-1652`, `FC/logs/probe-new.txt`
+**Evidence:** `D/time.out`
 
 ---
 
-## Claim 13: Terms, "R its RESULT and K the commit that last changed that line (answers_index's COMMIT)"
+## Claim 17: "Decision-log row 76 (criterion 9)" and "For the dev cycle"
 
-**Location:** `scripts/lib/dev-cycle-read.sh:1396-1397`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Legibility-target:** for-author
-**Confidence:** High
-**Verification mode:** static
-**Scope:** Covers the parenthetical naming K's source; K's meaning is right everywhere it is used.
-
-This older sentence was complete when only row 24 used K. Row 26 now also uses K, and for a refused range `answers_index`'s COMMIT is `-` ("and "-" for any other row"). `check_answer` finds K itself: `elif ! k="$(line_commit "$p" "$l")"`. Precise version: "(answers_index's COMMIT; for a refused range line, line_commit's, row 26)". The next clause defines "does not reach" only for R keep, drop or done, but row 26 states its own test in full, so nothing is contradicted.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1396-1403`, `scripts/lib/dev-cycle-read.sh:1439`, `scripts/lib/dev-cycle-read.sh:1642-1645`
-
----
-
-## Claim 14: "The first row that matches decides, with five qualifiers …", and rows 16 to 20, 22, 23 and 24 as they now read
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1399-1413`, contract-table rows 16-24
-**Type:** Behavioral
-**Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the evaluation order and these rows' text; rows 1 to 15 were not re-run, their code being unchanged.
-
-The five are rows 3-9, rows 16-18, row 23, row 26, and rows 24/25 then 19/20 after the walk. The code follows that order: row 16's test, then the range branch (24's note, 23 or 26), then 17, then 18, then after the loop 24, 25, 19 and 20.
-
-| Row | Still true after the change |
-|---|---|
-| 16, 23, 24 | yes; they need H open and row 26 needs H answered, so they cannot compete with it |
-| 17 | yes; a refused range with H's option or none, or no reach, still disagrees with another file line as `unrecognized (a range line that WHY)` (E2). A pair of earlier lines that disagree still stops first |
-| 18 | yes; a range line never reaches it with a HINT, because `t=""` |
-| 19, 20 | yes; both run after the walk, so row 26 wins for its line. Row 20 still answers a refused line with the same option |
-| 22 | yes; "every file line agreeing" no longer includes a refused range with another option that reaches ID |
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1604-1682`, `FC/logs/probe-new.txt`, `FC/logs/tests.txt`
-
----
-
-## Claim 15: contract-table row 26 (conditions, printed text, tests) and legend t23, t24
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1439`, `scripts/lib/dev-cycle-read.sh:1470-1471`
-**Type:** Behavioral
-**Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers H keep, drop and done against every other HINT for R order, wide, noted and unrecognized, R undated with H drop, plus reach, no reach and no date; other undated combinations were read, not run by me (the new bats case runs undated with H keep).
-
-The printed text matches the table exactly, for example `skip Q-3: its entry in docs/working/questions.md reads done but docs/human-author/answers-10-13-26.txt:1 has keep (a range line that ends below its start)`. It also fires for an answered entry with no `Opened:` date, consistent with "not passed over". The contract-table bats case passes, and t20, t23 and t24 each exercise the row.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1637-1653`, `FC/logs/probe-new.txt`, `FC/logs/tests.txt`
-
----
-
-## Claim 16: the "Why" and "Known limits of row 26" text, including "one git blame cannot date is not known to miss ID", and the inline comments in the branch
-
-**Location:** `scripts/lib/dev-cycle-read.sh:1474-1476`, `scripts/lib/dev-cycle-read.sh:1501-1514`, `scripts/lib/dev-cycle-read.sh:1624-1625`, `scripts/lib/dev-cycle-read.sh:1642-1643`
-**Type:** Behavioral
-**Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers each stated behaviour and limit; "stays prose" for H's own option includes prose's rows 17 and 20, so it is not a promise that the recorded answer always stands.
-
-- **Undated:** `if [[ "$res" == undated ]]; then k=""` leads to a skip through `[[ -z "$k" ]]`. With no commit, `entry_at` has nothing to test, so "not known to miss" is exact.
-- **Answer recorded later:** still a skip until the line changes (E2).
-- **Nothing after the colon, and `no, [2]`:** both `keep` (new bats case).
-- **`2 of these are wrong`:** `keep`; `2 - hold` is a skip. Both follow the option rule.
-- **"no other entry pays for a git blame":** the call is inside the test that H and HINT are different options.
-
-**Evidence:** `scripts/lib/dev-cycle-read.sh:1637-1653`, `FC/logs/probe-new.txt`, `FC/logs/tests.txt`
-
----
-
-## Claim 17: section 7c's text is still true ("A `refuse baseline:` line that names an answers file line (… or one that disagrees with the entry's recorded answer …) goes in the record and the final message")
-
-**Location:** `skills/dev-cycle/SKILL.md:451-453`
-**Type:** Behavioral
-**Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers 7c's sentences that touch the reader or a refusal; does not cover its instructions on filing entries.
-
-The new refusal names the answers file and line and a disagreement with the recorded answer, so it falls under that sentence and not "one agent work item". 7c's example, `such as a later Q-NNN: [2]`, is an example only. The filter statement ("writes only when `--check-answer` prints `keep Q-NNN`") held over the 121-case corpus.
-
-**Evidence:** `skills/dev-cycle/SKILL.md:452`, `scripts/lib/git-exec-state.sh:130-150`, `FC/logs/corpus-count.txt`
-
----
-
-## Claim 18: "Such a refused range line is also a `skip` for an entry it spans that already holds `keep`, `drop` or `done`, when its text starts with another option and the entry was on main when the line was last changed; with the same option or none it leaves the recorded answer standing."
-
-**Location:** `skills/dev-cycle/SKILL.md:1036-1038`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Legibility-target:** for-author
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers both halves of the sentence for answered entries; does not establish how often the exceptions arise.
-
-The first half is right, but it omits that a line git cannot date is also a skip. The second half has an exception on the path this same step creates, an entry the cycle closed from that range line:
-
-- Close Q-1 as `Q-1: [1] (from …:1)` from `Q-1..2: [1]`.
-- The owner then adds `thanks` under the line. Same option, now refused.
-- HEAD prints `skip Q-1: … records "Q-1: [1] (from …)", but no line of that answers file … reads that option for Q-1 now (…)`. This is row 20, not a standing answer.
-
-It is also a skip when another file line reads that option (row 17). Earlier text in step 7 does cover the first case: "so does an entry closed from a file (above) whose cited file no longer has a line for it reading that option". The two sentences read together are therefore right, and this one alone is not. Precise version: "with the same option or none it counts as prose (so an entry closed from that line is a `skip`, as above)".
-
-**Evidence:** `FC/logs/probe-new.txt` ("closed from range, note added under same option"), `scripts/lib/dev-cycle-read.sh:1651-1652`, `test/scripts/dev-cycle.bats:1384-1385`
-
----
-
-## Claim 19: test titles and comments in the three bats files
-
-**Location:** `test/scripts/dev-cycle.bats:1330`, `test/scripts/build-loop-merge.bats:359`, `test/scripts/git-exec-state.bats:220`
-**Type:** Behavioral
-**Verdict:** Mostly accurate
-**Legibility-target:** for-author
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers titles and inline comments; the `dev-cycle.bats` title alone carries the verdict, and the other two files' text is accurate.
-
-The `dev-cycle.bats` title says "with the same option, none, or no reach it changes nothing". That test's own last assertion has a refused line with the same option producing row 20's skip, and its comment says so: "the same option, refused, is still row 20's skip". The title holds when read as "row 26 changes nothing". All inline comments match what the assertions run.
-
-**Evidence:** `test/scripts/dev-cycle.bats:1330`, `test/scripts/dev-cycle.bats:1377-1386`, `FC/logs/tests.txt`
-
----
-
-## Claim 20: commit message of a6df247a
-
-**Location:** commit a6df247a
+**Location:** `docs/working/research-2026-12-22-refused-range-line-conflict.md:106`
 **Type:** Behavioral / Reference
 **Verdict:** Verified
-**Legibility-target:** for-orchestrator-synthesis
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 17): "Covers the cited entries, the stated grep and the two "seen, not changed" shapes; does not verify the roadmap's future state." · r3 (claim 13): "Covers the behaviours, the pattern grep and the counts; "takes effect at the next image release" rests on the repo's release model and was not tested."
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers every factual sentence; the "no date" case is not separately described as conditional on reach being unknown, which is not a contradiction.
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the checks named for row 76 and the silent shapes listed; does not establish the release-timing statement.
 
-"The old --merge --approved landed the merge in the new test's case" was reproduced (E3). Both design notes match the code: an inverted range covers the entries between its ends, and nothing asks which came first.
+- Row 76's sources are as in Claim 1.
+- `Q-1..2:` then `[2]` prints `keep Q-1`, while a bare `Q-1:` then `[2]` is a skip (E1, cases L2 and L3).
+- The three look-alike forms print `keep Q-1` on old and new code.
 
-**Evidence:** `FC/logs/tests.txt`, `FC/logs/probe-new.txt`
+**Evidence:** `D/p.out`, `docs/working/watching.md:413-425`
+
+---
+
+## Claim 18: Usage text: "A range line refused for its text, order, width or date can be a skip for an answered entry too, when it starts with an option other than the recorded keep, drop or done (row 26)."
+
+**Location:** `scripts/dev-cycle.sh:96-99`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 18): "Covers the four causes and the surrounding range text; "can be" leaves the reach condition to row 26." · r3 (claim 14): "Covers the four causes and the option condition; "can be" leaves the reach condition to row 26, which the text cites."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the four causes and the condition; "can be" leaves the reach condition to row 26, as the pointer says.
+
+All four causes are asserted in the passing new case (E2).
+
+**Evidence:** `D/tests.out`, `scripts/lib/dev-cycle-read.sh:1628-1660`
+
+---
+
+## Claim 19: `ANSWERS_FILE_AWK`'s and `answers_index`'s header comments (HINT for a range line; COMMIT `-` for a refused one, dated only when row 26 needs it)
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1236-1252`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 19): "Covers the awk and `answers_index` in full; does not re-verify `answers_index`'s date rules, which are unchanged." · r3 (claim 15): "Covers what HINT and COMMIT hold for each row kind; does not re-verify the untouched option rule."
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the row format, HINT and COMMIT fields; does not re-verify the unchanged list of look-alike shapes.
+
+`hint[nrows + 1] = option(r)` is set before RESULT is chosen, so it holds whatever RESULT is. `pend = 0` on a range line keeps its next line from becoming a HINT. `answers_index` dates a row only when `"$res" =~ ^(keep|drop|done)$`.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1263-1303`, `scripts/lib/dev-cycle-read.sh:1308-1312`, `scripts/lib/dev-cycle-read.sh:1366-1371`
+
+---
+
+## Claim 20: Terms: HINT, K and "does not reach ID" (where it cannot be told, "it reaches an answered entry and no open one")
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1392-1402`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 20): "Covers this sentence for an entry answered in prose; the other changed Terms sentences (HINT, K, "does not reach") match the code." · r3 (claim 16): "Covers the definitions and the evaluation order; the Terms say "another than H" without saying H must be an option, a limit only row 26 states."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the three definitions; does not cover the next sentence, on row 26 (Claim 18).
+
+With a fence left open at K and repaired later, an answered entry meets the plain line, while an open entry still prints row 24's skip (E1, cases A and B).
+
+**Evidence:** `D/p.out`, `scripts/lib/dev-cycle-read.sh:1645-1650`
+
+---
+
+## Claim 21: Terms: "Against an answered entry (H not open) a range line whose R is order, wide, noted, undated or unrecognized is row 26's when its HINT ... is another than H and it may reach ID"
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1402-1405`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r2 (claim 20): "Covers this sentence for an entry answered in prose; the other changed Terms sentences (HINT, K, "does not reach") match the code." · r3 (claim 16): "Covers the definitions and the evaluation order; the Terms say "another than H" without saying H must be an option, a limit only row 26 states."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers the Terms sentence only; row 26's own condition is right (Claim 22).
+
+"H not open" includes an entry answered in prose, H `unrecognized`, and there an option in HINT is "another than H". The code excludes that case with `"$hit" =~ ^(keep|drop|done)$`, as row 26 does with "H keep, drop or done". An entry holding `Q-1: seen` beside `Q-1..2: [2], but wait` prints `unrecognized Q-1` (E1, case E).
+
+A HINT that is itself `unrecognized` also differs from H without being an option. The parenthetical "the option its own text starts with" half covers that.
+
+Precise version: "is row 26's when H is keep, drop or done, its HINT is an option other than H, and it may reach ID".
+
+**Evidence:** `D/p.out`, `scripts/lib/dev-cycle-read.sh:1653`
+
+---
+
+## Claim 22: "The first row that matches decides, with five qualifiers", with row 26 checked beside row 23 and before rows 17, 19 and 20 for its line
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1409-1415`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 21): "Covers order and conditions as traced through `check_answer`; the tests column of rows 19 and 20 does not list t23, which also pins both, and row 24 is Claim 22." · r3 (claim 16): "Covers the definitions and the evaluation order; the Terms say "another than H" without saying H must be an option, a limit only row 26 states."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the order within one line; an earlier line can still end the walk first through row 17 or 18, which "for its line" allows.
+
+- An earlier disagreeing pair prints row 17, and an earlier bare line prints row 18 (E1, cases F and F2).
+- The refused line first prints row 26 (case F3).
+
+**Evidence:** `D/p.out`, `scripts/lib/dev-cycle-read.sh:1614-1699`
+
+---
+
+## Claim 23: Rows 16 to 23 and 25 are still true
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1430-1439`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 21): "Covers order and conditions as traced through `check_answer`; the tests column of rows 19 and 20 does not list t23, which also pins both, and row 24 is Claim 22." · r3 (claim 18): "Covers conditions, printed texts and test labels; rows 16, 21 and 25 are untouched and were checked by reading and by their existing tests."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers conditions and printed text on the paths the branch touches; does not establish that each label list is complete (row 19's list omits t23, which now also pins row 19 for a plain range with an unreadable questions file).
+
+- Row 17's `(a range line that WHY)`, row 18's text, row 20's two CAUSE forms and row 22's silence printed as written (E1, cases C2, C3, D2, F, F2 and L).
+- Row 23 is asserted in the new case. The contract-table case passes (E2).
+- Row 25's condition is unchanged code: `"$hit" == open && -z "$own" && -n "$near"`.
+
+**Evidence:** `D/p.out`, `D/tests.out`, `scripts/lib/dev-cycle-read.sh:1670-1699`
+
+---
+
+## Claim 24: Row 24: "(R keep, drop or done, no entry for ID in a questions file of K)", printing "its entry was not in a questions file when that line was last changed"
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1438`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2 (claim 22): "Covers an open entry whose questions file is unreadable at K; the row and its text are right when that file is readable. The printed text is unchanged from main." · r3 (claim 17): "Covers row 24 when `entry_at` returns 2 for an open entry; the row is exact when the entry was really absent."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers an open entry whose questions file cannot be read at K; the row is exact when the file could be read. The printed text is the same on main.
+
+The row also fires for an open entry when `entry_at` returns 2, "cannot be told". In my fixture the entry was in the file at K and only a fence was open. The reader still printed `its entry was not in a questions file when that line was last changed` (E1, case B). The skip is safe, but the reason it states is not known, and there it is false.
+
+Precise version of the condition: "no entry for ID in a questions file of K, or that cannot be told". The printed text has no form for the second case, unlike row 26's.
+
+**Evidence:** `D/p.out`, `scripts/lib/dev-cycle-read.sh:1649`
+
+---
+
+## Claim 25: Row 26: condition, printed text and the two added reasons
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1440`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 23): "Covers all five refusal kinds, both suffixes and the legend; "a questions file of K that cannot be read" does not include a symlink there (Claim 26b)." · r3 (claim 18): "Covers conditions, printed texts and test labels; rows 16, 21 and 25 are untouched and were checked by reading and by their existing tests."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers all five R values, no K, and a questions file at K that is refused or is a directory; does not cover a questions file that was a symlink at K, whose blob reads without error, so the line counts as missing the entry and `keep` stands (E1, case H).
+
+- The passing new case asserts every refusal kind and both added reasons.
+- E1's K and I cases add a stray carriage return, an indented fence, an open HTML comment and a directory. Each printed `and at its last change (commit ...) a questions file cannot be read, so it may be for Q-1`.
+- For an undated line the date reason is not doubled, because `res == undated` only sets `k=""`.
+
+**Evidence:** `D/tests.out`, `D/p.out`, `scripts/lib/dev-cycle-read.sh:1652-1664`
+
+---
+
+## Claim 26: "A bare "keep ID", "drop ID", "done ID" or "unrecognized ID" is an entry marked ANSWERED (row 22)"
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1443-1447`
+**Type:** Invariant
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 21): "Covers order and conditions as traced through `check_answer`; the tests column of rows 19 and 20 does not list t23, which also pins both, and row 24 is Claim 22." · r3 (claim 20): "Covers every sentence the branch added or changed, plus a read of the older ones for staleness; older limits on other shapes were read, not run."
+**Confidence:** High
+**Verification mode:** static
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers `check_answer`'s printed forms and `ges_baseline`'s reliance on them; does not cover other readers' use of the forms.
+
+The last line prints `"$fr $a from $src"` only when `"$hit" == open` with a source, and otherwise `"$hit $a"`. An open entry with no source therefore prints `open`. `ges_baseline`'s first case arm takes exactly the four bare forms.
+
+**Evidence:** `scripts/lib/dev-cycle-read.sh:1713`, `scripts/lib/git-exec-state.sh:135-141`
+
+---
+
+## Claim 27: "Why" and "Known limits" for row 26, except the clearing clause
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1499-1521`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 24): "Covers the row 26 rationale, the near-line, bare-range and mid-text limits, and older range sentences re-read for staleness; the single-line limits are unchanged and were not re-run." · r3 (claim 20): "Covers every sentence the branch added or changed, plus a read of the older ones for staleness; older limits on other shapes were read, not run."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers what is a conflict, what stays prose, what stays silent, and that a line of the entry's own does not clear the skip; does not cover what does clear it (Claim 25).
+
+- A refused `[2]` range still refuses with a later `Q-1: [1]` in another file (E1, case D).
+- `Q-1...2: [2]` and an empty `Q-1..2:` leave `keep` (cases L and L2). `Q-1..2: no, [2]` and a `[4]` are asserted as `keep` in the new case.
+- I found no older sentence in this comment block that the branch made false, beyond Claims 18 and 21.
+
+**Evidence:** `D/p.out`, `D/tests.out`
+
+---
+
+## Claim 28: "stands against an answer recorded after it until the owner removes that line or edits it to the recorded option (alone, when the entry's closing line cites that line: row 20)"
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1511-1516`
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Mostly accurate
+**Replicate annotations:** r2 (claim 25): "Covers which edits end the skip; "a line of the entry's own does not clear it" is right (P, case C)." · r3 (claim 19): "Covers which edits return the entry to its recorded answer; the last clause (an own line does not clear it) is exact."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers which owner edits end the skip; does not dispute that the skip persists until some edit.
+
+Both remedies work in the plain case. Three cases differ (E1):
+
+- **Cited line removed (C2):** the entry stays a skip, now row 20's: `(deleted, changed, or the file gone)`. For a cited line, only the edit to the option alone clears it (C4).
+- **Edited to the recorded option with text, while a plain `Q-1: [1]` line exists elsewhere (D2):** row 17 refuses. "Alone" is needed there too, not only for a cited line.
+- **Other edits also clear it:** text with no option (D4), or a span that no longer holds the ID (D5).
+
+Precise version: "until the owner edits it to the recorded option alone, or, when no closing line cites it, removes it or edits it so it no longer gives another option for ID".
+
+**Evidence:** `D/p.out`
+
+---
+
+## Claim 29: "1 when it is known not to be (each file read and without it, or missing from COMMIT)"
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1557`
+**Type:** Error-handling
+**Verdict:** Mostly accurate
+**Replicate verdicts:** r1=Verified · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r1 (claim 26): "Covers a file missing at the commit, a path that is a directory, three `FENCE_AWK` refusals, an unclosed fence and a duplicate heading; a NUL byte, a byte-order mark and a corrupt object were read, not run. A symlink at K returns 1, since its blob is read and holds no entry (E1, case H)." · r3 (claim 21): "Covers result 0, a file missing at K, a failed read, each kind of `FENCE_AWK` refusal tried and a duplicate heading; a symlink at K counts as "read and without it" (result 1), and a NUL byte and a corrupt object store were not run."
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers a questions file that is a symlink at COMMIT; right for the missing and plain-file cases. How likely this is was not assessed.
+**Legibility-target:** for-author
+
+`git cat-file blob` succeeds on a symlink and returns its target path as text, so `entry_at` returns 1 though no questions file was read. `check_answer` itself refuses that shape on main (row 3). End to end, a refused `[2]` whose commit had questions.md as a symlink, repaired since, printed `keep Q-1`, the silent reading the third result was added to stop. Precise version: name the exception, or say the test is of blobs and not of regular files.
+
+**Evidence:** `S/fc2/9ET58w/entry.out`, `S/fc2/9ET58w/sym.out`, `scripts/lib/dev-cycle-read.sh:1561-1571`
+
+---
+
+## Claim 30: `entry_at`'s results 0 and 2
+
+**Location:** `scripts/lib/dev-cycle-read.sh:1556`
+**Type:** Error-handling
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r1 (claim 26): "Covers a file missing at the commit, a path that is a directory, three `FENCE_AWK` refusals, an unclosed fence and a duplicate heading; a NUL byte, a byte-order mark and a corrupt object were read, not run. A symlink at K returns 1, since its blob is read and holds no entry (E1, case H)." · r3 (claim 21): "Covers result 0, a file missing at K, a failed read, each kind of `FENCE_AWK` refusal tried and a duplicate heading; a symlink at K counts as "read and without it" (result 1), and a NUL byte and a corrupt object store were not run."
+**Confidence:** High
+**Verification mode:** executed
+**Scope:** Covers 18 direct calls; result 1 for a non-regular file is Claim 26b.
+**Legibility-target:** for-orchestrator-synthesis
+
+- Returned 2: unclosed fence, odd fence, open comment, stray CR, NUL, BOM, a heading inside a fence, a duplicate heading, a directory at the path, a missing blob, a missing commit.
+- Returned 0: the entry in either file, including when the other file is refused, which matches "no file read holds it" as the condition for 2.
+- Returned 1: a file missing at the commit, or read without the entry.
+
+**Evidence:** `S/fc2/9ET58w/entry.out`
+
+---
+
+## Claim 31: Skill step 7: a refused range line "is a `skip` when its text starts with another option and it may reach that entry (row 26 of the lib's table), and counts as prose otherwise"
+
+**Location:** `skills/dev-cycle/SKILL.md:1036-1037`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 28): "Covers the new sentence and 7c's statements about the reader; "counts as prose otherwise" still allows rows 17 and 20 to print a skip." · r3 (claim 22): "Covers the sentence for the lib's five refusal results and section 7c's account of the baseline mode; read loosely, "such a refused range line" could include a plain line that does not reach the entry, which is no line at all (row 24), not prose."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers entries holding keep, drop or done; "counts as prose" does not mean silent (rows 17 and 20 can still refuse).
+
+Same evidence as Claims 22 and 24. The same-option case beside another file line is a row 17 skip that calls the range `unrecognized` (E1, case D2).
+
+**Evidence:** `D/tests.out`, `D/p.out`
+
+---
+
+## Claim 32: Skill section 7c's text is still true
+
+**Location:** `skills/dev-cycle/SKILL.md:451-452`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 28): "Covers the new sentence and 7c's statements about the reader; "counts as prose otherwise" still allows rows 17 and 20 to print a skip." · r3 (claim 22): "Covers the sentence for the lib's five refusal results and section 7c's account of the baseline mode; read loosely, "such a refused range line" could include a plain line that does not reach the entry, which is no line at all (row 24), not prose."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the filter rule and the `refuse baseline:` routing for the new skip; does not re-verify the entry-filing and record steps.
+
+- The mode still writes only on `keep Q-NNN` (E5, all 121 cases).
+- The new skip arrives as `refuse baseline:` with a file and line. 7c's clause for a line "that disagrees with the entry's recorded answer, such as a later `Q-NNN: [2]`" covers it, since that is an example and not a limit.
+
+**Evidence:** `D/corpus.out`, `scripts/lib/git-exec-state.sh:143`
+
+---
+
+## Claim 33: Test titles and comments
+
+**Location:** `test/scripts/dev-cycle.bats:1330`
+**Type:** Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 29): "Covers each title and comment against its assertions; does not establish coverage of Claims 11 and 26b, which no case holds." · r3 (claim 23): "Covers the titles and comments the branch adds against what the tests assert; does not cover whole-suite results, which I did not run."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the two new cases and the changed corpus case; does not establish coverage of the skip-to-keep case in Claim 7.
+
+All three pass on the branch, and each comment matches the assertion below it. "Counts as prose" fits the last block, where the same refused option still gives row 20's skip.
+
+**Evidence:** `D/tests.out`, `D/merge.out`, `test/scripts/build-loop-merge.bats:359-368`, `test/scripts/git-exec-state.bats:220-221`
+
+---
+
+## Claim 34: Commit messages a6df247a and dc0a1cb9
+
+**Location:** commits a6df247a, dc0a1cb9
+**Type:** Reference / Behavioral
+**Verdict:** Verified
+**Replicate verdicts:** r1=Verified · r2=Verified · r3=Verified
+**Replicate annotations:** r2 (claim 30): "Covers all but f9f80d5f's "both … then refuse" sentence (Claim 11); the usage and skill sentences still give a short form of the rule beside the pointer to row 26." · r3 (claim 24): "Covers what the messages say about code and counts; "the fix-drift check found it" is process history I could not check."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-orchestrator-synthesis
+**Scope:** Covers the described behaviour, "the old --merge --approved landed the merge", and the corrected tally; does not establish who found the miscount.
+
+The old merge landed (E2). The pass 1 report holds 16 Verified, 9 Mostly accurate, 1 Stale and 1 Unverifiable verdict lines, 27 in all, matching its corrected header.
+
+**Evidence:** `D/tests.out`, `docs/reviews/code-fact-check-report-2026-12-22-fix-refused-range-line-conflict.md:12-13`
+
+---
+
+## Claim 35: Commit f9f80d5f: "both a refused and a plain range line then refuse against an answered entry"
+
+**Location:** commit f9f80d5f
+**Type:** Behavioral
+**Verdict:** Mostly accurate
+**Replicate verdicts:** r1=Mostly accurate · r2=Mostly accurate · r3=Verified
+**Replicate annotations:** r2 (claim 11): "Covers plain range lines with reach unknown (`entry_at` 2); whether the new `keep` is acceptable is not judged here." · r3 (claim 24): "Covers what the messages say about code and counts; "the fix-drift check found it" is process history I could not check."
+**Confidence:** High
+**Verification mode:** executed
+**Legibility-target:** for-author
+**Scope:** Covers that sentence; the rest of the message matches the diff.
+
+They refuse only when the line gives another option than the recorded one. With the same option a plain range prints `keep Q-1` (E1, case M), and where the entry cites the line this replaced a skip (case A).
+
+**Evidence:** `D/p.out`
 
 ---
 
 ## Claims Requiring Attention
 
 ### Incorrect
-None.
+- **Claim 11** (`docs/working/research-2026-12-22-refused-range-line-conflict.md:88`)
 
 ### Stale
-- **Claim 6** (`docs/working/research-2026-12-15-git-exec-state-answer-filter.md:117`): still says a refused range line beside `[1]` reads `keep` and writes the baseline; the branch changed that.
+- **Claim 6** (`docs/working/research-2026-12-15-answers-file-range-line.md:67`)
 
-### Mostly Accurate
-- **Claim 18** (`skills/dev-cycle/SKILL.md:1038`): "with the same option or none it leaves the recorded answer standing" is false for an entry closed from that line (row 20) or beside another file line (row 17). The undated case is also omitted.
-- **Claim 11** (`scripts/dev-cycle.sh:96-98`): "outside them" includes the on-main limit, where the recorded answer stands instead of a skip.
-- **Claim 13** (`scripts/lib/dev-cycle-read.sh:1397`): K is not `answers_index`'s COMMIT for a refused range line; `check_answer` finds it.
-- **Claim 5** (`docs/working/research-2026-12-15-answers-file-range-line.md:70`): omits the reach condition.
-- **Claim 7g** (`docs/working/research-2026-12-22-refused-range-line-conflict.md:93`): the list of docs holding the old reading misses the one in Claim 6.
-- **Claim 7a** (same file, `:9`): for `undated` the option was dropped in bash (`answers_index`), not the awk.
-- **Claim 7b** (same file, `:14`): the new reading also rewords some existing skips.
-- **Claim 7k** (same file, `:118`): 125 added and 17 removed, not "about 120 changed".
-- **Claim 19** (`test/scripts/dev-cycle.bats:1330`): the title's "changes nothing" for the same option conflicts with the test's own last case.
+### Mostly accurate
+- **Claim 4** (`docs/reviews/override-log.md:1181`)
+- **Claim 8** (`docs/working/research-2026-12-22-refused-range-line-conflict.md:14`)
+- **Claim 9** (`docs/working/research-2026-12-22-refused-range-line-conflict.md:45`)
+- **Claim 12** (`docs/working/research-2026-12-22-refused-range-line-conflict.md:92`)
+- **Claim 13** (`docs/working/research-2026-12-22-refused-range-line-conflict.md:92`)
+- **Claim 21** (`scripts/lib/dev-cycle-read.sh:1402-1405`)
+- **Claim 24** (`scripts/lib/dev-cycle-read.sh:1438`)
+- **Claim 28** (`scripts/lib/dev-cycle-read.sh:1511-1516`)
+- **Claim 29** (`scripts/lib/dev-cycle-read.sh:1557`)
+- **Claim 35** (commit f9f80d5f)
 
 ### Unverifiable
-- **Claim 7i** (same research doc, `:101`): the timing figures were not re-run, because of machine load; a quiet run of `time.sh` with saved output would settle it.
+- **Claim 15** (`docs/working/research-2026-12-22-refused-range-line-conflict.md:102`)
+- **Claim 16** (`docs/working/research-2026-12-22-refused-range-line-conflict.md:102`)
 
-## Goal-Alignment Note
+## Escalations
 
-- **Success criterion:** a report in the code-fact-check skill's format, returned whole in the final message, with `Commit: a6df247a` at the top.
-- **Answered:** all six listed groups. I executed row 26, the row order, the before/after comparison over 458 IDs, the old-code failures and the 65/17 counts. `check_answer`'s callers were checked by reading, and no calling script is missing from the table.
-- **Out of scope:** whether the design choices are right; full suite runs; the live behaviour of the Gradle host; `docs/reviews/` records other than A32 and the override log. Numbering skips 8 to 10 because the research doc's claims are grouped as 7a to 7k. I wrote nothing in the checkout.
-- **Escalate:**
-  - The Callers table omits step 7's own use of `--check-answer`: an answered merge, blocked or stopped entry hit by row 26 is no longer acted on. That is the intended effect, but it is not written there.
-  - The brief's status line still says `open` at a6df247a, and its criteria ask the merging change to set it to `done`.
+- To security-reviewer (r1, r2): the plain-range change that turns a row 20 `skip` into `keep`, `scripts/lib/dev-cycle-read.sh:1649`. Answered: its finding 1.
+- To security-reviewer (r1, r2): a questions file that was a symlink at the line's commit, `scripts/lib/dev-cycle-read.sh:1561`. Answered: its finding 2.
+- To the orchestrator (r1, r3): whether claim 11 belongs in `docs/reviews/hallucination-patterns.md`. Answered: no; it is a wrong sentence about an existing check, not a made-up reference.
+
+## Verdict stability
+
+35 clusters; 28 agreed among the replicates that reported them, 7 disagreed (80% agreement; one cluster is a single-replicate detection):
+
+- Claim 4: r1=Verified · r2=Mostly accurate · r3=Verified
+- Claim 9: r1=Mostly accurate · r2=Mostly accurate · r3=Verified
+- Claim 12: r1=Verified · r2=Mostly accurate · r3=Verified
+- Claim 15: r1=Verified · r2=Verified · r3=Unverifiable
+- Claim 21: r1=Mostly accurate · r2=Mostly accurate · r3=Verified
+- Claim 29: r1=Verified · r2=Mostly accurate · r3=Verified
+- Claim 35: r1=Mostly accurate · r2=Mostly accurate · r3=Verified

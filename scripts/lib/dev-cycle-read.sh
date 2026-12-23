@@ -1397,11 +1397,10 @@ answers_index() {
 # the commit that last changed that line (answers_index's COMMIT, or for a
 # refused one line_commit's, row 26), unless it
 # does not reach ID: R keep, drop or done and no entry for ID in a questions
-# file of K (entry_at; where that cannot be told, it reaches an answered entry and no open one), when it is a file line for no ID's reading, open or
+# file of K (entry_at; where that cannot be told, it is row 26's or row 24's), when it is a file line for no ID's reading, open or
 # answered (row 24 names the first such line). Against an
 # answered entry (H not open) a range line whose R is order, wide, noted,
-# undated or unrecognized is row 26's when its HINT (the option its own text
-# starts with) is another than H and it may reach ID; else it has R
+# undated or unrecognized may be row 26's; else it has R
 # unrecognized and no HINT, as a prose line has, and row 17
 # prints " (a range line that WHY)" after that R (row 23's WHY); row 20 prints
 # "P:L, a range line, WHY" as its cause when REC cites that line. A near line
@@ -1435,9 +1434,9 @@ answers_index() {
 # 21 | H open, SRC set | R1 ID from SRC | t5 t7 t20
 # 22 | otherwise: H with every file line agreeing, or R1 unrecognized against a recorded H | H ID | t1 t2 t3 t4 t7 t20
 # 23 | H open, a range line (not passed over) with R order, wide, noted, undated or unrecognized | skip ID: P:L, a range line, WHY, so it is not read for ID (WHY: ends below its start; spans more than 20 entries; is followed by a line of text (an exception would be written there); has no commit git blame can name as its last change; answers with something other than one plain option ([1], [2] or [3], nothing after it)) | t21 t22
-# 24 | H open, no SRC, and a range line (not passed over) that does not reach ID (R keep, drop or done, no entry for ID in a questions file of K), the first | skip ID: P:L, a range line, reaches ID, but its entry was not in a questions file when that line was last changed (commit K, its first 12 characters), so it is not read for ID (a line of its own, ID: [N], answers it) | t21
+# 24 | H open, no SRC, and a range line (not passed over) that does not reach ID (R keep, drop or done, no entry for ID in a questions file of K, or that cannot be told), the first | skip ID: P:L, a range line, reaches ID, but its entry was not in a questions file when that line was last changed (commit K, its first 12 characters), so it is not read for ID (a line of its own, ID: [N], answers it) (after "but", when that cannot be told: a questions file cannot be read at the commit that last changed that line (K)) | t21 t23
 # 25 | H open, O set, no file line read but range lines (or none), and a near line P:L, the first in a file not passed over (its D or C on or after O) | skip ID: P:L looks like a range line but is not one the reader takes (Q-A..B: [N], two dots, at most 6 digits per number), so nothing is read from it, and no line of ID's own (ID: [N]) is read | t22
-# 26 | H keep, drop or done, a range line (not passed over) with R order, wide, noted, undated or unrecognized, HINT an option other than H, that may reach ID (an entry for ID in a questions file of K, or no K found, or a questions file of K that cannot be read) | skip ID: its entry in W reads H but P:L has HINT (a range line that WHY) (WHY as in row 23; when only K is missing, ", and has no commit git blame can name as its last change" after it; when only that file is unreadable, ", and at its last change (commit K, its first 12 characters) a questions file cannot be read, so it may be for ID") | t20 t23 t24
+# 26 | H keep, drop or done, a range line (not passed over) with R order, wide, noted, undated or unrecognized, HINT an option other than H, that may reach ID (an entry for ID in a questions file of K, or no K found, or a questions file of K that cannot be read), or one with R an option other than H for which entry_at cannot tell | skip ID: its entry in W reads H but P:L has HINT (a range line that WHY) (WHY as in row 23; when only K is missing, ", and has no commit git blame can name as its last change" after it; when only that file is unreadable, ", and at its last change (commit K, its first 12 characters) a questions file cannot be read, so it may be for ID"; for one with R an option, R for HINT and "last changed at commit K, where a questions file cannot be read, so it may be for ID" for "that WHY") | t20 t23 t24
 # Every result but a skip sets ANSWER_HEADING (t16, through --approved's heading
 # check); an answer only in a working tree or on a branch is not read (t17).
 # A bare "keep ID", "drop ID", "done ID" or "unrecognized ID" is an entry marked ANSWERED (row 22), and a line ends
@@ -1510,9 +1509,9 @@ answers_index() {
 # own option (an exception after it included: "[1], except Q-2") or none, a
 # [4] too. Known limits of row 26: like row 19 it asks nothing
 # about which came first, so a refused range line stands against an answer
-# recorded after it until the owner removes that line or edits it to the
-# recorded option (alone, when the entry's closing line cites that line: row
-# 20), and a line of the entry's own does not clear it; a line that only looks
+# recorded after it until the owner removes that line or edits it so that
+# it no longer starts with another option (rows 17 and 20 can then still refuse,
+# unless it is the recorded option alone), and a line of the entry's own does not clear it; a line that only looks
 # like a range is named for open entries alone (row 25), so "Q-1...2: [2]"
 # leaves a recorded [1] standing in silence; a range line
 # with nothing after its colon has no option, whatever its next line says
@@ -1556,16 +1555,15 @@ ans_names() {
 # entry_at COMMIT ID: ID's entry is in a questions file of COMMIT, by ANSWER_AWK's
 # heading rule. Returns 0 when it is, 1 when it is known not to be (each file
 # read and without it, or missing from COMMIT), and 2 when that cannot be told:
-# no file read holds it, and one there cannot be read or ANSWER_AWK refuses it
-# (a fence, a duplicate heading).
+# no file read holds it, and one there cannot be read, is not a plain file in
+# plain directories (main_entry: a symlink's blob is its target's path) or
+# ANSWER_AWK refuses it (a fence, a duplicate heading).
 entry_at() {
-  local - f r no=1; set -o pipefail
+  local - f r rc no=1; set -o pipefail
   for f in docs/working/questions.md docs/working/questions-archive.md; do
-    if ! r="$(git cat-file blob "$1:$f" 2>/dev/null | env LC_ALL=C awk -v id="$2" "$FENCE_AWK$ANSWER_AWK")"; then
-      r="$(git ls-tree --full-tree "$1" -- "$f" 2>/dev/null)" && [[ -z "$r" ]] || no=2
-      continue
-    fi
-    case "$r" in open$'\n'*|keep$'\n'*|drop$'\n'*|done$'\n'*|unrecognized$'\n'*) return 0 ;; "") ;; *) no=2 ;; esac
+    rc=0; r="$(git cat-file blob "$1:$f" 2>/dev/null | env LC_ALL=C awk -v id="$2" "$FENCE_AWK$ANSWER_AWK")" || rc=$?
+    case "$rc $r" in "0 open"$'\n'*|"0 keep"$'\n'*|"0 drop"$'\n'*|"0 done"$'\n'*|"0 unrecognized"$'\n'*) return 0 ;; esac
+    case "$(MAIN_SHA="$1"; main_entry "$f") $rc $r" in "absent "*|"blob 0 ") ;; *) no=2 ;; esac
   done
   return "$no"
 }
@@ -1645,8 +1643,16 @@ check_answer() {
       if [[ -z "$why" ]]; then
         # Row 24: a range that does not reach ID is no file line for it, for an open or an answered entry; the first
         # one is named after the walk when nothing else answers an open entry. When that cannot be told (entry_at's 2),
-        # an answered entry meets the line as one that reaches it, so a conflict refuses (row 19); an open one is not answered.
-        entry_at "$k" "$a" || [[ $? == 2 && "$hit" != open ]] || { [[ -n "$unr" ]] || unr="$p:$l, a range line, reaches $a, but its entry was not in a questions file when that line was last changed (commit ${k:0:12})"; continue; }
+        # the line can only refuse: another option than a recorded one is row 26's skip, and the same one backs nothing.
+        x=0; entry_at "$k" "$a" || x=$?
+        if [[ "$x" == 2 && "$hit" =~ ^(keep|drop|done)$ && "$res" != "$hit" ]]; then
+          echo "skip $a: its entry in $where reads $hit but $p:$l has $res (a range line last changed at commit ${k:0:12}, where a questions file cannot be read, so it may be for $a)"; return
+        elif [[ "$x" != 0 ]]; then
+          why="its entry was not in a questions file when that line was last changed (commit ${k:0:12})"
+          [[ "$x" == 1 ]] || why="a questions file cannot be read at the commit that last changed that line (${k:0:12})"
+          [[ -n "$unr" ]] || unr="$p:$l, a range line, reaches $a, but $why"
+          continue
+        fi
       elif [[ "$hit" == open ]]; then
         echo "skip $a: $p:$l, a range line, $why, so it is not read for $a"; return
       else

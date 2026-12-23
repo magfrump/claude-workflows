@@ -1,85 +1,114 @@
-Commit: a6df247a
+Commit: dc0a1cb9
 
 # Performance Review — fix/refused-range-line-conflict
 
-**Scope:** `git diff main...HEAD` at a6df247a. The only runtime change is in `scripts/lib/dev-cycle-read.sh`; the rest is docs, usage text and tests.
+**Scope:** `git diff main...HEAD` at dc0a1cb9 (full branch; the runtime change is all in `scripts/lib/dev-cycle-read.sh`)
 **Date:** 2026-12-22
-**Based on:** fact-check report `fc1.md` (k=1), plus my own process-count and unit-cost probes (below).
+**Based on:** Stage 1 fact-check summary in shared4.md, plus my own process-count probes (old code at 0826f604 against new code)
 
-**Result:** one Informational finding, nothing to fix before landing. The brief's requirement of no measurable extra time for a listing of all open entries holds: git process counts for open entries are identical on old and new code.
+## Data Flow and Hot Paths
 
-### Data Flow and Hot Paths
+`check_answer ID` runs once per entry. For each entry it walks every row of the answers files (`ANS_ROWS`).
 
-- **Index step:** `answers_index` reads each owner answers file once per `MAIN_SHA`. The diff adds one `option(r)` call per range line inside the awk that already runs, and starts no new process.
-- **Per-entry step:** `check_answer` walks the index rows for each entry. The new branch (row 26) runs only when all of these hold:
-  - the entry is answered `keep`, `drop` or `done`;
-  - a refused range line spans it;
-  - that line starts with a different option.
+**What the branch adds**
+- `option(r)` runs once per range line inside an awk pass that already existed.
+- For an answered entry that a refused range line contradicts, it adds one `line_commit` (git blame) and one `entry_at` (up to two `git cat-file | awk` over the questions files).
+- `entry_at` adds one `git ls-tree` for each questions file it fails to read or finds missing.
 
-  It then runs at most one `git blame` (`line_commit`) and one `entry_at` (one or two `git cat-file | awk` reads).
-- **Path temperature:** cold. Callers are the `--check-answer` CLI, the merge gate, the rubric gate, the board listing and `approval-reask-scan.sh`. None is a request handler.
-- **Data sizes on this branch:** 29 answers files (1,455 lines) holding one range line, `Q-463..469: [1]`, which the reader accepts. `questions.md` is 39,334 bytes and `questions-archive.md` is 1,836,420 bytes. No refused range line exists today, so the new branch does not run on current data.
+**Sizes today**
 
-**Process counts, old (main) against new (a6df247a).** The fixture had 10 open and 20 answered entries, each group passed to one `--check-answer` call through a counting `git` shim. I counted processes because machine load was about 35 to 50, which makes small timing differences unreliable.
+| Item | Value |
+|---|---|
+| Live entries | 7 |
+| Archived entries | 451 |
+| Questions archive | 1.84 MB |
+| Answers files | 29 |
+| Range lines in them | 1, and the reader takes it |
 
-| Case | Old | New |
+**How often each caller runs it**
+- The board checks only the live `you:*` entries.
+- `approval-reask-scan.sh` checks earlier merge entries. There are 155 merge entries, which is an upper bound on its checks.
+- The merge gate checks one ID.
+- `--check-answer` checks the IDs it is given.
+
+**Path temperature:** warm-to-cold operator scripts. The per-entry loop is the only multiplier, and there is no request path.
+
+**Process counts, new against old**
+
+| Case (`--check-answer`) | Old | New |
 |---|---|---|
-| No range line, 10 open | 11 cat-file, 2 log, 22 ls-tree | identical |
-| One refused range, 10 open | 11 cat-file, 2 log, 22 ls-tree | identical |
-| Five refused ranges that do not reach, 10 open | 11 cat-file, 2 log, 22 ls-tree | identical |
-| No range line, 20 answered | 21 cat-file, 2 log, 42 ls-tree | identical |
-| One refused range, same option, 20 answered | 21 cat-file, 2 log, 42 ls-tree | identical |
-| One refused range, conflicting, 20 answered | 21 cat-file, 0 blame | 41 cat-file, 20 blame |
-| Five refused ranges, other option, not reaching, 20 answered | 21 cat-file, 0 blame | 221 cat-file, 100 blame |
+| This repo's data, 25 archived IDs | 1 blame, 79 cat-file, 80 ls-tree | identical |
+| Same, plus one `Q-1..500: [2] or so` | 1 blame, 80 cat-file | 14 blame, 106 cat-file |
+| Fixture: 10 answered entries, 1 refused line that does not reach them | 0 blame, 11 cat-file, 22 ls-tree | 10 blame, 31 cat-file, 32 ls-tree |
+| Same, 5 such lines | 0 / 11 / 22 | 50 / 111 / 72 |
+| Same, 10 such lines | 0 / 11 / 22 | 100 / 211 / 122 |
 
-This is process-count evidence. It does not reproduce the author's wall-clock figures, which the fact-check left Unverifiable. An open listing can also contain entries already answered but not yet archived, and only those could take the new branch.
+All fixture rows have no `questions-archive.md`. That is why ls-tree rises there.
 
-### Findings
+## Findings
 
-#### 1. Row 26 dates the same refused line again for every entry it contradicts
+#### 1. A stale refused range line costs a blame and a questions-file scan per line, per entry, on every listing
+
+**Severity:** Low
+**Location:** `scripts/lib/dev-cycle-read.sh:1657-1658` (inside the `ANS_ROWS` walk)
+**Move:** Count the hidden multiplications
+**Classification:** Macro (lines × entries) / Cold (operator listing, small N today)
+**Confidence:** High on the scaling (executed); Medium on whether it will ever matter
+**Baseline:** 0 git blames on the old code for 10 answered entries beside 10 refused non-reaching range lines (my git-wrapper process count, 2026-12-22); the new code runs 100
+**Legibility-target:** maintainer of `check_answer`
+
+When a contradicting line reaches the entry, the walk returns at once, so the cost is one blame per entry. When it does not reach (`entry_at` returns 1), the walk goes on to the next line. M such lines over N entries then cost M×N blames and up to 2×M×N cat-file/awk scans. Nothing is remembered between entries, although a line's commit is the same for all of them.
+
+These lines are also permanent. An old `Q-A..B: [2] …` whose span covers later-filed entries keeps costing until someone edits it. A line over 20 entries wide counts too.
+
+On this repo a blame took 6 to 43 ms and an `entry_at` that reads both files took 47 to 96 ms, at load 38. One such line spanning all 155 merge entries would add at most roughly 8 to 22 s to an approval scan. That figure is derived, not run, and the real number is lower because only entries holding a different option pay. Today the cost is zero, because no refused range line exists here.
+
+**Recommendation:** No change needed to land. If refused range lines start to accumulate, date a refused line that holds an option once in `answers_index`, beside the existing call at line 1370. That makes it M blames instead of M×N, but every listing then pays for M blames even with no conflict. A lazy memo inside `check_answer` would not help the board, the rubric check or the approval scan: they call it in `$(...)`, where the memo is lost. The `entry_at` scans would remain either way.
+
+#### 2. `entry_at` starts an extra `git ls-tree` per check when a questions file is absent at that commit
 
 **Severity:** Informational
-**Location:** `scripts/lib/dev-cycle-read.sh:1641-1649`
+**Location:** `scripts/lib/dev-cycle-read.sh:1564-1567`
 **Move:** Count the hidden multiplications
-**Classification:** Micro (fixed cost per entry-and-line pair) / Cold path (CLI and gate calls; the branch needs an answered entry and a contradicting refused range line)
-**Confidence:** High on the mechanism (process counts above); High that impact is negligible at today's sizes
-**Baseline:** `line_commit` median 11 ms wall, measured 2026-12-22 on this repo (three runs of `line_commit docs/human-author/answers-12-14-26.txt 9`, load average about 50)
-**Legibility-target:** for-orchestrator-synthesis
+**Classification:** Micro (one short process) / Cold
+**Confidence:** High
+**Baseline:** 22 ls-tree calls on the old code for 10 entries beside one plain non-reaching range line, in a repo with no `questions-archive.md` (my process count, 2026-12-22); the new code makes 32
+**Legibility-target:** maintainer of `check_answer`
 
-**Evidence:**
-```
-          if [[ "$res" == undated ]]; then k=""
-          elif ! k="$(line_commit "$p" "$l")"; then k=""; why+=", and has no commit git blame can name as its last change"; fi
-          if [[ -z "$k" ]] || entry_at "$k" "$a"; then
-```
+This also affects plain, accepted range lines, not just refused ones. In a repo that has never archived a question, each entry × non-reaching range line pays one more process (72 against 22 with 5 lines, 122 against 22 with 10). It buys the difference between "missing" and "unreadable", which the fix needs. An entry found in `questions.md` returns before this code. This repo has both files, so it pays nothing.
 
-The blame result depends only on the path and line, but it is recomputed for each entry. A plain range line is dated once, in `answers_index`. The added cost is (contradicted answered entries) × (refused lines walked). A line that reaches the entry ends the walk, so only lines that do not reach it accumulate: the fixture's 5 lines × 20 entries gave exactly 100 blames.
+**Recommendation:** Leave it. If it ever matters, look up both paths with one `ls-tree` before the loop.
 
-`entry_at` adds a median of about 47 ms for an archived entry and 52 ms for one in neither file. One pair therefore costs roughly 60 ms. An "over 20 entries" range is refused but still spans what it names, so the 20-entry limit does not bound this. If one such line contradicted all 458 entries, a full scan would gain about 29 s (458 × 63 ms, an extrapolation). I found no caller that routinely checks every entry.
+## Endorsements
 
-**Recommendation:** No change needed to land. Do not move the dating into `answers_index`: that would charge every open listing for a blame per refused line, which the design avoids. If refused ranges ever become common, memoize `line_commit` by path and line. The cache must live in the calling shell, because `board-collect.sh`, `rubric-check.sh` and `approval-reask-scan.sh` call `check_answer` inside `$(...)`, where a cache would be lost.
+- On this repository's current data the change adds no git processes: identical blame, cat-file, ls-tree, log and rev-parse counts over a 25-ID sample of archived entries. [unverified — submitted as claim] (I executed this; the fact-check has no numbered claim for it.)
+- Dating the line only when the options differ keeps the blame off entries with no conflict: in the fixture with one recorded option and one contradicting line, blames equalled the number of contradicted entries. [unverified — submitted as claim] (Also executed by me.)
+- The new HINT value adds no pass over the answers files: it is one more `option(r)` call per range line in the existing awk program. [read: scripts/lib/dev-cycle-read.sh:1274-1300] (`option` itself is in `OPTION_AWK`, which I did not open, so its cost is assumed small.)
 
-### Endorsements (evidence-gated)
+## Endorsement claims
 
-- The new blame sits behind the test that the recorded option and the line's option are both real and different, and the open-entry case returns in the `elif` before it. `[read: scripts/lib/dev-cycle-read.sh:1635-1652, with line_commit at 1326-1332 and entry_at at 1553-1560]`
-- For a line already marked `undated`, the branch sets `k=""` rather than running the failed blame again. `[read: scripts/lib/dev-cycle-read.sh:1644-1646]`
-- The range line's own option is computed in the existing awk pass and carried in the existing HINT field, with no second read of the file. `[read: scripts/lib/dev-cycle-read.sh, ANSWERS_FILE_AWK range branch and END block]`
+Conclusions above that rest on something I did not execute:
+- The board checks only live `you:*` entries, and the approval scan checks at most one earlier entry per merge entry. I read this in `board-collect.sh` and `approval-reask-scan.sh`; I did not run either script.
+- A lazy memo would be lost in the `$(...)` callers. This is from reading the three call sites.
+- The 8 to 22 s bound is 155 × (measured blame + measured `entry_at`), not a timed scan.
+- `option()` is cheap (not opened).
 
-### Summary Table
+## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
-| 1 | Row 26 dates the same refused line again for every entry it contradicts | Informational | `scripts/lib/dev-cycle-read.sh:1641-1649` | High |
+| 1 | Refused, non-reaching range lines cost a blame and a scan per line per entry | Low | `scripts/lib/dev-cycle-read.sh:1657-1658` | High / Medium |
+| 2 | Extra `ls-tree` per check when a questions file is absent | Informational | `scripts/lib/dev-cycle-read.sh:1564-1567` | High |
 
-### Overall Assessment
+## Overall Assessment
 
-The performance posture is sound. The extra work is deferred to the one case that needs it, and open entries pay nothing in git processes. The remaining cost is a small per-pair constant on a cold path that no current data reaches. There is no structural problem, and no further benchmarking is needed to land. The wall-clock figures in the research doc remain unreproduced, but the process counts support the same conclusion without them.
+Nothing here should hold the landing. The branch costs nothing on today's data. When a refused range line contradicts an entry, the added work is one blame and one or two file scans for that entry. The only scaling risk is finding 1's lines × entries product, which needs several stale refused range lines to be noticeable. The research doc's sentence "A git blame is added only for an answered entry that such a line contradicts" matches my counts, but it leaves out that the cost repeats per line when the line does not reach the entry. I took no old-against-new wall-clock comparison, so I cannot settle the 0.05 s user-time difference one fact-check replicate saw. The equal process counts mean it does not come from extra git calls.
 
-**Probe notes:** My first process-count run was void (zsh passed all IDs as one argument), so I discarded it and reran it under bash; the table is from the rerun. All probes ran in my scratch directory and have exited. The checkout was only read.
+**Probe state:** all probes ran under `timeout` in `/tmp/claude-1000/s/673972873223/scratchpad/2026-12-22-refused-range-line-conflict/c2/6NhEHM`; none was running when I checked after the last fixture run. I wrote nothing in the checkout.
 
 ## Goal-Alignment Note
 
-- **Success criterion:** "a critique structured per the performance-reviewer skill, returned whole in your final message, with a line `Commit: a6df247a` at the top."
-- **Answered:** Yes. The performance review is complete, with one Informational finding, and the brief's no-extra-time requirement for open entries is supported by identical process counts.
-- **Out of scope:** correctness, security and API consistency of row 26; the fact-check items already being fixed; bats suite run time, which I did not measure.
-- **Escalate:** Nothing.
+- **Success criterion restated:** a performance review in the skill's format, returned whole, with `Commit: dc0a1cb9` first and every finding carrying severity, file:line, evidence and a fix.
+- **Answered:** yes. Two findings, Low and Informational, both with executed process counts.
+- **Out of scope:** correctness of row 26, the symlink case, the skip-to-keep change, and doc accuracy beyond the timing section.
+- **Escalate:** nothing.
