@@ -6,7 +6,7 @@ Commit: 421bc4b7
 **Date:** 2026-12-22
 **Based on:** `docs/reviews/code-fact-check-report-2026-12-22-scrub-test-load-flake.md` (k=3), plus two short probes of my own (listed at the end)
 
-### Data Flow and Hot Paths
+## Data Flow and Hot Paths
 
 The changed code is a test helper, `bounded`, called twice in one test. Each call runs the digest once: `dev-cycle.sh` starts itself as a child and passes stdout and stderr through one perl `scrub` each. The input is fixed: one 80 KB line, then 1200 lines of 1300 nested layers. No shipped code changes. The path is **cold** (once per run of the fast suites), but it can stop the health check: a red fast set skips the slow suites.
 
@@ -22,7 +22,7 @@ What the limit has to separate, in CPU seconds of the one scrub process:
 
 **Is 12 s well placed?** Yes. It is 2.5 times above the worst good reading and 4.2 times below the best bad one here, 2.9 times below the authoring host's. The geometric middle of 4.72 and 35 is 12.8; of 4.72 and 50.3, 15.4.
 
-### Findings
+## Findings
 
 #### 1. Load outside the WSL2 guest is charged to the scrub as CPU time, and was not measured
 
@@ -70,12 +70,12 @@ The limit covers every process of the run, not only the scrub. In a probe with t
 
 **Recommendation:** None now. Do not cite this test as a guard on the digest body's speed.
 
-### Declined items: no new evidence
+## Declined items: no new evidence
 
 - **300 s against 120 s.** My probe shows a blocking hang ends at the outer limit and leaves no process, so the cost is one of the health check's 8 job slots for 300 s, once: the test returns at its first failed run. One full run is recorded at 140 s, and a separate gate run on a loaded host at 171 s for its fast part and 154 s for its slow part (wording corrected after the drift check), so a hang would roughly double or triple the fast part. It happens only on a real defect.
 - **The 80 KB run's limit, slowdowns under about 9 times on a quiet machine (12 / 1.24 = 9.7), and the earlier runs without a limit:** nothing new.
 
-### Endorsements
+## Endorsements
 
 - The limit reaches the scrub, counts per process, and ends an over-limit scrub with a visible 137. `[fact-check: claim 25 — Verified]`
 - A scrub killed after the digest body has ended still fails the test. `[fact-check: claim 7 — Verified]`
@@ -83,14 +83,14 @@ The limit covers every process of the run, not only the scrub. In a probe with t
 - The new test passed 16 of 16 under load that failed the old one 14 of 14. `[fact-check: claim 12a — Verified]`
 - With the old algorithm on a quiet machine, the whole test would also fail with 137: the scrub alone used 50.3 s there, but the whole test was not run. `[unverified — submitted as claim]`
 
-### Summary Table
+## Summary Table
 
 | # | Finding | Severity | Location | Confidence |
 |---|---------|----------|----------|------------|
 | 1 | Load outside the guest counts as the scrub's CPU time; not measured | Low | `test/scripts/dev-cycle.bats:169-171` | Medium |
 | 2 | A tolerated helper killed at the limit leaves status 0 | Informational | `test/scripts/dev-cycle.bats:170-174` | High (mechanism) |
 
-### Overall Assessment
+## Overall Assessment
 
 The change is sound and can merge from a performance view. It measures the quantity the regression actually spends, and 12 s sits near the geometric middle of the gap. The upper margin (2.5 times) is the thinner one, and host-side load is the one known way to eat into it that nobody measured. A slow scrub now costs 12 s of CPU, 21 to 85 s of whole-test time under load, instead of about 110 s of CPU if left to finish. A blocking hang costs up to 300 s instead of 10 or 20. No profiling is needed before the merge.
 

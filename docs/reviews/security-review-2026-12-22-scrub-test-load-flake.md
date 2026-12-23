@@ -106,7 +106,7 @@ Main has the same gap; this diff does not add to it. A scratch scrub that stops 
   **Verified:** the child reported a hard limit of 12, and the calling shell still reported `unlimited` afterwards.
   **Not verified:** the same reading inside bats' `run`.
 
-### Primitive sweep
+## Primitive sweep
 
 Primitive: process exec through a shell body (`bash -c`), added lines only
 
@@ -117,14 +117,14 @@ Primitive: process exec through a shell body (`bash -c`), added lines only
 
 The other `bash -c` calls in the file are unchanged and were not reviewed. The research doc adds no executable content.
 
-### Summary Table
+## Summary Table
 
 | # | Finding | Severity | Boundary | Location | Confidence |
 |---|---------|----------|----------|----------|------------|
 | 1 | A scrub that is slow without using CPU now passes | Informational | B2 | `test/scripts/dev-cycle.bats:171-173` | High |
 | 2 | Existing gap: the 1200-line run checks only the status | Informational | B2 | `test/scripts/dev-cycle.bats:182-184` | High |
 
-### Overall Assessment
+## Overall Assessment
 
 No finding blocks the merge. The scrub is unchanged, and the test still caught each content regression that main's caught. It still fails on the old quadratic algorithm (fact-check). It gives up only slowness that uses little CPU, which makes the digest late and lets nothing unscrubbed through. The new shell hop follows the repo's rule for passing values, and it fails if the limit cannot be set. The most useful follow-up is Finding 2, a gap main already has. This covers the code paths read and run here; the hops not covered are named under each claim.
 

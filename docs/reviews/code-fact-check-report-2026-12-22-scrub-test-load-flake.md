@@ -574,7 +574,7 @@ The sockets: `except socket.timeout: continue` and `except OSError: time.sleep(0
 
 ## Claim 24: The drafted failure-pattern entry
 
-**Location:** `RD:166-167`
+**Location:** `docs/working/research-2026-12-22-scrub-test-load-flake.md:166-167`
 **Type:** Reference
 **Verdict:** Mostly accurate
 **Confidence:** High
@@ -772,7 +772,7 @@ By the same table, the size-cap cases have the smaller margin: 20 s over 1.4 s i
 
 ## Claim 35: "'Review pass 1 found no red'; 'C2 to C6 declined, reasons in the rubric'; 'The fix-commit drift check asked for the source of the durations'"
 
-**Location:** commits `a3b038c1`, `421bc4b7`
+**Location:** commit `a3b038c1`, commit `421bc4b7`
 **Type:** Reference
 **Verdict:** Unverifiable
 **Confidence:** High
@@ -796,7 +796,7 @@ The record is the rubric in docs/reviews/, which this pass was told not to read 
 - **Claim 29** (`commit 047b7c28`): "No idle machine was available, so the slow scrub's idle result is inferred"
 - **Claim 31** (`commit a3b038c1`): "Size: 21 code lines against main"
 
-### Mostly accurate
+### Mostly Accurate
 - **Claim 8** (`docs/working/research-2026-12-22-scrub-test-load-flake.md:34`): "Other build loops kept the machine busy throughout: the load average was 35 to 45 before any load of mine"
 - **Claim 10a** (`docs/working/research-2026-12-22-scrub-test-load-flake.md:51-52`): "present | 35 to 53 (17 runs) | 3.37 to 3.83 s; present | heavy, up to 116 runnable (7 runs) | 3.84 to 4.72 s"
 - **Claim 24** (`RD:166-167`): The drafted failure-pattern entry
