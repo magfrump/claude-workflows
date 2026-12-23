@@ -37,3 +37,5 @@ Paths: docs/working/briefs/2026-12-22-scrub-test-load-flake.md docs/working/rese
 - Other test files.
 - `docs/failure-patterns.md`: write a `Failure-pattern skip:` line, with a drafted entry in the research doc if one is earned.
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
