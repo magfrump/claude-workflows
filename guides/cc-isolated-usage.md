@@ -1184,8 +1184,8 @@ different hostname). Add the exact name to the profile.
 
 **Held connections and `Too many open files`:** when a program ends its sending side
 but may still be waiting for the answer, the proxy holds the connection until the
-server finishes. If the program has in fact gone, the proxy notices within about two
-minutes and lets the connection go, unless the server has stopped reading what was
+server finishes. If the program has in fact gone, the proxy notices within two to
+three minutes and lets the connection go, unless the server has stopped reading what was
 sent. Each held connection uses two of the proxy's 8,192 file descriptors (1,024 in
 older containers), so at about 4,000 connections of any kind it can accept no more,
 and *every* name fails, allowed or not. The log then shows `Too many open files`, in

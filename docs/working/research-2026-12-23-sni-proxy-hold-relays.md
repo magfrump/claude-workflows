@@ -41,7 +41,7 @@ Divergent design, seeded with `docs/constraints.md` and the brief. The needs: (a
 ### How the check works, and what bounds it
 
 - After the client's end of file, nothing in the proxy reads the client's socket, so a client's departure goes unseen. A half-closed client's connection stays in the kernel state `CLOSE_WAIT` (8). When a client closes fully, its own kernel forgets the connection after `tcp_fin_timeout` (60 s here), answers the next keepalive probe with a reset, and that marks the proxy's socket `CLOSE` (7). [observed: the held relays were freed]
-- It starts only after the proxy has read the client's whole upload and handed it on; the last 64 KB at most may still wait in the proxy's own buffer, and closing still sends them. **It can still cost upload bytes in one case:** the client sent everything and closed fully, the server has read so little that its kernel has had no room for the rest during the 90 to 130 seconds until the check fires, and the server then sends something before reading on. The closed connection answers with a reset, and the part that had not reached the server's kernel is lost. An upload that fits the server's receive buffer (about 128 KB here) loses nothing. In a shortened run 128,000 of 2,000,000 bytes arrived. With no proxy at all, the same client and server lose the same bytes at once (127,973 arrived, three runs), so this is how a full close behaves, not a new kind of loss. A client that only half-closed is not affected. Today's proxy keeps those bytes unless a collection drops the relay. [observed]
+- It starts only after the proxy has read the client's whole upload and handed it on; the last 64 KB at most may still wait in the proxy's own buffer, and closing still sends them. **It can still cost upload bytes in one case:** the client sent everything and closed fully, the server has read so little that its kernel has had no room for the rest by the time the check fires, and the server then sends something before reading on. The check fired 98 to 144 seconds after the close when the server stayed silent, but after 33 seconds when it had already sent something, or had only just made room for the end of the upload. The closed connection answers with a reset, and the part that had not reached the server's kernel is lost. An upload that fits the server's receive buffer (about 128 KB here) loses nothing. In a shortened run 128,000 of 2,000,000 bytes arrived. With no proxy at all, the same client and server lose the same bytes at once (127,973 arrived, three runs), so this is how a full close behaves, not a new kind of loss. A client that only half-closed is not affected. Today's proxy keeps those bytes unless a collection drops the relay. [observed]
 - If probes go unanswered instead, the kernel gives up after about 15 minutes, with the same mark. [inferred]
 - **What stays unbounded:** a client that is alive and waiting on a server that never answers and never closes. That is also true today for a client that has not half-closed, and ending it would need a time limit.
 - **Older ones, the same on today's proxy** [observed: performance and security reviews]: a side that has stopped reading while the other closes or resets, since the proxy waits to deliver what it holds and looks at nothing else (a client that leaves in the middle of an upload to such a server is not noticed); and a server that has closed or reset after its end of file while an idle client stays open. Each holds two descriptors until the remaining side ends.
@@ -60,9 +60,18 @@ A copy of the proxy on loopback, held to 1,024 descriptors except in the last tw
 
 A full proxy is worse than the 3.5 KB/s suggests. The performance review opened 23 connections to one that was full at 1,024: the log grew by up to 6.7 MB a second, the proxy used a whole core, and connections already open slowed from 0.4 to 53 ms. The cause is how Python retries a failed accept. That is why the limit was raised.
 
-The higher limit costs memory only when used: about 14 KB for an idle held relay, so about 58 MB for 4,092 of them, and about 0.9 MB for a relay where neither side reads, so up to about 3.6 GB if every one were like that. [observed for 1,000 and 60 relays in the performance review; the totals are extrapolated]
+The higher limit costs memory only when used: about 14 KB for an idle held relay, so about 58 MB for 4,092 of them, and about 0.87 MB for a relay where neither side reads, so up to about 3.6 GB if every one were like that, with the kernel's socket buffers on top. [observed for 1,000 and 60 relays in the performance review; the totals are extrapolated]
 
-So the pick is worse than today in two cases. One is the live half-closed client whose server never answers: today a collection drops its relay, now it is held. The other is a burst: about 4,000 fully closed clients with open servers inside roughly two minutes stop new connections for up to about two minutes. The present log shows 544 connections in ten hours. [observed]
+Where the pick is worse than today, as far as the reviews found:
+
+- **Relays held for good.** A live half-closed client whose server never answers: today a collection drops its relay, now it is held.
+- **A burst.** About 4,000 fully closed clients with open servers inside roughly two minutes stop new connections for up to about two minutes.
+- **Upload bytes** after a full close, in the case described under "How the check works".
+- **The end of an answer.** The server closes with some of the client's bytes unread, which makes its kernel send a reset, while a slow client is still sending. The relay now ends at that reset, not at the client's next send. In that shape 128,000 of 200,000 bytes arrived, against 193,536 on today's proxy. With no proxy, 128,000 arrived in a similar run. When the server had read what the client sent, both proxies delivered the same.
+- **A network outage** longer than about 15 minutes ends idle connections that used to survive it.
+- **Memory**, as above, if thousands of relays stall both ways.
+
+ The present log shows 544 connections in ten hours. [observed]
 
 Single choices with fewer than three options, one line each:
 
@@ -88,7 +97,7 @@ None in the repo for holding tasks or reading `TCP_INFO`. [observed: grep]
 - Failure-pattern grep: no matches found
 - (That was `grep -inE 'asyncio|sni-proxy|half-clos|garbage|weakref|relay|descriptor|keepalive|leak' docs/failure-patterns.md`.)
 - Failure patterns added: FP-214 (the dropped relay) and FP-215 (the swallowed reset).
-- A reset is passed on as an end of file, not as a reset: a client whose answer was cut off sees it end early, where today it sees silence. TLS and HTTP lengths are what tell it the answer is incomplete.
+- An upstream reset usually reaches the client as an end of file, not as a reset; a client that is still sending may see a reset. So a client whose answer was cut off sees it end early, where today one that has not half-closed sees silence. TLS and HTTP lengths are what tell it the answer is incomplete.
 - `gather` no longer hides errors other than `OSError`; one would now be logged. Both sockets are still closed.
 - `init-firewall.sh` empties the proxy's log on every start, so evidence must be copied before a restart.
 
