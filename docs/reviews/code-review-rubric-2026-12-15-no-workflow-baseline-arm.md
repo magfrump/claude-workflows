@@ -1,8 +1,8 @@
-Commit: 3147a00a
-Fact-check runs: 1, 1, 3
+Commit: 9bcb7e1f
+Fact-check runs: 1, 1, 3, 3
 # Code Review Rubric
 
-**Scope:** feat/no-workflow-baseline-arm; pass 1 full branch 9c29f339...f9aeebed and pass 2 f9aeebed..f732ad6c (`--loop-pass`), pass 3 the final confirming pass, full branch 9c29f339...3147a00a, k=3 | **Reviewed:** 2026-12-15 | **Status: ✅ PASSES REVIEW** — iteration 3 of 3, exit condition 1 (clean convergence): no 🔴; every pass-3 🟡 fixed in 19b702d5 or acknowledged with a note. single-sample review; absence of findings is not an attestation
+**Scope:** feat/no-workflow-baseline-arm; pass 1 full branch 9c29f339...f9aeebed and pass 2 f9aeebed..f732ad6c (`--loop-pass`), pass 3 full branch 9c29f339...3147a00a, k=3; pass 4 (this one, k=3) 3147a00a..19b702d5 as it stands at 9bcb7e1f, limited to those changed lines by the owner (Q-479) | **Reviewed:** 2026-12-23 | **Status: ✅ PASSES REVIEW** — exit condition 1 (clean convergence): no 🔴; every 🟡 fixed or acknowledged with a note; pass 4 found nothing to fix in the changed test lines. single-sample review; absence of findings is not an attestation
 
 ---
 
@@ -27,6 +27,9 @@ None.
 | A9 | The `Failure-pattern grep:` evidence line attributed FP-097 to the first grep and omitted its FP-180 hit (`research doc:49-52`) (pass 3). | Docs (gate line) | Mostly Accurate | Fact-check claim 8 (r1, r2, r3) | for-author | — | ✅ Fixed 19b702d5 (value line unchanged; the grep line now names each grep's hits) | — |
 | A10 | Stub comment said it exits 2 "as a real CLI usage error would"; CLI 2.1.347 exits 1 and accepts `--bare` and a positional prompt, so the stub is stricter (`test/generate-reports-arm.bats:25-30`) (pass 3). | Tests (comment) | Mostly Accurate | Fact-check claim 25 (r3) | for-author | — | ✅ Fixed 19b702d5 | — |
 | A11 | The two older generator suites unset `CLAUDE_MODEL CLAUDE_FLAGS` but not `REPORT_ARM`; exported, it fails 29 of their 54 tests (`test/generate-reports.bats:18`, `test/generate-reports-web-grant.bats:18`) (pass 3). | Tests | Inconsistent | api-consistency pass 3 #1 | for-author | — | ✅ Fixed 19b702d5 (re-run with `REPORT_ARM=no-workflow` exported: 62/62 ok) | — |
+| A12 | "It fails the trail half ... by construction" was said of every baseline report; the two negatives' trail checks require the trail to be absent, so dd4 and dd5 pass the whole eval (`research doc:100`) (pass 4). | Docs (claim about code) | Mostly Accurate | Fact-check claim 8 (r3) | for-author | — | ✅ Fixed (pass-4 fix commit) | — |
+| A13 | `check_report_stamp` was listed as a reader of `<fixture>.report.md`; it reads `<fixture>.stamp` (`research doc:43`, `test/skills/runner-contract.bash:259`) (pass 4). | Docs (claim about code) | Mostly Accurate | Fact-check claim 2 (r3) | for-author | — | ✅ Fixed (pass-4 fix commit) | — |
+| A14 | dd4's baseline cost is 0.0354664 USD, 0.035 rounded, not 0.036; new in 19b702d5 (`research doc:86`) (pass 4). | Docs (figure) | Mostly Accurate | Fact-check claim 5 (r1, r2, r3) | for-author | — | ✅ Fixed (pass-4 fix commit) | — |
 
 ---
 
@@ -46,16 +49,21 @@ None.
 | C10 | The stamp-format bump rule read as universal next to the arm-line exception (`runner-contract.bash:201-216`) (pass 2). | api-consistency pass 2 #2 | Informational | for-author | — | Fixed (pass-2 fix commit) |
 | C11 | The new `skill_has_reports` negative case sits in `generate-reports-arm.bats`, apart from its siblings in `eval-helpers-gating.bats` (pass 2). | api-consistency pass 2 #3 | Informational | for-author | — | Won't-Fix (the function-level test covers all three consumers; the arm suite is where the arm's contract lives; green, no human decision, so no override-log row) |
 | C12 | `skill_has_reports` ignores `.failed` markers, so an all-failed skill-arm regeneration reads as NOT RUN, not a failure; pre-existing on main, unmasked here (`runner-contract.bash:144-151`) (pass 2). | security pass 2 #1 | Informational | for-author | — | Won't-Fix (premise refuted by pass-3 fact-check claim 23: a failed run still writes its report file, so the gate stays true and the eval fails loudly; the research-doc bullet was removed in 19b702d5) |
-| C13 | "the two negatives cost the same in both": about the same (dd4 0.033 vs 0.036 USD, dd5 0.021 vs 0.018) (`research doc:76`) (pass 3). | Fact-check claim 13 | Mostly Accurate (loop records) | for-author | — | Fixed 19b702d5 |
+| C13 | "the two negatives cost the same in both": about the same (dd4 0.033 vs 0.035 USD, recorded here as 0.036 until A14, dd5 0.021 vs 0.018) (`research doc:76`) (pass 3). | Fact-check claim 13 | Mostly Accurate (loop records) | for-author | — | Fixed 19b702d5 |
 | C14 | Baseline reports meet the KEY_CHECK content half only by hand reading; the eval's own content assertions pass for dd2, dd4, dd5 only (dd3 regex stops at a period; dd1 fused with `recommend [N]`) (`research doc:90`) (pass 3). | Fact-check claim 16 (r3) | Mostly Accurate (loop records) | for-author | — | Fixed 19b702d5 |
 | C15 | "'Arm' exists only in runs/review-arms/" is too broad: two cross-model scripts use arms (`research doc:11`) (pass 3). | Fact-check claim 34 (r1) | Mostly Accurate (loop records) | for-author | — | Fixed 19b702d5 |
 | C16 | Commit 0f0912f1's "no skill or workflow text reaches the model" lacks the runner-prompt qualifier the code comment gained in a4d677a8 (pass 3). | Fact-check claim 31 (r1) | Mostly Accurate (loop records) | for-author | — | Won't-Fix (history; the code comment carries the qualifier) |
 | C17 | Commit 3147a00a's "the research doc says only a generator code-line edit moves the harness hash": the doc does not say "only", and transcript.jq and runner-settings code edits move it too (pass 3). | Fact-check claim 33a (r2) | Mostly Accurate (loop records) | for-author | — | Won't-Fix (history; the doc's wording is accurate) |
 | C18 | The no-workflow "not a report" case lives apart from its siblings in `eval-helpers-gating.bats` (`test/generate-reports-arm.bats:209-218`) (pass 3, carried from C11). | api-consistency pass 3 #2 | Informational | for-author | — | Won't-Fix (same as C11) |
+| C19 | Commit 19b702d5's "these fix its amber and green rows" is too broad: A7 was acknowledged and C16-C18 were won't-fix (pass 4). | Fact-check claim 16 (r3) | Mostly Accurate (loop records) | for-author | — | Won't-Fix (history; this rubric holds the true statuses; no human decision, so no override-log row) |
+| C20 | The web-grant suite's stub comment still says it exits 2 "as a real CLI usage error would", which the arm suite's corrected comment contradicts; unchanged lines, already on main (`test/generate-reports-web-grant.bats:7-8`, `:23-25`) (pass 4). | api-consistency pass 4 #1 + fact-check escalation (r1, r2, r3) | Informational | for-orchestrator-synthesis | — | 🟢 Open (outside the lines the owner asked to review; listed in the research doc's "For the dev cycle") |
+| C21 | The arm suite's `teardown()` lacks the `cd /` main gave its siblings in 49977f32, so a run in a Claude Code shell prints 8 `getcwd() failed` lines; all tests pass (`test/generate-reports-arm.bats:97-99`) (pass 4). | Fact-check escalation (r3) | Informational | for-author | — | 🟢 Open (a code edit here would again be unreviewed; listed in the research doc's "For the dev cycle") |
 
 ---
 
 ## ↩️ Considered Overrides
+
+Scan: pre-filter, 40 of 1124 rows
 
 | Override (PR ref / Date) | Prior finding | Original → Override | Reason | This run's treatment |
 |---|---|---|---|---|
@@ -65,7 +73,7 @@ None.
 | `skill-fixtures` / 2026-09-24 | `--tools` variadic swallowing a CLAUDE_FLAGS word | 🟢 → Won't-Fix (intended) | settled | Inherited; not re-raised. |
 | `skill-fixtures` / 2026-09-24 | `RUNNER_ALLOWED_TOOLS` naming mismatch | 🟢 → Won't-Fix | settled | Inherited; not re-raised. |
 
-The override-log scan was a targeted grep for the changed files' paths and identifiers (`generate-reports`, `runner-contract`, `REPORT_ARM`, `divergent-design/output`, `system-prompt-file`), not a whole-file read.
+Pass 4 ran main's copy of `scripts/override-log-prefilter.py`, because the installed skills do not carry it yet. Four of its 40 rows concern `generate-reports.bash` or `runner-contract.bash` (log lines 128, 131, 136 and 137, all `skill-fixtures`); no critic re-raised any. Passes 1-3 used a targeted grep for the changed files' paths and identifiers.
 
 ---
 
@@ -77,6 +85,8 @@ The override-log scan was a targeted grep for the changed files' paths and ident
 | G2 | Every committed no-workflow call ran with tools `["Glob","Grep","Read"]`, no MCP servers, no extra directories and no permission denials. | the five `*.no-workflow.transcript.jsonl` init and result events | Submitted claim 36 (security), Verified, executed; Scope: what the CLI wrote to the stream |
 | G3 | `skill_has_reports` is false with only no-workflow reports (with or without `.failed`/stamp files) and true once a skill-arm report exists. | `test/skills/runner-contract.bash:147`: `[[ "$f" == *.no-workflow.report.md ]] && continue` | Submitted claim 37 (security), Verified, executed |
 | G4 | The baseline cost 46,463 tokens / 0.22 USD for 5 calls against the skill arm's 231,304 / 1.47 USD (15% of the USD, 20% of the tokens). | result events of the ten committed transcripts | Submitted claim 38 (performance), Verified, executed; one sample per cell |
+| G5 | The three generator suites pass (62/62) with `REPORT_ARM` unset, exported as `no-workflow` or exported as `bogus`, beside the teardown lines main added; with `no-workflow` exported, 29 of the two older suites' 54 tests failed at 3147a00a. | `test/generate-reports.bats:18`: `unset CLAUDE_MODEL CLAUDE_FLAGS REPORT_ARM` | Claims 13 and 17 (pass 4), Verified, executed |
+| G6 | The arm suite's stub exits 2 on an unknown flag, a missing value, a repeated `--system-prompt-file`, `--bare` and a stray positional argument. | `test/generate-reports-arm.bats:60`: `-*) echo "error: unknown option '$1'" >&2; exit 2 ;;` | Claim 9 (pass 4), Verified, executed; Scope excludes a repeat of another flag and a flag taken as another flag's value |
 
 ---
 
@@ -100,6 +110,8 @@ All core critics ran; no skips applied.
 | 2 | `test/skills/generate-reports.bash:208-228` | sec-1, api-2, api-3 | distinct defects: path collision vs stamp grammar vs stamp content |
 
 Pass 3: No multi-source co-located clusters qualified (the pass-3 🟡 rows each have one source; api #1 sits in the two older suites, which no other report cites).
+
+Pass 4: No multi-source co-located clusters qualified (its three 🟡 rows each have the fact-check as their only source).
 
 ---
 
@@ -126,6 +138,16 @@ The loop converged on exit condition 1, but its confirming pass found amber rows
 ### Recommended action (ship-with-issues / split-PR / pause for redesign)
 
 Ship as is, at the owner's call. Outside `docs/` the merge changed nothing: `git diff 9c29f339 f594e368` and `git diff main ddddc68f`, both limited to paths outside `docs/`, have the same `git patch-id`. After the merge the three generator suites pass 62/62, all 38 suites that source the changed harness files pass 466/466, `divergent-design-eval.bats` passes 5/5 and `scripts/hermeticity-lint --root .` passes. The alternative is a fourth pass (iteration 4 of 4), which only the owner can authorize.
+
+### The owner's answer, and pass 4 (dispatch 3)
+
+The owner answered Q-479, the question of whether to merge as is or run one more pass: "None of the above. Resolve any merge conflicts then do a review of just the changed lines." (`docs/human-author/answers-12-23-26.txt`, line 8.) That authorizes the pass past the cap and sets its scope.
+
+- Main was merged in again (9bcb7e1f) with no conflict.
+- "The changed lines" was read as commit 19b702d5, the one the question named as unreviewed. Since 3147a00a no other commit of this loop's own changed a line outside `docs/`.
+- Pass 4 was a full code-review run on that range: three fact-check runs, all three core critics, and the submitted-claims check.
+- It found nothing to fix in the changed test lines. Its three amber rows (A12-A14) are wording and one rounded figure in the research doc. Their fix touches `docs/` only, so every line this branch changes outside `docs/` has been through a review pass.
+- This file has no `Loop closed at` line, because the pass found amber rows and so was not itself clean.
 
 ---
 

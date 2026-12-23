@@ -1,199 +1,185 @@
-Commit: 3147a00a
+Commit: 9bcb7e1f
 
 # Code Fact-Check Report
 
 **Repository:** /workspace/.worktrees/wt-2026-12-15-no-workflow-baseline-arm (branch feat/no-workflow-baseline-arm)
-**Scope:** full branch `git diff 9c29f339...3147a00a`; submitted claims 35-38 only (no harvested claims). Verdicted against 3147a00a's code. The working tree's uncommitted edits (comment text in `test/generate-reports-arm.bats`, `REPORT_ARM` added to unset lines in two bats files, research-doc prose) touch neither `test/skills/generate-reports.bash`, `test/skills/runner-contract.bash`, nor `test/skills/divergent-design/output/` (`git diff --quiet 3147a00a -- test/skills/divergent-design/output/` exits 0; `git diff 3147a00a --stat -- test/skills/` is empty), and do not change any verdict below.
-**Checked:** 2026-12-15
+**Scope:** `git diff 3147a00a..19b702d5` as those lines stand at HEAD 9bcb7e1f; submitted claims 17-20 only (no harvested claims)
+**Checked:** 2026-12-23
 **Total claims checked:** 4
 **Summary:** 4 verified, 0 mostly accurate, 0 stale, 0 incorrect, 0 unverifiable
 
-Hallucination pattern log (`docs/reviews/hallucination-patterns.md`) read first; no logged pattern matches these claims.
+`docs/reviews/hallucination-patterns.md` was read first; no logged pattern matches these claims.
 
-Execution provenance (all probes ran under `timeout`, finished, and left no process running). Captured outputs live in the review scratch dir, not in the repo, because this pass may modify no repo file but this report:
+Execution provenance. Captured outputs are in the review scratch directory `/tmp/claude-1000/s/660792527168/scratchpad/2026-12-15-no-workflow-baseline-arm/sub/` (written `SUB/` below), because this report is the only file this pass may write in the checkout. No probe was left running.
 
-- P1 argv probe: cwd `/tmp/claude-1000/s/793368012320/scratchpad/2026-12-15-no-workflow-baseline-arm/review-3/sub/cfc-submitted`, a `git archive 3147a00a` export of the generator, runner contract, transcript.jq, the DD skill, workflow, runner and fixtures under `tree/`, and a `claude` PATH stub recording every raw argv element, the temp-dir file list and stdin. Commands: `CLAUDE_MODEL=claude-opus-5-5 timeout 120 bash tree/test/skills/generate-reports.bash divergent-design tc-dd1` (exit 0), then the same with `REPORT_ARM=no-workflow` (exit 0); 2026-12-15T01:20:18Z. Output: `.../cfc-submitted/argv-probe.txt`.
-- P2 bats at 3147a00a: `git show 3147a00a:test/generate-reports-arm.bats` into `tree/test/`, then `(cd tree && timeout 300 bats test/generate-reports-arm.bats)`, exit 0, 8/8 ok; 2026-12-15T01:20:23Z. Output: `.../cfc-submitted/bats-arm-3147a00a.txt`.
-- P3 skill_has_reports probe: `timeout 30 bash -c 'source tree/test/skills/runner-contract.bash; ...'` in the same cwd, exit 0; 2026-12-15T01:20:35Z. Output: `.../cfc-submitted/shr-probe.txt`.
-- P4 transcript extraction: `jq` over `test/skills/divergent-design/output/*.no-workflow.transcript.jsonl`, cwd the worktree root, exit 0; 2026-12-15T01:20:40Z. Output: `.../cfc-submitted/nw-transcripts.txt`.
-- P5 cost sums: `jq -s` over each arm's five transcripts' result events, cwd `test/skills/divergent-design/output`, exit 0; 2026-12-15T01:20:53Z. Output: `.../cfc-submitted/cost-sums.txt`. Ratios by `python3 -c "print(0.222677/1.469809, 46463/231304)"` → `0.1515… 0.2008…`.
+- **P1**, cwd the worktree root: `export REPORT_ARM=bogus; timeout 500 bats --tap test/generate-reports.bats test/generate-reports-web-grant.bats test/generate-reports-arm.bats`. Exit 0; 2026-12-23T20:50:34Z to 20:51:03Z. Output: `SUB/bogus-bats.txt`.
+- **P2** (control), cwd `SUB/ctl`, a `git archive HEAD` export with the two older suites replaced by their 3147a00a versions (since removed): `REPORT_ARM=bogus timeout 400 bats --tap test/generate-reports.bats test/generate-reports-web-grant.bats`. Exit 1; 2026-12-23T20:51:40Z to 20:51:49Z. Output: `SUB/bogus-control-3147a00a.txt`.
+- **P3**, cwd the worktree root: `git diff 19b702d5 HEAD -- test/generate-reports.bats test/generate-reports-web-grant.bats`. Exit code not recorded; 2026-12-23T20:51:25Z. Output: `SUB/merge-diff.txt`.
+- **P4**, cwd the worktree root: `timeout 100 bash SUB/unset-bench.bash`. Exit 0; 2026-12-23T20:51:18Z to 20:51:25Z. Output: `SUB/unset-bench.txt`.
 
 ---
 
 ## Submitted Claims
 
-## Claim 35: "At 3147a00a the no-workflow arm's argv differs from the skill arm's only by the absent `--system-prompt-file <SKILL.md>`. `-p --strict-mcp-config --restricted --safe-mode`, `--tools Read,Grep,Glob` and the stdin prompt are identical, and no `fixture_base` file reaches the temp dir."
+## Claim 17: "with REPORT_ARM exported as an invalid value (`bogus`), the three generator suites pass at HEAD."
 
-**Submitted by:** security-reviewer
-**Legibility-target:** security-reviewer (and the merge rubric's argv-parity row)
-**Location:** `test/skills/generate-reports.bash:270-290`, `test/skills/generate-reports.bash:307-317`
+**Submitted by:** security-reviewer, api-consistency-reviewer
+**Legibility-target:** security-reviewer, api-consistency-reviewer
+**Location:** `test/generate-reports.bats:18`, `test/generate-reports-web-grant.bats:18`, `test/generate-reports-arm.bats:21`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the full argv, temp-dir file list and stdin of one skill-arm and one no-workflow call for the divergent-design runner (tc-dd1, `CLAUDE_MODEL` set, `CLAUDE_FLAGS` unset) at 3147a00a, plus the demo-runner bats parity tests; does not establish parity when `CLAUDE_FLAGS` is set (appended identically in both arms by the same line, not executed here), for runners with a web grant or deny-record flags (lines 285-290, same code path for both arms but not executed), or for inline/repo-mode runners.
+**Scope:** Covers one serial run of the three suites at 9bcb7e1f with `REPORT_ARM=bogus` exported; does not establish the result for other invalid values, for exported CLAUDE_MODEL or CLAUDE_FLAGS, for `--jobs` runs, or for other suites that call the generator.
 
-The arm switch touches only the system-prompt flag; every later flag is appended unconditionally:
-
-```bash
-# test/skills/generate-reports.bash:270-290 (at 3147a00a)
-  local -a claude_args=(-p)
-  if [ "$REPORT_ARM" = skill ]; then
-    claude_args+=(--system-prompt-file "$SKILL_FILE")
-  fi
-  claude_args+=(--strict-mcp-config --restricted --safe-mode)
-  ...
-  claude_args+=(--tools "$TOOLS_ARG")
-  if [ -n "$WEB_GRANT" ]; then
-    claude_args+=(--allowedTools "$WEB_GRANT")
-  fi
-  if [ "$FIXTURE_BASH" = "deny-record" ]; then
-    claude_args+=("${DENY_RECORD_FLAGS[@]}")
-  fi
-```
-(excerpt elides :275-281, the transcript-flag block, which is arm-independent; enclosing `generate_one` continues to :407 — read.)
-
-`fixture_base` is gated on the arm; the fixture tree and REQUEST.md handling are not:
+P1 printed the plan line `1..62`, with 62 `ok` lines, 0 `not ok` lines and exit 0. All three suites drop the variable in `setup()` with the same line:
 
 ```bash
-# test/skills/generate-reports.bash:307-317 (at 3147a00a)
-    if [ "$FIXTURE_MODE" = "tree" ]; then
-      # The no-workflow arm skips it: what it copies is skill or workflow text.
-      if [ "$REPORT_ARM" = skill ] && declare -F fixture_base >/dev/null; then
-        fixture_base "$temp_dir" "$fixture_path"
-      fi
-      cp -R "$fixture_path"/. "$temp_dir"/
-      if [ -f "$temp_dir/REQUEST.md" ]; then
-        stdin_text="$prompt"$'\n\n'"$(cat "$temp_dir/REQUEST.md")"
-        rm "$temp_dir/REQUEST.md"
-      fi
-      rm -rf "$temp_dir"/.fixture-*
+# test/generate-reports.bats:18, test/generate-reports-web-grant.bats:18, test/generate-reports-arm.bats:21
+  unset CLAUDE_MODEL CLAUDE_FLAGS REPORT_ARM
 ```
+(one line of each `setup()`; the rest of all three was read.)
 
-Executed (P1) against the real divergent-design runner, the recorded calls diff only in the system-prompt pair and the file list; stdin is byte-identical (no stdin hunk in the diff):
+The control shows the line is what makes them pass. With the 3147a00a versions of the two older suites, which lack `REPORT_ARM` on that line, P2 printed `1..54`, 2 `ok` and 52 `not ok`, exit 1. The generator refuses the value when it does arrive:
 
+```bash
+# test/skills/generate-reports.bash:140-143
+  *)
+    echo "Error: REPORT_ARM must be skill or no-workflow, got $(printf '%q' "$REPORT_ARM")" >&2
+    exit 1
+    ;;
 ```
-2,3d1
-< ARG: --system-prompt-file
-< ARG: .../tree/test/skills/../../skills/divergent-design/SKILL.md
-14c12
-< FILES: ./workflows/divergent-design.md
----
-> FILES:
-```
+(excerpt is the last arm of the `case` at :137-144, read.)
 
-Both calls carry `-p --strict-mcp-config --restricted --safe-mode --output-format stream-json --verbose --tools Read,Grep,Glob --model claude-opus-5-5` in the same order. P2's tests 2 and 3 ("no system prompt file and no fixture_base files reach the model", "keeps every other flag and the same prompt") pass at 3147a00a. The DD fixtures each hold only `REQUEST.md` (paraphrased — no quote available because the claim is about directory contents: `ls -a test/skills/divergent-design/fixtures/*/` lists `REQUEST.md` alone in all five), so the no-workflow temp dir is empty apart from `.git`.
-
-**Evidence:** `test/skills/generate-reports.bash:270-290`, `test/skills/generate-reports.bash:307-317`, `test/skills/divergent-design/runner.bash:17-20`, `test/generate-reports-arm.bats:297-325`, `.../cfc-submitted/argv-probe.txt`, `.../cfc-submitted/bats-arm-3147a00a.txt`
+**Evidence:** `test/generate-reports.bats:18`, `test/generate-reports-web-grant.bats:18`, `test/generate-reports-arm.bats:21`, `test/skills/generate-reports.bash:136-144`, `SUB/bogus-bats.txt`, `SUB/bogus-control-3147a00a.txt`
 
 ---
 
-## Claim 36: "In the committed live run, every no-workflow call ran with tools [\"Glob\",\"Grep\",\"Read\"], mcp_servers: [], apiKeySource: \"none\", additional_directories: [], and no permission denials. Its only tool calls were `Glob **/*` and one `Grep` with no path argument."
+## Claim 18: "CLAUDE_MODEL, CLAUDE_FLAGS and REPORT_ARM are the only CLAUDE_* or REPORT_ARM variables test/skills/generate-reports.bash reads from the caller's environment."
 
-**Submitted by:** security-reviewer
-**Legibility-target:** security-reviewer (and the research doc's "Every baseline init event lists tools …" sentence)
-**Location:** `test/skills/divergent-design/output/*.no-workflow.transcript.jsonl` (init and result events)
+**Submitted by:** api-consistency-reviewer
+**Legibility-target:** api-consistency-reviewer
+**Location:** `test/skills/generate-reports.bash:122-125`
+**Type:** Architectural
+**Verdict:** Verified
+**Confidence:** High
+**Verification mode:** static
+**Scope:** Covers the generator and everything it loads (`runner-contract.bash`, `transcript.jq`, every committed `runner.bash`); does not establish which CLAUDE_* variables the `claude` child process reads from the environment it inherits, nor that no variable outside the CLAUDE_*/REPORT_ARM names affects a run (PATH and TMPDIR do).
+
+The generator's reads of the three variables:
+
+```bash
+# test/skills/generate-reports.bash:136
+REPORT_ARM="${REPORT_ARM:-skill}"
+# test/skills/generate-reports.bash:183
+if [ "$FIXTURE_BASH" = "deny-record" ] && [ -n "${CLAUDE_FLAGS:+${CLAUDE_FLAGS//[[:space:]]/}}" ]; then
+# test/skills/generate-reports.bash:250-251
+  if [ -n "${CLAUDE_MODEL:-}" ]; then
+    model_args=(--model "$CLAUDE_MODEL")
+# test/skills/generate-reports.bash:335
+      ${CLAUDE_FLAGS:-} \
+```
+(single lines from a file read in full, :1-449; `generate_one` runs :214-407.)
+
+There is no other read (paraphrased — no quote available because the claim covers absence of code): `grep -nE 'CLAUDE_|REPORT_ARM'` over the generator, `runner-contract.bash`, `transcript.jq` and all `test/skills/*/runner.bash` finds only these three names, all in the generator. A grep of the shell files for indirect reads (`${!`, `printenv`, `env`, `compgen`, `declare -n`, `eval`) finds only prose and `echo` text, and `transcript.jq` uses neither `$ENV` nor `env`. The header's "Environment:" list (:121-125) names the same three.
+
+**Evidence:** `test/skills/generate-reports.bash:121-125`, `test/skills/generate-reports.bash:136-144`, `test/skills/generate-reports.bash:161-164`, `test/skills/generate-reports.bash:183-184`, `test/skills/generate-reports.bash:250-251`, `test/skills/generate-reports.bash:335`, `test/skills/runner-contract.bash:27-33`
+
+---
+
+## Claim 19: "the merges of main added only a comment and `cd /` to the two older suites' teardown(); the unset in setup() runs before any generator call."
+
+**Submitted by:** api-consistency-reviewer
+**Legibility-target:** api-consistency-reviewer
+**Location:** `test/generate-reports.bats:18`, `test/generate-reports.bats:44-50`, `test/generate-reports-web-grant.bats:18`, `test/generate-reports-web-grant.bats:71-77`
 **Type:** Behavioral
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the init, result and every tool_use object (at any depth) in the five committed no-workflow transcripts, which are unchanged between 3147a00a and the working tree; does not establish what the CLI did outside what it wrote to the stream (e.g. filesystem access not logged as a tool call), nor anything about the skill-arm transcripts.
+**Scope:** Covers the whole 19b702d5..HEAD diff of the two suite files and the order of `unset` and generator calls within them; does not establish what the merges changed elsewhere (six files under `test/skills/` differ, none of them the generator, its contract or `transcript.jq`), nor whether the added comment's account of the getcwd warning is right.
 
-Each of the five transcripts holds exactly one init and one result event. Every init event (P4) reads:
+P3 shows one hunk per file, identical in content, four lines added and none removed:
 
-```json
-{"tools":["Glob","Grep","Read"],"mcp_servers":[],"apiKeySource":"none","additional_directories":[],"model":"claude-opus-5-5",...,"permissionMode":"default"}
+```diff
+ teardown() {
++  # Leave the dir before removing it: bats runs rm after teardown, and an rm
++  # that is a /bin/sh script (Claude Code's rm guard) prints 'sh: 0: getcwd()
++  # failed' from a deleted cwd (research-2026-12-15-health-check-getcwd-warning).
++  cd /
+   rm -rf "$TEST_TMPDIR"
+ }
 ```
 
-Every result event has `"is_error":false,"subtype":"success"` and `"permission_denials":[]`. The census `.. | objects | select(.type=="tool_use")` across all five finds exactly two calls:
+They came in with 49977f32 through the merge 9bcb7e1f. `teardown()` runs after each test body, so `cd /` cannot affect the `unset`.
 
-```json
-dd1: {"name":"Glob","input":{"pattern":"**/*"}}
-dd5: {"name":"Grep","input":{"pattern":"(?i)recieve","output_mode":"content"}}
-```
-
-The Grep input has no `path` key, so it searched the cwd (the empty temp repo). dd2, dd3 and dd4 made no tool call. This matches the research doc's run-table count of 2 tool calls for the arm.
-
-**Evidence:** `test/skills/divergent-design/output/tc-dd1-job-queue-no-new-infra.no-workflow.transcript.jsonl`, `test/skills/divergent-design/output/tc-dd5-single-obvious-typo-fix.no-workflow.transcript.jsonl`, the other three `*.no-workflow.transcript.jsonl`, `.../cfc-submitted/nw-transcripts.txt`
-
----
-
-## Claim 37: "`skill_has_reports` returns false when only a no-workflow report exists, and true once a skill-arm report does."
-
-**Submitted by:** security-reviewer
-**Legibility-target:** security-reviewer (and `scripts/run-tests.sh`'s per-skill gate readers)
-**Location:** `test/skills/runner-contract.bash:144-151`
-**Type:** Behavioral
-**Verdict:** Verified
-**Confidence:** High
-**Verification mode:** executed
-**Scope:** Covers the function's return code for an output dir holding nothing, only `*.no-workflow.report.md`, that plus `.failed`/`.no-workflow.stamp` files, and then a skill-arm `*.report.md`; does not establish that a skill-arm report whose run failed is excluded (it is not: `.failed` markers are ignored, the pre-existing gap the research doc records), nor how callers in `scripts/run-tests.sh` act on the result.
+In both files the `unset` is at line 18, inside `setup()`, which bats runs before each test. `setup()` only assigns the generator's path before it:
 
 ```bash
-# test/skills/runner-contract.bash:144-151 (at 3147a00a)
-skill_has_reports() {
-  local f
-  for f in "$1/$2/output/"*.report.md; do
-    [[ "$f" == *.no-workflow.report.md ]] && continue
-    [ -f "$f" ] && return 0
-  done
-  return 1
-}
+# test/generate-reports.bats:14-18 (web-grant:17-18 has the same GEN and unset lines)
+  GEN="$TEST_TMPDIR/test/skills/generate-reports.bash"
+  # The caller's environment must not reach the argv under test, and the stub
+  # lists its working directory, which must not be the repo root (395k files
+  # there made this suite take 10-14 s).
+  unset CLAUDE_MODEL CLAUDE_FLAGS REPORT_ARM
 ```
+(excerpt ends :18; enclosing `setup()` continues to :42, and to :69 in the web-grant suite — read; neither remainder calls the generator.)
 
-Executed (P3), sourcing the 3147a00a file under bash:
+Every `bash "$GEN"` call is in a test body, and neither file has a `setup_file` or top-level generator call (paraphrased — no quote available because the claim covers absence of code; both files were read in full). Some tests then set CLAUDE_MODEL or CLAUDE_FLAGS for a single call on purpose, for example `CLAUDE_MODEL="m" CLAUDE_FLAGS="--verbose" run bash "$GEN" demo` in the web-grant suite.
 
-```
-empty dir: rc=1
-only no-workflow report: rc=1
-nw report + skill .failed: rc=1
-plus skill-arm report: rc=0
-```
-
-P2's test 8 ("skill_has_reports counts skill-arm reports, never no-workflow ones") also passes at 3147a00a, using reports the generator itself wrote.
-
-**Evidence:** `test/skills/runner-contract.bash:144-151`, `test/generate-reports-arm.bats:382-392`, `.../cfc-submitted/shr-probe.txt`, `.../cfc-submitted/bats-arm-3147a00a.txt`
+**Evidence:** `test/generate-reports.bats:9-50`, `test/generate-reports-web-grant.bats:12-77`, `SUB/merge-diff.txt`
 
 ---
 
-## Claim 38: "The baseline arm costs 46,463 tokens and 0.22 USD for 5 calls against the skill arm's 231,304 tokens and 1.47 USD, so adding this arm to a regeneration costs about 15% of the skill arm's spend."
+## Claim 20: "adding REPORT_ARM to the existing `unset` line starts no process and adds no measurable time to either suite's setup()."
 
 **Submitted by:** performance-reviewer
-**Legibility-target:** performance-reviewer (and the research doc's run table)
-**Location:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:72-76` (run table; same lines at 3147a00a and in the working tree); transcripts' result events
+**Legibility-target:** performance-reviewer
+**Location:** `test/generate-reports.bats:18`, `test/generate-reports-web-grant.bats:18`
 **Type:** Performance
 **Verdict:** Verified
 **Confidence:** High
 **Verification mode:** executed
-**Scope:** Covers the sums of the ten committed result events' `usage` (input + cache-creation + cache-read + output) and CLI-reported `total_cost_usd` for the divergent-design fixtures, and the 15% being the USD ratio; does not establish the ratio for other skills, run-to-run variance (one sample per cell), or that CLI-reported cost equals billed cost. By tokens the baseline is 20%, not 15%; the claim's "spend" reads as USD, which the research doc states the same way.
+**Scope:** Covers the cost of the extra name on the `unset` line, measured in an isolated loop; does not establish the total time of either `setup()` or suite, which was not compared before and after.
 
-P5 sums per arm (five result events each):
+`unset` runs inside the shell: `type unset` prints `unset is a shell builtin`, and the changed line has no substitution or pipe that could fork:
 
-```
-skill:       calls 5, total tokens 231304, cost 1.469809, turns 20
-no-workflow: calls 5, total tokens 46463,  cost 0.222677, turns 7
-```
-
-`modelUsage` gives the same totals and names only `claude-opus-5-5`. Rounded, 0.22 and 1.47 USD; `0.222677/1.469809 = 0.1515`, `46463/231304 = 0.2009`. The research doc's run table at 3147a00a matches:
-
-```
-| skill | 5 | 20 | 15 | 38,533 | 192,771 | 231,304 | 1.47 |
-| no-workflow | 5 | 7 | 2 | 8,090 | 38,373 | 46,463 | 0.22 |
+```bash
+# line 18 of both suites
+  unset CLAUDE_MODEL CLAUDE_FLAGS REPORT_ARM
 ```
 
-The working tree only adds per-negative costs to the line after the table; the figures are unchanged.
+P4 timed 200,000 iterations of each form, two rounds, each iteration also exporting REPORT_ARM:
 
-**Evidence:** `docs/working/research-2026-12-15-no-workflow-baseline-arm.md:72-76`, `test/skills/divergent-design/output/*.transcript.jsonl` (result events), `.../cfc-submitted/cost-sums.txt`
+| Form | Round 1 | Round 2 |
+|---|---|---|
+| two names | 7,836 ns | 8,350 ns |
+| three names | 8,954 ns | 8,682 ns |
+
+The added name costs about 0.3 to 1.1 microseconds, no larger than about twice the 0.5 microsecond spread between the two-name rounds. It runs once per test. The same `setup()` starts several processes, among them `mktemp`, `mkdir`, `cp` and `chmod` (`test/generate-reports.bats:10-13`, `:40`), so the addition cannot be seen in its time.
+
+"Starts no process" rests on the builtin and the line's text; `strace` is not installed, so no system-call trace was taken.
+
+**Evidence:** `test/generate-reports.bats:9-42`, `test/generate-reports-web-grant.bats:12-69`, `SUB/unset-bench.bash`, `SUB/unset-bench.txt`
 
 ---
 
 ## Claims Requiring Attention
 
-None. All four submitted claims are Verified. Scope residues worth carrying: claim 35 was executed without `CLAUDE_FLAGS` and without a web-grant or deny-record runner; claim 37's function still ignores `.failed` markers (pre-existing, recorded in the research doc); claim 38's 15% is the USD ratio (tokens: 20%).
+### Incorrect
+None.
+
+### Stale
+None.
+
+### Mostly Accurate
+None.
+
+### Unverifiable
+None.
 
 ## Goal-Alignment Note
 
-- **Success criterion (verbatim):** "A report saved to /workspace/.worktrees/wt-2026-12-15-no-workflow-baseline-arm/docs/reviews/code-fact-check-submitted-claims.md with a `## Submitted Claims` section verdicting each claim below."
-- **Answered:** claims 35-38 each verdicted, all by executed verification against 3147a00a's code and the committed transcripts.
-- **Out of scope:** harvesting new claims; the skill-arm transcripts' contents beyond their cost totals; the research doc's per-cluster findings.
-- **Escalate:** nothing. Note: this file previously held a report from an unrelated branch (`feat/test-run-resume` at 5f42828d, committed in 56e3f75a); it was overwritten here as instructed, so the caller should commit or restore as intended.
+- **Success criterion (verbatim):** "A markdown report saved to the output path below, structured per the code-fact-check skill's "Submitted claims" section."
+- **Answered:** claims 17-20, all Verified: 17, 19 and 20 by execution, 18 by reading.
+- **Out of scope:** harvesting other claims; the Stage 1 claims 1-16; files the merges changed other than the two suites.
+- **Escalate:** nothing.
