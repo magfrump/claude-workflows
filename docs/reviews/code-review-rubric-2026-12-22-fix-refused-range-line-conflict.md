@@ -5,7 +5,7 @@ Fact-check runs: 1
 
 **Scope:** fix/refused-range-line-conflict. Loop pass 1 (iteration 1 of 3): `git diff main...HEAD` at a6df247a (full branch, k=1; one shared context file holding the diff, enclosing files self-read) | **Reviewed:** 2026-12-22 | **Status: 🟡 CONDITIONAL PASS** — 0 red; every amber is Fixed or Acknowledged with a revisit trigger; not yet confirmed by a final pass
 
-Pass 1 ran one fact-check (28 claims: 18 Verified, 8 Mostly accurate, 1 Stale, 0 Incorrect, 1 Unverifiable), then the security, performance and API-consistency critics and the tech-debt triage (11 files changed), all on opus, in parallel. Architecture review was not selected: the change is inside one function and its helpers. Stage 2.5 is skipped on a loop pass, so the security critic's three routed claims are pending execution verification.
+Pass 1 ran one fact-check (27 claims: 16 Verified, 9 Mostly accurate, 1 Stale, 0 Incorrect, 1 Unverifiable), then the security, performance and API-consistency critics and the tech-debt triage (11 files changed), all on opus, in parallel. Architecture review was not selected: the change is inside one function and its helpers. Stage 2.5 is skipped on a loop pass, so the security critic's three routed claims are pending execution verification.
 
 ---
 

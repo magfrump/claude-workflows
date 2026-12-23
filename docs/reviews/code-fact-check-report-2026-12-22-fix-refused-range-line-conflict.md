@@ -7,8 +7,8 @@ Commit: a6df247a
 **Checked:** 2026-12-22
 **Commit:** a6df247a
 **Replication:** k=1 (loop pass, decision 031)
-**Total claims checked:** 28
-**Summary:** 18 verified, 8 mostly accurate, 1 stale, 0 incorrect, 1 unverifiable
+**Total claims checked:** 27
+**Summary:** 16 verified, 9 mostly accurate, 1 stale, 0 incorrect, 1 unverifiable
 
 No code comment, table row or doc sentence describes the new branch in a way the code refutes outright. Row 26 held in every combination I ran. The notable imprecisions are in the two user-facing summaries, the usage text (Claim 11) and the skill (Claim 18). Each leaves out a case where the reader does the opposite of what the sentence says.
 
