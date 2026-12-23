@@ -459,6 +459,7 @@ full. IDs are stable forever: `Q-014` means the same thing here as it did there.
 | [Q-488](#q-488--merge-2026-12-15-critic-report-names-8386920aad2a) | Q-488: [1] | 2026-12-15 |
 | [Q-490](#q-490--merge-2026-12-15-guard-taint-check-fail-closed-86c2205298ef) | Q-490: [1] | 2026-12-15 |
 | [Q-491](#q-491--merge-2026-12-15-firewall-residual-gradle-front-end-e3316992df50) | Q-491: [1] | 2026-12-15 |
+| [Q-493](#q-493--loop-spend-proposal-2026-12-16) | Q-493: [3] for now; this week is double usage with a free reset, we can revisit on 12/27 | 2026-12-21 |
 <!-- index:end -->
 
 ## Answered
@@ -16523,4 +16524,28 @@ TIP: e3316992df50ec264215fc4f8b991793acd2bedf
 > 1. Q-393 (the closed watch holding the 2026-12-15 host probe) says in its closure line "The name does not front", and the archived Q-255 (the 2026-11-07 probe) says it "can't be used to reach other sites". Both claim more than their own output: plugins.gradle.org was served through the name.
 > 2. Q-393's own reading rule says a served Host means the name fronts and "the profile and guide must say so". guides/cc-isolated-usage.md lines 1128-1135 still list the name under "Refuses (403) or ignores Host". The cycle decides whether that applies when the only Host served is a Gradle name alr
 
+
+### Q-493 · loop-spend-proposal-2026-12-16
+**Needs:** you: judgment · **Opened:** 2026-12-21 · **Status:** ANSWERED
+Q-493: [3] for now; this week is double usage with a free reset, we can revisit on 12/27
+
+Should the dev cycle ask you before it starts each build loop, as the unmerged proposal of 2026-12-16 says?
+
+**If you say no:** the cycle goes back to starting up to three loops at a time without asking, as `docs/dev-cycle.md` on main says today.
+
+The branch `origin/proposal/dev-cycle-attention-for-tokens` (one commit, 6d147331, by a Claude session outside this container) was fetched into this checkout on 2026-12-16 and never merged. No cycle record mentions it. It opens with "Tokens are the constraint again, so the loop now asks before it spends". Not knowing of it, this session started five build loops on 2026-12-21. Four are research and one is a hook fix; the four whose use was reported spent about 187,000, 288,000, 327,000 and 330,000 tokens, not counting the review agents they started.
+
+What the proposal changes: one loop at a time instead of three; a question to you for each new brief before its loop starts; loops run on the `opus` model; each loop's spend is logged; a brainstorm runs only when you ask. Its own message says that its tests were not run and that two cases are unchecked.
+
+| Option | What it means | Cost to you | If it's wrong |
+|---|---|---|---|
+| **[1] Adopt all of it** | A build loop finishes and tests the proposal; from then on no loop starts without your go | One merge entry and a release, then one short question per brief | More questions for you, in a file that already opened 26 merge entries in 12 days |
+| **[2] One loop at a time, no question per brief** (recommended) | The cycle sets `Build-loop slots: 1` in `docs/dev-cycle.md` now; nothing else changes | None after this answer | Work lands about three times slower, and a loop you would have refused can still start |
+| **[3] Keep three loops, no question** | Nothing changes | None | Quota goes on work you would have put off |
+
+- **Why it's yours:** only you know how short your quota is, and whether you wrote or asked for the proposal.
+- **Read:** the proposal, with `git show 6d147331`; `docs/roadmap.md`, the Idea "Brainstorm only when Next is short, and gate meta-work dispatch", which records from you on 2026-12-09 that the binding budget is "attention, and now tokens too".
+- **Blocks:** every new build loop. First in line are the two units that stop planted mods in cc-isolated (roadmap Now "Agent: build the managed settings file that refuses mods"), then roadmap Now "Agent: rerun the asks research on 2026-12-09 to 2026-12-20".
+- **Interim:** no new loop starts. The two that were running have finished and merged (the auto-approve narrowing 54f4eb4c, the mod-gap design 46f97a8b), so nothing is running.
+- **If the answer differs:** nothing to redo; the waiting briefs start when you say.
 
