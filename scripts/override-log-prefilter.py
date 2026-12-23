@@ -25,10 +25,12 @@ Exit 0: a `#` summary line (and `# no row reaches...` if none), the table
 header, the rows; --help also exits 0. Exit 2 (bad arguments or range, git
 failed, an empty diff, an unreadable log, no `## Entries` heading or no
 `| Date |` header below it, a `|` between the two, no |---| line right under
-the header, any later non-blank line that is not one dated row): a stderr line
-names the gap; the caller reads the log in full, as on exit 1 (a crash). An
-unread table row below `## Entries` is never "no rows" (FP-070, FP-120). Only LF
-or CR LF ends a line of the log, so L<line> is the number `sed -n` counts.
+the header, any later non-blank line that does not start as a dated row or that
+holds a second YYYY-MM-DD cell): a stderr line names the gap; the caller reads
+the log in full, as on exit 1 (a crash), so an unread table line is never "no
+rows" (FP-070, FP-120). A row joined to a dated one on its line counts as part
+of it when its own date is missing or in another form. Only LF or CR LF ends a
+line of the log, so L<line> is the number `sed -n` counts.
 """
 
 import argparse
@@ -44,7 +46,7 @@ RECORD_DIRS = {"docs/working", "docs/working/briefs", "docs/reviews"}
 REVIEW_DIR = "docs/reviews/"
 ROW_RE = re.compile(r"^\| ?\d{4}-\d\d-\d\d ?\|")
 DATED_RE = re.compile(r"\|\s*\d{4}-\d\d-\d\d\s*(?=\|)")  # a date cell anywhere on a line
-# The table header and the line under it, with nothing else on either.
+# The table header (letters, spaces and | only) and the line under it.
 HEADER_RE = re.compile(r"\| Date \|[A-Za-z |]*")
 RULE_RE = re.compile(r"\|---[-|: ]*")
 # A path: a token with a slash, or a bare file name with a known extension.

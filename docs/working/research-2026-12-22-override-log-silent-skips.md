@@ -5,7 +5,7 @@
 
 ## What exists
 
-- `read_rows` in the script [observed]: finds `## Entries`, then the `| Date |` header, then takes each later line as a row. The old one read the file in text mode (which turns a lone `\r` into a newline), split it with `str.splitlines()` (which also splits at `\f`, `\v`, `\x1c`-`\x1e`, U+0085, U+2028 and U+2029), and skipped every line starting `|---`, wherever it stood.
+- `read_rows` in the script [observed]: finds `## Entries`, then the `| Date |` header, then takes each later line as a row. The old one read the file in text mode (which turns a lone `\r` into a newline), split it with `str.splitlines()` (which also splits at `\f`, `\v`, `\x1c`-`\x1e`, U+0085, U+2028 and U+2029), and skipped every line below the table header that started `|---`.
 - Its only caller is Step 3.5 of `skills/code-review/SKILL.md`, which reads the log in full when the script exits non-zero [observed]. The overview paragraph near the top of that file named the script without that fallback (rubric row A2).
 - `diff_facts` in the same script already splits the diff on `\n` only (rubric row R6 of the same rubric).
 - The real log [observed, 2026-12-22]: 492,567 bytes, 1,099 rows, no `\r` and none of the other separators, one `|---` line after `## Entries`, directly under the table header.
@@ -45,7 +45,7 @@ A dominates: it meets H2 at the least cost and keeps the old behaviour.
 ### One-line notes
 
 - A header with no `|---|` line under it: refuse. The old script printed whatever line stood there as the separator, unlabelled. It is not the log's format, and a refusal only costs the full read.
-- A row holding an in-row separator: print it whole, not refuse. It is one line of the file and dated, so it is readable. A line with a second date cell refuses: it would be judged as one row, by the first row's PR ref (review pass 2, A4). A row appended to a log with no final newline makes such a line, and the old script missed that one too.
+- A row holding an in-row separator: print it whole, not refuse. It is one line of the file and dated, so it is readable. A line with a second date cell refuses: it would be judged as one row, by the first row's PR ref (review pass 2, A4). A row appended to a log with no final newline makes such a line, and the old script missed that one too. The check knows a second row by its `YYYY-MM-DD` cell, so a joined row whose date is missing or in another form still counts as part of the first (review pass 3, A7): two slips on one line, stated in the script's header.
 
 ## How the old code was shown to fail
 
