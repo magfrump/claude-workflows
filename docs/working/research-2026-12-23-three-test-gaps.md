@@ -9,11 +9,11 @@
 
 ## What exists
 
-- `fo_due` in `devcontainer-config/cc-first-open.sh` is true once the reads are past the deadline. It is called at the top of three loops: over the walk's matched files and over the scripts they name (both in `fo_scan`), and over one settings file's records (`fo_jq`). A last call after the loops sets the same error message. [observed]
-- `test/cc-first-open.bats` has a held clock (`hold_clock`, `slow`) and two deadline tests. Both read only that message. [observed]
+- `fo_due` in `devcontainer-config/cc-first-open.sh` is true once the check has failed or its reads are past the deadline. It is called at the top of three loops: over the walk's matched files and over the scripts they name (both in `fo_scan`), and over one settings file's records (`fo_jq`). A last call after the loops sets the same error message. [observed]
+- `test/cc-first-open.bats` has a held clock (`hold_clock`, `slow`) and two deadline tests. Both check that message and that settings stay off, which is the same whichever check stops the reads. [observed]
 - `init-firewall.sh --print-domains` prints what the profiles compose to: every line of `base.txt` and the granted profiles that is neither blank nor a comment, sorted, without duplicates. `CC_EGRESS_DIR` points it at another directory. [observed]
-- `test/cc-isolated-functions.bats` pinned the exact names of `android.txt` only. [observed]
-- The scrub test in `test/scripts/dev-cycle.bats` has two long-line runs: one 80 KB line beside a line of 1000 nested sequences, and 1200 lines of 1300 nested sequences. The second checked only the exit status. [observed]
+- `test/cc-isolated-functions.bats` pinned the exact names of `android.txt` only. `test/init-firewall-rules.bats` pins those of `claude-config.txt`, and checks some of `scholar.txt`'s names and that `scholar.google.com` is not among them. The brief's "the other profiles have no such test" is therefore not quite right; base and the other seven had none. [observed]
+- The scrub test in `test/scripts/dev-cycle.bats` has two long-line runs: one 80 KB line beside a line of 1000 nested sequences (now 2040), and 1200 lines of 1300 nested sequences. The second checked only the exit status. [observed]
 
 ## Invariants
 
@@ -28,27 +28,27 @@ The `android.txt` case, which pinned a list of names, and the held clock. Both a
 ## Gotchas
 
 - Failure-pattern grep: no matches found
-  (keywords `cc-first-open|FO_TIMEOUT|deadline|comment-line|scrub`. A wider grep on `egress|allowlist|vacuous` finds the general class, `cause:vacuous-assertion`, an assertion that cannot fail, but no entry for these files.)
+  (keywords `cc-first-open|FO_TIMEOUT|deadline|comment-line|scrub`. A wider grep on `egress|allowlist|vacuous` finds the general class, `cause:vacuous-assertion`, an assertion that cannot fail, but no entry for a lost `#` or for these tests. FP-139, FP-140 and FP-142 are about the egress lists being too wide in other ways.)
 - A test that greps for the timeout message passes with any one loop check gone, because the check after the loops prints the same message.
 - The composer drops duplicates and always includes `base`. Composing `base` plus a profile therefore hides a stray name that `base` already grants, so the new test composes each profile alone.
 
 ## What changed
 
 1. **Deadline checks.** `slow` now counts its calls, and `stopped` asserts exactly one. Each loop has a second item to read, so a loop that goes on past the deadline makes a second call.
-2. **Egress profiles.** One case replaces the `android.txt` case. It walks `egress/*.txt`, composes each profile alone with the real composer, and compares the result with a list of names in the test. A profile with no list fails.
-3. **Scrub.** Both long-line runs now assert that the two bytes of U+009B, the sequence the nests are built from, are not in the output. The 1200-line run also asserts that all 1200 lines are printed as exactly `> if .`, so output that lost the lines cannot pass.
+2. **Egress profiles.** One case replaces the `android.txt` case. It walks `egress/*.txt`, composes each profile alone with the real composer, and compares the result with a list of names in the test. A profile with no list fails. A last check grants `android` for real and expects `base` and `android` and nothing else, as the replaced case did.
+3. **Scrub.** Both long-line runs now assert that the two bytes of U+009B, the sequence the nests are built from, are not in the output. The 1200-line run also asserts that all 1200 lines are printed as exactly `> if .`, so output that lost the lines cannot pass. The single nested line went from 1000 to 2040 sequences, close to the most that fit before the scrub cuts a line at 4096 bytes, so a scrub that stops at any smaller count is seen.
 
 Choices with fewer than three viable options: counting calls was the way the earlier research doc proposed for item 1, and nothing else visible in the output tells the loops apart. For item 3, the exact-line count is stricter than the brief's assertion and was added because an absence check alone passes on empty output.
 
 ## Design decision: how to cover every profile
 
-**Decided: pin each profile's names in the test (option 5).** It is the only option that catches every widening edit to a profile, and it costs an edit to the test each time a name is added on purpose.
+**Decided: pin each profile's names in the test (option 5).** Of the options left after pruning, it is the only one that catches every widening edit to a profile, and it costs an edit to the test each time a name is added on purpose.
 
 ### Candidates
 
 1. Do nothing: keep the `android.txt` case only.
 2. A shape rule: every composed line must parse as an entry (`--print-entries`).
-3. The shape rule, plus a ban on comment lines whose whole text is a name, with `scholar.google.com` as a named exception.
+3. The shape rule, plus a ban on comment lines whose whole text is a name, with one exception: `#scholar.google.com`, which must be there.
 4. Pin the number of names in each profile.
 5. Pin the names of each profile, in one case that loops over the directory.
 6. Pin a hash of each profile's composed names.
@@ -89,9 +89,9 @@ Prior pruning grep: no matches found for [egress, allowlist, profile] on how to 
 |---|---|---|
 | 3 | none when a name is added | a name added by mistake that was never a comment; it also stops authors from commenting a name out, the usual way to switch one off |
 | 4 | an edit for every name added or removed | one name swapped for another; a failure shows a count, not the name |
-| 5 | the same edits as 4 | nothing that changes the names a profile grants |
+| 5 | as 4, and also when a name or its port is replaced | nothing that changes the names a profile grants |
 
-Option 5 beats 4 at the same upkeep. It beats 3 because these lists are the sandbox's network boundary, so a second, deliberate edit when one widens is a benefit, and because the repo already chose this form for `android.txt`. It is falsified if edits to the lists become a routine that nobody reads: several profile changes in which the test was edited to match a mistake.
+Option 5 beats 4 for a little more upkeep: it sees a swapped name, and its failure names the line. It beats 3 because these lists are the sandbox's network boundary, so a second, deliberate edit when one widens is a benefit, and because the repo already chose this form for `android.txt`. It is falsified if edits to the lists become a routine that nobody reads: several profile changes in which the test was edited to match a mistake.
 
 **What the pick does not catch**: a lost `#` that leaves a blank line, and one that leaves an exact second copy of a name the same profile already lists. In both the allowlist is unchanged. It also cannot tell a wrong name from a right one when the profile and the list are changed together.
 
@@ -106,6 +106,9 @@ Option 5 beats 4 at the same upkeep. It beats 3 because these lists are the sand
 | the check in the matched-files loop removed | passes | fails: `the matched files: 2 slow reads, expected 1` |
 | the check in the named-scripts loop removed | passes | fails: `the named scripts: 2 slow reads, expected 1` |
 | the scrub stops after 1201 deletions in a line | passes | fails: `U+009B left in the output` |
+| the scrub stops after 2000 deletions in a line | passes | fails: `U+009B left in the output` |
+| the scrub stops after 1201 deletions, on lines under 3000 bytes only, so only the 1200-line run is hit | passes | fails: `U+009B left in the output` |
+| any grant gives every profile | fails | fails: the last check lists the extra names |
 | `#scholar.google.com` loses its `#` | passes | fails: `< scholar.google.com` |
 | a new `egress/new.txt` | passes | fails: `egress/new.txt has no list in this test` |
 
@@ -116,19 +119,19 @@ Option 5 beats 4 at the same upkeep. It beats 3 because these lists are the sand
 | only the `#` removed | all 332 fail | pass: the line is blank |
 | the `#` and the blanks after it removed | 331 fail, 1 passes | pass: the line is blank |
 
-The one that passes is a comment line in `base.txt` holding only `.frame.claudeusercontent.com`, which `base.txt` lists anyway.
+The sweep ran before the case got its last check, which can only add failures. The one that passes is a comment line in `base.txt` holding only `.frame.claudeusercontent.com`, which `base.txt` lists anyway.
 
 ## Time
 
-Seconds, on a machine other sessions were also using. The changed cases alone, three runs each; the whole files, one run each unless two are given:
+Seconds, on a machine other sessions were also using. The changed cases were run three times each, old and new in turn; the whole files once each.
 
 | File | Changed cases before | Now | Whole file before | Whole file now |
 |---|---|---|---|---|
-| `test/cc-first-open.bats` | 0.9 to 1.0 | 0.9 to 1.0 | 55 | 24 |
-| `test/cc-isolated-functions.bats` | 1.0 | 1.1 | 156 | 137 |
-| `test/scripts/dev-cycle.bats` | 6.0 to 7.9 | 5.8 to 8.0 | 61 | 117, then 44 |
+| `test/cc-first-open.bats` | 1.7 to 2.1 | 1.7 to 2.1 | 55 | 29 |
+| `test/cc-isolated-functions.bats` | 1.6 to 1.8 | 1.6 to 1.9 | 156 | 240 |
+| `test/scripts/dev-cycle.bats` | 9.5 to 9.8 | 9.6 to 10.0 | 61 | 64 |
 
-The whole-file times follow the machine's load, not the change: they moved both ways, by a factor of up to 2.3.
+The changed cases take the same time as before. The whole-file times follow the machine's load: other runs of the same new files took from 24 to 117 seconds.
 
 ## Test runs
 

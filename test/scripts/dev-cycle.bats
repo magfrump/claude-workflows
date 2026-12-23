@@ -164,7 +164,7 @@ make_repo() {
         run --separate-stderr env $env bash "$DC"
         [[ "$output" == *"if abcdef."* && "$output" == *"if ghijkl."* ]] || { echo "env: $env"; echo "$output" | sed -n '/## 2/,/## 3/p' | od -c | head -20; return 1; }
     done
-    # 1000 nested layers inside the cut are removed entirely; a 80 KB line is cut
+    # 2040 nested layers, about as many as fit inside the cut, are removed entirely; a 80 KB line is cut
     # (which is what bounds the scrub's work) and the run stays fast.
     # "Fast" is CPU time, not wall time: time spent waiting for a busy CPU does not
     # count, so load alone does not fail it (it failed a 10 s wall limit). The kernel
@@ -174,11 +174,11 @@ make_repo() {
     # A scrub that gives up part way leaves the middle of a nest, the two bytes of U+009B.
     no_csi() { if LC_ALL=C grep -qF $'\xc2\x9b' <<< "$output"; then echo "U+009B left in the output"; return 1; fi; }
     why="137 = a process used 12 s of CPU, 124 = hung for 300 s, 99 = no CPU limit set"
-    perl -e 'print "# 003\n\n## Revisit triggers\nif m", "\xC2" x 1000, "\x9B" x 1000, "n.\n- ", "x" x 80000, "\n"' > docs/decisions/003-z.md
+    perl -e 'print "# 003\n\n## Revisit triggers\nif m", "\xC2" x 2040, "\x9B" x 2040, "n.\n- ", "x" x 80000, "\n"' > docs/decisions/003-z.md
     run --separate-stderr bounded
     [ "$status" -eq 0 ] || { echo "status $status ($why)"; return 1; }
-    [[ "$output" == *"if mn."* && "$output" == *"[line cut at 4096 bytes]"* ]] || { echo "$output" | sed -n '/## 2/,/## 3/p' | cut -c1-120; return 1; }
     no_csi
+    [[ "$output" == *"if mn."* && "$output" == *"[line cut at 4096 bytes]"* ]] || { echo "$output" | sed -n '/## 2/,/## 3/p' | cut -c1-120; return 1; }
     # Many nested lines stay fast. On these 1200 lines the scrub took 1.2 to 1.4 s of
     # CPU on a quiet machine and up to 4.7 s on a busy one; restarting each line per
     # layer took 50 s and 109 s.

@@ -722,6 +722,7 @@ firewall() {
   # composed alone, standing in for base, so a name base also grants still shows.
   # Not caught, because the allowlist stays the same: a lost `#` that leaves a
   # blank line or an exact second copy of a name the same profile lists.
+  # Last, one real grant: base plus android gives those two lists and nothing else.
   local f p want got
   mkdir "$TEST_TMPDIR/alone"
   for f in "$CONFIG_SRC"/egress/*.txt; do
@@ -750,7 +751,10 @@ firewall() {
     # shellcheck disable=SC2086  # word splitting is wanted: one name per line
     want="$(printf '%s\n' $want | LC_ALL=C sort)"
     [ "$got" = "$want" ] || { echo "egress/$p.txt (< grants, > listed here):"; diff <(echo "$got") <(echo "$want"); return 1; }
+    echo "$got" > "$TEST_TMPDIR/alone/$p.names"
   done
+  echo 'android' > "$TEST_TMPDIR/profile"
+  diff <(firewall | LC_ALL=C sort) <(LC_ALL=C sort -u "$TEST_TMPDIR"/alone/{base,android}.names)
 }
 
 @test "a dotnet project gets NuGet on top of base, and only NuGet" {
