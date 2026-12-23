@@ -73,7 +73,7 @@ One-line choices: the specimens of the three forms live in the test, not the ski
   - The line is in the cycle's own words, since the Rules ban quoted text at column 0.
 - **Known limits.** A commit after the stamp that edits only `docs/working/` or `docs/reviews/`, another brief included, is not listed (the loop prompt forbids that edit). A `Commit:` stamp that is valid but wrong goes unseen, as the gate's own fix count has it.
 - **Wording only**: "a commit named under one point is not named again" is now "a commit is named once"; "In this line, never state ..." is now "This line never says ...".
-- The clause on enforcement files and the one in step 10 are reworded (above); the other two are as drafted.
+- The clause on enforcement files now says that being one "alone does not put a path there", since "is not one" was unclear. The step 10 clause changed as said above. The other two are as drafted.
 
 ## Checks
 
