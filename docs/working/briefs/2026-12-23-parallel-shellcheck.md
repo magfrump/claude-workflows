@@ -39,3 +39,5 @@ Paths: docs/working/briefs/2026-12-23-parallel-shellcheck.md docs/working/resear
 - Which files are linted, the lint's options, or any other check.
 - How the bats suites are scheduled, and when the dev cycle waits for the check (`feat/dispatch-before-health-ends` is building that).
 - Editing `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
