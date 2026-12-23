@@ -92,11 +92,12 @@ start_bg() {
   (cd "$1" && exec setpriv --pdeathsig TERM sleep 300) >/dev/null 2>&1 3>&- &
   BG=$!
   echo "$BG" > "$S/bg-pid"
-  for _i in $(seq 100); do
+  for _i in $(seq 600); do
     [ "$(tr '\0' ' ' 2>/dev/null < "/proc/$BG/cmdline")" = 'sleep 300 ' ] && return 0
+    kill -0 "$BG" 2>/dev/null || break
     sleep 0.1
   done
-  echo "start_bg: no 'sleep 300' at PID $BG after 10 s (is util-linux setpriv installed?)" >&2
+  echo "start_bg: PID $BG did not become 'sleep 300' (is util-linux setpriv installed?)" >&2
   return 1
 }
 stop_bg() {
@@ -1633,7 +1634,8 @@ stub_cp_then() {
   [ "$status" -eq 1 ]
   [[ "$output" == *'working directory cannot be read'*'Q-064'* ]]
   [[ "$output" == *"$BG sleep 300"* ]]
-  [[ "$output" != *'BLESS-STUB'* ]]
+  # The output lists other sessions' command lines, so judge by what was staged.
+  [ ! -e "$ROOT/devcontainer-config/claude-home" ]
 }
 
 # in_landlock <cmd...>: exec <cmd> in a Landlock domain of its own. The kernel
@@ -1641,17 +1643,18 @@ stub_cp_then() {
 # changes nothing for any other reader. A domain must handle some right; this
 # one handles making block devices, which no test does. It also refuses renames
 # and links from one directory to another, so an install that goes ahead is not
-# a fair test in here. Exits 77, with the error, where Landlock is not offered
-# (or its syscall numbers differ, as on alpha and MIPS).
+# a fair test in here. Exits 77, with the error, only where the kernel or a
+# seccomp filter does not offer Landlock.
 in_landlock() {
   python3 -c '
-import ctypes, os, struct, sys
+import ctypes, errno, os, struct, sys
 libc = ctypes.CDLL(None, use_errno=True)
 attr = struct.pack("Q", 1 << 11)                    # LANDLOCK_ACCESS_FS_MAKE_BLOCK
 fd = libc.syscall(444, attr, len(attr), 0)          # landlock_create_ruleset
 if fd < 0:
-    print("no Landlock here:", os.strerror(ctypes.get_errno()), file=sys.stderr)
-    sys.exit(77)
+    err = ctypes.get_errno()
+    print("no Landlock here:", os.strerror(err), file=sys.stderr)
+    sys.exit(77 if err in (errno.ENOSYS, errno.EOPNOTSUPP, errno.EPERM) else 1)
 if libc.prctl(38, 1, 0, 0, 0) or libc.syscall(446, fd, 0):  # NO_NEW_PRIVS, landlock_restrict_self
     sys.exit("landlock_restrict_self: " + os.strerror(ctypes.get_errno()))
 os.execvp(sys.argv[1], sys.argv[1:])' "$@"
@@ -1670,6 +1673,9 @@ os.execvp(sys.argv[1], sys.argv[1:])' "$@"
   [ "$status" -ne 77 ] || skip "$output"
   echo "$output"
   [ "$status" -eq 0 ]
+  # A process with a truly hidden cwd owns its /proc directory but not the files
+  # in it, so the scan must ask about the directory. No process here shows that.
+  grep -qF '[ -O "$d" ] || continue' "$INSTALL"
   start_bg "$S"
   # Outside the domain its cwd reads as usual, so no other test is refused over it.
   [ "$(readlink "/proc/$BG/cwd")" = "$(cd "$S" && pwd -P)" ]
@@ -1682,8 +1688,9 @@ os.execvp(sys.argv[1], sys.argv[1:])' "$@"
   [ "$status" -eq 1 ]
   [[ "$output" == *'working directory cannot be read'*'Q-064'* ]]
   [[ "$output" == *"$BG sleep 300"* ]]
-  [[ "$output" != *" $(cat "$S/inside-pid") "* ]]
-  [[ "$output" != *'BLESS-STUB'* ]]
+  [ -s "$S/inside-pid" ]
+  [ -z "$(grep -E "^ +$(cat "$S/inside-pid") " <<< "$output")" ]
+  [ ! -e "$ROOT/devcontainer-config/claude-home" ]   # as in T91
 }
 
 # Q-106 [2]. with_merge: the real merge program and a small wiring.json (one hook

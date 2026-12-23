@@ -79,9 +79,9 @@ Landlock is a Linux feature that lets a process restrict itself without any righ
 **What T92 no longer shows**
 
 - That `prctl(PR_SET_DUMPABLE, 0)` makes a process's working directory unreadable to its own user. That is documented kernel behaviour, and the old T92 passed here today.
-- That such a process's `/proc` directory still belongs to the user, which the installer needs in order not to skip it. This too was true today, and no test watches it now.
+- That such a process's `/proc` directory still belongs to the user, though the files in it do not. The installer skips what the user does not own, so it must ask about the directory. T92 now only checks that this line is still in `install.sh`.
 
-Both are facts about the kernel, not about the installer, so losing them is acceptable. The installer's own rule is still tested with a real refusal: refuse and name a process it cannot place, even when it can place another. For the second half, T92 puts one more process inside the domain, which the installer can read and must not name.
+Both are facts about the kernel, so losing them is acceptable. The installer's own rule is still tested with a real refusal: refuse and name a process it cannot place, even when it can place another. For the second half, T92 puts one more process inside the domain, which the installer can read and must not name.
 
 ## 5. Results
 
@@ -91,6 +91,7 @@ Both are facts about the kernel, not about the installer, so losing them is acce
 | The whole file twice at once at `--jobs 8`, four rounds, load 21 to 27 | 840 passes, no failure, no skip |
 | A watcher for hidden processes during those rounds | saw none |
 | `install.sh` changed to skip an unreadable process; to skip it only when another can be read; to leave it out of the message; to drop its command line | T92 fails each time. T91 misses the second |
+| `install.sh` changed to ask who owns a file in the `/proc` directory instead of the directory | T92 fails, on its check of that line |
 | T92 six times at once, three times | 18 passes |
 | T92 where the Landlock call does not exist | skips: "no Landlock here: Function not implemented" |
 
@@ -107,7 +108,7 @@ The first three rows were run before T92 gained its second process. With it, two
 | Whole file, one test at a time (sum of bats' own times) | 259 s and 254 s, two runs side by side | 280 s |
 | 1-minute load at the start and end of those runs | about 10 and 11 | 9 and 11, with a 5-minute load of 18 at the end |
 | T88, T91 and T92 together, from those runs | 2.7 s and 3.0 s | 1.7 s |
-| T92 alone | 0.42 s and 0.32 s, from those runs | 0.42 to 0.59 s, three runs, with its second process |
+| T92 alone | 0.42 s and 0.32 s, from those runs | 0.42 to 0.59 s, three runs, with its second process; it grows with load and with the number of processes |
 | Whole file at `--jobs 8` | 58 s, beside a run of the same file at `--jobs 4`, load 9 at the start | 70 to 86 s, two at once, load 21 to 27 |
 
 The machine was busy throughout, so the whole-file rows show load more than the change. Only the three tests in the third row do different work now, and together they got no slower. T93 and T94 each gained one `echo`. [observed]
@@ -135,7 +136,7 @@ Tests in `test/cc-isolated-functions.bats` that run the installer were also at r
 
 ## Plan
 
-One commit: the helper, T92, and the two added `echo` lines. Failures to prevent: a T92 that passes for the wrong reason (the three changed installers above); a silent skip (it prints the error, and any other failure of the Landlock helper fails the test); a process left behind (the interrupt runs above).
+One commit: the helper, T92, and the two added `echo` lines. Failures to prevent: a T92 that passes for the wrong reason (the three changed installers above); a silent skip (it prints the error, and skips only on the three errors that mean Landlock is not offered); a process left behind (the interrupt runs above).
 
 ## Gotchas
 
