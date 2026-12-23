@@ -37,7 +37,7 @@ The machine was busier here than for the first table. The old function took 43.8
 
 ## Invariants
 
-- The files, the options, the lines printed, their order and the exit status stay as they were. [observed, see "Same output"]
+- The files, the options, the lines printed, their order and the exit status stay as they were. [observed, see "Same output"] One difference on a terminal: `shellcheck` no longer colours its findings, because it now writes to a file. The words are the same.
 - H2 in `docs/constraints.md` (a gate fails closed): a lint with no clean result is a failure. [observed, see "Tests"]
 - `_run_linted_by_stub`, the strict stub in `test/scripts/health-check.bats`, still accepts every call: seven options and one existing file. Its code is unchanged. [observed]
 
@@ -49,7 +49,7 @@ No script here runs its own pool: `rg 'wait -n|xargs.*-P' scripts hooks` found n
 
 - Failure-pattern grep: FP-147, FP-174, FP-190 (see Prior failures section)
 - A comment line that starts with `# shellcheck` is read as a directive, and the lint then fails on the script that runs it. It happened twice while writing this change; the check caught both.
-- `wait -n` can miss a process that has already ended, so its status must not decide anything, and it cannot be the only count of free slots. The first version of the pool started one lint per `wait -n`; it took 40.0, 15.5 and 21.2 s, at a load near 2, which fits slots lost one by one [inferred]. Counting the running lints before each start fixed the spread. No test covers this: it costs time, never a result.
+- `wait -n` can miss a process that has already ended, so its status must not decide anything, and it cannot be the only count of free slots. The first version of the pool started one lint per `wait -n`; it took 40.0, 15.5 and 21.2 s, at a load near 2, which fits slots lost one by one. The review reproduced the miss in bash 5.2.15 under `bash -c`, which is how the timing script and the tests run the check, and for killed lints; run as a script file, as the real health check is, bash did not miss lints that ended normally. So the real check may never have lost slots. Counting the running lints before each start keeps the pool full either way. No test covers this: it costs time, never a result.
 - The lint depends on the directory the script is started from, in the old version too: `shellcheck -x` looks for sourced files there. Started one directory up, both versions fail two clean files (`test/cc-first-open.bats` and `docs/reviews/execution-logs/sec-5bdee46-iter4-probes.sh`). Out of scope here.
 
 ## Prior failures
@@ -62,7 +62,7 @@ No script here runs its own pool: `rg 'wait -n|xargs.*-P' scripts hooks` found n
 
 ## Decision: how to run 8 at once
 
-Divergent design, seeded with `docs/constraints.md` and the brief. Prior pruning grep: no matches found for `parallel`, `xargs`, `jobs`, `lint` in the records' "Pruned candidates" sections.
+Divergent design, seeded with `docs/constraints.md` and the brief. Prior pruning grep for `parallel`, `xargs`, `jobs`, `lint` in the records' "Pruned candidates" sections: only record 017 (`docs/decisions/017-polyglot-test-hermeticity.md`), for `lint`, about the hermeticity lint and not relevant here.
 
 Hard constraints: same lines in the same order (success: `cmp` of old and new output); fails closed, H2 (success: a bats case each for a killed lint, one that cannot start, and a missing result); hermetic tests, H3 (success: `scripts/hermeticity-lint --root .` is clean); no new dependency (success: only bash and coreutils are called). Soft: S7 (measured saving), S8 (small), S3 (reuse).
 
@@ -70,8 +70,8 @@ Hard constraints: same lines in the same order (success: `cmp` of old and new ou
 |---|---|---|
 | 1 | Do nothing | Leaves about 36 s a lint |
 | 2 | Pool in bash: at most 8 running, `wait -n` between starts, each lint writes its status to its own file, verdicts are read in list order | **Chosen** |
-| 3 | Ordered window: file i starts when file i-8 has been waited for, status from `wait PID` | Built and measured first: 23.9, 24.3 and 24.0 s, because starts stall behind a slow file. No status files needed, but it gives up about half the time a pool reaches |
-| 4 | `xargs -0 -P8 -n2` with a static `sh -c` body that writes the same status files | Works, same speed. Adds a second shell with its own quoting, and still needs the status files, so it is 2 with more parts |
+| 3 | Ordered window: file i starts when file i-8 has been waited for, status from `wait PID` | Built and measured first: 23.9, 24.3 and 24.0 s, because starts stall behind a slow file. No status files needed, but slower: a median of 24.0 s against the pool's 15.1 s, which was timed at a higher load |
+| 4 | `xargs -0 -P8 -n2` with a static `sh -c` body that writes the same status files | Expected to be as fast (only plain `xargs` was timed). Adds a second shell with its own quoting, and still needs the status files, so it is 2 with more parts |
 | 5 | `wait -n -p` (bash 5.1), statuses kept in an array | A process `wait -n` misses would turn a clean file red |
 | 6 | GNU parallel with `--keep-order` | Optional on a machine today; the check would need a second path without it |
 | 7 | Split the list into 8 fixed parts | The slowest part sets the time; needs the same status files |
@@ -94,7 +94,7 @@ Option 2 dominates (more than 80% confidence, Path A). If it is right, check 6 t
 | A failing file's status is dropped | Status file per lint; the "one failing file among many" case |
 | A killed or unstartable lint passes | Any status but 0 fails; a case for each |
 | No status is read as clean | The case that kills the process recording it |
-| Verdicts are read before the last lints end | The final `wait`; the removed-`wait` copy below fails two cases |
+| Verdicts are read before the last lints end | The final `wait`; the removed-`wait` copy below fails one or two cases, depending on timing |
 
 `/pre-mortem`: not triggered (small, reverts cleanly, not an enforcement file by `hooks/live-verify-gate.sh`'s patterns). `/architecture-review`: not triggered (one function). The test cases came from the brief's criterion 3, so `/test-strategy` was not run.
 
@@ -102,7 +102,7 @@ Option 2 dominates (more than 80% confidence, Path A). If it is right, check 6 t
 
 ## Same output
 
-`old` is the script at e2eca848, `new` is this branch's. Each version's check 6 ran on the repo, and on a scratch copy with a planted SC2155 fault at places 3, 200 and 398 of the 400 files. `cmp` found no difference in either case:
+`old` is the script at e2eca848, `new` is this branch's. Each version's check 6 ran on the repo, and on a scratch copy with a planted SC2155 fault in the 4th, 201st and 399th of the 400 files. `cmp` found no difference in either case:
 
 | Tree | Lines | `✓` | `✗` | `FAIL` |
 |---|---|---|---|---|
@@ -122,7 +122,7 @@ An empty list keeps its existing case. The existing cases pass unchanged.
 
 Ten altered copies of the script, one change each, all failed at least one of these cases: status always 0, an unknown status passes, a missing status reads as 0, 1 worker, 9 workers, no final `wait`, an unquoted path, a dropped option, a missing temporary directory passes, the finding not printed. The unaltered copy passed.
 
-What changes for someone watching: the verdict lines now appear together once all files are linted, not one by one. Ctrl-C leaves up to 8 lints to finish by themselves, since bash starts background jobs with that signal ignored; each ends within seconds.
+What changes for someone watching: the verdict lines now appear together once all files are linted, not one by one. Ctrl-C still stops the running lints at once, but leaves the temporary directory (lint output only) behind, as `check_bats` does with its own.
 
 - Failure-pattern skip: no bug was fixed here; the branch makes a check faster
 
@@ -130,6 +130,9 @@ What changes for someone watching: the verdict lines now appear together once al
 
 - Check 6 is about 30 to 65 s shorter, more on a busy machine, and so is the lint inside `test/scripts/health-check.bats`. How much a whole health run gains was not measured: that suite runs beside others.
 - No doc outside this brief's paths needs an edit. `docs/working/research-2026-12-22-health-run-cost.md` says "one file at a time", but as a dated measurement. The roadmap item "lint 8 files at a time in the health check" can be closed.
+- **Memory:** 8 lints at once can need about 3 GB, where one needed about 1 GB (measured in review with the 8 most memory-hungry files). The machine has 20 GB. A lint killed for memory fails the check, never passes it.
+- **Follow-up, older than this branch:** if `find` cannot read a directory, check 6 skips the files in it, prints only `find`'s error and passes, because the exit status of `find` is not read. That breaks constraint H2 (a gate fails closed). It was reproduced in review with an unreadable directory. This brief leaves out which files are linted, so it needs its own brief; the fix must tolerate a directory that vanishes mid-listing (FP-174 in `docs/failure-patterns.md`).
+- Idea: start the biggest files first, for about 2.6 s a lint (simulated in review from measured times).
 - Idea: make check 6 independent of the directory it starts in (see Gotchas); today a run from elsewhere fails two clean files.
 - Watch: a `could not start or did not finish` line in a health run means the machine killed a lint (memory, most likely), not that the file is bad. Rerun before changing the file.
 
