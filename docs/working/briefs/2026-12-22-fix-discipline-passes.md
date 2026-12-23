@@ -35,3 +35,5 @@ Paths: docs/working/briefs/2026-12-22-fix-discipline-passes.md docs/working/rese
 - Changing the review cap, the tiers or any review skill.
 - Token or money figures: no per-loop record of them is kept in the repo.
 - Editing past rubrics, the 12-01 doc, `docs/roadmap.md`, the questions files, `docs/working/watching.md` or `docs/working/idea-log.md`.
+
+Dispatched: 1
